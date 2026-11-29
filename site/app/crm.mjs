@@ -470,6 +470,9 @@ export function importFiles(v, text, { by, at, newId: mk = newId }) {
     const line = n + 2, r = Object.fromEntries(head.map((h, i) => [h, String(cells[i] ?? '').trim()]));
     const skip = (why) => report.skipped.push(`line ${line}: ${why}`);
     if (!r.company) return skip('no company');
+    // A row that names a person who cannot be added is skipped whole, so it leaves no empty company behind
+    // (c.crm.flows test T7, 29 Nov 2026). A row with a company and no person at all still adds the company.
+    if (r.person && !r.email && (r.type || '').toLowerCase() !== 'team') return skip(`${r.person} has no email, so the row is not added (add their email, or leave the person out)`);
     const view = { ...v, orgs, people };
     let org = (r.domain && byDomain.get(r.domain.toLowerCase())) || byName.get(r.company.toLowerCase());
     if (!org) {
