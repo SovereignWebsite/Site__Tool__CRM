@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Web Summit follow-up: a playbook for the team</title>
+<meta name="description" content="How a small team follows up the people it met at an event with the CRM: day one, the daily loop, the weekly review, and what is not built yet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/how-to/web-summit-follow-up/">
+<meta property="og:title" content="The Web Summit follow-up: a playbook for the team">
+<meta property="og:description" content="How a small team follows up the people it met at an event with the CRM: day one, the daily loop, the weekly review, and what is not built yet.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Web Summit follow-up: a playbook for the team">
+<meta name="twitter:description" content="How a small team follows up the people it met at an event with the CRM: day one, the daily loop, the weekly review, and what is not built yet.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/how-to/web-summit-follow-up/">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5d5c57;--accent:#2f6b4f;--line:#e4e1d8}
+@media (prefers-color-scheme:dark){:root{--bg:#141513;--fg:#ecebe6;--muted:#a8a69e;--accent:#7fc3a0;--line:#2c2d29}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:44rem;margin:0 auto;padding:10vh 1rem 4rem}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem}
+.mark{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;margin:.4rem 0 1rem}
+p{color:var(--muted);margin:0 0 1rem}a{color:var(--accent)}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+/* The Sovereign Website credit on a customer's site: one small, muted control at the far top right that opens a
+   pop-up menu of the family links. Not a strip and not a menu bar: the site is about its owner (Dinis, 20 November
+   2026: "It needs to fundamentally be about the site and who is it about ... top right pop-up menu").
+   CSS only (details/summary), so no script and no CSP issue. It sits in the page's corner, above the owner's header;
+   a site whose own header uses that corner moves it with --family-top / --family-right.
+   To remove it, the owner sets one attribute: <html data-family-credit="off">. */
+.family-credit{--fam-fg:var(--family-fg,#5a5a5a);--fam-strong:var(--family-fg-strong,#111);--fam-bg:var(--family-bg,#fff);
+  position:absolute;top:var(--family-top,.4rem);right:var(--family-right,.75rem);z-index:50;font-size:.75rem;line-height:1.4}
+@media (prefers-color-scheme:dark){.family-credit{--fam-fg:var(--family-fg,#b5b5b5);--fam-strong:var(--family-fg-strong,#fff);--fam-bg:var(--family-bg,#1c1c1c)}}
+.family-credit summary{display:inline-flex;align-items:center;gap:.3rem;cursor:pointer;color:var(--fam-fg);list-style:none;min-height:24px;padding:.15rem .3rem;border-radius:4px}
+.family-credit summary::-webkit-details-marker{display:none}
+.family-credit summary::after{content:"";width:.35rem;height:.35rem;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg) translateY(-2px)}
+.family-credit summary:hover,.family-credit summary:focus-visible,.family-credit[open] summary{color:var(--fam-strong)}
+.family-credit ul{position:absolute;right:0;top:100%;margin:.25rem 0 0;padding:.35rem 0;list-style:none;min-width:11rem;
+  background:var(--fam-bg);border:1px solid rgba(127,127,127,.3);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.family-credit a{display:block;padding:.3rem .8rem;min-height:24px;color:var(--fam-fg);text-decoration:none}
+.family-credit a:hover,.family-credit a:focus-visible{color:var(--fam-strong);background:rgba(127,127,127,.1)}
+.family-credit .family-gap{border-bottom:1px solid rgba(127,127,127,.25);padding-bottom:.3rem;margin-bottom:.3rem}
+[data-family-credit="off"] .family-credit{display:none}
+@media print{.family-credit{display:none}}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.5rem;max-width:44rem;margin:0 auto;padding:2.2rem 1rem 0}
+.top .name{font-weight:600;color:var(--fg);text-decoration:none}
+.own{display:flex;gap:1rem;margin-left:auto;font-size:.95rem}
+.own a,.site-links a{color:var(--accent);font-weight:600}
+.site-links{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-bottom:.8rem;font-size:.95rem}
+@media (max-width:40rem){.own{margin:0;width:100%}}
+h2{font-size:1.25rem;margin:2rem 0 .5rem}ol,ul.plain{color:var(--muted);padding-left:1.2rem}li{margin:.35rem 0}
+pre{background:rgba(127,127,127,.1);padding:.8rem 1rem;border-radius:6px;white-space:pre-wrap;font-size:.9rem;color:var(--fg)}
+code{font-size:.9em}main a,main code{overflow-wrap:anywhere}
+@media (max-width:599px){footer,.family-credit,.family,.site-links{font-size:15px}}
+.learn-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin:2rem 0 1rem;padding:1rem 1.2rem;border:2px solid var(--accent);border-radius:12px;font-size:1rem}
+.learn-nav a{color:var(--accent);font-weight:600;min-height:24px}
+.learn-nav .learn-step{color:var(--muted)}
+.learn-nav .learn-next{margin-left:auto;background:var(--accent);color:var(--bg);padding:.55rem 1rem;border-radius:999px;text-decoration:none}
+.learn-nav .learn-prev{flex-basis:100%;order:3;font-weight:400}
+</style>
+<link rel="stylesheet" href="/app/brand/site-frame.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<details class="family-credit">
+  <summary>Sovereign Website</summary>
+  <ul>
+    <li><a href="/start/">Start here</a></li>
+    <li><a href="/agents/">Use with your AI</a></li>
+    <li class="family-gap"><a href="/admin/">How this site was made</a></li>
+    <li><a href="https://sovereignwebsite.ai/">Sovereign Website</a></li>
+    <li><a href="https://sovereignwebsite.org/">Principles</a></li>
+    <li><a href="https://sovereignwebsite.site/">Hosted</a></li>
+    <li><a href="https://hub.sovereignweb.site/">Hub</a></li>
+    <li><a href="https://agents.sovereignweb.site/">Agents</a></li>
+    <li><a href="https://vault.sovereignwebsite.site/">Vault</a></li>
+    <li><a href="https://agenticcells.ai/">AgentiCCells</a></li>
+    <li><a href="https://riskmandate.ai/">RiskMandate</a></li>
+    <li><a href="https://newsroom.sgit.ai/">Newsroom</a></li>
+  </ul>
+</details>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="This site">
+    <a href="/app/">Open the CRM</a>
+    <a href="/learn/">Learn</a>
+    <a href="/how-to/">How to</a>
+    <a href="/start/">Start here</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">How to</div>
+<h1>The Web Summit follow-up: a playbook for the team</h1>
+<p>For a small team following up the people it met at an event: here, a generic Web Summit follow-up team. Every step names the screen in <a href="/app/">the CRM</a> as it is in version v0.1.56. New to the CRM? Start with <a href="/how-to/">How to use the CRM</a>.</p>
+<p>Before you start: try everything in the demo first. It opens on its own, says "Vault: Demo" at the top right, and nothing you do there is saved or sent.</p>
+<h2>Day one: get set up (about ten minutes each)</h2>
+<ol>
+<li><strong>Log in.</strong> Open <strong>You</strong>, type your name as the team knows you, press <strong>Log in</strong>. Your browser makes its own key; it never leaves this browser. Do this on the device you will use every day: a key made in one browser stays there.</li>
+<li><strong>Send your key.</strong> Still on <strong>You</strong>, under <em>1. Send this</em>: your key is shown as a QR code and already copied. Send it to the person who hands out the team's vault. It is public: it only lets someone seal things that your browser alone can open.</li>
+<li><strong>Get the team vault.</strong> When a QR code comes back, drop or paste it on <strong>You</strong>, under <em>2. Drop what you get back</em>. The vault appears under <em>Your vaults</em>; press <strong>Open</strong>. The top right now shows the vault's name instead of "Vault: Demo".</li>
+<li><strong>One person creates the vault, once.</strong> On <strong>Open your vault</strong>, under <em>Start a new CRM vault</em>: a name and the team's SG/Send access token, then <strong>Create my CRM vault</strong>. Save the key it shows once in the team's password manager before you go on. Never send a vault key in a chat or an email.</li>
+<li><strong>Add each other's keys.</strong> When a teammate sends you their key from their <strong>You</strong> page, open your team's company page, find them under <em>People</em>, choose <strong>Add their key</strong>, drop their QR code (or paste its text), then <strong>Write it</strong>. They now show <em>Verified key</em>. Add only keys you got from the person directly.</li>
+</ol>
+<h2>Every day: the loop (about fifteen minutes)</h2>
+<ol>
+<li><strong>Today.</strong> Open <strong>Today</strong>. It lists what needs you, overdue first, then follow-ups, then drafts waiting, each with its action. Switch to <em>Mine</em> to see only your companies.</li>
+<li><strong>Follow-ups.</strong> Open <strong>Follow-ups</strong>. Everyone we reached out to who has not replied in 5 days or more, oldest first. For each: write again, or decide to wait, and press <strong>Log the follow-up</strong>.</li>
+<li><strong>Log everything you do.</strong> On the company's page, <strong>Log an action</strong>: what (email, LinkedIn, call, meeting, message, note), which way (we reached out, or they replied), when, who, and one line on what happened. Then <strong>Write it</strong>. If you already reached out to that person, the page tells you so before you write: check it is not a second nudge.</li>
+<li><strong>New people from the event.</strong> On <strong>Lead board</strong>, <strong>Add a company</strong> (only the name is needed), then on its page <strong>Add a person</strong> with <em>Where we met</em>: "Web Summit 2026". For a list, use <strong>Import</strong>: download the template, one line per person, <strong>Show what will be written</strong>, then <strong>Write it</strong>. Companies already there are matched, nothing already there is changed. Enter only people you have a reason to keep in touch with, and only what they shared with you.</li>
+<li><strong>Drafts and sign-off.</strong> On the company's page, <strong>Write an email</strong>: who, subject, text. It goes to the <strong>Outbox</strong> as <em>Not signed off</em>. Read it there, then <strong>Sign off</strong>: your browser signs that exact email. Nothing is sent from the CRM (see <em>Not built yet</em>).</li>
+</ol>
+<p>Every write shows you first exactly what it will add (<strong>Show what will be written</strong>); only <strong>Write it</strong> writes it, and it asks for the team's SG/Send access token the first time.</p>
+<h2>Every week: the review (about thirty minutes, together)</h2>
+<ol>
+<li><strong>Lead board.</strong> One row per company: stage, owner, draft, last contact and next step. Go down it together.</li>
+<li><strong>Stages.</strong> Move each company along: New, Contacted, Talking, Proposal, Won, or Parked. On its page, <strong>Edit stage, owner and next step</strong>.</li>
+<li><strong>Owners and next steps.</strong> Every company has one owner and one next step with a date. If a row has none, give it one now; it will show on that owner's <strong>Today</strong> when it falls due.</li>
+<li><strong>Contacts.</strong> Open <strong>Contacts</strong>: who we know at each company, when we were last in touch, and who has a verified key.</li>
+<li><strong>Ask for what is missing.</strong> On <strong>Requests</strong>, ask the CRM's makers for a feature, a fix or a workflow. Do not put contacts' details in a request.</li>
+</ol>
+<h2>Not built yet</h2>
+<ul>
+<li><strong>Sending email.</strong> Emails will go from your browser, through the team's Gmail tool (the Email Cell), reading the signed-off drafts from the vault and writing back what was sent. That page is not live, and nothing goes out from the CRM until it is. Whatever you do send meanwhile, record it with <strong>Log an action</strong> (email, we reached out) so Today and Follow-ups stay right.</li>
+<li><strong>Replies arriving by themselves.</strong> Replies show only when the team's mail twin is opened beside the vault, and that is not yet checked on a real mailbox. Log replies by hand (<strong>Log an action</strong>, they replied).</li>
+<li><strong>Notes to each other.</strong> A note must be about a company and is seen by everyone in the vault; there is no note to one person, no thread and no alert on Today. For now, use a note on the company concerned, and say who it is for in the line.</li>
+<li><strong>Handing over the vault without a helper.</strong> Today the page opens a vault code only if it was signed by the CRM's agent. How the team hands its own vault to a new member by itself is still being worked out.</li>
+<li><strong>People types.</strong> Marking someone as team, agent or made-up test user is possible only through <strong>Import</strong>, not on <strong>Add a person</strong>.</li>
+</ul>
+<h2>Keep it safe</h2>
+<ul>
+<li>The vault key opens everything in it: keep it in the password manager and nowhere else.</li>
+<li>On a shared computer, press <strong>Log out of this browser</strong> on <strong>You</strong> when you finish.</li>
+<li>The site keeps no data and sets no cookies: what you see comes from your vault, opened in your browser.</li>
+</ul>
+<footer>
+<nav class="site-links" aria-label="About this site">
+  <a href="/start/">Start here</a>
+  <a href="/agents/">Use with your AI</a>
+  <a href="/admin/">How this site was made</a>
+  <a href="/policy/">How this site is governed</a>
+</nav>
+A sovereign website, made with the <a href="https://sovereignwebsite.org/">open pattern</a>. Source: <a href="https://github.com/SovereignWebsite/Site__Tool__CRM">github.com/SovereignWebsite/Site__Tool__CRM</a>.
+</footer>
+</main>
+</body>
+</html>
