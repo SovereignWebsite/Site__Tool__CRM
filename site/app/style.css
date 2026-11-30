@@ -315,3 +315,7 @@ p.filters[role=group] a.on, p.filters[role=group] a[aria-current] { background: 
 /* People: long addresses wrap, so Last action stays in view at desktop widths (c.crm.flows, 29 Nov 2026: cut off at 1280 px). */
 .grid.people td { overflow-wrap: anywhere; }
 .grid.people code { white-space: normal; overflow-wrap: anywhere; }
+
+/* Header at desktop widths under 1400 px: the name and the two buttons on the first row, the menu on its own row, so
+   the vault button never drops alone (c.crm.flows, 30 Nov 2026: it wrapped at 1280 px once Hot list joined the menu). */
+@media (min-width: 641px) and (max-width: 1399px) { .bar nav { order: 2; flex-basis: 100%; } }
