@@ -311,3 +311,7 @@ p.filters[role=group] a.on, p.filters[role=group] a[aria-current] { background: 
 .take p:has(> #pasteqr) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .take #rc-text { min-height: 64px; }
 @media (max-width: 640px) { .take #pasteqr, .take label:has(> #qrfile) { width: 100%; justify-content: center; margin: 4px 0; } }
+
+/* People: long addresses wrap, so Last action stays in view at desktop widths (c.crm.flows, 29 Nov 2026: cut off at 1280 px). */
+.grid.people td { overflow-wrap: anywhere; }
+.grid.people code { white-space: normal; overflow-wrap: anywhere; }

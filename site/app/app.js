@@ -4,7 +4,7 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { peopleByType } from './crm.mjs';
+import { peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
@@ -219,13 +219,49 @@ function companyPage(id) {
   </dl>
   ${editLeadForm(c)}
   <h2>Activity</h2>${logActionForm(c)}
-  <ul class="list timeline">${timeline(V, c.org).map((e) => `<li><span class="when">${day(e.at)}</span> <span class="badge">${esc(e.kind)}</span> ${e.direction === 'out' ? 'we reached out' : e.direction === 'in' ? '<strong>they replied</strong>' : 'note'}${e.person ? ' · ' + esc(who(e.person)) : ''} · ${esc(e.summary)}${e.by ? ` <span class="muted small">(${esc(e.by)})</span>` : ''}</li>`).join('') || '<li class="muted">Nothing logged yet.</li>'}</ul>
+  <ul class="list timeline">${timeline(V, c.org).map((e) => `<li><span class="when">${day(e.at)}</span> <span class="badge">${esc(e.kind)}</span> ${e.direction === 'out' ? 'we reached out' : e.direction === 'in' ? '<strong>they replied</strong>' : 'note'}${e.person ? ' · ' + esc(who(e.person)) : ''} · ${esc(e.summary)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="muted small">(${esc(e.by)})</span>` : ''}</li>`).join('') || '<li class="muted">Nothing logged yet.</li>'}</ul>
   <h2>People</h2>${addPersonForm(c.org)}
   <ul class="list">${c.contacts.map((p) => `<li>${esc(p.name)} <span class="muted">${esc(p.role || '')} · ${esc((p.emails || [])[0] || '')}${p.met ? ` · met: ${esc(p.met)}` : ''}</span> ${keyMark(p)}</li>`).join('') || '<li class="muted">None yet</li>'}</ul>
   <h2>Mail threads</h2>
   <ul class="list">${c.threads.map((t) => `<li id="t-${esc(t.id)}"><strong>${esc(t.subject)}</strong> <span class="muted">${day(t.last_date)} · ${t.direction === 'outbound' ? 'we wrote last' : 'they wrote last'} · ${esc(who(t.person))} · ${t.linked ? 'linked' : 'matched by address'}</span> ${linkButton(t.id, t.linked ? null : c.org, t.person)}</li>`).join('') || '<li class="muted">None</li>'}</ul>
   <h2>Drafts</h2>${writeEmailForm(c)}${outbox(V, c.org).length ? `<p><a href="#/outbox">${outbox(V, c.org).length} in the Outbox →</a></p>` : ''}
   <ul class="list">${c.drafts.map((d) => `<li><strong>${esc(d.subject)}</strong> <span class="muted">to ${esc((d.to || []).join(', '))} · ${esc(d.status)}</span>${d.status === 'draft' ? ` <a href="${esc(sendLink(d.person))}">Review and send (demo) →</a>` : ''}</li>`).join('') || '<li class="muted">None</li>'}</ul>`;
+}
+
+// The hot list (Dinis Cruz, 26 Nov 2026): the site owners he is working with now, each one's stage and his next step.
+// Overdue next steps first, then the longest wait. Names come from the open vault only; nothing here is sent anywhere.
+// cl-2.mail.dev's onboarding drafts, one per stage id (Site__Tool__Google__Gmail a5d2360, 26 Nov 2026). Designs with a
+// made-up owner; the person fills in the names and sends it themselves. Nothing from the vault goes in the link.
+const DRAFTS_URL = 'https://gmail.google.tool.sovereignweb.site/designs/onboarding/';
+// The stages that have a draft (cl-2.mail.dev, 26 Nov 2026, 18:24 UTC); the others wait on the keeper or are paused.
+const DRAFT_STAGES = ['invited', 'qr-sent', 'uploads-in', 'designs-ready', 'live', 'editing'];
+function hotPage(query) {
+  const h = hotList(V, NOW), editing = (new URLSearchParams(query || '').get('edit')) || '';
+  const WHO = { owner: 'the owner', keeper: 'the site keeper', dinis: 'you' };
+  const opts = (list, sel, label) => list.map((x) => `<option value="${esc(x)}"${x === sel ? ' selected' : ''}>${esc(label(x))}</option>`).join('');
+  const rec = (c) => (V.onboarding || []).find((o) => o.case === c) || {};
+  const stageName = (id) => ONBOARDING_STAGES.find((s) => s.id === id)?.name || id;
+  const form = (c) => { const o = rec(c); return `<form id="edit-hot" data-case="${esc(c)}" class="stack">
+    <label>Stage <select id="h-stage">${opts(ONBOARDING_STAGES.map((s) => s.id), o.stage || 'qr-sent', stageName)}</select></label>
+    <label>Waiting on <select id="h-waits"><option value="" selected>the stage's usual</option>${opts(WAITS, '', (w) => WHO[w])}</select></label>
+    <p class="muted small">Now waiting on ${esc(WHO[o.waits] || o.waits || '')}.</p>
+    <label>Your next step <input id="h-next" value="${esc(o.next_step || '')}" maxlength="200"></label>
+    <label>By <input id="h-due" type="date" value="${esc(o.next_step_due || '')}"></label>
+    <p class="muted small">Choose Paused to take a case off the list; it is kept.</p>
+    <p><button type="submit">Prepare the change</button> <a class="button quiet" href="#/hot">Cancel</a></p><p id="form-error" class="warn" role="alert"></p></form>`; };
+  const add = canEdit() ? (() => { const used = new Set((V.onboarding || []).map((o) => o.org)); const left = V.orgs.filter((o) => !used.has(o.id));
+    return `<form id="add-hot" class="inline-form"><label>Start a case <select id="h-org"><option value="">with no company (names stay in the contacts vault)</option>${left.map((o) => `<option value="${esc(o.id)}">for ${esc(o.name)}</option>`).join('')}</select></label> <button type="submit">Add as invited</button><p id="form-error" class="warn" role="alert"></p></form>`; })() : '';
+  return `<h1>Hot list</h1>
+  <p class="muted">Site owners you are working with now: where each one is, who it waits on, and your next step. Overdue steps first, then the ones waiting on you, then the longest wait.${SYNTHETIC ? ' These are made-up owners (demo).' : ''}</p>
+  <p class="stages">${h.stages.map((s, i) => `<span class="stage">${i + 1}. ${esc(s.name)} <strong>${s.count}</strong></span>`).join(' ')}${h.paused ? ` <span class="muted small">${h.paused} paused</span>` : ''}</p>
+  ${h.rows.length ? `<div class="scroll"><table class="grid"><thead><tr><th>Owner</th><th>Stage</th><th>Days</th><th>Your next step</th><th>Waiting on</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <tbody>${h.rows.map((r) => `<tr><td>${r.org ? `<a href="#/company/${esc(r.org)}">${esc(r.name)}</a>` : `<code>${esc(r.case)}</code>`}${r.person ? `<div class="muted small">${esc(r.person.name)}</div>` : ''}</td>
+    <td>${r.step}. ${esc(r.stage_name)}<div class="muted small">since ${day(r.since)}</div></td><td class="num">${r.days}</td>
+    <td>${r.next_step ? esc(r.next_step) : '<span class="muted small">none set</span>'}${r.next_step_due ? `<div class="small${r.overdue ? ' warn' : ' muted'}">${r.overdue ? 'overdue since' : 'by'} ${esc(r.next_step_due)}</div>` : ''}</td>
+    <td>${r.waits === 'dinis' ? '<strong>you</strong>' : WHO[r.waits] || esc(r.waits)}</td><td>${DRAFT_STAGES.includes(r.stage) ? `<a class="button small quiet" href="${esc(DRAFTS_URL + '#' + r.stage)}" title="cl-2.mail.dev's draft for this stage (a design, with a made-up owner): you fill it in and send it yourself">Draft</a> ` : ''}${canEdit() ? `<a class="button small" href="#/hot?edit=${esc(r.case)}">Change</a>` : ''}</td></tr>
+    ${editing === r.case ? `<tr><td colspan="6">${form(r.case)}</td></tr>` : ''}`).join('')}</tbody></table></div>` : '<p class="muted">No one on the hot list yet.</p>'}
+  ${editing && !h.rows.some((r) => r.case === editing) && rec(editing).case ? form(editing) : ''}
+  ${add}`;
 }
 
 function followUpsPage() {
@@ -292,7 +328,7 @@ async function forYouNote() {
 // such) so the workflows can be tried before any real email is sent.
 function peoplePage() {
   const g = peopleByType(V), last = (p) => p.last ? `${esc(String(p.last.at).slice(0, 10))}: ${esc(p.last.summary.slice(0, 60))}${p.last.simulated ? ' <span class="badge">simulated</span>' : ''}` : '<span class="muted small">none</span>';
-  const table = (rows, sim) => rows.length ? `<div class="scroll"><table class="grid"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Twin inbox</th><th>Last action</th><th></th></tr></thead><tbody>
+  const table = (rows, sim) => rows.length ? `<div class="scroll"><table class="grid people"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Twin inbox</th><th>Last action</th><th></th></tr></thead><tbody>
     ${rows.map((p) => `<tr><td>${esc(p.name)}</td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name || '')}</a></td><td>${esc(p.role || '')}</td><td>${p.email ? esc(p.email) : '<span class="muted small">to add</span>'}</td><td>${p.twin ? `<code>${esc(p.twin)}</code>` : '<span class="muted small">none yet</span>'}</td><td>${last(p)}</td>
     <td><a class="button small quiet" href="#/company/${esc(p.org)}">Open</a>${sim && canEdit() ? ` <button type="button" class="small" data-simreply="${esc(p.id)}">Reply as them</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">None yet.</p>';
   return `<h1>People</h1>
@@ -383,6 +419,8 @@ async function doPending() {
   }
   for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
   V = readVault(FILES);
+  // A hot-list change closes its form once written.
+  if (location.hash.startsWith('#/hot?')) history.replaceState(null, '', '#/hot');
   PENDING = null; route();
 }
 
@@ -499,7 +537,9 @@ function addPersonForm(org) {
   if (!canEdit()) return '';
   return `<details class="add"><summary>Add a person</summary><form id="add-person" data-org="${esc(org)}" class="open" autocomplete="off">
     <label>Name <input id="p-name" required></label>
-    <label>Email <input id="p-email" type="email" required></label>
+    <label>Who they are <select id="p-type"><option value="">a contact</option><option value="team">our team (email optional)</option><option value="agent">one of our agents</option><option value="synthetic">a synthetic user (example domains only)</option></select></label>
+    <label>Email <input id="p-email" type="email"></label>
+    <label>Twin inbox <span class="muted">(optional, reserved example domains only)</span> <input id="p-twin" type="email"></label>
     <label>Role <span class="muted">(optional)</span> <input id="p-role"></label>
     <label>Where we met <span class="muted">(optional, e.g. Web Summit 2026)</span> <input id="p-met" maxlength="120"></label>
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
@@ -603,6 +643,8 @@ function wireActions() {
     return { files, note };
   }); });
   $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); } });
+  $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
+  $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();
@@ -631,7 +673,7 @@ function wireActions() {
       const rec = await ME.signKeyRecord(keyRecord(V, { person: pid, ...got, how: $(`[data-keyhow="${pid}"]`).value, verified_by: me(), verified_at: nowIso(), ...mine }));
       ask(`Record ${V.people.find((p) => p.id === pid)?.name}'s key?`, () => ({ files: [keyFile(rec)], note: `Key ${rec.fp}${rec.label ? ` (${rec.label})` : ''}, signed for by you (${rec.verifier_fp}).` }));
     } catch (e) { err.className = 'warn'; err.textContent = 'Not added: ' + e.message; } });
-  $('#add-person')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this person?', () => personFile(V, { id: newId('p'), name: $('#p-name').value, email: $('#p-email').value, role: $('#p-role').value, met: $('#p-met').value, org: ev.target.dataset.org, by: me(), at: nowIso() })); });
+  $('#add-person')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this person?', () => personFile(V, { id: newId('p'), name: $('#p-name').value, email: $('#p-email').value, type: $('#p-type').value, twin: $('#p-twin').value, role: $('#p-role').value, met: $('#p-met').value, org: ev.target.dataset.org, by: me(), at: nowIso() })); });
   $('#nk-copy')?.addEventListener('click', () => { $('#nk').select(); navigator.clipboard?.writeText($('#nk').value).catch(() => {}); });
   $('#nk-done')?.addEventListener('click', () => { NEWKEY = null; route(); });
   for (const b of document.querySelectorAll('[data-link]')) b.addEventListener('click', () => {
@@ -647,7 +689,7 @@ function wireActions() {
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
-  const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
   if (page === 'open') wireOpen();
   wireActions();

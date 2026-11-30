@@ -49,6 +49,7 @@ export function readVault(files) {
     links: under(files, 'crm/links/'),
     actions: under(files, 'crm/actions/'),
     keys: under(files, 'crm/keys/'),
+    onboarding: under(files, 'crm/onboarding/'),
   };
 }
 
@@ -74,6 +75,21 @@ export function checkCrm(v) {
     if (a.schema !== 'crm.action/1') errors.push(`action ${a.id}: schema is not crm.action/1`);
     if (!orgs.has(a.org)) errors.push(`action ${a.id}: no such org ${a.org}`);
     if (a.person != null && !people.has(a.person)) errors.push(`action ${a.id}: no such person ${a.person}`);
+  }
+  const onb = new Set();
+  for (const o of v.onboarding || []) {
+    const at = `onboarding ${o.case}:`;
+    if (o.schema !== 'crm.onboarding/1') errors.push(`${at} schema is not crm.onboarding/1`);
+    if (!CASE_ID.test(o.case || '')) errors.push(`${at} case is not a case id (case-xxxxxx or demo-0001)`);
+    if (onb.has(o.case)) errors.push(`${at} duplicate`);
+    onb.add(o.case);
+    if (o.org != null && !orgs.has(o.org)) errors.push(`${at} no such org ${o.org}`);
+    if (o.person != null && people.get(o.person)?.org !== o.org) errors.push(`${at} person ${o.person} is not at ${o.org}`);
+    if (!ONBOARDING_STAGES.some((s) => s.id === o.stage)) errors.push(`${at} unknown stage ${o.stage}`);
+    if (!WAITS.includes(o.waits)) errors.push(`${at} waits is not ${WAITS.join(', ')}`);
+    if (o.next_step != null && typeof o.next_step !== 'string') errors.push(`${at} next_step is not text`);
+    if (o.next_step_due != null && !DAYISO.test(o.next_step_due)) errors.push(`${at} next_step_due is not yyyy-mm-dd`);
+    if (!ISO.test(o.since || '')) errors.push(`${at} since is not an ISO time`);
   }
   const keyFps = new Map();
   for (const k of v.keys || []) {
@@ -377,7 +393,7 @@ export function leadEditFile(v, org, { stage, owner, next_step = '', next_step_d
 // Everything that happened with a company, newest first: logged actions and mail, in one list.
 export function timeline(v, org) {
   const idx = index(v);
-  const acts = (v.actions || []).filter((a) => a.org === org).map((a) => ({ type: 'action', at: a.at, time: actionTime(a), kind: a.kind, direction: a.direction, by: a.by, person: a.person || null, summary: a.summary, id: a.id }));
+  const acts = (v.actions || []).filter((a) => a.org === org).map((a) => ({ type: 'action', at: a.at, time: actionTime(a), kind: a.kind, direction: a.direction, by: a.by, person: a.person || null, summary: a.summary, id: a.id, simulated: !!a.simulated }));
   const mail = v.threads.filter((t) => threadOrg(v, t, idx)?.org === org).map((t) => { const m = lastMessage(v, t); return m && { type: 'mail', at: m.date, time: Date.parse(m.date), kind: 'email', direction: m.direction === 'outbound' ? 'out' : 'in', person: threadOrg(v, t, idx).person, summary: t.subject, id: t.id }; }).filter(Boolean);
   const byId = new Map((v.outbox || []).map((d) => [d.id, d]));
   const sent = (v.sent || []).map((r) => ({ r, d: byId.get(r.draft_id) })).filter(({ d }) => d && d.crm?.org === org)
@@ -470,6 +486,10 @@ export function importFiles(v, text, { by, at, newId: mk = newId }) {
     const line = n + 2, r = Object.fromEntries(head.map((h, i) => [h, String(cells[i] ?? '').trim()]));
     const skip = (why) => report.skipped.push(`line ${line}: ${why}`);
     if (!r.company) return skip('no company');
+    // A person named with no email is refused, and then the whole row is: no company is added for them alone
+    // (c.crm.flows, 29 Nov 2026: "an import row with a blank person still adds an empty company"). A team member may
+    // come without an email.
+    if (r.person && !r.email && (r.type || '').toLowerCase() !== 'team') return skip('a person with no email is not added (add their email, or leave the person out)');
     const view = { ...v, orgs, people };
     let org = (r.domain && byDomain.get(r.domain.toLowerCase())) || byName.get(r.company.toLowerCase());
     if (!org) {
@@ -547,4 +567,70 @@ export function peopleByType(v) {
   }
   for (const k of PERSON_TYPES) out[k].sort((a, b) => a.name.localeCompare(b.name));
   return out;
+}
+
+// The hot list (Dinis Cruz, 26 Nov 2026, in maestro.b's session: "we need a CRM just to manage the ones that are hot now
+// ... and the ones who are now actually editing this stuff"; brief 2026-11-26-onboarding-vaults.md). One record per site
+// owner's case: crm/onboarding/<case-id>.json, crm.onboarding/1
+//   { case, org?, person?, stage, waits, since (ISO: when this stage began), next_step?, next_step_due?,
+//     history: [{ stage, waits, at, by }], updated_at, updated_by }
+// Stages and case ids agreed with b.onboarding (26 Nov 2026, subject to Dinis's word): the case record holds no name or
+// contact. In the case vault, org and person are absent; names come from the contacts vault, joined by case id, only in
+// Dinis's browser. Case ids are random (case-xxxxxx), demo ids readable (demo-0001). By cl-2.crm.dev, 26 Nov 2026.
+export const ONBOARDING_STAGES = [
+  { id: 'invited', name: 'Invited', waits: 'owner' },
+  { id: 'qr-sent', name: 'QR sent', waits: 'owner' },
+  { id: 'uploads-in', name: 'Uploads in', waits: 'keeper' },
+  { id: 'consent-recorded', name: 'Consent recorded', waits: 'keeper' },
+  { id: 'designs-ready', name: 'Designs ready', waits: 'owner' },
+  { id: 'design-picked', name: 'Design picked', waits: 'keeper' },
+  { id: 'live', name: 'Live', waits: 'dinis' },
+  { id: 'editing', name: 'Editing', waits: 'owner' },
+  { id: 'paused', name: 'Paused', waits: 'dinis' },
+];
+export const WAITS = ['owner', 'keeper', 'dinis'];
+const CASE_ID = /^(case-[0-9a-f]{6,16}|demo-\d{4})$/;
+export const newCaseId = (rand = () => crypto.getRandomValues(new Uint8Array(3))) => newId('case', rand);
+
+// The one file a stage, wait or next-step change writes. A new stage starts a new 'since'; a new stage or a new wait adds
+// to the history. waits defaults to the stage's usual one.
+export function onboardingFile(v, caseId, { stage, waits = '', org = null, person = null, next_step = '', next_step_due = '', by, at }) {
+  next_step = String(next_step || '').trim();
+  if (!CASE_ID.test(caseId || '')) throw new Error('needs a case id (case-xxxxxx)');
+  const def = ONBOARDING_STAGES.find((s) => s.id === stage);
+  if (!def) throw new Error(`unknown stage ${stage}`);
+  waits = waits || def.waits;
+  if (!WAITS.includes(waits)) throw new Error(`waits must be ${WAITS.join(', ')}`);
+  const old = (v.onboarding || []).find((o) => o.case === caseId) || null;
+  org = org || old?.org || null; person = person || old?.person || null;
+  if (org && !v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
+  if (person && v.people.find((p) => p.id === person)?.org !== org) throw new Error('that person is not at this company');
+  if (next_step_due && !DAYISO.test(next_step_due)) throw new Error('the due date must be yyyy-mm-dd');
+  if (!by) throw new Error('set your name first (top right)');
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  const moved = !old || old.stage !== stage, changed = moved || old.waits !== waits;
+  const rec = { schema: 'crm.onboarding/1', case: caseId, ...(org ? { org } : {}), ...(person ? { person } : {}), stage, waits,
+    since: moved ? at : old.since, history: [...(old?.history || []), ...(changed ? [{ stage, waits, at, by }] : [])], updated_at: at, updated_by: by };
+  if (next_step) rec.next_step = next_step;
+  if (next_step_due) rec.next_step_due = next_step_due;
+  return [{ path: `crm/onboarding/${caseId}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
+}
+
+// The hot list: every case not paused; overdue next steps first, then those waiting on Dinis, then the longest wait.
+// The name is the company's when this vault has one (joined in the browser), else the case id. Counts by stage on top.
+export function hotList(v, now) {
+  const order = new Map(ONBOARDING_STAGES.map((s, i) => [s.id, i]));
+  const all = v.onboarding || [];
+  const rows = all.filter((o) => o.stage !== 'paused').map((o) => {
+    const org = (o.org && v.orgs.find((x) => x.id === o.org)) || null;
+    const p = (o.person && v.people.find((x) => x.id === o.person)) || (org && v.people.find((x) => x.org === org.id)) || null;
+    const stage = ONBOARDING_STAGES.find((s) => s.id === o.stage);
+    const overdue = !!(o.next_step_due && Date.parse(o.next_step_due + 'T23:59:59Z') < now);
+    return { case: o.case, org: org?.id || null, name: org?.name || o.case, person: p ? { id: p.id, name: p.name } : null, stage: o.stage,
+      stage_name: stage?.name || o.stage, waits: o.waits, step: (order.get(o.stage) ?? 0) + 1, since: o.since,
+      days: Math.max(0, Math.floor((now - Date.parse(o.since)) / DAY)), next_step: o.next_step || null, next_step_due: o.next_step_due || null,
+      overdue, synthetic: !!(org?.synthetic || o.synthetic) };
+  }).sort((a, b) => (b.overdue - a.overdue) || ((b.waits === 'dinis') - (a.waits === 'dinis')) || (b.days - a.days) || a.name.localeCompare(b.name));
+  return { rows, stages: ONBOARDING_STAGES.filter((s) => s.id !== 'paused').map((s) => ({ ...s, count: rows.filter((r) => r.stage === s.id).length })),
+    paused: all.length - rows.length };
 }
