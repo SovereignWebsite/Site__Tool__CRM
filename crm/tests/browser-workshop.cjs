@@ -138,11 +138,21 @@ async function axe(page, label) {
       check(!/delegation rule/.test(await p.textContent('main')) && /the rule that let it decide for you/.test(await p.textContent('main')), `${w} decisions: still says delegation rule`);
       const forN = ((await p.textContent('[data-n-for]')) || '').trim();
       check(new RegExp(`; ${forN} decided for you`).test((await p.textContent('[data-today]')) || ''), `${w} decisions: Today and the section count different sets`);
+      // Walk 14: Review and answer goes to the first decision waiting for you (its heading takes focus), and is gone once
+      // none waits; the team credit is on the experiment page, under the question, not in the piece.
+      await p.click('[data-review]');
+      const firstWait = p.locator('[data-wait] article:not(.mine)').first(), firstId = await firstWait.getAttribute('id');
+      check(await p.evaluate(() => document.activeElement?.matches('[data-wait] article h3') && document.activeElement.closest('article').id) === firstId, `${w} decisions: Review and answer did not focus the first waiting decision (${firstId})`);
+      check((await p.locator('p.note').count()) === 0, `${w} decisions: the team credit is still in the piece`);
       const c = p.locator('article#demo-dec-104');
       await c.locator('[data-reverse]').click();
       check(await seen(c.locator('.confirm', { hasText: 'Reverse this?' })), `${w} decisions: Reverse this did not ask first`);
       await c.locator('[data-do-reverse]').click();
       check(await seen(p.locator('article#demo-dec-104 .state', { hasText: 'Reversed by you' })), `${w} decisions: the card does not read Reversed by you`);
+      for (let i = 0; i < 10 && await p.locator('[data-wait] article:not(.mine) [data-answer]').count(); i++) await p.locator('[data-wait] article:not(.mine) [data-answer]').first().click();
+      check((await p.locator('[data-wait] article:not(.mine)').count()) === 0 && (await p.locator('[data-review]').count()) === 0, `${w} decisions: Review and answer still shows when nothing waits`);
+      await p.goto(`${ORIGIN}/workshop/decisions/`);
+      check(await seen(p.locator('.ws-question + .ws-note', { hasText: 'Rules shown on every card' })), `${w} decisions: the team credit is not under the question on the experiment page`);
       await ctx.close();
     }
   } finally { await b.close(); server.kill(); fs.rmSync(root, { recursive: true, force: true }); }
