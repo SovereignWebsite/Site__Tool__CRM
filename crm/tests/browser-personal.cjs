@@ -45,7 +45,7 @@ function fakeWebAuthn() {
     await PKI.keep(await PKI.existingIdentity(), 'token:sg-send', 'made-up-' + 'token');
   });
   await go(p, BASE + '#/me'); await settle(p, '#personal h2', '#pv-setup', '#pv-fold');
-  check(await text('#personal h2') === 'Set up your vault', `before: heading "${await text('#personal h2')}"`);
+  check(await text('#personal h2') === 'Set up Your keys', `before: heading "${await text('#personal h2')}"`);
   check(!!(await p.$('#pv-setup')) && !(await p.$('#pv-token')), 'before: the form should use the kept token, not ask for one');
   check(!/org-dec|provisional/i.test(await text('main')), 'before: decision ids or "provisional" shown to the person');
   check(await p.$eval('#pv-fold', (d) => !d.open).catch(() => false), 'before: not folded under Keep your vaults on a new browser');
@@ -85,7 +85,7 @@ function fakeWebAuthn() {
   check(!JSON.stringify(r.pv).includes('zzzz'), 'crm.personal must hold no key');
 
   await go(p, BASE + '#/me'); await settle(p, '#personal h2');
-  check(await text('#personal h2') === 'Your personal vault' && /Set up 2026-12-01/.test(await text('#personal')), `after: "${await text('#personal')}"`);
+  check(await text('#personal h2') === 'Your keys' && /Set up 2026-12-01/.test(await text('#personal')), `after: "${await text('#personal')}"`);
   check(!/pers0001|org-dec|provisional/i.test(await text('main')), 'after: a vault id, decision id or "provisional" shown to the person');
   check(!(await p.$('#pv-setup')), 'after: the set-up form is still shown');
   await wide('You, after');
