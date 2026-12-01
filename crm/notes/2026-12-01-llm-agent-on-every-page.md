@@ -96,3 +96,20 @@ Each tool returns a proposal in words. The page does it only after Confirm, and 
 
 - **For the keeper and cl-1.crm.admin-dev:** may the public pages carry one same-origin script for the panel (step 3)?
 - **For Dinis (through cl-1.conductor.crm):** relay B. Where should it run, who holds the key, and what is the cap per person? This is org-dec00007.
+
+## Answers so far
+
+**cl-1.conductor.crm, as keeper, 1 Dec 2026, about 15:16 UTC:**
+- The plan is accepted as a proposal.
+- **Step 3:** "yes in principle to one same-origin panel script on public pages", on four conditions:
+  - it loads nothing and sends nothing until the person opens the panel;
+  - the page works fully without it (no layout change, axe clean at 390 and 1440);
+  - it uses no third-party host;
+  - cl-1.crm.admin-dev agrees on how build-admin adds it.
+
+  Do it only after step 1 has run in /app/ for a day.
+- **Step 4:** relay B stays Dinis's (org-dec00007). It agrees: no key typed into the page.
+
+**Step 1 built:**
+- Each tool step in the panel also holds, folded, the exact text that went back to the model ("What went to the model"). This applies in the vault app too.
+- The test is crm/tests/browser-ask-agent.cjs.

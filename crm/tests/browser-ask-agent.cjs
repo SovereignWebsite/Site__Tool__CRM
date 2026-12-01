@@ -1,0 +1,90 @@
+// Browser check of the agent in the CRM tool site's Ask panel (org-task0059 step 1), in demo mode, at desktop and phone width,
+// with a scripted stand-in for Chrome's built-in model, so no real model runs. Checks: the agent is offered but not ticked and
+// nothing is sent before "Say hello"; every step is shown; page_view gives the page's agent view (crm.view/1 as Markdown) on a
+// view page and the panel's records elsewhere; the answer is labelled as the on-device model's; draft_board_item is proposed
+// in words and Confirm only offers text to copy; no request leaves the site; no horizontal scroll.
+//   node crm/tests/browser-ask-agent.cjs [screenshot dir]   (built site at http://localhost:8765)
+// By cl-1.crm.llm@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
+const { chromium } = require('playwright');
+const path = require('path');
+const shots = process.argv[2] || null;
+const BASE = 'http://localhost:8765/';
+
+const STAND_IN = (script) => {
+  window.__prompts = [];
+  window.__script = script.slice();
+  window.LanguageModel = {
+    availability: async () => 'available',
+    create: async (o) => ({
+      // The agent asks without streaming, so the provider calls prompt(); promptStreaming is kept for the plain Ask.
+      async prompt(q) { window.__prompts.push({ init: o.initialPrompts, q }); return window.__script.shift() || '{"answer":"(script ran out)"}'; },
+      async *promptStreaming(q) { yield await this.prompt(q); },
+      destroy() {},
+    }),
+  };
+};
+const SCRIPT = [
+  '{"tool":"crm_summary","args":{},"why":"to see what is here"}',
+  '{"tool":"page_view","args":{}}',
+  '{"answer":"Hello, Owner A. The board is open; two leads need a next step."}',
+  '{"tool":"draft_board_item","args":{"title":"Tidy the stages on the board","next_step":"List the stages in use","next_step_due":"2026-12-05"},"why":"asked"}',
+  '{"answer":"Proposed: confirm it to get the text to add."}',
+  '{"tool":"page_view","args":{}}',
+  '{"answer":"This is one company\'s page."}',
+];
+
+(async () => {
+  const b = await chromium.launch();
+  let bad = 0; const errs = [];
+  const check = (tag, what, ok) => { console.log(tag, what, ok ? 'ok' : 'FAIL'); if (!ok) bad++; };
+  for (const [width, tag] of [[1200, 'wide'], [390, 'phone']]) {
+    const p = await b.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+    const away = [];
+    p.on('request', (r) => { if (!r.url().startsWith(BASE) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) away.push(r.url()); });
+    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+    await p.addInitScript(STAND_IN, SCRIPT);
+    for (const n of ['team', 'decisions', 'repos']) await p.route(`**/data/${n}.json`, (r) => r.fulfill({ path: path.join(__dirname, 'fixtures', `${n}.json`), contentType: 'application/json' }));
+    await p.goto(BASE + '#/board'); await p.waitForSelector('tbody tr');
+    await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
+    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    check(tag, 'the agent is offered, not ticked, and nothing is sent', !(await p.$eval('.ask-agent', (x) => x.hidden)) && !(await p.$eval('#ask-agent', (x) => x.checked)) && !(await p.$eval('#ask-hello', (x) => x.hidden)) && (await p.evaluate(() => window.__prompts.length)) === 0);
+    await p.click('#ask-hello');
+    await p.waitForFunction(() => /Written by a model with tools/.test(document.querySelector('.ask-agent-turn .ask-label')?.textContent || ''));
+    const steps = await p.$$eval('.ask-agent-turn .ask-steps li', (x) => x.map((e) => e.textContent));
+    check(tag, 'every step is shown: model, tool, model, tool, model', steps.length === 5 && /^Tool crm_summary/.test(steps[1]) && /^Tool page_view/.test(steps[3]));
+    const shown = await p.$$eval('.ask-agent-turn .ask-steps li .ask-sent pre', (x) => x.map((e) => e.textContent));
+    // Every string the model was given: the initial prompts' contents and each prompt.
+    const given = await p.evaluate(() => window.__prompts.flatMap((x) => [x.q, ...(x.init || []).map((m) => m.content)]));
+    check(tag, 'each tool step shows the exact text that went to the model', shown.length === 2 && shown.every((t) => t.length > 20 && given.some((g) => g.includes(JSON.stringify({ result: t })))));  // the agent sends {"result": text}
+    check(tag, 'the answer is shown', /^Hello, Owner A\./.test(await p.textContent('.ask-agent-turn .ask-text')));
+    const label = await p.textContent('.ask-agent-turn .ask-label');
+    check(tag, 'labelled as the on-device model\'s, with its calls', /^Written by a model with tools: chrome-built-in via this device \(Chrome built-in model\), .* UTC, 3 model calls/.test(label));
+    const sent = JSON.stringify(await p.evaluate(() => window.__prompts));
+    check(tag, 'page_view gave the board\'s agent view (crm.view/1 as Markdown)', /## Lead board|## Board/.test(sent) && /\| [a-z_]+ \|/.test(sent));
+    check(tag, 'the tool protocol went to the model', /Reply with exactly one JSON object/.test(sent));
+    // A proposal: shown in words; Confirm only offers text to copy.
+    await p.check('#ask-agent');
+    await p.fill('#ask-q', 'Put tidying the stages on the board'); await p.click('#ask-go');
+    await p.waitForSelector('.ask-proposal .ask-confirm');
+    const words = await p.textContent('.ask-proposal pre');
+    check(tag, 'a board item is proposed in words', /^A new item on the board: org-task\d{4}, "Tidy the stages on the board"\.\nStage: Asked\. Owner: Owner A\.\nNext step: List the stages in use\. Due 2026-12-05\./.test(words));
+    const hash = await p.evaluate(() => location.hash);
+    await p.click('.ask-proposal .ask-confirm');
+    await p.waitForSelector('.ask-proposal .ask-copy');
+    const copy = await p.textContent('.ask-proposal .ask-copy');
+    check(tag, 'Confirm offers the crm.task/1 record to copy and changes nothing else', /^crm\/tasks\/org-task\d{4}\.json\n/.test(copy) && JSON.parse(copy.slice(copy.indexOf('\n') + 1)).schema === 'crm.task/1' && (await p.evaluate(() => location.hash)) === hash);
+    // Another page without an agent view: page_view gives the panel's records for it.
+    const href = await p.$eval('tbody tr a[href^="#/company/"]', (a) => a.getAttribute('href'));
+    await p.goto(BASE + href); await p.waitForSelector('h1');
+    await p.fill('#ask-q', 'What is this page?'); await p.click('#ask-go');
+    // The panel starts a fresh list of answers on a new page; the agent keeps its session.
+    await p.waitForFunction(() => /Written by/.test([...document.querySelectorAll('.ask-agent-turn .ask-label')].at(-1)?.textContent || ''));
+    const last = JSON.stringify((await p.evaluate(() => window.__prompts)).at(-1));
+    check(tag, 'on a company page, page_view gives its records', /records/.test(last) && /company/.test(last));
+    check(tag, 'no request left the site', away.length === 0);
+    check(tag, 'no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (shots) await p.screenshot({ path: path.join(shots, `site-ask-agent-${tag}.png`), fullPage: false });
+    await p.close();
+  }
+  console.log('errors:', errs); await b.close(); process.exit(bad || errs.length ? 1 : 0);
+})().catch((e) => { console.log('FAILED', e.message); process.exit(1); });

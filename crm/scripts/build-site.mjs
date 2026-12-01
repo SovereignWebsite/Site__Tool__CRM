@@ -17,6 +17,8 @@ export function buildSite(out = join(ROOT, 'crm/_build/site')) {
   cpSync(join(ROOT, 'crm/model/crm.mjs'), join(out, 'crm.mjs'));
   cpSync(join(ROOT, 'crm/llm/llm.mjs'), join(out, 'llm.mjs')); // the Ask panel's providers (site/ask.js), cl-1.crm.llm
   cpSync(join(ROOT, 'crm/llm/panel.mjs'), join(out, 'panel.mjs')); // the Ask panel itself, shared with the vault app
+  cpSync(join(ROOT, 'crm/llm/agent.mjs'), join(out, 'agent.mjs')); // the browser agent's loop (org-task0059), cl-1.crm.llm
+  cpSync(join(ROOT, 'crm/llm/tools.mjs'), join(out, 'tools.mjs')); // and its tools, shared with the vault app and crm.ios
   cpSync(join(ROOT, 'crm/vendor/sg-vault'), join(out, 'vendor/sg-vault'), { recursive: true });
   cpSync(join(ROOT, 'crm/vendor/pki'), join(out, 'vendor/pki'), { recursive: true });
   cpSync(join(ROOT, 'crm/vendor/jsqr'), join(out, 'vendor/jsqr'), { recursive: true });

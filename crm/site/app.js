@@ -13,6 +13,7 @@ import * as ME from './me.js';
 import * as OBS from './observe.js'; // the observability lane (crm.event/1): on in demo, off for real users (see observe.js)
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
+import { pageView, viewMarkdown, VIEW_PAGES } from './crm.mjs';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -1273,7 +1274,18 @@ function askView() {
   if (page === 'board') return { title: 'Lead board', vault, confidential, records: filterBoard(leadBoard(V, NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
   return { title: page || 'page', vault, confidential, records: [] };
 }
-const ASK = mountAsk({ getView: askView });
+// What the agent's page_view returns: the page's agent view (crm.view/1, as Markdown) where the model has one, else the
+// Ask panel's records for this page. Secrets are hidden by the tool before the model sees it.
+function agentPageText() {
+  if (!V) return '';
+  const [path] = (location.hash.slice(1) || '/today').split('?');
+  const page = path.split('/')[1] || 'today';
+  if (VIEW_PAGES.includes(page)) {
+    try { return viewMarkdown(pageView(V, page, { now: NOW, filters: page === 'board' ? boardQuery() : {}, me: me() })); } catch {}
+  }
+  return JSON.stringify(askView());
+}
+const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () => NOW, getMe: () => me(), getPageText: agentPageText } });
 
 // One draft, read only: who it is to, the subject and the text, and how it would be sent.
 function draftPage(person) {
