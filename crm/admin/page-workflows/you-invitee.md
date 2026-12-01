@@ -1,6 +1,6 @@
 # The You page, for someone joining (invitee profile)
 
-By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, 15:10 UTC (git commit d6433f4; v1.1 at 2026-12-01T15:15:04Z; v1.3 at 2026-12-01T15:22:53Z; v1.2 at 2026-12-01T15:21:05Z), with cl-1.crm.design (layout) and cl-1.crm.sherpa (walks). Text CC BY 4.0. Machine form: you-invitee.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step and p-bigger-is-simpler (one step at a time, show only what is needed), p-qr-pictures-only, p-nothing-secret-leaves-the-device, p-say-who-and-why, p-errors-say-what-to-do.
+By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, 15:10 UTC (git commit d6433f4; v1.1 at 2026-12-01T15:15:04Z; v1.3 at 2026-12-01T15:22:53Z; v1.2 at 2026-12-01T15:21:05Z; v1.4 at 2026-12-01T16:50:40Z), with cl-1.crm.design (layout) and cl-1.crm.sherpa (walks). Text CC BY 4.0. Machine form: you-invitee.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step and p-bigger-is-simpler (one step at a time, show only what is needed), p-qr-pictures-only, p-nothing-secret-leaves-the-device, p-say-who-and-why, p-errors-say-what-to-do.
 
 ## Question
 
@@ -35,9 +35,18 @@ The page does one thing at a time and shows only what the next step needs (Dinis
 - **W. Waiting.** "Waiting for Dinis to confirm it's you", a slow pulsing dot (static with reduced motion), "Last checked {time}", "You can close this page. When you come back, your vault will be ready to open." Checks for/<fp>/ on each visit and every 30 s. After 24 hours: "Still waiting. Send Dinis the picture again, or ask him to check his WhatsApp."
 - **R. Your vault is ready.** "{by} confirmed it's you." One button "Open {vault name}", with a passkey hint; tab title "Ready: {vault name}". Opening needs a press, because Safari asks for the passkey only on a press. If the passkey is cancelled, a plain message and the button stays.
 
+### Once a vault is open (member profile; v1.4)
+
+From the first real member (case-906d6e, 1 Dec 2026, about 16:46 to 16:49 by the phone's clock, through Dinis): with two vaults open, You showed nine choices, and the member asked "Is that how I create the vault? ... there are many options on that page and I want to make sure". "Start a personal CRM vault" led to #/open#create, which fell through to the CRM team's Lead board ("is that the new vault?"). Dinis to the member: "That page is too confusing." cl-1.crm.design's answer (crm-ux-037, 038, 039):
+
+- **M. You, with a vault open.** In order: the h1 "You"; Next for you (the one item, from the shared queue); "Your vaults", one row per vault with its name and Open, the open one marked "Open now"; a "More" fold, closed; "Log out" as a quiet link at the foot. "Start a personal CRM vault" is hidden for anyone without an access token, with no "coming soon" line (it returns when org-dec00045/46 are decided; then it is its own route, #/create, with the token arriving sealed in the hand-over, never typed).
+- **MM. More, opened.** How it looks, Keep your vaults on a new browser, Add another vault (from someone else), Open with a vault key, Requests.
+
+A member's first open of a vault, by any route, lands on #/welcome until its first step is done (welcome record).
+
 ## Transitions
 
-A to B on Log in; B to C on Share my QR code or Copy the QR picture (or "I sent it another way"); C to D on a picture pasted, chosen or dropped; D to E on the vault opened; D to C on an error (with its words); any state to A on Log out (under You, only once a vault is open). Self-serve join: A to S on Log in when the invite has to=onboarding; S to F on sent; F to W on Share; W to R on the hand-over arriving; R to D on Open pressed and passkey given; R stays on R if the passkey is cancelled.
+A to B on Log in; B to C on Share my QR code or Copy the QR picture (or "I sent it another way"); C to D on a picture pasted, chosen or dropped; D to E on the vault opened; D to C on an error (with its words); any state to A on Log out (under You, only once a vault is open). Self-serve join: A to S on Log in when the invite has to=onboarding; S to F on sent; F to W on Share; W to R on the hand-over arriving; R to D on Open pressed and passkey given; R stays on R if the passkey is cancelled. Member: E to M on a later visit with a vault open; M to MM on More and back; M to A on Log out.
 
 ## Open questions
 

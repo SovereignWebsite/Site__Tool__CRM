@@ -13,7 +13,8 @@
     "p-errors-say-what-to-do"
   ],
   "profiles": {
-    "invitee": "nav, Ask, theme, vault ids and decision ids hidden until a vault is open"
+    "invitee": "nav, Ask, theme, vault ids and decision ids hidden until a vault is open",
+    "member": "after a vault is open: h1 You, Next for you (one item), Your vaults (name and Open; the open one marked Open now), a closed More fold, Log out at the foot; Start a personal CRM vault hidden without an access token"
   },
   "states": [
     {
@@ -96,6 +97,24 @@
         "desktop": ""
       },
       "version": "v1.3"
+    },
+    {
+      "id": "M",
+      "title": "You, with a vault open (member)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.4"
+    },
+    {
+      "id": "MM",
+      "title": "More, opened (member)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.4"
     }
   ],
   "transitions": [
@@ -153,9 +172,37 @@
       "from": "R",
       "to": "R",
       "on": "passkey cancelled (plain message)"
+    },
+    {
+      "from": "E",
+      "to": "M",
+      "on": "a later visit to You with a vault open"
+    },
+    {
+      "from": "M",
+      "to": "MM",
+      "on": "More"
+    },
+    {
+      "from": "MM",
+      "to": "M",
+      "on": "More (closed)"
+    },
+    {
+      "from": "M",
+      "to": "A",
+      "on": "Log out"
     }
   ],
   "versions": [
+    {
+      "v": "v1.4",
+      "at": "2026-12-01T16:50:40Z",
+      "what": "Member profile: state M (vault open: Next for you, Your vaults, a closed More fold, Log out at the foot) and MM (More opened); Start a personal CRM vault hidden without an access token",
+      "why": "First real member, case-906d6e (about 16:46-16:49 phone clock): nine choices on You, the #/open#create link landed on the Lead board; Dinis: \"That page is too confusing.\" cl-1.crm.design crm-ux-037/038/039",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/you-invitee.md"
+    },
     {
       "v": "v1.3",
       "at": "2026-12-01T15:22:53Z",
