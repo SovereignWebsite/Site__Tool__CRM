@@ -16,6 +16,9 @@ Second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A239P
 - Design's class names: .vhead/.vhead-name, nav.main-nav, button.ask-btn, footer .read-local ("Read in this browser only."), section.next-for-you with .lbl, .t, p.why, .you-primary; p.decisions-line with its count in strong.
 - Not yet: the UX file's `home` (no crm.ux/1 on dev; later opens go to Today, or the Board under The Board); ul.due on Today.
 
+## Also on the branch: #/people (org-task0068, cl-1.crm.design)
+- With no team, agents or synthetic users, People's first screen says "Your N contacts are on Contacts." with a 44 px "Open Contacts" button; the intro no longer names the Email Cell. (The header's count went with the first visit: the header is the vault's name only.)
+
 ## Also on the branch: agent views (org-task0046), rebased, with the guide change
 - The first session's three agent-views commits, rebased on dev 60b43df. In the app's views, `waits` for Waiting comes only from the person's role when it is one of the model's WAITS ('owner', 'keeper', 'dinis'), never from a first name.
 - build-admin reads cl-1.crm.librarian's site/guide/index.{json,md} and carries them unchanged (`guideViews` in crm/admin/views.mjs); a view scraped from the guide's HTML is made only when the site has neither.

@@ -2,7 +2,7 @@
 // 1440 px: the owner's menu (Decisions, Today, Board, People, You), the vault's name only in the header, the demo band,
 // no trail on top pages, the theme on You and not in the top bar, the welcome page, and Next for you: drawn from the
 // vault's tasks for this person, each item finishing by its done_when (a visit, or Mark done and Write it), and the pane
-// gone when nothing actionable is left. The demo bundle is served with a made-up person named Owner A and two tasks.
+// gone when nothing actionable is left; People's way to Contacts when it has no one of its own (org-task0068). The demo bundle is served with a made-up person named Owner A and two tasks.
 //   node crm/tests/browser-firstvisit.cjs [out-folder]   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
@@ -89,6 +89,15 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     check(order, `${width} Decisions: the challenged slot is not after Waiting for you`);
     await wide('Decisions');
     if (OUT) await p.screenshot({ path: path.join(OUT, `decisions-${width}.png`), fullPage: true });
+
+    // People with no team, agents or synthetic users (org-task0068): one line and a full-size button to Contacts.
+    await p.goto(BASE + '#/people'); await p.waitForSelector('h1');
+    const pe = ((await p.textContent('main').catch(() => '')) || '').replace(/\s+/g, ' ');
+    check(/Your \d+ contacts are on Contacts\./.test(pe) && !/None yet\./.test(pe) && !/Email Cell/.test(pe), `${width} People: "${pe.slice(0, 160)}"`);
+    const bh = await p.$eval('.people-empty a.button', (a) => a.getBoundingClientRect().height).catch(() => 0);
+    check(bh >= 44, `${width} People: Open Contacts is ${bh} px tall`);
+    await p.click('.people-empty a.button'); await p.waitForFunction(() => document.querySelector('main h1')?.textContent.trim() === 'Contacts', null, { timeout: 10000 }).catch(() => {});
+    check(p.url().endsWith('#/contacts') && (await p.textContent('main h1')).trim() === 'Contacts', `${width} People: Open Contacts went to ${p.url()}`);
 
     // The theme lives on You.
     await p.goto(BASE + '#/me'); await p.waitForSelector('h1');

@@ -407,8 +407,16 @@ function peoplePage() {
   const table = (rows, sim) => rows.length ? `<div class="scroll"><table class="grid people"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Twin inbox</th><th>Last action</th><th></th></tr></thead><tbody>
     ${rows.map((p) => `<tr><td>${esc(p.name)}</td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name || '')}</a></td><td>${esc(p.role || '')}</td><td>${p.email ? esc(p.email) : '<span class="muted small">to add</span>'}</td><td>${p.twin ? `<code>${esc(p.twin)}</code>` : '<span class="muted small">none yet</span>'}</td><td>${last(p)}</td>
     <td><a class="button small quiet" href="#/company/${esc(p.org)}">Open</a>${sim && canEdit() ? ` <button type="button" class="small" data-simreply="${esc(p.id)}">Reply as them</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">None yet.</p>';
+  // org-task0068 (cl-1.crm.design, the sherpa's walk 05): with no team, agents or synthetic users, the first screen sends
+  // the reader to the contacts, with a full-size button, instead of three empty sections.
+  const empty = !g.team.length && !g.agent.length && !g.synthetic.length, n = g.contacts;
+  const toContacts = `<p><a class="button you-primary" href="#/contacts">Open Contacts</a></p>`;
+  if (empty) return `<h1>People</h1>
+  <section class="people-empty" aria-label="Where your contacts are"><p>${n ? `Your ${n} ${n === 1 ? 'contact is' : 'contacts are'} on Contacts.` : 'No people here yet. Contacts lists everyone you are in touch with.'}</p>${toContacts}</section>
+  <p id="form-error" class="warn"></p>`;
   return `<h1>People</h1>
-  <p class="muted">The team, our agents and synthetic users, to try the workflows before real emails go out. Twin inboxes are the Email Cell's simulated Gmail: not wired to the CRM yet. ${g.contacts} other ${g.contacts === 1 ? 'contact is' : 'contacts are'} on <a href="#/contacts">Contacts</a>.</p>
+  <p class="muted">The team, our agents and synthetic users, to try the workflows before real emails go out. Twin inboxes are not wired to the CRM yet.</p>
+  ${n ? `<p>${n} other ${n === 1 ? 'contact is' : 'contacts are'} on Contacts.</p>${toContacts}` : ''}
   <h2>The team</h2>${table(g.team)}
   <h2>Agents</h2>${table(g.agent)}
   <h2>Synthetic users <span class="badge">made up</span></h2>${table(g.synthetic, true)}

@@ -597,3 +597,6 @@ pre.agent-view { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px
 .nav-more > summary { cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; padding: 2px 6px; font-weight: 600; }
 .nav-more[open] > a { display: flex; min-height: 40px; align-items: center; padding: 2px 6px; }
 .challenged h2 b { margin-left: 6px; }
+/* People with no team, agents or synthetic users: one line and a full-size button to Contacts (org-task0068). */
+.people-empty { margin: 16px 0; font-size: 17px; }
+a.button.you-primary { min-height: 44px; display: inline-flex; align-items: center; }
