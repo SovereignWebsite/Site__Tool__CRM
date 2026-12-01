@@ -1,0 +1,15 @@
+/* crm-about-page 1.0.0: a side panel over the page; the page stays where it is. Tokens only. */
+:host { position: fixed; inset: auto 0 0 auto; z-index: 30; }
+.fab { position: fixed; right: max(16px, calc(env(safe-area-inset-right, 0px) + 16px)); bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 16px)); min-height: 44px; padding: 12px 16px; border: 0; border-radius: 99px; background: var(--fg); color: var(--bg); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); display: grid; grid-template-rows: auto 1fr; background: var(--bg); color: var(--fg); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(0, 0, 0, .14); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.panel[hidden] { display: none; }
+.ph { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.lbl { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.x { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--fg); font-size: 22px; cursor: pointer; }
+.pb { overflow: auto; padding: 16px; display: grid; gap: 14px; align-content: start; }
+.name { margin: 0; font-size: 22px; } .q { margin: 0; font-size: 16px; font-weight: 600; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; font-size: 14px; } dt { color: var(--muted); } dd { margin: 0; }
+p { margin: 0; } .full { color: var(--accent); font-weight: 600; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .panel:not([hidden]) { animation: in .22s ease-out; } }
+@keyframes in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }

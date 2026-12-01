@@ -4,7 +4,7 @@
 // Use: node crm/scripts/build-site.mjs [out]. Serve the output folder as is; the keeper copies the changed files
 // into site/app/. By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Moved from AgentiCCells__Cell__Email into
 // Site__Tool__CRM on 1 Dec 2026 (cl-1.conductor.crm). Apache-2.0.
-import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -20,6 +20,13 @@ export function buildSite(out = join(ROOT, 'crm/_build/site')) {
   cpSync(join(ROOT, 'crm/llm/agent.mjs'), join(out, 'agent.mjs')); // the browser agent's loop (org-task0059), cl-1.crm.llm
   cpSync(join(ROOT, 'crm/llm/tools.mjs'), join(out, 'tools.mjs')); // and its tools, shared with the vault app and crm.ios
   cpSync(join(ROOT, 'crm/vendor/sg-vault'), join(out, 'vendor/sg-vault'), { recursive: true });
+  // The pages' records (crm.page-workflow/1, crm/admin/page-workflows/) for "About this page" (org-task0069): one small
+  // index by route, with only what the panel shows. Public text only, the same as /admin/pages/.
+  const PW = join(ROOT, 'crm/admin/page-workflows');
+  const pages = (existsSync(PW) ? readdirSync(PW) : []).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(join(PW, f), 'utf8')))
+    .filter((r) => r && r.schema === 'crm.page-workflow/1').map((r) => ({ page: r.page, route: r.route, question: r.question || '', ux_level: r.ux_level || null, version: (r.versions || [])[0]?.v || null }));
+  mkdirSync(join(out, 'page-workflows'), { recursive: true });
+  writeFileSync(join(out, 'page-workflows/index.json'), JSON.stringify({ about: 'The pages\' records by route, for About this page; from crm/admin/page-workflows/.', pages }, null, 1) + '\n');
   cpSync(join(ROOT, 'crm/vendor/pki'), join(out, 'vendor/pki'), { recursive: true });
   cpSync(join(ROOT, 'crm/vendor/jsqr'), join(out, 'vendor/jsqr'), { recursive: true });
   cpSync(join(ROOT, 'crm/vendor/qrcode-generator'), join(out, 'vendor/qrcode-generator'), { recursive: true });

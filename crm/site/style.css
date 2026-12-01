@@ -560,7 +560,7 @@ details.step3 > summary { cursor: pointer; font-weight: 600; min-height: 44px; d
    at the top (beside the page on wide screens), the welcome, the Decisions cards, the quiet vault line in the footer. */
 .decisions-line { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 15px; }
 .decisions-line a { font-weight: 600; }
-.next-for-you { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 16px; margin: 12px 0; background: var(--bg); }
+.next-for-you { margin: 12px 0; } /* the card itself is crm-next-for-you's (components/) */
 .next-for-you h2 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .next-for-you .nfy-t, .welcome-head + section .nfy-t { font-weight: 650; font-size: 16px; margin: 0 0 4px; }
 .next-for-you .button, .next-for-you button { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
@@ -600,3 +600,12 @@ pre.agent-view { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px
 /* People with no team, agents or synthetic users: one line and a full-size button to Contacts (org-task0068). */
 .people-empty { margin: 16px 0; font-size: 17px; }
 a.button.you-primary { min-height: 44px; display: inline-flex; align-items: center; }
+/* QA-002 via cl-1.crm.design (org-task0076): on short screens (under 700 px tall) only the name row and Ask stay at the
+   top; the menu scrolls away with the page, so the sticky part stays under a fifth of an iPhone SE's height. */
+@media (max-height: 699px) {
+  .bar { position: static; }
+  .banner { position: static; }
+}
+/* Decision cards (crm-decision-card, components/): the line above each card with its tier, date and page link. */
+.d-card-wrap { display: grid; gap: 6px; }
+.d-card-wrap .d-top { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }

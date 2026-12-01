@@ -1,0 +1,12 @@
+/* crm-next-for-you 1.0.0: tokens only (from the page: --bg, --fg, --muted, --line, --accent, --chip). */
+:host { display: block; }
+.card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; border-radius: 10px; background: var(--bg); color: var(--fg); }
+.card[hidden] { display: none; }
+.lbl { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.t { margin: 0; font-size: 16px; font-weight: 650; }
+.why { margin: 0; font-size: 14px; color: var(--muted); }
+.primary { justify-self: start; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--bg); font: inherit; font-weight: 600; cursor: pointer; }
+.primary:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+.after { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.after ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .t, .why { transition: opacity .2s ease-out; } }

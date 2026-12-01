@@ -95,7 +95,9 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       await r.fulfill({ response: res, body: JSON.stringify(bundle) });
     });
     await p.goto(BASE + '#/decisions'); await p.waitForSelector('.decisions-waiting');
-    const list = await p.textContent('.decisions-waiting');
+    // The cards are crm-decision-card components: their titles are in their shadow roots.
+    await p.waitForFunction(() => [...document.querySelectorAll('.decisions-waiting crm-decision-card')].every((c) => c.shadowRoot?.querySelector('[data-role="title"]')?.textContent), null, { timeout: 15000 });
+    const list = (await p.textContent('.decisions-waiting')) + ' ' + await p.evaluate(() => [...document.querySelectorAll('.decisions-waiting crm-decision-card')].map((c) => c.shadowRoot.querySelector('[data-role="title"]').textContent).join(' | '));
     check(/Parked or Paused \(demo\)\?/.test(list), 'task decision: not on Decisions');
     check(!/The merged one/.test(list), 'closed decision: still on Decisions');
     check(/One way/.test(list), 'one way: no mark on Decisions');

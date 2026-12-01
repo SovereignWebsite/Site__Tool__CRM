@@ -14,7 +14,11 @@ import * as OBS from './observe.js'; // the observability lane (crm.event/1): on
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES } from './crm.mjs';
-import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
+import * as FV from './firstvisit.mjs';
+// cl-1.crm.design's components (org-task0071, coding.sgit.ai's contract): each defines its custom element.
+import './components/crm-next-for-you/v1/v1.0/v1.0.0/crm-next-for-you.js';
+import './components/crm-decision-card/v1/v1.0/v1.0.0/crm-decision-card.js';
+import './components/crm-about-page/v1/v1.0/v1.0.0/crm-about-page.js'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -489,17 +493,30 @@ function nextList() {
   const pid = myPersonId(); if (!pid || !V) return [];
   return FV.nextItems(nextForYou(V, pid), { ...FV.readSeen(store(), VAULT_ID), vault_created: SEEN_VAULT_CREATED });
 }
-// Next for you (crm-ux-031): the current item with its one action, and the next two after it. Not drawn when nothing
-// actionable is left. A plain section at the top of Today and the welcome; wide screens float it beside the page (style.css).
-function nextPane() {
-  const q = nextList(); if (!q.length) return '';
-  const cur = q[0], act = FV.itemAction(cur), after = q.slice(1, 3);
-  const btn = act.kind === 'go' ? `<a class="button you-primary" href="${esc(act.href)}" data-next="${esc(cur.id)}">${esc(act.label)} <span aria-hidden="true">→</span></a>`
-    : act.kind === 'press' ? `<button type="button" class="button you-primary" data-next-press="${esc(act.target)}">${esc(act.label)} <span aria-hidden="true">→</span></button>`
-    : `<button type="button" class="button you-primary" data-mark-done="${esc(cur.id)}">Mark done</button>`;
-  return `<section class="next-for-you" aria-labelledby="h-next"><h2 id="h-next" class="lbl">Next for you</h2>
-    <div class="nfy-cur"><p class="nfy-t t">${esc(cur.title)}</p>${cur.next_step ? `<p class="why small muted">${esc(cur.next_step)}</p>` : ''}${cur.due ? `<p class="small muted">Due ${esc(shortDay(cur.due))}</p>` : ''}<p>${btn}</p></div>
-    ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((a) => `<li>${esc(a.title)}</li>`).join('')}</ul></div>` : ''}</section>`;
+// Next for you (crm-ux-031; org-task0076: one queue): the same list on Today and the welcome, so the page and the pane
+// never disagree: the decisions waiting for this person, their tasks that can finish, then what needs them. Drawn by
+// cl-1.crm.design's crm-next-for-you component (components/, org-task0071); not drawn when the queue is empty.
+let QUEUE = [];
+function oneQueue() {
+  if (!V) return [];
+  const pf = profile(), pid = myPersonId(), all = openDecisions();
+  const decisions = pf === 'owner' ? all : all.filter((x) => pid && x.d.decider === pid);
+  const needs = pf === 'owner' || pid ? dashboard(V, NOW, { me: me() }).needsYou : [];
+  const due = (x) => (x.d.due ? `${x.overdue ? 'Overdue, needed by' : 'Needed by'} ${dueLabel(x.d.due)}.` : '');
+  return FV.oneQueue({ decisions, tasks: nextList(), needs }, { href: { decision: decisionHref, draft: (r) => { const d = draftFor(r.org); return d ? sendLink(d.person) : `#/company/${r.org}`; } }, whyText: WHY_TEXT, dueText: due });
+}
+const nextHost = () => '<section class="next-for-you" aria-label="Next for you"><crm-next-for-you></crm-next-for-you></section>';
+function nextPane() { QUEUE = oneQueue(); return QUEUE.length ? nextHost() : ''; }
+// After the page is drawn: give each crm-next-for-you the queue (it fetches its own markup, then renders).
+function fillNext() { for (const el of document.querySelectorAll('crm-next-for-you')) el.items = QUEUE; }
+function onNextAct(e) {
+  const it = QUEUE.find((x) => x.id === e.detail?.id); if (!it) return;
+  if (it.kind === 'task') {
+    const w = it.done_when || {};
+    if (w.kind === 'mark_done') return askMarkDone(it.id);
+    if (w.kind === 'clicked') { FV.noteSeen(store(), VAULT_ID, 'clicked', w.target); const t = document.getElementById(w.target); if (t) t.click(); else route(); return; }
+  }
+  const href = it.action?.href; if (href && href.startsWith('#/')) location.hash = href;
 }
 // Mark done: the task's own file, its stage moved to done (the model's TASK_STAGES), through the usual confirm and Write it.
 function askMarkDone(id) {
@@ -514,14 +531,15 @@ function askMarkDone(id) {
 // Ids and keys only under "Show the record". The steps are the vault's own tasks for this person (nextForYou), never
 // made up here.
 function welcomePage() {
-  const name = MODE === 'demo' ? 'the demo' : VAULT_NAME, first = me().split(/\s+/)[0] || '';
+  // "Welcome to the demo" in the demo; "Welcome, <name>" only for a real vault and a person who gave a name (design,
+  // org-task0076: "Welcome to the demo, Owner" read as if Owner were a name).
+  const name = MODE === 'demo' ? 'the demo' : VAULT_NAME, who = MODE === 'demo' ? '' : myName().trim();
   const about = MODE === 'demo' ? 'Every company and person here is made up. Look around: nothing is written anywhere.' : String(CRM_MANIFEST?.about || '').trim().slice(0, 200);
-  const q = nextList(), cur = q[0], rest = q.slice(1);
+  QUEUE = oneQueue();
   const owner = MODE === 'demo' ? '' : String(CRM_MANIFEST?.owner || '').trim();
-  return `<header class="welcome-head"><h1>Welcome to ${esc(name)}${first ? `, ${esc(first)}` : ''}</h1>${about ? `<p class="owner-line">${esc(about)}${owner ? `<small>${esc(owner)}, who runs this vault</small>` : ''}</p>` : ''}</header>
+  return `<header class="welcome-head"><h1>${who ? `Welcome, ${esc(who)}` : `Welcome to ${esc(name)}`}</h1>${who ? `<p class="owner-line">This is ${esc(name)}.</p>` : ''}${about ? `<p class="owner-line">${esc(about)}${owner ? `<small>${esc(owner)}, who runs this vault</small>` : ''}</p>` : ''}</header>
   <section aria-labelledby="h-step"><h2 id="h-step">Your next step</h2>
-    ${cur ? `<div class="step current"><p class="nfy-t">${esc(cur.title)}</p>${cur.next_step ? `<p class="small muted">${esc(cur.next_step)}</p>` : ''}</div>${rest.length ? `<div class="later"><p class="small">After that</p><ul>${rest.map((s) => `<li>${esc(s.title)}</li>`).join('')}</ul></div>` : ''}`
-      : `<p>Nothing needs you right now. <a href="${esc(homeRoute())}">Go to ${homeRoute() === '#/board' ? 'the board' : 'Today'}</a></p>`}
+    ${QUEUE.length ? nextHost() : `<p>Nothing needs you right now. <a href="${esc(homeRoute())}">Go to ${homeRoute() === '#/board' ? 'the lead board' : 'Today'}</a></p>`}
   </section>
   <section aria-labelledby="h-stand"><h2 id="h-stand">Where you stand</h2><ul class="stand">
     <li>You can see ${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'} and ${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}.</li>
@@ -541,15 +559,27 @@ function decisionsPage() {
   return `<h1>Decisions</h1>
   <p class="lead muted">${pf === 'owner' ? 'What only you can decide.' : 'Decisions that wait for you.'}</p>
   <section class="decisions-waiting" aria-labelledby="h-wait"><h2 id="h-wait">Waiting for you <b>${q.length}</b></h2>
-  ${q.length ? `<ul class="d-cards">${q.map((x) => `<li class="d-card"><p class="d-top">${x.d.one_way ? '<span class="badge">One way</span> ' : ''}<span class="badge d-tier t-${esc(x.tier)}">${tier(x.tier)}</span> ${dueText(x)}</p>
-    <h3 class="d-q"><a href="${esc(decisionHref(x.id))}">${esc(FV.plainTitle(x.d))}</a></h3>
-    ${x.d.title && x.d.question && x.d.title !== x.d.question ? `<p class="small">${esc(x.d.question)}</p>` : ''}
-    <p class="small muted">About ${esc(x.name)}</p>${record(x)}</li>`).join('')}</ul>` : '<p class="muted">Nothing waits for you.</p>'}</section>
+  ${q.length ? `<ul class="d-cards">${q.map((x) => `<li class="d-card-wrap"><p class="d-top">${x.d.one_way ? '<span class="badge">One way</span> ' : ''}<span class="badge d-tier t-${esc(x.tier)}">${tier(x.tier)}</span> ${dueText(x)} <a class="small" href="${esc(decisionHref(x.id))}">Open the decision</a></p>
+    <crm-decision-card data-dkey="${esc(x.id)}"></crm-decision-card></li>`).join('')}</ul>` : '<p class="muted">Nothing waits for you.</p>'}</section>
   ${(() => { const ch = challengedDecisions(V); return ch.length ? `<section class="challenged" aria-labelledby="h-ch"><h2 id="h-ch">Challenged since you answered <b>${ch.length}</b></h2><ul class="d-cards">${ch.map((c) => `<li class="d-card"><p class="d-top"><span class="badge">${esc(c.label)}</span></p><h3 class="d-q"><a href="${esc(decisionHref(c.id))}">${esc(FV.plainTitle(decisionFor(V, c.id) || { question: c.title }))}</a></h3>${c.challenges[0] ? `<p class="small">Challenged by ${esc(c.challenges[0].by)}: ${esc(String(c.challenges[0].text).split('\n')[0])}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(c.id)} · ${esc(c.state)} · ${c.challenges.map((x) => esc(x.id)).join(', ')}</p></details></li>`).join('')}</ul></section>` : ''; })()}
-  ${delegated.length ? `<section class="decided-for-you" aria-labelledby="h-for"><h2 id="h-for">Decided for you <b>${delegated.length}</b></h2><ul class="d-cards">${delegated.map((d) => { const o = (d.options || []).find((y) => y.id === d.delegated.option);
-    return `<li class="d-card delegated"><p class="d-top"><span class="badge">Decided for you</span></p><h3 class="d-q">${esc(FV.plainTitle(d))}</h3>${o ? `<p>Decided for you: <strong>${esc(o.label)}</strong>${o.then ? `. Then ${esc(o.then)}.` : ''}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(d.task || d.org || '')}${d.delegated.by ? ` · by ${esc(d.delegated.by)}` : ''}${d.delegated.at ? ` · at ${esc(d.delegated.at)}` : ''}</p></details></li>`; }).join('')}</ul></section>` : ''}`;
+  ${delegated.length ? `<section class="decided-for-you" aria-labelledby="h-for"><h2 id="h-for">Decided for you <b>${delegated.length}</b></h2><ul class="d-cards">${delegated.map((d) => `<li class="d-card-wrap"><crm-decision-card data-dkey="${esc(d.task || d.org || '')}"></crm-decision-card></li>`).join('')}</ul></section>` : ''}`;
 }
-
+// After the page is drawn: give each crm-decision-card its decision, in the shape the component reads (its id as `org`,
+// the title in plain words, the answer's option id), and the page's clock (the demo has its own).
+function fillDecisionCards() {
+  for (const el of document.querySelectorAll('crm-decision-card[data-dkey]')) {
+    const d = decisionFor(V, el.dataset.dkey); if (!d) continue;
+    el.now = NOW;
+    el.decision = { ...d, org: el.dataset.dkey, title: FV.plainTitle(d), answer: d.answer ? d.answer.option : undefined };
+  }
+}
+// The card's buttons: an answer goes through the same confirm as on the decision's own page; reversing or challenging
+// opens the decision's page (their forms are not built yet).
+function onDecisionEvent(e) {
+  const id = e.detail?.id; if (!id) return;
+  if (e.type === 'crm:decision-answer') return askAnswer(id, e.detail.option, '');
+  location.hash = decisionHref(id);
+}
 function threadsPage() {
   const list = unlinkedThreads(V);
   return `<h1>Unlinked threads</h1><p class="muted">Mail threads with no link to a company. A link ties the thread to the company's row, whatever addresses it holds.</p>
@@ -884,6 +914,23 @@ const inviter = () => inviteContext()?.by || 'Dinis';
 const EMPTY_CODE = () => `Paste the link ${inviter()} sent you first.`;
 const NOT_A_CODE = () => `That is not a link or code from ${inviter()}. Copy the whole link from their message and paste it again.`;
 
+// Answer a decision: the files are prepared and shown in a plain summary; only Write it records them.
+function askAnswer(org, option, note) {
+  // Who answers is the name this browser was given (You, top right), never a fallback: not 'unnamed', and not the vault's
+  // owner just because nobody said who is at the keyboard (cl-1.crm.decisions, 1 Dec 2026). The demo keeps Owner A.
+  const by = myName() || (MODE === 'demo' ? 'Owner A' : '');
+  if (!by) { const e = $('#d-error'); if (e) e.textContent = 'Say who you are first (your name, top right); an answer is recorded with it.'; else alert('Say who you are first (your name, top right); an answer is recorded with it.'); return; }
+  const d = decisionFor(V, org), o = (d?.options || []).find((x) => x.id === option), lead = V.leads.find((l) => l.org === org);
+  let files = null, err = null;
+  try { files = answerFiles(V, org, { option, note, by, at: nowIso() }); } catch (e) { err = e; }
+  ask('Record this decision?', () => { if (err) throw err; return files; }, (() => {
+    const to = files && files.find((f) => f.path.startsWith('crm/leads/'))?.record?.stage;
+    return `<p><strong>You answered: ${esc(o?.label || option)}.</strong>${o?.then ? ` ${esc(o.then)}.` : ''}</p>`
+      + (lead && to && to !== lead.stage ? `<p>The lead moves from ${esc(stageName(lead.stage))} to ${esc(stageName(to))}.</p>` : '')
+      + `<p>${note ? `Your note: ${esc(note)}` : 'No note.'}</p>`
+      + `<p class="small muted">${MODE === 'demo' && !myName() ? 'Recorded as yours (Owner A in the demo).' : `Recorded by ${esc(by)}.`}</p>`;
+  })());
+}
 function wireActions() {
   if ($('.give img.qr')) OBS.record('key-shown', { page: 'me' });
   document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { OBS.record('share-opened', { page: 'me' }); try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
@@ -1097,21 +1144,7 @@ function wireActions() {
   $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
-  $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return;
-    // Who answers is the name this browser was given (You, top right), never a fallback: not 'unnamed', and not the vault's
-    // owner just because nobody said who is at the keyboard (cl-1.crm.decisions, 1 Dec 2026). The demo keeps Owner A.
-    const org = ev.target.dataset.org, note = ($('#d-note')?.value || '').trim(), by = myName() || (MODE === 'demo' ? 'Owner A' : '');
-    if (!by) { const e = $('#d-error'); if (e) e.textContent = 'Say who you are first (your name, top right); an answer is recorded with it.'; return; }
-    const d = decisionFor(V, org), o = (d?.options || []).find((x) => x.id === option), lead = V.leads.find((l) => l.org === org);
-    let files = null, err = null;
-    try { files = answerFiles(V, org, { option, note, by, at: nowIso() }); } catch (e) { err = e; }
-    ask('Record this decision?', () => { if (err) throw err; return files; }, (() => {
-      const to = files && files.find((f) => f.path.startsWith('crm/leads/'))?.record?.stage;
-      return `<p><strong>You answered: ${esc(o?.label || option)}.</strong>${o?.then ? ` ${esc(o.then)}.` : ''}</p>`
-        + (lead && to && to !== lead.stage ? `<p>The lead moves from ${esc(stageName(lead.stage))} to ${esc(stageName(to))}.</p>` : '')
-        + `<p>${note ? `Your note: ${esc(note)}` : 'No note.'}</p>`
-        + `<p class="small muted">${MODE === 'demo' && !myName() ? 'Recorded as yours (Owner A in the demo).' : `Recorded by ${esc(by)}.`}</p>`;
-    })()); });
+  $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return; askAnswer(ev.target.dataset.org, option, ($('#d-note')?.value || '').trim()); });
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();
@@ -1157,7 +1190,7 @@ function wireActions() {
 // Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
 // contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
 const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
-const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
+const PAGE_TITLES = { decisions: 'Decisions', welcome: 'Welcome', for: 'For you', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
 function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
 function pageTitle(page, id, query) {
   if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
@@ -1422,6 +1455,21 @@ function agentView(page, query, kind) {
 }
 const agentViewLinks = (page) => (VIEW_PAGES.includes(page) && !NO_HUMAN_PAGE.includes(page) ? `<p class="agent-view-links muted small">For agents: this page as <a href="#/${page}?view=agent">JSON</a> or <a href="#/${page}?view=md">Markdown</a>.</p>` : '');
 
+// "About this page" on every page (org-task0069, cl-1.crm.design's crm-about-page): the page's record
+// (crm.page-workflow/1, crm/admin/page-workflows/) found by its route in page-workflows/index.json, which the build
+// writes; a page with no record says so. Read once per load, from this site only.
+let PAGE_RECORDS = null;
+async function aboutPage(page) {
+  let el = document.querySelector('crm-about-page');
+  if (!el) { el = document.createElement('crm-about-page'); document.body.append(el); }
+  if (PAGE_RECORDS == null) PAGE_RECORDS = await fetch('page-workflows/index.json').then((r) => (r.ok ? r.json() : { pages: [] })).catch(() => ({ pages: [] }));
+  const route = `#/${page}`, r = (PAGE_RECORDS.pages || []).find((x) => x.route === route);
+  const level = r ? UX_LEVEL_IDS.indexOf(r.ux_level) : -1;
+  el.setAttribute('page-id', r?.page || page);
+  el.record = r ? { page: r.page, name: PAGE_TITLES[page] || r.page, question: r.question, ux_level: level >= 0 ? level : undefined, versions: r.version ? [{ v: r.version }] : [], next: r.next || '' }
+    : { page, name: PAGE_TITLES[page] || page };
+}
+const UX_LEVEL_IDS = ['U0', 'U1', 'U2', 'U3', 'U4', 'U5'];
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
@@ -1440,6 +1488,8 @@ async function route() {
   const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + agentViewLinks(page || 'today');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
+  fillNext(); fillDecisionCards();
+  aboutPage(page || 'today');
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(); drawVaultHead(); const trail = stepTrail(page || 'today', id, query); drawTrail(FV.isTopPage(page) ? [] : trail); // recorded on top pages, drawn below them
   if (page === 'open') wireOpen();
@@ -1455,14 +1505,12 @@ $('#me')?.addEventListener('click', askName); showName();
 applyTheme(savedTheme());
 document.addEventListener('change', (e) => { if (e.target.id !== 'theme') return; const t = THEMES.includes(e.target.value) ? e.target.value : 'auto'; try { localStorage.setItem(THEME_KEY, t); } catch {} applyTheme(t); });
 document.addEventListener('submit', (e) => { if (e.target.id !== 'board-search') return; e.preventDefault(); location.hash = boardHref({ ...boardQuery(), q: e.target.q.value.trim() }); });
-// Next for you (org-task0064): a press on any button with an id counts for done_when clicked; the pane's own buttons
-// press their target, or prepare Mark done.
+// Next for you (org-task0064): a press on any button with an id counts for done_when clicked.
 document.addEventListener('click', (e) => {
-  const mark = e.target.closest?.('[data-mark-done]'); if (mark) { askMarkDone(mark.dataset.markDone); return; }
-  const press = e.target.closest?.('[data-next-press]');
-  if (press) { const t = document.getElementById(press.dataset.nextPress); FV.noteSeen(store(), VAULT_ID, 'clicked', press.dataset.nextPress); if (t && t !== press) t.click(); else route(); return; }
   const b = e.target.closest?.('button[id]'); if (b) FV.noteSeen(store(), VAULT_ID, 'clicked', b.id);
 });
+document.addEventListener('crm:next-act', onNextAct);
+for (const t of ['crm:decision-answer', 'crm:decision-reverse', 'crm:decision-challenge']) document.addEventListener(t, onDecisionEvent);
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
 $('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
 loadDemo().then(async () => {
