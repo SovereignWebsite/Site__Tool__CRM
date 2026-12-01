@@ -31,6 +31,9 @@ const SCRIPT = [
   '{"answer":"Proposed: confirm it to get the text to add."}',
   '{"tool":"page_view","args":{}}',
   '{"answer":"This is one company\'s page."}',
+  '{"tool":"fill_form","args":{"form":"edit-hot","fields":{"next_step":"x"}},"why":"wrong page on purpose"}',
+  '{"tool":"fill_form","args":{"form":"log-action","fields":{"which_way":"They replied","when":"2026-11-22","what_happened":"Called about the pilot"}},"why":"to log the call"}',
+  '{"answer":"Proposed: confirm it to fill in the form, then press its button."}',
   '{"tool":"open_page","args":{"page":"board","filters":"stage=New"},"why":"to show the new leads"}',
   '{"answer":"Proposed: confirm it to open the board."}',
 ];
@@ -83,6 +86,19 @@ const SCRIPT = [
     await p.waitForFunction(() => /Written by/.test([...document.querySelectorAll('.ask-agent-turn .ask-label')].at(-1)?.textContent || ''));
     const last = JSON.stringify((await p.evaluate(() => window.__prompts)).at(-1));
     check(tag, 'on a company page, page_view gives its records', /records/.test(last) && /company/.test(last));
+    // fill_form: a form not on this page is refused (the model is told); the right one is proposed in words, and Confirm fills
+    // it in, opens it and puts the person on its button, without submitting it.
+    await p.fill('#ask-q', 'Log that they called back about the pilot'); await p.click('#ask-go');
+    await p.waitForSelector('.ask-agent-turn:last-child .ask-proposal .ask-confirm');
+    const fillWords = await p.textContent('.ask-agent-turn:last-child .ask-proposal pre');
+    const told = JSON.stringify((await p.evaluate(() => window.__prompts)).at(-1));
+    check(tag, 'fill_form: the wrong form is refused and the model told; the right one is proposed in words', /not on this page/.test(told) && /^Fill in "Log an action" on this page:\n- Which way: They replied\n- When: 2026-11-22\n- What happened: Called about the pilot\nYou then read it/.test(fillWords));
+    check(tag, 'nothing is filled before Confirm', (await p.inputValue('#a-sum')) === '');
+    await p.click('.ask-agent-turn:last-child .ask-proposal .ask-confirm');
+    await p.waitForFunction(() => document.querySelector('#a-sum').value === 'Called about the pilot');
+    const filled = await p.evaluate(() => ({ dir: document.querySelector('#a-dir').value, at: document.querySelector('#a-at').value, open: document.querySelector('#log-action').closest('details').open, focus: document.activeElement === document.querySelector('#log-action button[type="submit"]'), said: [...document.querySelectorAll('.ask-agent-turn:last-child .ask-proposal p.small')].at(-1).textContent }));
+    check(tag, 'Confirm fills the form and puts the person on its button', filled.dir === 'in' && filled.at === '2026-11-22' && filled.open && filled.focus && /^Filled in\. Read it, then press the form's own button/.test(filled.said));
+    check(tag, 'the form was not submitted (no "Log this action?" question)', !(await p.evaluate(() => /Log this action\?/.test(document.body.innerText))));
     // open_page: proposed in words; the page opens only on Confirm, and the agent's turns stay in the panel.
     await p.fill('#ask-q', 'Show me the new leads'); await p.click('#ask-go');
     await p.waitForSelector('.ask-agent-turn:last-child .ask-proposal .ask-confirm');

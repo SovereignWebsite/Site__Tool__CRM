@@ -254,6 +254,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
+        else if (r?.message) result.textContent = r.message;
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
         else result.textContent = 'Not written.';
       } catch (e) { result.textContent = 'Not written: ' + e.message; }
