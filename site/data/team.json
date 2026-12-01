@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T14:32Z",
- "from": "Site__Tool__CRM e9a4fe0",
+ "read": "2026-12-01T14:57Z",
+ "from": "Site__Tool__CRM d46fbca",
  "sessions_shown": false,
  "agents": [
   {
@@ -120,44 +120,44 @@
      "branch": "dev"
     }
    ],
-   "source": "Site__Agent__Conductor 4d91470 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "e9a4fe0",
-     "time": "2026-12-01T14:32:28+00:00",
-     "subject": "app: Set up your vault on You (cl-1.crm.vault-app, org-task0036 step 2, provisional)",
+     "hash": "d46fbca",
+     "time": "2026-12-01T14:57:29+00:00",
+     "subject": "Hand-overs as QR pictures only (Dinis, 1 Dec 2026): rule in the hand-over, README and /join/; seal-for --link removed",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "65f3fec",
-     "time": "2026-12-01T14:31:05+00:00",
-     "subject": "app: rebuilt with agent views (cl-1.crm.ontologist, patch N)",
+     "hash": "a3b2d45",
+     "time": "2026-12-01T14:55:32+00:00",
+     "subject": "app: decisions ranked on Today with their tier, task decisions shown, no unnamed answers (cl-1.crm.decisions, D1)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "ee745b4",
-     "time": "2026-12-01T14:30:07+00:00",
-     "subject": "crm/notes: the onboarding invite workflow (cl-1.crm.onboarding, from the Email Cell's aa90d29)",
+     "hash": "419503f",
+     "time": "2026-12-01T14:54:23+00:00",
+     "subject": "decisions: closed, if_you_wait, one_way, checked_at, answer source; ranked queue; task decisions on Today (cl-1.crm.decisions, patch D1)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "77a8363",
-     "time": "2026-12-01T14:25:50+00:00",
-     "subject": "app: rebuilt with the flows model (cl-1.crm.ontologist, patch L)",
+     "hash": "379a002",
+     "time": "2026-12-01T14:53:28+00:00",
+     "subject": "app: rebuilt with personal vault rotation in the model (patch S)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "bb751ba",
-     "time": "2026-12-01T14:23:06+00:00",
-     "subject": "join, hand-over: read the CRM history and the ABP before anything else (cl-1.crm.historian's pointer line)",
+     "hash": "c689440",
+     "time": "2026-12-01T14:52:59+00:00",
+     "subject": "crm/handover: vault-app hand-over for Site__Tool__CRM and the personal vault",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T14:32:28+00:00",
+   "last_activity": "2026-12-01T14:57:29+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -289,7 +289,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 4d91470 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -321,22 +321,13 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 4d91470 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
-   "commits": [
-    {
-     "hash": "5093532",
-     "time": "2026-12-01T14:15:05+00:00",
-     "subject": "keys: publish cl-1.crm.historian's public key (CRM historian, started by cl-1.conductor.crm at Dinis's word, 1 Dec)",
-     "agent": "cl-1.crm.historian@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    }
-   ],
+   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "commits": [],
    "wired": [],
    "has_session": true,
    "in_crm_team": false,
-   "last_activity": "2026-12-01T14:15:05+00:00",
-   "active": true,
+   "last_activity": null,
+   "active": false,
    "session_status": null,
    "session_started_with": [],
    "session_branch": null,
@@ -356,7 +347,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 4d91470 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -398,9 +389,25 @@
    "source": "Site__Tool__CRM dev crm/team/cl-1.crm.llm/agent.json",
    "commits": [
     {
-     "hash": "387c86e",
-     "time": "2026-12-01T14:11:16+00:00",
-     "subject": "crm/llm: hand-over points to this repository; the log line the move left behind",
+     "hash": "21cf7d4",
+     "time": "2026-12-01T14:34:52+00:00",
+     "subject": "crm/llm: Ask can include the decisions and the repositories, as it does the team",
+     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "5eda4e2",
+     "time": "2026-12-01T14:34:52+00:00",
+     "subject": "crm/llm: the browser agent's loop, with its spec and tests (org-task0043, step 2)",
+     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "643656b",
+     "time": "2026-12-01T14:34:52+00:00",
+     "subject": "crm/llm: the agent's seven read tools, shared with crm.ios, and their fixture (org-task0043, step 3)",
      "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -415,7 +422,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T14:11:16+00:00",
+   "last_activity": "2026-12-01T14:34:52+00:00",
    "active": true,
    "session_status": "waiting for an answer in its own session",
    "session_started_with": [
@@ -483,8 +490,16 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 4d91470 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [
+    {
+     "hash": "49a17be",
+     "time": "2026-12-01T14:33:49+00:00",
+     "subject": "crm/model: crm.view/1 gains title and confidential (org-task0045, part 2)",
+     "agent": "cl-1.crm.ontologist@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
     {
      "hash": "de233e9",
      "time": "2026-12-01T14:30:29+00:00",
@@ -500,30 +515,6 @@
      "agent": "cl-1.crm.ontologist@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
-    },
-    {
-     "hash": "64dffdb",
-     "time": "2026-12-01T14:25:19+00:00",
-     "subject": "crm/model: state machines as data, crm.flow/1 (org-task0045, part 1)",
-     "agent": "cl-1.crm.ontologist@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "bc73ce2",
-     "time": "2026-12-01T14:20:38+00:00",
-     "subject": "crm/model: readVault(files, { vault_id }); a company cannot point at its own vault",
-     "agent": "cl-1.crm.ontologist@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "2ac7d2d",
-     "time": "2026-12-01T14:16:38+00:00",
-     "subject": "crm/model: a company can open into another CRM (crm field); browsers schema takes recovered_at",
-     "agent": "cl-1.crm.ontologist@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
     }
    ],
    "wired": [
@@ -535,7 +526,7 @@
    ],
    "has_session": true,
    "in_crm_team": false,
-   "last_activity": "2026-12-01T14:30:29+00:00",
+   "last_activity": "2026-12-01T14:33:49+00:00",
    "active": true,
    "session_status": null,
    "session_started_with": [],
@@ -558,22 +549,13 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 4d91470 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
-   "commits": [
-    {
-     "hash": "37099cf",
-     "time": "2026-12-01T14:02:31+00:00",
-     "subject": "keys: publish cl-1.crm.pm's public key (CRM project manager, started by cl-1.conductor.crm at Dinis's word, 1 Dec)",
-     "agent": "cl-1.crm.pm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    }
-   ],
+   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "commits": [],
    "wired": [],
    "has_session": true,
    "in_crm_team": false,
-   "last_activity": "2026-12-01T14:02:31+00:00",
-   "active": true,
+   "last_activity": null,
+   "active": false,
    "session_status": null,
    "session_started_with": [],
    "session_branch": null,
@@ -595,17 +577,8 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 4d91470 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
-   "commits": [
-    {
-     "hash": "7ca72ec",
-     "time": "2026-12-01T14:16:51+00:00",
-     "subject": "crm/site: Copy a problem report, a footer button that sends nothing (cl-1.crm.qa, org-task0016)",
-     "agent": "cl-1.crm.qa@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    }
-   ],
+   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "commits": [],
    "wired": [
     {
      "repo": "SovereignWebsite/Site__Agent__QA",
@@ -615,8 +588,8 @@
    ],
    "has_session": true,
    "in_crm_team": false,
-   "last_activity": "2026-12-01T14:16:51+00:00",
-   "active": true,
+   "last_activity": null,
+   "active": false,
    "session_status": null,
    "session_started_with": [],
    "session_branch": null,
@@ -707,30 +680,6 @@
      "hash": "f981109",
      "time": "2026-12-01T14:31:53+00:00",
      "subject": "crm/site: Set up your vault on You, the recovery key shown once (org-task0036 step 2, provisional)",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "8cfafe0",
-     "time": "2026-12-01T14:08:06+00:00",
-     "subject": "crm/site: the passkey once per browser session, across tabs; steps every time (org-task0035)",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "25b3fb0",
-     "time": "2026-12-01T14:08:06+00:00",
-     "subject": "crm/model: the personal vault's files and checks (org-task0036, step 1)",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "dbd602b",
-     "time": "2026-12-01T14:08:06+00:00",
-     "subject": "crm/model: personal-vault recovery when every browser is lost (org-task0036)",
      "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
