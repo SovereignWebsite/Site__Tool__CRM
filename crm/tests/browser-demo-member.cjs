@@ -1,6 +1,7 @@
 // Browser check of the member's You in the demo (#/me?demo=member, org-task0081 follow-up), at 390 and 1440 px, in a
 // browser that has never logged in: the h1, the demo note, one made-up vault shared with this browser, More closed with no
-// Your keys, Log out going back to the visitor's own You; without &token=1 no "Make a new vault", with it one to #/create.
+// Your keys, Log out going back to the visitor's own You; without &token=1 no "Make a new vault", with it one to #/create?demo=member, switched off.
+// Next for you after the h1 (one made-up item), the vault's id and key only under Show the record (walk 12).
 // Afterwards the browser still holds no key and no vault: the demo keeps nothing. Then from a browser that has a key, a
 // vault and a hand-over waiting: none of them shows, there is no receive form, and for/ is never asked.
 //   node crm/tests/browser-demo-member.cjs   (built site at http://localhost:8765)
@@ -25,16 +26,27 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(/^This is a demo of a member's You page\. The person, the key and the vault are made up/.test(await text('.demo-member')), `${width}: demo note "${await text('.demo-member')}"`);
     const rows = await p.$$eval('ul.vaults > li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
     check(rows.length === 1 && /^Example team vault \(demo\) Open ?In this browser and with the person who shared it with you\.$/.test(rows[0]), `${width}: vault rows ${JSON.stringify(rows)}`);
-    check(!(await p.$('a[href="#/create"]')), `${width}: no token, but Make a new vault shows`);
+    check(!(await p.$('a[href^="#/create"]')), `${width}: no token, but Make a new vault shows`);
+    // Next for you right after the h1, with one made-up item (cl-1.crm.design, walk 12).
+    check(await p.evaluate(() => document.querySelector('main h1')?.nextElementSibling?.matches('section.next-for-you')), `${width}: Next for you is not right after the h1`);
+    check(/^Next for you Read the welcome ?Two minutes: who's here and what the team is doing Read the welcome/.test(await text('.next-for-you')), `${width}: Next for you reads "${await text('.next-for-you')}"`);
+    // Your vaults in detail: the name and where it lives; the id and the key only under Show the record.
+    const detail = await p.$eval('section[aria-labelledby="h-vdetail"]', (s) => { const c = s.cloneNode(true); c.querySelector('details.record')?.remove(); return c.textContent.replace(/\s+/g, ' '); });
+    check(/Example team vault \(demo\)/.test(detail) && /In this browser and with the person who shared it with you/.test(detail) && !/demo0001|sha256:/.test(detail), `${width}: Your vaults in detail shows ids outside Show the record: ${detail}`);
+    check(/demo0001/.test(await text('section[aria-labelledby="h-vdetail"] details.record')) && /sha256:/.test(await text('section[aria-labelledby="h-vdetail"] details.record')), `${width}: Show the record does not hold the id and the key`);
     check(await p.$eval('details.you-more', (d) => !d.open), `${width}: More is open`);
     check(!(await p.$('#personal')) && !(await p.$('#logout')), `${width}: Your keys or the real Log out shows`);
     check(!(await p.$('section.how-it-looks')), `${width}: the design chooser (this browser's saved design) shows in the demo`);
     check(!!(await p.$('.you-foot a[href="#/me"]')), `${width}: Log out does not go back to your own You`);
 
     await p.click('.demo-member a[href="#/me?demo=member&token=1"]');
-    await p.locator('a[href="#/create"]').filter({ hasText: 'Make a new vault' }).waitFor({ state: 'attached' });
+    await p.locator('a[href="#/create?demo=member"]').filter({ hasText: 'Make a new vault' }).waitFor({ state: 'attached' });
     check(!!(await p.$('.demo-member a[href="#/me?demo=member"]')), `${width}: no way back to without a token`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width}: page is ${sw} px wide`);
+    // Make a new vault in the demo: the form, switched off, and "In the demo nothing is made."
+    await p.click('a[href="#/create?demo=member"]'); await p.locator('#cv-demo').waitFor({ state: 'attached' });
+    check(await text('#cv-demo') === 'In the demo nothing is made.' && await p.locator('#cv-name').isDisabled() && await p.locator('#cv-make').isDisabled(), `${width}: #/create in the demo is not switched off with "In the demo nothing is made."`);
+    check(!/First make your key/.test(await text('main')), `${width}: #/create in the demo says First make your key`);
 
     const kept = await p.evaluate(async () => { const ME = await import('./me.js'); return { in: await ME.loggedIn(), n: (await ME.vaults()).length }; });
     check(!kept.in && kept.n === 0, `${width}: the demo kept something ${JSON.stringify(kept)}`);
@@ -63,7 +75,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await q.evaluate(() => { localStorage.setItem('crm.name', 'Pat Real'); localStorage.setItem('crm.seen.demo', JSON.stringify({ clicked: ['x-real'], visited: ['#/real'] })); });
     await go(q, BASE + '#/today'); await go(q, BASE + '#/me?demo=member'); await settle(q, '.demo-member', 'ul.vaults');
     const seenBefore = await q.evaluate(() => localStorage.getItem('crm.seen.demo'));
-    await q.click('.demo-member a[href="#/me?demo=member&token=1"]'); await q.locator('a[href="#/create"]').first().waitFor({ state: 'attached' });
+    await q.click('.demo-member a[href="#/me?demo=member&token=1"]'); await q.locator('a[href="#/create?demo=member"]').first().waitFor({ state: 'attached' });
     await q.click('details.you-more summary');
     const t3 = ((await q.textContent('main')) || '').replace(/\s+/g, ' ');
     check(await q.textContent('main h1').then((x) => x.trim()) === 'You: Sam Example (demo)' && !/Pat Real/.test(t3), `${width} real name: shows in the demo`);
