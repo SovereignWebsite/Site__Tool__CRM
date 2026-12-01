@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T13:58Z",
- "from": "Site__Tool__CRM a39a635",
+ "read": "2026-12-01T14:04Z",
+ "from": "Site__Tool__CRM 66c1626",
  "sessions_shown": false,
  "agents": [
   {
@@ -123,9 +123,33 @@
    "source": "Site__Agent__Conductor f048b7f site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "a39a635",
-     "time": "2026-12-01T13:58:33+00:00",
+     "hash": "82f331e",
+     "time": "2026-12-01T14:03:53+00:00",
      "subject": "crm/: the passkey once per tab (org-task0035), from the Email Cell's e284190",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "f49ab41",
+     "time": "2026-12-01T14:03:53+00:00",
+     "subject": "site: admin pages and the join guide regenerated from crm/ in this repository",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "99c40bd",
+     "time": "2026-12-01T14:03:53+00:00",
+     "subject": ".github: Pages builds the admin pages from crm/ here; CRM tests move here from the Email Cell",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "66c1626",
+     "time": "2026-12-01T14:03:53+00:00",
+     "subject": "policy: the keeper may change crm/**; helpers push work/crm.<role>, merged only by the keeper",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -136,30 +160,6 @@
      "subject": "app: passkey once per tab, again only at sensitive steps (cl-1.crm.vault-app, org-task0035)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "6db9722",
-     "time": "2026-12-01T13:57:48+00:00",
-     "subject": "crm/: the CRM's source moves here from AgentiCCells__Cell__Email (work/crm.dev.a at 21ae305)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "8504a19",
-     "time": "2026-12-01T13:54:37+00:00",
-     "subject": "app: invite says who invited you and the three steps; step 2 opens what comes back; plain message for a cut-short link (cl-1.crm.admin-dev, org-task0033)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "f048b7f",
-     "time": "2026-12-01T13:53:26+00:00",
-     "subject": "conductor.crm: now.md brought up to date (1 Dec, 14:00 UTC)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Agent__Conductor",
      "branch": "dev"
     }
    ],
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T13:58:33+00:00",
+   "last_activity": "2026-12-01T14:03:53+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
