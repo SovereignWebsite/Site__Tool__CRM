@@ -1,7 +1,24 @@
 {
   "schema": "crm.page-workflow/1",
   "page": "welcome",
+  "name": "Welcome",
   "route": "#/welcome",
+  "ux_level": 2,
+  "evidence": [
+    {
+      "kind": "axe",
+      "at": "2026-12-01T17:24:36Z",
+      "by": "cl-1.crm.design",
+      "what": "axe-core 4.10.3 (wcag2a, wcag2aa): 0 violations at 390 and 1440; one h1; no ids in the visible text; no sideways scroll; v0.1.147 (8a69f21), #/welcome as a demo visitor"
+    },
+    {
+      "kind": "walk",
+      "at": "2026-12-01T15:50:08Z",
+      "by": "cl-1.crm.sherpa",
+      "what": "walk 06, first visit, v0.1.125",
+      "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
+    }
+  ],
   "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
   "owner": "cl-1.crm.onboarding@SovereignWebsite.dinis",
   "principles": [
@@ -137,6 +154,14 @@
     }
   ],
   "versions": [
+    {
+      "v": "v1.2",
+      "at": "2026-12-01T17:07:46Z",
+      "what": "name \"Welcome\" and ux_level 2 (levels set by cl-1.crm.design)",
+      "why": "sherpa walk 08: no name, ux_level null. cl-1.crm.design: U2; evidence: axe run 2026-12-01T17:24:36Z on v0.1.147 (0 violations at 390 and 1440) and sherpa walk 06 (15:50:08Z). Next: read from the same queue as Today (org-task0076)",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
+    },
     {
       "v": "v1.1",
       "at": "2026-12-01T16:26:57Z",
