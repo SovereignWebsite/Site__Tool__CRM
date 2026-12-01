@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.repos/1",
- "read": "2026-12-01T13:23Z",
+ "read": "2026-12-01T13:26Z",
  "active_days": 7,
  "repos": [
   {
@@ -9,13 +9,15 @@
    "purpose": "helper: this admin section and the join guide",
    "visibility": "public",
    "last": {
-    "hash": "1a2245e",
-    "time": "2026-12-01T13:15:31+00:00",
-    "subject": "crm/team: cl-1.crm.admin-dev standing by; what is live and what waits",
+    "hash": "43e0ffa",
+    "time": "2026-12-01T13:23:17+00:00",
+    "subject": "crm/site: fixes from cl-1.crm.sherpa's cold walk 01 (org-task0020)",
     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis"
    },
-   "ahead": 0,
-   "pushers": [],
+   "ahead": 1,
+   "pushers": [
+    "cl-1.crm.admin-dev@SovereignWebsite.dinis"
+   ],
    "active": true,
    "ci": {
     "via": "gh api",
@@ -23,16 +25,16 @@
      {
       "workflow": "CRM tests",
       "branch": "work/crm.admin-dev",
-      "commit": "43e0ffa",
+      "commit": "f096bf6",
       "state": "in_progress",
-      "time": "2026-12-01T13:23:24Z",
-      "url": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/actions/runs/46655797273"
+      "time": "2026-12-01T13:26:47Z",
+      "url": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/actions/runs/46656383813"
      }
     ],
     "deploy": null,
     "why": null
    },
-   "source": "git, read 2026-12-01T13:23Z"
+   "source": "git, read 2026-12-01T13:26Z"
   },
   {
    "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -40,14 +42,15 @@
    "purpose": "the CRM source: model, site, scripts, tests, notes (conductor.crm merges here)",
    "visibility": "public",
    "last": {
-    "hash": "67a4038",
-    "time": "2026-12-01T13:15:59+00:00",
-    "subject": "crm/site-admin: regenerated after 4072fd9",
+    "hash": "dea675b",
+    "time": "2026-12-01T13:23:38+00:00",
+    "subject": "crm/site-admin: regenerated with the sherpa's /join/ wording",
     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
    },
    "ahead": null,
    "pushers": [
     "cl-1.conductor.crm@SovereignWebsite.dinis",
+    "cl-1.crm.sherpa@SovereignWebsite.dinis",
     "cl-1.crm.llm@SovereignWebsite.dinis",
     "cl-1.crm.admin-dev@SovereignWebsite.dinis",
     "cl-1.crm.onboarding@SovereignWebsite.dinis"
@@ -59,16 +62,16 @@
      {
       "workflow": "CRM tests",
       "branch": "work/crm.dev.a",
-      "commit": "67a4038",
-      "state": "success",
-      "time": "2026-12-01T13:17:43Z",
-      "url": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/actions/runs/46654524705"
+      "commit": "dea675b",
+      "state": "in_progress",
+      "time": "2026-12-01T13:23:46Z",
+      "url": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/actions/runs/46655860727"
      }
     ],
     "deploy": null,
     "why": null
    },
-   "source": "git, read 2026-12-01T13:23Z"
+   "source": "git, read 2026-12-01T13:26Z"
   },
   {
    "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -87,7 +90,7 @@
    "ci": {
     "state": "no workflow runs on this branch"
    },
-   "source": "git, read 2026-12-01T13:23Z"
+   "source": "git, read 2026-12-01T13:26Z"
   },
   {
    "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -110,15 +113,15 @@
       "workflow": "CRM tests",
       "branch": "work/crm.onboarding",
       "commit": "1509d50",
-      "state": "in_progress",
-      "time": "2026-12-01T13:23:12Z",
+      "state": "success",
+      "time": "2026-12-01T13:24:44Z",
       "url": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/actions/runs/46655757706"
      }
     ],
     "deploy": null,
     "why": null
    },
-   "source": "git, read 2026-12-01T13:23Z"
+   "source": "git, read 2026-12-01T13:26Z"
   },
   {
    "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -126,18 +129,32 @@
    "purpose": "helper: the CRM vault as an app",
    "visibility": "public",
    "last": {
-    "hash": "26b67eb",
-    "time": "2026-12-01T12:56:31+00:00",
-    "subject": "crm: agent mail SEND: sendFiles writes the mailroom and outbox copies",
+    "hash": "6727ce8",
+    "time": "2026-12-01T13:25:14+00:00",
+    "subject": "crm/model: reader checks as warnings, one VAULT_SCHEMAS, ISO times with fractional seconds (org-task0021)",
     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis"
    },
-   "ahead": 0,
-   "pushers": [],
+   "ahead": 1,
+   "pushers": [
+    "cl-1.crm.vault-app@SovereignWebsite.dinis"
+   ],
    "active": true,
    "ci": {
-    "state": "no workflow runs on this branch"
+    "via": "gh api",
+    "runs": [
+     {
+      "workflow": "CRM tests",
+      "branch": "work/crm.vault-app",
+      "commit": "6727ce8",
+      "state": "in_progress",
+      "time": "2026-12-01T13:25:22Z",
+      "url": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/actions/runs/46656135731"
+     }
+    ],
+    "deploy": null,
+    "why": null
    },
-   "source": "git, read 2026-12-01T13:23Z"
+   "source": "git, read 2026-12-01T13:26Z"
   },
   {
    "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -146,9 +163,9 @@
    "host": "crm.tool.sovereignweb.site",
    "visibility": "public",
    "last": {
-    "hash": "1609959",
-    "time": "2026-12-01T13:22:32+00:00",
-    "subject": "guide: the CRM guidance index (72 entries, verdicts and sources), from cl-1.crm.librarian (Site__Agent__Librarian 24c8cc0)",
+    "hash": "92ff248",
+    "time": "2026-12-01T13:24:10+00:00",
+    "subject": "join: what a new agent hesitates on (cl-1.crm.sherpa, org-task0013); admin data regenerated",
     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
    },
    "pushers": [
@@ -162,30 +179,30 @@
      {
       "workflow": "Signers",
       "branch": "dev",
-      "commit": "1609959",
+      "commit": "92ff248",
       "state": "success",
-      "time": "2026-12-01T13:22:47Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46655668567"
+      "time": "2026-12-01T13:24:24Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46655949965"
      },
      {
       "workflow": "Pages",
       "branch": "dev",
-      "commit": "1609959",
-      "state": "in_progress",
-      "time": "2026-12-01T13:22:41Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46655668489"
+      "commit": "92ff248",
+      "state": "success",
+      "time": "2026-12-01T13:26:07Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46655949714"
      }
     ],
     "deploy": {
-     "state": "deploying the latest push",
-     "version": "v0.1.85",
-     "commit": "8cc46e2",
-     "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46654598599",
-     "built": "2026-12-01T13:18:47.134Z"
+     "state": "live at the head of dev",
+     "version": "v0.1.87",
+     "commit": "92ff248",
+     "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46655949714",
+     "built": "2026-12-01T13:24:46.204Z"
     },
     "why": null
    },
-   "source": "git, read 2026-12-01T13:23Z"
+   "source": "git, read 2026-12-01T13:26Z"
   },
   {
    "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -226,7 +243,7 @@
     "deploy": null,
     "why": null
    },
-   "source": "git, read 2026-12-01T13:23Z"
+   "source": "git, read 2026-12-01T13:26Z"
   },
   {
    "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -259,7 +276,7 @@
     },
     "why": "GitHub API answered 403"
    },
-   "source": "git, read 2026-12-01T13:23Z"
+   "source": "git, read 2026-12-01T13:26Z"
   }
  ],
  "vaults": [

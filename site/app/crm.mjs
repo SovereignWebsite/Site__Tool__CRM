@@ -25,7 +25,11 @@ export const STAGES = [
 
 const json = (t) => (typeof t === 'string' ? JSON.parse(t) : t);
 const under = (files, prefix) => Object.keys(files).filter((p) => p.startsWith(prefix) && p.endsWith('.json')).sort().map((p) => json(files[p]));
-const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+// ISO times (org-task0021, cl-1.crm.ontologist): read with or without fractional seconds; written without them.
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
+export const isoSeconds = (t) => String(t).replace(/\.\d{1,9}Z$/, 'Z');
+// For writers: the time without fractional seconds, or '' when it is not an ISO time.
+const wIso = (t) => (ISO.test(t || '') ? isoSeconds(t) : '');
 const DAYISO = /^\d{4}-\d{2}-\d{2}$/;
 
 // Folders per person and per company (agreed with cl-1.conductor.crm, 1 Dec 2026). A person's record is people/<id>.json
@@ -128,7 +132,7 @@ export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind =
   if (!subject) throw new Error('a message needs a subject');
   if (!text.trim()) throw new Error('a message needs some text');
   if (KEY_SHAPED.test(subject + '\n' + text)) throw new Error('that looks like a key or a sealed code: it is not sent in a message');
-  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   if (kind && !['task', 'reply', 'notification', 'question', 'handoff', 'debrief'].includes(kind)) throw new Error(`unknown kind ${kind}`);
   if (priority && !['low', 'normal', 'high', 'urgent'].includes(priority)) throw new Error(`unknown priority ${priority}`);
   let parent = null;
@@ -235,10 +239,41 @@ function manifestWarnings(m) {
   return w;
 }
 
+// The manifest schemas that mark a vault as a CRM vault (org-task0021): one list, used by the model, the site (vault.js)
+// and the vault app. DEMO_TWIN_SCHEMA is the shared made-up twin the demo reads; it is shown, never written to.
+export const VAULT_SCHEMAS = ['crm.vault/1', 'crm.demo/1'];
+export const DEMO_TWIN_SCHEMA = 'demo.twin/1';
+
+// Reader checks (org-task0021, from cl-1.crm.ontologist): records that are incomplete stay readable and are named here, so
+// nothing drops silently (an action with a bad 'at' would otherwise vanish from follow-ups).
+function recordWarnings(v) {
+  const w = [], blank = (x) => typeof x !== 'string' || !x.trim(), orgs = new Set((v.orgs || []).map((o) => o?.id).filter(Boolean));
+  (v.orgs || []).forEach((o, i) => {
+    const who = `company ${o?.id || '#' + (i + 1)}`;
+    if (blank(o?.id)) w.push(`${who}: no id`);
+    if (blank(o?.name)) w.push(`${who}: no name`);
+  });
+  (v.people || []).forEach((p, i) => {
+    const who = `person ${p?.id || '#' + (i + 1)}`;
+    if (blank(p?.id)) w.push(`${who}: no id`);
+    if (blank(p?.name)) w.push(`${who}: no name`);
+    if (blank(p?.org)) w.push(`${who}: no company`);
+    else if (!orgs.has(p.org)) w.push(`${who}: no such company ${p.org}`);
+  });
+  (v.actions || []).forEach((a, i) => {
+    const who = `action ${a?.id || '#' + (i + 1)}`;
+    for (const k of ['kind', 'direction', 'by', 'summary']) if (blank(a?.[k])) w.push(`${who}: no ${k}`);
+    if (blank(a?.at)) w.push(`${who}: no at, so it is left out of follow-ups and the timeline`);
+    else if (Number.isNaN(actionTime(a))) w.push(`${who}: at "${String(a.at).slice(0, 40)}" is not a date, so it is left out of follow-ups and the timeline`);
+  });
+  return w;
+}
+
 // Things worth fixing that must not stop a vault opening (checkCrm's errors do stop it).
 export function crmWarnings(v) {
   return [
     ...manifestWarnings(v.manifest),
+    ...recordWarnings(v),
     ...(v.people_in_both || []).map((id) => `person ${id}: both people/${id}.json and people/${id}/person.json exist; the folder's is used`),
     ...(v.orgs_in_both || []).map((id) => `company ${id}: both orgs/${id}.json and orgs/${id}/org.json exist; the folder's is used`),
   ];
@@ -457,7 +492,7 @@ export function linkFile(v, { thread, org, person = null, by, at }) {
   const errors = checkCrm(probe).filter((e) => e.startsWith(`link ${thread}:`));
   if (errors.length) throw new Error(errors.join('; '));
   if (!by || typeof by !== 'string') throw new Error('a link needs the name of who made it');
-  if (!ISO.test(at || '')) throw new Error('a link needs its time, as an ISO time');
+  if (!(at = wIso(at))) throw new Error('a link needs its time, as an ISO time');
   return { path: `crm/links/${thread}.json`, record, text: JSON.stringify(record, null, 2) + '\n' };
 }
 
@@ -482,7 +517,7 @@ export function companyFiles(v, { id, name, domain = '', kind = 'prospect', owne
   if (v.orgs.some((o) => o.name.toLowerCase() === name.toLowerCase())) throw new Error(`"${name}" is already here`);
   if (!KINDS.includes(kind)) throw new Error(`unknown kind ${kind}`);
   if (!owner) throw new Error('a lead needs an owner');
-  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const org = { schema: 'crm.org/1', id, name, ...(domain ? { domain } : {}), kind, added_by: owner, added_at: at };
   const lead = { schema: 'crm.lead/1', org: id, stage, owner, ...(next_step ? { next_step } : {}), updated_at: at };
   return [
@@ -510,7 +545,7 @@ export function personFile(v, { id, name, email, org, role = '', met = '', type 
   if (twin && !(EMAIL.test(twin) && RESERVED.test(twin))) throw new Error(`a twin inbox must be on a reserved example domain`);
   if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
   if (email && v.people.some((p) => (p.emails || []).map((e) => e.toLowerCase()).includes(email))) throw new Error(`${email} is already here`);
-  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const first = name.split(/\s+/)[0];
   const person = { schema: 'crm.person/1', id, name, first, emails: email ? [email] : [], org, ...(type ? { type } : {}), ...(twin ? { twin } : {}), ...(role ? { role: String(role).trim() } : {}), ...(String(met || '').trim() ? { met: String(met).trim().slice(0, 120) } : {}), added_by: by, added_at: at };
   return [{ path: personPath(v, id), record: person, text: JSON.stringify(person, null, 2) + '\n' }];
@@ -541,7 +576,7 @@ export function keyRecord(v, { person, code, fp, enc_fp, label = '', how, verifi
   if (!FPK.test(fp || '') || !FPK.test(enc_fp || '')) throw new Error('a key needs both its fingerprints');
   if (!['qr', 'text'].includes(how)) throw new Error('how the key came must be qr or text');
   if (!verified_by) throw new Error('a verified key needs the name of who verified it');
-  if (!ISO.test(verified_at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(verified_at = wIso(verified_at))) throw new Error('needs the time, as an ISO time');
   if (!K1.test(verifier || '') || !FPK.test(verifier_fp || '')) throw new Error('needs the verifier\'s own key: log in on the You page');
   if (verifier_fp === fp) throw new Error('that is your own key');
   const other = (v.keys || []).find((k) => k.fp === fp && k.person !== person);
@@ -557,7 +592,7 @@ export const personKey = (v, person) => (v.keys || []).find((k) => k.person === 
 // 'out' is us reaching out, 'in' is them answering, 'none' is a note or an internal step.
 export const ACTION_KINDS = ['email', 'linkedin', 'call', 'meeting', 'message', 'note'];
 const DAYISH = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z)?$/;
-const actionTime = (a) => Date.parse(a.at.length === 10 ? a.at + 'T12:00:00Z' : a.at);
+const actionTime = (a) => { const t = typeof a?.at === 'string' ? a.at : ''; return DAYISO.test(t) ? Date.parse(t + 'T12:00:00Z') : ISO.test(t) ? Date.parse(t) : NaN; };
 
 export function actionFile(v, { id, org, person = null, kind, direction, at, by, summary, logged_at, simulated = false }) {
   summary = String(summary || '').trim();
@@ -565,10 +600,11 @@ export function actionFile(v, { id, org, person = null, kind, direction, at, by,
   if (person && v.people.find((p) => p.id === person)?.org !== org) throw new Error(`that person is not at this company`);
   if (!ACTION_KINDS.includes(kind)) throw new Error(`unknown kind ${kind}`);
   if (!['out', 'in', 'none'].includes(direction)) throw new Error(`unknown direction ${direction}`);
+  at = DAYISO.test(at || '') ? at : wIso(at); // a full time may carry fractional seconds; it is written without them
   if (!DAYISH.test(at || '')) throw new Error('the date must be yyyy-mm-dd');
   if (!by) throw new Error('set your name first (top right)');
   if (!summary) throw new Error('say in a few words what happened');
-  if (!ISO.test(logged_at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(logged_at = wIso(logged_at))) throw new Error('needs the time, as an ISO time');
   if (simulated && v.people.find((p) => p.id === person)?.type !== 'synthetic') throw new Error('only a synthetic person can have a simulated action');
   const a = { schema: 'crm.action/1', id, org, ...(person ? { person } : {}), kind, direction, at, by, summary, logged_at, ...(simulated ? { simulated: true } : {}) };
   return [{ path: `crm/actions/${id}.json`, record: a, text: JSON.stringify(a, null, 2) + '\n' }];
@@ -580,7 +616,7 @@ export function leadEditFile(v, org, { stage, owner, next_step = '', next_step_d
   if (!v.stages.some((s) => s.id === stage)) throw new Error(`unknown stage ${stage}`);
   if (!owner) throw new Error('a lead needs an owner');
   if (next_step_due && !/^\d{4}-\d{2}-\d{2}$/.test(next_step_due)) throw new Error('the due date must be yyyy-mm-dd');
-  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const old = v.leads.find((l) => l.org === org) || {};
   const lead = { ...old, schema: 'crm.lead/1', org, stage, owner, updated_at: at };
   if (next_step) lead.next_step = next_step; else delete lead.next_step;
@@ -619,8 +655,8 @@ export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to
   if (!to || !EMAIL.test(to)) throw new Error(`${p.name} has no email address`);
   if (!subject) throw new Error('an email needs a subject');
   if (!text.trim()) throw new Error('an email needs some text');
-  if (send_after && !ISO.test(send_after)) throw new Error('send after must be an ISO time');
-  if (!ISO.test(created_at || '')) throw new Error('needs the time, as an ISO time');
+  if (send_after && !(send_after = wIso(send_after))) throw new Error('send after must be an ISO time');
+  if (!(created_at = wIso(created_at))) throw new Error('needs the time, as an ISO time');
   if (!created_by) throw new Error('set your name first (top right)');
   const d = { v: 1, id, crm: { org, person }, to: [to], subject, text: text.endsWith('\n') ? text : text + '\n', attachments: [], ...(in_reply_to ? { in_reply_to } : {}), ...(send_after ? { send_after } : {}), created_at, created_by };
   return [{ path: `drafts/${id}.json`, record: d, text: JSON.stringify(d, null, 2) + '\n' }];
@@ -668,7 +704,7 @@ export function parseCsv(text) {
 // Companies match existing ones by domain, then by name; people by email. Existing records are never changed.
 export function importFiles(v, text, { by, at, newId: mk = newId }) {
   if (!by) throw new Error('set your name first (top right)');
-  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const rows = parseCsv(text);
   if (rows.length < 2) throw new Error('no rows: the first line is the header, then one line per contact');
   const head = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, '_'));
@@ -822,7 +858,7 @@ export function onboardingFile(v, caseId, { stage, waits = '', org = null, perso
   if (person && v.people.find((p) => p.id === person)?.org !== org) throw new Error('that person is not at this company');
   if (next_step_due && !DAYISO.test(next_step_due)) throw new Error('the due date must be yyyy-mm-dd');
   if (!by) throw new Error('set your name first (top right)');
-  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const moved = !old || old.stage !== stage, changed = moved || old.waits !== waits;
   const rec = { schema: 'crm.onboarding/1', case: caseId, ...(track ? { track } : {}), ...(org ? { org } : {}), ...(person ? { person } : {}), stage, waits,
     since: moved ? at : old.since, history: [...(old?.history || []), ...(changed ? [{ stage, waits, at, by }] : [])], updated_at: at, updated_by: by };
@@ -938,7 +974,7 @@ export function answerFiles(v, org, { option, note = '', by, at }) {
   const opt = (d.options || []).find((o) => o.id === option);
   if (!opt) throw new Error(`unknown option ${option}`);
   if (!by) throw new Error('an answer needs who gave it');
-  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const rec = { ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at } };
   const done = v.stages.some((s) => s.id === 'won') ? 'won' : v.stages[v.stages.length - 1].id;
   const lead = leadEditFile(v, org, { stage: done, owner: (v.leads.find((l) => l.org === org) || {}).owner || by, next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), at });

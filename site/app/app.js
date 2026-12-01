@@ -1,6 +1,6 @@
 // The CRM tool site's page: lead board, company, follow-ups and contacts, over a vault read in the
 // browser. Demo mode (the default, always one press away) loads the synthetic twin bundle
-// (demo/twin.json). "Open your vault" reads a CRM vault, and the mail twin it points at, with the
+// (demo/twin.json). "Open with a vault key" reads a CRM vault, and the mail twin it points at, with the
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
@@ -102,7 +102,8 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
 
 async function openPage() {
   const remembered = await kept('vault:crm').catch(() => false);
-  return `<h1>Open your vault</h1>
+  return `<h1>Open with a vault key</h1>
+  <p class="lead"><strong>Invited by someone?</strong> You do not need anything on this page. Go to <a href="#/me">You</a>, log in with your name and send your key; the vault opens when you drop what comes back.</p>
   <p>Read your own CRM vault in this browser. The keys are used here only: they are never sent to this site or kept in the clear. ${MODE === 'vault' ? `<strong>Open now: ${esc(OPENED)}.</strong>` : 'You are in the demo.'}</p>
   ${MODE === 'vault' ? '<p><button type="button" id="to-demo">Back to the demo</button> <span class="muted">closes your vault in this tab</span></p>' : ''}
   ${remembered ? '<p><button type="button" id="recall">Open the vault this browser remembers</button> <button type="button" id="forget" class="quiet">Forget it</button></p>' : ''}
@@ -407,7 +408,7 @@ function todayPage(query = '') {
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
   return `<h1>Today</h1>
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
-    <p class="welcome-ways"><a class="button" href="#/me">Joining our team? Connect to one of our vaults</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
+    <p class="welcome-ways"><a class="button" href="#/me">Invited to a team? Connect here</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
@@ -634,14 +635,17 @@ async function qrFromPicture(file) {
   return t;
 }
 
+const EMPTY_CODE = 'Paste the code that came back first, or choose the QR picture.';
+const NOT_A_CODE = 'That is not a vault code. Paste the whole message you got back, or save the QR picture to Photos and use Choose the picture.';
+
 function wireActions() {
-  $('#login')?.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = $('#li-name').value.trim(); if (!n) return; setMyName(n); showName(); $('#form-error').textContent = 'Making this browser\'s key (a few seconds)…'; try { await ME.logIn(n); await route(); $('#copyqr')?.click(); } catch (e) { $('#form-error').textContent = 'Not logged in: ' + e.message; } });
+  $('#login')?.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = $('#li-name').value.trim(); if (!n) return; setMyName(n); showName(); $('#form-error').textContent = 'Making this browser\'s key (a few seconds)…'; try { await ME.logIn(n); await route(); } catch (e) { $('#form-error').textContent = 'Not logged in: ' + e.message; } });
   const copied = (t) => { const el = $('#copy-status'); if (el) el.textContent = t; };
   $('#copykey')?.addEventListener('click', async () => { $('#mykey').select(); try { await navigator.clipboard.writeText($('#mykey').value); copied('Key text copied: paste it into WhatsApp.'); } catch { copied('Select the text and copy it.'); } });
   $('#copyqr')?.addEventListener('click', async () => {
     try { const [head, data] = $('img.qr').src.split(','), type = (head.match(/data:([^;]+)/) || [])[1] || 'image/gif'; const bin = atob(data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const png = await new Promise((ok, no) => { const img = new Image(); img.onload = () => { const m = 48, c = document.createElement('canvas'); c.width = img.width * 2 + 2 * m; c.height = img.height * 2 + 2 * m; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, m, m, img.width * 2, img.height * 2); c.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/png'); }; img.onerror = () => no(new Error('no image')); img.src = URL.createObjectURL(new Blob([bytes], { type })); }); const blob = png; await navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]); copied('QR image copied: paste it into WhatsApp.'); }
-    catch { copied('This browser could not copy the picture: press and hold it (or right-click it) and choose Copy, or use Copy as text.'); } });
+    catch { copied('Copying pictures does not work in this browser. Press and hold the QR code and choose Copy, or use Copy as text.'); } });
   // Open one or more codes (sealed messages), then show everything added in one place. items: [{ label, text } | { label, error }].
   const openCodes = async (items) => { const st = $('#rc-status'), all = [], froms = [], failed = []; let token = false, note = '';
     st.className = 'muted';
@@ -678,7 +682,7 @@ function wireActions() {
   // small Paste bubble first. Where the API is missing or refused, the keyboard paste below still works.
   // Clipboard text goes to the parser only if it looks like a code (as for the keyboard paste); other text is never shown.
   const looksLikeCode = (t) => /pki\.sgit\.ai|m1\./.test(t || '');
-  const notCode = () => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = 'The clipboard holds text, but not a QR code or a sealed code from this site.'; };
+  const notCode = () => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = NOT_A_CODE; };
   $('#pasteqr')?.addEventListener('click', async () => { const st = $('#rc-status'); st.className = 'muted'; st.textContent = 'Tap Paste when it appears.';
     try {
       if (navigator.clipboard?.read) { const files = [];
@@ -689,7 +693,12 @@ function wireActions() {
       } else if (navigator.clipboard?.readText) { const text = await navigator.clipboard.readText(); if (looksLikeCode(text)) return openCode(text); if (text.trim()) return notCode(); }
       st.className = 'warn'; st.textContent = 'There is no QR picture or code on the clipboard: copy the picture first (in WhatsApp, press on it and choose Copy).';
     } catch (e) { st.className = 'warn'; st.textContent = 'This browser did not let the page read the clipboard: press and hold in the box below and choose Paste, or choose the picture.'; } });
-  $('#receive')?.addEventListener('submit', (ev) => { ev.preventDefault(); openCode($('#rc-text').value); });
+  // The paste box: an empty box and text that is not a code each get their own plain message (cl-1.crm.sherpa, cold walk 01).
+  const say = (t) => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = t; };
+  $('#receive')?.addEventListener('submit', (ev) => { ev.preventDefault(); const t = $('#rc-text').value.trim();
+    if (!t) return say(EMPTY_CODE);
+    if (!looksLikeCode(t)) return say(NOT_A_CODE);
+    openCode(t); });
   $('#qrfile')?.addEventListener('change', (ev) => { const f = [...ev.target.files]; if (f.length) fromFiles(f); ev.target.value = ''; });
   const drop = $('#drop');
   if (drop) {
@@ -770,7 +779,7 @@ function wireActions() {
 // Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
 // contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
 const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
-const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open your vault' };
+const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key' };
 function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
 function pageTitle(page, id, query) {
   if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
@@ -806,14 +815,14 @@ function applyTheme(t) {
 
 // The menu follows the open vault (Dinis Cruz, 1 Dec 2026: "That level menu ... should be completely 100% controlled by
 // the current vault that we're in"): manifest.sections, read by sectionsFor (the model, shared with the vault app).
-// Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You, Open your vault and
+// Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You, Open with a vault key and
 // Requests are always there.
 const SITE_PAGES = { today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
 function drawMenu() {
   const nav = document.querySelector('header.bar nav'); if (!nav) return;
   const manifest = MODE === 'demo' ? null : CRM_MANIFEST;
   const items = sectionsFor(manifest).filter((x) => SITE_PAGES[x.id]).map((x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`);
-  const html = items.join('\n') + '\n<a href="#/me">You</a>\n<a href="#/open">Open your vault</a>\n<a href="send/">Requests</a>';
+  const html = items.join('\n') + '\n<a href="#/me">You</a>\n<a href="#/open">Open with a vault key</a>\n<a href="send/">Requests</a>';
   if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
 }
 

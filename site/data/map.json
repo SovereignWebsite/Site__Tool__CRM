@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.map/1",
- "read": "2026-12-01T13:23Z",
+ "read": "2026-12-01T13:26Z",
  "sessions_shown": false,
  "sessions_checked": "2026-12-01T13:12Z",
  "sessions_checked_from": "account A (cl-1)",
@@ -34,6 +34,7 @@
     "cl-1.crm.admin-dev@SovereignWebsite.dinis",
     "cl-1.crm.llm@SovereignWebsite.dinis",
     "cl-1.crm.onboarding@SovereignWebsite.dinis",
+    "cl-1.crm.sherpa@SovereignWebsite.dinis",
     "cl-1.crm.vault-app@SovereignWebsite.dinis"
    ],
    "why": "Their code lives in AgentiCCells__Cell__Email (crm/, work/crm.* branches) and reaches the site only through cl-1.conductor.crm. Moving the CRM source into its own repository, or into Site__Tool__CRM, is a decision for Dinis."
@@ -59,8 +60,7 @@
     "cl-1.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.librarian@SovereignWebsite.dinis",
     "cl-1.crm.ontologist@SovereignWebsite.dinis",
-    "cl-1.crm.qa@SovereignWebsite.dinis",
-    "cl-1.crm.sherpa@SovereignWebsite.dinis"
+    "cl-1.crm.qa@SovereignWebsite.dinis"
    ],
    "why": "Newly started, or its file has no updated time: check it has begun."
   },
@@ -73,7 +73,6 @@
     "cl-1.crm.librarian@SovereignWebsite.dinis",
     "cl-1.crm.ontologist@SovereignWebsite.dinis",
     "cl-1.crm.qa@SovereignWebsite.dinis",
-    "cl-1.crm.sherpa@SovereignWebsite.dinis",
     "c.crm.dev@SovereignWebsite.dinis",
     "c.crm.flows@SovereignWebsite.dinis",
     "c.crm.fractal@SovereignWebsite.dinis",
