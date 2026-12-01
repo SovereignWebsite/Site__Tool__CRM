@@ -34,6 +34,7 @@ test('every page gives a crm.view/1 whose data is the page function output', () 
     const view = crm.pageView(v, p, { now: NOW, who: { name: 'Pat Example', person: 'p-pat' } });
     assert.equal(view.schema, 'crm.view/1'); assert.equal(view.page, p); assert.equal(view.vault, 'abcd1234'); assert.equal(view.at, AT);
     assert.ok(Array.isArray(view.flows) && view.links.human.startsWith('#/'), p);
+    assert.equal(typeof view.title, 'string'); assert.equal(view.confidential, false);
   }
   assert.deepEqual(crm.pageView(v, 'board', { now: NOW, filters: { stage: 'new' } }).data, crm.filterBoard(crm.leadBoard(v, NOW), { stage: 'new' }, NOW));
   assert.deepEqual(crm.pageView(v, 'flows', { now: NOW }).data.counts, crm.flowCounts(v));
@@ -44,8 +45,15 @@ test('every page gives a crm.view/1 whose data is the page function output', () 
 test('the Markdown view carries the same rows', () => {
   const v = crm.readVault(files(), { vault_id: 'abcd1234' });
   const md = crm.viewMarkdown(crm.pageView(v, 'waiting', { now: NOW, who: { name: 'Pat Example', person: 'p-pat', waits: 'dinis' } }));
-  assert.match(md, /^## waiting/);
+  assert.match(md, /^## Waiting on you/);
   assert.match(md, /### flows \/ decision \(1\)/);
   assert.match(md, /\| o-1 \| Go ahead\? \|/);
   assert.match(md, /### flows \/ call\n\nNone\./);
+});
+
+test('a confidential vault says so in every view, and in the Markdown', () => {
+  const f = files(); f['manifest.json'] = j({ schema: 'crm.vault/1', owner: 'Pat Example', confidential: true });
+  const view = crm.pageView(crm.readVault(f), 'board', { now: NOW });
+  assert.equal(view.confidential, true); assert.equal(view.title, 'Lead board');
+  assert.match(crm.viewMarkdown(view), /confidential: redact before sending this anywhere/);
 });
