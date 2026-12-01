@@ -199,6 +199,7 @@ export function readVault(files, { vault_id = null } = {}) {
     mailboxes: readMail(files),
     decisions: under(files, 'crm/decisions/'),
     tasks: under(files, 'crm/tasks/'),
+    vouches: under(files, 'crm/trust/'),
     initiatives: under(files, 'crm/initiatives/'),
     comments: under(files, 'crm/comments/'),
   };
@@ -296,6 +297,9 @@ function recordWarnings(v) {
   for (const p of v.people || []) if (p?.alias != null && !ALIAS.test(p.alias)) w.push(`person ${p.id}: alias is not a mailbox name (role.team or name.human)`);
   for (const o of v.orgs || []) if (o?.crm != null) w.push(...orgCrmWarnings(o, v));
   w.push(...refsWarnings(v));
+  const ppl = new Set(v.people.map((p) => p.id));
+  for (const d of v.decisions || []) if (d?.decider != null && !ppl.has(d.decider)) w.push(`decision ${d.task ?? d.org}: decider ${d.decider} is no person here`);
+  if (v.manifest?.trust_root?.person != null && !ppl.has(v.manifest.trust_root.person)) w.push(`manifest: trust_root.person ${v.manifest.trust_root.person} is no person here`);
   // An agent's own record (cl-1.crm.ontologist for cl-1.crm.pm, 1 Dec 2026): person.agent, only with type 'agent'. The
   // agent's name is its identity; session is the current link only. Copied from the agent's own agent.json.
   for (const p of v.people || []) {
@@ -513,6 +517,9 @@ export function checkCrm(v) {
     if (keyFps.has(k.fp)) errors.push(`key ${k.person}: the same key as ${keyFps.get(k.fp)}'s`);
     keyFps.set(k.fp, k.person);
   }
+  for (const x of v.vouches || []) errors.push(...checkVouch(v, x));
+  { const seen = new Set(); for (const x of v.vouches || []) { if (seen.has(x?.fp)) errors.push(`vouch ${x.fp}: duplicate`); seen.add(x?.fp); } }
+  if (v.manifest?.trust_root != null) errors.push(...trustRootErrors(v.manifest.trust_root));
   for (const k of v.links) {
     if (k.schema !== 'crm.link/1') errors.push(`link ${k.thread}: schema is not crm.link/1`);
     if (!threads.has(k.thread)) errors.push(`link ${k.thread}: no such thread`);
@@ -1532,7 +1539,7 @@ export function waitingOn(v, who = {}) {
   const leadIds = new Set(lead.map((l) => l.id));
   const task = (v.tasks || []).filter((t) => t.stage === 'waiting' && named('waiting on ' + (t.waiting_on || ''))).map((t) => ({ id: t.id, name: t.title, owner: t.owner, due: t.next_step_due || null }));
   const taskIds = new Set(task.map((t) => t.id));
-  const decision = (v.decisions || []).filter((d) => !d.answer && (leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: d.task ?? d.org, name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
+  const decision = (v.decisions || []).filter((d) => !d.answer && ((who.person && d.decider === who.person) || leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: d.task ?? d.org, name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
   const onboarding = who.waits ? (v.onboarding || []).filter((o) => o.waits === who.waits && !['paused', 'opened'].includes(o.stage)).map((o) => ({ id: o.case, name: o.case, stage: o.stage, track: o.track || 'site', since: o.since })) : [];
   const tagged = (c) => who.person && ((c.tagged || []).includes(who.person) || (c.call?.with || []).includes(who.person));
   const blocker = who.person ? (v.comments || []).filter((c) => c.kind === 'blocker' && tagged(c) && openBlockers(v, c.on.type, c.on.id).some((x) => x.id === c.id)).map((c) => ({ id: c.id, name: c.text.slice(0, 120), on: c.on, by: c.by, at: c.at })) : [];
@@ -1661,4 +1668,75 @@ export function checkObjectives(doc) {
     for (const r of o?.refs || []) if (!parseRef(r)) e.push(`${at} ${String(r).slice(0, 80)} is not a ref`);
   }
   return e;
+}
+
+// Trust (org-task0045 part 4; Dinis Cruz, 1 Dec 2026: "everything now runs on PKI ... the agents and their public ...
+// keys ... onboarding of agents and also onboarding of humans ... I could also onboard a bunch of humans or agents myself,
+// which becomes a trusted element"). One vouch per KEY (agreed with cl-1.conductor.crm: an agent's keys end with its
+// sessions), so beside crm.key/1 (a person's current key, verified in person) and in the same shape:
+// crm/trust/<signing fingerprint, hex only>.json, crm.vouch/1:
+//   { schema, person, kind: 'human' | 'agent', code (the key's k1 code), fp (signing), enc_fp, level: 'verified' | 'trusted',
+//     scope: ['seal', 'sign', 'member', 'vouch'] (what the vouch lets the key do), source? (a ref: where the key is
+//     published), verified_by (a name), at, verifier (the voucher's k1 code), verifier_fp, revoked_at?, sig }
+// sig: the voucher's signature over the record without sig, as crm.key/1's. The model checks the shape and the chain;
+// the page checks signatures. The trust root is the manifest's trust_root { fp, code, person }: Dinis's key, pinned by
+// Dinis himself. A key is trusted when an unrevoked vouch at level trusted names it, made by the root or by a key the
+// root vouched for with scope vouch (two steps at most).
+export const VOUCH_SCOPES = ['seal', 'sign', 'member', 'vouch'];
+const fpHex = (fp) => String(fp || '').replace(/^sha256:/, '');
+function trustRootErrors(r) {
+  const e = [];
+  if (typeof r !== 'object' || Array.isArray(r)) return ['manifest: trust_root is not an object'];
+  if (!FPK.test(r.fp || '')) e.push('manifest: trust_root.fp is not a signing fingerprint');
+  if (!K1.test(r.code || '')) e.push('manifest: trust_root.code is not a key code');
+  return e;
+}
+export function checkVouch(v, x) {
+  const e = [], at = `vouch ${x?.fp ?? '?'}:`;
+  if (!x || x.schema !== 'crm.vouch/1') return [`${at} schema is not crm.vouch/1`];
+  if (!FPK.test(x.fp || '') || !FPK.test(x.enc_fp || '') || !K1.test(x.code || '')) e.push(`${at} not a key in its shape`);
+  if (x.fp && x.fp === x.enc_fp) e.push(`${at} fp and enc_fp are the same: fp is the SIGNING fingerprint`);
+  if (!v.people.some((p) => p.id === x.person)) e.push(`${at} no such person ${x.person}`);
+  if (!['human', 'agent'].includes(x.kind)) e.push(`${at} kind is not human or agent`);
+  if (!['verified', 'trusted'].includes(x.level)) e.push(`${at} level is not verified or trusted`);
+  if (!Array.isArray(x.scope) || x.scope.some((s) => !VOUCH_SCOPES.includes(s))) e.push(`${at} scope is not a list of ${VOUCH_SCOPES.join(', ')}`);
+  if (x.source != null && !parseRef(x.source)) e.push(`${at} source is not a ref`);
+  if (!x.verified_by) e.push(`${at} no verified_by`);
+  if (!ISO.test(x.at || '')) e.push(`${at} at is not an ISO time`);
+  if (!K1.test(x.verifier || '') || !FPK.test(x.verifier_fp || '')) e.push(`${at} needs the voucher's own key`);
+  if (x.verifier_fp && x.verifier_fp === x.fp) e.push(`${at} a key cannot vouch for itself`);
+  if (x.revoked_at != null && !ISO.test(x.revoked_at)) e.push(`${at} revoked_at is not an ISO time`);
+  if (typeof x.sig !== 'string' || !x.sig) e.push(`${at} not signed`);
+  return e;
+}
+// The record to sign: everything but sig. The page signs it with the voucher's browser key (passkey every time) and adds sig.
+export function vouchRecord(v, { person, kind, code, fp, enc_fp, level = 'verified', scope = [], source = '', verified_by, at, verifier, verifier_fp }) {
+  const rec = { schema: 'crm.vouch/1', person, kind, code, fp, enc_fp, level, scope: [...new Set(scope)], ...(source ? { source } : {}), verified_by, at: wIso(at) || at, verifier, verifier_fp };
+  const errors = checkVouch(v, { ...rec, sig: 'x' });
+  if (errors.length) throw new Error(errors.join('; '));
+  return rec;
+}
+export const vouchFile = (record) => ({ path: `crm/trust/${fpHex(record.fp)}.json`, record, text: JSON.stringify(record, null, 2) + '\n' });
+// Revoking: the same record with revoked_at, signed again by a voucher. The history stays in the vault's own history.
+export const revokeVouch = (x, at) => { const { sig, ...rest } = x; return { ...rest, revoked_at: wIso(at) || at }; };
+// Is this key trusted here, and how? { trusted, level, scope, by, chain: [fps], why }.
+export function trustOf(v, fp) {
+  const root = v.manifest?.trust_root, out = (o) => ({ trusted: false, level: null, scope: [], by: null, chain: [], ...o });
+  if (!root || !FPK.test(root.fp || '')) return out({ why: 'this vault has no trust root' });
+  if (fp === root.fp) return out({ trusted: true, level: 'root', scope: [...VOUCH_SCOPES], by: null, chain: [fp], why: 'the trust root' });
+  const live = new Map((v.vouches || []).filter((x) => x?.schema === 'crm.vouch/1' && !x.revoked_at).map((x) => [x.fp, x]));
+  const x = live.get(fp);
+  if (!x) return out({ why: 'no vouch for this key' });
+  if (x.level !== 'trusted') return out({ level: x.level, scope: x.scope, by: x.verifier_fp, chain: [fp, x.verifier_fp], why: 'verified, not trusted' });
+  if (x.verifier_fp === root.fp) return out({ trusted: true, level: 'trusted', scope: x.scope, by: root.fp, chain: [fp, root.fp], why: 'vouched for by the trust root' });
+  const mid = live.get(x.verifier_fp);
+  if (mid && mid.level === 'trusted' && mid.verifier_fp === root.fp && mid.scope.includes('vouch')) return out({ trusted: true, level: 'trusted', scope: x.scope, by: x.verifier_fp, chain: [fp, x.verifier_fp, root.fp], why: 'vouched for by a key the trust root lets vouch' });
+  return out({ level: x.level, scope: x.scope, by: x.verifier_fp, chain: [fp, x.verifier_fp], why: 'the voucher is not trusted to vouch' });
+}
+// Pinning the trust root is Dinis's own act (cl-1.conductor.crm): the manifest file with trust_root set, for him to write.
+export function trustRootFile(v, { fp, code, person = '' }) {
+  const e = trustRootErrors({ fp, code });
+  if (e.length) throw new Error(e.join('; '));
+  const m = { ...(v.manifest || {}), trust_root: { fp, code, ...(person ? { person } : {}) } };
+  return [{ path: 'manifest.json', record: m, text: JSON.stringify(m, null, 2) + '\n' }];
 }
