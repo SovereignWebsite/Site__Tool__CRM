@@ -1269,7 +1269,7 @@ export function checkDecision(v, d) {
     const c = d.closed;
     if (d.answer != null) e.push(`${where}: answered and closed; a decision is one or the other`);
     if (!DECISION_CLOSE_REASONS.includes(c?.reason)) e.push(`${where}: closed needs a reason (${DECISION_CLOSE_REASONS.join(', ')})`);
-    if (c?.reason === 'merged' && !(v.decisions || []).some((x) => decisionKey(x) === c.into)) e.push(`${where}: merged into a decision that does not exist`);
+    if (c?.reason === 'merged' && !intoOk(v, c.into, decisionKey(d))) e.push(`${where}: merged into a decision that does not exist`);
     if (!c?.by || !ISO.test(c?.at || '')) e.push(`${where}: closed needs by and at`);
   }
   return e;
@@ -1307,13 +1307,20 @@ export function answerFiles(v, org, { option, note = '', by, at, source }) {
 // (into another decision, named) or withdrawn (by its asker). Never an answer, so it never reads as the decider's word.
 // Only the decision file changes; the board item is moved by whoever keeps the board.
 export const DECISION_CLOSE_REASONS = ['stale', 'merged', 'withdrawn'];
+// closed.into: a decision key in this vault, or a crm: ref to a decision in another vault (cl-1.crm.ontologist, 1 Dec 2026).
+function intoOk(v, into, self) {
+  if (!into || into === self) return false;
+  const r = parseRef(into);
+  if (r) return r.kind === 'crm' && r.type === 'decision' && (r.vault !== v.vault_id || (r.id !== self && !!decisionFor(v, r.id)));
+  return !!decisionFor(v, into);
+}
 export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
   const d = decisionFor(v, id);
   if (!d) throw new Error(`no decision for ${id}`);
   if (d.answer) throw new Error(`${id} is answered; an answer is never undone by closing`);
   if (d.closed) throw new Error(`${id} is already closed`);
   if (!DECISION_CLOSE_REASONS.includes(reason)) throw new Error(`a reason is one of ${DECISION_CLOSE_REASONS.join(', ')}`);
-  if (reason === 'merged' && (!into || into === id || !decisionFor(v, into))) throw new Error('merged needs the decision it was merged into');
+  if (reason === 'merged' && !intoOk(v, into, id)) throw new Error('merged needs the decision it was merged into');
   if (!by) throw new Error('closing needs who did it');
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const rec = { ...d, closed: { reason, ...(reason === 'merged' ? { into } : {}), by, at, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}) } };
@@ -1326,11 +1333,23 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
 // recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
 // decisions about a company and about a task alike.
 export const DECISION_TIERS = ['now', 'week', 'later'];
+// What a decision holds up (cl-1.crm.pm via cl-1.crm.decisions, 1 Dec 2026): its own board item (the company or task it
+// is about), every lead or task whose refs cite it (crm:<vault>/decision/<key>), and the people in its blocks, each once.
+// decisionQueue's `blocked` counts items and people but not the decision's own item, which every decision has (counting
+// it would lift every decision a tier); `own` is given for a count that wants it.
+export function decisionBlocks(v, key) {
+  const d = decisionFor(v, key);
+  if (!d) return { own: null, items: [], people: [] };
+  const own = d.task ? `task/${d.task}` : `lead/${d.org}`;
+  const cite = (r) => { const x = parseRef(r); return x?.kind === 'crm' && x.type === 'decision' && x.id === key && (!v.vault_id || x.vault === v.vault_id); };
+  const items = [...new Set([...v.leads.filter((l) => (l.refs || []).some(cite)).map((l) => `lead/${l.org}`), ...(v.tasks || []).filter((t) => (t.refs || []).some(cite)).map((t) => `task/${t.id}`)])].filter((x) => x !== own).sort();
+  return { own, items, people: [...new Set(d.blocks || [])].sort() };
+}
 export function decisionQueue(v, now = Date.now()) {
   const DAYMS = 86400000, end = (day) => Date.parse(day + 'T23:59:59Z'), today = end(new Date(now).toISOString().slice(0, 10));
   const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : (v.orgs || []).find((o) => o.id === d.org)?.name) || decisionKey(d);
   const rows = (v.decisions || []).filter((d) => d && decisionKey(d) && d.answer == null && d.closed == null).map((d) => {
-    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, blocked = new Set(d.blocks || []).size, waits = !!String(d.if_you_wait || '').trim();
+    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, db = decisionBlocks(v, decisionKey(d)), blocked = db.items.length + db.people.length, waits = !!String(d.if_you_wait || '').trim();
     const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
     const asked = Date.parse(d.asked_at || '') || null;
     return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked,

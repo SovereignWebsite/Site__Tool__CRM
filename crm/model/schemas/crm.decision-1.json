@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.decision-1.json",
   "title": "crm.decision/1",
-  "description": "A decision. A question with 2 to 6 options, about one company (org) or, with patch B, one task (task).",
+  "description": "A decision. A question with 2 to 6 options, about one company (org) or, with patch B, one task (task). Optional since 1 Dec 2026 (cl-1.crm.decisions, proposal 1): if_you_wait, one_way, checked_on, answer.source, closed.",
   "x-crm": {
     "path": "crm/decisions/<org-or-task-id>.json",
     "status": "current",
-    "model": "Site__Tool__CRM crm/model/crm.mjs checkDecision, answerFiles",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkDecision, answerFiles, closeDecisionFiles, decisionQueue, decisionBlocks, DECISION_CLOSE_REASONS",
     "read_as_same": [],
     "key": "the file name"
   },
@@ -108,6 +108,27 @@
         "at": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "words",
+            "session"
+          ],
+          "description": "only for an answer given outside the page: the decider's own words, verbatim, and the session where they were given",
+          "properties": {
+            "words": {
+              "type": "string",
+              "minLength": 1
+            },
+            "session": {
+              "type": "string",
+              "pattern": "^https://claude\\.ai/code/session_[A-Za-z0-9]+$"
+            },
+            "event": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -123,6 +144,53 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
       "description": "the person id this decision waits on"
+    },
+    "if_you_wait": {
+      "type": "string",
+      "description": "one line: what happens, and to whom, if there is no answer by due"
+    },
+    "one_way": {
+      "type": "boolean",
+      "description": "keys, deleting, sending email, posting, money or legal: shown with a mark; Dinis's alone"
+    },
+    "checked_on": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "the date the facts in context were last confirmed (a date, so _on, not _at)"
+    },
+    "closed": {
+      "type": "object",
+      "required": [
+        "reason",
+        "by",
+        "at"
+      ],
+      "description": "taken off the list without an answer; never together with answer",
+      "properties": {
+        "reason": {
+          "enum": [
+            "stale",
+            "merged",
+            "withdrawn"
+          ]
+        },
+        "into": {
+          "type": "string",
+          "description": "with merged: the decision key in this vault, or crm:<vault>/decision/<key> in another"
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
     }
   },
   "oneOf": [
@@ -146,5 +214,11 @@
         ]
       }
     }
-  ]
+  ],
+  "not": {
+    "required": [
+      "answer",
+      "closed"
+    ]
+  }
 }
