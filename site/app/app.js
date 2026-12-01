@@ -528,7 +528,10 @@ const waLink = (num, text) => `https://wa.me/${num || ''}?text=${encodeURICompon
 const mailLink = (to, subject, body) => `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
 async function mePage() {
+  const invited = inviteContext();
   if (!(await ME.loggedIn())) return `<h1>Log in</h1>
+  ${invited?.by ? `<section class="invited" aria-label="Your invitation"><p><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all on this phone:</p>
+    <ol><li>type your name and Log in;</li><li>send your key to ${esc(invited.by)} on WhatsApp;</li><li>tap the link ${esc(invited.by)} sends back.</li></ol></section>` : ''}
   <p>Logging in makes this browser's own key. Its private half never leaves this browser and cannot be copied out. If this device has a passkey (Touch ID, Face ID, Windows Hello), the page also makes one for this site and asks for it before it uses any vault key.</p>
   <form id="login" class="open" autocomplete="off"><label>Your name <input id="li-name" value="${esc(myName())}" required></label><button type="submit">Log in</button> <span id="form-error" class="warn"></span></form>
   <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>`;
@@ -547,18 +550,22 @@ async function mePage() {
       <p class="small device-note"><strong>Do this on the device you will use the CRM on:</strong> what comes back opens only in this browser.</p>
       <img src="${k.qr}" alt="QR code of this browser's public key" class="qr">
       <p class="send-key"><a class="button" href="${esc(waLink(inv?.wa, keyMsg))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> <a class="button quiet" href="${esc(mailLink(inv?.mail, 'My CRM key' + (inv?.invite ? ' (' + inv.invite + ')' : ''), keyMsg))}">Send by email</a></p>
+      ${inv?.wa ? '' : `<p class="small wa-note">WhatsApp opens: choose ${esc(inv?.by || 'Dinis')} and press send.</p>`}
       <p class="small next-step">${esc(inv?.by || 'Dinis')} sends back a link made for this browser. Open it on this same phone.</p>
       <p><button type="button" id="copyqr">Copy QR image</button> <button type="button" id="copykey" class="quiet">Copy as text</button></p>
       <p id="copy-status" class="muted small" role="status"></p>
       <textarea id="mykey" rows="2" readonly spellcheck="false" aria-label="Your public key as text">${esc(k.text)}</textarea>
     </section>
     <section class="take">
-      <h2>2. Drop what you get back</h2>
-      <p>When the QR code comes back: paste it, choose the picture, or drop it here. For several vaults, choose several pictures or a zip.</p>
+      <h2>2. Open what comes back</h2>
+      <p>Tap the link ${esc(inv?.by || 'Dinis')} sent you, on this phone. It opens your vault here.</p>
+      <p>If the link opened somewhere else (inside WhatsApp, for example), copy it and paste it here.</p>
+      <form id="receive" class="open" autocomplete="off"><label class="small">Paste the link or code <textarea id="rc-text" rows="2" spellcheck="false"></textarea></label><button type="submit" class="small">Open it</button></form>
+      <details class="other-ways"><summary>Other ways: a QR picture or a zip</summary>
       <div id="drop" class="drop" tabindex="0" role="button" aria-label="Drop or tap to choose the QR picture you were sent, or several, or a zip">Drop or tap to choose the QR picture<br><span class="small muted">several pictures or a zip for more than one vault</span></div>
       <p><button type="button" id="pasteqr">Paste QR code</button> <label class="small">Choose the picture <input id="qrfile" type="file" accept="image/*,.zip,application/zip,.txt,text/plain" multiple></label></p>
-      <form id="receive" class="open" autocomplete="off"><label class="small">Or press and hold here, then Paste: the picture or its text <textarea id="rc-text" rows="2" spellcheck="false"></textarea></label><button type="submit" class="small">Open it</button></form>
-      <p class="muted small">On an iPad or a phone, the surest way: save the picture from WhatsApp to Photos, then Choose the picture.</p>
+      <p class="muted small">On an iPad or a phone, save the picture from WhatsApp to Photos, then Choose the picture.</p>
+      </details>
       <p id="rc-status" class="muted" role="status"></p>
     </section>
   </div>`;
@@ -567,7 +574,7 @@ async function mePage() {
   <p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>
   ${list.length ? '' : handover}
   <h2>Your vaults</h2>
-  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || '<li class="muted">None yet: send your QR code (1), then drop what you get back (2).</li>'}</ul>
+  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || '<li class="muted">None yet: send your key (1), then open the link that comes back (2).</li>'}</ul>
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
   ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
   <p id="v-status" class="muted" role="status"></p>
@@ -685,8 +692,12 @@ function wireActions() {
     JUST_ADDED = { vaults: all, from: froms.join(', '), note, token, failed }; route(); };
   const openCode = (text) => openCodes([{ label: 'the text', text }]);
   // A sealed hand-over in the link (#/me?open=...): open it once, then take it out of the address and the history.
+  const say = (t) => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = t; };
   const fromLink = new URLSearchParams((location.hash.split('?')[1]) || '').get('open');
-  if (fromLink && location.hash.startsWith('#/me') && $('#rc-status')) { history.replaceState(null, '', '#/me'); openCode(fromLink.slice(0, 20000)); }
+  if (fromLink && location.hash.startsWith('#/me') && $('#rc-status')) { history.replaceState(null, '', '#/me');
+    // A link cut short (by WhatsApp, or half-copied) is not a code: say so plainly (cl-1.crm.sherpa, recheck 01).
+    if (!ME.sealedTo(fromLink.slice(0, 20000))) { const by = inviteContext()?.by || 'Dinis'; say(`This link did not open a vault: it may have been cut short. Ask ${by} to send it again, or paste the whole message ${by} sent into step 2.`); }
+    else openCode(fromLink.slice(0, 20000)); }
   // Files dropped, chosen or pasted: QR pictures, key texts (.txt) and zips of either, read in the order given.
   const fromFiles = async (files) => { const st = $('#rc-status'), items = [];
     st.className = 'muted'; st.textContent = 'Reading…';
@@ -718,7 +729,6 @@ function wireActions() {
       st.className = 'warn'; st.textContent = 'There is no QR picture or code on the clipboard: copy the picture first (in WhatsApp, press on it and choose Copy).';
     } catch (e) { st.className = 'warn'; st.textContent = 'This browser did not let the page read the clipboard: press and hold in the box below and choose Paste, or choose the picture.'; } });
   // The paste box: an empty box and text that is not a code each get their own plain message (cl-1.crm.sherpa, cold walk 01).
-  const say = (t) => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = t; };
   $('#receive')?.addEventListener('submit', (ev) => { ev.preventDefault(); const t = $('#rc-text').value.trim();
     if (!t) return say(EMPTY_CODE);
     if (!looksLikeCode(t)) return say(NOT_A_CODE);
