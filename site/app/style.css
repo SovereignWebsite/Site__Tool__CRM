@@ -592,3 +592,11 @@ details.step3 > summary { cursor: pointer; font-weight: 600; min-height: 44px; d
 /* The agent view of a page (org-task0046): its JSON or Markdown, wrapped, as wide as the screen. */
 pre.agent-view { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--chip); max-width: 100%; box-sizing: border-box; }
 .agent-view-links { margin-top: 32px; }
+/* The member menu's More fold (org-task0064, crm-ux-035): Import, Unlinked threads and Hot list. */
+.nav-more { position: relative; }
+.nav-more > summary { cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; padding: 2px 6px; font-weight: 600; }
+.nav-more[open] > a { display: flex; min-height: 40px; align-items: center; padding: 2px 6px; }
+.challenged h2 b { margin-left: 6px; }
+/* People with no team, agents or synthetic users: one line and a full-size button to Contacts (org-task0068). */
+.people-empty { margin: 16px 0; font-size: 17px; }
+a.button.you-primary { min-height: 44px; display: inline-flex; align-items: center; }
