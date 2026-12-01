@@ -20,7 +20,8 @@ import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welco
 import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
 import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Show it is you, Waiting, Ready (org-task0063)
 import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
-import * as CV_ from './create.mjs'; // make a vault, then share it: #/create (org-task0081)
+import * as CV_ from './create.mjs';
+import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs'; // a shared vault's picture at level L when M is too small (create.mjs) // make a vault, then share it: #/create (org-task0081)
 import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
 
 const $ = (s) => document.querySelector(s);
@@ -1022,8 +1023,11 @@ async function createPage(query) {
   const known = (V?.keys || []).filter((k) => k?.code && k.fp && k.fp !== MY_FP && !CV_.sharedWith(store(), sid).some((x) => x.fp === k.fp))
     .map((k) => ({ fp: k.fp, code: k.code, label: (V.people || []).find((p) => p.id === k.person)?.name || k.label || 'someone' }));
   CREATE.known = known;
-  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.shareFromOn(store()) });
+  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()) });
 }
+// A shared vault's code carries the sharer's public key (vault-app's sealVaultFor), which overflows a level-M picture:
+// level L holds it. A very dense picture; scan it from a screen or the saved file.
+const shareQr = (text) => { try { return ME.qrImage(text); } catch { const qr = qrcode(0, 'L'); qr.addData(text); qr.make(); return qr.createDataURL(3, 8); } };
 function wireCreate() {
   const st = (t, bad) => { const el = $('#cv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
   $('#cv-form')?.addEventListener('submit', async (ev) => {
@@ -1053,8 +1057,12 @@ function wireCreate() {
     ev.target.disabled = true; st('Sealing…');
     const codes = [], done = [], failed = [];
     for (const p of picked) {
-      try { const r = await ME.sealVaultFor(p.code, CREATE.vault.id, p.label); codes.push({ label: r.to.label, src: ME.qrImage(r.qrText) }); done.push(r.to); }
-      catch (e) { failed.push(`${p.label}: ${e.message}`); }
+      try {
+        const who = await ME.readTheirKey(p.code).catch(() => null), label = p.label && p.label !== 'Someone' ? p.label : who?.label || p.label || 'Someone';
+        const r = await ME.sealVaultFor(p.code, CREATE.vault.id, CREATE.vault.name); // vault-app's: { code, qrText, to: their fingerprint }
+        codes.push({ label, src: shareQr(r.qrText) }); done.push({ fp: r.to, label });
+      }
+      catch (e) { failed.push(`${p.label}: ${e?.message || e}`); }
     }
     if (done.length) CV_.noteShared(store(), CREATE.vault.id, done);
     if (!codes.length) { ev.target.disabled = false; return st('Not shared. ' + failed.join('; '), true); }

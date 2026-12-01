@@ -35,12 +35,9 @@ test('the three screens: one action each, no token field, the short link on each
 });
 
 test('share-from is off by default: step 2 names who to ask Dinis for, and seals nothing', () => {
-  const s = mem(), v = { id: 'v1', name: 'Our leads' };
-  assert.equal(CV.shareFromOn(s), false);
-  assert.equal(CV.shareFromOn(null), false);
-  assert.equal(CV.shareFromOn({ getItem: () => { throw new Error('blocked'); } }), false);
-  s.setItem(CV.SHARE_FLAG, '1'); assert.equal(CV.shareFromOn(s), true);
-  assert.equal(CV.SHARE_FLAG, 'crm.flag.share-from');
+  const v = { id: 'v1', name: 'Our leads' };
+  assert.equal(CV.canShare(['keeper']), false); assert.equal(CV.canShare([]), false); assert.equal(CV.canShare(null), false);
+  assert.equal(CV.canShare(['keeper', 'known']), true); assert.equal(CV.canShare(['confirm']), true);
   const off = CV.shareScreen({ vault: v, known: [{ label: 'Ana Example' }, { label: 'Bo <b>' }] });
   assert.match(off, /Ask Dinis to share this vault with them:<\/p>\s*<ul class="cv-who"><li>Ana Example<\/li><li>Bo &lt;b&gt;<\/li><\/ul>/);
   assert.doesNotMatch(off, /id="cv-share"|id="cv-file"|QR picture/);

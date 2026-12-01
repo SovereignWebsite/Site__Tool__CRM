@@ -54,7 +54,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(!(await p.$('#cv-share')) && !(await p.$('#cv-file')), `${width} share off: the browser-to-browser share shows`);
     await p.click('#cv-skip'); await p.locator('main h1').filter({ hasText: 'Where it lives' }).waitFor({ state: 'attached' });
     check(/^Only in this browser\./.test(await text('.where-warn')), `${width} share off, where: "${await text('.where')}"`);
-    await p.evaluate(() => localStorage.setItem('crm.flag.share-from', '1'));
+    await p.evaluate(() => localStorage.setItem('crm.flag.share-from', 'known,confirm'));
 
     // Share-from on. Share it: B's key picture, one QR picture back, then green.
     const bText = await B.p.evaluate(async () => (await (await import('./me.js')).myKey()).text);
@@ -70,6 +70,17 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(await text('.cv-codes h2') === 'For Bo Example', `${width} codes: "${await text('.cv-codes')}" ${await text('#cv-status')}`);
     check(/Open: https:\/\/crm\.tool\.sovereignweb\.site\/app\/#\/me/.test(await text('.cv-codes')), `${width} codes: no short link to You`);
     check((await p.$$('.cv-codes img.qr')).length === 1, `${width} codes: not one picture`);
+    // B's browser reads the picture back (the code carries A's public key, so it is a dense level-L picture).
+    const pic = await p.$eval('.cv-codes img.qr', (i) => i.src);
+    const back = await B.p.evaluate(async (src) => {
+      const bin = atob(src.split(",")[1]), u8 = Uint8Array.from(bin, (c) => c.charCodeAt(0)); const bmp = await createImageBitmap(new Blob([u8], { type: "image/gif" }));
+      for (const k of [1, 2]) { const pad = 48, cv = document.createElement('canvas'); cv.width = bmp.width * k + 2 * pad; cv.height = bmp.height * k + 2 * pad;
+        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingEnabled = false; cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, pad, pad, cv.width - 2 * pad, cv.height - 2 * pad);
+        const r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height); if (r) return r.data; }
+      return '';
+    }, pic);
+    const bFp = await B.p.evaluate(async () => (await (await import('./me.js')).myKey()).fp);
+    check(back.includes(bFp), `${width} codes: B cannot read the picture back (${back.length} characters)`);
     await p.click('#cv-done'); await p.locator('main h1').filter({ hasText: 'Where it lives' }).waitFor({ state: 'attached' });
     check(/^In this browser and Bo Example's\./.test(await text('.where-ok')), `${width} where: "${await text('.where')}"`);
     await go(p, BASE + '#/me'); await settle(p, 'ul.vaults .where');
