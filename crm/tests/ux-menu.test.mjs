@@ -10,6 +10,7 @@ const HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/
 const S = (ids) => ids.map((id) => ({ id, title: `T ${id}` }));
 const ALL = S(['today', 'board', 'people', 'decisions', 'follow-ups', 'contacts', 'outbox', 'import', 'threads', 'hot']);
 const MEMBER = S(['today', 'hot', 'board', 'import', 'contacts', 'threads']);
+const NO_TODAY = S(['board', 'people', 'hot']);
 // crm-ux-035, as design settled the built-ins (20:39 UTC): owner sections [decisions, today, board, people], more [];
 // member the vault's sections with import, threads and hot under more.
 const builtIn = (profile, usable) => profile === 'owner'
@@ -17,7 +18,7 @@ const builtIn = (profile, usable) => profile === 'owner'
   : { from: `built-in ${profile}`, sections: usable.map((x) => x.id).filter((id) => !FV.MORE_IDS.includes(id)), more: usable.map((x) => x.id).filter((id) => FV.MORE_IDS.includes(id)) };
 
 test('no file: the menu is identical to navFor for owner, member and invitee', () => {
-  for (const usable of [ALL, MEMBER]) for (const p of ['owner', 'member', 'invitee']) {
+  for (const usable of [ALL, MEMBER, NO_TODAY]) for (const p of ['owner', 'member', 'invitee']) {
     assert.deepEqual(FV.menuFor(p, builtIn(p, usable), usable), FV.navFor(p, usable), `${p} on ${usable.length} sections`);
   }
 });
@@ -26,7 +27,7 @@ test('no file: the menu is identical to navFor for owner, member and invitee', (
 const modelLanded = crm.UX_THEMES.includes('day') && crm.UX_DESIGNS.join() === 'day,board';
 test('no file: the model\'s uxFor gives navFor\'s menu', { skip: !modelLanded && 'waits for the model change (UX_BUILT_IN as crm-ux-035)' }, () => {
   const j = JSON.stringify;
-  for (const sections of [ALL, MEMBER]) {
+  for (const sections of [ALL, MEMBER, NO_TODAY]) {
     const v = crm.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: sections.map((x) => ({ id: x.id, title: x.title })) }) });
     const usable = crm.sectionsFor(v.manifest).filter((x) => HREFS[x.id]);
     for (const p of ['owner', 'member', 'invitee']) assert.deepEqual(FV.menuFor(p, crm.uxFor(v, 'p-0000aaaa', { profile: p }), usable), FV.navFor(p, usable), p);
@@ -38,15 +39,15 @@ test('the menu rule: Today and You kept, unusable pages skipped, More in file or
   const m = FV.menuFor('member', ux, MEMBER);
   assert.deepEqual(m.items.map((x) => x.id), ['board', 'today', 'me'], 'people and calendar are not usable here; Today added at the end; You last');
   assert.deepEqual(m.more.map((x) => x.id), ['hot', 'import']);
-  assert.deepEqual(FV.menuFor('member', { sections: 'board', more: { a: 1 } }, MEMBER).items.map((x) => x.id), ['today', 'me'], 'a broken file still gives Today and You');
-  assert.deepEqual(FV.menuFor('member', null, []).items.map((x) => x.id), ['today', 'me']);
+  assert.deepEqual(FV.menuFor('member', { from: 'ux/p-0000aaaa.json', sections: 'board', more: { a: 1 } }, MEMBER).items.map((x) => x.id), ['today', 'me'], 'a broken file still gives Today and You');
+  assert.deepEqual(FV.menuFor('member', null, []).items.map((x) => x.id), ['me'], 'no file: navFor\'s menu, no Today added');
   assert.deepEqual(FV.menuFor('invitee', ux, MEMBER), { items: [], more: [] }, 'no menu for an invitee until a vault is open');
   assert.equal(FV.menuFor('owner', ux, ALL).items[0].title, 'Lead board', 'the owner keeps the menu\'s own names');
-  assert.deepEqual(FV.menuFor('owner', { sections: ['board'], more: ['hot'] }, S(['today', 'board', 'hot'])).more.map((x) => x.id), ['hot', 'decisions', 'people'], 'an owner keeps Decisions and People under More');
+  assert.deepEqual(FV.menuFor('owner', { from: 'ux/p.json', sections: ['board'], more: ['hot'] }, S(['today', 'board', 'hot'])).more.map((x) => x.id), ['hot', 'decisions', 'people'], 'an owner keeps Decisions and People under More');
 });
 
 test('home: the UX\'s home only if it is in the menu, else the profile\'s default', () => {
-  const items = FV.menuFor('member', { sections: ['board'] }, MEMBER).items;
+  const items = FV.menuFor('member', { from: 'ux/p.json', sections: ['board'] }, MEMBER).items;
   assert.equal(FV.homeFor({ home: 'board' }, items, 'today'), 'board');
   assert.equal(FV.homeFor({ home: 'people' }, items, 'today'), 'today');
   assert.equal(FV.homeFor({ home: 'me' }, items, 'today'), 'me');
@@ -54,7 +55,7 @@ test('home: the UX\'s home only if it is in the menu, else the profile\'s defaul
 });
 
 test('menuHtml: More is a details fold, open with aria-current on the current page, absent when empty; all escaped', () => {
-  const m = FV.menuFor('member', { sections: ['board'], more: ['hot', 'import'] }, MEMBER);
+  const m = FV.menuFor('member', { from: 'ux/p.json', sections: ['board'], more: ['hot', 'import'] }, MEMBER);
   const shut = FV.menuHtml(m, { hrefs: HREFS, esc, current: 'board' });
   assert.match(shut, /<a href="#\/board" aria-current="page">T board<\/a>/);
   assert.match(shut, /<details class="nav-more"><summary>More<\/summary><a href="#\/hot">T hot<\/a><a href="#\/import">T import<\/a><\/details>$/);
@@ -84,6 +85,6 @@ test('look and the You line: only listed designs and themes, else the browser\'s
 });
 
 test('the agent views carry the same menu: myMenu keeps only this site\'s pages, menuDoc adds each route', () => {
-  const m = FV.myMenu('member', { sections: ['board', 'calendar'], more: ['hot'] }, [...S(['today', 'board', 'hot']), { id: 'calendar', title: 'Calendar' }]);
+  const m = FV.myMenu('member', { from: 'ux/p.json', sections: ['board', 'calendar'], more: ['hot'] }, [...S(['today', 'board', 'hot']), { id: 'calendar', title: 'Calendar' }]);
   assert.deepEqual(FV.menuDoc(m), { items: [{ id: 'board', title: 'T board', route: '#/board' }, { id: 'today', title: 'T today', route: '#/today' }, { id: 'me', title: 'You', route: '#/me' }], more: [{ id: 'hot', title: 'T hot', route: '#/hot' }] });
 });
