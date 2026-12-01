@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide for dev: CRM</title>
-<meta name="description" content="The CRM guide for dev: 73 entries, what went wrong first.">
+<meta name="description" content="The CRM guide for dev: 84 entries, what went wrong first.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRM">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/for-dev/">
 <meta property="og:title" content="Guide for dev: CRM">
-<meta property="og:description" content="The CRM guide for dev: 73 entries, what went wrong first.">
+<meta property="og:description" content="The CRM guide for dev: 84 entries, what went wrong first.">
 <meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="CRM">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guide for dev: CRM">
-<meta name="twitter:description" content="The CRM guide for dev: 73 entries, what went wrong first.">
+<meta name="twitter:description" content="The CRM guide for dev: 84 entries, what went wrong first.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/for-dev/">
 <link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
@@ -40,7 +40,7 @@
 <h1>The guide for dev</h1>
 <p class="next"><strong>Next:</strong> start with what went wrong; each entry opens on its theme page with why, an example and its source.</p>
 <p><a href="/guide/">All of the guide</a></p>
-<h2 id="wrong">What went wrong (37)</h2>
+<h2 id="wrong">What went wrong (46)</h2>
 <ul class="plain">
 <li><a href="/guide/trust-safety-and-the-rules/#g06">G06</a> No API key in the page <span class="tag">does not work</span></li>
 <li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g14">G14</a> After a reload, reopen the last vault; never drop back to the demo <span class="tag">bad, fixed</span></li>
@@ -62,7 +62,7 @@
 <li><a href="/guide/how-the-agents-work/#g64">G64</a> Never copy a built index.html over the site's own; copy only changed files <span class="tag">bad, lesson</span></li>
 <li><a href="/guide/home-learning-and-joining/#g68">G68</a> A decision someone waits on is public: a "Waiting on" panel on /admin/, by title, with who decides and since when <span class="tag">does not work, fixed</span></li>
 <li><a href="/guide/first-steps-for-an-invitee/#g73">G73</a> Never show an error for something the reader did not do <span class="tag">bad, fixed (v0.1.92)</span></li>
-<li><a href="/guide/first-steps-for-an-invitee/#g74">G74</a> One label, one destination: links that share a name go to the same place <span class="tag">bad, fixed (v0.1.92), a small new slip (v0.1.103)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g74">G74</a> One label, one destination: links that share a name go to the same place <span class="tag">bad, fixed (v0.1.136)</span></li>
 <li><a href="/guide/first-steps-for-an-invitee/#g75">G75</a> Test every primary button at 320 px and 390 px: buttons wrap, labels stay short <span class="tag">bad, fixed (v0.1.92)</span></li>
 <li><a href="/guide/first-steps-for-an-invitee/#g77">G77</a> Errors say what to do next, in the reader's words: no protocol names, and an empty input gets its own message <span class="tag">bad, fixed (v0.1.99)</span></li>
 <li><a href="/guide/first-steps-for-an-invitee/#g79">G79</a> A question waiting for someone is findable from the board and from Today, and an overdue one is marked like an overdue next step <span class="tag">does not work, fixed (v0.1.96)</span></li>
@@ -79,9 +79,18 @@
 <li><a href="/guide/the-design-ledger/#g99">G99</a> Every page passes the same accessibility checks the deploy runs <span class="tag">bad, fix new</span></li>
 <li><a href="/guide/first-steps-for-an-invitee/#g100">G100</a> When steps are renumbered, search the whole page and every message for the old numbers <span class="tag">bad</span></li>
 <li><a href="/guide/first-steps-for-an-invitee/#g101">G101</a> Messages point to the path the page now leads with <span class="tag">bad</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g115">G115</a> Show a reader only what belongs to their path: nothing that looks like a next step they cannot take <span class="tag">bad, a new case (v0.1.136)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g116">G116</a> Notes for the team stay out of what a person reads: no decision ids, no "provisional" <span class="tag">bad</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g117">G117</a> A count that links somewhere lands on those items: no dead end at the first tap <span class="tag">bad, fixed (v0.1.136)</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g118">G118</a> On a phone, the first row of the answer is on the first screen <span class="tag">bad, one change from U3</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g119">G119</a> A breadcrumb follows the menu <span class="tag">bad, fixed on top pages (v0.1.125)</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g122">G122</a> Two pages never disagree about what needs you: the welcome's next step is Today's first item <span class="tag">bad, fixed (v0.1.149)</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g123">G123</a> A page's name in the menu and its heading are the same <span class="tag">bad, fixed (v0.1.149)</span></li>
+<li><a href="/guide/how-the-agents-work/#g124">G124</a> An agent view can be fetched without a browser, leads with the page's answer, and says how to act <span class="tag">bad, mostly fixed (v0.1.151)</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g125">G125</a> Moving to another page starts at its top <span class="tag">bad</span></li>
 </ul>
-<h2 id="works">What works, principles and rules (36)</h2>
-<ul class="plain">
+<h2 id="works">What works, principles and rules (38)</h2>
+<details><summary>Show the 38 entries</summary><ul class="plain">
 <li><a href="/guide/trust-safety-and-the-rules/#g01">G01</a> Never send. Draft it; a person sends it <span class="tag">decided</span></li>
 <li><a href="/guide/trust-safety-and-the-rules/#g02">G02</a> Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser <span class="tag">decided</span></li>
 <li><a href="/guide/trust-safety-and-the-rules/#g03">G03</a> Show the exact file before writing; only a person's press on Write it writes, as one small commit <span class="tag">works</span></li>
@@ -118,7 +127,9 @@
 <li><a href="/guide/dinis-s-principles/#g111">G111</a> Before anything is sent automatically: a known blast radius, sign-off by a person, ownership and accountability <span class="tag">principle (Dinis)</span></li>
 <li><a href="/guide/dinis-s-principles/#g113">G113</a> Hand-overs and keys reach a person as QR pictures only: never a long link or key text <span class="tag">principle (Dinis), in the CLAUDE.md draft awaiting his yes; not yet followed on v0.1.112</span></li>
 <li><a href="/guide/how-the-agents-work/#g114">G114</a> Rate every page on one ladder, with evidence, and raise the lowest first: U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary <span class="tag">good, draft</span></li>
-</ul>
+<li><a href="/guide/dinis-s-principles/#g120">G120</a> Every message that asks a person to do something on the site carries the short plain link to the page; never a link carrying a key or code <span class="tag">principle (Dinis)</span></li>
+<li><a href="/guide/dinis-s-principles/#g121">G121</a> Only public keys leave the browser; what comes back opens only in the browser it was sealed to <span class="tag">draft: first half in Dinis&#x27;s words, second half cl-1.crm.design&#x27;s, awaiting his confirmation</span></li>
+</ul></details>
 </main>
 <footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
 <p class="agent-view">For agents: this page as <a href="/guide/index.json">JSON</a> (crm.view/1) or <a href="/guide/index.md">Markdown</a>.</p></footer>

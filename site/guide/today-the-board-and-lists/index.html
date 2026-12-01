@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide: Today, the board and lists: CRM</title>
-<meta name="description" content="The CRM guide, Today, the board and lists: 12 entries, each with a verdict, why and its source.">
+<meta name="description" content="The CRM guide, Today, the board and lists: 17 entries, each with a verdict, why and its source.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRM">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/today-the-board-and-lists/">
 <meta property="og:title" content="Guide: Today, the board and lists: CRM">
-<meta property="og:description" content="The CRM guide, Today, the board and lists: 12 entries, each with a verdict, why and its source.">
+<meta property="og:description" content="The CRM guide, Today, the board and lists: 17 entries, each with a verdict, why and its source.">
 <meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="CRM">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guide: Today, the board and lists: CRM">
-<meta name="twitter:description" content="The CRM guide, Today, the board and lists: 12 entries, each with a verdict, why and its source.">
+<meta name="twitter:description" content="The CRM guide, Today, the board and lists: 17 entries, each with a verdict, why and its source.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/today-the-board-and-lists/">
 <link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
@@ -111,6 +111,39 @@
 <dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r2/today-phone-light.webp">today-phone-light.webp</a></dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a> (24 Nov)</dd>
 <dt>For</dt><dd>design</dd>
+</dl></details></li>
+<li class="card" id="g117"><details><summary><strong>G117 A count that links somewhere lands on those items: no dead end at the first tap.</strong> <span class="tag">bad, fixed (v0.1.136)</span></summary>
+<dl>
+<dt>Why</dt><dd>The header says "22 people" and links to People, which shows three sections, each "None yet."; the 22 are on Contacts, behind an inline link under 24 px. Suggested: point "22 people" at Contacts, or make People the one list of people with empty sections hidden. Fixed on v0.1.136: People says "Your 22 contacts are on Contacts." with Open Contacts; no dead end (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/README.md" title="cl-1.crm.sherpa, walk 07, the agent views on v0.1.136">Walk7</a>).</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122/people-phone.jpg">people-phone.jpg</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122/README.md" title="cl-1.crm.sherpa, walk 05, People and Follow-ups on v0.1.122">Walk5</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/README.md" title="cl-1.crm.sherpa, walk 07, the agent views on v0.1.136">Walk7</a> (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g118"><details><summary><strong>G118 On a phone, the first row of the answer is on the first screen.</strong> <span class="tag">bad, one change from U3</span></summary>
+<dl>
+<dt>Why</dt><dd>Follow-ups answers its question (oldest first, one action per row, no ids), but the top bar, demo band, vault header, breadcrumb and a three-line intro push the first follow-up to the foot of the screen. Suggested intro: "No reply for 5 days or more, oldest first." See also G17.</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122/follow-ups-phone.jpg">follow-ups-phone.jpg</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122/README.md" title="cl-1.crm.sherpa, walk 05, People and Follow-ups on v0.1.122">Walk5</a> (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g119"><details><summary><strong>G119 A breadcrumb follows the menu.</strong> <span class="tag">bad, fixed on top pages (v0.1.125)</span></summary>
+<dl>
+<dt>Why</dt><dd>Follow-ups reads "People › Follow-ups", but Follow-ups is not under People in the menu; "Today › Follow-ups" or none. On v0.1.125 there is no breadcrumb on Welcome, Today, Decisions, Board, People or You (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/README.md" title="cl-1.crm.sherpa, walk 06, the first-visit fix on v0.1.125">Walk6</a>).</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122/README.md" title="cl-1.crm.sherpa, walk 05, People and Follow-ups on v0.1.122">Walk5</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/README.md" title="cl-1.crm.sherpa, walk 06, the first-visit fix on v0.1.125">Walk6</a> (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g122"><details><summary><strong>G122 Two pages never disagree about what needs you: the welcome's next step is Today's first item.</strong> <span class="tag">bad, fixed (v0.1.149)</span></summary>
+<dl>
+<dt>Why</dt><dd>On v0.1.125 the demo welcome says "Your next step: Nothing needs you right now. Go to Today"; Today then says "1 decision waits for you" and "Needs you, Owner A 4". The prototype had the same fault and fixed it (walk 04, v3); the build did not carry the fix. Still so on v0.1.136. See also G24 (the board and the company page must agree). Fixed on v0.1.149: Welcome and Today both lead with "Next for you: Offer Example Security (demo) a four-week pilot? ... Decide", then the same "After that" (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md" title="cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149">Walk9</a>).</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/welcome-ipad.jpg">welcome-ipad.jpg</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/today-ipad.jpg">today-ipad.jpg</a>, now: <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/fresh-welcome-phone.jpg">fresh-welcome-phone.jpg</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/README.md" title="cl-1.crm.sherpa, walk 06, the first-visit fix on v0.1.125">Walk6</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/README.md" title="cl-1.crm.sherpa, walk 07, the agent views on v0.1.136">Walk7</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md" title="cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149">Walk9</a> (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g123"><details><summary><strong>G123 A page's name in the menu and its heading are the same.</strong> <span class="tag">bad, fixed (v0.1.149)</span></summary>
+<dl>
+<dt>Why</dt><dd>The menu says Board; the page's heading says Lead board (v0.1.125, still on v0.1.136). Pick one. The mirror of G74 (one label, one destination). Fixed on v0.1.149: "Lead board" in the menu and the heading (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md" title="cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149">Walk9</a>).</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/README.md" title="cl-1.crm.sherpa, walk 06, the first-visit fix on v0.1.125">Walk6</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/README.md" title="cl-1.crm.sherpa, walk 07, the agent views on v0.1.136">Walk7</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md" title="cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149">Walk9</a> (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
 </dl></details></li>
 </ul>
 </main>

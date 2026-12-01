@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide: Phones, layout and accessibility: CRM</title>
-<meta name="description" content="The CRM guide, Phones, layout and accessibility: 13 entries, each with a verdict, why and its source.">
+<meta name="description" content="The CRM guide, Phones, layout and accessibility: 14 entries, each with a verdict, why and its source.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRM">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/phones-layout-and-accessibility/">
 <meta property="og:title" content="Guide: Phones, layout and accessibility: CRM">
-<meta property="og:description" content="The CRM guide, Phones, layout and accessibility: 13 entries, each with a verdict, why and its source.">
+<meta property="og:description" content="The CRM guide, Phones, layout and accessibility: 14 entries, each with a verdict, why and its source.">
 <meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="CRM">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guide: Phones, layout and accessibility: CRM">
-<meta name="twitter:description" content="The CRM guide, Phones, layout and accessibility: 13 entries, each with a verdict, why and its source.">
+<meta name="twitter:description" content="The CRM guide, Phones, layout and accessibility: 14 entries, each with a verdict, why and its source.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/phones-layout-and-accessibility/">
 <link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
@@ -117,6 +117,13 @@
 <dt>Why</dt><dd>It "vanished before he could read it".</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 61 (24 Nov)</dd>
 <dt>For</dt><dd>design</dd>
+</dl></details></li>
+<li class="card" id="g125"><details><summary><strong>G125 Moving to another page starts at its top.</strong> <span class="tag">bad</span></summary>
+<dl>
+<dt>Why</dt><dd>On v0.1.149 a new page keeps the old scroll position: scroll down Welcome and tap Decide in Next for you, and the company page opens 605 px down, past the decision it was opened for; from the foot of Today, Decisions opens 416 px down. On a phone every tap from lower down lands mid-page. Suggested: on every route change, scroll to the top or to the page's h1.</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/after-decide-tap-phone.jpg">after-decide-tap-phone.jpg</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md" title="cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149">Walk9</a> (1 Dec)</dd>
+<dt>For</dt><dd>dev</dd>
 </dl></details></li>
 </ul>
 </main>

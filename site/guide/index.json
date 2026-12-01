@@ -4,12 +4,12 @@
  "title": "What works and what does not",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T15:42:00Z",
+ "at": "2026-12-01T17:46:00Z",
  "filters": {},
  "flows": [],
  "data": {
   "edition": "First edition, 1 Dec 2026",
-  "newest_user_evidence": "1 Dec 2026: cl-1.crm.sherpa's walk 03, the invitee path cold on CRM v0.1.103 (theme 9), and the design ledger (Dinis's notes and cl-1.crm.design's findings, theme 10); and Dinis's two voice notes of 1 Dec, written up as articles (theme 11).",
+  "newest_user_evidence": "1 Dec 2026: cl-1.crm.sherpa's walks 08 (the agent views with curl, CRM v0.1.145) and 09 (Today and Welcome, v0.1.149); the design ledger (theme 10); Dinis's voice notes and words (theme 11).",
   "themes": [
    "Trust, safety and the rules",
    "Demo mode and \"which vault am I in?\"",
@@ -380,6 +380,71 @@
     "theme": "Today, the board and lists"
    },
    {
+    "id": "G117",
+    "guidance": "A count that links somewhere lands on those items: no dead end at the first tap",
+    "verdict": "bad, fixed (v0.1.136)",
+    "why": "The header says \"22 people\" and links to People, which shows three sections, each \"None yet.\"; the 22 are on Contacts, behind an inline link under 24 px. Suggested: point \"22 people\" at Contacts, or make People the one list of people with empty sections hidden. Fixed on v0.1.136: People says \"Your 22 contacts are on Contacts.\" with Open Contacts; no dead end ([Walk7]).",
+    "example": "[people-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122/people-phone.jpg)",
+    "source": "[Walk5] (1 Dec); [Walk7] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G118",
+    "guidance": "On a phone, the first row of the answer is on the first screen",
+    "verdict": "bad, one change from U3",
+    "why": "Follow-ups answers its question (oldest first, one action per row, no ids), but the top bar, demo band, vault header, breadcrumb and a three-line intro push the first follow-up to the foot of the screen. Suggested intro: \"No reply for 5 days or more, oldest first.\" See also G17.",
+    "example": "[follow-ups-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122/follow-ups-phone.jpg)",
+    "source": "[Walk5] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G119",
+    "guidance": "A breadcrumb follows the menu",
+    "verdict": "bad, fixed on top pages (v0.1.125)",
+    "why": "Follow-ups reads \"People › Follow-ups\", but Follow-ups is not under People in the menu; \"Today › Follow-ups\" or none. On v0.1.125 there is no breadcrumb on Welcome, Today, Decisions, Board, People or You ([Walk6]).",
+    "example": "",
+    "source": "[Walk5] (1 Dec); [Walk6] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G122",
+    "guidance": "Two pages never disagree about what needs you: the welcome's next step is Today's first item",
+    "verdict": "bad, fixed (v0.1.149)",
+    "why": "On v0.1.125 the demo welcome says \"Your next step: Nothing needs you right now. Go to Today\"; Today then says \"1 decision waits for you\" and \"Needs you, Owner A 4\". The prototype had the same fault and fixed it (walk 04, v3); the build did not carry the fix. Still so on v0.1.136. See also G24 (the board and the company page must agree). Fixed on v0.1.149: Welcome and Today both lead with \"Next for you: Offer Example Security (demo) a four-week pilot? ... Decide\", then the same \"After that\" ([Walk9]).",
+    "example": "[welcome-ipad.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/welcome-ipad.jpg), [today-ipad.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/today-ipad.jpg), now: [fresh-welcome-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/fresh-welcome-phone.jpg)",
+    "source": "[Walk6]; [Walk7] (1 Dec); [Walk9] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G123",
+    "guidance": "A page's name in the menu and its heading are the same",
+    "verdict": "bad, fixed (v0.1.149)",
+    "why": "The menu says Board; the page's heading says Lead board (v0.1.125, still on v0.1.136). Pick one. The mirror of G74 (one label, one destination). Fixed on v0.1.149: \"Lead board\" in the menu and the heading ([Walk9]).",
+    "example": "",
+    "source": "[Walk6]; [Walk7] (1 Dec); [Walk9] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
     "id": "G29",
     "guidance": "No wide tables on a phone; no sideways page scroll at 390 px",
     "verdict": "does not work",
@@ -538,6 +603,18 @@
     "source": "[Log] line 61 (24 Nov)",
     "for": [
      "design"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G125",
+    "guidance": "Moving to another page starts at its top",
+    "verdict": "bad",
+    "why": "On v0.1.149 a new page keeps the old scroll position: scroll down Welcome and tap Decide in Next for you, and the company page opens 605 px down, past the decision it was opened for; from the foot of Today, Decisions opens 416 px down. On a phone every tap from lower down lands mid-page. Suggested: on every route change, scroll to the top or to the page's h1.",
+    "example": "[after-decide-tap-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/after-decide-tap-phone.jpg)",
+    "source": "[Walk9] (1 Dec)",
+    "for": [
+     "dev"
     ],
     "theme": "Phones, layout and accessibility"
    },
@@ -945,6 +1022,19 @@
     "theme": "How the agents work (process lessons)"
    },
    {
+    "id": "G124",
+    "guidance": "An agent view can be fetched without a browser, leads with the page's answer, and says how to act",
+    "verdict": "bad, mostly fixed (v0.1.151)",
+    "why": "On v0.1.136 Today, Decisions and People have agent views, but as hash routes (#/today?view=agent) drawn by the page's script: a plain fetch gets the HTML shell, so only an agent driving a browser can read them, while Dinis asked that agents \"also consume it ... directly\" (G105). Today's JSON is 14,494 characters of cards and counts without the page's one-line answer; no view says how to answer a decision or post an update; the Markdown view nests JSON in table cells. Suggested: a static path per view, the answer first (needs_you, decisions_waiting), an actions list with who may take each. What works: one schema (crm.view/1), the demo's own clock in at, confidential stated. A working static example: /guide/index.json. On v0.1.145 the views are static files an agent can fetch with curl (/app/agent/<page>.json and .md, and /app/agent/records.json), each opening with question, a one-line answer and next, with short plain links and the demo's clock ([Walk8]). Still open: actions is empty on every page, so an agent knows what to do next but not whether it may; /llms.txt, the file an agent reads first, does not mention the views or /join/; Follow-ups and Board have an answer but no next; the Markdown still nests JSON in table cells and now cuts it off mid-string; records.json does not map every view to its record and level. Checked on the live v0.1.151 by the librarian (1 Dec, 17:46 UTC): /llms.txt now points to /app/agent/ and to /join/#agent-views; every view has actions (2 to 4 each); the Markdown views no longer nest JSON; /app/agent/records.json is keyed by page, me included. One gap left: Board and Follow-ups still have an answer but an empty next.",
+    "example": "[agent-view-people.json](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/agent-view-people.json), [agent-view-today-excerpt.md](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/agent-view-today-excerpt.md), now: [records.json](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-08-agent-views-curl-v0.1.145/records.json)",
+    "source": "[Walk7] (1 Dec); [Walk8] (1 Dec); the live /llms.txt and /app/agent/*.json on v0.1.151 (1 Dec)",
+    "for": [
+     "dev",
+     "agents"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
     "id": "G73",
     "guidance": "Never show an error for something the reader did not do",
     "verdict": "bad, fixed (v0.1.92)",
@@ -959,10 +1049,10 @@
    {
     "id": "G74",
     "guidance": "One label, one destination: links that share a name go to the same place",
-    "verdict": "bad, fixed (v0.1.92), a small new slip (v0.1.103)",
-    "why": "Four \"Start here\" links on the home page went to two places; three (top bar, footer, menu) open the site owner's page, which tells an invitee to make a GitHub account. Fixed on v0.1.92: the top bar and footer say \"Joining the team?\" and go to /#start; one Start here button ([Recheck1]). On v0.1.103 the reverse slip: one door, two names: \"Invited to a vault?\" in the top bar and \"I was invited: connect\" in the hero ([Walk3]).",
+    "verdict": "bad, fixed (v0.1.136)",
+    "why": "Four \"Start here\" links on the home page went to two places; three (top bar, footer, menu) open the site owner's page, which tells an invitee to make a GitHub account. Fixed on v0.1.92: the top bar and footer say \"Joining the team?\" and go to /#start; one Start here button ([Recheck1]). On v0.1.103 the reverse slip: one door, two names: \"Invited to a vault?\" in the top bar and \"I was invited: connect\" in the hero ([Walk3]). Fixed on v0.1.136: the top bar and the hero both say \"Open my invitation\" ([Walk7]).",
     "example": "[1-home-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/1-home-phone.jpg), [2-start-page-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/2-start-page-phone.jpg), now: [1-home-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/1-home-iPhone13.jpg)",
-    "source": "[Walk1] fix 2; [Walk2] path A (1 Dec); [Recheck1] (1 Dec); [Walk3] (1 Dec)",
+    "source": "[Walk1] fix 2; [Walk2] path A (1 Dec); [Recheck1] (1 Dec); [Walk3] (1 Dec); [Walk7] (1 Dec)",
     "for": [
      "dev",
      "design",
@@ -1235,10 +1325,10 @@
    {
     "id": "G98",
     "guidance": "Say each hint once: when a later step says it, drop it from the earlier one",
-    "verdict": "bad, fixed in step 1, a repeated label after Send (v0.1.103)",
-    "why": "On v0.1.99 step 1 carries three hint lines; \"Do this on the device you will use the CRM on...\" and \"Dinis sends back a link made for this browser. Open it on this same phone.\" say the same thing, and step 2 now says it too. Suggested: keep the first above the buttons, the WhatsApp line under them, drop the third. See also G20 (say each status once). On v0.1.103 step 1's two same-device lines are one. After Send, \"Paste the link or code\" appears three times in a row (fold title, field label and the line above) ([Walk3]).",
-    "example": "[2-after-login-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/2-after-login-iPhone13.jpg), now: [4-after-send-iPhone13-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/4-after-send-iPhone13-full.jpg)",
-    "source": "[Recheck3] (1 Dec); [Walk3] (1 Dec)",
+    "verdict": "bad, a new case (v0.1.149)",
+    "why": "On v0.1.99 step 1 carries three hint lines; \"Do this on the device you will use the CRM on...\" and \"Dinis sends back a link made for this browser. Open it on this same phone.\" say the same thing, and step 2 now says it too. Suggested: keep the first above the buttons, the WhatsApp line under them, drop the third. See also G20 (say each status once). On v0.1.103 step 1's two same-device lines are one. After Send, \"Paste the link or code\" appears three times in a row (fold title, field label and the line above) ([Walk3]). A new case on v0.1.149: Today says the same thing three times on its first screens (Next for you, then \"1 decision waits for you. Review\", then \"Needs you, Owner A 4\" with the same items), and Welcome has two headings for one thing, \"Your next step\" and \"NEXT FOR YOU\" ([Walk9]).",
+    "example": "[2-after-login-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/2-after-login-iPhone13.jpg), now: [4-after-send-iPhone13-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/4-after-send-iPhone13-full.jpg), now: [fresh-today-phone-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/fresh-today-phone-full.jpg)",
+    "source": "[Recheck3] (1 Dec); [Walk3] (1 Dec); [Walk9] (1 Dec)",
     "for": [
      "design",
      "onboarding"
@@ -1269,6 +1359,33 @@
      "dev",
      "design",
      "onboarding"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G115",
+    "guidance": "Show a reader only what belongs to their path: nothing that looks like a next step they cannot take",
+    "verdict": "bad, a new case (v0.1.136)",
+    "why": "On v0.1.112 an invitee waiting for Dinis's reply met \"Set up your vault\", asking for an SG/Send access token they do not have, right after being told \"there is no password\"; the page offered three things called a vault. Gone on v0.1.122 (crm-ux-028 fixed, walk 05). See also G103 (only the features this user needs). A new case on v0.1.136: after Send, the invitee's You page shows a settings block, How it looks (design, theme) and Requests, while they wait for Dinis's QR picture ([Walk7]).",
+    "example": "[1-setup-vault-on-invitee-You.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-04-v0.1.112/1-setup-vault-on-invitee-You.jpg)",
+    "source": "[Recheck4]; [Walk5] (1 Dec); [Walk7] (1 Dec)",
+    "for": [
+     "design",
+     "dev",
+     "onboarding"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G116",
+    "guidance": "Notes for the team stay out of what a person reads: no decision ids, no \"provisional\"",
+    "verdict": "bad",
+    "why": "The invitee's page showed \"Provisional: whether each person has one personal vault (org-dec00010) and how the recovery key is kept (org-dec00011) are still to be decided.\" Keep such notes in the code and on the board. See also U1 in G114 (no ids shown to a person).",
+    "example": "[1-setup-vault-on-invitee-You.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-04-v0.1.112/1-setup-vault-on-invitee-You.jpg)",
+    "source": "[Recheck4] (1 Dec)",
+    "for": [
+     "dev",
+     "design"
     ],
     "theme": "First steps for an invitee (cold walks)"
    },
@@ -1485,19 +1602,27 @@
      "dev",
      "agents"
     ],
+    "principle_ids": [
+     "p-bigger-is-simpler"
+    ],
+    "principle_id": "p-bigger-is-simpler",
     "theme": "Dinis's principles (from his voice notes)"
    },
    {
     "id": "G103",
     "guidance": "A page has only the features its user and use case need; challenge every feature, on every page and for every user",
     "verdict": "principle (Dinis)",
-    "why": "Dinis: \"the UX should have only the features that are required for that user, for that use case.\" A power-user view may show many features, but even there with context. Much of what is sold is the removing.",
+    "why": "Dinis: \"the UX should have only the features that are required for that user, for that use case.\" A power-user view may show many features, but even there with context. Much of what is sold is the removing. Earlier the same day (about 14:53 UTC, on the invite page): \"show only what's needed, hide what's not needed, and animate in and out to create an experience for the user.\"",
     "example": "",
-    "source": "[Simpler] (1 Dec)",
+    "source": "[Simpler] (1 Dec); [Invite] line 11",
     "for": [
      "design",
      "dev"
     ],
+    "principle_ids": [
+     "p-bigger-is-simpler"
+    ],
+    "principle_id": "p-bigger-is-simpler",
     "theme": "Dinis's principles (from his voice notes)"
    },
    {
@@ -1511,6 +1636,10 @@
      "design",
      "dev"
     ],
+    "principle_ids": [
+     "p-ux-per-person"
+    ],
+    "principle_id": "p-ux-per-person",
     "theme": "Dinis's principles (from his voice notes)"
    },
    {
@@ -1524,6 +1653,10 @@
      "dev",
      "agents"
     ],
+    "principle_ids": [
+     "p-human-and-agent-view"
+    ],
+    "principle_id": "p-human-and-agent-view",
     "theme": "Dinis's principles (from his voice notes)"
    },
    {
@@ -1618,14 +1751,59 @@
     "id": "G113",
     "guidance": "Hand-overs and keys reach a person as QR pictures only: never a long link or key text",
     "verdict": "principle (Dinis), in the CLAUDE.md draft awaiting his yes; not yet followed on v0.1.112",
-    "why": "Dinis, 1 Dec about 15:00 UTC (via cl-1.crm.onboarding): \"Hand-overs and keys move as QR pictures only. Never give a person a long link or code text.\" No #/me?open= links and no key text in messages, drafts or chat, because they stay in logs; a short plain link to the site is fine. This supersedes the link-first wording suggested in G89, G91 and G101. The sherpa's rule check on v0.1.112 ([RuleQR]) finds six places that still give a person text: Send on WhatsApp puts the public key in the message as text; Copy as text and the key text box; step 2's hint and step 3 promise a link; the hand-over itself is a long #/me?open= link; the broken-link message and Your vaults both speak of a link. The QR picture is only the fallback. Suggested shape: Share my QR code (the share sheet with the picture attached); \"Dinis sends you a QR picture. Save it to Photos, then tap Choose the picture\"; no key text or paste box for people (text, if at all, in the agent view). Open question for Dinis: is the short invite link (#/me?invite=...&by=Dinis) covered? The sherpa reads it as not.",
+    "why": "Dinis, 1 Dec about 14:54 UTC, after being given a hand-over as a long #/me?open= link: \"never give the user something like this, which is the most horrible thing you can give to a user. It should all be done using QR codes ... we should never give a user a link like that, which also problematic, right? Because that will stay in the logs. Although it's nothing confidential.\" The rule as relayed (about 15:00 UTC): \"Hand-overs and keys move as QR pictures only. Never give a person a long link or code text.\" No #/me?open= links and no key text in messages, drafts or chat, because they stay in logs; a short plain link to the site is fine. This supersedes the link-first wording suggested in G89, G91 and G101. The sherpa's rule check on v0.1.112 ([RuleQR]) finds six places that still give a person text: Send on WhatsApp puts the public key in the message as text; Copy as text and the key text box; step 2's hint and step 3 promise a link; the hand-over itself is a long #/me?open= link; the broken-link message and Your vaults both speak of a link. The QR picture is only the fallback. Suggested shape: Share my QR code (the share sheet with the picture attached); \"Dinis sends you a QR picture. Save it to Photos, then tap Choose the picture\"; no key text or paste box for people (text, if at all, in the agent view). Open question for Dinis: is the short invite link (#/me?invite=...&by=Dinis) covered? The sherpa reads it as not. That a short plain link to the site is allowed is cl-1.conductor.crm's reading (1 Dec, about 14:58 UTC), recorded in the same note. Also (about 14:52 UTC): \"we really need to push the idea of sharing using QR codes, and that should be the default option ... the bit that should be visible is just the QR code copy.\"",
     "example": "",
-    "source": "Site__Tool__CRM CLAUDE.md draft (cl-1.conductor.crm, incidents/claude-md-draft.md, line 47); CRM team vault history rule 5 (RC-0008); board decision org-dec00027 (1 Dec); [RuleQR] (1 Dec)",
+    "source": "[crm/notes/2026-12-01-onboarding-invite-workflow.md](https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/2026-12-01-onboarding-invite-workflow.md) line 9 (his words); Site__Tool__CRM CLAUDE.md draft (cl-1.conductor.crm, incidents/claude-md-draft.md, line 47); CRM team vault history rule 5 (RC-0008); board decision org-dec00027 (1 Dec); [RuleQR] (1 Dec); [Invite] line 10",
     "for": [
      "dev",
      "design",
      "onboarding",
      "agents"
+    ],
+    "principle_ids": [
+     "p-qr-pictures-only"
+    ],
+    "principle_id": "p-qr-pictures-only",
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G120",
+    "guidance": "Every message that asks a person to do something on the site carries the short plain link to the page; never a link carrying a key or code",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis, 1 Dec about 16:35 UTC, on the QR going back: \"we should always include the link, since we shouldn't give the user the requirement (and context overlow) to try to find the link\". The link is the plain short one (https://crm.tool.sovereignweb.site/app/#/me), never one carrying a key or code. It completes G113: the hand-over itself is a QR picture; the ask to act on it carries the plain link. cl-1.crm.design adds: after the route, short readable words are fine (?by=Dinis), never an id, key, code or secret. Bad: \"go to the You page\" with no link, or a link with a key, code or case id after the #.",
+    "example": "Good: \"Your vault is ready. Open: https://crm.tool.sovereignweb.site/app/#/me\" (cl-1.crm.design's example)",
+    "source": "[Invite] line 12 (1 Dec); principle id from cl-1.crm.design (ledger crm-ux-036, held)",
+    "for": [
+     "onboarding",
+     "agents",
+     "design",
+     "dev"
+    ],
+    "principle_ids": [
+     "p-link-every-ask"
+    ],
+    "principle_id": "p-link-every-ask",
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G121",
+    "guidance": "Only public keys leave the browser; what comes back opens only in the browser it was sealed to",
+    "verdict": "draft: first half in Dinis's words, second half cl-1.crm.design's, awaiting his confirmation",
+    "why": "Dinis's words, the first half: \"since every site and browser session (that survives browser restart) as a PKI , we have a good place to store sensitive data (we most likely will need to also add a personal vault per user) we can't ask for the passkey on all loads\": the browser's own key is the place for sensitive data, with a personal vault per user (G93, G94). That nothing secret leaves the device is cl-1.crm.design's inference, not his words; it stays a draft until he confirms it. See also G113 (QR pictures only) and G04 (confidential data stays in people's browsers).",
+    "example": "",
+    "source": "[Ledger] crm-ux-016 and crm-ux-017 (Dinis's words, 1 Dec); the principle's wording and id from cl-1.crm.design (1 Dec, 16:40 UTC)",
+    "for": [
+     "dev",
+     "design",
+     "agents"
+    ],
+    "principle_ids": [
+     "p-nothing-secret-leaves-the-device"
+    ],
+    "principle_id": "p-nothing-secret-leaves-the-device",
+    "cites": [
+     "crm-ux-016",
+     "crm-ux-017"
     ],
     "theme": "Dinis's principles (from his voice notes)"
    }
@@ -1742,6 +1920,34 @@
    "RuleQR": [
     "cl-1.crm.sherpa, rule check \"QR pictures only\" on v0.1.112",
     "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__rule-check-qr-only-v0.1.112/README.md"
+   ],
+   "Recheck4": [
+    "cl-1.crm.sherpa, recheck 04, the invitee path on v0.1.112",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-04-v0.1.112/README.md"
+   ],
+   "Walk5": [
+    "cl-1.crm.sherpa, walk 05, People and Follow-ups on v0.1.122",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122/README.md"
+   ],
+   "Invite": [
+    "cl-1.crm.onboarding's invite workflow note, section 0 (Dinis's words, first-hand), at da10f8b",
+    "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/da10f8b/crm/notes/2026-12-01-onboarding-invite-workflow.md"
+   ],
+   "Walk6": [
+    "cl-1.crm.sherpa, walk 06, the first-visit fix on v0.1.125",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/README.md"
+   ],
+   "Walk7": [
+    "cl-1.crm.sherpa, walk 07, the agent views on v0.1.136",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/README.md"
+   ],
+   "Walk8": [
+    "cl-1.crm.sherpa, walk 08, the agent views with curl on v0.1.145",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-08-agent-views-curl-v0.1.145/README.md"
+   ],
+   "Walk9": [
+    "cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md"
    ]
   },
   "gaps": [
@@ -1750,7 +1956,7 @@
    "Open decisions waiting on Dinis that affect guidance: the home design and the mark (a.crm.design, 25 Nov), and those on /admin/.",
    "The QR hand-over has not been tested on a real iPad (G40)."
   ],
-  "read_from": "Site__Agent__Design dev at fa67ea8 (including the issues ledger); the CRM source (read at AgentiCCells__Cell__Email work/crm.dev.a 7bba40a; moved 1 Dec to Site__Tool__CRM crm/, dev e6dbccf, with the cited lines unchanged); Site__Agent__Conductor dev (conductor.crm's learnings and its two articles from Dinis's voice notes); Site__Agent__Sherpa dev at 48290e7 (walks 01 to 03, rechecks 01 to 03); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026.",
+  "read_from": "Site__Agent__Design dev at fa67ea8 (including the issues ledger); the CRM source (read at AgentiCCells__Cell__Email work/crm.dev.a 7bba40a; moved 1 Dec to Site__Tool__CRM crm/, dev e6dbccf, with the cited lines unchanged); Site__Agent__Conductor dev (conductor.crm's learnings and its two articles from Dinis's voice notes); Site__Agent__Sherpa dev at 56ecb2a (walks 01 to 09, rechecks 01 to 04, the QR-only rule check); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026.",
   "not_yet": "QA's bug reports and cl-1.crm.design's own reviews: none are written yet. They will be folded in as they report."
  },
  "links": {
