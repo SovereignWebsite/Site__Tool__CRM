@@ -1,0 +1,355 @@
+{
+ "schema": "crm.view/1",
+ "page": "board",
+ "title": "Lead board",
+ "route": "#/board",
+ "name": "Lead board",
+ "question": "Where is each lead, and what moves it on?",
+ "answer": "14 companies on the lead board.",
+ "next": [],
+ "actions": [],
+ "data": [
+  {
+   "org": "o03",
+   "name": "Example Security (demo)",
+   "domain": "security.example.net",
+   "kind": "prospect",
+   "stage": "new",
+   "owner": "Owner B",
+   "draft": {
+    "state": "draft",
+    "count": 2
+   },
+   "last_contact": {
+    "date": "2026-11-14T12:00:00Z",
+    "direction": "outbound",
+    "thread": "t-002"
+   },
+   "threads": 7,
+   "people": 2,
+   "next_step": "Find the right person",
+   "next_step_due": "2026-12-03",
+   "overdue": false,
+   "waiting": {
+    "count": 1,
+    "days": 9,
+    "thread": "t-002"
+   },
+   "synthetic": true
+  },
+  {
+   "org": "so-0006",
+   "name": "Kim Example Club (demo)",
+   "domain": "so-0006.example.org",
+   "kind": "customer",
+   "stage": "new",
+   "owner": null,
+   "draft": {
+    "state": "none",
+    "count": 0
+   },
+   "last_contact": null,
+   "threads": 0,
+   "people": 1,
+   "next_step": null,
+   "next_step_due": null,
+   "overdue": false,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "so-0005",
+   "name": "Lee Example Studio (demo)",
+   "domain": "so-0005.example.org",
+   "kind": "customer",
+   "stage": "new",
+   "owner": null,
+   "draft": {
+    "state": "none",
+    "count": 0
+   },
+   "last_contact": null,
+   "threads": 0,
+   "people": 1,
+   "next_step": null,
+   "next_step_due": null,
+   "overdue": false,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "so-0001",
+   "name": "Rowan Ceramics (demo)",
+   "domain": "so-0001.example.org",
+   "kind": "customer",
+   "stage": "new",
+   "owner": null,
+   "draft": {
+    "state": "none",
+    "count": 0
+   },
+   "last_contact": null,
+   "threads": 0,
+   "people": 1,
+   "next_step": null,
+   "next_step_due": null,
+   "overdue": false,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "so-0002",
+   "name": "Sam's Market Stall (demo)",
+   "domain": "so-0002.example.org",
+   "kind": "customer",
+   "stage": "new",
+   "owner": null,
+   "draft": {
+    "state": "none",
+    "count": 0
+   },
+   "last_contact": null,
+   "threads": 0,
+   "people": 1,
+   "next_step": null,
+   "next_step_due": null,
+   "overdue": false,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "so-0004",
+   "name": "The Example Rooms (demo)",
+   "domain": "so-0004.example.org",
+   "kind": "customer",
+   "stage": "new",
+   "owner": null,
+   "draft": {
+    "state": "none",
+    "count": 0
+   },
+   "last_contact": null,
+   "threads": 0,
+   "people": 1,
+   "next_step": null,
+   "next_step_due": null,
+   "overdue": false,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "so-0003",
+   "name": "The Jo Example Trio (demo)",
+   "domain": "so-0003.example.org",
+   "kind": "customer",
+   "stage": "new",
+   "owner": null,
+   "draft": {
+    "state": "none",
+    "count": 0
+   },
+   "last_contact": null,
+   "threads": 0,
+   "people": 1,
+   "next_step": null,
+   "next_step_due": null,
+   "overdue": false,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "o08",
+   "name": "Example Bank (demo)",
+   "domain": "bank.example.com",
+   "kind": "prospect",
+   "stage": "talking",
+   "owner": "Owner C",
+   "draft": {
+    "state": "draft",
+    "count": 2
+   },
+   "last_contact": {
+    "date": "2026-11-10T13:16:18Z",
+    "direction": "inbound",
+    "thread": "t-010"
+   },
+   "threads": 3,
+   "people": 2,
+   "next_step": "Agree dates",
+   "next_step_due": "2026-11-29",
+   "overdue": false,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "o07",
+   "name": "Example Data Lab (demo)",
+   "domain": "datalab.example.org",
+   "kind": "partner",
+   "stage": "talking",
+   "owner": "Owner A",
+   "draft": {
+    "state": "draft",
+    "count": 1
+   },
+   "last_contact": {
+    "date": "2026-11-10T12:36:48Z",
+    "direction": "inbound",
+    "thread": "t-017"
+   },
+   "threads": 5,
+   "people": 2,
+   "next_step": "Book the demo",
+   "next_step_due": "2026-12-03",
+   "overdue": false,
+   "waiting": {
+    "count": 1,
+    "days": 15,
+    "thread": "t-004"
+   },
+   "synthetic": true
+  },
+  {
+   "org": "o05",
+   "name": "Example Insurance (demo)",
+   "domain": "insurance.example.com",
+   "kind": "customer",
+   "stage": "talking",
+   "owner": "Owner B",
+   "draft": {
+    "state": "draft",
+    "count": 2
+   },
+   "last_contact": {
+    "date": "2026-11-11T12:00:00Z",
+    "direction": "outbound",
+    "thread": "t-003"
+   },
+   "threads": 4,
+   "people": 2,
+   "next_step": "Agree dates",
+   "next_step_due": "2026-11-26",
+   "overdue": false,
+   "waiting": {
+    "count": 1,
+    "days": 12,
+    "thread": "t-003"
+   },
+   "synthetic": true
+  },
+  {
+   "org": "o04",
+   "name": "Example Risk Forum (demo)",
+   "domain": "forum.example.org",
+   "kind": "community",
+   "stage": "talking",
+   "owner": "Owner A",
+   "draft": {
+    "state": "draft",
+    "count": 1
+   },
+   "last_contact": {
+    "date": "2026-11-05T06:24:24Z",
+    "direction": "inbound",
+    "thread": "t-006"
+   },
+   "threads": 3,
+   "people": 2,
+   "next_step": "Agree dates",
+   "next_step_due": "2026-11-22",
+   "overdue": true,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "o02",
+   "name": "Example Summit (demo)",
+   "domain": "summit.example.org",
+   "kind": "event",
+   "stage": "talking",
+   "owner": "Owner A",
+   "draft": {
+    "state": "draft",
+    "count": 2
+   },
+   "last_contact": {
+    "date": "2026-11-16T20:42:14Z",
+    "direction": "inbound",
+    "thread": "t-011"
+   },
+   "threads": 5,
+   "people": 2,
+   "next_step": "Agree dates",
+   "next_step_due": "2026-12-07",
+   "overdue": false,
+   "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "o01",
+   "name": "Example Analytics (demo)",
+   "domain": "analytics.example.com",
+   "kind": "investor",
+   "stage": "proposal",
+   "owner": "Owner A",
+   "draft": {
+    "state": "draft",
+    "count": 1
+   },
+   "last_contact": {
+    "date": "2026-11-17T12:00:00Z",
+    "direction": "outbound",
+    "thread": "t-001"
+   },
+   "threads": 1,
+   "people": 2,
+   "next_step": "Send the proposal",
+   "next_step_due": "2026-11-29",
+   "overdue": false,
+   "waiting": {
+    "count": 1,
+    "days": 6,
+    "thread": "t-001"
+   },
+   "synthetic": true
+  },
+  {
+   "org": "o06",
+   "name": "Example Ventures (demo)",
+   "domain": "ventures.example.net",
+   "kind": "investor",
+   "stage": "proposal",
+   "owner": "Owner B",
+   "draft": {
+    "state": "sent",
+    "count": 1
+   },
+   "last_contact": {
+    "date": "2026-11-20T01:27:29Z",
+    "direction": "inbound",
+    "thread": "t-020"
+   },
+   "threads": 4,
+   "people": 2,
+   "next_step": "Answer questions on the proposal",
+   "next_step_due": "2026-11-21",
+   "overdue": true,
+   "waiting": null,
+   "synthetic": true
+  }
+ ],
+ "vault": null,
+ "confidential": false,
+ "at": "2026-11-23T12:00:00Z",
+ "filters": {},
+ "flows": [
+  "lead"
+ ],
+ "links": {
+  "human": "#/board"
+ },
+ "record": {
+  "path": "crm/admin/page-workflows/board.json",
+  "ux_level": 2
+ }
+}

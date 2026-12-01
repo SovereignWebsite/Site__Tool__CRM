@@ -1,0 +1,83 @@
+{
+ "schema": "crm.view/1",
+ "page": "decisions",
+ "title": "Decisions",
+ "route": "#/decisions",
+ "name": "Decisions",
+ "question": "What is waiting for me to decide, and what was decided for me?",
+ "answer": "1 decision waits for you; next: Offer Example Security (demo) a four-week pilot?",
+ "next": [
+  {
+   "title": "Offer Example Security (demo) a four-week pilot?",
+   "why": "They asked twice, the right person is now known, and a pilot costs us little. Needed by 25 Nov.",
+   "action": "Decide",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o03"
+  }
+ ],
+ "actions": [],
+ "data": [
+  {
+   "id": "o03",
+   "about": "company",
+   "name": "Example Security (demo)",
+   "d": {
+    "schema": "crm.decision/1",
+    "synthetic": true,
+    "org": "o03",
+    "question": "Offer Example Security (demo) a four-week pilot?",
+    "options": [
+     {
+      "id": "yes",
+      "label": "Yes, offer the pilot",
+      "then": "Owner B sends the pilot terms this week"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "then": "park the lead and say why"
+     },
+     {
+      "id": "later",
+      "label": "Ask again in January",
+      "then": "the lead waits"
+     }
+    ],
+    "recommendation": "yes",
+    "why": "They asked twice, the right person is now known, and a pilot costs us little.",
+    "context": [
+     "Two replies in November, both asking about a trial (made up for the demo).",
+     "No contract or price agreed; a pilot is free for four weeks.",
+     "Owner B has room this week; nobody else is waiting on Owner B."
+    ],
+    "blocks": [
+     "p03",
+     "p11"
+    ],
+    "asked_by": "Owner B",
+    "asked_at": "2026-11-21T12:00:00Z",
+    "due": "2026-11-25"
+   },
+   "tier": "now",
+   "blocked": 2,
+   "challenges": 0,
+   "challenge_label": "",
+   "hard": false,
+   "overdue": false,
+   "stale": false
+  }
+ ],
+ "vault": null,
+ "confidential": false,
+ "at": "2026-11-23T12:00:00Z",
+ "filters": {},
+ "flows": [
+  "decision"
+ ],
+ "links": {
+  "human": "#/decisions"
+ },
+ "record": {
+  "path": "crm/admin/page-workflows/decisions.json",
+  "ux_level": 2
+ }
+}

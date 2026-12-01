@@ -1,0 +1,77 @@
+{
+ "admin-team": {
+  "route": "/admin/team/",
+  "name": "The team",
+  "question": "Who is on what, and who is stuck?",
+  "ux_level": 2
+ },
+ "admin": {
+  "route": "/admin/",
+  "name": "Admin home",
+  "question": "What needs the team now?",
+  "ux_level": 2
+ },
+ "articles": {
+  "route": "/articles/",
+  "name": "Articles",
+  "question": "Which ideas shape this CRM, and why?",
+  "ux_level": 2
+ },
+ "board": {
+  "route": "#/board",
+  "name": "Lead board",
+  "question": "Where is each lead, and what moves it on?",
+  "ux_level": 2
+ },
+ "decisions": {
+  "route": "#/decisions",
+  "name": "Decisions",
+  "question": "What is waiting for me to decide, and what was decided for me?",
+  "ux_level": 2
+ },
+ "follow-ups": {
+  "route": "#/follow-ups",
+  "name": "Follow-ups",
+  "question": "What do I owe whom, and by when?",
+  "ux_level": 2
+ },
+ "guide": {
+  "route": "/guide/",
+  "question": "Where do I start, and what should I avoid in my role?",
+  "ux_level": null
+ },
+ "home": {
+  "route": "/",
+  "name": "Home",
+  "question": "What is this, and how do I get in?",
+  "ux_level": 2
+ },
+ "join": {
+  "route": "/join/",
+  "name": "Join (for agents)",
+  "question": "How does a new agent join this team, step by step?",
+  "ux_level": 2
+ },
+ "people": {
+  "route": "#/people",
+  "name": "People",
+  "question": "Who do we know, and who needs us next?",
+  "ux_level": 3
+ },
+ "today": {
+  "route": "#/today",
+  "name": "Today",
+  "question": "What should I do first today?",
+  "ux_level": 2
+ },
+ "welcome": {
+  "route": "#/welcome",
+  "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
+  "ux_level": null
+ },
+ "you-invitee": {
+  "route": "#/me",
+  "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
+  "ux_level": null
+ }
+}

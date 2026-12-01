@@ -1,0 +1,59 @@
+{
+ "schema": "crm.view/1",
+ "page": "follow-ups",
+ "title": "Follow-ups",
+ "route": "#/follow-ups",
+ "name": "Follow-ups",
+ "question": "What do I owe whom, and by when?",
+ "answer": "4 threads waiting on a reply for 5 days or more.",
+ "next": [],
+ "actions": [],
+ "data": [
+  {
+   "thread": "t-004",
+   "subject": "Draft agreement",
+   "sent": "2026-11-08T12:00:00Z",
+   "days": 15,
+   "org": "o07",
+   "person": "p07"
+  },
+  {
+   "thread": "t-003",
+   "subject": "Introductions",
+   "sent": "2026-11-11T12:00:00Z",
+   "days": 12,
+   "org": "o05",
+   "person": "p05"
+  },
+  {
+   "thread": "t-002",
+   "subject": "Your question about pricing",
+   "sent": "2026-11-14T12:00:00Z",
+   "days": 9,
+   "org": "o03",
+   "person": "p03"
+  },
+  {
+   "thread": "t-001",
+   "subject": "Slides for Monday",
+   "sent": "2026-11-17T12:00:00Z",
+   "days": 6,
+   "org": "o01",
+   "person": "p01"
+  }
+ ],
+ "vault": null,
+ "confidential": false,
+ "at": "2026-11-23T12:00:00Z",
+ "filters": {},
+ "flows": [
+  "lead"
+ ],
+ "links": {
+  "human": "#/follow-ups"
+ },
+ "record": {
+  "path": "crm/admin/page-workflows/follow-ups.json",
+  "ux_level": 2
+ }
+}

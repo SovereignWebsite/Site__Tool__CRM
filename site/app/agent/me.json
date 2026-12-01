@@ -1,0 +1,48 @@
+{
+ "schema": "crm.view/1",
+ "page": "me",
+ "title": "You",
+ "route": "#/me",
+ "name": "You",
+ "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
+ "answer": "Three steps on this device: make your key, send it to the person who invited you, open what comes back.",
+ "next": [
+  {
+   "title": "Make my key",
+   "why": "Your key is this browser's own; its private half never leaves it.",
+   "link": "https://crm.tool.sovereignweb.site/app/#/me"
+  }
+ ],
+ "actions": [],
+ "data": {
+  "steps": [
+   {
+    "step": 1,
+    "title": "Make your key",
+    "detail": "Your key is this browser's own. Its private half never leaves this browser."
+   },
+   {
+    "step": 2,
+    "title": "Send your key",
+    "detail": "Send its QR picture to the person who invited you, on WhatsApp or by email. It is public."
+   },
+   {
+    "step": 3,
+    "title": "Open what comes back",
+    "detail": "Tap the link they send back, on this device, or drop its QR picture on this page."
+   }
+  ]
+ },
+ "vault": null,
+ "confidential": false,
+ "at": "2026-11-23T12:00:00Z",
+ "filters": {},
+ "flows": [],
+ "links": {
+  "human": "#/me"
+ },
+ "record": {
+  "path": "crm/admin/page-workflows/you-invitee.json",
+  "ux_level": null
+ }
+}

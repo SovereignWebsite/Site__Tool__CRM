@@ -1,0 +1,103 @@
+{
+ "schema": "crm.view/1",
+ "page": "welcome",
+ "title": "Welcome",
+ "route": "#/welcome",
+ "name": "Welcome",
+ "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
+ "answer": "1 decision waits for you; 4 items need Owner A; next: Offer Example Security (demo) a four-week pilot?",
+ "next": [
+  {
+   "title": "Offer Example Security (demo) a four-week pilot?",
+   "why": "They asked twice, the right person is now known, and a pilot costs us little. Needed by 25 Nov.",
+   "action": "Decide",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o03"
+  },
+  {
+   "title": "Example Risk Forum (demo): Agree dates",
+   "why": "Overdue",
+   "action": "Log the follow-up",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o04?log=1"
+  },
+  {
+   "title": "Example Analytics (demo): Send the proposal",
+   "why": "Follow up",
+   "action": "Log the follow-up",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o01?log=1"
+  },
+  {
+   "title": "Example Data Lab (demo): Book the demo",
+   "why": "Follow up",
+   "action": "Log the follow-up",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o07?log=1"
+  },
+  {
+   "title": "Example Summit (demo): Agree dates",
+   "why": "Draft waiting",
+   "action": "Review the draft",
+   "link": "https://crm.tool.sovereignweb.site/app/#/draft/p02"
+  }
+ ],
+ "actions": [],
+ "data": {
+  "profile": "owner",
+  "next_for_you": [
+   {
+    "kind": "decision",
+    "title": "Offer Example Security (demo) a four-week pilot?",
+    "why": "They asked twice, the right person is now known, and a pilot costs us little. Needed by 25 Nov."
+   },
+   {
+    "kind": "lead",
+    "title": "Example Risk Forum (demo): Agree dates",
+    "why": "Overdue"
+   },
+   {
+    "kind": "lead",
+    "title": "Example Analytics (demo): Send the proposal",
+    "why": "Follow up"
+   },
+   {
+    "kind": "lead",
+    "title": "Example Data Lab (demo): Book the demo",
+    "why": "Follow up"
+   },
+   {
+    "kind": "lead",
+    "title": "Example Summit (demo): Agree dates",
+    "why": "Draft waiting"
+   }
+  ],
+  "stats": {
+   "companies": 14,
+   "open": 14,
+   "people": 22,
+   "types": {
+    "team": 0,
+    "agent": 0,
+    "synthetic": 0,
+    "contact": 22
+   },
+   "overdue": 2,
+   "soon": 3,
+   "followUps": 4,
+   "drafts": 7,
+   "threads": 32,
+   "actionsWeek": 0,
+   "noOwner": 6,
+   "mine": 0
+  }
+ },
+ "vault": null,
+ "confidential": false,
+ "at": "2026-11-23T12:00:00Z",
+ "filters": {},
+ "flows": [],
+ "links": {
+  "human": "#/welcome"
+ },
+ "record": {
+  "path": "crm/admin/page-workflows/welcome.json",
+  "ux_level": null
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "schema": "crm.view/1",
+ "page": "people",
+ "title": "People",
+ "route": "#/people",
+ "name": "People",
+ "question": "Who do we know, and who needs us next?",
+ "answer": "Your 22 contacts are on Contacts.",
+ "next": [
+  {
+   "title": "Open Contacts",
+   "why": "Everyone you are in touch with is there.",
+   "link": "https://crm.tool.sovereignweb.site/app/#/contacts"
+  }
+ ],
+ "actions": [],
+ "data": {
+  "team": [],
+  "agent": [],
+  "synthetic": [],
+  "contacts": 22
+ },
+ "vault": null,
+ "confidential": false,
+ "at": "2026-11-23T12:00:00Z",
+ "filters": {},
+ "flows": [
+  "agent"
+ ],
+ "links": {
+  "human": "#/people"
+ },
+ "record": {
+  "path": "crm/admin/page-workflows/people.json",
+  "ux_level": 3
+ }
+}
