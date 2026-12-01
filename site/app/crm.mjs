@@ -336,11 +336,19 @@ export function uxFor(v, personId, { profile = 'member' } = {}) {
   let sections, more;
   if (Array.isArray(file?.sections)) {
     // A file narrows the vault's menu, never widens it: its sections that the menu has, in its order; the rest under More.
+    // An owner's four pages are always theirs, as in the built-in (navFor's OWNER_NAV): one the vault's menu lacks may be
+    // listed, and one not listed goes under More rather than vanishing (cl-1.crm.admin-dev (6), via cl-1.conductor.crm,
+    // 1 Dec 2026, 21:07 UTC: the demo's menu has no decisions, so an owner's file without it lost Decisions).
+    const pool = prof === 'owner' ? [...menu, ...UX_BUILT_IN.owner.sections.filter((x) => !menu.includes(x))] : menu;
     sections = [];
-    for (const x of file.sections) { if (menu.includes(x)) { if (!sections.includes(x)) sections.push(x); } else notes.push(`section ${x} is not in this vault's menu; left out`); }
-    more = menu.filter((x) => !sections.includes(x));
+    for (const x of file.sections) { if (pool.includes(x)) { if (!sections.includes(x)) sections.push(x); } else notes.push(`section ${x} is not in this vault's menu; left out`); }
+    more = pool.filter((x) => !sections.includes(x));
   } else if (base.sections) { sections = [...base.sections]; more = [...base.more]; }
   else { more = menu.filter((x) => base.more.includes(x)); sections = menu.filter((x) => !more.includes(x)); }
+  // Today is always there (org-task0085, cl-1.crm.admin-dev (6), 1 Dec 2026, 21:21 UTC, as navFor and menuFor do it): with
+  // no file, a member or power user whose vault's menu has no today gets it first; with a file that leaves it out, it is
+  // added at the end. A vault that lists today keeps it where it is.
+  if (!sections.includes('today') && (file ? Array.isArray(file.sections) : base.sections === null)) { if (file) sections.push('today'); else sections.unshift('today'); more = more.filter((x) => x !== 'today'); }
   const features = Object.fromEntries(UX_FEATURES.map((k) => [k, !base.off.includes(k)]));
   for (const [k, b] of Object.entries(file?.features || {})) if (UX_FEATURES.includes(k) && typeof b === 'boolean') features[k] = b; else notes.push(`feature ${k} ignored`);
   // Read leniently: a value outside the lists falls back to the app's own default (null), with a note.
