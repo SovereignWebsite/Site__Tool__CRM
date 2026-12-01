@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T13:02Z",
- "from": "AgentiCCells__Cell__Email cb3bb54",
+ "read": "2026-12-01T13:11Z",
+ "from": "AgentiCCells__Cell__Email b369f2a",
  "sessions_shown": false,
  "agents": [
   {
@@ -13,15 +13,24 @@
    "updated": null,
    "waiting_on": [],
    "key": null,
-   "repos": [
-    {
-     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
-     "branch": null
-    }
-   ],
+   "repos": [],
    "source": "Site__Agent__Conductor 61d2427 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
-   "active": false
+   "wired": [
+    {
+     "repo": "SovereignWebsite/Site__Agent__Design",
+     "branch": null,
+     "access": "push"
+    }
+   ],
+   "has_session": true,
+   "last_activity": null,
+   "active": false,
+   "pushed": [],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   }
   },
   {
    "name": "a.crm.studio@SovereignWebsite.dinis",
@@ -54,7 +63,21 @@
    "repos": [],
    "source": "Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json",
    "commits": [],
-   "active": true
+   "wired": [
+    {
+     "repo": "SovereignWebsite/Site__Agent__CRM",
+     "branch": "dev",
+     "access": "push"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-11-25T18:44Z",
+   "active": true,
+   "pushed": [],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   }
   },
   {
    "name": "cl-1.conductor.crm@SovereignWebsite.dinis",
@@ -126,6 +149,30 @@
    "source": "Site__Agent__Conductor 61d2427 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
+     "hash": "86bfd42",
+     "time": "2026-12-01T13:03:28+00:00",
+     "subject": "articles: the GitHub workflows article with digests (cl-1.crm.admin-dev fc8758d, now actually merged)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "b369f2a",
+     "time": "2026-12-01T13:03:01+00:00",
+     "subject": "crm/site-admin: regenerated after fc8758d",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
+     "hash": "cb3bb54",
+     "time": "2026-12-01T13:02:54+00:00",
+     "subject": "Merge work/crm.admin-dev (fc8758d: gen-learn without the mirror; digests in the workflows article)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
      "hash": "27684a1",
      "time": "2026-12-01T13:02:35+00:00",
      "subject": "articles: digests added to the GitHub workflows article (cl-1.crm.admin-dev fc8758d); admin data regenerated",
@@ -140,33 +187,37 @@
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Agent__Conductor",
      "branch": "dev"
-    },
-    {
-     "hash": "f7f3034",
-     "time": "2026-12-01T12:59:50+00:00",
-     "subject": "app and admin: Ask can include the team's roles (cl-1.crm.llm 283c297); /articles/ with the GitHub workflows article (cl-1.crm.admin-dev 3098e9f)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "0ba36c2",
-     "time": "2026-12-01T12:58:25+00:00",
-     "subject": "Merge work/crm.admin-dev",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "ee38bf2",
-     "time": "2026-12-01T12:58:25+00:00",
-     "subject": "Merge work/crm.vault-app",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
     }
    ],
+   "wired": [
+    {
+     "repo": "SovereignWebsite/Site__Agent__Conductor",
+     "branch": "dev",
+     "access": "push"
+    },
+    {
+     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a",
+     "access": "push"
+    },
+    {
+     "repo": "SovereignWebsite/Site__Tool__CRM",
+     "branch": "dev",
+     "access": "push"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-12-01T13:31Z",
    "active": true,
+   "pushed": [
+    "AgentiCCells__Cell__Email@work/crm.dev.a",
+    "Site__Tool__CRM@dev",
+    "Site__Agent__Conductor@dev"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   },
    "key_file": "team/keys/cl-1-conductor-crm-sovereignwebsite.json"
   },
   {
@@ -175,16 +226,16 @@
    "role": "The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.",
    "state": "waiting",
    "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
-   "updated": "2026-12-01T13:40Z",
+   "updated": "2026-12-01T13:45Z",
    "waiting_on": [
     {
-     "what": "cl-1.conductor.crm: land org-task0005 (videos mirror, f6f37fd) and org-task0001 (/articles/, 3098e9f)"
-    },
-    {
-     "what": "Dinis, via cl-1.conductor.crm: the pages.yml step (crm/admin/ci/), and the three questions in the workflows article"
+     "what": "cl-1.conductor.crm: land org-task0008 (/admin/map/), org-task0009 (/articles/vault-or-repo/) and the work/crm.* test workflow"
     },
     {
      "what": "Dinis: session links on the CRM site (left out until he says)"
+    },
+    {
+     "what": "Dinis, via cl-1.conductor.crm: the pages.yml step (crm/admin/ci/) and the workflows article's three questions"
     }
    ],
    "key": {
@@ -204,12 +255,20 @@
    "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.admin-dev/agent.json",
    "commits": [
     {
+     "hash": "3edfb33",
+     "time": "2026-12-01T13:10:04+00:00",
+     "subject": "crm: the agent map (/admin/map/) with a cleanup list, the vault-or-repo article, and a test workflow for work/crm.* (org-task0008, org-task0009)",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.admin-dev"
+    },
+    {
      "hash": "fc8758d",
      "time": "2026-12-01T13:01:32+00:00",
      "subject": "crm/tools: gen-learn.py no longer mirrors /learn/videos/ (mirror-videos.mjs owns it); article adds digests",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "d5b0957",
@@ -217,7 +276,7 @@
      "subject": "Merge work/crm.dev.a (9906f03) into work/crm.admin-dev",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "dde0bd6",
@@ -234,17 +293,31 @@
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
      "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "f6f37fd",
-     "time": "2026-12-01T12:54:41+00:00",
-     "subject": "crm/tools: mirror account C's explainers onto /learn/videos/ (org-task0005)",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.llm"
     }
    ],
+   "wired": [
+    {
+     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+     "branch": "work/crm.admin-dev",
+     "access": "push"
+    },
+    {
+     "repo": "SovereignWebsite/Site__Tool__CRM",
+     "branch": "dev",
+     "access": "read"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-12-01T13:45Z",
    "active": true,
+   "pushed": [
+    "AgentiCCells__Cell__Email@work/crm.admin-dev",
+    "AgentiCCells__Cell__Email@work/crm.dev.a"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   },
    "key_file": "team/keys/cl-1-crm-admin-dev-sovereignwebsite.json"
   },
   {
@@ -263,11 +336,7 @@
     "fingerprint": "sha256:8faae7356fa79a0f",
     "signing_fingerprint": "sha256:2a95117d39639723"
    },
-   "repos": [
-    {
-     "branch": null
-    }
-   ],
+   "repos": [],
    "source": "AgentiCCells__Cell__Email work/crm.dev.a crm/team/cl-1.crm.llm/agent.json",
    "commits": [
     {
@@ -311,7 +380,23 @@
      "branch": "work/crm.vault-app"
     }
    ],
+   "wired": [
+    {
+     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+     "branch": "work/crm.llm",
+     "access": "push"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-12-01T13:10Z",
    "active": true,
+   "pushed": [
+    "AgentiCCells__Cell__Email@work/crm.dev.a"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   },
    "key_file": "team/keys/cl-1-crm-llm-sovereignwebsite.json"
   },
   {
@@ -330,11 +415,7 @@
     "fingerprint": "sha256:950adceec035da7a",
     "signing_fingerprint": "sha256:ead93f0a930198cb"
    },
-   "repos": [
-    {
-     "branch": null
-    }
-   ],
+   "repos": [],
    "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.onboarding/agent.json",
    "commits": [
     {
@@ -378,7 +459,23 @@
      "branch": "work/crm.vault-app"
     }
    ],
+   "wired": [
+    {
+     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+     "branch": "work/crm.onboarding",
+     "access": "push"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-12-01T12:35Z",
    "active": true,
+   "pushed": [
+    "AgentiCCells__Cell__Email@work/crm.dev.a"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   },
    "key_file": "team/keys/cl-1-crm-onboarding-sovereignwebsite.json"
   },
   {
@@ -397,11 +494,7 @@
     "fingerprint": "sha256:ef226a468ac1fddb",
     "signing_fingerprint": "sha256:f37df472ee4f834c"
    },
-   "repos": [
-    {
-     "branch": null
-    }
-   ],
+   "repos": [],
    "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.vault-app/agent.json",
    "commits": [
     {
@@ -445,7 +538,23 @@
      "branch": "work/crm.vault-app"
     }
    ],
+   "wired": [
+    {
+     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+     "branch": "work/crm.vault-app",
+     "access": "push"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-12-01T12:56:31+00:00",
    "active": true,
+   "pushed": [
+    "AgentiCCells__Cell__Email@work/crm.dev.a"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   },
    "key_file": "team/keys/cl-1-crm-vault-app-sovereignwebsite.json"
   },
   {
@@ -520,7 +629,18 @@
      "branch": "dev"
     }
    ],
+   "wired": [],
+   "has_session": true,
+   "last_activity": "2026-11-25T18:50Z",
    "active": true,
+   "pushed": [
+    "AgentiCCells__Cell__Email@work/crm.dev.a",
+    "Site__Tool__CRM@dev"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   },
    "key_file": "team/keys/crm-dev-a-agenticcells.json"
   },
   {
@@ -585,7 +705,28 @@
      "branch": "dev"
     }
    ],
-   "active": true
+   "wired": [
+    {
+     "repo": "SovereignWebsite/Site__Agent__CRM",
+     "branch": "dev",
+     "access": "push"
+    },
+    {
+     "repo": "SovereignWebsite/Site__Tool__CRM",
+     "branch": null,
+     "access": "push"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-12-01T11:09:14+00:00",
+   "active": true,
+   "pushed": [
+    "Site__Agent__CRM@dev"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   }
   },
   {
    "name": "c.crm.flows@SovereignWebsite.dinis",
@@ -640,7 +781,38 @@
      "branch": "dev"
     }
    ],
-   "active": true
+   "wired": [
+    {
+     "repo": "SovereignWebsite/Site__Agent__CRM",
+     "branch": "dev",
+     "access": "push"
+    },
+    {
+     "repo": "SovereignWebsite/Site__Tool__CRM",
+     "branch": "dev",
+     "access": "read"
+    },
+    {
+     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+     "branch": "work/mail.dev.a-r2",
+     "access": "read"
+    },
+    {
+     "repo": "SovereignWebsite/Site__Agent__Decisions",
+     "branch": "dev",
+     "access": "read"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-11-29T21:26:36+00:00",
+   "active": true,
+   "pushed": [
+    "Site__Agent__CRM@dev"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   }
   },
   {
    "name": "c.crm.fractal@SovereignWebsite.dinis",
@@ -690,7 +862,28 @@
      "branch": "dev"
     }
    ],
-   "active": true
+   "wired": [
+    {
+     "repo": "SovereignWebsite/Site__Agent__CRM",
+     "branch": "dev",
+     "access": "push"
+    },
+    {
+     "repo": "SovereignWebsite/Site__Tool__CRM",
+     "branch": "dev",
+     "access": "read"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-11-29T21:26:32+00:00",
+   "active": true,
+   "pushed": [
+    "Site__Agent__CRM@dev"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   }
   },
   {
    "name": "c.crm.studio@SovereignWebsite.dinis",
@@ -764,7 +957,28 @@
      "branch": "dev"
     }
    ],
-   "active": true
+   "wired": [
+    {
+     "repo": "SovereignWebsite/Site__Agent__CRM",
+     "branch": "dev",
+     "access": "push"
+    },
+    {
+     "repo": "SovereignWebsite/Site__Tool__CRM",
+     "branch": null,
+     "access": "read"
+    }
+   ],
+   "has_session": true,
+   "last_activity": "2026-12-01T07:20:44+00:00",
+   "active": true,
+   "pushed": [
+    "Site__Agent__CRM@dev"
+   ],
+   "name_check": {
+    "ok": true,
+    "notes": []
+   }
   }
  ]
 }

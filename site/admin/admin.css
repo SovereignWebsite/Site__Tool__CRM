@@ -4,6 +4,7 @@
 .cards{list-style:none;padding:0;margin:0 0 1rem}
 .card{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.8rem 0}
 .card p{margin:.3rem 0 .5rem}
+.card li{overflow-wrap:anywhere}
 .card dl{display:grid;grid-template-columns:minmax(6.5rem,max-content) 1fr;gap:.2rem .8rem;margin:0;font-size:.92rem}
 .card dt{color:var(--muted)}.card dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .card dd ul{margin:0;padding-left:1.1rem}

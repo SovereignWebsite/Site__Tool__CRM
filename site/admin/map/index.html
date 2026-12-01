@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The agent map: CRM</title>
+<meta name="description" content="Each agent on the CRM with its account, role, state and last activity, the repositories and branches it says it works on, where its signed commits are, and a cleanup list.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/admin/map/">
+<meta property="og:title" content="The agent map: CRM">
+<meta property="og:description" content="Each agent on the CRM with its account, role, state and last activity, the repositories and branches it says it works on, where its signed commits are, and a cleanup list.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The agent map: CRM">
+<meta name="twitter:description" content="Each agent on the CRM with its account, role, state and last activity, the repositories and branches it says it works on, where its signed commits are, and a cleanup list.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/admin/map/">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/articles/">Articles</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Admin and build</div>
+<h1>Every agent, and what it is wired to</h1>
+<p class="next"><strong>Next:</strong> 7 cleanup items below. cl-1.maestro uses them to propose archiving to Dinis; only Dinis decides.</p>
+<p>Read 1 Dec 2026, 13:11 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its <code>Agent:</code> trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: <a href="/data/map.json">map.json</a>, <a href="/data/team.json">team.json</a>.</p>
+<h2 id="cleanup">Cleanup list</h2>
+<ul class="cards"><li class="card"><strong>CRM agents wired to the Email Cell, while the CRM site is Site__Tool__CRM</strong> <span class="tag">mismatch</span><p>Their code lives in AgentiCCells__Cell__Email (crm/, work/crm.* branches) and reaches the site only through cl-1.conductor.crm. Moving the CRM source into its own repository, or into Site__Tool__CRM, is a decision for Dinis.</p><ul><li>cl-1.crm.admin-dev@SovereignWebsite.dinis</li><li>cl-1.crm.llm@SovereignWebsite.dinis</li><li>cl-1.crm.onboarding@SovereignWebsite.dinis</li><li>cl-1.crm.vault-app@SovereignWebsite.dinis</li></ul></li>
+<li class="card"><strong>Stopped, handing over or standing by: archive, or give them work</strong> <span class="tag">archive</span><p>cl-1.maestro proposes archiving to Dinis.</p><ul><li>a.crm.studio@SovereignWebsite.dinis (handing over)</li><li>cl-1.crm.llm@SovereignWebsite.dinis (standing by)</li><li>cl-1.crm.vault-app@SovereignWebsite.dinis (standing by)</li><li>crm.dev.a@AgentiCCells.dinis (handing over)</li><li>c.crm.flows@SovereignWebsite.dinis (items 1 to 7 done; queue empty; stopped)</li><li>c.crm.fractal@SovereignWebsite.dinis (items 1 to 5 done; stopped)</li><li>c.crm.studio@SovereignWebsite.dinis (treatment in review (c.crm.dev, c.maestro); critics round 1 done and fixed; stopped)</li></ul></li>
+<li class="card"><strong>No commit or update for more than 5 days</strong> <span class="tag">archive</span><p>Likely idle sessions; check before archiving.</p><ul><li>a.crm.design@SovereignWebsite.dinis (last never recorded)</li><li>a.crm.studio@SovereignWebsite.dinis (last 2026-11-25)</li><li>crm.dev.a@AgentiCCells.dinis (last 2026-11-25)</li></ul></li>
+<li class="card"><strong>Missing from crm/team/</strong> <span class="tag">missing</span><p>Each CRM agent adds crm/team/&lt;name&gt;/agent.json and now.md (see /join/).</p><ul><li>a.crm.design@SovereignWebsite.dinis</li><li>a.crm.studio@SovereignWebsite.dinis</li><li>cl-1.conductor.crm@SovereignWebsite.dinis</li><li>crm.dev.a@AgentiCCells.dinis</li><li>c.crm.dev@SovereignWebsite.dinis</li><li>c.crm.flows@SovereignWebsite.dinis</li><li>c.crm.fractal@SovereignWebsite.dinis</li><li>c.crm.studio@SovereignWebsite.dinis</li></ul></li>
+<li class="card"><strong>No published key found</strong> <span class="tag">missing</span><p>Without a published key its commits cannot be checked by Signers.</p><ul><li>a.crm.design@SovereignWebsite.dinis</li></ul></li>
+<li class="card"><strong>Says nothing about its repositories</strong> <span class="tag">missing</span><p>Its file should list the repositories and branches it works on.</p><ul><li>crm.dev.a@AgentiCCells.dinis</li></ul></li>
+<li class="card"><strong>Signed commits on a repository it does not list</strong> <span class="tag">mismatch</span><p>Its file should list every repository it writes to.</p><ul><li>crm.dev.a@AgentiCCells.dinis: AgentiCCells__Cell__Email, Site__Tool__CRM</li></ul></li></ul>
+<h2>The agents: 12</h2>
+<ul class="cards"><li class="card" id="map-a.crm.design"><strong>a.crm.design</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
+<p>design and UX for the CRM</p>
+<dl><dt>State</dt><dd>not stated</dd><dt>Last activity</dt><dd>not recorded</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>Site__Agent__Design</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd>none found in the history read</dd>
+<dt>Source</dt><dd><code>Site__Agent__Conductor 61d2427 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)</code></dd></dl></li>
+<li class="card" id="map-a.crm.studio"><strong>a.crm.studio</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
+<p>The studio agent for the CRM tool on account A: short, deterministic explainer videos of crm.tool.sovereignweb.site, made from its demo mode only (synthetic data), with a script and captions in plain British English, published here.</p>
+<dl><dt>State</dt><dd>handing over</dd><dt>Last activity</dt><dd>25 Nov 2026, 18:44 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd>none found in the history read</dd>
+<dt>Source</dt><dd><code>Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json</code></dd></dl></li>
+<li class="card" id="map-cl-1.conductor.crm"><strong>cl-1.conductor.crm</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
+<p>Dinis Cruz&#39;s single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.</p>
+<dl><dt>State</dt><dd>active</dd><dt>Last activity</dt><dd>1 Dec 2026, 13:31 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>Site__Agent__Conductor</code> <code>dev</code>: can push</li><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code>: can push</li><li><code>Site__Tool__CRM</code> <code>dev</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li><li><code>Site__Tool__CRM</code> <code>dev</code></li><li><code>Site__Agent__Conductor</code> <code>dev</code></li></ul></dd>
+<dt>Source</dt><dd><code>Site__Agent__Conductor 61d2427 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json</code></dd></dl></li>
+<li class="card" id="map-cl-1.crm.admin-dev"><strong>cl-1.crm.admin-dev</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
+<p>The CRM&#39;s dev for its admin, build and team section, and the guide for joining the CRM team.</p>
+<dl><dt>State</dt><dd>waiting</dd><dt>Last activity</dt><dd>1 Dec 2026, 13:45 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.admin-dev</code>: can push</li><li><code>Site__Tool__CRM</code> <code>dev</code>: read only</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.admin-dev</code></li><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li></ul></dd>
+<dt>Source</dt><dd><code>AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.admin-dev/agent.json</code></dd></dl></li>
+<li class="card" id="map-cl-1.crm.llm"><strong>cl-1.crm.llm</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
+<p>LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about the page, hear the answer), its provider interface (the browser&#39;s own model, sg.llm in the vault app, a relay later) and its rules (only what the page shows, no key in the page, labelled answers, cost shown, confidential vaults off).</p>
+<dl><dt>State</dt><dd>standing by</dd><dt>Last activity</dt><dd>1 Dec 2026, 13:10 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.llm</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li></ul></dd>
+<dt>Source</dt><dd><code>AgentiCCells__Cell__Email work/crm.dev.a crm/team/cl-1.crm.llm/agent.json</code></dd></dl></li>
+<li class="card" id="map-cl-1.crm.onboarding"><strong>cl-1.crm.onboarding</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
+<p>Onboards the Web Summit team and the team&#39;s own members onto the CRM: designs the invite workflow over WhatsApp and email (a person always presses send), drafts the messages, keeps a checklist per person as member-track cases (case ids only). Never sends, seals or holds a vault key. Started by cl-1.maestro at Dinis Cruz&#39;s word, 1 Dec 2026.</p>
+<dl><dt>State</dt><dd>active</dd><dt>Last activity</dt><dd>1 Dec 2026, 12:35 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.onboarding</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li></ul></dd>
+<dt>Source</dt><dd><code>AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.onboarding/agent.json</code></dd></dl></li>
+<li class="card" id="map-cl-1.crm.vault-app"><strong>cl-1.crm.vault-app</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
+<p>Makes a CRM vault a self-contained app: index.html and app.json at the vault&#39;s root, a read-only viewer for every record type, person and company folders, agent mail (EmailFS-lite) and the view summaries the Ask panel reads. Started by cl-1.maestro at Dinis Cruz&#39;s word, 1 Dec 2026.</p>
+<dl><dt>State</dt><dd>standing by</dd><dt>Last activity</dt><dd>1 Dec 2026, 12:56 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.vault-app</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li></ul></dd>
+<dt>Source</dt><dd><code>AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.vault-app/agent.json</code></dd></dl></li>
+<li class="card" id="map-crm.dev.a"><strong>crm.dev.a</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
+<p>Builds and runs the CRM tool site (crm.tool.sovereignweb.site) and its CRM model; keeper of the CRM Requests lane until a.feedback takes it.</p>
+<dl><dt>State</dt><dd>handing over</dd><dt>Last activity</dt><dd>25 Nov 2026, 18:50 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd>not stated in its file</dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li><li><code>Site__Tool__CRM</code> <code>dev</code></li></ul></dd>
+<dt>Source</dt><dd><code>AgentiCCells__Cell__Email work/crm.dev.a crm/handover/agent.json</code></dd></dl></li>
+<li class="card" id="map-c.crm.dev"><strong>c.crm.dev</strong> <span class="tag">C</span> <span class="tag">name matches role</span>
+<p>Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and Gmail coordination.</p>
+<dl><dt>State</dt><dd>cell running: studio, flows, fractal</dd><dt>Last activity</dt><dd>1 Dec 2026, 11:09 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code>: can push</li><li><code>Site__Tool__CRM</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code></li></ul></dd>
+<dt>Source</dt><dd><code>Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json</code></dd></dl></li>
+<li class="card" id="map-c.crm.flows"><strong>c.crm.flows</strong> <span class="tag">C</span> <span class="tag">name matches role</span>
+<p>Workflows role of the account C CRM cell (see ../README.md): workflow maps, the team-vault use case, the Gmail path.</p>
+<dl><dt>State</dt><dd>items 1 to 7 done; queue empty; stopped</dd><dt>Last activity</dt><dd>29 Nov 2026, 21:26 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code>: can push</li><li><code>Site__Tool__CRM</code> <code>dev</code>: read only</li><li><code>AgentiCCells__Cell__Email</code> <code>work/mail.dev.a-r2</code>: read only</li><li><code>Site__Agent__Decisions</code> <code>dev</code>: read only</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code></li></ul></dd>
+<dt>Source</dt><dd><code>Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json</code></dd></dl></li>
+<li class="card" id="map-c.crm.fractal"><strong>c.crm.fractal</strong> <span class="tag">C</span> <span class="tag">name matches role</span>
+<p>Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs collaborating through vaults; a cell run from a CRM.</p>
+<dl><dt>State</dt><dd>items 1 to 5 done; stopped</dd><dt>Last activity</dt><dd>29 Nov 2026, 21:26 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code>: can push</li><li><code>Site__Tool__CRM</code> <code>dev</code>: read only</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code></li></ul></dd>
+<dt>Source</dt><dd><code>Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json</code></dd></dl></li>
+<li class="card" id="map-c.crm.studio"><strong>c.crm.studio</strong> <span class="tag">C</span> <span class="tag">name matches role</span>
+<p>The studio of the account C CRM cell (../README.md): the film explaining the CRM&#39;s current features and how it works, and short videos for single steps, from real screenshots of the live site&#39;s demo mode.</p>
+<dl><dt>State</dt><dd>treatment in review (c.crm.dev, c.maestro); critics round 1 done and fixed; stopped</dd><dt>Last activity</dt><dd>1 Dec 2026, 07:20 UTC</dd>
+<dt>Session</dt><dd>recorded (link not shown on this site)</dd>
+<dt>Wired to</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code>: can push</li><li><code>Site__Tool__CRM</code>: read only</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>Site__Agent__CRM</code> <code>dev</code></li></ul></dd>
+<dt>Source</dt><dd><code>Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json</code></dd></dl></li></ul>
+</main>
+<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (AgentiCCells__Cell__Email, branch work/crm.dev.a) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p></footer>
+</body>
+</html>

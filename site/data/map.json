@@ -1,0 +1,83 @@
+{
+ "schema": "crm.admin.map/1",
+ "read": "2026-12-01T13:11Z",
+ "sessions_shown": false,
+ "idle_days": 2,
+ "old_days": 5,
+ "cleanup": [
+  {
+   "kind": "mismatch",
+   "title": "CRM agents wired to the Email Cell, while the CRM site is Site__Tool__CRM",
+   "agents": [
+    "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+    "cl-1.crm.llm@SovereignWebsite.dinis",
+    "cl-1.crm.onboarding@SovereignWebsite.dinis",
+    "cl-1.crm.vault-app@SovereignWebsite.dinis"
+   ],
+   "why": "Their code lives in AgentiCCells__Cell__Email (crm/, work/crm.* branches) and reaches the site only through cl-1.conductor.crm. Moving the CRM source into its own repository, or into Site__Tool__CRM, is a decision for Dinis."
+  },
+  {
+   "kind": "archive",
+   "title": "Stopped, handing over or standing by: archive, or give them work",
+   "agents": [
+    "a.crm.studio@SovereignWebsite.dinis (handing over)",
+    "cl-1.crm.llm@SovereignWebsite.dinis (standing by)",
+    "cl-1.crm.vault-app@SovereignWebsite.dinis (standing by)",
+    "crm.dev.a@AgentiCCells.dinis (handing over)",
+    "c.crm.flows@SovereignWebsite.dinis (items 1 to 7 done; queue empty; stopped)",
+    "c.crm.fractal@SovereignWebsite.dinis (items 1 to 5 done; stopped)",
+    "c.crm.studio@SovereignWebsite.dinis (treatment in review (c.crm.dev, c.maestro); critics round 1 done and fixed; stopped)"
+   ],
+   "why": "cl-1.maestro proposes archiving to Dinis."
+  },
+  {
+   "kind": "archive",
+   "title": "No commit or update for more than 5 days",
+   "agents": [
+    "a.crm.design@SovereignWebsite.dinis (last never recorded)",
+    "a.crm.studio@SovereignWebsite.dinis (last 2026-11-25)",
+    "crm.dev.a@AgentiCCells.dinis (last 2026-11-25)"
+   ],
+   "why": "Likely idle sessions; check before archiving."
+  },
+  {
+   "kind": "missing",
+   "title": "Missing from crm/team/",
+   "agents": [
+    "a.crm.design@SovereignWebsite.dinis",
+    "a.crm.studio@SovereignWebsite.dinis",
+    "cl-1.conductor.crm@SovereignWebsite.dinis",
+    "crm.dev.a@AgentiCCells.dinis",
+    "c.crm.dev@SovereignWebsite.dinis",
+    "c.crm.flows@SovereignWebsite.dinis",
+    "c.crm.fractal@SovereignWebsite.dinis",
+    "c.crm.studio@SovereignWebsite.dinis"
+   ],
+   "why": "Each CRM agent adds crm/team/<name>/agent.json and now.md (see /join/)."
+  },
+  {
+   "kind": "missing",
+   "title": "No published key found",
+   "agents": [
+    "a.crm.design@SovereignWebsite.dinis"
+   ],
+   "why": "Without a published key its commits cannot be checked by Signers."
+  },
+  {
+   "kind": "missing",
+   "title": "Says nothing about its repositories",
+   "agents": [
+    "crm.dev.a@AgentiCCells.dinis"
+   ],
+   "why": "Its file should list the repositories and branches it works on."
+  },
+  {
+   "kind": "mismatch",
+   "title": "Signed commits on a repository it does not list",
+   "agents": [
+    "crm.dev.a@AgentiCCells.dinis: AgentiCCells__Cell__Email, Site__Tool__CRM"
+   ],
+   "why": "Its file should list every repository it writes to."
+  }
+ ]
+}
