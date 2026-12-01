@@ -90,9 +90,33 @@ async function axe(page, label) {
       check(await seen(p.locator('main h1')), `${w} frame: the piece did not draw with a bad address`);
       check(!(await p.content()).includes('<img src="x"') && (await p.locator('main script, main img[src="x"]').count()) === 0, `${w} frame: the address's words reached the page`);
       await axe(p, `${w} /workshop/${id}/frame.html`);
+
+      // Each piece on its own, under both designs and a dark theme: it draws, and axe finds nothing.
+      for (const piece of ['decisions', 'welcome-next', 'the-board']) for (const [design, theme] of [['day', 'auto'], ['board', 'night']]) {
+        await p.goto(`${ORIGIN}/workshop/${piece}/frame.html?design=${design}&theme=${theme}&mode=light`);
+        check(await seen(p.locator('main .ws-band')), `${w} ${piece} ${design}: the piece did not draw`);
+        await p.waitForTimeout(400);
+        await axe(p, `${w} ${piece} ${design} ${theme}`);
+      }
+      // The Board: columns under The Board, the table under The Day; Move asks first, in a sentence.
+      await p.goto(`${ORIGIN}/workshop/the-board/frame.html?design=board`);
+      check(await seen(p.locator('.columns .col')), `${w} the-board: no columns under The Board`);
+      await p.selectOption('select[data-move="d01"]', 'talking');
+      check(await seen(p.locator('.ws-confirm p', { hasText: 'Move Harbour Lantern Ltd (demo) to Talking? You become its owner.' })), `${w} the-board: Move did not ask first`);
+      await p.click('[data-yes]');
+      check(await seen(p.locator('#col-talking b', { hasText: '2' })), `${w} the-board: the move did not happen`);
+      await p.goto(`${ORIGIN}/workshop/the-board/frame.html?design=day`);
+      check(await seen(p.locator('table.grid')) && (await p.locator('.columns').count()) === 0, `${w} the-board: no table under The Day`);
+      // Decisions: Reverse this, with its confirm, and the card reads Reversed by you.
+      await p.goto(`${ORIGIN}/workshop/decisions/frame.html`);
+      const c = p.locator('article#demo-dec-104');
+      await c.locator('[data-reverse]').click();
+      check(await seen(c.locator('.confirm', { hasText: 'Reverse this?' })), `${w} decisions: Reverse this did not ask first`);
+      await c.locator('[data-do-reverse]').click();
+      check(await seen(p.locator('article#demo-dec-104 .state', { hasText: 'Reversed by you' })), `${w} decisions: the card does not read Reversed by you`);
       await ctx.close();
     }
   } finally { await b.close(); server.kill(); fs.rmSync(root, { recursive: true, force: true }); }
   if (fails.length) { console.log('FAIL\n' + fails.map((f) => '  ' + f).join('\n')); process.exit(1); }
-  console.log('PASS: the workshop at 390 and 1440 (index filter, control bar, frame lists, axe)');
+  console.log('PASS: the workshop at 390 and 1440 (index filter, control bar, frame lists, each piece under both designs, Move and Reverse this, axe)');
 })().catch((e) => { server.kill(); console.log('FAIL: ' + e.message); process.exit(1); });

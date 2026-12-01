@@ -1,0 +1,82 @@
+/* Decisions, with decisions made for you: cl-1.crm.design's prototype decided-for-you.html (1 Dec 2026), its CSS scoped to
+   .ws-dec on the frame's tokens (frame.css). Workshop piece, org-task0061. */
+.ws-dec { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); }
+.ws-dec .wrap { max-width: 760px; margin: 0 auto; padding-block: 20px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+.ws-dec h1 { font: 700 clamp(28px, 4vw, 36px)/1.1 var(--display); margin: 0; text-wrap: balance; }
+.ws-dec h2 { font: 600 13px/1.2 var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+.ws-dec h2 b { color: var(--ink); font-size: 15px; letter-spacing: 0; }
+.ws-dec .lead { margin: 6px 0 0; color: var(--muted); max-width: 62ch; }
+.ws-dec a { color: var(--vault); }
+.ws-dec :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ws-dec .today { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--raise); font-size: 14px; }
+.ws-dec .today .lbl { font-weight: 600; color: var(--muted); text-transform: uppercase; font-size: 12px; letter-spacing: .08em; }
+.ws-dec .group { display: grid; gap: 12px; }
+.ws-dec .card { background: var(--raise); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+.ws-dec .card.delegated { border-style: solid; border-left: 5px solid var(--slate); }
+.ws-dec .card.delegated.pending { border-left-color: var(--brass); }
+.ws-dec .card.delegated.effect { border-left-color: var(--vault); }
+.ws-dec .card.delegated.reversed { border-left-color: var(--slate); }
+.ws-dec .card.mine { border-left: 5px solid var(--ink); }
+.ws-dec .top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.ws-dec .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+.ws-dec .p-for-you { border: 1.5px dashed var(--muted); color: var(--ink); }
+.ws-dec .p-you { background: var(--ink); color: var(--paper); }
+.ws-dec .p-oneway { background: var(--signal-soft); color: var(--signal); }
+.ws-dec .p-split { background: var(--brass-soft); color: var(--brass); }
+.ws-dec .p-split, .ws-dec .p-oneway, .ws-dec .state { white-space: normal; }
+.ws-dec .p-demo { color: var(--muted); font-weight: 500; }
+.ws-dec .state { font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.ws-dec .state i { width: 10px; height: 10px; display: inline-block; }
+.ws-dec .pending .state { color: var(--brass); }
+.ws-dec .pending .state i { border: 2px solid currentColor; border-radius: 50%; }
+.ws-dec .effect .state { color: var(--vault); }
+.ws-dec .effect .state i { background: currentColor; border-radius: 50%; }
+.ws-dec .reversed .state { color: var(--slate); }
+.ws-dec .reversed .state i { background: currentColor; }
+.ws-dec .q { font: 600 19px/1.3 var(--display); margin: 0; text-wrap: balance; }
+.ws-dec .outcome { margin: 0; font-size: 16px; }
+.ws-dec .outcome b { font-weight: 700; }
+.ws-dec .reversed .outcome { text-decoration: line-through; text-decoration-color: var(--muted); color: var(--muted); }
+.ws-dec .meta { margin: 0; font-size: 13px; color: var(--muted); }
+.ws-dec .backers { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.ws-dec .chip { font: 500 13px/1 var(--body); padding: 7px 10px; min-height: 34px; border-radius: 99px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.ws-dec .chip[aria-expanded="true"] { border-color: var(--vault); background: var(--vault-soft); }
+.ws-dec .chip .v { font-weight: 700; }
+.ws-dec .chip.agree .v { color: var(--vault); }
+.ws-dec .chip.disagree .v { color: var(--signal); }
+.ws-dec .chip.cond .v { color: var(--brass); }
+.ws-dec .chip.disagree { border-color: var(--signal); }
+.ws-dec .chip.noanswer { color: var(--muted); border-style: dashed; }
+.ws-dec .chip.noanswer .v { color: var(--muted); }
+.ws-dec .chip .role { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+.ws-dec .chip .alt { color: var(--muted); font-size: 12px; }
+.ws-dec .undo { max-width: 52ch; }
+.ws-dec .why-one { background: var(--sunk); border-radius: 8px; padding: 10px 12px; font-size: 14px; display: grid; gap: 4px; }
+.ws-dec .why-one[hidden] { display: none; }
+.ws-dec .agreed summary { font-size: 14px; }
+.ws-dec .agreed[open] summary { margin-bottom: 8px; }
+.ws-dec button.link { background: none; border: 0; padding: 0; font: inherit; color: var(--vault); text-decoration: underline; cursor: pointer; min-height: 28px; }
+.ws-dec .why-one .who { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.ws-dec .why { margin: 0; font-size: 14px; }
+.ws-dec details { font-size: 14px; }
+.ws-dec summary { cursor: pointer; color: var(--vault); font-weight: 500; min-height: 28px; }
+.ws-dec details ul { margin: 6px 0 0; padding-left: 18px; }
+.ws-dec .mono { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.ws-dec .foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding-top: 4px; border-top: 1px solid var(--line); }
+.ws-dec button.act { font: 600 14px/1 var(--body); padding: 10px 16px; min-height: 44px; border-radius: 8px; cursor: pointer; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); }
+.ws-dec button.act.primary { background: var(--vault); border-color: var(--vault); color: var(--vault-ink); }
+.ws-dec button.act.danger { background: var(--signal); border-color: var(--signal); color: var(--paper); }
+.ws-dec .confirm { background: var(--signal-soft); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; }
+.ws-dec .confirm p { margin: 0; }
+.ws-dec .confirm label { font-size: 13px; color: var(--muted); }
+.ws-dec .confirm textarea { font: inherit; width: 100%; min-height: 60px; padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--raise); color: var(--ink); }
+.ws-dec .split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--sunk); }
+.ws-dec .split span { display: block; }
+.ws-dec .split .yes { background: var(--vault); }
+.ws-dec .split .no { background: var(--signal); }
+.ws-dec .split .none { background: var(--muted); opacity: .45; }
+.ws-dec .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-dec .note { font-size: 13px; color: var(--muted); max-width: 62ch; }
+@media (prefers-reduced-motion: no-preference) {
+.ws-dec .card { transition: border-color .2s ease; }
+}

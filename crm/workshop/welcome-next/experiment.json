@@ -8,7 +8,14 @@
  "built_by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
  "started": "2026-12-01",
  "findings": [],
- "checklist": { "axe": false, "sherpa": false, "record": false, "agreed": false },
+ "checklist": {
+  "axe": false,
+  "sherpa": false,
+  "record": false,
+  "agreed": false
+ },
  "moved_to": null,
- "dropped_because": null
+ "dropped_because": null,
+ "css": "piece.css",
+ "from": "cl-1.crm.design prototype welcome-next.html (work/crm.design.workshop-prototypes 272a814)"
 }
