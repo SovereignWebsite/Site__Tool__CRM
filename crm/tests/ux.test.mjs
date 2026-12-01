@@ -51,7 +51,7 @@ test('uxFor narrows the vault menu, never widens it, and falls back to the built
   assert.equal(b.from, 'built-in invitee'); assert.equal(b.home, null); assert.deepEqual(b.sections, []);
   assert.equal(b.features.add_company, false);
   const m = crm.uxFor(v, 'p-0000bbbb');
-  assert.deepEqual(m.sections, ['today', 'board', 'people', 'decisions']); assert.equal(m.features.import, false);
+  assert.deepEqual(m.sections, ['today', 'board', 'decisions']); assert.deepEqual(m.more, [], 'no team or agent in this vault: no People'); assert.equal(m.features.import, false);
   assert.equal(m.home, null, 'no file: the app keeps its own home'); assert.equal(m.design, null); assert.equal(m.theme, null);
 });
 
@@ -74,7 +74,7 @@ test("with no file, uxFor gives the same menu as the app's navFor, for every bui
     [{ id: 'board' }, { id: 'people' }, { id: 'hot' }]]; // no today (org-task0085: Today first for a member)
   for (const sections of menus) for (const profile of ['owner', 'member', 'invitee']) {
     const v = crm.readVault({ ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', ...(sections ? { sections } : {}) }) });
-    const u = crm.uxFor(v, 'p-0000bbbb', { profile }), n = navFor(profile, crm.sectionsFor(v.manifest));
+    const u = crm.uxFor(v, 'p-0000bbbb', { profile }), g = crm.peopleByType(v), n = navFor(profile, crm.sectionsFor(v.manifest), { team: g.team.length + g.agent.length > 0 });
     assert.deepEqual(u.sections, n.items.map((x) => x.id).filter((x) => x !== 'me'), `${profile} ${JSON.stringify(sections)}: sections`);
     assert.deepEqual(u.more, n.more.map((x) => x.id), `${profile} ${JSON.stringify(sections)}: more`);
   }
@@ -105,11 +105,27 @@ test("an owner's file keeps the four owner pages: listed ones shown even if the 
 test('Today is always there: first for a member with no file when the menu lacks it, last when a file leaves it out', () => {
   const files = { ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: [{ id: 'board' }, { id: 'people' }, { id: 'hot' }] }) };
   const m = crm.uxFor(crm.readVault(files), 'p-0000bbbb');
-  assert.deepEqual(m.sections, ['today', 'board', 'people']); assert.deepEqual(m.more, ['hot']);
+  assert.deepEqual(m.sections, ['today', 'board']); assert.deepEqual(m.more, [], 'a member never sees the hot list, and People only with a team');
   assert.equal(crm.uxFor(crm.readVault(files), 'p-0000bbbb', { profile: 'power' }).sections[0], 'today');
   const f = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000bbbb.json': j({ ...invitee, profile: 'member', sections: ['people', 'board'] }) }), 'p-0000bbbb');
-  assert.deepEqual(f.sections, ['people', 'board', 'today']); assert.ok(!f.more.includes('today'));
+  assert.deepEqual(f.sections, ['board', 'today']); assert.ok(!f.more.includes('today')); assert.match(f.notes.join(), /section people is not shown to a member/);
   const listed = crm.uxFor(crm.readVault({ ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: [{ id: 'board' }, { id: 'today' }] }) }), 'p-0000bbbb');
   assert.deepEqual(listed.sections, ['board', 'today'], 'a vault that lists today keeps its place');
   assert.deepEqual(crm.uxFor(crm.readVault(files), 'p-0000bbbb', { profile: 'invitee' }).sections, [], 'an invitee has no menu yet');
+});
+
+// cl-1.crm.design after the sherpa's walk 16 (via cl-1.crm.admin-dev (6), 1 Dec 2026, 22:05 UTC): a member's menu.
+test("a member never sees the hot list; People only under More, last, when the vault has a team member or agent", () => {
+  const man = j({ schema: 'crm.vault/1', owner: 'Owner A', sections: [{ id: 'today' }, { id: 'hot' }, { id: 'board' }, { id: 'import' }, { id: 'people' }, { id: 'threads' }] });
+  const none = crm.uxFor(crm.readVault({ ...base, 'manifest.json': man }), 'p-0000bbbb');
+  assert.deepEqual(none.sections, ['today', 'board']); assert.deepEqual(none.more, ['import', 'threads']);
+  const synth = crm.uxFor(crm.readVault({ ...base, 'manifest.json': man, 'people/p-0000cccc.json': j({ schema: 'crm.person/1', id: 'p-0000cccc', name: 'Made-up synthetic', type: 'synthetic', org: 'o-1' }) }), 'p-0000bbbb');
+  assert.deepEqual(synth.more, ['import', 'threads'], 'synthetic users alone do not count');
+  const team = crm.uxFor(crm.readVault({ ...base, 'manifest.json': man, 'people/p-0000dddd.json': j({ schema: 'crm.person/1', id: 'p-0000dddd', name: 'Made-up teammate', type: 'team', org: 'o-1' }) }), 'p-0000bbbb');
+  assert.deepEqual(team.sections, ['today', 'board']); assert.deepEqual(team.more, ['import', 'threads', 'people']);
+  const file = crm.uxFor(crm.readVault({ ...base, 'manifest.json': man, 'ux/p-0000bbbb.json': j({ ...invitee, profile: 'member', sections: ['hot', 'people', 'board'] }) }), 'p-0000bbbb');
+  assert.deepEqual(file.sections, ['board', 'today']); assert.ok(!file.more.includes('hot') && !file.more.includes('people'));
+  assert.match(file.notes.join('; '), /section hot is not shown to a member/);
+  const owner = crm.uxFor(crm.readVault({ ...base, 'manifest.json': man }), 'p-0000aaaa', { profile: 'power' });
+  assert.ok(owner.sections.includes('hot') && owner.sections.includes('people'), 'power is unchanged');
 });
