@@ -47,6 +47,9 @@ async function read(b, layout) {
   const out = {};
   await p.goto(BASE + '#/board'); await p.waitForSelector('table.grid', { timeout: 15000 });
   out.board = await p.$$eval('table.grid a[href^="#/company/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))].sort());
+  // QA-010: open tasks and waiting decisions stay on the board, below the leads (both layouts alike).
+  out.boardTasks = ((await p.textContent('section.board-tasks').catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+  out.boardDecisions = ((await p.textContent('section.board-decisions').catch(() => '')) || '').replace(/\s+/g, ' ').trim();
   await p.goto(BASE + '#/decisions'); await p.waitForSelector('.decisions-waiting');
   out.decisions = await p.$$eval('.decisions-waiting .d-q', (h) => h.map((x) => x.textContent.trim()));
   out.decisionLinks = await p.$$eval('.decisions-waiting a', (as) => as.map((a) => a.getAttribute('href')));
@@ -61,6 +64,7 @@ async function read(b, layout) {
   out.companyTask = new URL(p.url()).hash;
   await go(p, BASE + '#/today');
   out.next = ((await p.textContent('.next-for-you').catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+  out.todayItems = ((await p.textContent('.today-items').catch(() => '')) || '').replace(/\s+/g, ' ').trim();
   const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, `${layout}: page is ${sw} px wide`);
   await ctx.close();
   return out;
@@ -75,6 +79,9 @@ async function read(b, layout) {
   check(a.decisionLinks.includes('#/decision/org-dec00001'), `Decisions: no link to the decision's page: ${a.decisionLinks.join(', ')}`);
   check(a.decisionH1 === 'keep contacts in the browser (demo)' && a.decisionForm, `decision page: "${a.decisionH1}", form ${a.decisionForm}`);
   check(/^draw the welcome page \(demo\) ?Stage ?Working ?Owner ?Owner A ?Next ?Owner A looks at it/.test(a.task), `task page: "${a.task.slice(0, 160)}"`);
+  check(/^Tasks 1 open Working 1 draw the welcome page \(demo\) Owner A · next: Owner A looks at it/.test(a.boardTasks), `board: tasks "${a.boardTasks}"`);
+  check(/^Decisions waiting \d+ .*keep contacts in the browser \(demo\)/.test(a.boardDecisions), `board: decisions "${a.boardDecisions}"`);
+  check(/^Also open: 1 task and \d+ decisions? waiting\.$/.test(a.todayItems), `Today: "${a.todayItems}"`);
   check(a.companyDec === '#/decision/org-dec00001' && a.companyTask === '#/task/org-task0001', `company links: ${a.companyDec}, ${a.companyTask}`);
   await b.close();
   console.log('errors:', JSON.stringify(errors, null, 1));
