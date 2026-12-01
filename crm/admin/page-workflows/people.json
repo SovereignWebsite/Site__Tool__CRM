@@ -45,7 +45,7 @@
       "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136"
     }
   ],
-  "next": "U4: a second clean cold walk and real use; an agent view at a fetchable path that leads with the answer",
+  "design_next": "U4: a second clean cold walk and real use; an agent view at a fetchable path that leads with the answer",
   "components": [],
   "versions": [
     {

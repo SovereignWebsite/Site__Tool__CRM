@@ -39,7 +39,7 @@
       "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
     }
   ],
-  "next": "Next for you on top, fed by the same queue as Welcome (org-task0076)",
+  "design_next": "Next for you on top, fed by the same queue as Welcome (org-task0076)",
   "components": [
     "crm-next-for-you@1.0.0",
     "crm-decision-card@1.0.0",

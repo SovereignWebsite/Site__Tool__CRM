@@ -212,11 +212,11 @@
       "minLength": 1,
       "maxLength": 80
     },
-    "next": {
+    "design_next": {
       "type": "string",
       "minLength": 1,
       "maxLength": 400,
-      "description": "the page's one next step"
+      "description": "the design's next step for this page, toward the next UX level (not the agent view's next, which is the person's next items; was next until 1 Dec 2026)"
     }
   }
 }

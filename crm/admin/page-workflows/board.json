@@ -31,7 +31,7 @@
       "what": "axe clean (WCAG); best-practice findings: banner landmark, theme select label, badge contrast (crm-ux-023)"
     }
   ],
-  "next": "The Board design (columns by stage), with admin-dev",
+  "design_next": "The Board design (columns by stage), with admin-dev",
   "components": [],
   "versions": [
     {

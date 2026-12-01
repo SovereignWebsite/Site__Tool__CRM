@@ -30,7 +30,7 @@
       "what": "axe clean; 8,368 px on a phone; 16 agent names, fine for an agent reader"
     }
   ],
-  "next": "Trim under 8,000 px on a phone; cold walk by an agent",
+  "design_next": "Trim under 8,000 px on a phone; cold walk by an agent",
   "components": [],
   "versions": [
     {

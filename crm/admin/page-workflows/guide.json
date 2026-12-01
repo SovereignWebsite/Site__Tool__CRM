@@ -190,5 +190,5 @@
       "what": "Moved to U3 after walk 11 and the recheck on v0.1.156 (035ea8e)"
     }
   ],
-  "next": "U4: a second clean cold walk and real use (a new agent finds its role's lessons)"
+  "design_next": "U4: a second clean cold walk and real use (a new agent finds its role's lessons)"
 }

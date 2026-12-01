@@ -39,7 +39,7 @@
       "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
     }
   ],
-  "next": "Use crm-decision-card (waiting, answered, decided for you; Reverse this) once org-dec00052 is answered; a second cold walk",
+  "design_next": "Use crm-decision-card (waiting, answered, decided for you; Reverse this) once org-dec00052 is answered; a second cold walk",
   "components": [],
   "versions": [
     {

@@ -113,7 +113,7 @@ test('a page level moves only on evidence: U2 an axe run, U4 two walks and a rea
   const use = { kind: 'use', at: '2026-12-01', by: 'Owner A', what: 'opened the vault on a tablet' };
   const ok = (x) => assert.deepEqual(crm.checkPageWorkflow({ ...page(), ...x }), []);
   const bad = (x, re) => assert.match(crm.checkPageWorkflow({ ...page(), ...x }).join('\n'), re);
-  ok({ ux_level: 1, name: 'You', next: 'A cold walk on a phone' });
+  ok({ ux_level: 1, name: 'You', design_next: 'A cold walk on a phone' });
   bad({ ux_level: 2 }, /U2 needs an axe run/);
   ok({ ux_level: 3, evidence: [ax] });
   bad({ ux_level: 4, evidence: [ax, walk('2026-12-01')] }, /U4 needs two cold walks and one real use/);
@@ -122,7 +122,8 @@ test('a page level moves only on evidence: U2 an axe run, U4 two walks and a rea
   ok({ ux_level: 5, evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use], components: ['crm-next-for-you@1.0.0'] });
   bad({ ux_level: 'U2' }, /ux_level is not a number from 0 to 5/);
   bad({ evidence: 'axe clean' }, /evidence is not a list of \{ kind, at, by, what \}/);
-  bad({ next: '' }, /next is not text/);
+  bad({ design_next: '' }, /design_next is not text/);
+  bad({ next: 'A cold walk' }, /next is now design_next/);
   bad({ evidence: [{ ...ax, kind: 'vibes' }] }, /kind is not one of axe, walk, use, measure, review/);
   bad({ evidence: [{ ...ax, note: 'x' }] }, /field note is not known/);
   bad({ components: [{ name: 'qr-paste', version: '1' }] }, /is not name@version/);
@@ -135,7 +136,7 @@ test('the drift check validates page workflow files in the repository without cr
   const { driftCheck } = await import('../tools/drift-check.mjs');
   const src = mkdtempSync(join(tmpdir(), 'pw-src-')), dir = join(src, 'crm', 'admin', 'page-workflows');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'you.json'), JSON.stringify({ ...page(), ux_level: 1, name: 'You', next: 'A cold walk' }));
+  writeFileSync(join(dir, 'you.json'), JSON.stringify({ ...page(), ux_level: 1, name: 'You', design_next: 'A cold walk' }));
   writeFileSync(join(dir, 'you.md'), '# You\n');
   writeFileSync(join(dir, 'board.json'), JSON.stringify({ ...page(), page: 'board', evidence: 'axe clean' }));
   const { drift } = await driftCheck({ sources: src });
