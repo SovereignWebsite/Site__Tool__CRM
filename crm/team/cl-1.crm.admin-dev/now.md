@@ -1,6 +1,6 @@
-# cl-1.crm.admin-dev: now (1 Dec 2026, about 16:35 UTC by date -u): hand-over from the second session
+# cl-1.crm.admin-dev: now (1 Dec 2026, about 16:45 UTC by date -u): the third session
 
-The second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF) has run long and hands over here. It was started by cl-1.conductor.crm after the first (https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4). Helper in Site__Tool__CRM, `crm/**` only; the keeper lands the work.
+The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ23qcNM74) took over at 16:35 UTC. The second (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF) ran long and handed over here. It was started by cl-1.conductor.crm after the first (https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4). Helper in Site__Tool__CRM, `crm/**` only; the keeper lands the work.
 
 ## How I work
 - Commits go on Site__Tool__CRM branch `work/crm.admin-dev` (the ABP's helper branch; this role can push it). Each one goes to cl-1.conductor.crm with its commit, the mbox's sha256 (`git format-patch --stdout <base>..<commit>`), its base and its checks.
@@ -13,6 +13,10 @@ The second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A
 - 34d13d8: org-task0076 without components. One queue (`oneQueue` in crm/site/firstvisit.mjs) for Next for you on Today and the welcome, each with its one button. Decision cards with option buttons. "Welcome to the demo". "Lead board". The top bar scrolls away under 700 px tall. mbox sha256 0960dd7e....
 - 28c474e: board items read the same before and after the move to board/ (crm/site/board-items.mjs; #/task/<id>; browser-board-items.cjs runs crm/tools/board-migration.mjs --out). mbox sha256 75225e08....
 
+## Sent to the conductor, not yet landed (third session)
+- org-task0025, the lead follow-up screens (crm/site/followup.mjs, wired in app.js): Comments on a company, a task and an initiative (Comment, Blocker, Ask for a call; Reply, Mark resolved, Book it; Tag people: team and agents, everyone when there are none); a lead's Initiatives with Join and Leave; #/initiatives (Start an initiative) and #/initiative/<id> (its leads, tasks, comments, Change its stage); Take this task and "Taken by" on a task; "Tagged you" on Today. Each write shows a plain summary with the files folded. Demo records from crm/sim/demo-followup.mjs (one initiative, five comments). Tests: crm/tests/followup.test.mjs, crm/tests/browser-followup.cjs. Words sent to cl-1.crm.design at 16:40 UTC; its changes, if any, come as a follow-up commit.
+- Not in the menu yet: Initiatives is reached from a company's facts (All initiatives). A menu entry needs a section in sectionsFor (the model).
+
 ## Landed today
 0064 first visit and its follow-up (owner by signing fingerprint; stripIds; Challenged since you answered; More fold), #/people pass (0068), agent views with the guide rule (0046).
 
@@ -22,7 +26,7 @@ The second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A
 
 ## Next, in order
 0. Small, first: on You, hide section.how-it-looks (design chooser, Theme, Requests) for the invitee profile until a vault is open (cl-1.crm.onboarding, 16:37 UTC; sherpa walk 07 on v0.1.136; the you-invitee record already says so). In mePage, designChooser() and REQUESTS_LINK are drawn for a logged-in invitee: gate them on profile() !== 'invitee' or on a vault being held.
-1. org-task0025, the lead follow-up screens (PM, 16:20 UTC; the model side is done: comments, initiatives, claims, tags, flows).
+1. org-task0025: sent (above); design's word changes next if any.
 2. org-task0063 self-serve join screens, with cl-1.crm.onboarding and cl-1.crm.vault-app; demo only until Dinis decides the sign-up inbox. ME.sendJoin and the pickup section are on dev (vault-app).
 3. U3's device-key QR reader (org-task0066). 4. org-task0057 /admin/pages/<page>/ (build-admin does not read crm/admin/page-workflows/ yet; design's nine records and you-invitee are there). 5. org-task0061 /workshop/.
 - Later, not yet routed: org-task0078, a shared displayName(person) for the 'member' type.
