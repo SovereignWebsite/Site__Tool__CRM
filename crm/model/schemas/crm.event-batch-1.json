@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.event-batch-1.json",
+  "title": "crm.event-batch/1",
+  "description": "A batch of crm.event/1 events as the vault app sends them to its lane, sealed to the keeper and appended (cl-1.crm.vault-app, 1 Dec 2026).",
+  "x-crm": {
+    "path": "events/<yyyy-mm-dd>/<hhmmss of the first event>-batch-<rand>.json (an append lane)",
+    "status": "current (observability)",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkEventBatch, eventBatchFile, EVENT_BATCH_MAX",
+    "read_as_same": [],
+    "key": "the file name"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "v",
+    "mode",
+    "events"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.event-batch/1"
+    },
+    "v": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,32}$"
+    },
+    "mode": {
+      "enum": [
+        "demo",
+        "vault"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "$ref": "crm.event-1.json"
+      }
+    }
+  }
+}

@@ -75,6 +75,7 @@ if (model) {
   }
   if (m.DECISION_CLOSE_REASONS) same('decision close reasons (DECISION_CLOSE_REASONS)', m.DECISION_CLOSE_REASONS, P('crm.decision/1').closed.properties.reason.enum);
   if (m.EVENT_NAMES) { const E = P('crm.event/1'); same('event names (EVENT_NAMES)', m.EVENT_NAMES, E.event.enum); same('event reasons (EVENT_REASONS)', m.EVENT_REASONS, E.reason.enum); same('event platforms (EVENT_PLATFORMS)', m.EVENT_PLATFORMS, E.platform.enum); same('event browsers (EVENT_BROWSERS)', m.EVENT_BROWSERS, E.browser.enum); }
+  if (m.EVENT_BATCH_MAX && schemas['crm.event-batch/1'] && P('crm.event-batch/1').events.maxItems !== m.EVENT_BATCH_MAX) drift.push(`event batch size: the model allows ${m.EVENT_BATCH_MAX}, the schema ${P('crm.event-batch/1').events.maxItems}`);
   if (m.PERSON_KEY_KINDS) same('person key kinds (PERSON_KEY_KINDS)', m.PERSON_KEY_KINDS, P('crm.person/1').keys.items.properties.kind.enum);
   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);

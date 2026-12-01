@@ -73,3 +73,22 @@ test("a device key brought as a QR picture is checked against its own key, then 
   assert.deepEqual(crm.crmWarnings(v2), []);
   assert.throws(() => crm.deviceKeyFile(v2, 'p-1', p, { computed_fp: fpNow, at: AT }), /already listed/);
 });
+
+test("the vault app's event lane: an error by name only, a tab id, and batches", () => {
+  const app = { schema: 'crm.event/1', kind: 'app', at: AT, fp: 'none', page: '/#/board', event: 'view', tab: 'k3x9q2m7', v: 'v0.1.96', platform: 'macos', browser: 'firefox' };
+  assert.deepEqual(crm.checkEvent(app), [], 'ms is optional');
+  assert.deepEqual(crm.checkEvent({ ...app, event: 'error', error: 'TypeError' }), []);
+  assert.match(crm.checkEvent({ ...app, event: 'error', error: 'x is undefined' }).join(), /only an Error's name/);
+  assert.match(crm.checkEvent({ ...app, event: 'error' }).join(), /needs the Error's name/);
+  assert.match(crm.checkEvent({ ...app, error: 'TypeError' }).join(), /only for event error/);
+  assert.match(crm.checkEvent({ ...app, tab: 'Pat-Example' }).join(), /tab is not a random tab id/);
+  const b = { v: 'v0.1.96', mode: 'demo', events: [app, { ...app, at: '2026-12-01T15:04:59Z', event: 'vault-opened', ms: 820 }] };
+  const out = crm.eventBatchFile(b, () => new Uint8Array([1, 2, 3]));
+  assert.equal(out.path, 'events/2026-12-01/150459-batch-010203.json');
+  assert.deepEqual(crm.checkEventBatch(out.record), []);
+  assert.match(crm.checkEventBatch({ ...out.record, vault: 'm330f3fd' }).join(), /field vault is not allowed/);
+  assert.match(crm.checkEventBatch({ ...out.record, mode: 'live' }).join(), /mode is not demo or vault/);
+  assert.match(crm.checkEventBatch({ ...out.record, events: [{ ...app, v: 'v0.1.95' }] }).join(), /not the batch's/);
+  assert.match(crm.checkEventBatch({ ...out.record, events: [{ ...app, name: 'Pat' }] }).join(), /field name is not allowed/);
+  assert.throws(() => crm.eventBatchFile({ ...b, events: [] }), /list of 1 to 200/);
+});

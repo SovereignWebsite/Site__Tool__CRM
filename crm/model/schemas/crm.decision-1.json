@@ -84,7 +84,8 @@
     },
     "due": {
       "type": "string",
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z)?$",
+      "description": "a day (yyyy-mm-dd, the end of that day UTC) or an ISO time, for a deadline with a known hour (cl-1.crm.decisions, D3; read through decisionDueAt)"
     },
     "answer": {
       "type": "object",

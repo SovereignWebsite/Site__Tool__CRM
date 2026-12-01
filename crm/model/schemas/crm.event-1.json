@@ -6,7 +6,7 @@
   "x-crm": {
     "path": "events/<yyyy-mm-dd>/<hhmmss>-<fp hex or none>-<rand>.json (an append lane)",
     "status": "current (observability)",
-    "model": "Site__Tool__CRM crm/model/crm.mjs checkEvent, eventFile, EVENT_NAMES, EVENT_REASONS, EVENT_PLATFORMS, EVENT_BROWSERS",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkEvent, eventFile, EVENT_NAMES, EVENT_REASONS, EVENT_PLATFORMS, EVENT_BROWSERS, checkEventBatch, eventBatchFile",
     "read_as_same": [],
     "key": "the file name"
   },
@@ -19,7 +19,6 @@
     "fp",
     "page",
     "event",
-    "ms",
     "v",
     "platform",
     "browser"
@@ -48,7 +47,8 @@
     },
     "page": {
       "type": "string",
-      "pattern": "^/[A-Za-z0-9/_#.-]{0,120}$"
+      "pattern": "^/[A-Za-z0-9/_#.-]{0,120}$",
+      "description": "a path, no query; a hash route is fine, for example /#/board"
     },
     "event": {
       "enum": [
@@ -61,7 +61,8 @@
         "drop",
         "open-ok",
         "open-fail",
-        "vault-opened"
+        "vault-opened",
+        "error"
       ]
     },
     "reason": {
@@ -75,9 +76,19 @@
         "unknown"
       ]
     },
+    "error": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z]{2,40}$",
+      "description": "an Error's name, only with event error; never its message"
+    },
     "ms": {
       "type": "integer",
       "minimum": 0
+    },
+    "tab": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{8,16}$",
+      "description": "a random id for this tab, never stored across tabs or tied to a person"
     },
     "v": {
       "type": "string",
