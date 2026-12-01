@@ -66,3 +66,13 @@ test('a done board item whose decision has no answer is named, not guessed', () 
   files['crm/leads/org-dec00001.json'] = j({ ...JSON.parse(files['crm/leads/org-dec00001.json']), stage: 'won' });
   assert.match(crm.boardMigration(files, { at: AT }).problems.join(), /org-dec00001: its board item is done but the decision has no answer/);
 });
+
+test('a new decision goes where the layout says: crm/decisions/ without it, board/decisions/ with board/1', () => {
+  const v = crm.readVault(old());
+  assert.equal(crm.decisionPath(v, 'dec00052'), 'crm/decisions/dec00052.json');
+  assert.equal(crm.decisionPath(v, 'org-dec00001'), 'crm/decisions/org-dec00001.json', 'a stored decision stays where it is');
+  const nv = crm.readVault({ ...old(), 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', layout: 'board/1' }) });
+  assert.equal(crm.decisionPath(nv, 'dec00052'), 'board/decisions/dec00052.json');
+  assert.equal(crm.decisionPath(nv, 'org-dec00001'), 'crm/decisions/org-dec00001.json', 'until the migration moves it');
+  assert.equal(crm.closeDecisionFiles(v, 'org-dec00001', { reason: 'withdrawn', by: 'Owner A', at: AT })[0].path, 'crm/decisions/org-dec00001.json');
+});
