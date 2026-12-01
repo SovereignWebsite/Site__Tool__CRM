@@ -11,17 +11,25 @@ test('profile: the demo is the owner\'s view; an invite link in the demo is an i
   assert.equal(FV.profileFor({ mode: 'demo' }), 'owner');
   assert.equal(FV.profileFor({ mode: 'demo', invited: true }), 'invitee');
 });
-test('profile: a personal vault, or a manifest naming you, is owner; anything else member', () => {
+test('profile: a personal vault, or this browser\'s key as the trust root or the root person\'s key, is owner; never a typed name', () => {
+  const fp = 'sha256:0123456789abcdef', other = 'sha256:fedcba9876543210';
   assert.equal(FV.profileFor({ mode: 'vault', vaultRole: 'crm' }), 'owner');
-  assert.equal(FV.profileFor({ mode: 'vault', manifest: { owner: 'Dinis Cruz' }, name: ' dinis cruz ' }), 'owner');
-  assert.equal(FV.profileFor({ mode: 'vault', manifest: { owner: 'Dinis Cruz' }, name: 'Sam' }), 'member');
-  assert.equal(FV.profileFor({ mode: 'vault', manifest: { owner: '' }, name: '' }), 'member');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { owner: 'Dinis Cruz' }, name: 'Dinis Cruz' }), 'member');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp } }, fp }), 'owner');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp: other } }, fp }), 'member');
+  const v = { keys: [{ person: 'pa01', fp }], people: [{ id: 'pb02', keys: [{ fp: other }] }] };
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp: 'sha256:1111111111111111', person: 'pa01' } }, fp, v }), 'owner');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp: 'sha256:1111111111111111', person: 'pb02' } }, fp: other, v }), 'owner');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { person: 'pb02' } }, fp, v }), 'member');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp } }, fp: '' }), 'member');
   assert.equal(FV.profileFor({ mode: 'vault', vaultRole: 'team' }), 'member');
+  assert.equal(FV.personByKey(v, other), 'pb02');
+  assert.equal(FV.personByKey(v, ''), null);
 });
 test('menu: owner sees Decisions, Today, Board, People, You; member the vault sections then You; invitee You', () => {
-  assert.deepEqual(FV.navFor('owner', [{ id: 'hot', title: 'Hot list' }]).map((x) => x.title), ['Decisions', 'Today', 'Board', 'People', 'You']);
-  assert.deepEqual(FV.navFor('member', [{ id: 'today', title: 'Today' }, { id: 'hot', title: 'Hot list' }]).map((x) => x.id), ['today', 'hot', 'me']);
-  assert.deepEqual(FV.navFor('invitee', [{ id: 'today', title: 'Today' }]).map((x) => x.id), ['me']);
+  assert.deepEqual(FV.navFor('owner', [{ id: 'hot', title: 'Hot list' }]).items.map((x) => x.title), ['Decisions', 'Today', 'Board', 'People', 'You']);
+  { const n = FV.navFor('member', [{ id: 'today', title: 'Today' }, { id: 'hot', title: 'Hot list' }]); assert.deepEqual(n.items.map((x) => x.id), ['today', 'me']); assert.deepEqual(n.more.map((x) => x.id), ['hot']); }
+  assert.deepEqual(FV.navFor('invitee', [{ id: 'today', title: 'Today' }]), { items: [], more: [] });
 });
 test('first open: once per vault per browser; storage that throws counts as opened', () => {
   const s = mem();
@@ -43,10 +51,16 @@ test('decisions line: owner gets a count; others only decisions whose decider is
   assert.equal(FV.decisionsLine('invitee', q, 'p9'), null);
   assert.equal(FV.decisionsLine('owner', []), null);
 });
-test('plain title: the short title, else the question', () => {
+test('plain title: the short title, else the question with ids turned into plain words', () => {
   assert.equal(FV.plainTitle({ title: 'Pilot for Example Security', question: 'Offer a pilot?' }), 'Pilot for Example Security');
   assert.equal(FV.plainTitle({ question: 'Offer a pilot?' }), 'Offer a pilot?');
   assert.equal(FV.plainTitle({}), 'A decision');
+  assert.equal(FV.stripIds('Rotate the key of m330f3fd for org-task0063?'), 'Rotate the key of the vault for a task?');
+  assert.equal(FV.stripIds('Should cl-1.crm.design own the board (sha256:7e8dbc7668df8c1d)?'), 'Should an agent own the board?');
+  assert.equal(FV.stripIds('Move case-ab12 to person-dinis001 now?'), 'Move an invitation to a person now?');
+  assert.equal(FV.stripIds('Close org-dec00048 for org-a1b2?'), 'Close a decision for a company?');
+  assert.equal(FV.stripIds('Is followup the right word for Example Security (demo)?'), 'Is followup the right word for Example Security (demo)?');
+  for (const q of ['Ask crm.dev.a@AgentiCCells.dinis about tezq66k0?', 'Pick for task0901 and org-o03x1?']) assert.doesNotMatch(FV.stripIds(q), /@|tezq66k0|task0901|org-o03/);
 });
 test('Next for you: items met in this browser drop out; the pane empties when nothing is left', () => {
   const nfy = { items: [

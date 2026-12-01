@@ -27,6 +27,12 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
       f['crm/tasks/task0951.json'] = task('task0951', 'Look at the lead board (demo)', { kind: 'visited', target: '#/board' });
       f['crm/tasks/task0952.json'] = task('task0952', 'Read the four rules (demo)', { kind: 'mark_done' });
       f['crm/tasks/task0953.json'] = JSON.stringify({ ...JSON.parse(task('task0953', 'A task that cannot finish (demo)')), done_when: undefined });
+      // A decision whose question carries ids (no title yet), and an answered one with an open challenge (made up).
+      f['crm/tasks/task0961.json'] = JSON.stringify({ ...JSON.parse(task('task0961', 'Keys (demo)', { kind: 'mark_done' })), owner_id: 'pb09' });
+      f['crm/decisions/task0961.json'] = JSON.stringify({ schema: 'crm.decision/1', synthetic: true, task: 'task0961', question: 'Rotate the key of m330f3fd for org-task0063 (demo)?', options: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }], asked_by: 'Owner B', asked_at: at });
+      f['crm/tasks/task0962.json'] = JSON.stringify({ ...JSON.parse(task('task0962', 'Digest day (demo)', { kind: 'mark_done' })), owner_id: 'pb09' });
+      f['crm/decisions/task0962.json'] = JSON.stringify({ schema: 'crm.decision/1', synthetic: true, task: 'task0962', title: 'Send the digest on Mondays (demo)', question: 'Mondays (demo)?', options: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }], asked_by: 'Owner B', asked_at: at, answer: { option: 'yes', by: 'Owner A', at } });
+      f['crm/comments/c-901.json'] = JSON.stringify({ schema: 'crm.comment/1', id: 'c-901', on: { type: 'decision', id: 'task0962' }, kind: 'challenge', text: 'Mondays clash with the invite run (made up).', by: 'Owner B', at: '2026-11-21T12:00:00Z' });
       await r.fulfill({ response: res, body: JSON.stringify(bundle) });
     });
     const wide = async (where) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width} ${where}: page is ${sw} px wide`); };
@@ -71,6 +77,18 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     check(!!(await p.$('main details.record')), `${width} welcome: no Show the record`);
     await wide('welcome');
     if (OUT) await p.screenshot({ path: path.join(OUT, `welcome-${width}.png`), fullPage: true });
+
+    // Decisions: plain titles with ids turned into words; the challenged slot only when there is one.
+    await p.goto(BASE + '#/decisions'); await p.waitForSelector('.decisions-waiting');
+    const wait = (await p.textContent('.decisions-waiting')).replace(/Show the record[\s\S]*?(?=One way|Now|This week|Later|$)/g, '');
+    check(/Rotate the key of the vault for a task \(demo\)\?/.test(wait), `${width} Decisions: the question's ids are not turned into words`);
+    check(!/m330f3fd|org-task0063/.test(wait.replace(/task0961/g, '')), `${width} Decisions: an id shows in a title`);
+    const ch = ((await p.textContent('.challenged').catch(() => '')) || '').replace(/\s+/g, ' ');
+    check(/Challenged since you answered 1/.test(ch) && /Send the digest on Mondays \(demo\)/.test(ch) && /Challenged by Owner B: Mondays clash/.test(ch), `${width} Decisions: challenged slot: "${ch.slice(0, 160)}"`);
+    const order = await p.evaluate(() => { const w = document.querySelector('.decisions-waiting'), c = document.querySelector('.challenged'); return !!(w && c && (w.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+    check(order, `${width} Decisions: the challenged slot is not after Waiting for you`);
+    await wide('Decisions');
+    if (OUT) await p.screenshot({ path: path.join(OUT, `decisions-${width}.png`), fullPage: true });
 
     // The theme lives on You.
     await p.goto(BASE + '#/me'); await p.waitForSelector('h1');

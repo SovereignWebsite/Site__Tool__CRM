@@ -4,7 +4,7 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { nextForYou, decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { nextForYou, challengedDecisions, decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
@@ -59,7 +59,7 @@ function setMode(mode, label, synthetic) {
   $('#banner').hidden = mode !== 'demo';
   $('#banner').textContent = mode === 'demo' ? 'Synthetic demo: every company, person and email here is made up, at reserved example domains.' : '';
   const line = $('#foot-vault');
-  if (line) line.textContent = mode === 'demo' ? '' : synthetic ? `${VAULT_NAME} is read in this browser only. Its manifest says it is synthetic.` : `${VAULT_NAME} is read in this browser only. Nothing is sent anywhere else.`;
+  if (line) line.textContent = mode === 'demo' ? '' : synthetic ? 'Read in this browser only. Its manifest says it is synthetic.' : 'Read in this browser only.';
 }
 
 async function loadDemo() {
@@ -448,7 +448,7 @@ function todayPage(query = '') {
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Invited to a team? Connect here</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
-  ${(() => { const l = FV.decisionsLine(profile(), openDecisions(), myPersonId()); return l ? `<p class="decisions-line">${esc(l.text)} <a href="${esc(l.href)}">Review</a></p>` : ''; })()}
+  ${(() => { const l = FV.decisionsLine(profile(), openDecisions(), myPersonId()); return l ? `<p class="decisions-line"><strong>${l.n}</strong> ${esc(l.text.replace(/^\d+ /, ''))} <a href="${esc(l.href)}">Review</a></p>` : ''; })()}
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
@@ -469,10 +469,13 @@ function todayPage(query = '') {
 // ===== The first visit (org-task0064; cl-1.crm.design's ledger crm-ux-030 to 035) =====
 // Who is reading: owner, member or invitee (firstvisit.mjs). The home a later open goes to follows the chosen design.
 const store = () => { try { return localStorage; } catch { return null; } };
-const profile = () => FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, name: myName(), vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext() });
+// This browser's signing fingerprint, refreshed on every route (empty before Log in): the owner view and "my" person go by
+// it, never by the name typed in this browser (cl-1.crm.design, 1 Dec 2026).
+let MY_FP = '';
+const profile = () => FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext(), fp: MY_FP, v: V });
 const homeRoute = () => DESIGNS.find((d) => d.id === design())?.home || '#/today';
-// The reader's person id in this vault: the person whose name is the one set in this browser (Owner A in the demo).
-const myPersonId = () => { const n = me().trim().toLowerCase(); return n ? (V?.people || []).find((p) => String(p.name || '').trim().toLowerCase() === n)?.id || null : null; };
+// The reader's person id in this vault: the person whose key is this browser's; in the demo only, by name (Owner A).
+const myPersonId = () => { const byKey = FV.personByKey(V, MY_FP); if (byKey || MODE !== 'demo') return byKey; const n = me().trim().toLowerCase(); return n ? (V?.people || []).find((p) => String(p.name || '').trim().toLowerCase() === n)?.id || null : null; };
 let SEEN_VAULT_CREATED = false; // whether this browser holds a personal vault, for done_when vault_created (refreshed in route)
 function nextList() {
   const pid = myPersonId(); if (!pid || !V) return [];
@@ -483,12 +486,12 @@ function nextList() {
 function nextPane() {
   const q = nextList(); if (!q.length) return '';
   const cur = q[0], act = FV.itemAction(cur), after = q.slice(1, 3);
-  const btn = act.kind === 'go' ? `<a class="button" href="${esc(act.href)}" data-next="${esc(cur.id)}">${esc(act.label)} <span aria-hidden="true">→</span></a>`
-    : act.kind === 'press' ? `<button type="button" class="button" data-next-press="${esc(act.target)}">${esc(act.label)} <span aria-hidden="true">→</span></button>`
-    : `<button type="button" class="button" data-mark-done="${esc(cur.id)}">Mark done</button>`;
-  return `<aside class="next-for-you" aria-labelledby="h-next"><h2 id="h-next">Next for you</h2>
-    <div class="nfy-cur"><p class="nfy-t">${esc(cur.title)}</p>${cur.next_step ? `<p class="small muted">${esc(cur.next_step)}</p>` : ''}${cur.due ? `<p class="small muted">Due ${esc(shortDay(cur.due))}</p>` : ''}<p>${btn}</p></div>
-    ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((a) => `<li>${esc(a.title)}</li>`).join('')}</ul></div>` : ''}</aside>`;
+  const btn = act.kind === 'go' ? `<a class="button you-primary" href="${esc(act.href)}" data-next="${esc(cur.id)}">${esc(act.label)} <span aria-hidden="true">→</span></a>`
+    : act.kind === 'press' ? `<button type="button" class="button you-primary" data-next-press="${esc(act.target)}">${esc(act.label)} <span aria-hidden="true">→</span></button>`
+    : `<button type="button" class="button you-primary" data-mark-done="${esc(cur.id)}">Mark done</button>`;
+  return `<section class="next-for-you" aria-labelledby="h-next"><h2 id="h-next" class="lbl">Next for you</h2>
+    <div class="nfy-cur"><p class="nfy-t t">${esc(cur.title)}</p>${cur.next_step ? `<p class="why small muted">${esc(cur.next_step)}</p>` : ''}${cur.due ? `<p class="small muted">Due ${esc(shortDay(cur.due))}</p>` : ''}<p>${btn}</p></div>
+    ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((a) => `<li>${esc(a.title)}</li>`).join('')}</ul></div>` : ''}</section>`;
 }
 // Mark done: the task's own file, its stage moved to done (the model's TASK_STAGES), through the usual confirm and Write it.
 function askMarkDone(id) {
@@ -534,6 +537,7 @@ function decisionsPage() {
     <h3 class="d-q"><a href="${esc(decisionHref(x.id))}">${esc(FV.plainTitle(x.d))}</a></h3>
     ${x.d.title && x.d.question && x.d.title !== x.d.question ? `<p class="small">${esc(x.d.question)}</p>` : ''}
     <p class="small muted">About ${esc(x.name)}</p>${record(x)}</li>`).join('')}</ul>` : '<p class="muted">Nothing waits for you.</p>'}</section>
+  ${(() => { const ch = challengedDecisions(V); return ch.length ? `<section class="challenged" aria-labelledby="h-ch"><h2 id="h-ch">Challenged since you answered <b>${ch.length}</b></h2><ul class="d-cards">${ch.map((c) => `<li class="d-card"><p class="d-top"><span class="badge">${esc(c.label)}</span></p><h3 class="d-q"><a href="${esc(decisionHref(c.id))}">${esc(FV.plainTitle(decisionFor(V, c.id) || { question: c.title }))}</a></h3>${c.challenges[0] ? `<p class="small">Challenged by ${esc(c.challenges[0].by)}: ${esc(String(c.challenges[0].text).split('\n')[0])}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(c.id)} · ${esc(c.state)} · ${c.challenges.map((x) => esc(x.id)).join(', ')}</p></details></li>`).join('')}</ul></section>` : ''; })()}
   ${delegated.length ? `<section class="decided-for-you" aria-labelledby="h-for"><h2 id="h-for">Decided for you <b>${delegated.length}</b></h2><ul class="d-cards">${delegated.map((d) => { const o = (d.options || []).find((y) => y.id === d.delegated.option);
     return `<li class="d-card delegated"><p class="d-top"><span class="badge">Decided for you</span></p><h3 class="d-q">${esc(FV.plainTitle(d))}</h3>${o ? `<p>Decided for you: <strong>${esc(o.label)}</strong>${o.then ? `. Then ${esc(o.then)}.` : ''}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(d.task || d.org || '')}${d.delegated.by ? ` · by ${esc(d.delegated.by)}` : ''}${d.delegated.at ? ` · at ${esc(d.delegated.at)}` : ''}</p></details></li>`; }).join('')}</ul></section>` : ''}`;
 }
@@ -1275,8 +1279,8 @@ function drawMenu() {
   const manifest = MODE === 'demo' ? null : CRM_MANIFEST;
   // By profile (org-task0064, crm-ux-035): an owner sees Decisions, Today, Board, People; a member the vault's sections;
   // both then You. Requests is on You.
-  const items = FV.navFor(profile(), sectionsFor(manifest).filter((x) => SITE_PAGES[x.id])).map((x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`);
-  const html = items.join('\n');
+  const nav2 = FV.navFor(profile(), sectionsFor(manifest).filter((x) => SITE_PAGES[x.id])), link = (x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`;
+  const html = nav2.items.map(link).join('\n') + (nav2.more.length ? `\n<details class="nav-more"><summary>More</summary>${nav2.more.map(link).join('')}</details>` : '');
   if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
 }
 
@@ -1286,7 +1290,8 @@ function drawVaultHead() {
   const name = MODE === 'demo' ? 'Demo CRM' : VAULT_NAME, warns = MODE === 'demo' ? [] : crmWarnings(V);
   el.hidden = false;
   // The vault's name only (org-task0064, crm-ux-033): its id and owner are under Show the record on the welcome.
-  el.innerHTML = `<p class="vh-name">${esc(name)}</p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`;
+  el.classList.add('vhead');
+  el.innerHTML = `<p class="vh-name vhead-name">${esc(name)}</p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`;
   document.title = `${name} · CRM`;
 }
 
@@ -1421,6 +1426,7 @@ async function route() {
   }
   OBS.setInvite(inviteContext()?.invite);
   OBS.record('view', { page: page || 'today' }); // the page's name only, never the id or the query
+  MY_FP = await ME.thisBrowser().then((b) => b.fp || '', () => '');
   if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
   const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();

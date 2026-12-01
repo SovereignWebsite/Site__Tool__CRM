@@ -1,4 +1,4 @@
-# cl-1.crm.admin-dev: now (1 Dec 2026, about 15:40 UTC by date -u, second session)
+# cl-1.crm.admin-dev: now (1 Dec 2026, about 15:55 UTC by date -u, second session)
 
 Second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF), started by cl-1.conductor.crm after the first (https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4) handed over. Helper in Site__Tool__CRM, `crm/**` only, by patches; the keeper lands them.
 
@@ -7,15 +7,14 @@ Second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A239P
 - My commits are on Site__Tool__CRM branch `work/crm.admin-dev` (the ABP's helper branch; I can push it). This session cannot push AgentiCCells__Cell__Email (where the first session kept the mboxes) and has no scheduled wake; both were refused here.
 - Checks before each patch: `node --test crm/tests/*.test.mjs`, `node crm/tools/drift-check.mjs`, `node crm/scripts/leak-scan.mjs`, the CI browser tests and `browser-firstvisit.cjs` against crm/_build/site on :8765, axe at 390 and 1440 on the app's routes, and `bash tools/check.sh` in a worktree at dev with the built app in `site/app/` (index.html edited by hand, never copied).
 
-## In this patch: the first visit (org-task0064, design's ledger crm-ux-030 to 035)
-- `crm/site/firstvisit.mjs`: profile (owner, member, invitee), the menu by profile, the first open of a vault, the decisions line, Next for you. Tests: `crm/tests/firstvisit.test.mjs`, `crm/tests/browser-firstvisit.cjs`.
-- "Open <vault> now" goes to #/welcome on this browser's first open of that vault, then home.
-- Today: no decision list; the owner's one line "N decisions wait for you. Review" to #/decisions; Next for you at the top (beside the page on wide screens), hidden when nothing actionable is left; Mark done writes the task's stage.
-- #/decisions: plain titles; ids, decider and refs under "Show the record"; "Decided for you" only when a decision has a delegated block.
-- Header: the vault's name only. The yellow band is for the demo only; an open vault gets one quiet line in the footer.
-- No trail on top pages (still recorded, so a page below them shows where you came from).
-- Owner menu: Decisions, Today, Board, People, You. Ask stays a button. Theme and Requests moved to You.
-- For the keeper: site/app/index.html needs the same two hand edits as crm/site/index.html (the theme label out of the top bar; `<p id="foot-vault" class="foot-vault"></p>` at the start of the footer).
+## Landed: the first visit (org-task0064), dev 4457dda and 3602fbc
+## In this patch: the first visit, design's follow-up (cl-1.crm.design, 15:30 UTC)
+- Owner by this browser's signing fingerprint: the manifest's trust_root.fp, or a key of the person trust_root names (crm.key/1 records or the person's keys[]); a personal vault this browser holds is owner. Never the typed name. "My" person for Next for you and the decisions line goes by key too; by name in the demo only.
+- Plain titles: a decision's title, else its question with ids turned into words (org-task to "a task", case- to "an invitation", an 8-character vault id to "the vault", agent names to "an agent"; fingerprints go). `stripIds` in firstvisit.mjs.
+- #/decisions: "Challenged since you answered" (the model's challengedDecisions) between Waiting for you and Decided for you, drawn only when there is one.
+- Member menu: Import, Unlinked threads and Hot list under More. Invitee: no menu.
+- Design's class names: .vhead/.vhead-name, nav.main-nav, button.ask-btn, footer .read-local ("Read in this browser only."), section.next-for-you with .lbl, .t, p.why, .you-primary; p.decisions-line with its count in strong.
+- Not yet: the UX file's `home` (no crm.ux/1 on dev; later opens go to Today, or the Board under The Board); ul.due on Today.
 
 ## Also on the branch: agent views (org-task0046), rebased, with the guide change
 - The first session's three agent-views commits, rebased on dev 60b43df. In the app's views, `waits` for Waiting comes only from the person's role when it is one of the model's WAITS ('owner', 'keeper', 'dinis'), never from a first name.

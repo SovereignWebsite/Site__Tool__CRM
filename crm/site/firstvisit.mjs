@@ -4,27 +4,63 @@
 // "Next for you" that can finish. Nothing here reads the page or the network; storage is passed in.
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 
-// The reader's profile. 'invitee': came from an invite link and has no vault open yet. 'owner': the open vault is their
-// own personal vault, or the vault's manifest names them (the name set in this browser) as its owner; the demo is shown
-// as its owner sees it (Owner A). 'member': anyone else with a vault open.
+// The reader's profile. 'invitee': came from an invite link and has no vault open yet. 'owner': the open vault is a
+// personal vault this browser holds, or this browser's signing fingerprint is the vault's trust root or one of the keys of
+// the person the trust root names (crm.key/1 records, or the person's keys[]). Never from a typed name: anyone can type
+// one (cl-1.crm.design, 1 Dec 2026). The demo is shown as its owner sees it. 'member': anyone else with a vault open.
 export const PROFILES = ['owner', 'member', 'invitee'];
-const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase() && String(a || '').trim() !== '';
-export function profileFor({ mode = 'demo', manifest = null, name = '', vaultRole = '', invited = false } = {}) {
+// The person in this vault whose key is this browser's (signing fingerprint), or null.
+export function personByKey(v, fp) {
+  if (!fp || !v) return null;
+  const k = (v.keys || []).find((x) => x && x.fp === fp);
+  if (k?.person) return k.person;
+  return (v.people || []).find((p) => Array.isArray(p?.keys) && p.keys.some((x) => x && x.fp === fp))?.id || null;
+}
+export function profileFor({ mode = 'demo', manifest = null, vaultRole = '', invited = false, fp = null, v = null } = {}) {
   if (mode === 'demo') return invited ? 'invitee' : 'owner';
   if (vaultRole === 'crm' || vaultRole === 'personal' || manifest?.schema === 'crm.personal/1') return 'owner';
-  if (same(manifest?.owner, name)) return 'owner';
+  const root = manifest?.trust_root;
+  if (fp && root && typeof root === 'object') {
+    if (root.fp === fp) return 'owner';
+    if (root.person && personByKey(v, fp) === root.person) return 'owner';
+  }
   return 'member';
 }
 
+// A decision's title in plain words (crm-ux-032): its title; until every decision has one, its question with ids taken
+// out: org-, case-, person- and task ids become plain nouns, 8-character vault ids "the vault", agent names "an agent",
+// and fingerprints go. Ids, refs and key names
+// stay under "Show the record".
+const ID_WORDS = [
+  [/\bsha256:[0-9a-f]{6,64}\b/g, ''],
+  [/\b(?:cl|account)-\d+\.[a-z0-9-]+(?:\.[a-z0-9-]+)*(?:@[A-Za-z0-9.-]+)?/g, 'an agent'],
+  [/\b[a-z0-9-]+\.[a-z0-9.-]+@[A-Za-z][A-Za-z0-9.-]+\b/g, 'an agent'],
+  [/\borg-task\d+\b|\btask\d{3,}\b/g, 'a task'],
+  [/\borg-dec\d+\b/g, 'a decision'],
+  [/\bcase-[a-z0-9]+\b/g, 'an invitation'],
+  [/\bperson-[a-z0-9]+\b/g, 'a person'],
+  [/\borg-[a-z0-9]*\d[a-z0-9]*\b/g, 'a company'],
+  [/\b(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{8}\b/g, 'the vault'],
+];
+export function stripIds(text) {
+  let s = String(text || '');
+  for (const [re, to] of ID_WORDS) s = s.replace(re, to);
+  return s.replace(/\(\s*[,;]?\s*\)/g, '').replace(/\s+([,.;:?!])/g, '$1').replace(/([,;:])(?=[,;:.?!])/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+export const plainTitle = (d) => String(d?.title || '').trim() || stripIds(d?.question) || 'A decision';
+
 // The menu by profile (crm-ux-035). Owner: Decisions, Today, Board, People, then You. Member: the vault's own sections
-// (manifest.sections, through the model's sectionsFor), then You. Invitee: You only. Ask is a button and the theme lives
-// on You, for every profile.
+// (manifest.sections, through the model's sectionsFor), with Import, Unlinked threads and Hot list under More, then You.
+// Invitee: no menu until a vault is open. Ask is a button and the theme lives on You, for every profile.
+// navFor -> { items: [{ id, title }], more: [{ id, title }] }
 export const OWNER_NAV = [{ id: 'decisions', title: 'Decisions' }, { id: 'today', title: 'Today' }, { id: 'board', title: 'Board' }, { id: 'people', title: 'People' }];
+export const MORE_IDS = ['import', 'threads', 'hot'];
 export function navFor(profile, sections) {
   const you = { id: 'me', title: 'You' };
-  if (profile === 'invitee') return [you];
-  if (profile === 'owner') return [...OWNER_NAV, you];
-  return [...(sections || []), you];
+  if (profile === 'invitee') return { items: [], more: [] };
+  if (profile === 'owner') return { items: [...OWNER_NAV, you], more: [] };
+  const all = sections || [];
+  return { items: [...all.filter((x) => !MORE_IDS.includes(x.id)), you], more: all.filter((x) => MORE_IDS.includes(x.id)) };
 }
 
 // Pages at the top of the menu have no trail of where you have been (crm-ux-034).
@@ -54,9 +90,6 @@ export function decisionsLine(profile, queue, personId = null) {
   return { n, text: `${n} ${n === 1 ? 'decision waits' : 'decisions wait'} for you.`, href: '#/decisions' };
 }
 
-// A decision's title in plain words (crm-ux-032): its short title, else its question. Ids, refs and key names stay under
-// "Show the record".
-export const plainTitle = (d) => String(d?.title || d?.question || '').trim() || 'A decision';
 
 // Next for you (crm-ux-031, the model's nextForYou): only items that can finish. An item is done when its done_when is met
 // in this browser (a button clicked, a route visited, a vault created), or when its task's stage was written as done
