@@ -44,6 +44,6 @@ test('share-from is off by default: step 2 names who to ask Dinis for, and seals
   const off = CV.shareScreen({ vault: v, known: [{ label: 'Ana Example' }, { label: 'Bo <b>' }] });
   assert.match(off, /Ask Dinis to share this vault with them:<\/p>\s*<ul class="cv-who"><li>Ana Example<\/li><li>Bo &lt;b&gt;<\/li><\/ul>/);
   assert.doesNotMatch(off, /id="cv-share"|id="cv-file"|QR picture/);
-  assert.match(off, /id="cv-skip">Next</);
+  assert.match(off, /id="cv-skip">Next: where it lives</);
   assert.match(CV.shareScreen({ vault: v }), /Ask Dinis to share this vault with them\. Nobody else has a key in it yet/);
 });

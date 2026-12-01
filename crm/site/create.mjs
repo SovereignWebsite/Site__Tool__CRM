@@ -61,7 +61,7 @@ export function shareScreen({ vault, known = [], added = [], codes = null, share
   <p class="small muted">Step 2 of 3. Today only Dinis can give <strong>${esc(vault.name)}</strong> to another person's browser.</p>
   ${known.length ? `<p>Ask Dinis to share this vault with them:</p>
   <ul class="cv-who">${known.map((p) => `<li>${esc(p.label)}</li>`).join('')}</ul>` : `<p>Ask Dinis to share this vault with them. Nobody else has a key in it yet: tell Dinis who should have it.</p>`}
-  <p><button type="button" class="big you-primary" id="cv-skip">Next</button></p>`;
+  <p><button type="button" class="big you-primary" id="cv-skip">Next: where it lives</button></p>`;
   if (codes) return `<h1>Share it</h1>
   <p class="small muted">Step 2 of 3. Send each person their own picture, on WhatsApp or by email. It opens only in their browser.</p>
   <ul class="cv-codes">${codes.map((c) => `<li><h2>For ${esc(c.label)}</h2><img src="${esc(c.src)}" alt="QR picture of ${esc(vault.name)} for ${esc(c.label)}" class="qr"><p class="small">Open: ${esc(SITE_ME)}</p><p><a class="button quiet small" href="${esc(c.src)}" download="${esc(vault.name)}-for-${esc(c.label)}.gif">Save the picture</a></p></li>`).join('')}</ul>
