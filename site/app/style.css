@@ -319,3 +319,99 @@ p.filters[role=group] a.on, p.filters[role=group] a[aria-current] { background: 
 /* Header at desktop widths under 1400 px: the name and the two buttons on the first row, the menu on its own row, so
    the vault button never drops alone (c.crm.flows, 30 Nov 2026: it wrapped at 1280 px once Hot list joined the menu). */
 @media (min-width: 641px) and (max-width: 1399px) { .bar nav { order: 2; flex-basis: 100%; } }
+
+/* ---- 1 Dec 2026 (cl-1.conductor.crm, at Dinis Cruz's asks): the vault head, the trail, the dashboard, the clickable
+   board and five themes after a.crm.design's five designs (Day, Board, Ledger, Map; Night is the dark one). ---- */
+
+/* The open vault, large, on every page. */
+.vaulthead { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+.vaulthead .vh-name { margin: 0; max-width: 1100px; margin-inline: auto; font-family: var(--serif); font-size: clamp(30px, 5.5vw, 52px); line-height: 1.05; font-weight: 700; color: var(--fg); }
+.vaulthead .vh-meta { margin: 6px auto 0; max-width: 1100px; color: var(--muted); font-size: 15px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Where you have been. */
+.trail { max-width: 1100px; margin: 0 auto; padding: 8px 16px 0; font-size: 14px; }
+.trail ol { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+.trail li + li::before { content: "›"; color: var(--muted); margin-right: 4px; }
+.trail li[aria-current] { color: var(--muted); }
+
+/* Theme picker. */
+.theme-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.theme-pick select { font: inherit; min-height: 36px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+
+/* The dashboard. */
+.dash { display: grid; gap: 18px; margin: 8px 0 24px; }
+.dash h2 { margin: 0 0 8px; }
+.dash-you { border: 2px solid var(--accent); border-radius: 12px; padding: 14px 16px; background: var(--raise); }
+.dash-you .count { display: inline-block; min-width: 1.8em; padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--bg); font-family: system-ui, sans-serif; font-size: .8em; text-align: center; }
+.need { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.need li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: 17px; }
+.need li a { font-weight: 700; }
+.need .badge { font-weight: 700; }
+.need-overdue .badge { color: var(--warn); background: var(--warn-soft); }
+.need-waiting .badge, .need-soon .badge { color: var(--accent); background: var(--accent-soft); }
+.need-draft .badge { color: var(--brass); background: var(--brass-soft); }
+.need-follow-up .badge { color: var(--sky); background: var(--sky-soft); }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tile a { display: flex; flex-direction: column; gap: 2px; min-height: 88px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--raise); color: var(--fg); text-decoration: none; }
+.tile a:hover { border-color: var(--accent); }
+.tile strong { font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: 14px; }
+.tile.warn:not(.zero) strong { color: var(--warn); }
+.tile.zero strong { color: var(--muted); }
+.dash-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.bars { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.bars a { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 2.5rem; gap: 10px; align-items: center; color: var(--fg); text-decoration: none; min-height: 32px; }
+.bars a:hover .bar-label { text-decoration: underline; }
+.bar-track { height: 12px; border-radius: 6px; background: var(--chip); overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--accent); width: 0; }
+.bar-fill.w1 { width: 10%; } .bar-fill.w2 { width: 20%; } .bar-fill.w3 { width: 30%; } .bar-fill.w4 { width: 40%; } .bar-fill.w5 { width: 50%; }
+.bar-fill.w6 { width: 60%; } .bar-fill.w7 { width: 70%; } .bar-fill.w8 { width: 80%; } .bar-fill.w9 { width: 90%; } .bar-fill.w10 { width: 100%; }
+.bars strong { text-align: right; font-variant-numeric: tabular-nums; }
+.recent { margin: 0 0 14px; padding-left: 0; list-style: none; display: grid; gap: 6px; }
+h2.everyone { margin-top: 28px; }
+
+/* The clickable board. */
+.stages a.stage { text-decoration: none; color: var(--fg); }
+.stages a.stage.on, .filters a.chip-on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.filters a.chip-on { padding: 2px 10px; border-radius: 999px; }
+.grid td a.stage, .grid td a.badge { text-decoration: none; color: var(--fg); }
+.grid td .muted a { color: var(--muted); }
+.board-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.board-search input { font: inherit; min-height: 38px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 240px; }
+
+/* ---- The themes. html[data-theme] beats :root, so a chosen theme wins over the system's light or dark. ---- */
+html[data-theme="day"] { color-scheme: light; --bg: #fbfaf7; --fg: #1b1c1a; --muted: #5b6460; --line: #dcd9d0; --accent: #1f5446; --warn: #a63a17; --chip: #f1efe8;
+  --raise: #ffffff; --accent-soft: #e3eee9; --warn-soft: #fbe9e2; --brass: #7d5300; --brass-soft: #fbf0d6; --sky: #24537a; --sky-soft: #e4eef6; --band: #f3d36b; --band-ink: #1b1c1a; --focus: #1a73c8; }
+
+/* Board: the pipeline wall. Warm card-on-wall, sans headings, rounded and roomy. */
+html[data-theme="board"] { color-scheme: light; --bg: #e9e6dd; --fg: #22201b; --muted: #645f54; --line: #c9c3b4; --accent: #b4461f; --warn: #a3122a; --chip: #f6f3ec;
+  --raise: #ffffff; --accent-soft: #f6e2d8; --warn-soft: #f8dde1; --brass: #7a5600; --brass-soft: #f6ebcf; --sky: #1f5c86; --sky-soft: #dfebf4; --band: #2f6b5a; --band-ink: #ffffff; --focus: #1a73c8;
+  --serif: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html[data-theme="board"] .tile a, html[data-theme="board"] .dash-you { border-radius: 16px; box-shadow: 0 2px 0 var(--line); border-color: transparent; }
+html[data-theme="board"] h1, html[data-theme="board"] h2, html[data-theme="board"] .vh-name { letter-spacing: -.02em; }
+
+/* Ledger: the dense, keyboard-first table. Cool greys, monospace numbers, tight rows, square corners. */
+html[data-theme="ledger"] { color-scheme: light; --bg: #ffffff; --fg: #111418; --muted: #55606b; --line: #d5dae0; --accent: #0b4f9c; --warn: #b3261e; --chip: #eef1f4;
+  --raise: #f7f9fb; --accent-soft: #e2ecf8; --warn-soft: #fbe4e2; --brass: #7a4d00; --brass-soft: #f8edd8; --sky: #005f73; --sky-soft: #dcf0f3; --band: #111418; --band-ink: #ffffff; --focus: #0b4f9c;
+  --serif: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+html[data-theme="ledger"] body { font-size: 14px; line-height: 1.35; }
+html[data-theme="ledger"] .grid th, html[data-theme="ledger"] .grid td { padding: 4px 8px; }
+html[data-theme="ledger"] .tile a, html[data-theme="ledger"] .dash-you, html[data-theme="ledger"] .stages .stage, html[data-theme="ledger"] .badge { border-radius: 2px; }
+html[data-theme="ledger"] .tile a { min-height: 64px; }
+html[data-theme="ledger"] .tile strong, html[data-theme="ledger"] .bars strong { font-family: var(--serif); }
+html[data-theme="ledger"] .vaulthead .vh-name { font-size: clamp(24px, 4vw, 36px); }
+
+/* Map: who knows whom. Blueprint navy and brass, serif, a faint grid. */
+html[data-theme="map"] { color-scheme: dark; --bg: #0f2233; --fg: #eef3f7; --muted: #a9bccb; --line: #2c4a63; --accent: #e3b45a; --warn: #ff8f70; --chip: #173149;
+  --raise: #132b40; --accent-soft: #23405a; --warn-soft: #4a2420; --brass: #f0c66e; --brass-soft: #3d3420; --sky: #8fd0ff; --sky-soft: #183a55; --band: #e3b45a; --band-ink: #0f2233; --focus: #8fd0ff;
+  --serif: ui-serif, Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+html[data-theme="map"] body { background-image: linear-gradient(var(--chip) 1px, transparent 1px), linear-gradient(90deg, var(--chip) 1px, transparent 1px); background-size: 32px 32px; }
+html[data-theme="map"] button:not(.quiet):not(.mode) { color: var(--bg); }
+html[data-theme="map"] .bar-fill { background: var(--accent); }
+
+/* Night: the dark mode. */
+html[data-theme="night"] { color-scheme: dark; --bg: #121513; --fg: #e9ece6; --muted: #a3aca7; --line: #303733; --accent: #7cc4ab; --warn: #f39a78; --chip: #0d0f0e;
+  --raise: #1a1e1c; --accent-soft: #1b2e28; --warn-soft: #3a1e14; --brass: #e7b84a; --brass-soft: #33280f; --sky: #93c1ea; --sky-soft: #15283a; --band: #e7b84a; --band-ink: #141210; --focus: #8ec5ff; }
+
+@media (max-width: 640px) { .theme-pick span { display: none; } .bars a { grid-template-columns: 6.5rem 1fr 2rem; } .tile strong { font-size: 26px; } }

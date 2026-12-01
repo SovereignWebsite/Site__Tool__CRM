@@ -634,3 +634,59 @@ export function hotList(v, now) {
   return { rows, stages: ONBOARDING_STAGES.filter((s) => s.id !== 'paused').map((s) => ({ ...s, count: rows.filter((r) => r.stage === s.id).length })),
     paused: all.length - rows.length };
 }
+
+// The dashboard (Dinis Cruz, 1 Dec 2026: Today "literally needs to be like a massive dashboard ... a very good feeling of
+// what's going on, what do I need to know ... a big focus on what I need to do ... and some of the stats about this
+// particular CRM"). Pure: the page draws it. me is the viewer's name; a lead is theirs when they own it.
+// needsYou: their leads that are overdue, due within `soon` days, in a "Waiting on ..." stage, with a draft or a waiting thread.
+// stats: counts for tiles, each with the board filter that lists the same rows. recent: the newest dated events.
+// stale: open leads (not won or parked) untouched for staleDays.
+const CLOSED = new Set(['won', 'parked']);
+export function dashboard(v, now, { me = '', soon = 7, staleDays = 14, recentMax = 8 } = {}) {
+  const rows = leadBoard(v, now), stageName = (id) => v.stages.find((s) => s.id === id)?.name || id;
+  const dueSoon = (r) => r.next_step_due && !r.overdue && Date.parse(r.next_step_due + 'T23:59:59Z') - now < soon * DAY;
+  const waitingStage = (r) => /^waiting on\b/i.test(stageName(r.stage));
+  const why = (r) => [r.overdue && 'overdue', r.waiting && 'follow-up', r.draft.state === 'draft' && 'draft', dueSoon(r) && 'soon', waitingStage(r) && 'waiting'].filter(Boolean);
+  const mine = me ? rows.filter((r) => r.owner === me) : [];
+  const order = { overdue: 0, 'follow-up': 1, draft: 2, soon: 3, waiting: 4 };
+  const needsYou = mine.map((r) => ({ ...r, why: why(r) })).filter((r) => r.why.length)
+    .sort((a, b) => order[a.why[0]] - order[b.why[0]] || (a.next_step_due || '9').localeCompare(b.next_step_due || '9') || a.name.localeCompare(b.name));
+  const lead = new Map(v.leads.map((l) => [l.org, l]));
+  const touched = (r) => Math.max(Date.parse(lead.get(r.org)?.updated_at || '') || 0, r.last_contact ? Date.parse(r.last_contact.date) : 0);
+  const stale = rows.filter((r) => !CLOSED.has(r.stage) && touched(r) && now - touched(r) > staleDays * DAY).map((r) => ({ ...r, days: Math.floor((now - touched(r)) / DAY) })).sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+  const types = { team: 0, agent: 0, synthetic: 0, contact: 0 };
+  for (const p of v.people) types[PERSON_TYPES.includes(p.type) ? p.type : 'contact']++;
+  const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort().map((o) => ({ owner: o, count: rows.filter((r) => r.owner === o).length }));
+  const kinds = [...new Set(rows.map((r) => r.kind).filter(Boolean))].sort().map((k) => ({ kind: k, count: rows.filter((r) => r.kind === k).length }));
+  const week = (t) => t && now - t >= 0 && now - t < 7 * DAY;
+  const name = (org) => v.orgs.find((o) => o.id === org)?.name || org;
+  const events = [
+    ...(v.actions || []).map((a) => ({ t: actionTime(a), org: a.org, what: `${a.kind}${a.direction === 'out' ? ' out' : a.direction === 'in' ? ' in' : ''}`, text: a.summary || '', by: a.by || '', simulated: !!a.simulated })),
+    ...v.leads.filter((l) => l.updated_at).map((l) => ({ t: Date.parse(l.updated_at), org: l.org, what: 'lead', text: `${stageName(l.stage)}${l.next_step ? ': ' + l.next_step : ''}`, by: l.owner || '' })),
+    ...v.orgs.filter((o) => o.added_at).map((o) => ({ t: Date.parse(o.added_at), org: o.id, what: 'added', text: `${o.name} added`, by: o.added_by || '' })),
+  ].filter((e) => e.t && e.t <= now + DAY).sort((a, b) => b.t - a.t);
+  const recent = events.slice(0, recentMax).map((e) => ({ ...e, at: new Date(e.t).toISOString().replace(/\.\d+Z$/, 'Z'), name: name(e.org) }));
+  return {
+    needsYou, stale, recent,
+    stats: {
+      companies: rows.length, open: rows.filter((r) => !CLOSED.has(r.stage)).length, people: v.people.length, types,
+      overdue: rows.filter((r) => r.overdue).length, soon: rows.filter(dueSoon).length,
+      followUps: rows.filter((r) => r.waiting).length, drafts: rows.filter((r) => r.draft.state === 'draft').length,
+      threads: v.threads.length, actionsWeek: (v.actions || []).filter((a) => week(actionTime(a))).length,
+      noOwner: rows.filter((r) => !r.owner).length, mine: mine.length,
+    },
+    stages: v.stages.map((s) => ({ ...s, count: rows.filter((r) => r.stage === s.id).length })),
+    owners, kinds,
+  };
+}
+
+// The board's filters, from the address (#/board?stage=..&owner=..&kind=..&draft=..&due=overdue|soon&waiting=1&q=..).
+// Every value on the board links to the filter that shows its rows (Dinis Cruz, 1 Dec 2026: "everything should be clicked").
+export const BOARD_FILTERS = ['stage', 'owner', 'kind', 'draft', 'due', 'waiting', 'q'];
+export function filterBoard(rows, f = {}, now = Date.now(), soon = 7) {
+  const q = String(f.q || '').trim().toLowerCase();
+  return rows.filter((r) => (!f.stage || r.stage === f.stage) && (!f.owner || (f.owner === '-' ? !r.owner : r.owner === f.owner)) && (!f.kind || r.kind === f.kind)
+    && (!f.draft || r.draft.state === f.draft) && (!f.waiting || !!r.waiting)
+    && (!f.due || (f.due === 'overdue' ? r.overdue : f.due === 'soon' ? !!(r.next_step_due && !r.overdue && Date.parse(r.next_step_due + 'T23:59:59Z') - now < soon * DAY) : true))
+    && (!q || [r.name, r.domain, r.owner, r.next_step, r.kind].some((x) => String(x || '').toLowerCase().includes(q))));
+}

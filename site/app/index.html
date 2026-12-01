@@ -45,9 +45,19 @@
     <a href="send/">Requests</a>
   </nav>
   <button type="button" id="me" class="quiet small">Set your name</button>
+  <label class="theme-pick" for="theme"><span>Theme</span> <select id="theme">
+    <option value="auto">Auto (Day or Night)</option>
+    <option value="day">Day</option>
+    <option value="board">Board</option>
+    <option value="ledger">Ledger</option>
+    <option value="map">Map</option>
+    <option value="night">Night</option>
+  </select></label>
   <button type="button" id="mode" class="mode">Vault: Demo ▾</button>
 </header>
 <div id="banner" class="banner" hidden></div>
+<section id="vaulthead" class="vaulthead" aria-label="The open vault" hidden></section>
+<nav id="trail" class="trail" aria-label="Where you have been" hidden></nav>
 <main id="main"><h1>Today</h1><p class="muted">Loading…</p></main>
 <footer class="foot">CRM tool site, work in progress by cl-1.conductor.crm@SovereignWebsite.dinis. It talks only to the vault service (dev.send.sgraph.ai); vault keys never leave this browser.</footer>
 <script defer src="vendor/jsqr/1.4.0/jsQR.js"></script>

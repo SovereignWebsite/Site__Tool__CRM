@@ -4,8 +4,8 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
-import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile } from './crm.mjs';
+import { dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
 import * as ME from './me.js';
@@ -182,33 +182,42 @@ function draftBadge(d, orgId) {
   return first ? `<a class="badge d-draft" href="${esc(sendLink(first.person))}" title="Open the draft in the send screen (demo)">${label} →</a>` : `<span class="badge d-${d.state}">${label}</span>`;
 }
 
+// The board: every value is a link to the rows that share it (Dinis Cruz, 1 Dec 2026: "everything should be clicked").
+const boardQuery = () => Object.fromEntries([...new URLSearchParams(location.hash.split('?')[1] || '')].filter(([k]) => BOARD_FILTERS.includes(k)));
+const boardHref = (f) => { const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString(); return '#/board' + (q ? '?' + q : ''); };
+const FILTER_LABEL = { stage: 'Stage', owner: 'Owner', kind: 'Kind', draft: 'Draft', due: 'Due', waiting: 'Waiting on a reply', q: 'Search' };
+function filterValue(k, v) { return k === 'stage' ? stageName(v) : k === 'owner' && v === '-' ? 'no owner' : k === 'due' ? (v === 'overdue' ? 'overdue' : 'this week') : k === 'waiting' ? 'yes' : k === 'draft' ? { draft: 'draft waiting', sent: 'sent', none: 'no draft' }[v] || v : v; }
 function board() {
-  const rows = leadBoard(V, NOW);
-  const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort();
-  const q = new URLSearchParams(location.hash.split('?')[1] || '');
-  const owner = q.get('owner') || '';
-  const shown = rows.filter((r) => !owner || r.owner === owner);
+  const rows = leadBoard(V, NOW), f = boardQuery(), shown = filterBoard(rows, f, NOW);
+  const link = (patch, text, cls = '') => `<a class="${cls}" href="${esc(boardHref({ ...f, ...patch }))}">${text}</a>`;
   const counts = V.stages.map((s) => ({ ...s, n: rows.filter((r) => r.stage === s.id).length })), overdue = rows.filter((r) => r.overdue).length;
+  const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort(), kinds = [...new Set(rows.map((r) => r.kind).filter(Boolean))].sort();
+  const active = Object.entries(f);
   return `<h1>Lead board</h1>
-  <p class="stages">${overdue ? `<span class="stage warn">Overdue <strong>${overdue}</strong></span> ` : ''}${counts.map((s) => `<span class="stage s-${esc(s.id)}">${esc(s.name)} <strong>${s.n}</strong></span>`).join(' ')}</p>${addCompanyForm()}
-  <p class="filters">Owner: <a href="#/board" class="${owner ? '' : 'on'}">all</a> ${owners.map((o) => `<a href="#/board?owner=${esc(o)}" class="${o === owner ? 'on' : ''}">${esc(o)}</a>`).join(' ')}</p>
+  <p class="stages">${overdue ? link({ due: f.due === 'overdue' ? '' : 'overdue' }, `Overdue <strong>${overdue}</strong>`, 'stage warn' + (f.due === 'overdue' ? ' on' : '')) + ' ' : ''}${counts.map((s) => link({ stage: f.stage === s.id ? '' : s.id }, `${esc(s.name)} <strong>${s.n}</strong>`, `stage s-${esc(s.id)}${f.stage === s.id ? ' on' : ''}`)).join(' ')}</p>
+  <form class="board-search" id="board-search" role="search"><label for="bq">Search the board</label> <input id="bq" name="q" value="${esc(f.q || '')}" placeholder="company, owner, next step"> <button type="submit" class="quiet">Search</button></form>
+  ${active.length ? `<p class="filters active-filters">Showing ${shown.length} of ${rows.length}: ${active.map(([k, v]) => link({ [k]: '' }, `${esc(FILTER_LABEL[k])}: ${esc(filterValue(k, v))} <span aria-hidden="true">×</span><span class="vh">remove</span>`, 'chip-on')).join(' ')} <a href="#/board">Clear all</a></p>` : ''}
+  ${addCompanyForm()}
+  <p class="filters">Owner: ${link({ owner: '' }, 'all', f.owner ? '' : 'on')} ${owners.map((o) => link({ owner: f.owner === o ? '' : o }, esc(o), o === f.owner ? 'on' : '')).join(' ')}${rows.some((r) => !r.owner) ? ' ' + link({ owner: f.owner === '-' ? '' : '-' }, 'no owner', f.owner === '-' ? 'on' : '') : ''}</p>
+  ${kinds.length > 1 ? `<p class="filters">Kind: ${link({ kind: '' }, 'all', f.kind ? '' : 'on')} ${kinds.map((k) => link({ kind: f.kind === k ? '' : k }, esc(k), k === f.kind ? 'on' : '')).join(' ')}</p>` : ''}
   <div class="scroll"><table class="grid">
   <thead><tr><th>Company</th><th>Stage</th><th>Owner</th><th>Draft</th><th>Last contact</th><th>Next step</th></tr></thead>
-  <tbody>${shown.map((r) => `<tr>
-    <td><a href="#/company/${esc(r.org)}">${esc(r.name)}</a><div class="muted small">${esc(r.kind)} · ${r.people} ${r.people === 1 ? "person" : "people"} · ${r.threads} ${r.threads === 1 ? "thread" : "threads"}</div></td>
-    <td><span class="stage s-${esc(r.stage)}">${esc(stageName(r.stage))}</span></td>
-    <td>${esc(r.owner || '–')}</td>
-    <td>${draftBadge(r.draft, r.org)}</td>
-    <td>${day(r.last_contact?.date)} <span class="muted small">${r.last_contact ? (r.last_contact.direction === 'outbound' ? 'we wrote' : 'they wrote') : ''}</span>${r.waiting ? `<div class="warn small">${r.waiting.count === 1 ? '1 thread' : r.waiting.count + ' threads'} with no reply, oldest ${r.waiting.days} days</div>` : ''}</td>
-    <td>${esc(r.next_step || '–')}<div class="small ${r.overdue ? 'warn' : 'muted'}">${r.next_step_due ? (r.overdue ? 'overdue, ' : 'due ') + r.next_step_due : ''}</div></td>
-  </tr>`).join('')}</tbody></table></div>`;
+  <tbody>${shown.length ? shown.map((r) => `<tr>
+    <td><a href="#/company/${esc(r.org)}">${esc(r.name)}</a><div class="muted small">${link({ kind: r.kind }, esc(r.kind))} · <a href="#/company/${esc(r.org)}">${r.people} ${r.people === 1 ? 'person' : 'people'}</a> · ${r.threads} ${r.threads === 1 ? 'thread' : 'threads'}</div></td>
+    <td>${link({ stage: r.stage }, esc(stageName(r.stage)), `stage s-${esc(r.stage)}`)}</td>
+    <td>${r.owner ? link({ owner: r.owner }, esc(r.owner)) : link({ owner: '-' }, '–')}</td>
+    <td>${r.draft.state === 'draft' ? draftBadge(r.draft, r.org) : link({ draft: r.draft.state }, { sent: 'Sent', none: 'No draft' }[r.draft.state] || esc(r.draft.state), `badge d-${esc(r.draft.state)}`)}</td>
+    <td>${day(r.last_contact?.date)} <span class="muted small">${r.last_contact ? (r.last_contact.direction === 'outbound' ? 'we wrote' : 'they wrote') : ''}</span>${r.waiting ? `<div class="small">${link({ waiting: '1' }, `${r.waiting.count === 1 ? '1 thread' : r.waiting.count + ' threads'} waiting, ${r.waiting.days} days`, 'warn')}</div>` : ''}</td>
+    <td>${esc(r.next_step || '–')}<div class="small">${r.next_step_due ? link({ due: r.overdue ? 'overdue' : 'soon' }, (r.overdue ? 'overdue, ' : 'due ') + r.next_step_due, r.overdue ? 'warn' : 'muted') : ''}</div></td>
+  </tr>`).join('') : `<tr><td colspan="6" class="muted">Nothing matches. <a href="#/board">Clear the filters</a>.</td></tr>`}</tbody></table></div>`;
 }
 
 function companyPage(id) {
   const c = company(V, id, NOW);
   if (!c) return `<p>No such company. <a href="#/board">Back to the board</a></p>`;
   const who = (pid) => V.people.find((p) => p.id === pid)?.name || '';
-  return `<p><a href="#/board">← Lead board</a></p>
+  const back = trailBack();
+  return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
   <h1>${esc(c.name)}</h1>
   <p class="muted">${esc(c.domain)} · ${esc(c.kind)}</p>
   <dl class="facts">
@@ -362,9 +371,11 @@ function todayPage(query = '') {
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
   return `<h1>Today</h1>
   <p id="for-you-note" hidden></p>
+  ${dashboardPanel()}
+  <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
   ${switcher}
-  <p class="stages">${d.stages.map((s) => `<a class="stage s-${esc(s.id)}" href="#/board">${esc(s.name)} <strong>${s.count}</strong></a>`).join(' ')}</p>
+  <p class="stages">${d.stages.map((s) => `<a class="stage s-${esc(s.id)}" href="#/board?stage=${esc(s.id)}">${esc(s.name)} <strong>${s.count}</strong></a>`).join(' ')}</p>
   ${d.cards.length ? '' : `<p class="muted">${mineOnly ? 'None of your companies needs anything today.' : 'Well done.'}</p>`}
   <ul class="cards">${d.cards.map((c) => { const draft = c.reasons.some((r) => r.why === 'draft') && draftFor(c.org);
     return `<li class="card why-${esc(c.why)}">
@@ -686,11 +697,90 @@ function wireActions() {
   $('#w-cancel')?.addEventListener('click', () => { PENDING = null; route(); });
 }
 
+
+// Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
+// contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
+const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
+const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open your vault' };
+function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
+function pageTitle(page, id, query) {
+  if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
+  if (page === 'board' && query) { const f = boardQuery(); const parts = Object.entries(f).map(([k, v]) => filterValue(k, v)); return parts.length ? `Lead board: ${parts.join(', ')}` : 'Lead board'; }
+  return PAGE_TITLES[page] || 'Today';
+}
+function stepTrail(page, id, query) {
+  const h = location.hash || '#/today', t = pageTitle(page, id, query);
+  let trail = readTrail();
+  const i = trail.findIndex((e) => e.h === h);
+  if (i >= 0) trail = trail.slice(0, i + 1); else trail.push({ h, t });
+  trail[trail.length - 1].t = t;
+  trail = trail.slice(-TRAIL_MAX);
+  try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail)); } catch {}
+  return trail;
+}
+function trailBack() { const t = readTrail(), cur = location.hash; const prev = [...t].reverse().find((e) => e.h !== cur); return prev || { h: '#/board', t: 'Lead board' }; }
+function drawTrail(trail) {
+  const el = $('#trail'); if (!el) return;
+  el.hidden = trail.length < 2;
+  el.innerHTML = trail.length < 2 ? '' : `<ol>${trail.map((e, i) => i === trail.length - 1 ? `<li aria-current="page">${esc(e.t)}</li>` : `<li><a href="${esc(e.h)}">${esc(e.t)}</a></li>`).join('')}</ol>`;
+}
+
+// Five ways to see the CRM (Dinis Cruz, 1 Dec 2026: "5 very different ways to see this and different color schemes,
+// including the night one, dark mode"), after a.crm.design's five designs. Kept in this browser only.
+const THEME_KEY = 'crm.theme', THEMES = ['auto', 'day', 'board', 'ledger', 'map', 'night'];
+function savedTheme() { try { const t = localStorage.getItem(THEME_KEY); return THEMES.includes(t) ? t : 'auto'; } catch { return 'auto'; } }
+function applyTheme(t) {
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const sel = $('#theme'); if (sel) sel.value = t;
+}
+
+// The open vault, large, on every page: the whole CRM is about the vault that is loaded (Dinis Cruz, 1 Dec 2026).
+function drawVaultHead() {
+  const el = $('#vaulthead'); if (!el || !V) return;
+  const name = MODE === 'demo' ? 'Demo CRM' : VAULT_NAME;
+  const owner = MODE === 'demo' ? 'made-up data' : CRM_MANIFEST?.owner ? 'owner ' + CRM_MANIFEST.owner : '';
+  el.hidden = false;
+  el.innerHTML = `<p class="vh-name">${esc(name)}</p><p class="vh-meta">${MODE === 'demo' ? 'synthetic demo' : `vault ${esc(OPENED || '')}`}${owner ? ' · ' + esc(owner) : ''} · <a href="#/board">${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'}</a> · <a href="#/people">${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}</a>${SYNTHETIC && MODE !== 'demo' ? ' · marked synthetic' : ''} · <a href="#/me">switch vault</a></p>`;
+  document.title = `${name} · CRM`;
+}
+
+// The dashboard at the top of Today: what needs you, the numbers, what changed, what has gone quiet.
+const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Due soon', waiting: 'Waiting on you' };
+function dashboardPanel() {
+  const d = dashboard(V, NOW, { me: me() }), s = d.stats;
+  const tile = (n, label, href, cls = '') => `<li class="tile ${cls}${n ? '' : ' zero'}"><a href="${esc(href)}"><strong>${n}</strong><span>${esc(label)}</span></a></li>`;
+  const when = (iso) => { const days = Math.floor((NOW - Date.parse(iso)) / DAY); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`; };
+  return `<section class="dash" aria-label="Dashboard">
+  <div class="dash-you">
+    <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'} <span class="count">${d.needsYou.length}</span></h2>
+    ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">Nothing of yours needs anything now.</p>`}
+  </div>
+  <ul class="tiles" aria-label="This vault in numbers">
+    ${tile(s.open, 'open leads', '#/board')}
+    ${tile(s.overdue, 'overdue', '#/board?due=overdue', 'warn')}
+    ${tile(s.soon, 'due this week', '#/board?due=soon')}
+    ${tile(s.followUps, 'waiting on a reply', '#/board?waiting=1')}
+    ${tile(s.drafts, 'drafts to review', '#/board?draft=draft')}
+    ${tile(s.mine, me() ? 'yours' : 'yours (set your name)', me() ? '#/board?owner=' + encodeURIComponent(me()) : '#/board')}
+    ${tile(s.people, 'people', '#/people')}
+    ${tile(s.actionsWeek, 'actions this week', '#/board')}
+  </ul>
+  <div class="dash-cols">
+    <div><h2>By stage</h2><ul class="bars">${d.stages.map((st) => `<li><a href="#/board?stage=${esc(st.id)}"><span class="bar-label">${esc(st.name)}</span><span class="bar-track"><span class="bar-fill w${Math.round((st.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${st.count}</strong></a></li>`).join('')}</ul>
+      ${d.owners.length ? `<h2>By owner</h2><ul class="bars">${d.owners.map((o) => `<li><a href="#/board?owner=${esc(encodeURIComponent(o.owner))}"><span class="bar-label">${esc(o.owner)}</span><span class="bar-track"><span class="bar-fill w${Math.round((o.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${o.count}</strong></a></li>`).join('')}</ul>` : ''}
+      <p class="small muted">People: ${['team', 'agent', 'synthetic', 'contact'].filter((k) => s.types[k]).map((k) => `<a href="#/people">${s.types[k]} ${k === 'contact' ? (s.types[k] === 1 ? 'contact' : 'contacts') : k === 'synthetic' ? 'synthetic' : k + (s.types[k] === 1 ? '' : 's')}</a>`).join(' · ') || 'none yet'}</p></div>
+    <div><h2>What changed</h2>${d.recent.length ? `<ol class="recent">${d.recent.map((e) => `<li><span class="small muted">${esc(when(e.at))}</span> <a href="#/company/${esc(e.org)}">${esc(e.name)}</a>: ${esc(e.what === 'added' ? 'added' : e.what === 'lead' ? e.text : `${e.what}${e.text ? ', ' + e.text : ''}`)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="small muted">by ${esc(e.by)}</span>` : ''}</li>`).join('')}</ol>` : '<p class="muted">Nothing yet.</p>'}
+      ${d.stale.length ? `<h2>Gone quiet</h2><ul class="recent">${d.stale.slice(0, 6).map((r) => `<li><a href="#/company/${esc(r.org)}">${esc(r.name)}</a> <span class="small muted">untouched ${r.days} days · ${esc(stageName(r.stage))}</span></li>`).join('')}</ul>` : ''}</div>
+  </div>
+  </section>`;
+}
+
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
   const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
+  drawVaultHead(); drawTrail(stepTrail(page || 'today', id, query));
   if (page === 'open') wireOpen();
   wireActions();
   if (PENDING) $('#pending')?.scrollIntoView();
@@ -700,6 +790,9 @@ async function route() {
 }
 
 $('#me')?.addEventListener('click', askName); showName();
+applyTheme(savedTheme());
+$('#theme')?.addEventListener('change', (e) => { const t = THEMES.includes(e.target.value) ? e.target.value : 'auto'; try { localStorage.setItem(THEME_KEY, t); } catch {} applyTheme(t); });
+document.addEventListener('submit', (e) => { if (e.target.id !== 'board-search') return; e.preventDefault(); location.hash = boardHref({ ...boardQuery(), q: e.target.q.value.trim() }); });
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
 $('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
 loadDemo().then(async () => {
