@@ -114,7 +114,7 @@ const AT = '2026-12-01T15:00:00Z';
   check(r.ok.vaults === 1 && r.ok.token === true && r.pv?.id === 'pers0001', `B adopt: ${JSON.stringify(r.ok)} ${JSON.stringify(r.pv)}`);
   check(r.list.some((v) => v.id === 'team0001' && v.name === 'Team') && r.team && r.token, 'B: the keychain and token did not arrive');
   await go(B.p, BASE + '#/me'); await settle(B.p, '#personal h2', 'ul.vaults');
-  check((await text(B.p, '#personal h2')) === 'Your personal vault' && /Team/.test(await text(B.p, 'ul.vaults')), 'B: You does not show the vault or Team');
+  check((await text(B.p, '#personal h2')) === 'Your keys' && /Team/.test(await text(B.p, 'ul.vaults')), 'B: You does not show the vault or Team');
 
   // C recovers with the recovery key: adds itself with recovered_at, then the keychain
   const c = await C.run(async ([files, key, at]) => {

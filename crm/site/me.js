@@ -212,12 +212,27 @@ export async function sealPersonalFor(text, name = '') {
   const label = (String(name).trim() || String(to.label || '').trim() || 'another browser').slice(0, 80);
   return { browser: { fp: to.signing_fingerprint, enc_fp: to.fingerprint, label, sign: to.sign, encrypt: to.encrypt }, ...(await sealKeyFor(id, to, key)) };
 }
+// Seal a vault this browser holds to another person's browser key (its QR text or k1 code), signed by this browser
+// (org-task0081, Share it on #/create). Returns { to: { fp, label }, code, qrText }. The other browser opens it only if
+// its receive() accepts this browser as a signer (with cl-1.crm.vault-app: TRUSTED holds the keepers only today).
+export async function sealVaultFor(text, vaultId, name = '') {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  let q = null; try { q = parseQrText(String(text).trim()); } catch { /* a bare k1 code inside other text */ }
+  if (q && q.kind !== 'key') throw new Error("that is a sealed code, not a person's public key");
+  const to = await parseKeyCode(q ? q.code : text); if (!to) throw new Error('no public key found in that picture');
+  if (q && q.fp !== to.signing_fingerprint) throw new Error('the key does not match its fingerprint');
+  if (to.signing_fingerprint === id.bundle.signing_fingerprint) throw new Error("that is this browser's own key");
+  await unlock({ step: true });
+  const key = await recall(id, 'vault:' + vaultId).catch(() => null); if (!key) throw new Error('this browser does not hold that vault');
+  const label = (String(name).trim() || String(to.label || '').trim() || 'another person').slice(0, 80);
+  return { to: { fp: to.signing_fingerprint, label }, ...(await sealKeyFor(id, to, key, { subject: 'A CRM vault for you', text: `A CRM vault key, from ${LABEL()}:` })) };
+}
 // Seal a personal vault key to a recipient ({ encrypt, signing_fingerprint }), signed by this browser: { code, qrText }.
 // The library signs with PKCS8 bytes; this browser's signing key is a CryptoKey that cannot be exported, so the message
 // and the envelope are signed here, in the library's own formats (canonical message + newline; the envelope's ciphertext).
-async function sealKeyFor(id, to, key) {
+async function sealKeyFor(id, to, key, { subject = PERSONAL_SUBJECT, text = '' } = {}) {
   const ecdsa = (bytes) => crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, bytes).then((x) => b64(new Uint8Array(x)));
-  const msg = await compose({ to, subject: PERSONAL_SUBJECT, text: `Your personal vault key, from ${LABEL()}:\n${key}`, expires: new Date(Date.now() + 24 * 3600 * 1000).toISOString() });
+  const msg = await compose({ to, subject, text: `${text || `Your personal vault key, from ${LABEL()}:`}\n${key}`, expires: new Date(Date.now() + 24 * 3600 * 1000).toISOString() });
   msg.from = id.bundle.signing_fingerprint; msg.sig = await ecdsa(canonicalBytes(msg));
   const env = JSON.parse(atob(await sealEnvelope(to, JSON.stringify(msg))));
   env.s = await ecdsa(unb64(env.c)); env.f = id.bundle.signing_fingerprint;

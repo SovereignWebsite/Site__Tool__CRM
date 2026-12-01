@@ -1,0 +1,74 @@
+// Browser check of making a vault and sharing it (#/create, org-task0081, create.mjs), at 390 and 1440 px. Two browsers:
+// A makes and shares, B is the person A shares with. Without an access token, #/create says where the token comes from and
+// shows no field for it. With one (made up) and the vault service blocked, Make it says plainly that it was not made. A
+// vault A holds alone shows the amber "Only in this browser" line with Share it, on You and on Where it lives; B's key
+// picture added on Share it gives one QR picture "For Bo Example" with the short link to You; then the line is green.
+// Vault keys and the token are made up; the vault service is never called.
+//   node crm/tests/browser-create.cjs   (built site at http://localhost:8765)
+// By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { go, settle } = require('./lib/go.cjs');
+const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
+const errors = [];
+const check = (ok, what) => { if (!ok) errors.push(what); };
+
+(async () => {
+  const b = await chromium.launch();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crm-create-'));
+  for (const width of [390, 1440]) {
+    const browser = async (name) => {
+      const ctx = await b.newContext({ viewport: { width, height: 900 } }); await ctx.route(/sgraph\.ai/, (r) => r.abort());
+      const p = await ctx.newPage(); p.setDefaultTimeout(10000); p.on('pageerror', (e) => errors.push(`${width} ${name}: page error ${e.message}`));
+      await p.goto(BASE + '#/me'); await p.waitForSelector('#li-name'); await p.fill('#li-name', name); await p.click('#login [type=submit]'); await p.waitForSelector('img.qr', { timeout: 30000 });
+      return { ctx, p };
+    };
+    const A = await browser('Pat Example'), B = await browser('Bo Example');
+    const p = A.p, text = async (sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+
+    // No token: where it comes from, no field.
+    await go(p, BASE + '#/create');
+    check(/no access token yet\. It comes with the QR picture you were sent/.test(await text('main')), `${width} no token: "${await text('main')}"`);
+    check(!(await p.$('#cv-name')) && !(await p.$('input[type=password]')), `${width} no token: a field shows`);
+    // A token (made up), the service blocked: Make it fails in plain words.
+    await p.evaluate(async () => { const PKI = await import('./pki.js'); await PKI.keep(await PKI.existingIdentity(), 'token:sg-send', 'made-up-' + 'token'); });
+    await go(p, BASE + '#/create'); await settle(p, '#cv-name');
+    check(await text('main h1') === 'Name your vault' && await text('#cv-make') === 'Make it', `${width} name: "${await text('main h1')}" / "${await text('#cv-make')}"`);
+    check(!(await p.$('input[type=password]')), `${width} name: a token field shows`);
+    await p.fill('#cv-name', 'Our leads'); await p.click('#cv-make');
+    await p.locator('#cv-status').filter({ hasText: /^Not made: / }).waitFor({ state: 'attached', timeout: 20000 }).catch(() => {});
+    check(/^Not made: /.test(await text('#cv-status')), `${width} make, service blocked: "${await text('#cv-status')}"`);
+
+    // A vault A made and holds alone (the key is made up): amber on You, with Share it.
+    await p.evaluate(async () => { const ME = await import('./me.js'); await ME.addVault(['sgit', 'private', 'vault', ''].join('_') + 'q'.repeat(24) + ':mine0001', 'Our leads', 'crm'); });
+    await go(p, BASE + '#/me'); await settle(p, 'ul.vaults .where');
+    check(/^Only in this browser\. Share it with someone, or it is lost if this browser is cleared\./.test(await text('ul.vaults .where-warn')), `${width} You: "${await text('ul.vaults .where')}"`);
+    check(!!(await p.$('ul.vaults .where-warn a[href="#/create?share=mine0001"]')), `${width} You: no Share it`);
+
+    // Share it: B's key picture, one QR picture back, then green.
+    const bText = await B.p.evaluate(async () => (await (await import('./me.js')).myKey()).text);
+    const src = await p.evaluate(async (t) => (await import('./me.js')).qrImage(t), bText), file = path.join(tmp, `bo-${width}.gif`);
+    fs.writeFileSync(file, Buffer.from(src.split(',')[1], 'base64'));
+    await go(p, BASE + '#/create?share=mine0001'); await settle(p, '#cv-share');
+    check(await text('main h1') === 'Share it' && await p.$eval('#cv-share', (x) => x.disabled), `${width} share: not "Share it" with the button off`);
+    await p.click('#cv-add summary'); await p.fill('#cv-label', 'Bo Example'); await p.setInputFiles('#cv-file', file);
+    await p.locator('label.tick').filter({ hasText: 'Bo Example' }).waitFor({ state: 'attached' });
+    check(await text('#cv-share') === 'Share with 1 person', `${width} share: button "${await text('#cv-share')}"`);
+    await p.click('#cv-share');
+    await p.locator('.cv-codes h2').first().waitFor({ state: 'attached', timeout: 20000 }).catch(() => {});
+    check(await text('.cv-codes h2') === 'For Bo Example', `${width} codes: "${await text('.cv-codes')}" ${await text('#cv-status')}`);
+    check(/Open: https:\/\/crm\.tool\.sovereignweb\.site\/app\/#\/me/.test(await text('.cv-codes')), `${width} codes: no short link to You`);
+    check((await p.$$('.cv-codes img.qr')).length === 1, `${width} codes: not one picture`);
+    await p.click('#cv-done'); await p.locator('main h1').filter({ hasText: 'Where it lives' }).waitFor({ state: 'attached' });
+    check(/^In this browser and Bo Example's\./.test(await text('.where-ok')), `${width} where: "${await text('.where')}"`);
+    await go(p, BASE + '#/me'); await settle(p, 'ul.vaults .where');
+    check(/^In this browser and Bo Example's\./.test(await text('ul.vaults .where-ok')), `${width} You after: "${await text('ul.vaults .where')}"`);
+    const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width}: page is ${sw} px wide`);
+    await A.ctx.close(); await B.ctx.close();
+  }
+  await b.close(); fs.rmSync(tmp, { recursive: true, force: true });
+  if (errors.length) { console.error('FAIL\n' + errors.join('\n')); process.exit(1); }
+  console.log('PASS create: no token, name, not made, amber, share with one, one picture, green, at 390 and 1440');
+})().catch((e) => { console.error(e); process.exit(1); });

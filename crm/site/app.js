@@ -20,6 +20,7 @@ import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welco
 import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
 import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Show it is you, Waiting, Ready (org-task0063)
 import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
+import * as CV_ from './create.mjs'; // make a vault, then share it: #/create (org-task0081)
 import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
 
 const $ = (s) => document.querySelector(s);
@@ -140,6 +141,7 @@ async function openPage() {
   </form>
   <p id="status" class="muted" role="status"></p>
   <h2 id="create-head">Start a new CRM vault</h2>
+  <p><a class="button" href="#/create">Make a vault and share it</a> <span class="muted small">the simple way, in three steps</span></p>
   <p>Makes an empty, encrypted CRM vault on the vault service with your access token, marked as yours. Your companies and contacts then live there, not on this site. If you are logged in (You), it is added to your vaults, locked to this browser; you also see its key once: keep it in your password manager too.</p>
   <form id="create" class="open" autocomplete="off">
     <label>Your name <span class="muted">(owner of the vault and its leads)</span> <input id="c-owner" type="text" value="${esc(myName())}" required></label>
@@ -790,7 +792,7 @@ async function mePage() {
   <section id="pickup" class="pending" hidden aria-live="polite"></section>
   ${nextPane()}
   <h2>Your vaults</h2>
-  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`}</li>`).join('')}</ul>
+  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`}${CV_.whereHtml(CV_.whereItLives(v, CV_.sharedWith(store(), v.id), { inKeys: !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
   ${hasToken ? '<p><a class="button quiet" href="#/create">Make a new vault</a></p>' : ''}
   <p id="v-status" class="muted" role="status"></p>
   <details class="you-more"><summary>More</summary>
@@ -846,13 +848,16 @@ const qrSave = (text, name, alt) => { const src = ME.qrImage(text); return `<img
 const qrPick = (id, label) => `<label class="small">${esc(label)} <input id="${id}" type="file" accept="image/*"></label>`;
 async function personalSection(list, invited) {
   const pv = ME.personalVault(), made = PV_NEW, rot = PV_ROT, note = PV_NOTE; PV_NEW = null; PV_ROT = null; PV_NOTE = '';
-  if (rot) return `<section class="pending" id="pv-rot"><h2>Your personal vault is replaced</h2>
+  // Your keys (the personal key-keeping vault) are not offered to a member until Dinis says: their vaults are kept safe by
+  // being shared, with no recovery key to save (org-task0081; crm/notes/2026-12-01-create-and-share-a-vault.md).
+  if (!pv && !made && !rot && profile() === 'member') return '';
+  if (rot) return `<section class="pending" id="pv-rot"><h2>Your keys are replaced</h2>
     <p>This picture is your new recovery key. The old one no longer opens your vaults' keys. This page will not show it again: save the picture somewhere only you can open, such as your password manager.</p>
     ${qrSave(rot.key, 'recovery-key', 'QR picture of your new recovery key')}
     ${rot.codes.map((c) => c.error ? `<p class="warn">${esc(c.label)}: ${esc(c.error)}</p>` : `<h3>For ${esc(c.label)}</h3><p class="small">Open this picture on that browser: You, Keep your vaults on a new browser, Already have a personal vault. It works for 24 hours, only there.</p>${qrSave(c.qrText, 'personal-vault-for-' + c.label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase(), `QR picture of your new personal vault, sealed to ${c.label}`)}`).join('')}
     <p class="small"><strong>What replacing does not do.</strong> A vault keeps its history, so a lost browser that held the old key can still read the old copy. ${rot.exposed.team_vaults.length ? `These vaults stay open to it until their keepers rotate them: ${rot.exposed.team_vaults.map(esc).join(', ')}.` : 'No vault keys were in the old copy.'} ${rot.exposed.token ? 'Your SG/Send access token too, until it is replaced at the vault service.' : ''}</p>
     <p><button type="button" id="pv-done">I have saved it</button></p></section>`;
-  if (made) return `<section class="pending" id="pv-new"><h2>Your personal vault is set up</h2>
+  if (made) return `<section class="pending" id="pv-new"><h2>Your keys are set up</h2>
     <p>This picture is its recovery key. If you lose every browser on your list, it is the only way back to your vaults. This page will not show it again: save the picture somewhere only you can open, such as your password manager.</p>
     ${qrSave(made.key, 'recovery-key', 'QR picture of your recovery key')}
     <p class="small">It holds ${made.vaults} vault key${made.vaults === 1 ? '' : 's'}, this browser and your settings${made.token ? ', and your access token' : ''}.</p>
@@ -861,7 +866,7 @@ async function personalSection(list, invited) {
   const noteP = note ? `<p class="warn pv-note">${esc(note)}</p>` : '';
   const fold = (inner) => `<section class="personal" id="personal"><details id="pv-fold"${note ? ' open' : ''}><summary>Keep your vaults on a new browser</summary>${noteP}${inner}
     <p id="pv-status" class="muted" role="status"></p></details></section>`;
-  if (pv) return fold(`<h2>Your personal vault</h2>
+  if (pv) return fold(`<h2>Your keys</h2>
     <p>Set up ${esc(String(pv.created_at || '').slice(0, 10))}. It keeps your vault keys, your browsers and your settings, encrypted; only you hold its key.</p>
     <p><button type="button" id="pv-load">Bring my vaults from it</button> <span class="muted small">puts the vault keys it keeps into this browser</span></p>
     <details id="pv-add"><summary>Add a browser</summary>
@@ -872,17 +877,17 @@ async function personalSection(list, invited) {
     <details id="pv-browsers"><summary>Your browsers</summary><div id="pv-blist"><button type="button" id="pv-bshow" class="small">Show them</button></div></details>
     <details id="pv-rotate"><summary>Replace this vault (a browser is lost)</summary>
       <p class="small">First remove the lost browser under Your browsers. Replacing makes a new personal vault with your vault keys, settings and token, seals it to each browser still on your list, shows you a new recovery key once, and marks this one as moved. It asks for your passkey.</p>
-      <p><button type="button" id="pv-rotate-go">Replace my personal vault</button></p></details>`);
-  const have = `<details id="pv-have"${list.length ? '' : ' open'}><summary>Already have a personal vault?</summary>
+      <p><button type="button" id="pv-rotate-go">Replace Your keys</button></p></details>`);
+  const have = `<details id="pv-have"${list.length ? '' : ' open'}><summary>Already set up Your keys in another browser?</summary>
       <form id="pv-code-form" class="open" autocomplete="off"><p class="small">From another of your browsers: choose the QR picture it made for this one.</p><p>${qrPick('pv-code-pic', 'The picture')}</p>
       <textarea id="pv-code" rows="2" spellcheck="false" hidden aria-label="The sealed code"></textarea>
       <p id="pv-code-from" class="small" hidden></p>
-      <label class="check"><input id="pv-mine" type="checkbox" required> My other browser's You page shows this same key, and I brought this from it</label><button type="submit">Open my personal vault</button></form>
+      <label class="check"><input id="pv-mine" type="checkbox" required> My other browser's You page shows this same key, and I brought this from it</label><button type="submit">Open Your keys</button></form>
       <form id="pv-rec-form" class="open" autocomplete="off"><p class="small">Lost every browser? Choose the picture of your recovery key.</p><p>${qrPick('pv-rec-pic', 'The picture')}</p><input id="pv-rec" type="password" spellcheck="false" hidden aria-label="Recovery key"><button type="submit">Recover</button></form></details>`;
   if (!list.length) return fold(have);
-  return fold(`<h2>Set up your vault</h2>
+  return fold(`<h2>Set up Your keys</h2>
     <p>One vault that is only yours. It keeps the keys to your vaults, the browsers you use and your settings, encrypted, so a new browser can get them back. You see its recovery key once, as a picture to save.</p>
-    <form id="pv-setup" class="open" autocomplete="off"><div id="pv-token-slot"></div><button type="submit">Set up your vault</button></form>
+    <form id="pv-setup" class="open" autocomplete="off"><div id="pv-token-slot"></div><button type="submit">Set up Your keys</button></form>
     ${have}`);
 }
 
@@ -991,6 +996,62 @@ function askAnswer(org, option, note) {
       + `<p>${note ? `Your note: ${esc(note)}` : 'No note.'}</p>`
       + `<p class="small muted">${MODE === 'demo' && !myName() ? 'Recorded as yours (Owner A in the demo).' : `Recorded by ${esc(by)}.`}</p>`;
   })());
+}
+// Make a vault, then share it (org-task0081, create.mjs). CREATE: { vault: { id, name, role }, added, codes } for the
+// vault being shared in this tab; the step comes from the address: #/create, ?share=<id>, ?where=<id>.
+let CREATE = null;
+async function createPage(query) {
+  const q = new URLSearchParams(query || ''), sid = q.get('share') || q.get('where');
+  if (!sid) return CV_.nameScreen({ hasToken: await kept('token:sg-send').catch(() => false), loggedIn: await ME.loggedIn(), noToken: NO_TOKEN });
+  const v = (await ME.vaults()).find((x) => x.id === sid);
+  if (!v) return `<h1>Share it</h1><p>This browser does not hold that vault. <a href="#/me">Back to You</a></p>`;
+  if (CREATE?.vault?.id !== sid) CREATE = { vault: { id: v.id, name: v.name, role: v.role }, added: [], codes: null };
+  if (q.get('where')) return CV_.whereScreen({ vault: CREATE.vault, where: CV_.whereItLives(v, CV_.sharedWith(store(), v.id), { inKeys: !!ME.personalVault() }) });
+  const known = (V?.keys || []).filter((k) => k?.code && k.fp && k.fp !== MY_FP && !CV_.sharedWith(store(), sid).some((x) => x.fp === k.fp))
+    .map((k) => ({ fp: k.fp, code: k.code, label: (V.people || []).find((p) => p.id === k.person)?.name || k.label || 'someone' }));
+  CREATE.known = known;
+  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes });
+}
+function wireCreate() {
+  const st = (t, bad) => { const el = $('#cv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
+  $('#cv-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const name = $('#cv-name').value.trim(); if (!name) return;
+    $('#cv-make').disabled = true; st('Making your vault…');
+    try {
+      const token = await ME.savedToken(); if (!token) throw new Error(NO_TOKEN);
+      const { key } = await createCrmVault(token, newVaultFiles({ owner: myName() || 'me', at: nowIso(), name }), { name });
+      await ME.addVault(key, name, 'crm');
+      CREATE = null; location.hash = `#/create?share=${encodeURIComponent(String(key).trim().split(':').pop())}`; // the id, as addVault keeps it
+    } catch (e) { $('#cv-make').disabled = false; st('Not made: ' + e.message, true); }
+  });
+  const addPicture = async (file) => {
+    if (!file) return; st('Reading the picture…');
+    try { const text = await qrFromPicture(file); CREATE.added.push({ code: text, label: $('#cv-label')?.value.trim() || 'Someone', fp: '' }); route(); }
+    catch { st('No QR code found in that picture. Try a sharper picture.', true); }
+  };
+  $('#cv-file')?.addEventListener('change', (ev) => addPicture(ev.target.files?.[0]));
+  $('#cv-paste')?.addEventListener('click', async () => {
+    try { for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith('image/')); if (t) return addPicture(await it.getType(t)); } st('There is no picture to paste. Copy the picture itself, then press Paste again.', true); }
+    catch { st('Pasting pictures does not work in this browser. Choose the picture instead.', true); }
+  });
+  const count = () => { const n = document.querySelectorAll('input[name="cv-who"]:checked').length, b = $('#cv-share'); if (b) { b.textContent = `Share with ${n} ${n === 1 ? 'person' : 'people'}`; b.disabled = !n; } };
+  for (const c of document.querySelectorAll('input[name="cv-who"]')) c.addEventListener('change', count);
+  $('#cv-share')?.addEventListener('click', async (ev) => {
+    const all = [...(CREATE.known || []), ...CREATE.added], picked = [...document.querySelectorAll('input[name="cv-who"]:checked')].map((c) => all[+c.value]).filter(Boolean);
+    ev.target.disabled = true; st('Sealing…');
+    const codes = [], done = [], failed = [];
+    for (const p of picked) {
+      try { const r = await ME.sealVaultFor(p.code, CREATE.vault.id, p.label); codes.push({ label: r.to.label, src: ME.qrImage(r.qrText) }); done.push(r.to); }
+      catch (e) { failed.push(`${p.label}: ${e.message}`); }
+    }
+    if (done.length) CV_.noteShared(store(), CREATE.vault.id, done);
+    if (!codes.length) { ev.target.disabled = false; return st('Not shared. ' + failed.join('; '), true); }
+    CREATE.codes = codes; CREATE.added = []; route();
+    if (failed.length) setTimeout(() => st('Not shared with ' + failed.join('; '), true), 0);
+  });
+  const toWhere = () => { const vid = CREATE?.vault?.id; CREATE = null; if (vid) location.hash = `#/create?where=${encodeURIComponent(vid)}`; };
+  $('#cv-done')?.addEventListener('click', toWhere);
+  $('#cv-skip')?.addEventListener('click', toWhere);
 }
 // The follow-up screens' forms (org-task0025, followup.mjs). Each prepares files for the panel; only "Write it" writes.
 function wireFollowUp() {
@@ -1286,7 +1347,7 @@ function wireActions() {
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return; askAnswer(ev.target.dataset.org, option, ($('#d-note')?.value || '').trim()); });
-  wireFollowUp();
+  wireFollowUp(); wireCreate();
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();
@@ -1332,7 +1393,7 @@ function wireActions() {
 // Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
 // contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
 const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
-const PAGE_TITLES = { decisions: 'Decisions', welcome: 'Welcome', for: 'For you', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', initiatives: 'Initiatives', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
+const PAGE_TITLES = { decisions: 'Decisions', welcome: 'Welcome', for: 'For you', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', initiatives: 'Initiatives', me: 'You', open: 'Open with a vault key', draft: 'Draft', create: 'Make a vault' };
 function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
 function pageTitle(page, id, query) {
   if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
@@ -1624,7 +1685,7 @@ async function route() {
   MY_FP = await ME.thisBrowser().then((b) => b.fp || '', () => '');
   if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + agentViewLinks(page || 'today');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
