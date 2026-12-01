@@ -1,9 +1,9 @@
 // Workshop piece: Welcome and Next for you (org-task0061). cl-1.crm.design's prototype welcome-next.html (1 Dec 2026), with
 // cl-1.crm.onboarding's content (crm.welcome/1): the arrival from the pasted QR picture, the welcome with one next step,
 // After that and Done, and Next for you as a pane beside the page on wide screens (it folds) or a bar and sheet on phones.
-// Made-up data only (data.mjs); steps tick in this page only, nothing is written. Every value is escaped.
+// Made-up data only (data.js); steps tick in this page only, nothing is written. Every value is escaped.
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
-import { WELCOME, PERSON, MESSAGES, AFTER } from './data.mjs';
+import { WELCOME, PERSON, MESSAGES, AFTER } from './data.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -57,7 +57,7 @@ export function render(main) {
   function next() {
     const q = queue(), cur = q[0] && !q[0].needs ? q[0] : null, after = q.slice(1, 3);
     if (!cur) return null;
-    return { cur, html: `<div class="cur fade"><span class="t">${esc(cur.title)}</span><p>${esc(cur.why)}</p>${cur.action && !cur.needs ? `<button class="btn primary" type="button" data-do="${esc(cur.id)}">${esc(cur.action.label)} <span aria-hidden="true">→</span></button>` : ''}</div>
+    return { cur, html: `<div class="cur"><span class="t">${esc(cur.title)}</span><p>${esc(cur.why)}</p>${cur.action && !cur.needs ? `<button class="btn primary" type="button" data-do="${esc(cur.id)}">${esc(cur.action.label)} <span aria-hidden="true">→</span></button>` : ''}</div>
     ${after.length ? `<div class="after"><span>After that</span>${after.map((a) => `<span>${esc(a.title)}${a.needs ? ' (coming soon)' : ''}</span>`).join('')}</div>` : ''}` };
   }
   function draw() {

@@ -15,4 +15,4 @@ const id = root.dataset.experiment || '';
 const main = document.querySelector('main');
 const fail = () => { main.replaceChildren(); const p = document.createElement('p'); p.textContent = 'This piece did not load.'; main.append(p); };
 if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(id)) fail();
-else import(`/workshop/${id}/piece.mjs`).then((m) => m.render(main, { design, theme, mode })).catch(fail);
+else import(`/workshop/${id}/piece.js`).then((m) => m.render(main, { design, theme, mode })).catch(fail);

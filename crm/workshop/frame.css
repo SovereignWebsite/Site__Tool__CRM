@@ -17,3 +17,5 @@ html[data-theme="night"] .ws-tokens, html[data-theme="map"] .ws-tokens { --brass
 .ws-confirm { border: 1px solid var(--warn); border-radius: 8px; padding: 8px; display: grid; gap: 6px; justify-items: start; }
 .ws-confirm p { margin: 0; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ws-frame-foot { padding: 8px 16px 24px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+.ws-frame-foot p { margin: 0; }

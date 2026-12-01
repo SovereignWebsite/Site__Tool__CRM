@@ -49,9 +49,9 @@ export const VAULTS = [
   { id: 'zxehwe8t', purpose: 'The CRM Requests lane (people write requests to the keeper)' },
 ];
 
-// The workshop's source: { experiments, files }. Files are the .js, .mjs and .css at crm/workshop/ and in each experiment's
+// The workshop's source: { experiments, files }. Files are the .js and .css at crm/workshop/ and in each experiment's
 // folder, copied as they are; an experiment.json that does not check stops the build.
-const WS_FILE = /^[a-z0-9][a-z0-9-]*\.(js|mjs|css)$/;
+const WS_FILE = /^[a-z0-9][a-z0-9-]*\.(js|css)$/; // .js, not .mjs: a server that does not know .mjs sends it as octet-stream, and a module is refused
 export function readWorkshop(dir) {
   if (!existsSync(dir)) return { experiments: [], files: {} };
   const experiments = [], files = {};

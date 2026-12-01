@@ -157,6 +157,7 @@ export function frameHtml(x) {
 </head>
 <body>
 <main id="main" class="ws-piece" aria-label="The piece being tried"><h1>${esc(x.name)}</h1><p class="muted">Loading…</p></main>
+<footer class="ws-frame-foot" aria-label="About this frame"><p>Made-up data only. <a href="/workshop/${esc(x.id)}/" target="_top">${esc(x.name)} in the workshop</a></p></footer>
 </body>
 </html>
 `;
@@ -166,7 +167,7 @@ export function frameHtml(x) {
 export const workshopData = (xs) => ({ experiments: sortExperiments(xs).map((x) => ({ ...x, reads_as: statusOf(x), human: `/workshop/${x.id}/` })), statuses: STATUSES, checks: CHECKS });
 
 // Every file under site/workshop/: pages go through page() (passed in, from pages.mjs); files are crm/workshop's own
-// static files ({ 'workshop.js': text, 'decisions/piece.mjs': text, ... }), copied as they are.
+// static files ({ 'workshop.js': text, 'decisions/piece.js': text, ... }), copied as they are.
 export function workshopFiles(xs, files, page) {
   const out = { 'workshop/index.html': page(workshopIndex(xs)) };
   for (const x of xs) { out[`workshop/${x.id}/index.html`] = page(experimentPage(x)); out[`workshop/${x.id}/frame.html`] = frameHtml(x); }
