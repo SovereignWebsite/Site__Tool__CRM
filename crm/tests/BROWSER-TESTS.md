@@ -32,6 +32,7 @@ Each of these passed with only the built site, on 1 Dec 2026 (Site__Tool__CRM 99
 | firstvisit | `node crm/tests/browser-firstvisit.cjs [folder for shots]` (the first visit, org-task0064: the owner's menu, the welcome, Next for you with Mark done, the theme on You; added by cl-1.crm.admin-dev) |
 | followup | `node crm/tests/browser-followup.cjs [folder for shots]` (the lead follow-up screens, org-task0025, at 390 and 1440: Comments with Mark resolved, Book it and a tagged blocker; Initiatives, starting one, a lead joining and leaving; added by cl-1.crm.admin-dev) |
 | selfserve | `node crm/tests/browser-selfserve.cjs [folder for shots]` (the self-serve join on You, org-task0063, at 390 and 1440: Send my key without and with a sign-up lane, Show it is you, Waiting, Your vault is ready; the lane, the append and for/<fp>/ are answered by the test; added by cl-1.crm.admin-dev) |
+| devices | `node crm/tests/browser-devices.cjs [folder for shots]` (Your devices on You, org-task0066, at 390 and 1440: a made-up iPhone device-key picture added with a confirm; not a key, a key that does not match its code, and the same device twice refused; added by cl-1.crm.admin-dev) |
 | agent-view | `node crm/tests/browser-agent-view.cjs` (each page's ?view=agent and ?view=md, org-task0046; the answer first, Welcome and You, and the demo's static agent/<page>.json and .md, org-task0079; added by cl-1.crm.admin-dev) |
 | vault-app-agent, vault-app-ask | `node crm/tests/browser-<name>.cjs crm/_build/vault-app/index.html <folder for shots>` |
 
