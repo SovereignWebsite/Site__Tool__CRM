@@ -107,3 +107,113 @@ export function makeReadTools({ v, crm, now, hide = (x) => String(x ?? ''), cap 
   ];
   return tools;
 }
+
+// ---------- browser-only tools (org-task0043, step 4): the page the person is on, and their own UX file ----------
+// The UX file (cl-1.crm.design, 1 Dec 2026): ux/<person-id>.json in the vault the person works in, schema crm.ux/1. An agent
+// may propose design, theme, home, sections, features, density and why; never schema, person, applies_to_keys or profile, nor
+// anything in the manifest; sections only from the manifest's. Every proposal is checked against the schema and shown before
+// and after in words; nothing is written here (the caller asks the person, through the app's ask()).
+export const UX_SCHEMA = 'crm.ux/1';
+export const UX_MAY_PROPOSE = ['design', 'theme', 'home', 'sections', 'features', 'density', 'why'];
+const UX_ENUMS = { profile: ['invitee', 'member', 'owner', 'power'], design: ['day', 'board', 'thread', 'map', 'ledger'], theme: ['auto', 'paper', 'night', 'contrast', 'ink', 'harbour'], density: ['comfortable', 'compact'] };
+const UX_KEYS = ['schema', 'person', 'applies_to_keys', 'profile', 'design', 'theme', 'home', 'sections', 'features', 'density', 'why', 'updated_at', 'updated_by'];
+
+// The crm.ux/1 schema, by hand (no imports). sections, when given, are the manifest's section ids. Returns a list of problems.
+export function checkUx(u, { sections = null } = {}) {
+  const e = [];
+  if (!u || typeof u !== 'object' || Array.isArray(u)) return ['not an object'];
+  for (const k of Object.keys(u)) if (!UX_KEYS.includes(k)) e.push(`unknown field ${k}`);
+  if (u.schema !== UX_SCHEMA) e.push(`schema must be ${UX_SCHEMA}`);
+  if (typeof u.person !== 'string' || !/^person-[a-z0-9-]+$/.test(u.person)) e.push('person must look like person-...');
+  if (u.applies_to_keys !== undefined && (!Array.isArray(u.applies_to_keys) || u.applies_to_keys.some((k) => !/^sha256:[0-9a-f]{16,64}$/.test(k)))) e.push('applies_to_keys must be sha256 fingerprints');
+  for (const [k, list] of Object.entries(UX_ENUMS)) if (u[k] !== undefined && !list.includes(u[k])) e.push(`${k} must be one of ${list.join(', ')}`);
+  if (u.home !== undefined && !(typeof u.home === 'string' && /^[a-z-]+$/.test(u.home))) e.push('home must be a page id');
+  if (u.sections !== undefined) {
+    if (!Array.isArray(u.sections) || u.sections.some((s) => typeof s !== 'string' || !/^[a-z-]+$/.test(s))) e.push('sections must be page ids');
+    else {
+      if (new Set(u.sections).size !== u.sections.length) e.push('sections repeat');
+      if (u.sections.length > 12) e.push('at most 12 sections');
+      if (sections) for (const s of u.sections) if (!sections.includes(s)) e.push(`section ${s} is not in this vault`);
+    }
+  }
+  if (u.features !== undefined && (typeof u.features !== 'object' || Array.isArray(u.features) || Object.values(u.features).some((x) => typeof x !== 'boolean'))) e.push('features must be on or off');
+  if (u.why !== undefined && (typeof u.why !== 'string' || u.why.length > 200)) e.push('why must be text of at most 200 characters');
+  if (u.updated_by !== undefined && typeof u.updated_by !== 'string') e.push('updated_by must be text');
+  return e;
+}
+
+const uxValue = (k, v) => (v === undefined ? 'not set' : k === 'sections' ? (v.length ? v.join(', ') : 'none') : String(v));
+export function uxWords(u) {
+  if (!u) return 'No UX file yet: the CRM shows its usual pages.';
+  const on = Object.entries(u.features || {}).filter(([, x]) => x).map(([k]) => k), off = Object.entries(u.features || {}).filter(([, x]) => !x).map(([k]) => k);
+  return [
+    `UX for ${u.person}${u.profile ? ` (${u.profile})` : ''}.`,
+    u.design ? `Design: ${u.design}.` : '', u.theme ? `Theme: ${u.theme}.` : '', u.home ? `Home page: ${u.home}.` : '',
+    u.sections ? `Sections: ${uxValue('sections', u.sections)}.` : '', on.length ? `On: ${on.join(', ')}.` : '', off.length ? `Off: ${off.join(', ')}.` : '',
+    u.density ? `Density: ${u.density}.` : '', u.why ? `Why: ${u.why}` : '', u.updated_by ? `Last changed by ${u.updated_by}${u.updated_at ? ` on ${String(u.updated_at).slice(0, 10)}` : ''}.` : '',
+  ].filter(Boolean).join('\n');
+}
+// Before and after, in words, one line per change.
+export function uxChangeWords(before, after) {
+  const lines = [];
+  for (const k of ['design', 'theme', 'home', 'sections', 'density']) {
+    const a = before?.[k], b = after[k];
+    if (JSON.stringify(a) !== JSON.stringify(b)) lines.push(`${k === 'home' ? 'Home page' : k[0].toUpperCase() + k.slice(1)} ${k === 'sections' ? 'change' : 'changes'} from ${uxValue(k, a)} to ${uxValue(k, b)}.`);
+  }
+  const fa = before?.features || {}, fb = after.features || {};
+  const turnedOn = Object.keys(fb).filter((k) => fb[k] && fa[k] !== true), turnedOff = Object.keys(fb).filter((k) => !fb[k] && fa[k] !== false);
+  if (turnedOn.length) lines.push(`Turns on: ${turnedOn.join(', ')}.`);
+  if (turnedOff.length) lines.push(`Turns off: ${turnedOff.join(', ')}.`);
+  if (!lines.length) return 'No change.';
+  if (after.why && after.why !== before?.why) lines.push(`Reason given: ${after.why}`);
+  return lines.join('\n');
+}
+
+// A proposal from the model's arguments. changes: { design?, theme?, home?, sections? ("a, b"), features? ("ask=on, import=off"),
+// density?, why? }. Returns { proposal } or { error }.
+export function proposeUx(current, changes, { person, sections = null, by, now = Date.now() } = {}) {
+  const base = current || { schema: UX_SCHEMA, person };
+  if (!base.person) return { error: 'no person: the UX file needs a person id' };
+  const next = { ...base };
+  for (const [k, v] of Object.entries(changes || {})) {
+    if (v === undefined || v === null || v === '') continue;
+    if (!UX_MAY_PROPOSE.includes(k)) return { error: `an agent may not change ${k}` };
+    if (k === 'sections') next.sections = String(v).split(',').map((s) => s.trim()).filter(Boolean);
+    else if (k === 'features') {
+      const f = { ...(base.features || {}) };
+      for (const part of String(v).split(',').map((s) => s.trim()).filter(Boolean)) {
+        const m = part.match(/^([a-z_][a-z0-9_]*)\s*=\s*(on|off|true|false)$/i);
+        if (!m) return { error: `features: write them as name=on or name=off (got "${part}")` };
+        f[m[1]] = /^(on|true)$/i.test(m[2]);
+      }
+      next.features = f;
+    } else next[k] = v;
+  }
+  if (by) next.updated_by = by;
+  next.updated_at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
+  const problems = checkUx(next, { sections });
+  if (problems.length) return { error: `the change does not fit crm.ux/1: ${problems.join('; ')}` };
+  const words = uxChangeWords(current, next);
+  if (words === 'No change.') return { error: 'that is no change' };
+  return { proposal: { kind: 'ux', path: `ux/${base.person}.json`, before: current || null, after: next, words } };
+}
+
+// getPageText: () => the current page's agent view as text (viewMarkdown(pageView(...)), redacted by the caller or here).
+// getUx: () => the person's crm.ux/1 file or null. person: their person id. sections: the manifest's section ids.
+// by: the text for updated_by, e.g. "Owner A via cl-1.crm.llm browser agent".
+export function makeBrowserTools({ getPageText, getUx, person = null, sections = null, by = '', hide = (x) => String(x ?? ''), cap = (x) => x, now = () => Date.now() }) {
+  const out = (t) => cap(hide(t));
+  const tools = [];
+  if (getPageText) tools.push({ name: 'page_view', kind: 'read', about: 'what the page the person is on shows, as its agent view', args: {}, run: async () => out((await getPageText()) || 'This page shows nothing an agent can read.') });
+  if (getUx) {
+    tools.push({ name: 'ux_file', kind: 'read', about: "the person's own UX settings: design, theme, home page, sections, features", args: {}, run: async () => out(uxWords(await getUx())) });
+    tools.push({ name: 'propose_ux_change', kind: 'act', about: "propose a change to the person's own UX settings; they see it in words and confirm or not",
+      args: { design: { type: 'string', about: UX_ENUMS.design.join('|') }, theme: { type: 'string', about: UX_ENUMS.theme.join('|') }, home: { type: 'string', about: 'a page id' }, sections: { type: 'string', about: `comma-separated page ids${sections ? ` from: ${sections.join(', ')}` : ''}` }, features: { type: 'string', about: 'name=on or name=off, comma-separated' }, density: { type: 'string', about: UX_ENUMS.density.join('|') }, why: { type: 'string', about: 'one short reason, at most 200 characters' } },
+      run: async (args) => {
+        const r = proposeUx(await getUx(), args, { person, sections, by, now: now() });
+        if (r.error) return `Not proposed: ${r.error}.`;
+        return { proposal: { ...r.proposal, words: hide(r.proposal.words) } };
+      } });
+  }
+  return tools;
+}

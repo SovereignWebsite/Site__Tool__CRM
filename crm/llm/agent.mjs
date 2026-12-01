@@ -138,8 +138,9 @@ export function createAgent({ provider, tools, limits = {}, gate = () => null, n
       catch (e) { out = `The tool failed: ${e.message}`; }
       if (tool.kind === 'act') {
         const proposal = out && typeof out === 'object' ? out.proposal : null;
-        emit({ type: 'proposal', tool: tool.name, args: r.args, why: r.why, proposal });
-        out = proposal ? 'Proposed. The person sees it and confirms or not; nothing is changed yet.' : 'Nothing to propose.';
+        // A tool that could not propose says why, as text; the model sees that reason so it can try again or explain.
+        if (proposal) emit({ type: 'proposal', tool: tool.name, args: r.args, why: r.why, proposal });
+        out = proposal ? 'Proposed. The person sees it and confirms or not; nothing is changed yet.' : typeof out === 'string' && out ? out : 'Nothing to propose.';
       }
       const text = capText(typeof out === 'string' ? out : JSON.stringify(out), L);
       emit({ type: 'tool', tool: tool.name, kind: tool.kind, args: r.args, why: r.why, chars: text.length, result: text });
