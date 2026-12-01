@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.map/1",
- "read": "2026-12-01T13:15Z",
+ "read": "2026-12-01T13:23Z",
  "sessions_shown": false,
  "sessions_checked": "2026-12-01T13:12Z",
  "sessions_checked_from": "account A (cl-1)",
@@ -42,6 +42,7 @@
    "kind": "archive",
    "title": "Stopped, handing over or standing by: archive, or give them work",
    "agents": [
+    "cl-1.crm.admin-dev@SovereignWebsite.dinis (standing by)",
     "cl-1.crm.llm@SovereignWebsite.dinis (standing by)",
     "cl-1.crm.vault-app@SovereignWebsite.dinis (standing by)",
     "c.crm.flows@SovereignWebsite.dinis (items 1 to 7 done; queue empty; stopped)",
@@ -88,8 +89,7 @@
     "cl-1.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.librarian@SovereignWebsite.dinis",
     "cl-1.crm.ontologist@SovereignWebsite.dinis",
-    "cl-1.crm.qa@SovereignWebsite.dinis",
-    "cl-1.crm.sherpa@SovereignWebsite.dinis"
+    "cl-1.crm.qa@SovereignWebsite.dinis"
    ],
    "why": "Without a published key its commits cannot be checked by Signers."
   }

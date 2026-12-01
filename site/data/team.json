@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T13:15Z",
- "from": "AgentiCCells__Cell__Email ae6276b",
+ "read": "2026-12-01T13:23Z",
+ "from": "AgentiCCells__Cell__Email 437a2a8",
  "sessions_shown": false,
  "agents": [
   {
@@ -161,41 +161,41 @@
    "source": "Site__Agent__Conductor 521b6c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "2ccd401",
-     "time": "2026-12-01T13:14:27+00:00",
-     "subject": "admin: archived and waiting sessions on the agent map (cl-1.crm.admin-dev e19fdd1), regenerated",
+     "hash": "1609959",
+     "time": "2026-12-01T13:22:32+00:00",
+     "subject": "guide: the CRM guidance index (72 entries, verdicts and sources), from cl-1.crm.librarian (Site__Agent__Librarian 24c8cc0)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "27122e4",
-     "time": "2026-12-01T13:14:03+00:00",
-     "subject": "crm/site-admin: regenerated after e19fdd1",
+     "hash": "8cc46e2",
+     "time": "2026-12-01T13:16:25+00:00",
+     "subject": "admin: map shows archived and waiting sessions; parser fix (cl-1.crm.admin-dev 4072fd9)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "eddfe16",
-     "time": "2026-12-01T13:13:55+00:00",
-     "subject": "Merge work/crm.admin-dev (e19fdd1: archived sessions on the map)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "521b6c1",
-     "time": "2026-12-01T13:13:19+00:00",
-     "subject": "cl-1.conductor.crm: five more agents in the team",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Agent__Conductor",
+     "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "85b3aa7",
-     "time": "2026-12-01T13:11:49+00:00",
-     "subject": "admin: the agent map with its cleanup list (/admin/map/) and the article 'What lives in the vault, what lives in the repo' (cl-1.crm.admin-dev 3edfb33)",
+     "hash": "67a4038",
+     "time": "2026-12-01T13:15:59+00:00",
+     "subject": "crm/site-admin: regenerated after 4072fd9",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
+     "hash": "ae6276b",
+     "time": "2026-12-01T13:15:46+00:00",
+     "subject": "Merge work/crm.admin-dev (4072fd9: map parser fix, new helpers' item)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
+     "hash": "2ccd401",
+     "time": "2026-12-01T13:14:27+00:00",
+     "subject": "admin: archived and waiting sessions on the agent map (cl-1.crm.admin-dev e19fdd1), regenerated",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -244,12 +244,12 @@
    "name": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
    "account": "A (cl-1)",
    "role": "The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.",
-   "state": "waiting",
+   "state": "standing by",
    "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
-   "updated": "2026-12-01T13:45Z",
+   "updated": "2026-12-01T13:30Z",
    "waiting_on": [
     {
-     "what": "cl-1.conductor.crm: land org-task0008 (/admin/map/), org-task0009 (/articles/vault-or-repo/) and the work/crm.* test workflow"
+     "what": "cl-1.conductor.crm: land 4072fd9 (session status on the map, the crm/team parser fix)"
     },
     {
      "what": "Dinis: session links on the CRM site (left out until he says)"
@@ -272,7 +272,7 @@
      "branch": "dev"
     }
    ],
-   "source": "AgentiCCells__Cell__Email work/crm.dev.a crm/team/cl-1.crm.admin-dev/agent.json",
+   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.admin-dev/agent.json",
    "commits": [
     {
      "hash": "1a2245e",
@@ -280,7 +280,7 @@
      "subject": "crm/team: cl-1.crm.admin-dev standing by; what is live and what waits",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "4072fd9",
@@ -288,7 +288,7 @@
      "subject": "Merge work/crm.dev.a (7bba40a); map: a crm/team file counts whichever source wins; no activity recorded is its own item",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "e19fdd1",
@@ -329,7 +329,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T13:45Z",
+   "last_activity": "2026-12-01T13:30Z",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -337,7 +337,6 @@
    ],
    "session_branch": "work/crm.admin-dev",
    "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.admin-dev",
     "AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "name_check": {
@@ -652,7 +651,10 @@
    "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
    "updated": null,
    "waiting_on": [],
-   "key": null,
+   "key": {
+    "fingerprint": "sha256:724c116d682706d2",
+    "signing_fingerprint": "sha256:3d54a9530d368c76"
+   },
    "repos": [],
    "source": "Site__Agent__Conductor 521b6c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
@@ -674,7 +676,8 @@
    "name_check": {
     "ok": true,
     "notes": []
-   }
+   },
+   "key_file": "team/keys/cl-1-crm-sherpa-sovereignwebsite.json"
   },
   {
    "name": "cl-1.crm.vault-app@SovereignWebsite.dinis",
