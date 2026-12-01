@@ -1,7 +1,11 @@
 // Tests for the admin section generator (crm/scripts/build-admin.mjs, crm/admin/pages.mjs). cl-1.crm.admin-dev, 1 Dec 2026.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scrub, account, agentCard, SHOW_SESSIONS, deployState, checksFor } from '../scripts/build-admin.mjs';
+import { scrub, account, agentCard, SHOW_SESSIONS, deployState, checksFor, cloneState } from '../scripts/build-admin.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { esc, renderPages } from '../admin/pages.mjs';
 
 test('scrub drops session links and email addresses, keeps agent names', () => {
@@ -58,4 +62,22 @@ test('checks pick the newest run per workflow on the branch', () => {
   assert.deepEqual(checksFor(all, 'dev', null).runs.map((r) => r.workflow + ':' + r.state), ['Pages:success', 'Signers:success']);
   assert.equal(checksFor(all, 'work/y', null).state, 'no workflow runs on this branch');
   assert.equal(checksFor({ runs: null, why: 'GitHub API answered 403' }, 'dev', null).state, 'not read');
+});
+
+test('cloneState says in step, ahead (not pushed), behind or diverged against the remote dev', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'clone-state-'));
+  const g = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' }).trim();
+  const commit = (m) => { writeFileSync(join(dir, 'f'), m); g('add', 'f'); g('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', m); return g('rev-parse', 'HEAD'); };
+  try {
+    g('init', '-q');
+    const a = commit('a'); const b = commit('b'); const c = commit('c');
+    assert.equal(cloneState(dir, c, c).state, 'in step');
+    assert.equal(cloneState(dir, c, null).state, 'in step');
+    const ahead = cloneState(dir, c, a);
+    assert.equal(ahead.state, 'ahead'); assert.equal(ahead.ahead, 2); assert.match(ahead.warning, /2 commits ahead of origin dev .*not pushed/);
+    assert.equal(cloneState(dir, a, c).state, 'behind');
+    assert.equal(cloneState(dir, c, 'f'.repeat(40)).state, 'behind');
+    g('checkout', '-q', a); const d = commit('d');
+    assert.equal(cloneState(dir, d, b).state, 'diverged');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

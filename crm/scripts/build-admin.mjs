@@ -48,6 +48,21 @@ export const VAULTS = [
 const git = (cwd, ...a) => { try { return execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } };
 
+// Where a clone stands against the remote's dev (full commit ids): in step, behind, ahead (local commits not pushed) or
+// diverged. A remote commit the clone does not have means behind (or diverged): either way, pull first.
+export function cloneState(cwd, head, remote) {
+  if (!cwd || !head || !remote || head === remote) return { state: 'in step' };
+  const short = (c) => c.slice(0, 7);
+  const isAncestor = (a, b) => { try { execFileSync('git', ['merge-base', '--is-ancestor', a, b], { cwd, stdio: 'ignore' }); return true; } catch { return false; } };
+  const known = (() => { try { execFileSync('git', ['cat-file', '-e', `${remote}^{commit}`], { cwd, stdio: 'ignore' }); return true; } catch { return false; } })();
+  if (known && isAncestor(remote, head)) {
+    const n = Number(git(cwd, 'rev-list', '--count', `${remote}..${head}`) || 0);
+    return { state: 'ahead', ahead: n, note: `the clone was ${n} commit${n === 1 ? '' : 's'} ahead of origin dev (${short(remote)}), not yet pushed`, warning: `(${short(head)}) is ${n} commit${n === 1 ? '' : 's'} ahead of origin dev (${short(remote)}): the page shows work that is not pushed or live; push first, or build from origin dev` };
+  }
+  if (known && !isAncestor(head, remote)) return { state: 'diverged', note: `the clone had diverged from origin dev (${short(remote)})`, warning: `(${short(head)}) has diverged from origin dev (${short(remote)}): rebase on it and build again` };
+  return { state: 'behind', note: `the clone was behind origin dev (${short(remote)})`, warning: `(${short(head)}) is behind origin dev (${short(remote)}): pull it and build again` };
+}
+
 // Text from other agents' files is public already, but the page never carries session links or email addresses.
 export function scrub(s) {
   return String(s ?? '')
@@ -276,13 +291,14 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   for (const [cwd, repo, purpose, host] of [[site, TOOL_REPO, "the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys", 'crm.tool.sovereignweb.site'], [conductor, 'SovereignWebsite/Site__Agent__Conductor', "conductor.crm's area: state, decisions, team", 'conductor.agents.sovereignweb.site'], [agentsCrm, 'SovereignWebsite/Site__Agent__CRM', "account C's CRM agents and the explainers (crm.agents.sovereignweb.site)", 'crm.agents.sovereignweb.site']]) {
     const last = cwd ? commits(cwd, 'HEAD', 1)[0] : null;
     const head = cwd ? git(cwd, 'rev-parse', 'HEAD') : null;
-    // A stale clone gives a wrong page: compare it with the remote's dev and say so, here and on the page.
+    // A clone that is not at the remote's dev gives a wrong page: say so, here and on the page. Behind: pull and build
+    // again. Ahead: commits not yet pushed are on the page as if live (cl-1.conductor.crm, 1 Dec 2026: yes to this warning).
     const remote = !cwd || offline ? null : (git(ROOT, 'ls-remote', `https://github.com/${repo}.git`, 'refs/heads/dev').split('\t')[0] || null);
-    const behind = Boolean(remote && head && remote !== head);
-    if (behind) console.warn(`warning: the ${repo} clone (${head.slice(0, 7)}) is not at origin dev (${remote.slice(0, 7)}): pull it and build again`);
+    const clone = cloneState(cwd, head, remote);
+    if (clone.warning) console.warn(`warning: the ${repo} clone ${clone.warning}`);
     const deploy = deployState({ live: await liveVersion(host, offline), tag: lastTag(repo, offline), head, headTime: last?.time, now });
     const ci = checksFor(repo === TOOL_REPO ? siteRuns : await workflowRuns(repo, { offline, useGh }), 'dev', deploy);
-    repos.push({ repo, branch: 'dev', purpose, host, visibility: 'public', last, pushers: cwd ? pushers(cwd, 'HEAD') : [], active: ago(last?.time, now) <= ACTIVE_DAYS, ci, source: cwd ? `git, read ${read}${behind ? `; the clone was behind origin dev (${remote.slice(0, 7)})` : ''}` : 'not read' });
+    repos.push({ repo, branch: 'dev', purpose, host, visibility: 'public', last, pushers: cwd ? pushers(cwd, 'HEAD') : [], active: ago(last?.time, now) <= ACTIVE_DAYS, ci, source: cwd ? `git, read ${read}${clone.note ? `; ${clone.note}` : ''}` : 'not read' });
     if (repo === TOOL_REPO && cwd) helperRows(cwd, TOOL_REPO, branches, 'HEAD', null);
   }
   if (legacy) helperRows(legacy, LEGACY_REPO, legacyBranches, LEGACY_MAIN, 'legacy: where the CRM\'s source lived until 1 Dec 2026; nobody works here now');
