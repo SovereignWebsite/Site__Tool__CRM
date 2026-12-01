@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CRM vault</title>
+<!-- The CRM vault as an app: opened from the vault itself (SG/Vault "Open as App"), it reads the vault's own files
+     through window.sg and shows a viewer for every record type. Read-only: it writes nothing. Everything is inline
+     (the vault HTML authoring contract). Built by crm/vault-app/build.mjs, which inlines crm/model/crm.mjs so this page
+     and the CRM tool site read a vault the same way. By cl-1.crm.vault-app@SovereignWebsite.dinis, 2026-12-01.
+     Code: Apache-2.0. -->
+<style>
+:root{--bg:#f7f6f2;--panel:#fff;--ink:#1b1c1f;--mute:#5d6068;--line:#dedcd5;--accent:#1f5f8b;--accent-ink:#fff;--warn:#8a4b00;--warn-bg:#fff3df;--bad:#9b1c1c;--bad-bg:#fde8e8;--ok:#1d6b3a;--chip:#eef1f4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141518;--panel:#1d1f23;--ink:#e9e8e4;--mute:#a3a6ad;--line:#33363c;--accent:#7cb7e0;--accent-ink:#0f1114;--warn:#f0b866;--warn-bg:#3a2a12;--bad:#f3a1a1;--bad-bg:#3b1a1a;--ok:#8fd6a8;--chip:#272a30}}
+:root[data-theme="dark"]{--bg:#141518;--panel:#1d1f23;--ink:#e9e8e4;--mute:#a3a6ad;--line:#33363c;--accent:#7cb7e0;--accent-ink:#0f1114;--warn:#f0b866;--warn-bg:#3a2a12;--bad:#f3a1a1;--bad-bg:#3b1a1a;--ok:#8fd6a8;--chip:#272a30}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 16px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{margin:0;font-size:24px;line-height:1.2}
+header .about{margin:4px 0 0;font-size:15px}
+nav .more{align-self:center;color:var(--mute);font-size:12px;margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+header .sub{color:var(--mute);font-size:13px;margin-top:4px}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--chip);color:var(--ink);margin-left:6px;vertical-align:middle}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.bad{background:var(--bad-bg);color:var(--bad)}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
+nav button{font:inherit;font-size:14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:16px;padding:4px 12px;cursor:pointer}
+nav button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+nav button .n{color:inherit;opacity:.7;margin-left:4px;font-size:12px}
+main{padding:16px;max-width:1100px;margin:0 auto}
+h2{font-size:19px;margin:4px 0 12px}
+h3{font-size:16px;margin:18px 0 8px}
+.crumbs{font-size:13px;color:var(--mute);margin-bottom:8px}
+.crumbs button,.link{font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.stat b{display:block;font-size:22px}
+.stat span{color:var(--mute);font-size:13px}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.wrap{overflow-wrap:anywhere}
+dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+dl.kv dt{color:var(--mute)}
+dl.kv dd{margin:0;overflow-wrap:anywhere}
+pre{background:var(--chip);padding:10px;border-radius:6px;overflow:auto;font-size:12.5px;max-height:420px;white-space:pre-wrap;overflow-wrap:anywhere}
+details summary{cursor:pointer;color:var(--mute);font-size:13px}
+.note{font-size:13px;color:var(--mute)}
+.msg{padding:10px 12px;border-radius:6px;margin-bottom:12px}
+.msg.warn{background:var(--warn-bg);color:var(--warn)}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+input[type=search]{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%;max-width:340px;margin-bottom:10px}
+.md h4,.md h5,.md h6{margin:12px 0 6px}.md p{margin:0 0 10px}.md blockquote{margin:0 0 10px;padding-left:10px;border-left:3px solid var(--line);color:var(--mute)}.md code{background:var(--chip);padding:0 4px;border-radius:4px}details.note-doc summary{color:var(--ink);font-weight:600}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:10px}.thumb{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}.thumb img,.thumb .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--chip)}.thumb .ph{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}.thumb figcaption{padding:6px 8px;font-size:13px;overflow-wrap:anywhere}details.inbox-item summary{color:var(--ink)}details.inbox-item .when{color:var(--mute);font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.tabs button{font:inherit;font-size:14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}.tabs button[aria-selected=true]{background:var(--chip);border-color:var(--accent)}.tabs .n{margin-left:4px;opacity:.7;font-size:12px}.badge.ok{background:var(--chip);color:var(--ok)}details.mail-item summary,details.thread summary{color:var(--ink)}details.mail-item .when{color:var(--mute);font-size:13px}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:8px 0}.option{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.option.rec{border-color:var(--accent)}.option.chosen{border-width:2px;border-color:var(--ok)}.option .badge{margin-left:6px}.decision h3{margin-top:0}
+footer{padding:16px;color:var(--mute);font-size:12.5px;text-align:center}
+@media (max-width:560px){header h1{font-size:20px}dl.kv{grid-template-columns:1fr}dl.kv dt{margin-top:6px}
+ .tw{background:none;border:0;overflow:visible}
+ .tw table,.tw tbody,.tw tr,.tw td{display:block}
+ .tw thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .tw tr{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin-bottom:8px}
+ .tw td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0;overflow-wrap:anywhere}
+ .tw td::before{content:attr(data-label);color:var(--mute);font-size:13px}
+ .tw td:empty{display:none}
+ .tw td:first-child{font-weight:600}}
+/* ---------- Ask panel (cl-1.crm.llm): all its CSS here ---------- */
+header{position:relative}
+.ask-toggle{position:absolute;top:16px;right:16px;font:inherit;font-size:14px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:16px;padding:4px 14px;cursor:pointer}
+.ask{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);overflow-y:auto;background:var(--panel);color:var(--ink);border-left:1px solid var(--line);padding:12px 16px 24px;z-index:30;box-shadow:-4px 0 16px rgba(0,0,0,.12)}
+@media (min-width:1100px){body.ask-open header,body.ask-open nav,body.ask-open main,body.ask-open footer{margin-right:420px}}
+.ask [hidden]{display:none!important}
+.ask .small{font-size:13px}.ask .muted{color:var(--mute)}.ask .ok{color:var(--ok)}.ask .warn{color:var(--warn)}
+.ask button{font:inherit;font-size:14px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:5px 14px;cursor:pointer}
+.ask button.quiet{background:transparent;color:var(--accent)}.ask button:disabled{opacity:.5;cursor:not-allowed}
+.ask-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.ask-head h2{margin:4px 0;font-size:18px}
+.ask-who{background:var(--chip);padding:6px 8px;border-radius:6px}
+.ask-context{background:var(--chip);padding:8px;border-radius:6px;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.ask-form textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.ask-buttons{display:flex;gap:8px;margin-top:6px}
+.ask-answers{list-style:none;padding:0}.ask-answers li{border-top:1px solid var(--line);padding:8px 0}
+.ask-q{font-weight:600;margin:0 0 4px}.ask-text{white-space:pre-wrap;margin:0 0 4px}.ask-label{margin:0 0 4px}
+.ask-voice select{font:inherit;max-width:100%}
+@media (max-width:600px){.ask-toggle{top:12px;right:12px}header h1{padding-right:64px}}
+/* ---------- end of the Ask panel's CSS ---------- */
+</style>
+</head>
+<body>
+<header><h1 id="title">CRM vault</h1><p class="about" id="about" hidden></p><div class="sub" id="sub">Loading…</div><button type="button" id="ask-toggle" class="ask-toggle" aria-controls="ask" aria-expanded="false">Ask</button></header>
+<nav id="nav" aria-label="Record types"></nav>
+<main id="main"><p class="note">Reading the vault…</p></main>
+<aside id="ask" class="ask" aria-label="Ask a model about this page" hidden></aside>
+<footer>A CRM vault that shows itself: this page lives inside the encrypted vault and reads only the vault's own files. It writes nothing.</footer>
+<script>
+'use strict';
+// The CRM model (crm/model/crm.mjs), inlined at build time.
+const CRM = (() => {
+/*__MODEL__*/
+})();
+// A made-up demo, used only when the page is opened outside a vault. Never real data.
+const DEMO = /*__DEMO__*/{};
+// The team's published signing keys (crm/team/keys/*.json), inlined at build time: { agent, fp, spki } for the signature badge.
+const KEYS = /*__KEYS__*/[];
+
+// ---------- reading the vault ----------
+const READ_PREFIXES = ['manifest.json', 'crm/', 'orgs/', 'people/', 'drafts/', 'sent/', 'mail/mailbox.json', 'mail/threads/', 'mail/raw/messages/', 'mail/clean/messages/'];
+const norm = (p) => String(p || '').replace(/^\/+/, '');
+const hasSg = () => typeof window.sg !== 'undefined' && window.sg && window.sg.vfs && typeof window.sg.vfs.list === 'function';
+const isDir = (e) => e && (e.dir === true || /dir|folder|tree/i.test(String(e.type || '')) || String(e.path || '').endsWith('/'));
+
+async function listAll() {
+  const out = [], seen = new Set();
+  async function walk(prefix, depth) {
+    if (depth > 12) return;
+    let entries;
+    try { entries = await sg.vfs.list(prefix); } catch (e) { if (prefix === '') { entries = await sg.vfs.list('/'); } else throw e; }
+    for (const e of entries || []) {
+      const p = norm(e.path || (prefix ? prefix.replace(/\/?$/, '/') : '') + e.name).replace(/\/$/, '');
+      if (!p || seen.has(p) || p.startsWith('.vault/') || p.startsWith('.sg_vault/')) continue;
+      seen.add(p);
+      if (isDir(e)) await walk(p + '/', depth + 1); else out.push({ path: p, size: e.size ?? null });
+    }
+  }
+  await walk('', 0);
+  return out;
+}
+async function readSome(paths, onProgress) {
+  const files = {}; let i = 0, done = 0;
+  async function worker() { while (i < paths.length) { const p = paths[i++]; try { files[p] = await sg.vfs.readText(p); } catch (e) { files[p] = null; } if (++done % 20 === 0) onProgress(done, paths.length); } }
+  await Promise.all(Array.from({ length: 8 }, worker));
+  return files;
+}
+const isMail = (p) => /^mail\/[^/]+\/.+\.eml(\.sig)?$/.test(p);
+const wanted = (p) => isMail(p) || READ_PREFIXES.some((x) => (x.endsWith('/') ? p.startsWith(x) && p.endsWith('.json') : p === x)) && !/^people\/[^/]+\/(?!person\.json$)/.test(p) && !/^orgs\/[^/]+\/(?!org\.json$)/.test(p);
+
+// Folders per person and company (agreed with cl-1.conductor.crm, 1 Dec 2026): the model reads people/<id>.json or
+// people/<id>/person.json, and orgs/<id>.json or orgs/<id>/org.json (the folder wins); their notes, files and inbox
+// are listed here.
+function folders(all, dir) {
+  const f = {}, re = new RegExp(`^${dir}/([^/]+)/(notes|files|inbox)/(.+)$`);
+  for (const { path, size } of all) {
+    const m = re.exec(path);
+    if (m) ((f[m[1]] ||= { notes: [], files: [], inbox: [] })[m[2]]).push({ path, name: m[3], size });
+  }
+  return f;
+}
+// A person's or company's folder: notes, files and inbox.
+function folderPanel(f, dir, id) {
+  if (!f) return h('p', { class: 'note' }, `No folder yet (${dir}/${id}/notes, files, inbox).`);
+  return h('div', {}, h('h4', {}, 'Notes'), f.notes.length ? [...f.notes].sort((a, b) => b.name.localeCompare(a.name)).map(noteDoc) : h('p', { class: 'note' }, 'No notes.'), h('h4', {}, 'Files'), filesPanel(f.files), h('h4', {}, 'Inbox'), inboxPanel(f.inbox));
+}
+
+// ---------- safety: never show a secret ----------
+const HIDE = /^(code|verifier|sig|signature|token|access_token|secret|passphrase|password|private|private_key|vault_key|key_code|read_key|write_key)$/i;
+const SECRET_TEXT = /BEGIN [A-Z ]*PRIVATE KEY|\bk1\.[A-Za-z0-9_-]{60,}|\bm1\.[A-Za-z0-9_-]{60,}/;
+function redact(x) {
+  if (Array.isArray(x)) return x.map(redact);
+  if (x && typeof x === 'object') { const o = {}; for (const [k, v] of Object.entries(x)) o[k] = HIDE.test(k) ? '[hidden]' : redact(v); return o; }
+  if (typeof x === 'string' && SECRET_TEXT.test(x)) return '[hidden]';
+  return x;
+}
+
+// ---------- DOM helpers (vault text goes in as text only, never as HTML) ----------
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'onclick') e.addEventListener('click', v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v); }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const link = (text, fn) => h('button', { class: 'link', type: 'button', onclick: fn }, text);
+const day = (s) => (s ? String(s).slice(0, 10) : '');
+const when = (s) => (s ? String(s).replace('T', ' ').replace(/:\d\dZ$/, 'Z').replace(/Z$/, ' UTC') : '');
+function table(cols, rows, empty = 'None.') {
+  if (!rows.length) return h('p', { class: 'note' }, empty);
+  return h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, cols.map((c) => h('th', { scope: 'col' }, c[0])))), h('tbody', {}, rows.map((r) => h('tr', {}, cols.map((c) => h('td', { class: c[2] || '', 'data-label': c[0] }, c[1](r))))))));
+}
+function kv(pairs) { return h('dl', { class: 'kv' }, pairs.filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => [h('dt', {}, k), h('dd', {}, Array.isArray(v) ? v.join(', ') : v instanceof Node ? v : String(v))])); }
+const raw = (rec, label = 'Raw record') => h('details', {}, h('summary', {}, label), h('pre', {}, JSON.stringify(redact(rec), null, 2)));
+
+// ---------- notes: a small Markdown reader that builds DOM nodes only (never HTML from the vault) ----------
+const SECRET_ALL = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----|\b[km]1\.[A-Za-z0-9_.-]{60,}/g;
+const unsecret = (t) => String(t).replace(SECRET_ALL, '[hidden]');
+function inline(text) {
+  const out = [], re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)|(\[[^\]]+\]\([^)\s]+\))/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const t = m[0];
+    if (m[1]) out.push(h('code', { class: 'mono' }, t.slice(1, -1)));
+    else if (m[2]) out.push(h('strong', {}, inline(t.slice(2, -2))));
+    else if (m[3]) out.push(h('em', {}, inline(t.slice(1, -1))));
+    else { const k = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(t); out.push(inline(k[1]), h('span', { class: 'note' }, ` (${k[2]})`)); }
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+function markdown(src) {
+  const lines = unsecret(src).replace(/\r\n?/g, '\n').split('\n'), out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*$/.test(l)) { i++; continue; }
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(h('pre', {}, buf.join('\n'))); continue; }
+    let m = /^(#{1,6})\s+(.*)$/.exec(l);
+    if (m) { out.push(h('h' + Math.min(6, m[1].length + 3), {}, inline(m[2]))); i++; continue; }
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
+      const ordered = /^\s*\d/.test(l), items = [];
+      while (i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test(lines[i])) items.push(h('li', {}, inline(lines[i++].replace(/^\s*([-*+]|\d+[.)])\s+/, ''))));
+      out.push(h(ordered ? 'ol' : 'ul', {}, items)); continue;
+    }
+    if (/^>\s?/.test(l)) { const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, '')); out.push(h('blockquote', {}, inline(buf.join(' ')))); continue; }
+    if (/^(-{3,}|\*{3,})\s*$/.test(l)) { out.push(h('hr', {})); i++; continue; }
+    const buf = [];
+    while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,6}\s|```|>\s?|\s*([-*+]|\d+[.)])\s+)/.test(lines[i])) buf.push(lines[i++]);
+    out.push(h('p', {}, inline(buf.join(' '))));
+  }
+  return h('div', { class: 'md' }, out);
+}
+async function textOf(path) {
+  if (RAWTEXT[path] != null) return RAWTEXT[path];
+  const known = ALL.find((x) => x.path === path);
+  if (known && known.size != null && known.size > 5 * 1024 * 1024) throw new Error('larger than 5 MB');
+  if (!hasSg()) throw new Error('not in this demo');
+  return (RAWTEXT[path] = await sg.vfs.readText(path));
+}
+// A note that reads itself when opened.
+function noteDoc(f) {
+  const body = h('div', {}, h('p', { class: 'note' }, 'Opening…'));
+  const d = h('details', { class: 'note-doc card' }, h('summary', {}, f.name), body);
+  let done = false;
+  d.addEventListener('toggle', async () => {
+    if (!d.open || done) return; done = true;
+    try { const t = await textOf(f.path); body.replaceChildren(/\.(md|markdown|txt)$/i.test(f.path) ? markdown(t) : h('pre', {}, unsecret(t))); }
+    catch (e) { body.replaceChildren(h('p', { class: 'msg bad' }, 'Could not read it: ' + e.message)); done = false; }
+  });
+  return d;
+}
+
+// ---------- files and inbox, shown inline (read-only) ----------
+const MAX_BYTES = 5 * 1024 * 1024;   // cl-1.conductor.crm, 1 Dec 2026: cap what is loaded at 5 MB a file
+const IMG = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i, TEXT = /\.(md|markdown|txt)$/i;
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', svg: 'image/svg+xml' };
+const tooBig = (f) => f.size != null && f.size > MAX_BYTES;
+const sizeText = (n) => (n == null ? '' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+const canRead = () => hasSg() && typeof sg.vfs.read === 'function';
+const canPreview = () => hasSg() && sg.ui && typeof sg.ui.preview === 'function';
+async function bytesOf(path) {
+  const b = await sg.vfs.read(path);
+  if (b && b.byteLength > MAX_BYTES) throw new Error(`larger than ${sizeText(MAX_BYTES)}`);
+  return b;
+}
+const preview = (f) => (canPreview() ? h('button', { class: 'link', type: 'button', onclick: () => sg.ui.preview(f.path).catch((e) => sg.ui.message?.('Could not preview: ' + e.message, 'error')) }, 'Preview') : null);
+// Thumbnails load when they come near the screen; without IntersectionObserver they load at once.
+let thumbObserver = null;
+function whenNear(el, fn) {
+  if (!('IntersectionObserver' in window)) { fn(); return; }
+  thumbObserver ||= new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { thumbObserver.unobserve(e.target); e.target.__load?.(); } }), { rootMargin: '300px' });
+  el.__load = fn; thumbObserver.observe(el);
+}
+function thumb(f) {
+  const box = h('figure', { class: 'thumb' }, h('div', { class: 'ph' }, tooBig(f) ? 'Too large to show' : 'Image'), h('figcaption', {}, f.name, ' ', h('span', { class: 'note' }, sizeText(f.size)), ' ', preview(f)));
+  if (!tooBig(f) && canRead()) whenNear(box, async () => {
+    try {
+      const b = await bytesOf(f.path), ext = f.name.split('.').pop().toLowerCase();
+      const img = h('img', { alt: f.name, loading: 'lazy' });
+      img.src = URL.createObjectURL(new Blob([b], { type: MIME[ext] || 'application/octet-stream' }));
+      box.firstChild.replaceWith(img);
+    } catch (e) { box.firstChild.textContent = 'Could not show: ' + e.message; }
+  });
+  return box;
+}
+function filesPanel(list) {
+  if (!list.length) return h('p', { class: 'note' }, 'No files.');
+  const imgs = list.filter((f) => IMG.test(f.name)), texts = list.filter((f) => TEXT.test(f.name)), rest = list.filter((f) => !IMG.test(f.name) && !TEXT.test(f.name));
+  return h('div', {},
+    imgs.length ? h('div', { class: 'thumbs' }, imgs.map(thumb)) : null,
+    texts.map(noteDoc),
+    rest.length ? table([['File', (f) => f.name, 'wrap'], ['Size', (f) => sizeText(f.size)], ['Open', (f) => preview(f) || h('span', { class: 'note' }, 'in the vault browser')]], rest) : null);
+}
+
+// The inbox viewer: one list for a folder of messages, .json records (no schema yet) or .eml mail (EmailFS, later:
+// mail/<agent>/inbox, done, outbox). Each opens in place; HTML stays text and key-shaped text is hidden.
+function emlParts(text) {
+  const t = String(text).replace(/\r\n?/g, '\n'), cut = t.indexOf('\n\n');
+  const head = (cut < 0 ? t : t.slice(0, cut)).replace(/\n[ \t]+/g, ' '), body = cut < 0 ? '' : t.slice(cut + 2);
+  const hdr = {};
+  for (const l of head.split('\n')) { const m = /^([A-Za-z-]+):\s*(.*)$/.exec(l); if (m && !(m[1].toLowerCase() in hdr)) hdr[m[1].toLowerCase()] = m[2]; }
+  const multipart = /multipart\//i.test(hdr['content-type'] || '');
+  return { hdr, body: multipart ? '(a multipart message: open it in the vault browser for its parts)' : body };
+}
+function inboxSummary(f, text) {
+  if (/\.eml$/i.test(f.name)) { const { hdr } = emlParts(text); return { when: hdr.date || '', from: hdr.from || '', what: hdr.subject || '(no subject)' }; }
+  try {
+    const j = JSON.parse(text), pick = (...k) => k.map((x) => j[x]).find((x) => typeof x === 'string' && x) || '';
+    return { when: pick('at', 'date', 'sent_at', 'received_at', 'created_at'), from: pick('from', 'by', 'sender', 'author'), what: pick('subject', 'title', 'summary', 'kind', 'type') || f.name };
+  } catch { return { when: '', from: '', what: f.name }; }
+}
+function inboxItem(f) {
+  const head = h('summary', {}, f.name), body = h('div', {}, h('p', { class: 'note' }, tooBig(f) ? 'Too large to show here.' : 'Opening…'));
+  const d = h('details', { class: 'inbox-item card' }, head, body);
+  if (tooBig(f) || !(hasSg() || RAWTEXT[f.path] != null)) return d;
+  whenNear(d, async () => {
+    try {
+      const t = await textOf(f.path), s = inboxSummary(f, t);
+      const d0 = Date.parse(s.when), whenText = s.when ? (isNaN(d0) ? s.when : new Date(d0).toISOString().slice(0, 10)) : '';
+      head.replaceChildren(...[h('span', { class: 'when' }, whenText), ' ', h('strong', {}, unsecret(s.what)), s.from ? h('span', { class: 'note' }, ' from ', unsecret(s.from)) : null].filter(Boolean));
+      if (/\.eml$/i.test(f.name)) { const { hdr, body: b } = emlParts(t); body.replaceChildren(kv([['From', hdr.from], ['To', hdr.to], ['Cc', hdr.cc], ['Date', hdr.date], ['Subject', hdr.subject]].map(([k, v]) => [k, v && unsecret(v)])), h('pre', {}, unsecret(b))); }
+      else { let j = null; try { j = JSON.parse(t); } catch {} body.replaceChildren(j ? h('pre', {}, JSON.stringify(redact(j), null, 2)) : h('pre', {}, unsecret(t))); }
+    } catch (e) { body.replaceChildren(h('p', { class: 'msg bad' }, 'Could not read it: ' + e.message)); }
+  });
+  return d;
+}
+function inboxes() {
+  const out = [];
+  for (const [id, f] of Object.entries(FOLDERS)) if (f.inbox.length) out.push({ kind: 'person', id, items: f.inbox });
+  for (const [id, f] of Object.entries(ORG_FOLDERS)) if (f.inbox.length) out.push({ kind: 'org', id, items: f.inbox });
+  return out.sort((a, b) => [...b.items].map((x) => x.name).sort().at(-1).localeCompare([...a.items].map((x) => x.name).sort().at(-1)));
+}
+function inboxPanel(list) {
+  if (!list.length) return h('p', { class: 'note' }, 'Nothing in the inbox.');
+  return h('div', {}, [...list].sort((a, b) => b.name.localeCompare(a.name)).map(inboxItem));
+}
+
+// ---------- agent mail (EmailFS-lite): mailboxes, threads, signature badges ----------
+const b64bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+const keyCache = new Map(), sigCache = new Map();
+async function verifySig(m) {
+  if (!m.sig) return { state: 'unsigned' };
+  if (sigCache.has(m.path)) return sigCache.get(m.path);
+  const k = KEYS.find((x) => x.fp === m.sig.fingerprint);
+  let r;
+  if (!k) r = { state: 'unknown', fp: m.sig.fingerprint };
+  else if (!(window.crypto && crypto.subtle)) r = { state: 'nocheck', who: k.agent, fp: k.fp };
+  else {
+    try {
+      let key = keyCache.get(k.fp);
+      if (!key) { key = await crypto.subtle.importKey('spki', b64bytes(k.spki), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); keyCache.set(k.fp, key); }
+      const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64bytes(m.sig.signature), new TextEncoder().encode(RAWTEXT[m.path] || ''));
+      r = ok ? { state: 'verified', who: k.agent, fp: k.fp } : { state: 'bad', who: k.agent, fp: k.fp };
+    } catch (e) { r = { state: 'bad', fp: m.sig.fingerprint, why: e.message }; }
+  }
+  sigCache.set(m.path, r);
+  return r;
+}
+function sigBadge(m) {
+  const b = h('span', { class: 'badge' }, m.sig ? 'checking…' : 'unsigned');
+  if (m.sig) verifySig(m).then((r) => {
+    const t = { verified: ['verified', 'ok', `Signed by ${r.who} (${r.fp})`], bad: ['signature does not match', 'bad', `Claims ${r.who || r.fp}${r.why ? ': ' + r.why : ''}`], unknown: ['unknown key', 'warn', `Key ${r.fp} is not one of the team's published keys`], nocheck: ['cannot check here', 'warn', `Claims ${r.who}; this browser page has no WebCrypto`], unsigned: ['unsigned', '', ''] }[r.state];
+    b.textContent = t[0]; b.className = 'badge ' + t[1]; if (t[2]) b.title = t[2];
+  });
+  return b;
+}
+const alias = (a) => String(a || '').replace(/\s*<[^>]*>\s*$/, '').trim();
+function mailItem(m) {
+  const body = h('div', {});
+  const d = h('details', { class: 'mail-item card' },
+    h('summary', {}, h('span', { class: 'when' }, m.time ? new Date(m.time).toISOString().slice(0, 16).replace('T', ' ') : m.date), ' ',
+      h('strong', {}, unsecret(m.subject || '(no subject)')), h('span', { class: 'note' }, ` ${alias(m.from)} → ${alias(m.to)}`), ' ', m.kind ? h('span', { class: 'badge' }, m.kind) : null, ' ', sigBadge(m)),
+    body);
+  d.addEventListener('toggle', () => {
+    if (!d.open || body.childNodes.length) return;
+    body.append(kv([['From', unsecret(m.from)], ['To', unsecret(m.to)], ['Date', m.date], ['Priority', m.priority], ['Agent', m.from_alias && unsecret(m.from_alias)], ['Message-ID', m.message_id && h('span', { class: 'mono' }, m.message_id)], ['In reply to', m.in_reply_to && h('span', { class: 'mono' }, m.in_reply_to)], ['File', h('span', { class: 'mono' }, m.path)]]),
+      m.multipart ? h('p', { class: 'note' }, 'A multipart message: open it in the vault browser for its parts.') : markdown(m.body));
+  });
+  return d;
+}
+function mailList(list, empty) {
+  if (!list.length) return h('p', { class: 'note' }, empty);
+  return h('div', {}, [...list].sort((a, b) => (b.time ?? 0) - (a.time ?? 0) || b.name.localeCompare(a.name)).map(mailItem));
+}
+function tabs(items, start) {
+  const bar = h('div', { class: 'tabs', role: 'tablist' }), pane = h('div', {});
+  let cur = start;
+  const draw = () => { bar.replaceChildren(...items.map(([id, label, n]) => h('button', { type: 'button', role: 'tab', 'aria-selected': id === cur ? 'true' : 'false', 'data-tab': id, onclick: () => { cur = id; draw(); } }, label, h('span', { class: 'n' }, n)))); pane.replaceChildren(items.find((x) => x[0] === cur)[3]()); };
+  draw();
+  return h('div', {}, bar, pane);
+}
+function mailboxView(a) {
+  const b = V.mailboxes[a];
+  if (!b) return h('p', { class: 'msg bad' }, `No mailbox ${a}.`);
+  const sent = Object.values(b.outbox).flat();
+  return h('div', {}, h('h2', {}, a),
+    tabs([
+      ['waiting', 'Waiting', b.waiting.length, () => mailList(b.waiting, 'Nothing waiting to be taken.')],
+      ['inbox', 'Inbox', b.inbox.length, () => mailList(b.inbox, 'The inbox is empty.')],
+      ['done', 'Done', b.done.length, () => mailList(b.done, 'Nothing done yet.')],
+      ['sent', 'Sent', sent.length, () => mailList(sent, 'Nothing sent.')],
+    ], b.waiting.length ? 'waiting' : 'inbox'));
+}
+function threadsView() {
+  const th = CRM.emailThreads(V);
+  if (!th.length) return h('p', { class: 'note' }, 'No conversations.');
+  return h('div', {}, th.map((t) => h('details', { class: 'thread card' },
+    h('summary', {}, h('strong', {}, unsecret(t.subject || '(no subject)')), h('span', { class: 'note' }, ` ${t.messages.length} message${t.messages.length === 1 ? '' : 's'} · ${t.people.join(', ')}`)),
+    t.messages.map(mailItem))));
+}
+
+// ---------- decisions (crm.decision/1): read-only here; answered in the CRM site ----------
+function decisionCard(d) {
+  const opt = (id) => (d.options || []).find((o) => o.id === id);
+  const ans = d.answer ? opt(d.answer.option) : null;
+  const overdue = !d.answer && d.due && d.due < new Date(NOW).toISOString().slice(0, 10);
+  return h('div', { class: 'card decision' },
+    h('h3', {}, unsecret(d.question || ''), ' ', d.answer ? h('span', { class: 'badge ok' }, 'answered') : h('span', { class: 'badge ' + (overdue ? 'bad' : 'warn') }, overdue ? 'overdue' : 'open')),
+    h('p', { class: 'note' }, 'About ', toOrg(d.org), d.due ? ` · due ${d.due}` : '', d.asked_by ? ` · asked by ${d.asked_by}` : '', d.asked_at ? ` on ${day(d.asked_at)}` : ''),
+    h('div', { class: 'options' }, (d.options || []).map((o) => h('div', { class: 'option' + (o.id === d.recommendation ? ' rec' : '') + (d.answer?.option === o.id ? ' chosen' : '') },
+      h('strong', {}, unsecret(o.label || o.id)), o.id === d.recommendation ? h('span', { class: 'badge' }, 'recommended') : null, d.answer?.option === o.id ? h('span', { class: 'badge ok' }, 'chosen') : null,
+      o.then ? h('div', { class: 'note' }, 'Then: ', unsecret(o.then)) : null))),
+    d.why ? h('p', {}, h('strong', {}, 'Why: '), unsecret(d.why)) : null,
+    (d.context || []).length ? h('ul', {}, d.context.map((c) => h('li', {}, unsecret(String(c))))) : null,
+    (d.blocks || []).length ? h('p', {}, 'Waiting on it: ', d.blocks.map((id, i) => [i ? ', ' : '', toPerson(id)])) : null,
+    d.answer ? h('p', {}, h('strong', {}, 'Answer: '), unsecret(ans?.label || d.answer.option), ` by ${d.answer.by}, ${when(d.answer.at)}`, d.answer.note ? ` (${unsecret(d.answer.note)})` : '')
+      : h('p', { class: 'note' }, 'Answer it in the CRM site; this page only shows it.'),
+    raw(d));
+}
+
+// ---------- state and routing (in-page; never assigns location.hash) ----------
+let NOW = Date.now(), V = null, ALL = [], FOLDERS = {}, ORG_FOLDERS = {}, ERRORS = [], DEMO_MODE = false, route = { view: 'overview' }, trail = [];
+const byId = (list, id, key = 'id') => list.find((x) => x[key] === id) || null;
+const orgName = (id) => byId(V.orgs, id)?.name || id || '';
+const personName = (id) => byId(V.people, id)?.name || id || '';
+const stageName = (id) => V.stages.find((s) => s.id === id)?.name || id || '';
+const toOrg = (id) => (id ? link(orgName(id), () => go({ view: 'org', id })) : '');
+const toPerson = (id) => (id ? link(personName(id), () => go({ view: 'person', id })) : '');
+function go(r) { trail.push(route); route = r; render(); window.scrollTo(0, 0); }
+function back() { route = trail.pop() || { view: 'overview' }; render(); }
+
+const VIEWS = [
+  ['overview', 'Overview', () => null],
+  ['people', 'People', () => V.people.length],
+  ['orgs', 'Companies', () => V.orgs.length],
+  ['leads', 'Leads', () => V.leads.length],
+  ['followups', 'Follow-ups', () => CRM.followUps(V, NOW).length],
+  ['actions', 'Actions', () => (V.actions || []).length],
+  ['keys', 'Keys', () => (V.keys || []).length],
+  ['onboarding', 'Onboarding', () => (V.onboarding || []).length],
+  ['drafts', 'Drafts', () => (V.outbox || []).length + (V.drafts || []).length],
+  ['inbox', 'Inbox', () => inboxes().reduce((n, x) => n + x.items.length, 0) + Object.values(V.mailboxes || {}).reduce((n, b) => n + b.waiting.length + b.inbox.length, 0)],
+  ['decisions', 'Decisions', () => (V.decisions || []).filter((d) => !d.answer).length],
+  ['files', 'All files', () => ALL.length],
+];
+// The menu from the vault's manifest (manifest.sections, the CRM site's ids; CRM.sectionsFor). Only when the vault lists
+// sections: those come first, in its order and with its titles, mapped to this page's viewers (ids it has no viewer for
+// are skipped); then, under More, any other viewer with records, and All files. Without sections the page keeps its own menu.
+const SECTION_VIEW = { today: 'overview', board: 'leads', hot: 'onboarding', 'follow-ups': 'followups', contacts: 'people', people: 'people', outbox: 'drafts', inbox: 'inbox', files: 'files' };
+function menu() {
+  const m = V.manifest || {}, byView = new Map(VIEWS.map((x) => [x[0], x]));
+  if (!Array.isArray(m.sections) || !m.sections.some((x) => x && SECTION_VIEW[x.id])) return { main: VIEWS, more: [] };
+  const main = [], used = new Set();
+  for (const s of CRM.sectionsFor(m)) {
+    const view = SECTION_VIEW[s.id];
+    if (!view || used.has(view) || !byView.has(view)) continue;
+    used.add(view); main.push([view, s.title, byView.get(view)[2]]);
+  }
+  const more = VIEWS.filter(([id, , n]) => !used.has(id) && (id === 'files' || (n() || 0) > 0) && id !== 'overview');
+  if (!used.has('overview')) more.unshift(VIEWS[0]);
+  return { main, more };
+}
+function renderNav() {
+  const all = [...VIEWS], top = all.some(([id]) => id === route.view) ? route.view : { person: 'people', org: 'orgs', file: 'files', draft: 'drafts', checks: 'overview', mailbox: 'inbox' }[route.view];
+  const btn = ([id, name, n]) => { const c = n(); return h('button', { type: 'button', 'data-view': id, 'aria-current': id === top ? 'page' : null, onclick: () => { trail = []; route = { view: id }; render(); } }, name, c != null ? h('span', { class: 'n' }, c) : null); };
+  const { main, more } = menu();
+  document.getElementById('nav').replaceChildren(...main.map(btn), ...(more.length ? [h('span', { class: 'more' }, 'More'), ...more.map(btn)] : []));
+}
+// ---------- what the current view shows, for a panel that talks about it (cl-1.crm.llm, 1 Dec 2026) ----------
+// window.__crmView = { title, vault, confidential (the manifest's: true, false or null when unsaid), view, records: [{ kind, data }] }: only what this view shows, already redacted
+// (redact(): secret-named fields and key-shaped text become [hidden]); key records carry fingerprints only. A panel must
+// read this, never V or RAWTEXT. Set on every render.
+const keyView = (k) => ({ person: k.person, label: k.label, fp: k.fp, enc_fp: k.enc_fp, how: k.how, verified_by: k.verified_by, verified_at: k.verified_at });
+const mailView = (m) => ({ mailbox: m.box, folder: m.folder, from: m.from, to: m.to, date: m.date, subject: m.subject, kind: m.kind, message_id: m.message_id, in_reply_to: m.in_reply_to, body: m.multipart ? '(multipart)' : m.body, signed: !!m.sig });
+function viewContext(r) {
+  const R = (kind, list) => (list || []).map((data) => ({ kind, data })), one = (kind, x) => (x ? [{ kind, data: x }] : []);
+  switch (r.view) {
+    case 'people': return ['People', R('person', CRM.contacts(V))];
+    case 'person': { const p = byId(V.people, r.id); return [p?.name || r.id, [...one('person', p), ...one('org', byId(V.orgs, p?.org)), ...R('key', (V.keys || []).filter((k) => k.person === r.id).map(keyView)), ...R('action', (V.actions || []).filter((a) => a.person === r.id)), ...R('draft', CRM.outbox(V).filter((o) => o.draft.crm?.person === r.id).map((o) => ({ ...o.draft, state: o.state }))), ...R('file', ['notes', 'files', 'inbox'].flatMap((k) => (FOLDERS[r.id]?.[k] || []).map((f) => ({ folder: k, path: f.path, size: f.size }))))]]; }
+    case 'orgs': return ['Companies', R('org', V.orgs)];
+    case 'org': { const o = byId(V.orgs, r.id); return [o?.name || r.id, [...one('org', o), ...one('lead', byId(V.leads, r.id, 'org')), ...R('decision', (V.decisions || []).filter((d) => d.org === r.id)), ...R('person', V.people.filter((p) => p.org === r.id)), ...R('action', (V.actions || []).filter((a) => a.org === r.id)), ...R('onboarding', (V.onboarding || []).filter((x) => x.org === r.id))]]; }
+    case 'leads': return ['Leads', R('lead', V.leads.map((l) => ({ ...l, org_name: orgName(l.org), stage_name: stageName(l.stage) })))];
+    case 'followups': return ['Follow-ups', R('follow-up', CRM.followUps(V, NOW).map((f) => ({ ...f, org_name: orgName(f.org), person_name: personName(f.person) })))];
+    case 'actions': return ['Actions', R('action', V.actions)];
+    case 'keys': return ['Keys', R('key', (V.keys || []).map(keyView))];
+    case 'onboarding': return ['Onboarding', R('onboarding', V.onboarding)];
+    case 'drafts': return ['Drafts', R('draft', CRM.outbox(V).map((o) => ({ ...o.draft, state: o.state })))];
+    case 'draft': { const o = CRM.outbox(V).find((x) => x.draft.id === r.id); return [o?.draft.subject || r.id, one('draft', o && { ...o.draft, state: o.state, approved_at: o.approved?.signed_at || null })]; }
+    case 'decisions': return ['Decisions', R('decision', V.decisions)];
+    case 'inbox': return ['Inbox', [...R('mailbox', Object.entries(V.mailboxes || {}).map(([a, b]) => ({ mailbox: a, waiting: b.waiting.length, inbox: b.inbox.length, done: b.done.length, sent: Object.values(b.outbox).flat().length }))), ...R('conversation', CRM.emailThreads(V).map((t) => ({ subject: t.subject, people: t.people, messages: t.messages.length, last: t.last ? new Date(t.last).toISOString() : null })))]];
+    case 'mailbox': { const b = V.mailboxes?.[r.id]; return [r.id, b ? R('mail', [...b.waiting, ...b.inbox, ...b.done, ...Object.values(b.outbox).flat()].map(mailView)) : []]; }
+    case 'files': return ['All files', R('file', ALL.map((f) => ({ path: f.path, size: f.size })))];
+    case 'file': return [r.path, one('file', { path: r.path, text: RAWTEXT[r.path] ?? null })];
+    case 'checks': return ['Checks', R('check', ERRORS.map((e) => ({ message: e })))];
+    default: return ['Overview', [...one('manifest', V.manifest), ...R('stage', V.stages), ...one('counts', Object.fromEntries(VIEWS.slice(1).map(([id, , n]) => [id, n()]))), ...R('check', ERRORS.map((e) => ({ message: e })))]];
+  }
+}
+function publishView(r) {
+  try {
+    const [title, records] = viewContext(r);
+    const conf = V.manifest?.confidential;
+    window.__crmView = Object.freeze({ title: unsecret(String(title)), vault: V.manifest?.name || null, confidential: conf === true ? true : conf === false ? false : null, view: r.view, records: records.map((x) => ({ kind: x.kind, data: redact(x.data) })) });
+  } catch (e) { window.__crmView = Object.freeze({ title: 'unavailable', vault: V?.manifest?.name || null, confidential: V?.manifest?.confidential === false ? false : true, view: r.view, records: [], error: e.message }); }
+  try { window.dispatchEvent(new CustomEvent('crm:view')); } catch (e) {}
+}
+
+function render() {
+  renderNav();
+  const main = document.getElementById('main');
+  const v = VIEW_FNS[route.view] || VIEW_FNS.overview;
+  const kids = [];
+  if (trail.length) kids.push(h('div', { class: 'crumbs' }, link('‹ Back', back)));
+  try { kids.push(v(route)); } catch (e) { kids.push(h('div', { class: 'msg bad' }, 'This view could not be shown: ' + e.message)); }
+  main.replaceChildren(...kids);
+  publishView(route);
+}
+
+// ---------- viewers ----------
+const VIEW_FNS = {
+  overview() {
+    const m = V.manifest || {};
+    const counts = VIEWS.slice(1).map(([id, name, n]) => h('button', { class: 'stat', type: 'button', onclick: () => go({ view: id }) }, h('b', {}, n()), h('span', {}, name)));
+    const known = ['schema', 'name', 'owner', 'about', 'sections', 'synthetic', 'created_at', 'created_by', 'twin', 'real_people', 'confidential'];
+    return h('div', {},
+      DEMO_MODE ? h('div', { class: 'msg warn' }, 'Opened outside a vault: this is a made-up demo. Open the vault in SG/Vault to see its own records.') : null,
+      ERRORS.length ? h('div', { class: 'msg warn' }, `${ERRORS.length} check${ERRORS.length === 1 ? '' : 's'} did not pass. `, link('See them', () => go({ view: 'checks' }))) : null,
+      h('div', { class: 'grid' }, counts),
+      h('h3', {}, 'Manifest'),
+      V.manifest ? h('div', { class: 'card' }, kv([['Schema', m.schema], ['Name', m.name], ['About', m.about], ['Owner', m.owner], ['Menu', Array.isArray(m.sections) ? CRM.sectionsFor(m).map((x) => x.title).join(', ') : 'the default'], ['Made up', m.synthetic === true ? 'yes' : m.synthetic === false ? 'no' : ''], ['Real people', m.real_people == null ? '' : m.real_people ? 'yes' : 'no'], ['Confidential', m.confidential == null ? '' : m.confidential ? 'yes' : 'no'], ['Created', when(m.created_at)], ['Created by', m.created_by], ['Mail twin', m.twin || 'none'], ...Object.entries(m).filter(([k, x]) => !known.includes(k) && typeof x !== 'object').map(([k, x]) => [k, x])]), raw(m, 'Raw manifest'))
+        : h('p', { class: 'msg warn' }, 'This vault has no manifest.json, so nothing marks it as a CRM vault.'),
+      h('h3', {}, 'Stages'),
+      table([['Order', (s) => String(V.stages.indexOf(s) + 1)], ['Id', (s) => h('span', { class: 'mono' }, s.id)], ['Name', (s) => s.name], ['Leads', (s) => String(V.leads.filter((l) => l.stage === s.id).length)]], V.stages),
+      V.mailbox ? [h('h3', {}, 'Mail'), h('p', { class: 'note' }, `${V.threads.length} threads in this vault's mail twin.`)] : null,
+    );
+  },
+  checks() {
+    return h('div', {}, h('h2', {}, 'Checks'), h('p', { class: 'note' }, 'The same checks the CRM tool site runs (checkCrm in crm/model/crm.mjs).'), ERRORS.length ? h('ul', {}, ERRORS.map((e) => h('li', {}, e))) : h('p', {}, 'All checks pass.'));
+  },
+  people() {
+    let q = '';
+    const box = h('div', {});
+    const draw = () => {
+      const rows = CRM.contacts(V).filter((r) => !q || [r.name, r.email, r.org_name, r.role].join(' ').toLowerCase().includes(q));
+      box.replaceChildren(table([['Name', (r) => toPerson(r.id)], ['Company', (r) => toOrg(r.org)], ['Role', (r) => r.role || ''], ['Email', (r) => r.email || '', 'wrap'], ['Type', (r) => r.type || ''], ['Key', (r) => (r.key_fp ? h('span', { class: 'mono' }, r.key_fp) : '')], ['Folder', (r) => (FOLDERS[r.id] ? 'yes' : '')], ['Last contact', (r) => day(r.last_contact)]], rows, q ? 'Nobody matches.' : 'No people yet.'));
+    };
+    const s = h('input', { type: 'search', placeholder: 'Find a person, company or email', 'aria-label': 'Find a person' });
+    s.addEventListener('input', () => { q = s.value.trim().toLowerCase(); draw(); });
+    draw();
+    return h('div', {}, h('h2', {}, 'People'), s, box);
+  },
+  person({ id }) {
+    const p = byId(V.people, id);
+    if (!p) return h('p', { class: 'msg bad' }, `No person ${id}.`);
+    const key = (V.keys || []).find((k) => k.person === id);
+    const acts = (V.actions || []).filter((a) => a.person === id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const ob = CRM.outbox(V).filter((o) => o.draft.crm?.person === id);
+    const twinDrafts = (V.drafts || []).filter((d) => d.person === id);
+    const f = FOLDERS[id];
+    const known = ['schema', 'id', 'name', 'first', 'emails', 'org', 'role', 'type', 'twin', 'met', 'kind', 'added_by', 'added_at', 'synthetic'];
+    return h('div', {},
+      h('h2', {}, p.name || id, p.synthetic ? h('span', { class: 'badge warn' }, 'made up') : null, p.type ? h('span', { class: 'badge' }, p.type) : null),
+      h('div', { class: 'card' }, kv([['Company', toOrg(p.org)], ['Role', p.role], ['Email', p.emails || []], ['Where we met', p.met], ['Kind', p.kind], ['Twin inbox', p.twin], ['Added', [p.added_by, when(p.added_at)].filter(Boolean).join(', ')], ['Record', p.schema], ...Object.entries(p).filter(([k, x]) => !known.includes(k) && typeof x !== 'object').map(([k, x]) => [k, x])]), raw(p)),
+      h('h3', {}, 'Key'), key ? keyCard(key) : h('p', { class: 'note' }, 'No verified key.'),
+      h('h3', {}, 'Actions'), actionsTable(acts, false),
+      h('h3', {}, 'Drafts'), draftsTable(ob, twinDrafts),
+      h('h3', {}, 'Their folder'),
+      folderPanel(f, 'people', id),
+    );
+  },
+  orgs() {
+    return h('div', {}, h('h2', {}, 'Companies'), table([['Name', (o) => toOrg(o.id)], ['Domain', (o) => o.domain || ''], ['Kind', (o) => o.kind || ''], ['People', (o) => String(V.people.filter((p) => p.org === o.id).length)], ['Stage', (o) => stageName(byId(V.leads, o.id, 'org')?.stage)], ['Folder', (o) => (ORG_FOLDERS[o.id] ? 'yes' : '')]], [...V.orgs].sort((a, b) => String(a.name).localeCompare(String(b.name))), 'No companies yet.'));
+  },
+  org({ id }) {
+    const o = byId(V.orgs, id);
+    if (!o) return h('p', { class: 'msg bad' }, `No company ${id}.`);
+    const lead = byId(V.leads, id, 'org');
+    const acts = (V.actions || []).filter((a) => a.org === id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    return h('div', {},
+      h('h2', {}, o.name || id, o.synthetic ? h('span', { class: 'badge warn' }, 'made up') : null),
+      h('div', { class: 'card' }, kv([['Domain', o.domain], ['Kind', o.kind], ['Added', [o.added_by, when(o.added_at)].filter(Boolean).join(', ')], ['Record', o.schema]]), raw(o)),
+      h('h3', {}, 'Lead'), lead ? h('div', { class: 'card' }, leadKv(lead), raw(lead)) : h('p', { class: 'note' }, 'No lead row.'),
+      (V.decisions || []).some((d) => d.org === id) ? [h('h3', {}, 'Decision'), (V.decisions || []).filter((d) => d.org === id).map(decisionCard)] : null,
+      h('h3', {}, 'People'), table([['Name', (p) => toPerson(p.id)], ['Role', (p) => p.role || ''], ['Email', (p) => (p.emails || [])[0] || '', 'wrap']], V.people.filter((p) => p.org === id), 'No people.'),
+      h('h3', {}, 'Actions'), actionsTable(acts, true),
+      h('h3', {}, 'Drafts'), draftsTable(CRM.outbox(V, id), (V.drafts || []).filter((d) => d.org === id)),
+      h('h3', {}, 'Onboarding'), onboardingTable((V.onboarding || []).filter((x) => x.org === id)),
+      h('h3', {}, 'Its folder'), folderPanel(ORG_FOLDERS[id], 'orgs', id),
+    );
+  },
+  leads() {
+    const rows = [...V.leads].sort((a, b) => V.stages.findIndex((s) => s.id === a.stage) - V.stages.findIndex((s) => s.id === b.stage) || String(a.next_step_due || '9').localeCompare(String(b.next_step_due || '9')));
+    return h('div', {}, h('h2', {}, 'Leads'), table([['Company', (l) => toOrg(l.org)], ['Stage', (l) => stageName(l.stage)], ['Owner', (l) => l.owner || ''], ['Next step', (l) => l.next_step || ''], ['Due', (l) => l.next_step_due || ''], ['Updated', (l) => day(l.updated_at)]], rows, 'No leads yet.'));
+  },
+  followups() {
+    const rows = CRM.followUps(V, NOW);
+    return h('div', {}, h('h2', {}, 'Follow-ups'),
+      h('p', { class: 'note' }, `Where we reached out last (by email, or a logged email, LinkedIn message, call or meeting) and there has been no reply in ${CRM.FOLLOW_UP_DAYS} days or more. The same list as the CRM site's.`),
+      table([['Days', (f) => String(f.days)], ['Company', (f) => toOrg(f.org)], ['Person', (f) => toPerson(f.person)], ['What we sent', (f) => unsecret(f.subject || '')], ['Sent', (f) => day(f.sent)]], rows, 'Nothing is waiting on a reply.'));
+  },
+  actions() { return h('div', {}, h('h2', {}, 'Actions'), actionsTable([...(V.actions || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))), true)); },
+  keys() {
+    return h('div', {}, h('h2', {}, 'Keys'), h('p', { class: 'note' }, 'Verified public keys, by fingerprint. The key codes themselves are not shown here.'),
+      table([['Person', (k) => toPerson(k.person)], ['Label', (k) => k.label || ''], ['Signing', (k) => h('span', { class: 'mono' }, k.fp || '')], ['Encryption', (k) => h('span', { class: 'mono' }, k.enc_fp || '')], ['How', (k) => k.how || ''], ['Verified', (k) => [k.verified_by, day(k.verified_at)].filter(Boolean).join(', ')]], V.keys || [], 'No keys yet.'));
+  },
+  onboarding() { return h('div', {}, h('h2', {}, 'Onboarding'), onboardingTable(V.onboarding || [])); },
+  drafts() { return h('div', {}, h('h2', {}, 'Drafts and approvals'), draftsTable(CRM.outbox(V), V.drafts || [])); },
+  draft({ id }) {
+    const o = CRM.outbox(V).find((x) => x.draft.id === id);
+    if (!o) return h('p', { class: 'msg bad' }, `No draft ${id}.`);
+    const d = o.draft, a = o.approved;
+    return h('div', {}, h('h2', {}, d.subject || '(no subject)', h('span', { class: 'badge' }, o.state)),
+      h('div', { class: 'card' }, kv([['To', d.to || []], ['Company', toOrg(d.crm?.org)], ['Person', toPerson(d.crm?.person)], ['In reply to', d.in_reply_to], ['Send after', when(d.send_after)], ['Written', [d.created_by, when(d.created_at)].filter(Boolean).join(', ')]]), h('pre', {}, d.text || ''), raw(d)),
+      h('h3', {}, 'Approval'), a ? h('div', { class: 'card' }, kv([['Signed by key', h('span', { class: 'mono' }, a.key_fingerprint || '')], ['At', when(a.signed_at)], ['Batch', a.batch_id], ['Draft hash', h('span', { class: 'mono' }, a.draft_sha256 || '')]]), raw(a, 'Raw approval')) : h('p', { class: 'note' }, 'Not signed off.'),
+      o.sent ? [h('h3', {}, 'Sent'), h('div', { class: 'card' }, kv([['Sent at', when(o.sent.sent_at)], ['Approved by key', h('span', { class: 'mono' }, o.sent.approved_by_key || '')], ['Simulation', o.sent.simulation ? 'yes' : '']]), raw(o.sent, 'Raw send record'))] : null);
+  },
+  inbox() {
+    const boxes = inboxes(), names = Object.keys(V.mailboxes || {}).sort();
+    const count = (b) => b.waiting.length + b.inbox.length;
+    return h('div', {}, h('h2', {}, 'Inbox'),
+      names.length ? [h('h3', {}, 'Agent mail'), h('p', { class: 'note' }, 'EmailFS mailboxes in this vault. Waiting: sent, not yet taken. Signatures are checked against the team\'s published keys.'),
+        table([['Mailbox', (a) => link(a, () => go({ view: 'mailbox', id: a }))], ['Waiting', (a) => String(V.mailboxes[a].waiting.length)], ['Inbox', (a) => String(V.mailboxes[a].inbox.length)], ['Done', (a) => String(V.mailboxes[a].done.length)], ['Sent', (a) => String(Object.values(V.mailboxes[a].outbox).flat().length)]], names.sort((x, y) => count(V.mailboxes[y]) - count(V.mailboxes[x]) || x.localeCompare(y))),
+        h('h3', {}, 'Conversations'), threadsView()] : null,
+      h('h3', {}, 'People and companies'),
+      boxes.length ? boxes.map((b) => [h('h4', {}, b.kind === 'person' ? toPerson(b.id) : toOrg(b.id)), inboxPanel(b.items)]) : h('p', { class: 'note' }, "Nothing in anyone's inbox folder."));
+  },
+  mailbox({ id }) { return mailboxView(id); },
+  decisions() {
+    const ds = [...(V.decisions || [])].sort((a, b) => (!!a.answer - !!b.answer) || String(a.due || '9').localeCompare(String(b.due || '9')));
+    return h('div', {}, h('h2', {}, 'Decisions'), ds.length ? ds.map(decisionCard) : h('p', { class: 'note' }, 'No decisions waiting.'));
+  },
+  files() {
+    let q = '';
+    const box = h('div', {});
+    const draw = () => box.replaceChildren(filesTable(ALL.filter((f) => !q || f.path.toLowerCase().includes(q)).sort((a, b) => a.path.localeCompare(b.path))));
+    const s = h('input', { type: 'search', placeholder: 'Filter by path', 'aria-label': 'Filter files' });
+    s.addEventListener('input', () => { q = s.value.trim().toLowerCase(); draw(); });
+    draw();
+    return h('div', {}, h('h2', {}, 'All files'), s, box);
+  },
+  file({ path }) {
+    const t = RAWTEXT[path];
+    let body;
+    if (t == null && /\.(md|markdown|txt)$/i.test(path) && hasSg()) { body = h('p', { class: 'note' }, 'Opening…'); textOf(path).then(() => { if (route.view === 'file' && route.path === path) render(); }).catch((e) => body.replaceChildren('Could not read it: ' + e.message)); }
+    else if (t == null) body = h('p', { class: 'note' }, 'Not read by this page.');
+    else if (path.endsWith('.json')) { try { body = h('pre', {}, JSON.stringify(redact(JSON.parse(t)), null, 2)); } catch { body = h('pre', {}, SECRET_TEXT.test(t) ? '[hidden]' : t); } }
+    else if (/\.(md|markdown)$/i.test(path)) body = h('div', { class: 'card' }, markdown(t));
+    else body = h('pre', {}, unsecret(t));
+    return h('div', {}, h('h2', { class: 'mono' }, path), body);
+  },
+};
+function leadKv(l) { return kv([['Stage', stageName(l.stage)], ['Owner', l.owner], ['Next step', l.next_step], ['Due', l.next_step_due], ['Updated', when(l.updated_at)]]); }
+function keyCard(k) { return h('div', { class: 'card' }, kv([['Label', k.label], ['Signing fingerprint', h('span', { class: 'mono' }, k.fp || '')], ['Encryption fingerprint', h('span', { class: 'mono' }, k.enc_fp || '')], ['Reached us by', k.how], ['Verified by', k.verified_by], ['Verified at', when(k.verified_at)], ['Verifier key', h('span', { class: 'mono' }, k.verifier_fp || '')]]), raw(k)); }
+function actionsTable(rows, withPerson) {
+  return table([['When', (a) => day(a.at)], ['Kind', (a) => a.kind || ''], ['Way', (a) => (a.direction === 'in' ? 'they replied' : a.direction === 'out' ? 'we reached out' : a.direction || '')], ['Company', (a) => toOrg(a.org)], ...(withPerson ? [['Person', (a) => toPerson(a.person)]] : []), ['By', (a) => a.by || ''], ['What happened', (a) => [a.summary || '', a.simulated ? h('span', { class: 'badge warn' }, 'simulated') : null]]], rows, 'No actions logged.');
+}
+function draftsTable(outboxRows, twinDrafts) {
+  return h('div', {},
+    table([['Subject', (o) => link(o.draft.subject || '(no subject)', () => go({ view: 'draft', id: o.draft.id }))], ['To', (o) => (o.draft.to || []).join(', '), 'wrap'], ['Company', (o) => toOrg(o.draft.crm?.org)], ['State', (o) => o.state], ['Approved', (o) => (o.approved ? day(o.approved.signed_at) : '')], ['Written', (o) => day(o.draft.created_at)]], outboxRows, 'No outbox drafts.'),
+    twinDrafts.length ? [h('h4', {}, "The mail twin's own drafts"), table([['Subject', (d) => d.subject || ''], ['Person', (d) => toPerson(d.person)], ['Status', (d) => d.status || ''], ['Text', (d) => h('details', {}, h('summary', {}, 'Show'), h('pre', {}, d.text || ''))]], twinDrafts)] : null);
+}
+function onboardingTable(rows) {
+  const st = (id) => CRM.ONBOARDING_STAGES.find((s) => s.id === id)?.name || id;
+  return table([['Case', (o) => h('span', { class: 'mono' }, o.case)], ['Stage', (o) => st(o.stage)], ['Waits on', (o) => o.waits || ''], ['Since', (o) => day(o.since)], ['Next step', (o) => o.next_step || ''], ['Due', (o) => o.next_step_due || ''], ['Company', (o) => toOrg(o.org)], ['History', (o) => h('details', {}, h('summary', {}, `${(o.history || []).length} changes`), h('ul', {}, (o.history || []).map((x) => h('li', {}, `${day(x.at)} ${st(x.stage)}, waits ${x.waits}${x.by ? ', ' + x.by : ''}`))))]], rows, 'No onboarding cases.');
+}
+function filesTable(rows) {
+  const canPreview = hasSg() && sg.ui && typeof sg.ui.preview === 'function';
+  return table([['Path', (f) => link(f.name || f.path, () => (RAWTEXT[f.path] != null || !canPreview || /\.(md|markdown|txt)$/i.test(f.path) ? go({ view: 'file', path: f.path }) : sg.ui.preview(f.path).catch(() => {}))), 'wrap'], ['Size', (f) => (f.size != null ? f.size.toLocaleString() + ' B' : '')]], rows, 'No files.');
+}
+
+// ---------- start ----------
+let RAWTEXT = {};
+function setSub(t) { document.getElementById('sub').textContent = t; }
+function ready() { try { window.parent && window.parent !== window && window.parent.postMessage({ type: 'sg-app-ready' }, '*'); } catch (e) {} }
+async function start() {
+  let files;
+  if (hasSg()) {
+    setSub('Listing the vault…');
+    ALL = await listAll();
+    const paths = ALL.filter((f) => wanted(f.path) && !(f.size != null && f.size > 5 * 1024 * 1024)).map((f) => f.path);
+    setSub(`Reading ${paths.length} records…`);
+    files = await readSome(paths, (d, n) => setSub(`Reading records… ${d} of ${n}`));
+  } else {
+    DEMO_MODE = true;
+    files = DEMO.files || {};
+    ALL = Object.keys(files).map((path) => ({ path, size: files[path].length }));
+  }
+  RAWTEXT = files;
+  FOLDERS = folders(ALL, 'people'); ORG_FOLDERS = folders(ALL, 'orgs');
+  V = CRM.readVault(Object.fromEntries(Object.entries(files).filter(([, t]) => t != null)));
+  // The same clock as the CRM site: a made-up vault's own generated_at, else now.
+  NOW = V.manifest?.synthetic && V.manifest?.generated_at ? Date.parse(V.manifest.generated_at) : Date.now();
+  try { ERRORS = [...CRM.checkCrm(V), ...CRM.crmWarnings(V).map((w) => 'Warning: ' + w)]; } catch (e) { ERRORS = ['checks could not run: ' + e.message]; }
+  const m = V.manifest || {};
+  const name = m.name || (m.schema === 'crm.vault/1' ? 'CRM vault' : 'Vault');
+  document.title = name;
+  document.getElementById('title').replaceChildren(...[name, m.synthetic ? h('span', { class: 'badge warn' }, 'made up') : null, DEMO_MODE ? h('span', { class: 'badge warn' }, 'demo') : null, !V.manifest || !Object.hasOwn(CRM.VAULT_SCHEMAS, m.schema) ? h('span', { class: 'badge bad' }, 'not marked as a CRM vault') : null].filter(Boolean));
+  if (typeof m.about === 'string' && m.about.trim()) { const ab = document.getElementById('about'); ab.textContent = unsecret(m.about.trim()).slice(0, 200); ab.hidden = false; }
+  setSub([m.owner ? 'Owner: ' + m.owner : '', `${V.people.length} people, ${V.orgs.length} companies, ${V.leads.length} leads`, hasSg() ? (sg.app && sg.app.writable === false ? 'read-only view' : '') : ''].filter(Boolean).join(' · '));
+  render();
+  ready();
+}
+// ---------- Ask panel (cl-1.crm.llm): crm/llm/llm.mjs and crm/llm/panel.mjs, inlined at build time ----------
+// Reads only window.__crmView (what the current view shows, already redacted here; llm.mjs hides secrets again). In a vault
+// the question goes through the SG/Vault host's own LLM (sg.llm): the key stays in the host, which asks for consent and keeps
+// the spend cap. Outside a vault only a model built into the browser can be used. Nothing here writes to the vault.
+const LLM = (() => {
+/*__LLM__*/
+})();
+const ASK_PANEL = (() => {
+/*__PANEL__*/
+})();
+(() => {
+  let mounted = null;
+  const mount = () => {
+    const inVault = hasSg() && window.sg.llm && typeof window.sg.llm.chat === 'function';
+    const provider = inVault ? LLM.sgVault(window.sg) : LLM.chromeLocal();
+    const usage = inVault && typeof window.sg.llm.usage === 'function' ? async () => {
+      const u = await window.sg.llm.usage();
+      if (!u) return '';
+      const left = u.remaining && u.remaining.cost != null ? `, $${Number(u.remaining.cost).toFixed(2)} left under the cap` : '';
+      return `This session with the host, its own AI panel included: ${u.calls} call${u.calls === 1 ? '' : 's'}, ${LLM.formatCost({ usd: u.cost, estimated: true })}${left}.`;
+    } : null;
+    return ASK_PANEL.mountAsk({ llm: LLM, provider, usage, getView: () => window.__crmView,
+      noModelHint: inVault ? '' : 'Outside a vault, only a model built into the browser can be used. Open this vault in SG/Vault to ask a model through OpenRouter.' });
+  };
+  window.addEventListener('crm:view', () => { if (!mounted) mounted = mount(); if (mounted) mounted.refresh(); });
+})();
+// ---------- end of the Ask panel ----------
+start().catch((e) => { document.getElementById('main').replaceChildren(h('div', { class: 'msg bad' }, 'Could not read the vault: ' + (e && e.message || e))); setSub(''); ready(); });
+</script>
+</body>
+</html>

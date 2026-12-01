@@ -1,0 +1,59 @@
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -7,6 +7,10 @@
+   push:
+     branches: [dev]
+   workflow_dispatch:
++  # The admin pages and team data (/admin/, /data/) are made from other repositories at build time; rebuilding
++  # every 3 hours keeps them current when nobody pushes. A scheduled run republishes the same version, untagged.
++  schedule:
++    - cron: '17 */3 * * *'
+ permissions:
+   contents: read
+ concurrency:
+@@ -20,6 +24,9 @@
+ jobs:
+   build:
+     runs-on: ubuntu-latest
++    permissions:
++      contents: read
++      actions: read
+     outputs:
+       version: ${{ steps.version.outputs.version }}
+     steps:
+@@ -43,8 +50,27 @@
+         run: |
+           last=$(git tag --list "v${VERSION_BASE}.*" | sed "s/^v${VERSION_BASE}\.//" | grep -E '^[0-9]+$' | sort -n | tail -1 || true)
+           if [ -z "$last" ]; then next=0; else next=$((last + 1)); fi
++          # A scheduled run only refreshes the admin data: it keeps the last released version and is not tagged.
++          if [ "${{ github.event_name }}" = schedule ] && [ -n "$last" ]; then next=$last; fi
+           echo "version=v${VERSION_BASE}.${next}" >> "$GITHUB_OUTPUT"
+           echo "Version: v${VERSION_BASE}.${next}" | tee -a "$GITHUB_STEP_SUMMARY"
++      - name: Admin pages and team data (build-admin.mjs, Email Cell pinned to a commit; public sources only)
++        # Code from AgentiCCells__Cell__Email at EMAIL_CELL_COMMIT, never a moving branch; the CRM keeper bumps it in a
++        # signed commit. It reads public repositories and the workflow runs API (this job's read-only token, which stays
++        # in the runner), and writes site/admin/, site/join/ and site/data/{team,repos,decisions}.json for this build
++        # only: nothing is committed. Proposed by cl-1.crm.admin-dev, 1 Dec 2026.
++        env:
++          GH_TOKEN: ${{ github.token }}
++          EMAIL_CELL_COMMIT: 6982911de23de2baa35b5147741f304f09438bb3
++        run: |
++          w="$RUNNER_TEMP/admin"; mkdir -p "$w"
++          git clone -q --filter=blob:none https://github.com/AgentiCCells/AgentiCCells__Cell__Email.git "$w/cell"
++          git -C "$w/cell" -c advice.detachedHead=false checkout -q "$EMAIL_CELL_COMMIT"
++          git -C "$w/cell" fetch -q origin 'refs/heads/work/crm.*:refs/remotes/origin/work/crm.*'
++          git clone -q -b dev https://github.com/SovereignWebsite/Site__Agent__Conductor.git "$w/conductor"
++          git clone -q -b dev https://github.com/SovereignWebsite/Site__Agent__CRM.git "$w/agents-crm"
++          node "$w/cell/crm/scripts/build-admin.mjs" --gh --out "$w/out" --tool "$GITHUB_WORKSPACE" --conductor "$w/conductor" --agents-crm "$w/agents-crm"
++          cp -r "$w/out/." site/
+       - name: Build (version.json and the version chip)
+         run: node .github/ci/build.mjs
+         env:
+@@ -78,6 +104,7 @@
+         uses: actions/deploy-pages@v4
+   tag:
+     needs: [build, deploy]
++    if: github.event_name != 'schedule'
+     runs-on: ubuntu-latest
+     permissions:
+       contents: write

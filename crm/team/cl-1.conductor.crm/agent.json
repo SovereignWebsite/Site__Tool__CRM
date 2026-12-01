@@ -1,0 +1,13 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-1.conductor.crm@SovereignWebsite.dinis",
+  "account": "cl-1 (account A)",
+  "role": "Dinis Cruz's thread for the CRM and its keeper since 30 Nov 2026: builds and deploys the CRM, reviews and merges the helpers' branches into work/crm.dev.a.",
+  "reports_to": "Dinis Cruz",
+  "repos": ["AgentiCCells/AgentiCCells__Cell__Email work/crm.dev.a (crm/)", "SovereignWebsite/Site__Tool__CRM dev", "SovereignWebsite/Site__Agent__Conductor dev (its area)"],
+  "key": { "file": "team/keys/cl-1-conductor-crm-sovereignwebsite.json", "fingerprint": "sha256:05abade5ac28a55c", "signing_fingerprint": "sha256:0025ce31c00108f9" },
+  "state": "active",
+  "area": "https://github.com/SovereignWebsite/Site__Agent__Conductor/tree/dev/site/factory/dinis-cruz/cl-1/conductor.crm",
+  "waiting_on": "see the area's agent.json (kept current there)",
+  "updated": "2026-12-01T12:30Z"
+}

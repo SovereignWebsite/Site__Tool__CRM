@@ -1,0 +1,12 @@
+{
+ "schema": "crm.admin.team/1",
+ "read": "2026-12-01T12:00Z",
+ "from": "made up for tests",
+ "sessions_shown": false,
+ "agents": [
+  { "name": "x.design@Example.test", "account": "X", "role": "Design rounds for the CRM pages: layout, themes and the look and feel, checked live.", "state": "active", "reports_to": "x.conductor@Example.test", "waiting_on": [{ "what": "A yes to round 2", "who": "Owner A" }], "key": { "fingerprint": "sha256:0000000000000009" }, "commits": [{ "hash": "abc" }], "active": true },
+  { "name": "x.llm@Example.test", "account": "X", "role": "The Ask panel and its models.", "state": "standing by", "reports_to": "x.conductor@Example.test", "waiting_on": [], "active": true },
+  { "name": "x.studio@Example.test", "account": "X", "role": "Explainer videos of the demo.", "state": "handing over", "reports_to": null, "waiting_on": [], "active": false },
+  { "name": "x.conductor@Example.test", "account": "X", "role": "Keeps the CRM and merges the helpers' branches.", "state": "active", "reports_to": "Owner A", "waiting_on": [], "active": true }
+ ]
+}

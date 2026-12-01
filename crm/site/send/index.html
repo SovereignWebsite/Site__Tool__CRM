@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://dev.send.sgraph.ai; base-uri 'none'; form-action 'none'">
+<title>CRM requests</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="bar">
+  <strong>CRM</strong>
+  <button type="button" id="menu-toggle" class="menu-toggle" aria-label="Menu">Menu</button>
+  <nav>
+    <a href="../#/today">Today</a>
+    <a href="../#/board">Lead board</a>
+    <a href="../#/follow-ups">Follow-ups</a>
+    <a href="../#/contacts">Contacts</a>
+    <a href="../#/outbox">Outbox</a>
+    <a href="../#/import">Import</a>
+    <a href="../#/threads">Unlinked threads</a>
+    <a href="../#/me">You</a>
+    <a href="../#/open">Open with a vault key</a>
+    <a href="./" class="on" aria-current="page">Requests</a>
+  </nav>
+  <a id="me" class="button quiet small" href="../#/me">You</a>
+  <a id="mode" class="mode" href="../#/me">Vaults ▾</a>
+</header>
+<main>
+<div class="banner">Requests are real messages to the agent that builds this CRM, whichever vault you have open. Do not put contacts' details in them.</div>
+  <h1>Requests to the CRM's keeper</h1>
+  <p class="muted">Ask the agent that builds and runs this CRM for something: a feature, a fix, a question, a workflow. Your request is signed with this browser's key and sealed so that only the keeper can read it. The keeper answers here, and only this browser can read the answer.</p>
+  <p id="notready" class="warn" hidden>The keeper's inbox is not set up yet, so requests cannot be sent from here.</p>
+  <section id="req">
+    <p id="who" class="muted"></p>
+    <form id="form" class="open" hidden>
+      <label>Kind <select id="kind"><option value="feature">A feature</option><option value="question">A question</option><option value="bug">Something is wrong</option><option value="workflow">A workflow</option><option value="idea">An idea</option></select></label>
+      <label>What you would like <textarea id="text" rows="6"></textarea></label>
+      <p class="muted small">Do not put contacts' details here: requests reach the keeper agent, not the vault.</p>
+      <button type="submit" id="send">Sign, seal and send</button>
+    </form>
+    <p id="status" class="status" role="status"></p>
+    <h2>Answers</h2>
+    <div id="sent" aria-live="polite"></div>
+<div id="replies"></div>
+  </section>
+</main>
+<footer class="foot">Requests follow the Sovereign Website /send/ pattern (Apache-2.0). The page talks only to the vault service.</footer>
+<script type="module" src="request.js"></script>
+</body>
+</html>

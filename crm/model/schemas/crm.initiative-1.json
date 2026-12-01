@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.initiative-1.json",
+  "title": "crm.initiative/1",
+  "description": "A piece of work several leads and tasks serve. Leads join by lead.initiatives, tasks by task.initiative.",
+  "x-crm": {
+    "path": "crm/initiatives/<id>.json",
+    "status": "current (org-task0025)",
+    "model": "initiativeFile, checkInitiative",
+    "read_as_same": [],
+    "key": "the file name"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "owner",
+    "stage",
+    "updated_at"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.initiative/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "about": {
+      "type": "string"
+    },
+    "stage": {
+      "enum": [
+        "open",
+        "done",
+        "parked"
+      ]
+    },
+    "tagged": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "updated_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    }
+  }
+}

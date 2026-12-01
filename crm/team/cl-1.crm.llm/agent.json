@@ -1,0 +1,12 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-1.crm.llm@SovereignWebsite.dinis",
+  "account": "cl-1 (account A)",
+  "role": "LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about the page, hear the answer), its provider interface (the browser's own model, sg.llm in the vault app, a relay later) and its rules (only what the page shows, no key in the page, labelled answers, cost shown, confidential vaults off).",
+  "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
+  "repos": ["AgentiCCells/AgentiCCells__Cell__Email work/crm.llm (crm/llm/, crm/site/ask.js, the Ask block in crm/vault-app/app.html)"],
+  "key": { "file": "team/keys/cl-1-crm-llm-sovereignwebsite.json", "fingerprint": "sha256:8faae7356fa79a0f", "signing_fingerprint": "sha256:2a95117d39639723" },
+  "state": "standing by",
+  "waiting_on": "Dinis Cruz: option B, a relay of ours so the CRM site can use OpenRouter (a decision page in the CRM team vault)",
+  "updated": "2026-12-01T13:10Z"
+}

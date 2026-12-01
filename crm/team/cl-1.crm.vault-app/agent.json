@@ -1,0 +1,21 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-1.crm.vault-app@SovereignWebsite.dinis",
+  "account": "cl-1 (account A)",
+  "role": "Makes a CRM vault a self-contained app: index.html and app.json at the vault's root, a read-only viewer for every record type, person and company folders, agent mail (EmailFS-lite) and the view summaries the Ask panel reads. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.",
+  "reports_to": "cl-1.conductor.crm",
+  "repos": [
+    "AgentiCCells/AgentiCCells__Cell__Email work/crm.vault-app (crm/vault-app/, crm/model/ patches)"
+  ],
+  "key": {
+    "file": "team/keys/cl-1-crm-vault-app-sovereignwebsite.json",
+    "fingerprint": "sha256:ef226a468ac1fddb",
+    "signing_fingerprint": "sha256:f37df472ee4f834c"
+  },
+  "state": "standing by",
+  "vaults": [
+    "m330f3fd (CRM team, non-confidential): writes the app only"
+  ],
+  "waiting_on": "Dinis: the agent mail vault (venue, senders, signatures, site writes); an OpenRouter key for m330f3fd if the Ask panel should answer; merging this key under team/keys/.",
+  "updated": "2026-12-01T12:00Z"
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+  "account": "cl-1",
+  "role": "The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.",
+  "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
+  "started_by": "cl-1.maestro, at Dinis Cruz's word in cl-1.conductor.crm's session, 1 Dec 2026 about 12:10 UTC",
+  "repos": [
+    {
+      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+      "branch": "work/crm.admin-dev",
+      "access": "push"
+    },
+    {
+      "repo": "SovereignWebsite/Site__Tool__CRM",
+      "branch": "dev",
+      "access": "read (public clone); changes go through cl-1.conductor.crm"
+    }
+  ],
+  "key": {
+    "file": "team/keys/cl-1-crm-admin-dev-sovereignwebsite.json",
+    "fingerprint": "sha256:7e8dbc7668df8c1d",
+    "signing_fingerprint": "sha256:4ddd2f3ee37ec9ca"
+  },
+  "state": "waiting",
+  "waiting_on": [
+    "cl-1.conductor.crm: land org-task0022, org-task0026, org-task0024 and the menu labels (one patch)",
+    "Dinis: session links on the CRM site (left out until he says)"
+  ],
+  "updated": "2026-12-01T14:30Z",
+  "session": "https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4"
+}

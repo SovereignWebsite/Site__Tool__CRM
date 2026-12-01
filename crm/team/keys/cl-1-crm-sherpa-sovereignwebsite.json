@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAuJrDbbGDqBTlQ5xzLuUN\nHN9Lw/SBJ7TNzl140VQd4RA+nn2kGUtHFRryWV1ZjU+778W/0s4hK0rIcUdQxZ4S\nmsWA3NQ7Z8Zu2mGvUyOiBlV06DYAhPJ4CJTC1cq/BfotDmgYBdXQ3MYm0DqHVPpX\nRPO3tpCyXi2Yd+GVw0dcUR0y5J7k0R67Vj3TGHeAzvnmjDX0NZ7WNrTXFpzVVQIu\nwxX/aua7assYOrTUwwsUYLbnbZN42pPkKy8TSGC0tx2Bxn6PCSlwJhYtN2Ti9K0t\nVYFwI9S4ixwjGKdzRDyPu8HkatmSzpa7wkcabFe6xhNQhaZvDdVv4DcHPGTzvEn2\nPva/5mQGZTMvBQswAayrelDCtFYR2Ifi/BZ/qmxIe8KMPcg3Jeqh6xx7OTU3kdv2\nHqUqlRKCaFdudSLwMrm3IDzbtd/KvHIJNiZCFrTwC9disPRd4Jf/oZYUGTNsW7NN\nwM6COXBw3ByBMw587nzYTL/Prl3gg4VssmY6E0RHhSSr0Efk8/iy7ht5ejwY4HK7\njdRI1iierRaU/C3+yjATUXeL+ilF6yXNpZ3fJ6eaUss45jUD+RR8jgli9f0eH+Jz\n0UJ/TV6zLcQ2TYxwIi2UBihJTRiFjxrK9/V+3/tnNimMWucgYnME+qAS5oN3wkG6\nErvEmjUxRNwLd2IRYCsdRPUCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+  "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9HtcTLGKfbxqEFgIFP5oXKBWyx2u\nYT7ydscyvfEhERy/VVoG+9RytimpHHRMmUxJFo+npo5Bs9Kg2ftkBMlysA==\n-----END PUBLIC KEY-----\n",
+  "label": "cl-1-crm-sherpa-sovereignwebsite",
+  "fingerprint": "sha256:724c116d682706d2",
+  "signing_fingerprint": "sha256:3d54a9530d368c76",
+  "created": "2026-12-01T13:15Z",
+  "approved_by": "pending: Dinis merges keys under team/keys/",
+  "agent": "cl-1.crm.sherpa@SovereignWebsite.dinis",
+  "session": "https://claude.ai/code/session_018yvwtQTgDLi3JRnZFymy7Y",
+  "also_published": "SovereignWebsite/Site__Agent__Sherpa site/keys/cl-1.crm.sherpa.json"
+}

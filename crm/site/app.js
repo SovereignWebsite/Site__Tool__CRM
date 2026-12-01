@@ -1,0 +1,999 @@
+// The CRM tool site's page: lead board, company, follow-ups and contacts, over a vault read in the
+// browser. Demo mode (the default, always one press away) loads the synthetic twin bundle
+// (demo/twin.json). "Open with a vault key" reads a CRM vault, and the mail twin it points at, with the
+// person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
+// own key with the Email Cell's pki.js keep/recall, unedited.
+// By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
+import { decisionFor, answerFiles, decisionGraph, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
+import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
+import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
+import * as ME from './me.js';
+import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
+import { mountAsk } from './ask.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const day = (iso) => (iso ? iso.slice(0, 10) : '–');
+let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
+// The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
+let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
+const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+const canEdit = () => MODE === 'demo' || !whyNotWritable(CRMV, CRM_MANIFEST);
+// Who is using this browser, for "by" on what they log: kept in this browser only (a convenience, not a record).
+const NAME_KEY = 'crm.name';
+const myName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } };
+const setMyName = (n) => { try { localStorage.setItem(NAME_KEY, n); } catch {} };
+const me = () => myName() || (MODE === 'demo' ? 'Owner A' : CRM_MANIFEST?.owner || '');
+const today = () => new Date(MODE === 'demo' ? NOW : Date.now()).toISOString().slice(0, 10);
+const idOf = (key) => (String(key).trim().match(/:([a-z0-9]{4,32})$/) || [])[1] || '?';
+// The Email Cell's send screen, where a draft is reviewed and sent. In demo mode it opens the same
+// synthetic contact (person id) in its own demo. Parameters agreed with mail.dev.a@AgentiCCells.dinis:
+// ?demo&contact=<person-id>. The send screen is not live yet, so the link may be dead until it lands.
+// "Review and send" opens the draft here, read only (cl-1.crm.qa, QA-004: the Email Cell's send.html never existed, so every
+// demo draft led to a 404). Sending stays with the Email Cell's own page and its checks, through the Outbox sign-off.
+// Synthetic data (the demo, or a vault marked synthetic) only ever links to the send screen's demo.
+const sendLink = (person) => `#/draft/${encodeURIComponent(person)}`;
+
+function askName() {
+  const n = prompt('Your name, as the team knows you (it goes on what you log):', myName());
+  if (n != null && n.trim()) { setMyName(n.trim()); showName(); }
+}
+function showName() { const b = $('#me'); if (b) b.textContent = myName() ? `You: ${myName()}` : 'Set your name'; }
+
+function setMode(mode, label, synthetic) {
+  MODE = mode;
+  SYNTHETIC = mode === 'demo' || !!synthetic;
+  $('#mode').textContent = 'Vault: ' + (mode === 'demo' ? 'Demo' : VAULT_NAME) + ' ▾';
+  $('#mode').title = label + ' (press to switch vault)';
+  $('#mode').className = 'mode' + (mode === 'vault' ? ' mode-vault' : '');
+  $('#banner').hidden = false;
+  $('#banner').textContent = mode === 'demo'
+    ? 'Synthetic demo: every company, person and email here is made up, at reserved example domains.'
+    : synthetic
+      ? `${VAULT_NAME} (${OPENED}), read in this browser only. Its manifest says it is synthetic.`
+      : `${VAULT_NAME} (${OPENED}), read in this browser only. Nothing is sent anywhere else.`;
+}
+
+async function loadDemo() {
+  const b = await (await fetch('demo/twin.json')).json();
+  if (!b.synthetic) throw new Error('the demo bundle is not marked synthetic');
+  FILES = { ...b.files };
+  V = readVault(FILES);
+  // The demo's clock is the twin's, so "5 days" means the same on every visit.
+  NOW = Date.parse(V.manifest.generated_at);
+  OPENED = null; CRMV = null; CRM_MANIFEST = null; TOKEN = ''; PENDING = null; VAULT_NAME = 'Demo';
+  setMode('demo', 'Demo mode');
+}
+
+// Open the person's vaults with their keys. The keys live only in this call's memory, and are kept
+// only if `remember` is set, sealed to this browser's own key.
+async function loadVault(crmKey, twinKey, remember, status, token = '') {
+  status('Opening the CRM vault…');
+  const crmVault = await openVault(crmKey);
+  const crmFiles = await readAll(crmVault, { onProgress: (n) => status(`Reading the CRM vault: ${n} files…`) });
+  let twinFiles = null;
+  if (twinKey) {
+    status('Opening the mail twin…');
+    twinFiles = await readAll(await openVault(twinKey), { onProgress: (n) => status(`Reading the mail twin: ${n} files…`) });
+  }
+  const m = merge(crmFiles, twinFiles);
+  const want = m.crmManifest?.twin?.vault;
+  if (want && !twinKey) throw new Error(`this CRM vault points at mail twin ${want}: add that vault's key too`);
+  if (want && twinKey && idOf(twinKey) !== want) throw new Error(`this CRM vault points at mail twin ${want}, but the second key opens ${idOf(twinKey)}`);
+  const v = readVault(m.files);
+  const errors = checkCrm(v);
+  if (errors.length) throw new Error('the CRM records do not check out: ' + errors.slice(0, 5).join('; '));
+  if (remember) {
+    status('Keeping the keys, sealed to this browser…');
+    const id = await identity('crm tool page, ' + location.host);
+    await keep(id, 'vault:crm', crmKey);
+    if (twinKey) await keep(id, 'vault:twin', twinKey); else await forget('vault:twin');
+    if (token) await keep(id, 'token:sg-send', token); else await forget('token:sg-send');
+  }
+  CRMV = crmVault; CRM_MANIFEST = m.crmManifest; TOKEN = token || ''; PENDING = null;
+  const synthetic = !!(v.manifest?.synthetic || m.crmManifest?.synthetic);
+  FILES = m.files;
+  V = v;
+  NOW = synthetic && v.manifest?.generated_at ? Date.parse(v.manifest.generated_at) : Date.now();
+  OPENED = idOf(crmKey) + (twinKey ? ' + ' + idOf(twinKey) : '');
+  VAULT_NAME = m.crmManifest?.name || idOf(crmKey);
+  setMode('vault', 'Your vault' + (synthetic ? ' (synthetic)' : ''), synthetic);
+}
+
+async function openPage() {
+  const remembered = await kept('vault:crm').catch(() => false);
+  return `<h1>Open with a vault key</h1>
+  <p class="lead"><strong>Invited by someone?</strong> You do not need anything on this page. Go to <a href="#/me">You</a>, log in with your name and send your key; the vault opens when you drop what comes back.</p>
+  <p>Read your own CRM vault in this browser. The keys are used here only: they are never sent to this site or kept in the clear. ${MODE === 'vault' ? `<strong>Open now: ${esc(OPENED)}.</strong>` : 'You are in the demo.'}</p>
+  ${MODE === 'vault' ? '<p><button type="button" id="to-demo">Back to the demo</button> <span class="muted">closes your vault in this tab</span></p>' : ''}
+  ${remembered ? '<p><button type="button" id="recall">Open the vault this browser remembers</button> <button type="button" id="forget" class="quiet">Forget it</button></p>' : ''}
+  <form id="open" class="open" autocomplete="off">
+    <label>CRM vault key <input id="k-crm" type="password" spellcheck="false" placeholder="sgit_private_vault_… or sgit_private_read_…:id" required></label>
+    <label>Mail twin key <span class="muted">(if the CRM vault points at one)</span> <input id="k-twin" type="password" spellcheck="false" placeholder="sgit_private_read_…:id"></label>
+    <label>SG/Send access token <span class="muted">(only needed to write links)</span> <input id="k-token" type="password" spellcheck="false"></label>
+    <label class="check"><input id="remember" type="checkbox"> Remember on this device, sealed to this browser's own key</label>
+    <button type="submit">Open</button>
+  </form>
+  <p id="status" class="muted" role="status"></p>
+  <h2 id="create">Start a new CRM vault</h2>
+  <p>Makes an empty, encrypted CRM vault on the vault service with your access token, marked as yours. Your companies and contacts then live there, not on this site. If you are logged in (You), it is added to your vaults, locked to this browser; you also see its key once: keep it in your password manager too.</p>
+  <form id="create" class="open" autocomplete="off">
+    <label>Your name <span class="muted">(owner of the vault and its leads)</span> <input id="c-owner" type="text" value="${esc(myName())}" required></label>
+    <label>Vault name <input id="c-name" type="text" placeholder="for example: My CRM"></label>
+    <label>SG/Send access token <input id="c-token" type="password" spellcheck="false" required></label>
+    <label class="check"><input id="c-remember" type="checkbox"> Remember the vault on this device, sealed to this browser's own key</label>
+    <button type="submit">Create my CRM vault</button>
+  </form>
+  <p id="c-status" class="muted" role="status"></p>`;
+}
+
+function newKeyPanel() {
+  if (!NEWKEY) return '';
+  return `<section class="pending" id="newkey"><h2>Your new CRM vault: ${esc(idOf(NEWKEY))}</h2>
+  <p>This is its key. It is the only way back into the vault, and this page will not show it again. Copy it somewhere safe (a password manager) now.</p>
+  <p><input id="nk" type="text" readonly value="${esc(NEWKEY)}" class="key"> <button type="button" id="nk-copy" class="quiet">Copy</button></p>
+  <p><button type="button" id="nk-done">I have saved it</button></p></section>`;
+}
+
+function wireOpen() {
+  const status = (t, bad) => { const el = $('#status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
+  const go = (crm, twin, remember, token) => loadVault(crm, twin, remember, status, token).then(() => { location.hash = '#/today'; route(); }).catch((e) => status('Could not open: ' + e.message, true));
+  $('#open')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const crm = $('#k-crm').value.trim(), twin = $('#k-twin').value.trim();
+    if (!keyKind(crm)) return status('That does not look like a vault key or a read key.', true);
+    if (twin && !keyKind(twin)) return status('The mail twin key does not look like a vault key or a read key.', true);
+    const token = $('#k-token').value.trim();
+    $('#k-crm').value = ''; $('#k-twin').value = ''; $('#k-token').value = '';
+    go(crm, twin || null, $('#remember').checked, token);
+  });
+  $('#recall')?.addEventListener('click', async () => {
+    try {
+      const id = await existingIdentity();
+      if (!id) throw new Error("this browser's key is gone");
+      go(await recall(id, 'vault:crm'), await recall(id, 'vault:twin'), false, (await recall(id, 'token:sg-send')) || '');
+    } catch (e) { status('Could not open: ' + e.message, true); }
+  });
+  $('#forget')?.addEventListener('click', async () => { await forget('vault:crm'); await forget('vault:twin'); await forget('token:sg-send'); route(); });
+  $('#create')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const st = (t, bad) => { $('#c-status').textContent = t; $('#c-status').className = bad ? 'warn' : 'muted'; };
+    const owner = $('#c-owner').value.trim(), token = $('#c-token').value.trim(), remember = $('#c-remember').checked;
+    if (!owner || !token) return st('Your name and your access token are both needed.', true);
+    $('#c-token').value = '';
+    try {
+      st('Making your vault…');
+      const name = ($('#c-name')?.value || '').trim() || `${owner}'s CRM`;
+      const { key } = await createCrmVault(token, newVaultFiles({ owner, at: nowIso(), name }), { name });
+      st('Opening it…');
+      await loadVault(key, null, remember, st, token);
+      if (await ME.loggedIn()) { await ME.addVault(key, name, 'personal'); ME.setLastVault(key.split(':').pop()); }
+      NEWKEY = key; location.hash = '#/today'; route();
+    } catch (e) { st('Not made: ' + e.message, true); }
+  });
+  $('#to-demo')?.addEventListener('click', () => loadDemo().then(() => { ME.setLastVault(null); location.hash = '#/today'; route(); }));
+}
+
+const stageName = (id) => V.stages.find((s) => s.id === id)?.name || id;
+const orgName = (id) => V.orgs.find((o) => o.id === id)?.name || id;
+// The first draft waiting for a company, if any.
+const draftFor = (orgId) => V.drafts.find((x) => x.status === 'draft' && (x.org ?? V.people.find((p) => p.id === x.person)?.org) === orgId) || null;
+function draftBadge(d, orgId) {
+  const label = { draft: 'Draft waiting', sent: 'Sent', none: 'No draft' }[d.state];
+  const first = d.state === 'draft' && draftFor(orgId);
+  return first ? `<a class="badge d-draft" href="${esc(sendLink(first.person))}" title="Review the draft">${label} →</a>` : `<span class="badge d-${d.state}">${label}</span>`;
+}
+
+// The board: every value is a link to the rows that share it (Dinis Cruz, 1 Dec 2026: "everything should be clicked").
+const boardQuery = () => Object.fromEntries([...new URLSearchParams(location.hash.split('?')[1] || '')].filter(([k]) => BOARD_FILTERS.includes(k)));
+const boardHref = (f) => { const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString(); return '#/board' + (q ? '?' + q : ''); };
+const FILTER_LABEL = { stage: 'Stage', owner: 'Owner', kind: 'Kind', draft: 'Draft', due: 'Due', waiting: 'Waiting on a reply', q: 'Search' };
+function filterValue(k, v) { return k === 'stage' ? stageName(v) : k === 'owner' && v === '-' ? 'no owner' : k === 'due' ? (v === 'overdue' ? 'overdue' : 'this week') : k === 'waiting' ? 'yes' : k === 'draft' ? { draft: 'draft waiting', sent: 'sent', none: 'no draft' }[v] || v : v; }
+function board() {
+  const rows = leadBoard(V, NOW), f = boardQuery(), shown = filterBoard(rows, f, NOW);
+  const link = (patch, text, cls = '') => `<a class="${cls}" href="${esc(boardHref({ ...f, ...patch }))}">${text}</a>`;
+  const counts = V.stages.map((s) => ({ ...s, n: rows.filter((r) => r.stage === s.id).length })), overdue = rows.filter((r) => r.overdue).length;
+  const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort(), kinds = [...new Set(rows.map((r) => r.kind).filter(Boolean))].sort();
+  const active = Object.entries(f);
+  return `<h1>Lead board</h1>
+  <p class="stages">${overdue ? link({ due: f.due === 'overdue' ? '' : 'overdue' }, `Overdue <strong>${overdue}</strong>`, 'stage warn' + (f.due === 'overdue' ? ' on' : '')) + ' ' : ''}${counts.map((s) => link({ stage: f.stage === s.id ? '' : s.id }, `${esc(s.name)} <strong>${s.n}</strong>`, `stage s-${esc(s.id)}${f.stage === s.id ? ' on' : ''}`)).join(' ')}</p>
+  <form class="board-search" id="board-search" role="search"><label for="bq">Search the board</label> <input id="bq" name="q" value="${esc(f.q || '')}" placeholder="company, owner, next step"> <button type="submit" class="quiet">Search</button></form>
+  ${active.length ? `<p class="filters active-filters">Showing ${shown.length} of ${rows.length}: ${active.map(([k, v]) => link({ [k]: '' }, `${esc(FILTER_LABEL[k])}: ${esc(filterValue(k, v))} <span aria-hidden="true">×</span><span class="vh">remove</span>`, 'chip-on')).join(' ')} <a href="#/board">Clear all</a></p>` : ''}
+  ${addCompanyForm()}
+  <p class="filters">Owner: ${link({ owner: '' }, 'all', f.owner ? '' : 'on')} ${owners.map((o) => link({ owner: f.owner === o ? '' : o }, esc(o), o === f.owner ? 'on' : '')).join(' ')}${rows.some((r) => !r.owner) ? ' ' + link({ owner: f.owner === '-' ? '' : '-' }, 'no owner', f.owner === '-' ? 'on' : '') : ''}</p>
+  ${kinds.length > 1 ? `<p class="filters">Kind: ${link({ kind: '' }, 'all', f.kind ? '' : 'on')} ${kinds.map((k) => link({ kind: f.kind === k ? '' : k }, esc(k), k === f.kind ? 'on' : '')).join(' ')}</p>` : ''}
+  <div class="scroll"><table class="grid">
+  <thead><tr><th>Company</th><th>Stage</th><th>Owner</th><th>Draft</th><th>Last contact</th><th>Next step</th></tr></thead>
+  <tbody>${shown.length ? shown.map((r) => `<tr>
+    <td><a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${(() => { const x = openDecisions().find((y) => y.org === r.org); return x ? ` <a class="badge q-wait${x.overdue ? ' q-overdue' : ''}" href="#/company/${esc(r.org)}">${x.overdue ? 'Question for you, overdue' : 'Question for you'}</a>` : ''; })()}<div class="muted small">${link({ kind: r.kind }, esc(r.kind))} · <a href="#/company/${esc(r.org)}">${r.people} ${r.people === 1 ? 'person' : 'people'}</a> · ${r.threads} ${r.threads === 1 ? 'thread' : 'threads'}</div></td>
+    <td>${link({ stage: r.stage }, esc(stageName(r.stage)), `stage s-${esc(r.stage)}`)}</td>
+    <td>${r.owner ? link({ owner: r.owner }, esc(r.owner)) : link({ owner: '-' }, '–')}</td>
+    <td>${r.draft.state === 'draft' ? draftBadge(r.draft, r.org) : link({ draft: r.draft.state }, { sent: 'Sent', none: 'No draft' }[r.draft.state] || esc(r.draft.state), `badge d-${esc(r.draft.state)}`)}</td>
+    <td>${day(r.last_contact?.date)} <span class="muted small">${r.last_contact ? (r.last_contact.direction === 'outbound' ? 'we wrote' : 'they wrote') : ''}</span>${r.waiting ? `<div class="small">${link({ waiting: '1' }, `${r.waiting.count === 1 ? '1 thread' : r.waiting.count + ' threads'} waiting, ${r.waiting.days} days`, 'warn')}</div>` : ''}</td>
+    <td>${esc(r.next_step || '–')}<div class="small">${r.next_step_due ? link({ due: r.overdue ? 'overdue' : 'soon' }, (r.overdue ? 'overdue, ' : 'due ') + r.next_step_due, r.overdue ? 'warn' : 'muted') : ''}</div></td>
+  </tr>`).join('') : `<tr><td colspan="6" class="muted">Nothing matches. <a href="#/board">Clear the filters</a>.</td></tr>`}</tbody></table></div>`;
+}
+
+function companyPage(id) {
+  const c = company(V, id, NOW);
+  if (!c) return `<p>No such company. <a href="#/board">Back to the board</a></p>`;
+  const who = (pid) => V.people.find((p) => p.id === pid)?.name || '';
+  const back = trailBack(), dec = decisionFor(V, c.org);
+  return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
+  <h1>${esc(c.name)}</h1>
+  ${dec ? decisionPanel(c, dec) : ''}
+  <p class="muted">${esc(c.domain)} · ${esc(c.kind)}</p>
+  <dl class="facts">
+    <dt>Stage</dt><dd><span class="stage s-${esc(c.stage)}">${esc(stageName(c.stage))}</span></dd>
+    <dt>Owner</dt><dd>${esc(c.owner || '–')}</dd>
+    <dt>Next step</dt><dd>${esc(c.next_step || '–')} ${c.next_step_due ? `<span class="${c.overdue ? 'warn' : 'muted'}">(${c.overdue ? 'overdue, ' : 'due '}${c.next_step_due})</span>` : ''}</dd>
+    <dt>Draft</dt><dd>${draftBadge(c.draft, c.org)}</dd>
+  </dl>
+  ${editLeadForm(c)}
+  <h2>Activity</h2>${logActionForm(c)}
+  <ul class="list timeline">${timeline(V, c.org).map((e) => `<li><span class="when">${day(e.at)}</span> <span class="badge">${esc(e.kind)}</span> ${e.direction === 'out' ? 'we reached out' : e.direction === 'in' ? '<strong>they replied</strong>' : 'note'}${e.person ? ' · ' + esc(who(e.person)) : ''} · ${esc(e.summary)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="muted small">(${esc(e.by)})</span>` : ''}</li>`).join('') || '<li class="muted">Nothing logged yet.</li>'}</ul>
+  <h2>People</h2>${addPersonForm(c.org)}
+  <ul class="list">${c.contacts.map((p) => `<li>${esc(p.name)} <span class="muted">${esc(p.role || '')} · ${esc((p.emails || [])[0] || '')}${p.met ? ` · met: ${esc(p.met)}` : ''}</span> ${keyMark(p)}</li>`).join('') || '<li class="muted">None yet</li>'}</ul>
+  <h2>Mail threads</h2>
+  <ul class="list">${c.threads.map((t) => `<li id="t-${esc(t.id)}"><strong>${esc(t.subject)}</strong> <span class="muted">${day(t.last_date)} · ${t.direction === 'outbound' ? 'we wrote last' : 'they wrote last'} · ${esc(who(t.person))} · ${t.linked ? 'linked' : 'matched by address'}</span> ${linkButton(t.id, t.linked ? null : c.org, t.person)}</li>`).join('') || '<li class="muted">None</li>'}</ul>
+  <h2>Drafts</h2>${writeEmailForm(c)}${outbox(V, c.org).length ? `<p><a href="#/outbox">${outbox(V, c.org).length} in the Outbox →</a></p>` : ''}
+  <ul class="list">${c.drafts.map((d) => `<li><strong>${esc(d.subject)}</strong> <span class="muted">to ${esc((d.to || []).join(', '))} · ${esc(d.status)}</span>${d.status === 'draft' ? ` <a href="${esc(sendLink(d.person))}">Review the draft →</a>` : ''}</li>`).join('') || '<li class="muted">None</li>'}</ul>`;
+}
+
+
+// A decision's page (Dinis Cruz, 1 Dec 2026): the question, a big button per option, the recommendation, the context and
+// the graph of who waits on it. Pressing a button prepares the answer; "Write it" in the panel above records it.
+function decisionGraphSvg(g) {
+  if (!g) return '';
+  const nodes = [...(g.owner ? [{ name: g.owner, type: 'owner' }] : []), ...g.blocks.map((b) => ({ ...b, type: b.type || 'contact' }))];
+  const W = 640, H = Math.max(220, 120 + nodes.length * 18), cx = W / 2, cy = H / 2, r = Math.min(cx, cy) - 40;
+  const pos = nodes.map((n, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(1, nodes.length); return { ...n, x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; });
+  const label = (t) => esc(String(t).length > 22 ? String(t).slice(0, 21) + '…' : t);
+  return `<figure class="dgraph"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Who this decision involves: ${esc(nodes.map((n) => n.name).join(', ') || 'nobody listed')}">
+    ${pos.map((n) => `<line class="edge ${n.type === 'owner' ? 'e-owner' : 'e-block'}" x1="${cx}" y1="${cy}" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}"/>`).join('')}
+    <circle class="n-center${g.center.answered ? ' answered' : ''}" cx="${cx}" cy="${cy}" r="34"/><text class="t-center" x="${cx}" y="${cy + 4}" text-anchor="middle">${g.center.answered ? 'decided' : 'decide'}</text>
+    ${pos.map((n) => `<circle class="node n-${esc(n.type)}" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="9"/><text class="t-node" x="${n.x.toFixed(1)}" y="${(n.y + (n.y < cy ? -14 : 24)).toFixed(1)}" text-anchor="middle">${label(n.name)}</text>`).join('')}
+  </svg><figcaption class="small muted">${g.owner ? `Owner: ${esc(g.owner)}. ` : ''}${g.blocks.length ? `Waiting on it: ${g.blocks.map((b) => esc(b.name)).join(', ')}.` : 'Nobody listed as waiting on it.'}</figcaption></figure>`;
+}
+function decisionPanel(c, d) {
+  const opt = (id) => (d.options || []).find((o) => o.id === id);
+  const answered = d.answer && opt(d.answer.option);
+  const ctx = (d.context || []).filter((x) => String(x).trim());
+  return `<section class="decision${answered ? ' is-answered' : ''}" aria-label="The decision">
+    <p class="d-question">${esc(d.question)}</p>
+    ${d.due && !answered ? `<p class="small ${Date.parse(d.due + 'T23:59:59Z') < NOW ? 'warn' : 'muted'}">Needed by ${esc(shortDay(d.due))}</p>` : ''}
+    ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>` : ''}
+    <form id="decide" data-org="${esc(c.org)}" class="d-options" autocomplete="off">
+      ${answered ? '' : `<label class="d-note">A note with your answer (optional; write it before you choose) <input id="d-note" maxlength="500" placeholder="for example: yes, but only after the rotation"></label>`}
+      ${(d.options || []).map((o, i) => `<button type="submit" name="option" value="${esc(o.id)}" class="d-opt d-opt-${i === 0 ? 'first' : i === 1 ? 'second' : 'other'}${o.id === d.recommendation ? ' recommended' : ''}${answered && answered.id === o.id ? ' chosen' : ''}"><span class="d-label">${esc(o.label)}</span>${o.then ? `<span class="d-then">${esc(o.then)}</span>` : ''}${o.id === d.recommendation ? '<span class="d-rec">recommended</span>' : ''}</button>`).join('')}
+    </form>
+    ${d.why ? `<h2>Why the recommendation</h2><p>${esc(d.why)}</p>` : ''}
+    ${ctx.length ? `<h2>What you need to know</h2><ul class="list">${ctx.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <h2>Who it involves</h2>${decisionGraphSvg(decisionGraph(V, c.org))}
+  </section>
+  <h2 class="d-details">The record</h2>`;
+}
+
+// The hot list (Dinis Cruz, 26 Nov 2026): the site owners he is working with now, each one's stage and his next step.
+// Overdue next steps first, then the longest wait. Names come from the open vault only; nothing here is sent anywhere.
+// cl-2.mail.dev's onboarding drafts, one per stage id (Site__Tool__Google__Gmail a5d2360, 26 Nov 2026). Designs with a
+// made-up owner; the person fills in the names and sends it themselves. Nothing from the vault goes in the link.
+const DRAFTS_URL = 'https://gmail.google.tool.sovereignweb.site/designs/onboarding/';
+// The stages that have a draft (cl-2.mail.dev, 26 Nov 2026, 18:24 UTC); the others wait on the keeper or are paused.
+const DRAFT_STAGES = ['invited', 'qr-sent', 'uploads-in', 'designs-ready', 'live', 'editing'];
+function hotPage(query) {
+  const h = hotList(V, NOW), editing = (new URLSearchParams(query || '').get('edit')) || '';
+  const WHO = { owner: 'the owner', keeper: 'the site keeper', dinis: 'you' };
+  const opts = (list, sel, label) => list.map((x) => `<option value="${esc(x)}"${x === sel ? ' selected' : ''}>${esc(label(x))}</option>`).join('');
+  const rec = (c) => (V.onboarding || []).find((o) => o.case === c) || {};
+  const stageName = (id) => ONBOARDING_STAGES.find((s) => s.id === id)?.name || id;
+  const form = (c) => { const o = rec(c); return `<form id="edit-hot" data-case="${esc(c)}" class="stack">
+    <label>Stage <select id="h-stage">${opts(ONBOARDING_STAGES.map((s) => s.id), o.stage || 'qr-sent', stageName)}</select></label>
+    <label>Waiting on <select id="h-waits"><option value="" selected>the stage's usual</option>${opts(WAITS, '', (w) => WHO[w])}</select></label>
+    <p class="muted small">Now waiting on ${esc(WHO[o.waits] || o.waits || '')}.</p>
+    <label>Your next step <input id="h-next" value="${esc(o.next_step || '')}" maxlength="200"></label>
+    <label>By <input id="h-due" type="date" value="${esc(o.next_step_due || '')}"></label>
+    <p class="muted small">Choose Paused to take a case off the list; it is kept.</p>
+    <p><button type="submit">Prepare the change</button> <a class="button quiet" href="#/hot">Cancel</a></p><p id="form-error" class="warn" role="alert"></p></form>`; };
+  const add = canEdit() ? (() => { const used = new Set((V.onboarding || []).map((o) => o.org)); const left = V.orgs.filter((o) => !used.has(o.id));
+    return `<form id="add-hot" class="inline-form"><label>Start a case <select id="h-org"><option value="">with no company (names stay in the contacts vault)</option>${left.map((o) => `<option value="${esc(o.id)}">for ${esc(o.name)}</option>`).join('')}</select></label> <button type="submit">Add as invited</button><p id="form-error" class="warn" role="alert"></p></form>`; })() : '';
+  return `<h1>Hot list</h1>
+  <p class="muted">Site owners you are working with now: where each one is, who it waits on, and your next step. Overdue steps first, then the ones waiting on you, then the longest wait.${SYNTHETIC ? ' These are made-up owners (demo).' : ''}</p>
+  <p class="stages">${h.stages.map((s, i) => `<span class="stage">${i + 1}. ${esc(s.name)} <strong>${s.count}</strong></span>`).join(' ')}${h.paused ? ` <span class="muted small">${h.paused} paused</span>` : ''}</p>
+  ${h.rows.length ? `<div class="scroll"><table class="grid"><thead><tr><th>Owner</th><th>Stage</th><th>Days</th><th>Your next step</th><th>Waiting on</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <tbody>${h.rows.map((r) => `<tr><td>${r.org ? `<a href="#/company/${esc(r.org)}">${esc(r.name)}</a>` : `<code>${esc(r.case)}</code>`}${r.person ? `<div class="muted small">${esc(r.person.name)}</div>` : ''}</td>
+    <td>${r.step}. ${esc(r.stage_name)}<div class="muted small">since ${day(r.since)}</div></td><td class="num">${r.days}</td>
+    <td>${r.next_step ? esc(r.next_step) : '<span class="muted small">none set</span>'}${r.next_step_due ? `<div class="small${r.overdue ? ' warn' : ' muted'}">${r.overdue ? 'overdue since' : 'by'} ${esc(r.next_step_due)}</div>` : ''}</td>
+    <td>${r.waits === 'dinis' ? '<strong>you</strong>' : WHO[r.waits] || esc(r.waits)}</td><td>${DRAFT_STAGES.includes(r.stage) ? `<a class="button small quiet" href="${esc(DRAFTS_URL + '#' + r.stage)}" title="cl-2.mail.dev's draft for this stage (a design, with a made-up owner): you fill it in and send it yourself">Draft</a> ` : ''}${canEdit() ? `<a class="button small" href="#/hot?edit=${esc(r.case)}">Change</a>` : ''}</td></tr>
+    ${editing === r.case ? `<tr><td colspan="6">${form(r.case)}</td></tr>` : ''}`).join('')}</tbody></table></div>` : '<p class="muted">No one on the hot list yet.</p>'}
+  ${editing && !h.rows.some((r) => r.case === editing) && rec(editing).case ? form(editing) : ''}
+  ${add}`;
+}
+
+function followUpsPage() {
+  const list = followUps(V, NOW);
+  return `<h1>Follow-ups</h1><p class="muted">Where we reached out last (by email, or a logged email, LinkedIn message, call or meeting) and there has been no reply in ${FOLLOW_UP_DAYS} days or more.</p>
+  <div class="scroll"><table class="grid"><thead><tr><th>Days</th><th>Company</th><th>Person</th><th>What we sent</th><th>Sent</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <tbody>${list.map((f) => `<tr><td class="num">${f.days}</td><td>${f.org ? `<a href="#/company/${esc(f.org)}">${esc(orgName(f.org))}</a>` : '–'}</td><td>${esc(V.people.find((p) => p.id === f.person)?.name || '–')}</td><td>${esc(f.subject)}</td><td>${day(f.sent)}</td><td>${f.org ? `<a class="button small" href="#/company/${esc(f.org)}?log=1">Log the follow-up</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// The outbox (demo until Dinis approves C9): drafts written here in the signed-batch format, signed off with this
+// browser's key for one batch, and sent later by the Email Cell's page, which checks each sign-off again.
+let BATCH_ID = null;
+function outboxPage() {
+  const rows = outbox(V), who = (pid) => V.people.find((p) => p.id === pid)?.name || pid, org = (id) => V.orgs.find((o) => o.id === id)?.name || id;
+  const label = { draft: 'Not signed off', approved: 'Signed off', sent: 'Sent' };
+  return `<h1>Outbox</h1>
+  <p>Emails written here wait for your sign-off. You sign each one with this browser's key, for one batch; the Email Cell's page checks every signature again and sends the batch on one press. Write a new email from a company's page.</p>
+  <p class="muted small">${MODE === 'demo' ? 'Demo: nothing is written anywhere and nothing is sent.' : 'Sending from the Email Cell waits for Dinis\'s decision (C9); until then the outbox only holds drafts and sign-offs.'}${BATCH_ID ? ` This batch: <code>${esc(BATCH_ID)}</code>.` : ''}</p>
+  <div class="scroll"><table class="grid"><thead><tr><th>To</th><th>Company</th><th>Subject</th><th>State</th><th></th></tr></thead>
+  <tbody>${rows.map((r) => `<tr><td>${esc(who(r.draft.crm?.person))}</td><td><a href="#/company/${esc(r.draft.crm?.org)}">${esc(org(r.draft.crm?.org))}</a></td><td>${esc(r.draft.subject)}</td>
+    <td><span class="badge d-${r.state}" data-apcheck="${esc(r.draft.id)}">${label[r.state]}${r.sent?.simulation ? ' (simulated)' : ''}</span></td>
+    <td>${r.state === 'sent' ? '' : `<button type="button" class="small" data-approve="${esc(r.draft.id)}">${r.state === 'approved' ? 'Sign off again' : 'Sign off'}</button>`}</td></tr>
+    <tr class="sub"><td colspan="5"><details><summary>Show the email</summary><pre>${esc('To: ' + r.draft.to.join(', ') + '\nSubject: ' + r.draft.subject + '\n\n' + r.draft.text)}</pre></details></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No emails yet.</td></tr>'}</tbody></table></div>
+  <p id="ob-status" class="muted" role="status"></p>`;
+}
+function writeEmailForm(c) {
+  if (!canEdit() || !c.contacts.length) return '';
+  return `<details class="add"><summary>Write an email</summary><form id="write-email" data-org="${esc(c.org)}" class="open" autocomplete="off">
+    <label>To <select id="e-person">${c.contacts.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc((p.emails || [])[0] || 'no email')})</option>`).join('')}</select></label>
+    <label>Subject <input id="e-subject" required></label>
+    <label>Text <textarea id="e-text" rows="6" required></textarea></label>
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span>
+    <p class="muted small">It goes to the Outbox, to be signed off and sent later from the Email Cell. Nothing is sent from here.</p></form></details>`;
+}
+
+// "For you": decisions sealed to this browser's key (crm/tools/seal-decision.mjs), answered here, signed with it.
+async function forYouPage() {
+  const r = await ME.forYou();
+  if (!r.loggedIn) return `<h1>For you</h1><p>Log in on <a href="#/me">You</a> first: questions for you are sealed to your browser's key, and only it can open them.</p>`;
+  const groupsOf = (opts) => { const g = new Map(); opts.forEach((o, i) => { const m = /^(\w+)\s+([a-z])\)\s*(.*)$/s.exec(o); const k = m ? m[1] : 'choice', letter = m ? m[2] : String.fromCharCode(97 + i), text = m ? m[3] : o; if (!g.has(k)) g.set(k, []); g.get(k).push({ letter, text }); }); return g; };
+  const one = (it) => {
+    if (it.error) return `<section class="decision"><h2>${esc(it.id)}</h2><p class="warn">Could not open: ${esc(it.error)}</p></section>`;
+    const d = it.decision, groups = groupsOf(d.options || []);
+    return `<section class="decision" id="dec-${esc(d.id)}"><h2>${esc(d.title)}</h2>
+    <p class="muted small">Asked by ${esc(d.agent || 'an agent')} on ${shortDay(d.asked_at || '')}${d.needed_by ? ` · needed by ${shortDay(d.needed_by)}` : ''} · ${esc(it.from)}</p>
+    ${it.answered ? '<p class="added-note">You answered this from this browser. Answer again to change it.</p>' : ''}
+    <p>${esc(d.why || '')}</p>
+    <form class="open decide" data-dec="${esc(d.id)}" autocomplete="off">
+    ${[...groups].map(([k, opts]) => `<fieldset><legend>${esc(k === 'choice' ? 'Choose one' : k[0].toUpperCase() + k.slice(1))}</legend>${opts.map((o) => `<label class="option"><input type="radio" name="g-${esc(k)}" value="${esc(o.letter)}" required> <strong>${esc(o.letter)})</strong> ${esc(o.text)}</label>`).join('')}</fieldset>`).join('')}
+    ${d.recommendation ? `<details><summary>The recommendation</summary><p>${esc(typeof d.recommendation === 'string' ? d.recommendation : JSON.stringify(d.recommendation))}</p></details>` : ''}
+    ${(d.links || []).length ? `<details><summary>Evidence (${d.links.length} ${d.links.length === 1 ? "link" : "links"})</summary><ul>${d.links.map((l) => `<li><a href="${esc(l)}" rel="noopener" target="_blank">${esc(l.replace(/^https:\/\//, ''))}</a></li>`).join('')}</ul></details>` : ''}
+    <label>Anything to add <span class="muted">(optional)</span> <textarea rows="2" data-note="${esc(d.id)}"></textarea></label>
+    <button type="submit">Sign and send my answer</button> <span class="muted small" data-decst="${esc(d.id)}" role="status"></span></form></section>`;
+  };
+  const open = r.items.filter((x) => !x.answered && !x.error).length;
+  return `<h1>For you</h1><p>${r.items.length ? `${open} waiting for your answer.` : 'Nothing waiting for this browser.'}</p><p class="muted small">Questions are sealed to one browser's key. This browser's key is <code>${esc(r.fp || '')}</code>; a question sealed to the key of another device or browser opens only there.</p><p> Each question was sealed to this browser's key by the agent that asks; your answer is signed with it and goes back through the Requests lane.</p>${r.items.map(one).join('')}`;
+}
+async function forYouNote() {
+  try { const r = await ME.forYou(); const n = r.items.filter((x) => !x.answered && !x.error).length; const el = $('#for-you-note');
+    if (el && n) { el.innerHTML = `<a class="button" href="#/for">${n} ${n === 1 ? 'decision' : 'decisions'} for you →</a>`; el.hidden = false; } } catch {}
+}
+
+// The team, the agents and the synthetic users. A synthetic user can be made to answer (a simulated reply, marked as
+// such) so the workflows can be tried before any real email is sent.
+function peoplePage() {
+  const g = peopleByType(V), last = (p) => p.last ? `${esc(String(p.last.at).slice(0, 10))}: ${esc(p.last.summary.slice(0, 60))}${p.last.simulated ? ' <span class="badge">simulated</span>' : ''}` : '<span class="muted small">none</span>';
+  const table = (rows, sim) => rows.length ? `<div class="scroll"><table class="grid people"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Twin inbox</th><th>Last action</th><th></th></tr></thead><tbody>
+    ${rows.map((p) => `<tr><td>${esc(p.name)}</td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name || '')}</a></td><td>${esc(p.role || '')}</td><td>${p.email ? esc(p.email) : '<span class="muted small">to add</span>'}</td><td>${p.twin ? `<code>${esc(p.twin)}</code>` : '<span class="muted small">none yet</span>'}</td><td>${last(p)}</td>
+    <td><a class="button small quiet" href="#/company/${esc(p.org)}">Open</a>${sim && canEdit() ? ` <button type="button" class="small" data-simreply="${esc(p.id)}">Reply as them</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">None yet.</p>';
+  return `<h1>People</h1>
+  <p class="muted">The team, our agents and synthetic users, to try the workflows before real emails go out. Twin inboxes are the Email Cell's simulated Gmail: not wired to the CRM yet. ${g.contacts} other ${g.contacts === 1 ? 'contact is' : 'contacts are'} on <a href="#/contacts">Contacts</a>.</p>
+  <h2>The team</h2>${table(g.team)}
+  <h2>Agents</h2>${table(g.agent)}
+  <h2>Synthetic users <span class="badge">made up</span></h2>${table(g.synthetic, true)}
+  <p id="form-error" class="warn"></p>`;
+}
+
+function contactsPage() {
+  return `<h1>Contacts</h1><div class="scroll"><table class="grid"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Key</th><th>Threads</th><th>Last contact</th></tr></thead>
+  <tbody>${contacts(V).map((p) => `<tr><td>${esc(p.name)}</td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name)}</a></td><td>${esc(p.role || '')}</td><td>${esc(p.email)}</td><td>${p.key_fp ? `<span class="badge key" data-keycheck="${esc(p.id)}" title="${esc(p.key_fp)}">Key ${esc(short(p.key_fp))}: checking…</span>` : '<span class="muted small">none</span>'}</td><td class="num">${p.threads}</td><td>${day(p.last_contact)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// Hand-made links. A press shows exactly what will be written; only a second press writes it, one
+// file and one commit per link, to the person's own CRM vault (never the twin). In the demo nothing
+// is written anywhere: the link is made in this tab's memory only.
+function linkButton(thread, org, person) {
+  if (!org) return `<button type="button" class="small quiet" data-unlink="${esc(thread)}">Unlink</button>`;
+  return `<button type="button" class="small quiet" data-link="${esc(thread)}" data-org="${esc(org)}" data-person="${esc(person || '')}">Link to ${esc(orgName(org))}</button>`;
+}
+
+// "21 Nov" for a yyyy-mm-dd or ISO date; the year only when it is not this year.
+const shortDay = (iso) => { const t = Date.parse(String(iso).length === 10 ? iso + 'T12:00:00Z' : iso); if (!t) return String(iso); const d = new Date(t), y = new Date(NOW).getUTCFullYear(); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getUTCFullYear() !== y ? { year: 'numeric' } : {}), timeZone: 'UTC' }); };
+const reasonText = (r) => r.detail.replace(/\d{4}-\d{2}-\d{2}/, (m) => shortDay(m));
+// Decisions still waiting for an answer, overdue first, so Today and the board can show them (cl-1.crm.sherpa, walk 02:
+// a reader told "answer a decision" could not find one).
+function openDecisions() {
+  return V.orgs.map((o) => ({ org: o.id, name: o.name, d: decisionFor(V, o.id) })).filter((x) => x.d && !x.d.answer)
+    .map((x) => ({ ...x, overdue: !!(x.d.due && Date.parse(x.d.due + 'T23:59:59Z') < NOW) }))
+    .sort((a, b) => (b.overdue - a.overdue) || String(a.d.due || '9').localeCompare(String(b.d.due || '9')));
+}
+const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(shortDay(x.d.due))}</span>` : '');
+
+function todayPage(query = '') {
+  const mineOnly = /(^|&)who=mine(&|$)/.test(query) && me();
+  const d = theDay(V, NOW, mineOnly ? { owner: me() } : {}), why = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Coming up' };
+  const parts = [[d.counts.overdue, 'overdue'], [d.counts['follow-up'], d.counts['follow-up'] === 1 ? 'follow-up' : 'follow-ups'], [d.counts.draft, d.counts.draft === 1 ? 'draft to review' : 'drafts to review'], [d.counts.soon, 'coming up']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
+  const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
+  return `<h1>Today</h1>
+  ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
+    <p class="welcome-ways"><a class="button" href="#/me">Invited to a team? Connect here</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
+  <p id="for-you-note" hidden></p>
+  ${(() => { const q = openDecisions(); return q.length ? `<section class="decisions-waiting" aria-label="Decisions waiting"><h2>Decisions waiting: ${q.length}</h2><ul class="list">${q.map((x) => `<li><a href="#/company/${esc(x.org)}">${esc(x.d.question || x.name)}</a> <span class="muted small">${esc(x.name)}</span> ${dueText(x)}</li>`).join('')}</ul></section>` : ''; })()}
+  ${dashboardPanel()}
+  <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
+  <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
+  ${switcher}
+  <p class="stages">${d.stages.map((s) => `<a class="stage s-${esc(s.id)}" href="#/board?stage=${esc(s.id)}">${esc(s.name)} <strong>${s.count}</strong></a>`).join(' ')}</p>
+  ${d.cards.length ? '' : `<p class="muted">${mineOnly ? 'None of your companies needs anything today.' : 'Well done.'}</p>`}
+  <ul class="cards">${d.cards.map((c) => { const draft = c.reasons.some((r) => r.why === 'draft') && draftFor(c.org);
+    return `<li class="card why-${esc(c.why)}">
+    <p class="card-why"><span class="badge">${why[c.why]}</span> <span class="small">${esc(reasonText(c))}</span></p>
+    <h2><a href="#/company/${esc(c.org)}">${esc(c.name)}</a></h2>
+    ${c.reasons.length > 1 ? `<p class="small also">Also: ${c.reasons.filter((r) => r.why !== c.why).map((r) => `${why[r.why].toLowerCase()}, ${esc(reasonText(r))}`).join('; ')}</p>` : ''}
+    <p class="small muted">${c.person ? `${esc(c.person.name)}${c.person.role ? ', ' + esc(c.person.role) : ''}${c.person.met ? ` (met: ${esc(c.person.met)})` : ''} · ` : ''}${esc(stageName(c.stage))} · ${esc(c.owner || 'no owner')}${c.last_contact ? ' · last contact ' + shortDay(c.last_contact.date) : ''}</p>
+    ${c.next_step ? `<p>Next: ${esc(c.next_step)}${c.next_step_due && !c.overdue ? ` <span class="small muted">(due ${shortDay(c.next_step_due)})</span>` : ''}</p>` : ''}
+    <p class="card-actions">${draft ? `<a class="button" href="${esc(sendLink(draft.person))}" title="Read the draft before it is sent">Review the draft</a> <a class="button quiet" href="#/company/${esc(c.org)}?log=1">Log an action</a>` : `<a class="button" href="#/company/${esc(c.org)}?log=1">Log the follow-up</a>`}</p>
+  </li>`; }).join('')}</ul>`;
+}
+
+function threadsPage() {
+  const list = unlinkedThreads(V);
+  return `<h1>Unlinked threads</h1><p class="muted">Mail threads with no link to a company. A link ties the thread to the company's row, whatever addresses it holds.</p>
+  <div class="scroll"><table class="grid"><thead><tr><th>Thread</th><th>Last</th><th>Matched by address</th><th>Link to</th></tr></thead>
+  <tbody>${list.map((t) => `<tr><td>${esc(t.subject)} <span class="muted small">${esc(t.id)}</span></td><td>${day(t.last_date)}</td><td>${t.org ? esc(orgName(t.org)) : '–'}</td>
+  <td><select data-for="${esc(t.id)}" aria-label="Link ${esc(t.subject)} to">${V.orgs.map((o) => `<option value="${esc(o.id)}"${o.id === t.org ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>
+  <button type="button" class="small" data-link="${esc(t.id)}" data-pick="1" data-person="${esc(t.person || '')}">Link</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Every thread is linked.</td></tr>'}</tbody></table></div>`;
+}
+
+function pendingPanel() {
+  if (!PENDING) return '';
+  const where = MODE === 'demo' ? 'the demo, in this tab only: nothing is written anywhere' : `your CRM vault ${esc(OPENED.split(' + ')[0])}`;
+  const blocked = MODE === 'vault' ? whyNotWritable(CRMV, CRM_MANIFEST) : null;
+  const one = (f) => `<p><code>${esc(f.path)}</code>${f.text == null ? ' <span class="warn">removed (the vault keeps it in its history)</span>' : ''}</p>${f.text == null ? '' : `<pre>${esc(f.text)}</pre>`}`;
+  const files = (PENDING.note ? `<p>${esc(PENDING.note)}</p>` : '') + (PENDING.files.length > 5 ? `<details><summary>Show all ${PENDING.files.length} files</summary>${PENDING.files.map(one).join('')}</details>` : PENDING.files.map(one).join(''));
+  // A plain summary first, with the files folded, where the change has one (cl-1.crm.sherpa, walk 02: a reader who
+  // sees raw JSON freezes).
+  if (PENDING.summary) return `<section class="pending" id="pending"><h2>${esc(PENDING.title)}</h2>
+  <div class="pending-summary">${PENDING.summary}</div>
+  <p class="small muted">It will be written to ${where}.</p>
+  <details class="pending-files"><summary>Show the ${PENDING.files.length === 1 ? 'file' : `${PENDING.files.length} files`}</summary>${files}</details>
+  ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
+  ${MODE === 'vault' && !blocked && !TOKEN ? '<label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>' : ''}
+  <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
+  <p id="w-status" class="muted" role="status"></p></section>`;
+  return `<section class="pending" id="pending"><h2>${esc(PENDING.title)}</h2>
+  <p>${PENDING.files.length === 1 ? 'This file' : `These ${PENDING.files.length} files`} will be written to ${where}:</p>${files}
+  ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
+  ${MODE === 'vault' && !blocked && !TOKEN ? '<label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>' : ''}
+  <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
+  <p id="w-status" class="muted" role="status"></p></section>`;
+}
+
+function ask(title, make, summary = null) {
+  try { const r = make(); PENDING = Array.isArray(r) ? { title, files: r, summary } : { title, files: r.files, note: r.note, summary }; if (!PENDING.files.length) throw new Error(PENDING.note || 'nothing to write'); }
+  catch (e) { const el = $('#form-error'); if (el) el.textContent = e.message; else alert(e.message); return; }
+  route();
+}
+const askLink = (thread, org, person) => ask('Link this thread?', () => [linkFile(V, { thread, org, person: person || null, by: me(), at: nowIso() })]);
+const askUnlink = (thread) => ask('Remove this link?', () => [{ path: `crm/links/${thread}.json`, text: null }]);
+
+async function doPending() {
+  const st = (t, bad) => { $('#w-status').textContent = t; $('#w-status').className = bad ? 'warn' : 'muted'; };
+  const p = PENDING;
+  if (MODE === 'vault') {
+    const token = TOKEN || $('#w-token')?.value.trim();
+    if (!token) return st('Writing needs your SG/Send access token.', true);
+    $('#w-go').disabled = true; st('Writing to your vault…');
+    try { await writeFiles(CRMV, token, p.files.map(({ path, text }) => ({ path, text }))); } catch (e) { $('#w-go').disabled = false; return st('Not written: ' + e.message, true); }
+  }
+  for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
+  V = readVault(FILES);
+  // A hot-list change closes its form once written.
+  if (location.hash.startsWith('#/hot?')) history.replaceState(null, '', '#/hot');
+  PENDING = null; route();
+}
+
+// Forms to add a company (with its lead row) and a person. They only prepare the files: the panel
+// above shows them, and only "Write it" writes.
+function addCompanyForm() {
+  if (!canEdit()) return '';
+  return `<details class="add"><summary>Add a company</summary><form id="add-org" class="open" autocomplete="off">
+    <label>Name <input id="o-name" required></label>
+    <label>Domain <span class="muted">(optional, like example.com)</span> <input id="o-domain"></label>
+    <label>Kind <select id="o-kind">${KINDS.map((k) => `<option>${k}</option>`).join('')}</select></label>
+    <label>Next step <span class="muted">(optional)</span> <input id="o-next"></label>
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
+}
+
+// Invites by WhatsApp and email (cl-1.crm.onboarding's workflow, 1 Dec 2026; Dinis Cruz: "can we have a WhatsApp and
+// email workflow?"). An invite link carries its context in the fragment, which never reaches a server:
+// #/me?invite=<case id>&by=<who invited>&wa=<their WhatsApp number, digits>&mail=<their email>. A sealed hand-over can
+// come as #/me?open=<sealed code>: the page opens it (its signature is checked against the trusted list as usual) and
+// clears it from the address. Nothing is ever sent by the page: each button opens WhatsApp or the mail app with the text
+// filled in, and the person presses send.
+const INVITE_KEY = 'crm.invite';
+function inviteContext() {
+  const q = new URLSearchParams((location.hash.split('?')[1]) || '');
+  let c = null; try { c = JSON.parse(sessionStorage.getItem(INVITE_KEY) || 'null'); } catch {}
+  if (q.get('invite') || q.get('by')) {
+    c = { invite: /^case-[a-z0-9]{2,16}$|^demo-\d{4}$/.test(q.get('invite') || '') ? q.get('invite') : '', by: String(q.get('by') || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60),
+      wa: String(q.get('wa') || '').replace(/\D/g, '').slice(0, 15), mail: /^[^\s@<>"]{1,64}@[a-z0-9.-]{1,190}$/i.test(q.get('mail') || '') ? q.get('mail') : '' };
+    try { sessionStorage.setItem(INVITE_KEY, JSON.stringify(c)); } catch {}
+  }
+  return c && (c.by || c.invite) ? c : null;
+}
+const waLink = (num, text) => `https://wa.me/${num || ''}?text=${encodeURIComponent(text)}`;
+const mailLink = (to, subject, body) => `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+async function mePage() {
+  const invited = inviteContext();
+  if (!(await ME.loggedIn())) return `<h1>Log in</h1>
+  ${invited?.by ? `<section class="invited" aria-label="Your invitation"><p><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all on this phone:</p>
+    <ol><li>type your name and Log in;</li><li>send your key to ${esc(invited.by)} on WhatsApp;</li><li>tap the link ${esc(invited.by)} sends back.</li></ol></section>` : ''}
+  <p>Logging in makes this browser's own key. Its private half never leaves this browser and cannot be copied out. If this device has a passkey (Touch ID, Face ID, Windows Hello), the page also makes one for this site and asks for it before it uses any vault key.</p>
+  <form id="login" class="open" autocomplete="off"><label>Your name <input id="li-name" value="${esc(myName())}" required></label><button type="submit">Log in</button> <span id="form-error" class="warn"></span></form>
+  <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>`;
+  const k = await ME.myKey(), list = await ME.vaults(), ja = JUST_ADDED; JUST_ADDED = null;
+  const inv = inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
+  const worked = ja && inv?.by ? `It worked: ${ja.vaults.map((v) => v.name).join(', ')} opened in my browser${inv.invite ? ' (' + inv.invite + ')' : ''}. Thank you.` : '';
+  const added = ja ? `<section class="added" role="status"><h2>${ja.vaults.map((v) => esc(v.name)).join(', ')} added</h2>
+    <p>${ja.vaults.length > 1 ? 'They were' : 'It was'} sealed to this browser and signed by ${esc(ja.from)}. It is kept here, locked to this browser's key.${ja.token ? ' An access token came with it and is kept too.' : ''}</p>
+    <p>${ja.vaults.map((v) => `<button type="button" class="big" data-openv="${esc(v.id)}">Open ${esc(v.name)} now</button>`).join(' ')}</p>
+    ${ja.failed?.length ? `<p class="warn">Not opened: ${ja.failed.map((f) => esc(f)).join('; ')}.</p>` : ''}
+    ${worked ? `<p class="small">Tell ${esc(inv.by)} it worked: <a href="${esc(waLink('', worked))}" target="_blank" rel="noopener noreferrer">on WhatsApp</a> · <a href="${esc(mailLink('', 'It worked', worked))}">by email</a></p>` : ''}</section>` : '';
+  const handover = `<div class="handover">
+    <section class="give">
+      <h2>1. Send this</h2>
+      <p>Send your key to ${esc(inv?.by || 'Dinis')} on WhatsApp or by email. It is public: only a sealed code made for this browser can open anything.</p>
+      <p class="small device-note"><strong>Do this on the device you will use the CRM on:</strong> what comes back opens only in this browser.</p>
+      <img src="${k.qr}" alt="QR code of this browser's public key" class="qr">
+      <p class="send-key"><a class="button" href="${esc(waLink(inv?.wa, keyMsg))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> <a class="button quiet" href="${esc(mailLink(inv?.mail, 'My CRM key' + (inv?.invite ? ' (' + inv.invite + ')' : ''), keyMsg))}">Send by email</a></p>
+      ${inv?.wa ? '' : `<p class="small wa-note">WhatsApp opens: choose ${esc(inv?.by || 'Dinis')} and press send.</p>`}
+      <p class="small next-step">${esc(inv?.by || 'Dinis')} sends back a link made for this browser. Open it on this same phone.</p>
+      <p><button type="button" id="copyqr">Copy QR image</button> <button type="button" id="copykey" class="quiet">Copy as text</button></p>
+      <p id="copy-status" class="muted small" role="status"></p>
+      <textarea id="mykey" rows="2" readonly spellcheck="false" aria-label="Your public key as text">${esc(k.text)}</textarea>
+    </section>
+    <section class="take">
+      <h2>2. Open what comes back</h2>
+      <p>Tap the link ${esc(inv?.by || 'Dinis')} sent you, on this phone. It opens your vault here.</p>
+      <p>If the link opened somewhere else (inside WhatsApp, for example), copy it and paste it here.</p>
+      <form id="receive" class="open" autocomplete="off"><label class="small">Paste the link or code <textarea id="rc-text" rows="2" spellcheck="false"></textarea></label><button type="submit" class="small">Open it</button></form>
+      <details class="other-ways"><summary>Other ways: a QR picture or a zip</summary>
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Drop or tap to choose the QR picture you were sent, or several, or a zip">Drop or tap to choose the QR picture<br><span class="small muted">several pictures or a zip for more than one vault</span></div>
+      <p><button type="button" id="pasteqr">Paste QR code</button> <label class="small">Choose the picture <input id="qrfile" type="file" accept="image/*,.zip,application/zip,.txt,text/plain" multiple></label></p>
+      <p class="muted small">On an iPad or a phone, save the picture from WhatsApp to Photos, then Choose the picture.</p>
+      </details>
+      <p id="rc-status" class="muted" role="status"></p>
+    </section>
+  </div>`;
+  return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
+  ${added}
+  <p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>
+  ${list.length ? '' : handover}
+  <h2>Your vaults</h2>
+  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || '<li class="muted">None yet: send your key (1), then open the link that comes back (2).</li>'}</ul>
+  <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
+  ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
+  <p id="v-status" class="muted" role="status"></p>
+  <p><button type="button" id="logout" class="quiet small">Log out of this browser</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
+}
+
+function importPage() {
+  if (!canEdit()) return `<h1>Import</h1><p>Open your CRM vault with a key that can write to import into it.</p>`;
+  return `<h1>Import contacts</h1>
+  <p>Fill in a spreadsheet, one line per person (or per company), save it as CSV and paste it below or choose the file. <a href="template.csv" download>Download the template</a>.</p>
+  <p class="muted small">Columns: ${IMPORT_COLUMNS.map(esc).join(', ')}. Only <strong>company</strong> is required. Empty cells stay empty: nothing is guessed. Companies already here are matched by domain, then name; people by email; existing records are not changed. A date in <em>last_contact_date</em> (yyyy-mm-dd) logs that contact as an action.</p>
+  <p class="muted small">Enter only people you have a reason to keep in touch with, and only what they shared with you. In demo mode nothing is written anywhere.</p>
+  <form id="import" class="open" autocomplete="off">
+    <label>CSV file <input id="i-file" type="file" accept=".csv,text/csv"></label>
+    <label>Or paste it <textarea id="i-text" rows="8" spellcheck="false"></textarea></label>
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span>
+  </form>`;
+}
+
+function editLeadForm(c) {
+  if (!canEdit()) return '';
+  return `<details class="add"><summary>Edit stage, owner and next step</summary><form id="edit-lead" data-org="${esc(c.org)}" class="open" autocomplete="off">
+    <label>Stage <select id="l-stage">${V.stages.map((s) => `<option value="${esc(s.id)}"${s.id === c.stage ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <label>Owner <input id="l-owner" value="${esc(c.owner || me())}" required></label>
+    <label>Next step <input id="l-next" value="${esc(c.next_step || '')}"></label>
+    <label>Due <input id="l-due" type="date" value="${esc(c.next_step_due || '')}"></label>
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
+}
+function logActionForm(c) {
+  if (!canEdit()) return '';
+  return `<details class="add" open><summary>Log an action</summary><form id="log-action" data-org="${esc(c.org)}" class="open inline" autocomplete="off">
+    <label>What <select id="a-kind">${ACTION_KINDS.map((k) => `<option>${k}</option>`).join('')}</select></label>
+    <label>Which way <select id="a-dir"><option value="out">We reached out</option><option value="in">They replied</option><option value="none">A note</option></select></label>
+    <label>When <input id="a-at" type="date" value="${today()}" required></label>
+    <label>Who <select id="a-person"><option value="">(the company)</option>${c.contacts.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
+    <label class="wide">What happened <input id="a-sum" required placeholder="for example: sent a LinkedIn note after the summit"></label>
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
+}
+
+// A person's key: the mark (checked after the page is drawn, see checkKeys) and, for a vault that can be written to,
+// a place to drop or paste the QR code or key text they sent. The record is signed with this browser's key.
+const short = (fp) => String(fp || '').replace('sha256:', '').slice(0, 8);
+function keyMark(p) {
+  const k = personKey(V, p.id);
+  const mark = k ? `<span class="badge key" data-keycheck="${esc(p.id)}" title="${esc(k.fp)}">Key ${esc(short(k.fp))}: checking…</span>` : '<span class="badge key-none">No key yet</span>';
+  if (!canEdit()) return mark;
+  return `${mark} <details class="add inline"><summary>${k ? 'Change their key' : 'Add their key'}</summary><form class="open add-key" data-person="${esc(p.id)}" autocomplete="off">
+    <p class="small">Drop or paste the QR code ${esc(p.first || p.name)} sent you from the You page, or paste its key text. Only add a key you got from them directly.</p>
+    <label class="small">Their QR code picture <input type="file" accept="image/*" data-keyfile="${esc(p.id)}"></label>
+    <label class="small">or its text <textarea rows="2" spellcheck="false" data-keytext="${esc(p.id)}"></textarea></label>
+    <label class="small">How it reached you <select data-keyhow="${esc(p.id)}"><option value="qr">their QR code</option><option value="text">their key text</option></select></label>
+    <button type="submit" class="small">Check it and show what will be written</button> <span class="warn" data-keyerr="${esc(p.id)}"></span></form></details>`;
+}
+async function checkKeys() {
+  for (const el of document.querySelectorAll('[data-keycheck]')) {
+    const k = personKey(V, el.dataset.keycheck); if (!k) continue;
+    const r = await ME.checkKeyRecord(k);
+    if (r.ok && (r.mine || r.trusted)) { el.textContent = `Verified key ✓ ${short(k.fp)}`; el.className = 'badge key-ok'; el.title = `${k.fp}, verified by ${r.mine ? 'you' : k.verified_by} on ${k.verified_at.slice(0, 10)}, from their ${k.how === 'qr' ? 'QR code' : 'key text'}`; }
+    else if (r.ok) { el.textContent = `Key ${short(k.fp)}, signed by ${k.verified_by}`; el.className = 'badge key-other'; el.title = `${k.fp}. Signed by ${k.verifier_fp}, a key this browser does not know: check with ${k.verified_by}.`; }
+    else { el.textContent = `Key ${short(k.fp)} does not check`; el.className = 'badge key-bad'; el.title = r.why; }
+  }
+}
+
+function addPersonForm(org) {
+  if (!canEdit()) return '';
+  return `<details class="add"><summary>Add a person</summary><form id="add-person" data-org="${esc(org)}" class="open" autocomplete="off">
+    <label>Name <input id="p-name" required></label>
+    <label>Who they are <select id="p-type"><option value="">a contact</option><option value="team">our team (email optional)</option><option value="agent">one of our agents</option><option value="synthetic">a synthetic user (example domains only)</option></select></label>
+    <label>Email <input id="p-email" type="email"></label>
+    <label>Twin inbox <span class="muted">(optional, reserved example domains only)</span> <input id="p-twin" type="email"></label>
+    <label>Role <span class="muted">(optional)</span> <input id="p-role"></label>
+    <label>Where we met <span class="muted">(optional, e.g. Web Summit 2026)</span> <input id="p-met" maxlength="120"></label>
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
+}
+
+// A QR picture's text: the browser's BarcodeDetector where there is one, else jsQR (vendored, from the Email Cell).
+async function qrFromPicture(file) {
+  const bmp = await createImageBitmap(file); let t = null;
+  if ('BarcodeDetector' in window) { try { const c = await new BarcodeDetector({ formats: ['qr_code'] }).detect(bmp); if (c.length) t = c[0].rawValue; } catch {} }
+  // jsQR on a white margin, at the picture's size (at most 2000 px), then, for a small picture, at twice its size
+  // with sharp edges: a QR code straight from this page is small and jsQR misses its fine modules.
+  const big = Math.max(bmp.width, bmp.height), scales = [Math.min(1, 2000 / big), ...(big < 1000 ? [2] : [])];
+  for (const k of scales) { if (t || !window.jsQR) break;
+    const pad = 48, cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k) + 2 * pad; cv.height = Math.round(bmp.height * k) + 2 * pad;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingEnabled = k < 1; cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, pad, pad, cv.width - 2 * pad, cv.height - 2 * pad);
+    const r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height); if (r) t = r.data; }
+  if (!t) throw new Error('no QR code found in that picture: try a sharper picture, or paste its text');
+  return t;
+}
+
+const EMPTY_CODE = 'Paste the code that came back first, or choose the QR picture.';
+const NOT_A_CODE = 'That is not a vault code. Paste the whole message you got back, or save the QR picture to Photos and use Choose the picture.';
+
+function wireActions() {
+  $('#login')?.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = $('#li-name').value.trim(); if (!n) return; setMyName(n); showName(); $('#form-error').textContent = 'Making this browser\'s key (a few seconds)…'; try { await ME.logIn(n); await route(); } catch (e) { $('#form-error').textContent = 'Not logged in: ' + e.message; } });
+  const copied = (t) => { const el = $('#copy-status'); if (el) el.textContent = t; };
+  $('#copykey')?.addEventListener('click', async () => { $('#mykey').select(); try { await navigator.clipboard.writeText($('#mykey').value); copied('Key text copied: paste it into WhatsApp.'); } catch { copied('Select the text and copy it.'); } });
+  $('#copyqr')?.addEventListener('click', async () => {
+    try { const [head, data] = $('img.qr').src.split(','), type = (head.match(/data:([^;]+)/) || [])[1] || 'image/gif'; const bin = atob(data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const png = await new Promise((ok, no) => { const img = new Image(); img.onload = () => { const m = 48, c = document.createElement('canvas'); c.width = img.width * 2 + 2 * m; c.height = img.height * 2 + 2 * m; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, m, m, img.width * 2, img.height * 2); c.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/png'); }; img.onerror = () => no(new Error('no image')); img.src = URL.createObjectURL(new Blob([bytes], { type })); }); const blob = png; await navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]); copied('QR image copied: paste it into WhatsApp.'); }
+    catch { copied('Copying pictures does not work in this browser. Press and hold the QR code and choose Copy, or use Copy as text.'); } });
+  // Open one or more codes (sealed messages), then show everything added in one place. items: [{ label, text } | { label, error }].
+  const openCodes = async (items) => { const st = $('#rc-status'), all = [], froms = [], failed = []; let token = false, note = '';
+    st.className = 'muted';
+    for (const [i, it] of items.entries()) {
+      st.textContent = items.length > 1 ? `Opening ${i + 1} of ${items.length}…` : 'Opening…';
+      const why = (m) => (items.length > 1 ? `${it.label}: ${m}` : m); // one code: the reason alone, no "the text:" in front
+      if (it.error) { failed.push(why(it.error)); continue; }
+      try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name);
+        if (!r.added.length) { failed.push(why(`from ${r.from}, but there was no vault key in it`)); continue; }
+        for (const v of r.added) if (!all.some((x) => x.id === v.id)) all.push(v);
+        if (!froms.includes(r.from)) froms.push(r.from); token = token || r.token; note = note || r.note;
+      } catch (e) { failed.push(why(e.message)); } }
+    if (!all.length) { st.className = 'warn'; st.textContent = 'Not opened: ' + (failed.join('; ') || 'nothing to open'); return; }
+    JUST_ADDED = { vaults: all, from: froms.join(', '), note, token, failed }; route(); };
+  const openCode = (text) => openCodes([{ label: 'the text', text }]);
+  // A sealed hand-over in the link (#/me?open=...): open it once, then take it out of the address and the history.
+  const say = (t) => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = t; };
+  const fromLink = new URLSearchParams((location.hash.split('?')[1]) || '').get('open');
+  if (fromLink && location.hash.startsWith('#/me') && $('#rc-status')) { history.replaceState(null, '', '#/me');
+    // A link cut short (by WhatsApp, or half-copied) is not a code: say so plainly (cl-1.crm.sherpa, recheck 01).
+    if (!ME.sealedTo(fromLink.slice(0, 20000))) { const by = inviteContext()?.by || 'Dinis'; say(`This link did not open a vault: it may have been cut short. Ask ${by} to send it again, or paste the whole message ${by} sent into step 2.`); }
+    else openCode(fromLink.slice(0, 20000)); }
+  // Files dropped, chosen or pasted: QR pictures, key texts (.txt) and zips of either, read in the order given.
+  const fromFiles = async (files) => { const st = $('#rc-status'), items = [];
+    st.className = 'muted'; st.textContent = 'Reading…';
+    // inZip: an entry of a zip; a zip inside a zip is refused (security.b review 036, M2).
+    const one = async (name, blob, inZip) => { name = safeName(name);
+      if (blob.size > MAX_FILE) { items.push({ label: name, error: 'too big for a hand-over (over 20 MB)' }); return; }
+      if (/^image\//.test(blob.type) || /\.(png|jpe?g|gif|webp|heic|bmp)$/i.test(name)) { try { items.push({ label: name, text: await qrFromPicture(blob) }); } catch (e) { items.push({ label: name, error: e.message }); } return; }
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      if (isZip(bytes)) { if (inZip) { items.push({ label: name, error: 'a zip inside a zip is not opened' }); return; } let ents; try { ents = await unzip(bytes); } catch (e) { items.push({ label: name, error: e.message }); return; }
+        if (!ents.length) items.push({ label: name, error: 'the zip is empty' });
+        for (const z of ents) await one(z.name, new Blob([z.bytes], { type: /\.png$/i.test(z.name) ? 'image/png' : /\.jpe?g$/i.test(z.name) ? 'image/jpeg' : '' }), true); return; }
+      if (/\.(txt|json)$/i.test(name) || /^text\//.test(blob.type)) { items.push({ label: name, text: new TextDecoder().decode(bytes) }); return; }
+      items.push({ label: name, error: 'not a picture, a text file or a zip' }); };
+    for (const f of files) await one(f.name || 'the picture', f);
+    st.textContent = `Read ${items.length} ${items.length === 1 ? 'code' : 'codes'}…`; await openCodes(items); };
+  // The Paste button: the async clipboard API (Chrome, Edge, Safari, Firefox 127+), from the click itself. Safari shows a
+  // small Paste bubble first. Where the API is missing or refused, the keyboard paste below still works.
+  // Clipboard text goes to the parser only if it looks like a code (as for the keyboard paste); other text is never shown.
+  const looksLikeCode = (t) => /pki\.sgit\.ai|m1\./.test(t || '');
+  const notCode = () => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = NOT_A_CODE; };
+  $('#pasteqr')?.addEventListener('click', async () => { const st = $('#rc-status'); st.className = 'muted'; st.textContent = 'Tap Paste when it appears.';
+    try {
+      if (navigator.clipboard?.read) { const files = [];
+        for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith('image/'));
+          if (t) { files.push(new File([await it.getType(t)], 'the pasted picture', { type: t })); continue; }
+          if (it.types.includes('text/plain')) { const text = await (await it.getType('text/plain')).text(); if (looksLikeCode(text)) return openCode(text); if (text.trim()) return notCode(); } }
+        if (files.length) return fromFiles(files);
+      } else if (navigator.clipboard?.readText) { const text = await navigator.clipboard.readText(); if (looksLikeCode(text)) return openCode(text); if (text.trim()) return notCode(); }
+      st.className = 'warn'; st.textContent = 'There is no QR picture or code on the clipboard: copy the picture first (in WhatsApp, press on it and choose Copy).';
+    } catch (e) { st.className = 'warn'; st.textContent = 'This browser did not let the page read the clipboard: press and hold in the box below and choose Paste, or choose the picture.'; } });
+  // The paste box: an empty box and text that is not a code each get their own plain message (cl-1.crm.sherpa, cold walk 01).
+  $('#receive')?.addEventListener('submit', (ev) => { ev.preventDefault(); const t = $('#rc-text').value.trim();
+    if (!t) return say(EMPTY_CODE);
+    if (!looksLikeCode(t)) return say(NOT_A_CODE);
+    openCode(t); });
+  $('#qrfile')?.addEventListener('change', (ev) => { const f = [...ev.target.files]; if (f.length) fromFiles(f); ev.target.value = ''; });
+  const drop = $('#drop');
+  if (drop) {
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = [...(e.dataTransfer?.files || [])]; if (f.length) fromFiles(f); else { const t = e.dataTransfer?.getData('text'); if (t) openCode(t); } });
+    drop.addEventListener('click', () => $('#qrfile').click());
+  }
+  if (!window.__crmPaste) { window.__crmPaste = true; document.addEventListener('paste', (e) => { if (!location.hash.startsWith('#/me') || !$('#drop')) return; const f = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter(Boolean);
+    if (f.length) { e.preventDefault(); fromFiles(f); return; }
+    if (e.target.closest && e.target.closest('textarea, input')) return; const t = e.clipboardData?.getData('text'); if (t && /pki\.sgit\.ai|m1\./.test(t)) { e.preventDefault(); openCode(t); } }); }
+  for (const b of document.querySelectorAll('[data-openv]')) b.addEventListener('click', async () => { const st = (t, bad) => { $('#v-status').textContent = t; $('#v-status').className = bad ? 'warn' : 'muted'; };
+    try { const key = await ME.vaultKey(b.dataset.openv); await loadVault(key, null, false, st, await ME.savedToken()); ME.setLastVault(b.dataset.openv); location.hash = '#/today'; route(); } catch (e) { st('Could not open: ' + e.message, true); } });
+  for (const b of document.querySelectorAll('[data-vaultapp]')) b.addEventListener('click', async () => {
+    // The vault app takes the key after '#', which a browser never sends to a server. Opened in a new tab, without an opener.
+    try { const key = await ME.vaultKey(b.dataset.vaultapp); const bare = String(key).replace(/^sgit_private_vault_/, ''); window.open(`https://dev.vault.sgraph.ai/en-gb/#${bare}`, '_blank', 'noopener'); }
+    catch (e) { $('#v-status').textContent = 'Could not open: ' + e.message; } });
+  for (const b of document.querySelectorAll('[data-simreply]')) b.addEventListener('click', () => { if (!me()) return askName(); const p = V.people.find((x) => x.id === b.dataset.simreply); if (!p) return;
+    const text = prompt(`What does ${p.name} (synthetic) reply? One line, it is logged as a simulated reply.`, 'Thanks, interested: can we talk next week?'); if (!text) return;
+    ask(`Log a simulated reply from ${p.name}?`, () => actionFile(V, { id: newId('a'), org: p.org, person: p.id, kind: 'email', direction: 'in', at: nowIso().slice(0, 10), by: me(), summary: 'Simulated reply: ' + text, logged_at: nowIso(), simulated: true })); });
+  for (const b of document.querySelectorAll('[data-forgetv]')) b.addEventListener('click', async () => { if (confirm('Forget this vault in this browser? The vault itself is not touched.')) { await ME.forgetVault(b.dataset.forgetv); route(); } });
+  $('#logout')?.addEventListener('click', async () => { if (confirm('Log out of this browser? The vault keys kept here are removed.')) { await ME.logOut(); await loadDemo(); location.hash = '#/me'; route(); } });
+  $('#i-file')?.addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (f) $('#i-text').value = await f.text(); });
+  $('#import')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); ask('Import these?', () => {
+    const { files, report } = importFiles(V, $('#i-text').value, { by: me(), at: nowIso() });
+    const plural = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+    const note = `${plural(report.orgs, 'new company (with its lead row)', 'new companies (each with its lead row)')}, ${plural(report.people, 'new person', 'new people')}, ${plural(report.actions, 'contact logged as an action', 'contacts logged as actions')}.` + (report.skipped.length ? ` Skipped ${report.skipped.length}: ${report.skipped.join('; ')}.` : '') + (report.unknown_columns.length ? ` Columns ignored: ${report.unknown_columns.join(', ')}.` : '');
+    return { files, note };
+  }); });
+  $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); } });
+  $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
+  $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
+  $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
+  $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return;
+    const org = ev.target.dataset.org, note = ($('#d-note')?.value || '').trim(), by = me() || 'unnamed';
+    const d = decisionFor(V, org), o = (d?.options || []).find((x) => x.id === option), lead = V.leads.find((l) => l.org === org);
+    let files = null, err = null;
+    try { files = answerFiles(V, org, { option, note, by, at: nowIso() }); } catch (e) { err = e; }
+    ask('Record this decision?', () => { if (err) throw err; return files; }, (() => {
+      const to = files && files.find((f) => f.path.startsWith('crm/leads/'))?.record?.stage;
+      return `<p><strong>You answered: ${esc(o?.label || option)}.</strong>${o?.then ? ` ${esc(o.then)}.` : ''}</p>`
+        + (lead && to && to !== lead.stage ? `<p>The lead moves from ${esc(stageName(lead.stage))} to ${esc(stageName(to))}.</p>` : '')
+        + `<p>${note ? `Your note: ${esc(note)}` : 'No note.'}</p>`
+        + `<p class="small muted">Recorded as by ${esc(by)}${MODE === 'demo' && !myName() ? ' (you, as Owner A in the demo)' : ''}.</p>`;
+    })()); });
+  $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
+  $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
+  checkKeys();
+  if ($('#for-you-note')) forYouNote();
+  for (const f of document.querySelectorAll('form.decide')) f.addEventListener('submit', async (ev) => { ev.preventDefault(); const id = f.dataset.dec, st = f.querySelector('[data-decst]');
+    const choice = {}; for (const inp of f.querySelectorAll('input[type=radio]:checked')) choice[inp.name.slice(2)] = inp.value;
+    try { st.className = 'muted small'; st.textContent = 'Signing and sending…'; const r = await ME.forYou(); const it = r.items.find((x) => x.id === id && x.decision);
+      if (!it) throw new Error('the question is gone'); const a = await ME.answerDecision(it.decision, { choice, text: f.querySelector('[data-note]').value }, me());
+      st.className = 'small'; st.textContent = `Sent: ${Object.entries(a.choice).map(([k, v]) => `${k} ${v}`).join(', ') || 'your note'}, signed with your key. The agent that asked will act on it.`; f.querySelector('button').textContent = 'Answer again'; }
+    catch (e) { st.className = 'warn'; st.textContent = 'Not sent: ' + e.message; } });
+  $('#write-email')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); const org = ev.target.dataset.org, person = $('#e-person').value, warn = nudgeWarning(V, { org, person, direction: 'out' });
+    ask(warn ? 'Reached before: write this email anyway?' : 'Write this email to the Outbox?', () => { const files = outboxDraftFile(V, { id: newId('d'), org, person, subject: $('#e-subject').value, text: $('#e-text').value, created_at: nowIso(), created_by: me() }); return warn ? { files, note: warn } : files; }); });
+  for (const b of document.querySelectorAll('[data-approve]')) b.addEventListener('click', async () => { const st = $('#ob-status'); const d = V.outbox.find((x) => x.id === b.dataset.approve);
+    try { st.className = 'muted'; st.textContent = 'Signing…'; BATCH_ID = BATCH_ID || ME.newBatchId(); const a = await ME.approveDraft(d, BATCH_ID); ask(`Sign off "${d.subject}" for batch ${BATCH_ID}?`, () => ({ files: [approvalFile(a)], note: `Signed by your key ${a.key_fingerprint} over the draft's exact content (sha256 ${a.draft_sha256.slice(0, 16)}…). The Email Cell sends it only in this batch, and only if your key is pinned there.` })); }
+    catch (e) { st.className = 'warn'; st.textContent = 'Not signed: ' + e.message; } });
+  for (const el of document.querySelectorAll('[data-apcheck]')) { const r = outbox(V).find((x) => x.draft.id === el.dataset.apcheck); if (r?.state === 'approved') ME.checkApproval(r.draft, r.approved).then((c) => { if (!c.hashOk) { el.textContent = 'Changed after sign-off'; el.className = 'badge d-approved key-bad'; } else if (c.ok && c.mine) { el.textContent = 'Signed off by you ✓'; el.className = 'badge d-approved key-ok'; } else { el.textContent = 'Signed off (another key)'; el.className = 'badge d-approved key-other'; } }); }
+  // Each .grid cell carries its column's heading as data-label: on a phone the table stacks and the label prints first.
+  for (const t of document.querySelectorAll('table.grid')) { const heads = [...t.querySelectorAll('thead th')].map((h) => h.textContent.trim());
+    for (const tr of t.querySelectorAll('tbody tr')) [...tr.children].forEach((td, i) => { if (heads[i] && !td.hasAttribute('colspan')) td.dataset.label = heads[i]; }); }
+  for (const f of document.querySelectorAll('[data-keyfile]')) f.addEventListener('change', async (ev) => { const file = ev.target.files[0], pid = f.dataset.keyfile; if (!file) return;
+    try { $(`[data-keytext="${pid}"]`).value = await qrFromPicture(file); $(`[data-keyhow="${pid}"]`).value = 'qr'; } catch (e) { $(`[data-keyerr="${pid}"]`).textContent = e.message; } });
+  for (const form of document.querySelectorAll('form.add-key')) form.addEventListener('submit', async (ev) => { ev.preventDefault(); const pid = form.dataset.person, err = $(`[data-keyerr="${pid}"]`);
+    if (!me()) return askName();
+    try { err.className = 'muted'; err.textContent = 'Checking…'; const got = await ME.readTheirKey($(`[data-keytext="${pid}"]`).value), mine = await ME.myVerifier();
+      if (!mine) throw new Error('log in first, on the You page: the key is signed for with your own');
+      const rec = await ME.signKeyRecord(keyRecord(V, { person: pid, ...got, how: $(`[data-keyhow="${pid}"]`).value, verified_by: me(), verified_at: nowIso(), ...mine }));
+      ask(`Record ${V.people.find((p) => p.id === pid)?.name}'s key?`, () => ({ files: [keyFile(rec)], note: `Key ${rec.fp}${rec.label ? ` (${rec.label})` : ''}, signed for by you (${rec.verifier_fp}).` }));
+    } catch (e) { err.className = 'warn'; err.textContent = 'Not added: ' + e.message; } });
+  $('#add-person')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this person?', () => personFile(V, { id: newId('p'), name: $('#p-name').value, email: $('#p-email').value, type: $('#p-type').value, twin: $('#p-twin').value, role: $('#p-role').value, met: $('#p-met').value, org: ev.target.dataset.org, by: me(), at: nowIso() })); });
+  $('#nk-copy')?.addEventListener('click', () => { $('#nk').select(); navigator.clipboard?.writeText($('#nk').value).catch(() => {}); });
+  $('#nk-done')?.addEventListener('click', () => { NEWKEY = null; route(); });
+  for (const b of document.querySelectorAll('[data-link]')) b.addEventListener('click', () => {
+    const org = b.dataset.pick ? document.querySelector(`select[data-for="${b.dataset.link}"]`).value : b.dataset.org;
+    const person = V.people.find((x) => x.id === b.dataset.person)?.org === org ? b.dataset.person : null;
+    askLink(b.dataset.link, org, person);
+  });
+  for (const b of document.querySelectorAll('[data-unlink]')) b.addEventListener('click', () => askUnlink(b.dataset.unlink));
+  $('#w-go')?.addEventListener('click', doPending);
+  $('#w-cancel')?.addEventListener('click', () => { PENDING = null; route(); });
+}
+
+
+// Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
+// contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
+const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
+const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
+function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
+function pageTitle(page, id, query) {
+  if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
+  if (page === 'board' && query) { const f = boardQuery(); const parts = Object.entries(f).map(([k, v]) => filterValue(k, v)); return parts.length ? `Lead board: ${parts.join(', ')}` : 'Lead board'; }
+  return PAGE_TITLES[page] || 'Today';
+}
+function stepTrail(page, id, query) {
+  const h = location.hash || '#/today', t = pageTitle(page, id, query);
+  let trail = readTrail();
+  const i = trail.findIndex((e) => e.h === h);
+  if (i >= 0) trail = trail.slice(0, i + 1); else trail.push({ h, t });
+  trail[trail.length - 1].t = t;
+  trail = trail.slice(-TRAIL_MAX);
+  try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail)); } catch {}
+  return trail;
+}
+function trailBack() { const t = readTrail(), cur = location.hash; const prev = [...t].reverse().find((e) => e.h !== cur); return prev || { h: '#/board', t: 'Lead board' }; }
+function drawTrail(trail) {
+  const el = $('#trail'); if (!el) return;
+  el.hidden = trail.length < 2;
+  el.innerHTML = trail.length < 2 ? '' : `<ol>${trail.map((e, i) => i === trail.length - 1 ? `<li aria-current="page">${esc(e.t)}</li>` : `<li><a href="${esc(e.h)}">${esc(e.t)}</a></li>`).join('')}</ol>`;
+}
+
+// Five ways to see the CRM (Dinis Cruz, 1 Dec 2026: "5 very different ways to see this and different color schemes,
+// including the night one, dark mode"), after a.crm.design's five designs. Kept in this browser only.
+const THEME_KEY = 'crm.theme', THEMES = ['auto', 'day', 'board', 'ledger', 'map', 'night'];
+function savedTheme() { try { const t = localStorage.getItem(THEME_KEY); return THEMES.includes(t) ? t : 'auto'; } catch { return 'auto'; } }
+function applyTheme(t) {
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const sel = $('#theme'); if (sel) sel.value = t;
+}
+
+
+// The menu follows the open vault (Dinis Cruz, 1 Dec 2026: "That level menu ... should be completely 100% controlled by
+// the current vault that we're in"): manifest.sections, read by sectionsFor (the model, shared with the vault app).
+// Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You, Open with a vault key and
+// Requests are always there.
+const SITE_PAGES = { today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
+function drawMenu() {
+  const nav = document.querySelector('header.bar nav'); if (!nav) return;
+  const manifest = MODE === 'demo' ? null : CRM_MANIFEST;
+  const items = sectionsFor(manifest).filter((x) => SITE_PAGES[x.id]).map((x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`);
+  const html = items.join('\n') + '\n<a href="#/me">You</a>\n<a href="#/open">Open with a vault key</a>\n<a href="send/">Requests</a>';
+  if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
+}
+
+// The open vault, large, on every page: the whole CRM is about the vault that is loaded (Dinis Cruz, 1 Dec 2026).
+function drawVaultHead() {
+  const el = $('#vaulthead'); if (!el || !V) return;
+  const name = MODE === 'demo' ? 'Demo CRM' : VAULT_NAME;
+  const owner = MODE === 'demo' ? 'made-up data' : CRM_MANIFEST?.owner ? 'owner ' + CRM_MANIFEST.owner : '';
+  el.hidden = false;
+  const about = MODE === 'demo' ? '' : String(CRM_MANIFEST?.about || '').trim().slice(0, 200), warns = MODE === 'demo' ? [] : crmWarnings(V);
+  el.innerHTML = `<p class="vh-name">${esc(name)}</p>${about ? `<p class="vh-about">${esc(about)}</p>` : ''}<p class="vh-meta">${MODE === 'demo' ? 'synthetic demo' : `vault ${esc(OPENED || '')}`}${owner ? ' · ' + esc(owner) : ''} · <a href="#/board">${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'}</a> · <a href="#/people">${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}</a>${SYNTHETIC && MODE !== 'demo' ? ' · marked synthetic' : ''} · <a href="#/me">switch vault</a></p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`;
+  document.title = `${name} · CRM`;
+}
+
+// The welcome on the demo's Today (Dinis Cruz, 1 Dec 2026: walk a new user to "connect to one of our vaults" or "try a
+// demo vault"). Hidden for this browser once dismissed.
+const WELCOME_KEY = 'crm.welcome.hidden';
+const welcomeHidden = () => { try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch { return false; } };
+
+// The dashboard at the top of Today: what needs you, the numbers, what changed, what has gone quiet.
+const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Due soon', waiting: 'Waiting on you' };
+function dashboardPanel() {
+  const d = dashboard(V, NOW, { me: me() }), s = d.stats;
+  const tile = (n, label, href, cls = '') => `<li class="tile ${cls}${n ? '' : ' zero'}"><a href="${esc(href)}"><strong>${n}</strong><span>${esc(label)}</span></a></li>`;
+  const when = (iso) => { const days = Math.floor((NOW - Date.parse(iso)) / DAY); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`; };
+  return `<section class="dash" aria-label="Dashboard">
+  <div class="dash-you">
+    <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'} <span class="count">${d.needsYou.length}</span></h2>
+    ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">Nothing of yours needs anything now.</p>`}
+  </div>
+  <ul class="tiles" aria-label="This vault in numbers">
+    ${tile(s.open, 'open leads', '#/board')}
+    ${tile(s.overdue, 'overdue', '#/board?due=overdue', 'warn')}
+    ${tile(s.soon, 'due this week', '#/board?due=soon')}
+    ${tile(s.followUps, 'waiting on a reply', '#/board?waiting=1')}
+    ${tile(s.drafts, 'drafts to review', '#/board?draft=draft')}
+    ${tile(s.mine, me() ? 'yours' : 'yours (set your name)', me() ? '#/board?owner=' + encodeURIComponent(me()) : '#/board')}
+    ${tile(s.people, 'people', '#/people')}
+    ${tile(s.actionsWeek, 'actions this week', '#/board')}
+  </ul>
+  <div class="dash-cols">
+    <div><h2>By stage</h2><ul class="bars">${d.stages.map((st) => `<li><a href="#/board?stage=${esc(st.id)}"><span class="bar-label">${esc(st.name)}</span><span class="bar-track"><span class="bar-fill w${Math.round((st.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${st.count}</strong></a></li>`).join('')}</ul>
+      ${d.owners.length ? `<h2>By owner</h2><ul class="bars">${d.owners.map((o) => `<li><a href="#/board?owner=${esc(encodeURIComponent(o.owner))}"><span class="bar-label">${esc(o.owner)}</span><span class="bar-track"><span class="bar-fill w${Math.round((o.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${o.count}</strong></a></li>`).join('')}</ul>` : ''}
+      <p class="small muted">People: ${['team', 'agent', 'synthetic', 'contact'].filter((k) => s.types[k]).map((k) => `<a href="#/people">${s.types[k]} ${k === 'contact' ? (s.types[k] === 1 ? 'contact' : 'contacts') : k === 'synthetic' ? 'synthetic' : k + (s.types[k] === 1 ? '' : 's')}</a>`).join(' · ') || 'none yet'}</p></div>
+    <div><h2>What changed</h2>${d.recent.length ? `<ol class="recent">${d.recent.map((e) => `<li><span class="small muted">${esc(when(e.at))}</span> <a href="#/company/${esc(e.org)}">${esc(e.name)}</a>: ${esc(e.what === 'added' ? 'added' : e.what === 'lead' ? e.text : `${e.what}${e.text ? ', ' + e.text : ''}`)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="small muted">by ${esc(e.by)}</span>` : ''}</li>`).join('')}</ol>` : '<p class="muted">Nothing yet.</p>'}
+      ${d.stale.length ? `<h2>Gone quiet</h2><ul class="recent">${d.stale.slice(0, 6).map((r) => `<li><a href="#/company/${esc(r.org)}">${esc(r.name)}</a> <span class="small muted">untouched ${r.days} days · ${esc(stageName(r.stage))}</span></li>`).join('')}</ul>` : ''}</div>
+  </div>
+  </section>`;
+}
+
+// What the Ask panel may give a model: the records the current page shows, from the demo or a vault opened here, and
+// nothing else (cl-1.crm.llm, 1 Dec 2026). Only fields the page itself shows; secrets are hidden again in llm.mjs.
+function askView() {
+  const [path, query] = (location.hash.slice(1) || '/today').split('?');
+  const [, page, id] = path.split('/');
+  const vault = MODE === 'demo' ? 'the demo (made-up records)' : `${VAULT_NAME}${SYNTHETIC ? ' (synthetic)' : ''}`;
+  // The manifest's flag (true, false, or null when unsaid); the demo is made up, so not confidential. See llm.mjs confidentialGate.
+  const confidential = MODE === 'demo' ? false : CRM_MANIFEST?.confidential === true ? true : CRM_MANIFEST?.confidential === false ? false : null;
+  const name = (pid) => V.people.find((p) => p.id === pid)?.name || '';
+  const rec = (kind, data) => ({ kind, data });
+  if (!V) return { title: 'nothing open', vault, confidential, records: [] };
+  if (page === 'company') {
+    const c = company(V, id, NOW);
+    if (!c) return { title: 'No such company', vault, confidential, records: [] };
+    const dec = decisionFor(V, c.org);
+    return { title: c.name, vault, confidential, records: [
+      rec('company', { name: c.name, domain: c.domain, kind: c.kind, stage: stageName(c.stage), owner: c.owner || '', next_step: c.next_step || '', next_step_due: c.next_step_due || '', overdue: !!c.overdue, draft: c.draft }),
+      ...(dec ? [rec('decision', dec)] : []),
+      ...timeline(V, c.org).map((e) => rec('activity', { at: e.at, kind: e.kind, direction: e.direction, person: e.person ? name(e.person) : '', summary: e.summary, by: e.by || '', simulated: !!e.simulated })),
+      ...c.contacts.map((p) => rec('person', { name: p.name, role: p.role || '', email: (p.emails || [])[0] || '', met: p.met || '' })),
+      ...c.threads.map((t) => rec('mail thread', { subject: t.subject, last: t.last_date, who_wrote_last: t.direction === 'outbound' ? 'we did' : 'they did', person: name(t.person) })),
+      ...c.drafts.map((d) => rec('draft', { subject: d.subject, to: d.to || [], status: d.status })),
+    ] };
+  }
+  if (page === 'follow-ups') return { title: 'Follow-ups', vault, confidential, records: followUps(V, NOW).map((f) => rec('follow-up', f)) };
+  if (page === 'contacts') return { title: 'Contacts', vault, confidential, records: contacts(V).map((p) => rec('contact', { name: p.name, company: p.org_name, role: p.role || '', email: p.email, threads: p.threads, last_contact: p.last_contact || '' })) };
+  if (page === 'today' || !page) {
+    const d = dashboard(V, NOW, { me: me() });
+    return { title: 'Today', vault, confidential, records: [rec('numbers', d.stats), ...d.needsYou.map((r) => rec('needs you', r)), ...d.recent.map((e) => rec('what changed', e)), ...d.stale.map((r) => rec('gone quiet', r))] };
+  }
+  if (page === 'board') return { title: 'Lead board', vault, confidential, records: filterBoard(leadBoard(V, NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
+  return { title: page || 'page', vault, confidential, records: [] };
+}
+const ASK = mountAsk({ getView: askView });
+
+// One draft, read only: who it is to, the subject and the text, and how it would be sent.
+function draftPage(person) {
+  const d = V.drafts.find((x) => x.person === person);
+  if (!d) return `<h1>Draft</h1><p class="warn">No draft for this person.</p><p><a href="#/today">Back to Today</a></p>`;
+  const org = d.org ?? V.people.find((p) => p.id === d.person)?.org, o = V.orgs.find((x) => x.id === org);
+  return `<h1>Review the draft</h1>
+  <p class="lead">${MODE === 'demo' ? '<strong>Demo:</strong> this draft is made up, and nothing is sent from here.' : 'Read it here. Nothing is sent from this page.'}</p>
+  <dl class="draft-meta"><dt>To</dt><dd>${esc((d.to || []).join(', ') || 'nobody yet')}</dd><dt>Subject</dt><dd>${esc(d.subject || '(no subject)')}</dd><dt>Status</dt><dd>${esc(d.status || 'draft')}</dd>${o ? `<dt>Company</dt><dd><a href="#/company/${esc(o.id)}">${esc(o.name)}</a></dd>` : ''}</dl>
+  <pre class="draft-text">${esc(d.text || '')}</pre>
+  <h2>Sending it</h2>
+  <p>Emails go out from the Email Cell's own page, in your browser, after its checks and your sign-off. To send one from the CRM, write it on the company's page; it waits in the <a href="#/outbox">Outbox</a> until you sign it off.</p>
+  ${o ? `<p><a class="button" href="#/company/${esc(o.id)}">Back to ${esc(o.name)}</a></p>` : ''}`;
+}
+
+async function route() {
+  const [path, query] = (location.hash.slice(1) || '/today').split('?');
+  const [, page, id] = path.split('/');
+  const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
+  drawMenu(); drawVaultHead(); drawTrail(stepTrail(page || 'today', id, query));
+  if (page === 'open') wireOpen();
+  wireActions();
+  if (PENDING) $('#pending')?.scrollIntoView();
+  else if (page === 'company' && /(^|&)log=1/.test(query || '')) { $('#log-action')?.scrollIntoView(); $('#a-sum')?.focus(); }
+  document.body.classList.remove('menu-open');
+  for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);
+  ASK?.refresh();
+}
+
+$('#me')?.addEventListener('click', askName); showName();
+applyTheme(savedTheme());
+$('#theme')?.addEventListener('change', (e) => { const t = THEMES.includes(e.target.value) ? e.target.value : 'auto'; try { localStorage.setItem(THEME_KEY, t); } catch {} applyTheme(t); });
+document.addEventListener('submit', (e) => { if (e.target.id !== 'board-search') return; e.preventDefault(); location.hash = boardHref({ ...boardQuery(), q: e.target.q.value.trim() }); });
+$('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
+$('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
+loadDemo().then(async () => {
+  addEventListener('hashchange', route);
+  // Reopen the vault this browser last had open (asking for the passkey if there is one); the demo stays one press away.
+  const last = ME.lastVault();
+  if (last && await ME.loggedIn()) {
+    const v = (await ME.vaults()).find((x) => x.id === last);
+    if (v) { $('#banner').textContent = `Opening ${v.name}…`; try { await loadVault(await ME.vaultKey(last), null, false, () => {}, await ME.savedToken()); } catch (e) { await loadDemo(); $('#banner').textContent = `Could not reopen ${v.name} (${e.message}); showing the demo. Open it again from You.`; } }
+  }
+  route();
+}).catch((e) => { $('#main').innerHTML = `<p class="warn">Could not load the demo: ${esc(e.message)}</p>`; });

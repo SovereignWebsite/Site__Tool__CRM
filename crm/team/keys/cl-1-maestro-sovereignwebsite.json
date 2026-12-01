@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAzyTzDtXDsYVj+k5QxTPz\nL2TNyAVBPUP/1ygeZC/Q5RVyyLghviWHKxz4XUHqCaowUZRJbIIPgWhnQL7M5L+q\nunYWEoB/sAjCaiatVpesBZgEy4aWZB4Kf5tB6C20eG1TM1ySuR+AbP0e/a3M41Tg\nbcWnkziBQuGRj2JCyxUdUXEVyjYWuse01zBM6T2m+3qRRjiesaRAR2WunEMpvnLu\n2yXg0jYLtvLtItMSCpWcbZdz5cjwap7c0MJOiQ7HXhVwro2Kkj/agZhZD6lZcZ9E\n4q3Gnke9vQWvzJCYlmf392Q1RteFmkbBS0eZjzKnnsj0X+LnPcPxnNSQZSU0JXmN\n+qywnPOm47VAl4sH4NCNv/1Gyjsl0g+hncDZbGYth0XnB/cIy5XuGh/QiC3f00K5\n6Hl2rRjJRX1sIzup+4P/18QQ7MB6Jpl7F7XNGqXsU2CBqnRiG342zi5Ro50TKmmd\n3m4i0FMDn1vQPNunDuXvzm7yM3uw32LRb5yqLBxaWjzeg5lOaxCaSig8XuVLzboU\nIcHz3MKjKkh8MaJkQr6mSxWgRZ9QfhCYdAzk3gVQGOSCGPaS2Bv1/NKtMqQeH83t\n1UQ7+eGmsEvwzQxL5GXE3jTQHvsOOxT2otTg1+TUQfQxz/O1/9aZW4SWHNvfoB5Q\nHUlUpHET9fSamPFuzFmvyusCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+  "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+r6mMhWqOmR01pmMHQf+WRzJHfUt\nueJpX3xMOALSLymwYzEZG8K2+ZDPhC3Cm3qEa0na2IuJ0gCh/N0LcVez2A==\n-----END PUBLIC KEY-----\n",
+  "label": "cl-1-maestro-sovereignwebsite",
+  "fingerprint": "sha256:eaa2014ff8e27654",
+  "signing_fingerprint": "sha256:6e5669f9295fc4ef",
+  "created": "2026-12-01T01:10Z",
+  "source": "SovereignWebsite/Site__Agent__Maestro__Claude__1 site/keys/cl-1.maestro.json (fingerprints recomputed here)",
+  "approved_by": "Dinis Cruz, 1 Dec 2026 about 00:35 UTC in cl-1.conductor.crm's session: \"let cl-1.maestro seal it to my Chrome key\" (trusted so its sealed codes open); pending Dinis's merge under team/keys/",
+  "agent": "cl-1.maestro@dinis",
+  "session": "https://claude.ai/code/session_018yvwtLiem1AqdA1YkKse4h"
+}

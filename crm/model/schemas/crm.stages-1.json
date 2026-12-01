@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.stages-1.json",
+  "title": "crm.stages/1",
+  "description": "The pipeline stages. Ordered; ids unique; at most one stage marked done (patch B).",
+  "x-crm": {
+    "path": "crm/stages.json",
+    "status": "current",
+    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs STAGES, newVaultFiles",
+    "read_as_same": [],
+    "key": "the file name"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "stages"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.stages/1"
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "done": {
+            "type": "boolean"
+          }
+        }
+      },
+      "x-default": [
+        "new",
+        "contacted",
+        "talking",
+        "proposal",
+        "won",
+        "parked"
+      ]
+    }
+  }
+}

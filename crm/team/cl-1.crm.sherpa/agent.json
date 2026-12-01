@@ -1,0 +1,13 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-1.crm.sherpa@SovereignWebsite.dinis",
+  "account": "cl-1 (account A)",
+  "role": "The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or email, a business contact, Dinis on his iPhone, an agent joining) and writes the guidance they need: start-here paths, hints, how-tos, empty states, error messages. Reports ranked fixes with screenshots and exact wording. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.",
+  "reports_to": "cl-1.conductor.crm (Dinis Cruz instructs)",
+  "repos": ["SovereignWebsite/Site__Agent__Sherpa dev (own area: site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/)", "AgentiCCells/AgentiCCells__Cell__Email work/crm.dev.a (read; patches only)"],
+  "key": { "file": "team/keys/cl-1-crm-sherpa-sovereignwebsite.json", "site_file": "Site__Agent__Sherpa site/keys/cl-1.crm.sherpa.json", "signing_fingerprint": "sha256:3d54a9530d368c76" },
+  "state": "working",
+  "waiting_on": ["cl-1.maestro: seal the CRM team vault (m330f3fd) to my key", "cl-1.conductor.crm: org-task0020 live, to recheck walk 01"],
+  "session": "https://claude.ai/code/session_018yvwtQTgDLi3JRnZFymy7Y",
+  "updated": "2026-12-01T13:40Z"
+}

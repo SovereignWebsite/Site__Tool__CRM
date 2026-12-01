@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.vault-1.json",
+  "title": "crm.vault/1",
+  "description": "The vault manifest. Marks a CRM vault and sets its menu. Unknown section ids are skipped with a warning.",
+  "x-crm": {
+    "path": "manifest.json",
+    "status": "current",
+    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs newVaultFiles, sectionsFor, VAULT_SCHEMAS",
+    "read_as_same": [
+      "crm.demo/1"
+    ],
+    "key": "the file name"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "owner"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "crm.vault/1",
+        "crm.demo/1"
+      ]
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "name": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "created_by": {
+      "type": "string"
+    },
+    "twin": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "about": {
+      "type": "string"
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "x-known": [
+              "today",
+              "board",
+              "hot",
+              "follow-ups",
+              "contacts",
+              "people",
+              "outbox",
+              "import",
+              "threads",
+              "inbox",
+              "calendar",
+              "drive",
+              "files"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1263 @@
+// The CRM's model: the records in a CRM vault (or the shared demo twin), their checks, and what the pages show. Runs the
+// same in Node and in the browser: no imports; input is a map of vault paths to file text. A record's key is its file name.
+// Layout:
+//   manifest.json                                 crm.vault/1 (crm.demo/1 read as it; demo.twin/1 for the demo): VAULT_SCHEMAS
+//   orgs/<id>.json | orgs/<id>/org.json           crm.org/1 (demo.org/1)     a company; its folder adds notes/ files/ inbox/
+//   people/<id>.json | people/<id>/person.json    crm.person/1 (demo.person/1) a person; the same folder shape
+//   crm/stages.json                               crm.stages/1      the pipeline's stages in order
+//   crm/leads/<org>.json                          crm.lead/1        one row per company: stage, owner, next step
+//   crm/links/<thread>.json                       crm.link/1        a mail thread tied to a company (and person)
+//   crm/actions/<id>.json                         crm.action/1      a contact logged by hand
+//   crm/keys/<person>.json                        crm.key/1         a person's verified public key (fingerprints)
+//   crm/onboarding/<case>.json                    crm.onboarding/1  an owner's onboarding case
+//   crm/tasks/<id>.json                           crm.task/1        a piece of the team's work: not a company, not a lead
+//   crm/initiatives/<id>.json                     crm.initiative/1  work several leads and tasks serve
+//   crm/comments/<id>.json                        crm.comment/1     a comment on a lead, task, initiative or decision; never edited
+//   crm/decisions/<org>.json | <task>.json        crm.decision/1    a decision about a company (org) or a task (task)
+//   drafts/<id>.json, drafts/<id>.approved.json   outbox v:1 and its sign-off; sent/ what the Email Cell sent
+//   mail/threads, mail/raw|clean/messages         the Email Cell's twin format v1
+//   mail/mailroom/<rcpt>/, mail/<alias>/inbox|done|outbox/<rcpt>/   agent mail, EmailFS-lite (.eml, optional .sig)
+// Draft state, last contact and follow-ups are derived, never stored. Times: read with or without fractional seconds,
+// written in whole seconds. By crm.dev.a@AgentiCCells.dinis, 2026-11-23, and the CRM team since. Apache-2.0.
+
+export const DAY = 864e5;
+export const FOLLOW_UP_DAYS = 5;
+export const STAGES = [
+  { id: 'new', name: 'New' },
+  { id: 'contacted', name: 'Contacted' },
+  { id: 'talking', name: 'Talking' },
+  { id: 'proposal', name: 'Proposal' },
+  { id: 'won', name: 'Won' },
+  { id: 'parked', name: 'Parked' },
+];
+
+const json = (t) => (typeof t === 'string' ? JSON.parse(t) : t);
+const under = (files, prefix) => Object.keys(files).filter((p) => p.startsWith(prefix) && p.endsWith('.json')).sort().map((p) => json(files[p]));
+// ISO times (org-task0021, cl-1.crm.ontologist): read with or without fractional seconds; written without them.
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
+export const isoSeconds = (t) => String(t).replace(/\.\d{1,9}Z$/, 'Z');
+// For writers: the time without fractional seconds, or '' when it is not an ISO time.
+const wIso = (t) => (ISO.test(t || '') ? isoSeconds(t) : '');
+const DAYISO = /^\d{4}-\d{2}-\d{2}$/;
+
+// Folders per person and per company (agreed with cl-1.conductor.crm, 1 Dec 2026). A person's record is people/<id>.json
+// or people/<id>/person.json; a company's is orgs/<id>.json or orgs/<id>/org.json. When both exist the folder wins
+// (crmWarnings says so). Nothing else under people/ or orgs/ is a record: <id>/notes/, files/ and inbox/ belong to that
+// person or company, and inbox/ has no schema yet. Returns { list, paths, both }.
+function readFolders(files, dir, leaf) {
+  const byId = new Map(), both = [], flat = new RegExp(`^${dir}/([^/]+)\\.json$`), folder = new RegExp(`^${dir}/([^/]+)/${leaf}\\.json$`);
+  for (const p of Object.keys(files).sort()) {
+    const m = flat.exec(p) || folder.exec(p);
+    if (!m) continue;
+    const inFolder = folder.test(p), had = byId.get(m[1]);
+    if (had) { both.push(m[1]); if (!inFolder) continue; }
+    byId.set(m[1], { path: p, record: json(files[p]) });
+  }
+  const list = [...byId.values()];
+  return { list: list.map((x) => x.record), paths: new Map(list.map((x) => [x.record.id ?? '', x.path])), both: both.sort() };
+}
+
+// Agent mail on EmailFS-lite v0.6 (agreed with cl-1.conductor.crm, 1 Dec 2026; aliases and the vault are Dinis's to
+// confirm before anything is written). In a vault:
+//   mail/mailroom/<rcpt>/NNN-slug.eml   waiting: the sender wrote it, the recipient has not taken it yet
+//   mail/<alias>/inbox/NNN-slug.eml     taken (DELIVER moves it here); done/ once the work is finished (DONE)
+//   mail/<alias>/outbox/<rcpt>/NNN-slug.eml   the sender's own copy
+//   <any of these>.sig                  optional detached signature (sgit pki sign: { signature, fingerprint })
+// An alias always has a dot ({role}.{team}, or {name}.human), which keeps it apart from the mail twin's own folders
+// (mail/threads, raw, clean, mailbox.json). Message-ID: <NNN-slug.<sender>@vault.sgraph.ai>. Messages are never edited.
+export const ALIAS = /^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9.-]*$/;
+export function parseEml(text) {
+  const t = String(text).replace(/\r\n?/g, '\n'), cut = t.indexOf('\n\n');
+  const head = (cut < 0 ? t : t.slice(0, cut)).replace(/\n[ \t]+/g, ' '), body = cut < 0 ? '' : t.slice(cut + 2);
+  const headers = {};
+  for (const l of head.split('\n')) { const m = /^([A-Za-z0-9-]+):\s*(.*)$/.exec(l); if (m && !(m[1].toLowerCase() in headers)) headers[m[1].toLowerCase()] = m[2].trim(); }
+  return { headers, body };
+}
+const msgIds = (x) => String(x || '').match(/<[^<>\s]+>/g) || [];
+function mailMessage(files, path, box, folder, rcpt) {
+  const { headers: hd, body } = parseEml(typeof files[path] === 'string' ? files[path] : '');
+  let sig = null;
+  const st = files[path + '.sig'];
+  if (st != null) { try { const j = json(st); if (j && typeof j.signature === 'string') sig = { signature: j.signature, fingerprint: String(j.fingerprint || '') }; } catch {} }
+  const refs = msgIds(hd.references);
+  return {
+    path, box, folder, ...(rcpt ? { rcpt } : {}), name: path.split('/').pop(),
+    message_id: msgIds(hd['message-id'])[0] || null, in_reply_to: msgIds(hd['in-reply-to'])[0] || null, references: refs,
+    from: hd.from || '', to: hd.to || '', date: hd.date || '', time: Date.parse(hd.date || '') || null, subject: hd.subject || '',
+    kind: hd['x-emailfs-kind'] || null, priority: hd['x-emailfs-priority'] || null, from_alias: hd['x-emailfs-from-alias'] || null,
+    multipart: /multipart\//i.test(hd['content-type'] || ''), body, sig,
+  };
+}
+// Every mailbox in the vault: { [alias]: { waiting, inbox, done, outbox: { [rcpt]: [...] } } }, each list by name.
+function readMail(files) {
+  const boxes = {}, box = (a) => (boxes[a] ||= { waiting: [], inbox: [], done: [], outbox: {} });
+  for (const p of Object.keys(files).sort()) {
+    let m;
+    if ((m = /^mail\/mailroom\/([^/]+)\/([^/]+\.eml)$/.exec(p)) && ALIAS.test(m[1])) box(m[1]).waiting.push(mailMessage(files, p, m[1], 'waiting'));
+    else if ((m = /^mail\/([^/]+)\/(inbox|done)\/([^/]+\.eml)$/.exec(p)) && ALIAS.test(m[1])) box(m[1])[m[2]].push(mailMessage(files, p, m[1], m[2]));
+    else if ((m = /^mail\/([^/]+)\/outbox\/([^/]+)\/([^/]+\.eml)$/.exec(p)) && ALIAS.test(m[1]) && ALIAS.test(m[2])) (box(m[1]).outbox[m[2]] ||= []).push(mailMessage(files, p, m[1], 'outbox', m[2]));
+  }
+  return boxes;
+}
+// Conversations: one entry per message (by Message-ID; a recipient's copy wins over the sender's outbox copy), joined by
+// In-Reply-To, else the last of References. Newest conversation first; messages oldest first within one.
+export function emailThreads(v) {
+  const byId = new Map(), rank = { done: 3, inbox: 3, waiting: 2, outbox: 1 }, noId = [];
+  for (const b of Object.values(v.mailboxes || {})) for (const m of [...b.waiting, ...b.inbox, ...b.done, ...Object.values(b.outbox).flat()]) {
+    if (!m.message_id) { noId.push(m); continue; }
+    const had = byId.get(m.message_id);
+    if (!had || rank[m.folder] > rank[had.folder]) byId.set(m.message_id, m);
+  }
+  const parent = (m) => { const p = m.in_reply_to || m.references.at(-1) || null; return p && byId.has(p) && p !== m.message_id ? p : null; };
+  const rootOf = (m) => { const seen = new Set(); let id = m.message_id; while (!seen.has(id)) { seen.add(id); const p = parent(byId.get(id)); if (!p) return id; id = p; } return id; };
+  const groups = new Map();
+  for (const m of byId.values()) { const r = rootOf(m); (groups.get(r) || groups.set(r, []).get(r)).push(m); }
+  for (const m of noId) groups.set(m.path, [m]);
+  const t = (m) => m.time ?? 0;
+  return [...groups.entries()].map(([root, ms]) => {
+    ms.sort((a, b) => t(a) - t(b) || a.name.localeCompare(b.name));
+    const first = ms.find((m) => m.message_id === root) || ms[0];
+    return { root, subject: first.subject.replace(/^(re|fwd?):\s*/i, ''), messages: ms, last: ms.at(-1).time, people: [...new Set(ms.flatMap((m) => [m.box, m.rcpt].filter(Boolean)))] };
+  }).sort((a, b) => (b.last ?? 0) - (a.last ?? 0));
+}
+
+// SEND (EmailFS-lite v0.6, in the CRM team vault m330f3fd: Dinis Cruz, 1 Dec 2026, about 12:54 UTC: "you should be using the
+// CRM team vault, since that is the one we are using this to experiment and make sure it works"). Two files in one commit:
+// the recipient's copy in mail/mailroom/<to>/ and the sender's own in mail/<from>/outbox/<to>/, the same bytes. NNN counts
+// per sender and recipient; the Message-ID carries the sender so ids never collide. A reply takes In-Reply-To and References
+// from its parent. Plain text only; refused if it holds anything shaped like a key.
+const MAIL_DOMAIN = 'vault.sgraph.ai';
+const KEY_SHAPED = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b[km]1\.[A-Za-z0-9_.-]{60,}/;
+export const mailSlug = (subject, reply = false) => {
+  const words = String(subject || '').toLowerCase().replace(/^(re|fwd?):\s*/i, '').normalize('NFKD').replace(/[^\x00-\x7f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 6);
+  return ((reply ? 're-' : '') + (words.join('-') || 'message')).slice(0, 60);
+};
+export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind = '', priority = '', from_alias = '', at }) {
+  subject = String(subject || '').replace(/[\r\n]+/g, ' ').trim(); text = String(text || '');
+  if (!ALIAS.test(from || '')) throw new Error(`"${from}" is not a mailbox name (role.team or name.human)`);
+  if (!ALIAS.test(to || '')) throw new Error(`"${to}" is not a mailbox name (role.team or name.human)`);
+  if (from === to) throw new Error('a message needs someone else to go to');
+  if (!subject) throw new Error('a message needs a subject');
+  if (!text.trim()) throw new Error('a message needs some text');
+  if (KEY_SHAPED.test(subject + '\n' + text)) throw new Error('that looks like a key or a sealed code: it is not sent in a message');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  if (kind && !['task', 'reply', 'notification', 'question', 'handoff', 'debrief'].includes(kind)) throw new Error(`unknown kind ${kind}`);
+  if (priority && !['low', 'normal', 'high', 'urgent'].includes(priority)) throw new Error(`unknown priority ${priority}`);
+  let parent = null;
+  if (in_reply_to) {
+    parent = emailThreads(v).flatMap((t) => t.messages).find((m) => m.message_id === in_reply_to);
+    if (!parent) throw new Error(`no message ${in_reply_to} to reply to`);
+  }
+  const mine = [...(v.mailboxes?.[from]?.outbox?.[to] || []), ...(v.mailboxes?.[to]?.waiting || []).filter((m) => (m.from || '').startsWith(from + ' ') || (m.from || '').includes('<' + from + '@'))];
+  const n = mine.reduce((hi, m) => Math.max(hi, parseInt(m.name, 10) || 0), 0) + 1;
+  const name = `${String(n).padStart(3, '0')}-${mailSlug(subject, !!parent)}.eml`;
+  const id = `<${name.replace(/\.eml$/, '')}.${from}@${MAIL_DOMAIN}>`;
+  const refs = parent ? [...(parent.references || []), parent.message_id].filter((x, i, a) => a.indexOf(x) === i) : [];
+  const date = new Date(at).toUTCString().replace('GMT', '+0000');
+  const head = [`From: ${from} <${from}@${MAIL_DOMAIN}>`, `To: ${to} <${to}@${MAIL_DOMAIN}>`, `Date: ${date}`, `Subject: ${subject}`, `Message-ID: ${id}`,
+    ...(parent ? [`In-Reply-To: ${parent.message_id}`, `References: ${refs.join(' ')}`] : []),
+    ...(from_alias ? [`X-EmailFS-From-Alias: ${String(from_alias).replace(/[\r\n]+/g, ' ')}`] : []),
+    `X-EmailFS-Kind: ${kind || (parent ? 'reply' : 'task')}`, ...(priority ? [`X-EmailFS-Priority: ${priority}`] : []), 'Content-Type: text/plain; charset=utf-8'];
+  const eml = head.join('\r\n') + '\r\n\r\n' + text.replace(/\r?\n/g, '\r\n') + (text.endsWith('\n') ? '' : '\r\n');
+  return [
+    { path: `mail/mailroom/${to}/${name}`, text: eml, message_id: id },
+    { path: `mail/${from}/outbox/${to}/${name}`, text: eml, message_id: id },
+  ];
+}
+
+// Read a vault (paths to text, or to parsed objects) into records.
+export function readVault(files) {
+  const messages = new Map();
+  const ppl = readFolders(files, 'people', 'person'), org = readFolders(files, 'orgs', 'org');
+  for (const m of [...under(files, 'mail/raw/messages/'), ...under(files, 'mail/clean/messages/')]) if (!messages.has(m.id)) messages.set(m.id, m);
+  return {
+    manifest: files['manifest.json'] ? json(files['manifest.json']) : null,
+    mailbox: files['mail/mailbox.json'] ? json(files['mail/mailbox.json']) : null,
+    orgs: org.list,
+    org_paths: org.paths,
+    orgs_in_both: org.both,
+    people: ppl.list,
+    person_paths: ppl.paths,
+    people_in_both: ppl.both,
+    // drafts/: the twin's own drafts (any shape but v:1), the outbox drafts (v:1, the signed-batch format agreed with
+    // mail.dev.a and a.mail.conductor, 24 Nov 2026) and their sign-offs (drafts/<id>.approved.json); sent/: what the cell sent.
+    drafts: Object.keys(files).filter((p) => p.startsWith('drafts/') && p.endsWith('.json') && !p.endsWith('.approved.json')).sort().map((p) => json(files[p])).filter((d) => d.v !== 1),
+    outbox: Object.keys(files).filter((p) => /^drafts\/[^/]+\.json$/.test(p) && !p.endsWith('.approved.json')).sort().map((p) => json(files[p])).filter((d) => d.v === 1),
+    approvals: Object.keys(files).filter((p) => /^drafts\/[^/]+\.approved\.json$/.test(p)).sort().map((p) => json(files[p])),
+    sent: under(files, 'sent/'),
+    threads: under(files, 'mail/threads/'),
+    messages,
+    stages: files['crm/stages.json'] ? json(files['crm/stages.json']).stages : STAGES,
+    leads: under(files, 'crm/leads/'),
+    links: under(files, 'crm/links/'),
+    actions: under(files, 'crm/actions/'),
+    keys: under(files, 'crm/keys/'),
+    onboarding: under(files, 'crm/onboarding/'),
+    mailboxes: readMail(files),
+    decisions: under(files, 'crm/decisions/'),
+    tasks: under(files, 'crm/tasks/'),
+    initiatives: under(files, 'crm/initiatives/'),
+    comments: under(files, 'crm/comments/'),
+  };
+}
+
+// The menu, driven by the open vault (Dinis, via cl-1.conductor.crm, 1 Dec 2026: the manifest says what the vault holds).
+// manifest.sections: an ordered array of { id, title }, ids from SECTIONS; absent or empty means DEFAULT_SECTIONS (the
+// site's menu as it was). Unknown ids are skipped and repeated ids kept once (crmWarnings names both); a missing title
+// takes the default. manifest.about: one line, shown under the vault's name. Field names agreed with cl-1.conductor.crm.
+export const SECTIONS = [
+  { id: 'today', title: 'Today' }, { id: 'board', title: 'Lead board' }, { id: 'hot', title: 'Hot list' },
+  { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' },
+  { id: 'outbox', title: 'Outbox' }, { id: 'import', title: 'Import' }, { id: 'threads', title: 'Unlinked threads' },
+  { id: 'inbox', title: 'Inbox' }, { id: 'calendar', title: 'Calendar' }, { id: 'drive', title: 'Drive' }, { id: 'files', title: 'Files' },
+];
+export const DEFAULT_SECTIONS = ['today', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads'];
+const SECTION_TITLE = new Map(SECTIONS.map((x) => [x.id, x.title]));
+export function sectionsFor(manifest) {
+  const asked = Array.isArray(manifest?.sections) ? manifest.sections : [], seen = new Set(), out = [];
+  for (const x of asked) {
+    const id = x?.id;
+    if (!SECTION_TITLE.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    const title = typeof x?.title === 'string' && x.title.trim() ? x.title.trim().slice(0, 40) : SECTION_TITLE.get(id);
+    out.push({ id, title });
+  }
+  return out.length ? out : DEFAULT_SECTIONS.map((id) => ({ id, title: SECTION_TITLE.get(id) }));
+}
+function manifestErrors(m) {
+  const e = [];
+  if (!m) return e;
+  if (m.about != null && typeof m.about !== 'string') e.push('manifest: about is not text');
+  if (m.sections != null) {
+    if (!Array.isArray(m.sections)) e.push('manifest: sections is not a list');
+    else m.sections.forEach((x, i) => {
+      if (!x || typeof x !== 'object' || typeof x.id !== 'string') e.push(`manifest: section ${i + 1} has no id`);
+      else if (x.title != null && typeof x.title !== 'string') e.push(`manifest: section ${x.id}'s title is not text`);
+    });
+  }
+  return e;
+}
+function manifestWarnings(m) {
+  if (!Array.isArray(m?.sections)) return [];
+  const w = [], seen = new Set();
+  for (const x of m.sections) {
+    const id = x?.id;
+    if (typeof id !== 'string') continue;
+    if (!SECTION_TITLE.has(id)) w.push(`manifest: section ${id} is not one this version knows; it is skipped`);
+    else if (seen.has(id)) w.push(`manifest: section ${id} is listed twice; the first is used`);
+    seen.add(id);
+  }
+  return w;
+}
+
+// The manifest schemas this version knows (org-task0021, cl-1.crm.ontologist's spec): one table, used by the model, the site
+// (vault.js writes only to a writable one) and the vault app. crm.demo/1 is read as crm.vault/1 and never created; dropping it
+// is a data change for Dinis. demo.twin/1 is the shared made-up twin: shown, never written to.
+export const VAULT_SCHEMAS = { 'crm.vault/1': { writable: true }, 'crm.demo/1': { writable: true }, 'demo.twin/1': { writable: false } };
+export const WRITABLE_SCHEMAS = Object.keys(VAULT_SCHEMAS).filter((k) => VAULT_SCHEMAS[k].writable);
+
+// Reader checks (org-task0021, to cl-1.crm.ontologist's spec of 1 Dec 2026): warnings now, errors in a later version.
+// Incomplete records stay readable and are named here, so nothing drops silently.
+const PLAIN_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+function recordWarnings(v) {
+  const w = [], blank = (x) => typeof x !== 'string' || !x.trim(), orgs = new Set((v.orgs || []).map((o) => o?.id));
+  for (const o of v.orgs || []) {
+    const who = `company ${o?.id}`;
+    if (o?.schema != null && !['crm.org/1', 'demo.org/1'].includes(o.schema)) w.push(`${who}: schema is not crm.org/1`);
+    if (!PLAIN_ID.test(o?.id || '')) w.push(`${who}: id is not a plain id`);
+    if (blank(o?.name)) w.push(`${who}: no name`);
+    if (o?.kind != null && !KINDS.includes(o.kind)) w.push(`${who}: kind is not ${KINDS.join(', ')}`);
+  }
+  for (const p of v.people || []) {
+    const who = `person ${p?.id}`;
+    if (p?.schema != null && !['crm.person/1', 'demo.person/1'].includes(p.schema)) w.push(`${who}: schema is not crm.person/1`);
+    if (!PLAIN_ID.test(p?.id || '')) w.push(`${who}: id is not a plain id`);
+    if (blank(p?.name)) w.push(`${who}: no name`);
+    if (!orgs.has(p?.org)) w.push(`${who}: no such company ${p?.org}; they show on no company page`);
+    if (p?.type != null && !PERSON_TYPES.includes(p.type)) w.push(`${who}: type is not ${PERSON_TYPES.join(', ')}`);
+  }
+  for (const a of v.actions || []) {
+    const who = `action ${a?.id}`;
+    if (!ACTION_KINDS.includes(a?.kind)) w.push(`${who}: kind is not ${ACTION_KINDS.join(', ')}`);
+    if (!['out', 'in', 'none'].includes(a?.direction)) w.push(`${who}: direction is not out, in or none`);
+    if (!DAYISH.test(typeof a?.at === 'string' ? a.at : '')) w.push(`${who}: at is not yyyy-mm-dd or an ISO time; it sorts as the oldest`);
+    if (blank(a?.by)) w.push(`${who}: no by`);
+    if (blank(a?.summary)) w.push(`${who}: no summary`);
+  }
+  if (v.manifest && !Object.hasOwn(VAULT_SCHEMAS, v.manifest.schema)) w.push(`manifest: schema ${v.manifest.schema} is not one this version knows`);
+  const people = new Set((v.people || []).map((p) => p?.id)), inits = new Set((v.initiatives || []).map((i) => i?.id));
+  for (const l of v.leads || []) {
+    for (const i of Array.isArray(l?.initiatives) ? l.initiatives : l?.initiatives != null ? [null] : []) if (!inits.has(i)) w.push(`lead ${l.org}: no such initiative ${i}`);
+    if (l?.owner_id != null && !people.has(l.owner_id)) w.push(`lead ${l.org}: owner_id ${l.owner_id} is no person here`);
+  }
+  for (const p of v.people || []) if (p?.alias != null && !ALIAS.test(p.alias)) w.push(`person ${p.id}: alias is not a mailbox name (role.team or name.human)`);
+  for (const d of v.decisions || []) if (d?.org && !d.task && String(d.org).startsWith('org-task'))
+    w.push(`decision ${d.org}: is about a task held as a company; move it with taskFromBoardItem`);
+  return w;
+}
+
+// Things worth fixing that must not stop a vault opening (checkCrm's errors do stop it).
+export function crmWarnings(v) {
+  return [
+    ...manifestWarnings(v.manifest),
+    ...recordWarnings(v),
+    ...(v.people_in_both || []).map((id) => `person ${id}: both people/${id}.json and people/${id}/person.json exist; the folder's is used`),
+    ...(v.orgs_in_both || []).map((id) => `company ${id}: both orgs/${id}.json and orgs/${id}/org.json exist; the folder's is used`),
+  ];
+}
+
+// Check the crm/ records and their references to orgs, people and threads.
+export function checkCrm(v) {
+  const errors = [...manifestErrors(v.manifest)];
+  const orgs = new Set(v.orgs.map((o) => o.id)), people = new Map(v.people.map((p) => [p.id, p])), threads = new Set(v.threads.map((t) => t.id));
+  const stages = new Set(v.stages.map((s) => s.id));
+  if (stages.size !== v.stages.length) errors.push('stages: duplicate id');
+  if (v.stages.filter((s) => s.done === true).length > 1) errors.push('stages: more than one stage marked done');
+  const seen = new Set();
+  for (const l of v.leads) {
+    if (l.schema !== 'crm.lead/1') errors.push(`lead ${l.org}: schema is not crm.lead/1`);
+    if (!orgs.has(l.org)) errors.push(`lead ${l.org}: no such org`);
+    if (seen.has(l.org)) errors.push(`lead ${l.org}: duplicate`);
+    seen.add(l.org);
+    if (!stages.has(l.stage)) errors.push(`lead ${l.org}: unknown stage ${l.stage}`);
+    if (typeof l.owner !== 'string' || !l.owner) errors.push(`lead ${l.org}: no owner`);
+    if (l.next_step != null && typeof l.next_step !== 'string') errors.push(`lead ${l.org}: next_step is not text`);
+    if (l.next_step_due != null && !DAYISO.test(l.next_step_due)) errors.push(`lead ${l.org}: next_step_due is not yyyy-mm-dd`);
+    if (l.updated_at != null && !ISO.test(l.updated_at)) errors.push(`lead ${l.org}: updated_at is not an ISO time`);
+  }
+  for (const a of v.actions || []) {
+    if (a.schema !== 'crm.action/1') errors.push(`action ${a.id}: schema is not crm.action/1`);
+    if (!orgs.has(a.org)) errors.push(`action ${a.id}: no such org ${a.org}`);
+    if (a.person != null && !people.has(a.person)) errors.push(`action ${a.id}: no such person ${a.person}`);
+  }
+  const onb = new Set();
+  for (const o of v.onboarding || []) {
+    const at = `onboarding ${o.case}:`;
+    if (o.schema !== 'crm.onboarding/1') errors.push(`${at} schema is not crm.onboarding/1`);
+    if (!CASE_ID.test(o.case || '')) errors.push(`${at} case is not a case id (case-xxxxxx or demo-0001)`);
+    if (onb.has(o.case)) errors.push(`${at} duplicate`);
+    onb.add(o.case);
+    if (o.org != null && !orgs.has(o.org)) errors.push(`${at} no such org ${o.org}`);
+    if (o.person != null && people.get(o.person)?.org !== o.org) errors.push(`${at} person ${o.person} is not at ${o.org}`);
+    if (o.track != null && !TRACKS.includes(o.track)) errors.push(`${at} track is not ${TRACKS.join(', ')}`);
+    if (!stagesFor(o.track).some((s) => s.id === o.stage)) errors.push(`${at} unknown stage ${o.stage}`);
+    if (!WAITS.includes(o.waits)) errors.push(`${at} waits is not ${WAITS.join(', ')}`);
+    if (o.next_step != null && typeof o.next_step !== 'string') errors.push(`${at} next_step is not text`);
+    if (o.next_step_due != null && !DAYISO.test(o.next_step_due)) errors.push(`${at} next_step_due is not yyyy-mm-dd`);
+    if (!ISO.test(o.since || '')) errors.push(`${at} since is not an ISO time`);
+  }
+  const keyFps = new Map();
+  for (const k of v.keys || []) {
+    if (k.schema !== 'crm.key/1') errors.push(`key ${k.person}: schema is not crm.key/1`);
+    if (!people.has(k.person)) errors.push(`key ${k.person}: no such person`);
+    if (!FPK.test(k.fp || '') || !K1.test(k.code || '')) errors.push(`key ${k.person}: not a key in its shape`);
+    if (keyFps.has(k.fp)) errors.push(`key ${k.person}: the same key as ${keyFps.get(k.fp)}'s`);
+    keyFps.set(k.fp, k.person);
+  }
+  for (const k of v.links) {
+    if (k.schema !== 'crm.link/1') errors.push(`link ${k.thread}: schema is not crm.link/1`);
+    if (!threads.has(k.thread)) errors.push(`link ${k.thread}: no such thread`);
+    if (!orgs.has(k.org)) errors.push(`link ${k.thread}: no such org ${k.org}`);
+    if (k.person != null) {
+      const p = people.get(k.person);
+      if (!p) errors.push(`link ${k.thread}: no such person ${k.person}`);
+      else if (p.org !== k.org) errors.push(`link ${k.thread}: person ${k.person} is not at ${k.org}`);
+    }
+  }
+  for (const d of v.decisions || []) errors.push(...checkDecision(v, d));
+  for (const i of v.initiatives || []) errors.push(...checkInitiative(v, i));
+  for (const c of v.comments || []) errors.push(...checkComment(v, c));
+  const tids = new Set();
+  for (const t of v.tasks || []) {
+    errors.push(...checkTask(v, t));
+    if (tids.has(t.id)) errors.push(`task ${t.id}: duplicate`);
+    tids.add(t.id);
+  }
+  return errors;
+}
+
+// The thread's org: its link if there is one, else its person's org, else by the other party's domain.
+export function threadOrg(v, t, idx = index(v)) {
+  const link = idx.linkByThread.get(t.id);
+  if (link) return { org: link.org, person: link.person ?? null, linked: true };
+  const p = t.person && idx.person.get(t.person);
+  if (p) return { org: p.org, person: p.id, linked: false };
+  const me = v.mailbox?.address;
+  for (const a of t.participants || []) {
+    if (a === me) continue;
+    const byMail = idx.personByEmail.get(a.toLowerCase());
+    if (byMail) return { org: byMail.org, person: byMail.id, linked: false };
+    const o = idx.orgByDomain.get(a.split('@')[1]?.toLowerCase());
+    if (o) return { org: o.id, person: null, linked: false };
+  }
+  return null;
+}
+
+function index(v) {
+  const idx = {
+    person: new Map(v.people.map((p) => [p.id, p])),
+    personByEmail: new Map(v.people.flatMap((p) => (p.emails || []).map((e) => [e.toLowerCase(), p]))),
+    orgByDomain: new Map(v.orgs.filter((o) => o.domain).map((o) => [o.domain.toLowerCase(), o])),
+    linkByThread: new Map(v.links.map((k) => [k.thread, k])),
+  };
+  return idx;
+}
+
+// The last message of a thread, by date.
+export function lastMessage(v, t) {
+  const list = (t.messages || []).map((id) => v.messages.get(id)).filter(Boolean);
+  return list.sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).at(-1) || null;
+}
+
+// Threads whose last message is ours and has had no reply for `days` or more, oldest wait first.
+export function followUps(v, now, days = FOLLOW_UP_DAYS) {
+  const idx = index(v), out = [];
+  // The latest logged contact per company (a note does not count). A mail thread that waits on a reply stops counting
+  // once anything was logged for that company at or after its last email: a reply clears it, and our own new
+  // reaching out restarts the clock below (found by a.crm.studio, 24 Nov 2026).
+  const latestAction = new Map();
+  for (const a of v.actions || []) { if (a.direction === 'none') continue; const t = actionTime(a); if (!latestAction.has(a.org) || t > latestAction.get(a.org)) latestAction.set(a.org, t); }
+  for (const t of v.threads) {
+    const m = lastMessage(v, t);
+    if (!m || m.direction !== 'outbound') continue;
+    const waited = Math.floor((now - Date.parse(m.date)) / DAY);
+    if (waited < days) continue;
+    const who = threadOrg(v, t, idx);
+    if (who?.org && latestAction.has(who.org) && latestAction.get(who.org) >= Date.parse(m.date)) continue;
+    out.push({ thread: t.id, subject: t.subject, sent: m.date, days: waited, org: who?.org ?? null, person: who?.person ?? null });
+  }
+  // Logged actions: a company whose latest contact (logged or mail) is us reaching out, 'days' or more ago.
+  for (const o of v.orgs) {
+    const last = timeline(v, o.id).find((e) => e.direction !== 'none');
+    if (!last || last.type !== 'action' || last.direction !== 'out') continue;
+    const waited = Math.floor((now - last.time) / DAY);
+    if (waited < days) continue;
+    out.push({ thread: null, action: last.id, subject: `${last.kind}: ${last.summary}`, sent: last.at, days: waited, org: o.id, person: last.person });
+  }
+  return out.sort((a, b) => b.days - a.days || String(a.thread || a.action).localeCompare(String(b.thread || b.action)));
+}
+
+// Draft state of a company: from drafts/ for its people. 'draft' if any waits, else 'sent' if any was sent, else 'none'.
+export function draftState(v, orgId) {
+  const ds = v.drafts.filter((d) => (d.org ?? v.people.find((p) => p.id === d.person)?.org) === orgId);
+  // A draft still waiting is what needs doing, so it wins over one already sent (design review round 1: the board said
+  // "Sent" while the company page showed a draft waiting).
+  if (ds.some((d) => d.status === 'draft' || d.status === 'approved')) return { state: 'draft', count: ds.length };
+  if (ds.some((d) => d.status === 'sent')) return { state: 'sent', count: ds.length };
+  return { state: 'none', count: ds.length };
+}
+
+// The lead board: one row per company, in stage order then name.
+export function leadBoard(v, now) {
+  const idx = index(v);
+  const lead = new Map(v.leads.map((l) => [l.org, l]));
+  const last = new Map(), threads = new Map();
+  for (const t of v.threads) {
+    const who = threadOrg(v, t, idx);
+    if (!who) continue;
+    threads.set(who.org, (threads.get(who.org) || 0) + 1);
+    const m = lastMessage(v, t);
+    if (m && (!last.has(who.org) || Date.parse(m.date) > Date.parse(last.get(who.org).date))) last.set(who.org, { date: m.date, direction: m.direction, thread: t.id });
+  }
+  for (const a of v.actions || []) {
+    if (a.direction === 'none') continue;
+    const t = actionTime(a), cur = last.get(a.org);
+    if (!cur || t > Date.parse(cur.date)) last.set(a.org, { date: new Date(t).toISOString().replace(/\.\d+Z$/, 'Z'), direction: a.direction === 'out' ? 'outbound' : 'inbound', action: a.id, kind: a.kind });
+  }
+  const waiting = new Map();
+  // Threads at this company still waiting on a reply: how many, and the longest wait (followUps is
+  // sorted longest first).
+  for (const f of followUps(v, now)) {
+    if (!f.org) continue;
+    const w = waiting.get(f.org);
+    if (w) w.count++; else waiting.set(f.org, { count: 1, days: f.days, thread: f.thread });
+  }
+  const order = new Map(v.stages.map((s, i) => [s.id, i]));
+  return v.orgs.map((o) => {
+    const l = lead.get(o.id) || {};
+    return {
+      org: o.id, name: o.name, domain: o.domain, kind: o.kind,
+      stage: l.stage || 'new', owner: l.owner || null,
+      draft: draftState(v, o.id),
+      last_contact: last.get(o.id) || null,
+      threads: threads.get(o.id) || 0,
+      people: v.people.filter((p) => p.org === o.id).length,
+      next_step: l.next_step || null, next_step_due: l.next_step_due || null,
+      overdue: !!(l.next_step_due && Date.parse(l.next_step_due + 'T23:59:59Z') < now),
+      waiting: waiting.get(o.id) || null,
+      synthetic: !!(o.synthetic || l.synthetic),
+    };
+  }).sort((a, b) => (order.get(a.stage) ?? 99) - (order.get(b.stage) ?? 99) || a.name.localeCompare(b.name));
+}
+
+// A company's page: the board row, its people, its threads (newest first) and its drafts.
+export function company(v, orgId, now) {
+  const idx = index(v);
+  const row = leadBoard(v, now).find((r) => r.org === orgId);
+  if (!row) return null;
+  const threads = v.threads.filter((t) => threadOrg(v, t, idx)?.org === orgId).map((t) => {
+    const m = lastMessage(v, t);
+    return { id: t.id, subject: t.subject, last_date: m?.date || t.last_date, direction: m?.direction || null, person: threadOrg(v, t, idx).person, linked: idx.linkByThread.has(t.id) };
+  }).sort((a, b) => Date.parse(b.last_date) - Date.parse(a.last_date));
+  return { ...row, lead: v.leads.find((l) => l.org === orgId) || null, contacts: v.people.filter((p) => p.org === orgId), threads, drafts: v.drafts.filter((d) => (d.org ?? idx.person.get(d.person)?.org) === orgId) };
+}
+
+// The contacts list: one row per person, with their company and last contact.
+export function contacts(v) {
+  const orgName = new Map(v.orgs.map((o) => [o.id, o.name]));
+  return v.people.map((p) => {
+    const mine = v.threads.filter((t) => t.person === p.id || (t.participants || []).some((a) => (p.emails || []).includes(a)));
+    const dates = mine.map((t) => lastMessage(v, t)?.date || t.last_date).sort();
+    return { id: p.id, name: p.name, email: (p.emails || [])[0] || null, type: p.type || null, twin: p.twin || null, role: p.role || null, org: p.org, org_name: orgName.get(p.org) || null, key_fp: (v.keys || []).find((k) => k.person === p.id)?.fp || null, threads: mine.length, last_contact: dates.at(-1) || null };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Threads with no crm/links/ record, newest first, with the company they are matched to (if any).
+export function unlinkedThreads(v) {
+  const idx = index(v);
+  return v.threads.filter((t) => !idx.linkByThread.has(t.id)).map((t) => {
+    const m = lastMessage(v, t), who = threadOrg(v, t, idx);
+    return { id: t.id, subject: t.subject, last_date: m?.date || t.last_date, org: who?.org ?? null, person: who?.person ?? null };
+  }).sort((a, b) => Date.parse(b.last_date) - Date.parse(a.last_date));
+}
+
+// The exact file a hand-made link writes: { path, record, text }. Throws if it would not check out.
+export function linkFile(v, { thread, org, person = null, by, at }) {
+  const record = { schema: 'crm.link/1', thread, org, ...(person ? { person } : {}), linked_by: by, linked_at: at };
+  const probe = { ...v, links: [...v.links.filter((k) => k.thread !== thread), record] };
+  const errors = checkCrm(probe).filter((e) => e.startsWith(`link ${thread}:`));
+  if (errors.length) throw new Error(errors.join('; '));
+  if (!by || typeof by !== 'string') throw new Error('a link needs the name of who made it');
+  if (!(at = wIso(at))) throw new Error('a link needs its time, as an ISO time');
+  return { path: `crm/links/${thread}.json`, record, text: JSON.stringify(record, null, 2) + '\n' };
+}
+
+// Companies and people a person adds by hand, in their own CRM vault. The fields are the shared demo
+// twin's (demo.org/1, demo.person/1, agreed with mail.dev.a), under the CRM's own schema names, so a
+// reader of one reads the other. Ids are random, so two devices adding at once do not collide.
+export const KINDS = ['prospect', 'customer', 'investor', 'partner', 'event', 'community', 'other'];
+const EMAIL = /^[^\s@<>"]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+export const newId = (prefix, rand = () => crypto.getRandomValues(new Uint8Array(4))) =>
+  prefix + '-' + Array.from(rand(), (b) => b.toString(16).padStart(2, '0')).join('');
+
+// Where a company's record lives: where it already is, else in its own folder.
+export const orgPath = (v, id) => v.org_paths?.get(id) || `orgs/${id}/org.json`;
+
+// A new company and its lead row: two files, written together. Throws with a plain reason.
+export function companyFiles(v, { id, name, domain = '', kind = 'prospect', owner, at, stage = 'new', next_step = '' }) {
+  name = String(name || '').trim(); domain = String(domain || '').trim().toLowerCase();
+  if (!name) throw new Error('a company needs a name');
+  if (domain && !DOMAIN.test(domain)) throw new Error(`"${domain}" is not a domain (like example.com)`);
+  if (domain && v.orgs.some((o) => (o.domain || '').toLowerCase() === domain)) throw new Error(`a company with domain ${domain} is already here`);
+  if (v.orgs.some((o) => o.name.toLowerCase() === name.toLowerCase())) throw new Error(`"${name}" is already here`);
+  if (!KINDS.includes(kind)) throw new Error(`unknown kind ${kind}`);
+  if (!owner) throw new Error('a lead needs an owner');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const org = { schema: 'crm.org/1', id, name, ...(domain ? { domain } : {}), kind, added_by: owner, added_at: at };
+  const lead = { schema: 'crm.lead/1', org: id, stage, owner, ...(next_step ? { next_step } : {}), updated_at: at };
+  return [
+    { path: orgPath(v, id), record: org, text: JSON.stringify(org, null, 2) + '\n' },
+    { path: `crm/leads/${id}.json`, record: lead, text: JSON.stringify(lead, null, 2) + '\n' },
+  ];
+}
+
+// A new person at a company: one file.
+// met: where we met them, in a few words (a.crm.design, round 2 asks: 'the person on each card, and where we met').
+// Who a person is (Dinis Cruz, 25 Nov 2026: "start with us (the team), some of our agents and some synthetic users ... to
+// iron out the workflows"): 'team', 'agent' or 'synthetic'; none for an ordinary contact. twin is the address of their
+// digital twin inbox (the Email Cell's simulated Gmail), where one is set. A team member may have no email yet: they add
+// their own. A synthetic person is made up, on the reserved example domains only.
+export const PERSON_TYPES = ['team', 'agent', 'synthetic'];
+const RESERVED = /@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.invalid$/i;
+// Where a person's record lives: where it already is, else in their own folder.
+export const personPath = (v, id) => v.person_paths?.get(id) || `people/${id}/person.json`;
+export function personFile(v, { id, name, email, org, role = '', met = '', type = '', twin = '', alias = '', by, at }) {
+  alias = String(alias || '').trim().toLowerCase();
+  if (alias && !ALIAS.test(alias)) throw new Error(`"${alias}" is not a mailbox name (role.team or name.human)`);
+  name = String(name || '').trim(); email = String(email || '').trim().toLowerCase(); type = String(type || '').trim().toLowerCase(); twin = String(twin || '').trim().toLowerCase();
+  if (!name) throw new Error('a person needs a name');
+  if (type && !PERSON_TYPES.includes(type)) throw new Error(`unknown type ${type} (team, agent or synthetic)`);
+  if (!(type === 'team' && !email) && !EMAIL.test(email)) throw new Error(`"${email}" is not an email address`);
+  if (type === 'synthetic' && !RESERVED.test(email)) throw new Error(`a synthetic person's email must be on example.com, example.net, example.org or .invalid`);
+  if (twin && !(EMAIL.test(twin) && RESERVED.test(twin))) throw new Error(`a twin inbox must be on a reserved example domain`);
+  if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
+  if (email && v.people.some((p) => (p.emails || []).map((e) => e.toLowerCase()).includes(email))) throw new Error(`${email} is already here`);
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const first = name.split(/\s+/)[0];
+  const person = { schema: 'crm.person/1', id, name, first, emails: email ? [email] : [], org, ...(type ? { type } : {}), ...(twin ? { twin } : {}), ...(alias ? { alias } : {}), ...(role ? { role: String(role).trim() } : {}), ...(String(met || '').trim() ? { met: String(met).trim().slice(0, 120) } : {}), added_by: by, added_at: at };
+  return [{ path: personPath(v, id), record: person, text: JSON.stringify(person, null, 2) + '\n' }];
+}
+
+// A new CRM vault's first files: its manifest (which marks it as a CRM vault the page may write to)
+// and the stages.
+export function newVaultFiles({ owner, at, name = '' }) {
+  if (!owner) throw new Error('a CRM vault needs an owner name');
+  const manifest = { schema: 'crm.vault/1', synthetic: false, ...(name ? { name } : {}), owner, created_at: at, created_by: 'CRM tool site (crm.tool.sovereignweb.site)', twin: null };
+  return [
+    { path: 'manifest.json', text: JSON.stringify(manifest, null, 2) + '\n' },
+    { path: 'crm/stages.json', text: JSON.stringify({ schema: 'crm.stages/1', stages: STAGES }, null, 2) + '\n' },
+  ];
+}
+
+// Verified keys (Dinis Cruz, 24 Nov 2026: "When I give you a QR code, you should be actually connecting that QR code
+// with the person ... each contact ... should then have a QR code that we have verified"). crm/keys/<person-id>.json,
+// crm.key/1: { person, code (their pki.sgit.ai k1 key code), fp (its signing fingerprint), enc_fp, label, how ('qr' or
+// 'text', how it reached us), verified_by (a name), verified_at, verifier (the verifier's own k1 code), verifier_fp, sig }.
+// sig is the verifier's ECDSA P-256 signature (base64, P1363) over the record without sig, in pki.sgit.ai's canonical
+// statement form (keys.js canonicalBytes). The model checks the shape; the page checks the keys and the signature.
+// One record per person: a new key replaces the old one, and the vault's history keeps the old.
+const FPK = /^sha256:[0-9a-f]{16}$/, K1 = /^k1\.[A-Za-z0-9_-]{100,1200}\.[A-Za-z0-9_-]{60,200}\.[A-Za-z0-9_-]{0,200}$/;
+export function keyRecord(v, { person, code, fp, enc_fp, label = '', how, verified_by, verified_at, verifier, verifier_fp }) {
+  if (!v.people.some((p) => p.id === person)) throw new Error(`no such person ${person}`);
+  if (!K1.test(code || '')) throw new Error('not a pki.sgit.ai key code');
+  if (!FPK.test(fp || '') || !FPK.test(enc_fp || '')) throw new Error('a key needs both its fingerprints');
+  if (!['qr', 'text'].includes(how)) throw new Error('how the key came must be qr or text');
+  if (!verified_by) throw new Error('a verified key needs the name of who verified it');
+  if (!(verified_at = wIso(verified_at))) throw new Error('needs the time, as an ISO time');
+  if (!K1.test(verifier || '') || !FPK.test(verifier_fp || '')) throw new Error('needs the verifier\'s own key: log in on the You page');
+  if (verifier_fp === fp) throw new Error('that is your own key');
+  const other = (v.keys || []).find((k) => k.fp === fp && k.person !== person);
+  if (other) throw new Error(`that key is already ${v.people.find((p) => p.id === other.person)?.name || other.person}'s`);
+  return { schema: 'crm.key/1', person, code, fp, enc_fp, label: String(label).slice(0, 80), how, verified_by, verified_at, verifier, verifier_fp };
+}
+export const keyFile = (record) => ({ path: `crm/keys/${record.person}.json`, record, text: JSON.stringify(record, null, 2) + '\n' });
+export const personKey = (v, person) => (v.keys || []).find((k) => k.person === person) || null;
+
+// Actions: each thing the team does with a contact, logged by hand (Dinis, 24 Nov 2026: the team needs "a centralised
+// place to put each contact and each action taken with them"). crm/actions/<id>.json, crm.action/1:
+// { id, org, person?, kind, direction: 'out' | 'in' | 'none', at (yyyy-mm-dd or ISO time), by, summary, logged_at }.
+// 'out' is us reaching out, 'in' is them answering, 'none' is a note or an internal step.
+export const ACTION_KINDS = ['email', 'linkedin', 'call', 'meeting', 'message', 'note'];
+const DAYISH = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z)?$/;
+// An unreadable 'at' reads as 0: the action sorts as the oldest and still counts as a contact (crmWarnings names it).
+const actionTime = (a) => { const t = typeof a?.at === 'string' ? a.at : ''; return DAYISO.test(t) ? Date.parse(t + 'T12:00:00Z') : ISO.test(t) ? Date.parse(t) : 0; };
+
+export function actionFile(v, { id, org, person = null, kind, direction, at, by, summary, logged_at, simulated = false }) {
+  summary = String(summary || '').trim();
+  if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
+  if (person && v.people.find((p) => p.id === person)?.org !== org) throw new Error(`that person is not at this company`);
+  if (!ACTION_KINDS.includes(kind)) throw new Error(`unknown kind ${kind}`);
+  if (!['out', 'in', 'none'].includes(direction)) throw new Error(`unknown direction ${direction}`);
+  at = DAYISO.test(at || '') ? at : wIso(at); // a full time may carry fractional seconds; it is written without them
+  if (!DAYISH.test(at || '')) throw new Error('the date must be yyyy-mm-dd');
+  if (!by) throw new Error('set your name first (top right)');
+  if (!summary) throw new Error('say in a few words what happened');
+  if (!(logged_at = wIso(logged_at))) throw new Error('needs the time, as an ISO time');
+  if (simulated && v.people.find((p) => p.id === person)?.type !== 'synthetic') throw new Error('only a synthetic person can have a simulated action');
+  const a = { schema: 'crm.action/1', id, org, ...(person ? { person } : {}), kind, direction, at, by, summary, logged_at, ...(simulated ? { simulated: true } : {}) };
+  return [{ path: `crm/actions/${id}.json`, record: a, text: JSON.stringify(a, null, 2) + '\n' }];
+}
+
+// A lead row changed by hand: stage, owner, next step and its date. Returns the one file to write.
+export function leadEditFile(v, org, { stage, owner, next_step = '', next_step_due = '', at }) {
+  if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
+  if (!v.stages.some((s) => s.id === stage)) throw new Error(`unknown stage ${stage}`);
+  if (!owner) throw new Error('a lead needs an owner');
+  if (next_step_due && !/^\d{4}-\d{2}-\d{2}$/.test(next_step_due)) throw new Error('the due date must be yyyy-mm-dd');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const old = v.leads.find((l) => l.org === org) || {};
+  const lead = { ...old, schema: 'crm.lead/1', org, stage, owner, updated_at: at };
+  if (next_step) lead.next_step = next_step; else delete lead.next_step;
+  if (next_step_due) lead.next_step_due = next_step_due; else delete lead.next_step_due;
+  return [{ path: `crm/leads/${org}.json`, record: lead, text: JSON.stringify(lead, null, 2) + '\n' }];
+}
+
+// Everything that happened with a company, newest first: logged actions and mail, in one list.
+export function timeline(v, org) {
+  const idx = index(v);
+  const acts = (v.actions || []).filter((a) => a.org === org).map((a) => ({ type: 'action', at: a.at, time: actionTime(a), kind: a.kind, direction: a.direction, by: a.by, person: a.person || null, summary: a.summary, id: a.id, simulated: !!a.simulated }));
+  const mail = v.threads.filter((t) => threadOrg(v, t, idx)?.org === org).map((t) => { const m = lastMessage(v, t); return m && { type: 'mail', at: m.date, time: Date.parse(m.date), kind: 'email', direction: m.direction === 'outbound' ? 'out' : 'in', person: threadOrg(v, t, idx).person, summary: t.subject, id: t.id }; }).filter(Boolean);
+  const byId = new Map((v.outbox || []).map((d) => [d.id, d]));
+  const sent = (v.sent || []).map((r) => ({ r, d: byId.get(r.draft_id) })).filter(({ d }) => d && d.crm?.org === org)
+    .map(({ r, d }) => ({ type: 'sent', at: r.sent_at, time: Date.parse(r.sent_at), kind: 'email', direction: 'out', person: d.crm.person || null, summary: d.subject + (r.simulation ? ' (simulated send)' : ''), id: d.id }));
+  const notes = (v.comments || []).filter((c) => c.on?.type === 'lead' && c.on.id === org).map((c) => ({ type: 'comment', at: c.at, time: Date.parse(c.at), kind: c.kind, direction: 'none', by: c.by, person: c.by_id || null, summary: c.text.slice(0, 200), id: c.id }));
+  const work = (v.tasks || []).filter((t) => t.about === org).flatMap((t) => (t.history || []).map((h) => ({ type: 'task', at: h.at, time: Date.parse(h.at), kind: h.stage, direction: 'none', by: h.by, person: null, summary: `${t.title}: ${TASK_STAGES.find((s) => s.id === h.stage)?.name || h.stage}${h.owner ? ' (' + h.owner + ')' : ''}`, id: t.id })));
+  return [...acts, ...mail, ...sent, ...notes, ...work].sort((a, b) => b.time - a.time);
+}
+
+// The outbox: drafts in the signed-batch format, each with its latest sign-off and its send, if any.
+// state: 'draft' (not signed off), 'approved' (signed off, not sent) or 'sent'.
+export function outbox(v, org = null) {
+  return (v.outbox || []).filter((d) => !org || d.crm?.org === org).map((d) => {
+    const approved = (v.approvals || []).filter((a) => a.draft_id === d.id).sort((a, b) => String(b.signed_at).localeCompare(String(a.signed_at)))[0] || null;
+    const sent = (v.sent || []).find((r) => r.draft_id === d.id) || null;
+    return { draft: d, approved, sent, state: sent ? 'sent' : approved ? 'approved' : 'draft' };
+  }).sort((a, b) => String(b.draft.created_at).localeCompare(String(a.draft.created_at)));
+}
+
+// A new outbox draft for one person: drafts/<id>.json, v:1. One To address, no Cc, no Bcc; attachments come later.
+export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to = '', send_after = '', created_at, created_by }) {
+  subject = String(subject || '').trim(); text = String(text || '');
+  const p = v.people.find((x) => x.id === person);
+  if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
+  if (!p || p.org !== org) throw new Error('choose a person at this company');
+  const to = (p.emails || [])[0];
+  if (!to || !EMAIL.test(to)) throw new Error(`${p.name} has no email address`);
+  if (!subject) throw new Error('an email needs a subject');
+  if (!text.trim()) throw new Error('an email needs some text');
+  if (send_after && !(send_after = wIso(send_after))) throw new Error('send after must be an ISO time');
+  if (!(created_at = wIso(created_at))) throw new Error('needs the time, as an ISO time');
+  if (!created_by) throw new Error('set your name first (top right)');
+  const d = { v: 1, id, crm: { org, person }, to: [to], subject, text: text.endsWith('\n') ? text : text + '\n', attachments: [], ...(in_reply_to ? { in_reply_to } : {}), ...(send_after ? { send_after } : {}), created_at, created_by };
+  return [{ path: `drafts/${id}.json`, record: d, text: JSON.stringify(d, null, 2) + '\n' }];
+}
+export const approvalFile = (a) => ({ path: `drafts/${a.draft_id}.approved.json`, record: a, text: JSON.stringify(a, null, 2) + '\n' });
+
+// Reached before? (Dinis, 24 Nov 2026, via a.maestro: "people I sent a nudge ... because I don't want to send a nudge to
+// people that [I nudged] before".) Every time we reached out to this person (or, with no person, to the company): logged
+// actions with direction 'out' and our last emails, newest first. Notes and their replies do not count.
+export function reachedBefore(v, { org, person = null }) {
+  return timeline(v, org).filter((e) => e.direction === 'out' && e.kind !== 'note' && (person ? e.person === person : true));
+}
+// The warning to show before logging another outreach, or null: "Already reached out 2 times, last on 2026-11-20 (email: ...)".
+export function nudgeWarning(v, { org, person = null, direction }) {
+  if (direction !== 'out') return null;
+  const before = reachedBefore(v, { org, person });
+  if (!before.length) return null;
+  const who = person ? v.people.find((p) => p.id === person)?.name || person : v.orgs.find((o) => o.id === org)?.name || org;
+  const last = before[0], day = String(last.at).slice(0, 10);
+  return `Already reached out to ${who} ${before.length === 1 ? 'once' : before.length + ' times'}, last on ${day} (${last.kind}: ${last.summary}).`;
+}
+
+// Import: a spreadsheet the team fills in (CSV, one row per person or per company), turned into the CRM's own
+// files, shown first, written in one go. A person supplies and enters the data; nothing is guessed: a cell left
+// empty stays empty. Columns (header row, any order, case-insensitive; only "company" is required):
+export const IMPORT_COLUMNS = ['company', 'domain', 'kind', 'person', 'email', 'role', 'met', 'type', 'twin', 'stage', 'owner', 'next_step', 'next_step_due', 'last_contact_date', 'last_contact_kind', 'last_contact_direction', 'last_contact_summary'];
+
+// RFC 4180 CSV: quoted fields, doubled quotes, commas and newlines inside quotes. Returns rows of strings.
+export function parseCsv(text) {
+  const rows = []; let row = [], f = '', q = false;
+  const s = String(text || '').replace(/^﻿/, '');
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; continue; }
+    if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter((r) => r.some((x) => x.trim() !== ''));
+}
+
+// The files an import writes, and a plain report: { files, report: { orgs, people, leads, actions, skipped: [..] } }.
+// Companies match existing ones by domain, then by name; people by email. Existing records are never changed.
+export function importFiles(v, text, { by, at, newId: mk = newId }) {
+  if (!by) throw new Error('set your name first (top right)');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const rows = parseCsv(text);
+  if (rows.length < 2) throw new Error('no rows: the first line is the header, then one line per contact');
+  const head = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, '_'));
+  if (!head.includes('company')) throw new Error('the header needs a "company" column');
+  const unknown = head.filter((h) => h && !IMPORT_COLUMNS.includes(h));
+  const files = [], report = { orgs: 0, people: 0, leads: 0, actions: 0, skipped: [], unknown_columns: unknown };
+  const orgs = [...v.orgs], people = [...v.people];
+  const byDomain = new Map(orgs.filter((o) => o.domain).map((o) => [o.domain.toLowerCase(), o]));
+  const byName = new Map(orgs.map((o) => [o.name.toLowerCase(), o]));
+  const emails = new Set(people.flatMap((p) => (p.emails || []).map((e) => e.toLowerCase())));
+  const leadOrgs = new Set(v.leads.map((l) => l.org));
+  rows.slice(1).forEach((cells, n) => {
+    const line = n + 2, r = Object.fromEntries(head.map((h, i) => [h, String(cells[i] ?? '').trim()]));
+    const skip = (why) => report.skipped.push(`line ${line}: ${why}`);
+    if (!r.company) return skip('no company');
+    // A person named with no email is refused, and then the whole row is: no company is added for them alone
+    // (c.crm.flows, 29 Nov 2026: "an import row with a blank person still adds an empty company"). A team member may
+    // come without an email.
+    if (r.person && !r.email && (r.type || '').toLowerCase() !== 'team') return skip('a person with no email is not added (add their email, or leave the person out)');
+    const view = { ...v, orgs, people };
+    let org = (r.domain && byDomain.get(r.domain.toLowerCase())) || byName.get(r.company.toLowerCase());
+    if (!org) {
+      const id = mk('o');
+      let fs;
+      try { fs = companyFiles(view, { id, name: r.company, domain: r.domain, kind: (r.kind || 'prospect').toLowerCase(), owner: r.owner || by, at, stage: v.stages.some((s) => s.id === (r.stage || '').toLowerCase()) ? r.stage.toLowerCase() : 'new', next_step: r.next_step }); }
+      catch (e) { return skip(e.message); }
+      if (r.next_step_due && /^\d{4}-\d{2}-\d{2}$/.test(r.next_step_due)) { fs[1].record.next_step_due = r.next_step_due; fs[1].text = JSON.stringify(fs[1].record, null, 2) + '\n'; }
+      files.push(...fs); org = fs[0].record; orgs.push(org); leadOrgs.add(id); report.orgs++; report.leads++;
+      if (org.domain) byDomain.set(org.domain, org); byName.set(org.name.toLowerCase(), org);
+    }
+    let personId = null;
+    if (r.email || r.person) {
+      if (!r.email && (r.type || '').toLowerCase() === 'team' && r.person) {
+        if (people.some((p) => p.org === org.id && p.name.toLowerCase() === r.person.toLowerCase())) personId = people.find((p) => p.org === org.id && p.name.toLowerCase() === r.person.toLowerCase()).id;
+        else { try { const [pf] = personFile({ ...v, orgs, people }, { id: mk('p'), name: r.person, email: '', role: r.role, met: r.met, type: 'team', twin: r.twin, org: org.id, by, at }); files.push(pf); people.push(pf.record); personId = pf.record.id; report.people++; } catch (e) { skip(e.message); } }
+      } else if (!r.email) skip('a person with no email is not added (add their email, or leave the person out)');
+      else if (emails.has(r.email.toLowerCase())) personId = people.find((p) => (p.emails || []).map((e) => e.toLowerCase()).includes(r.email.toLowerCase()))?.id || null;
+      else {
+        try {
+          const [pf] = personFile({ ...v, orgs, people }, { id: mk('p'), name: r.person || r.email.split('@')[0], email: r.email, role: r.role, met: r.met, type: r.type, twin: r.twin, org: org.id, by, at });
+          files.push(pf); people.push(pf.record); emails.add(r.email.toLowerCase()); personId = pf.record.id; report.people++;
+        } catch (e) { skip(e.message); }
+      }
+    }
+    if (r.last_contact_date) {
+      const dir = { out: 'out', 'we reached out': 'out', in: 'in', 'they replied': 'in', none: 'none', note: 'none' }[(r.last_contact_direction || 'out').toLowerCase()] || 'out';
+      try {
+        const [af] = actionFile({ ...v, orgs, people }, { id: mk('a'), org: org.id, person: personId && people.find((p) => p.id === personId)?.org === org.id ? personId : null, kind: (r.last_contact_kind || 'email').toLowerCase(), direction: dir, at: r.last_contact_date, by, summary: r.last_contact_summary || `${r.last_contact_kind || 'contact'} (imported)`, logged_at: at });
+        files.push(af); report.actions++;
+      } catch (e) { skip(e.message); }
+    }
+  });
+  return { files, report };
+}
+
+// The Day: what to do now, in order (design review round 1: "The first phone screen is the day's list"). Overdue next
+// steps first, then follow-ups (we reached out, no reply in 5 days), then drafts waiting, then next steps due within a
+// week; one card per company, under its most pressing reason. Counts by stage for the top of the page.
+export function theDay(v, now, { soon = 7, owner = null } = {}) {
+  // One card per company, with every reason it is here (a.crm.design, round 5 asks: "Today shows every reason a company has").
+  // The card sorts by its most urgent reason: overdue, then waiting on a reply, then a draft, then due soon.
+  const all = leadBoard(v, now), rows = owner ? all.filter((r) => r.owner === owner) : all;
+  const dayOf = (iso) => Date.parse(iso + 'T23:59:59Z');
+  const byOrg = new Map();
+  const add = (r, why, detail, order, key) => { const c = byOrg.get(r.org) || { ...r, reasons: [], key: [9, 0] }; c.reasons.push({ why, detail }); if (order < c.key[0] || (order === c.key[0] && key < c.key[1])) c.key = [order, key]; byOrg.set(r.org, c); };
+  for (const r of rows) {
+    if (r.overdue) add(r, 'overdue', `since ${r.next_step_due}`, 0, dayOf(r.next_step_due));
+    if (r.waiting) add(r, 'follow-up', `no reply for ${r.waiting.days} days`, 1, -r.waiting.days);
+    if (r.draft.state === 'draft') add(r, 'draft', r.draft.count > 1 ? `${r.draft.count} drafts` : 'ready to review', 2, 0);
+    if (r.next_step_due && !r.overdue && dayOf(r.next_step_due) - now < soon * DAY) add(r, 'soon', `due ${r.next_step_due}`, 3, dayOf(r.next_step_due));
+  }
+  const person = (c) => {
+    // The person to talk to: the one with a waiting draft, else the one on the waiting thread, else the company's first.
+    const d = v.drafts.find((x) => x.status === 'draft' && (x.org ?? v.people.find((p) => p.id === x.person)?.org) === c.org);
+    const t = c.waiting && v.threads.find((x) => x.id === c.waiting.thread);
+    const id = d?.person || t?.person || v.people.find((p) => p.org === c.org)?.id;
+    const p = v.people.find((x) => x.id === id);
+    return p ? { id: p.id, name: p.name, role: p.role || null, met: p.met || null } : null;
+  };
+  const cards = [...byOrg.values()].sort((x, y) => x.key[0] - y.key[0] || x.key[1] - y.key[1]).map((c) => ({ ...c, why: c.reasons.find((r) => r.why === ['overdue', 'follow-up', 'draft', 'soon'][c.key[0]]).why, detail: c.reasons.find((r) => r.why === ['overdue', 'follow-up', 'draft', 'soon'][c.key[0]]).detail, order: c.key[0], person: person(c) }));
+  const count = (w) => cards.filter((c) => c.reasons.some((r) => r.why === w)).length;
+  const stages = v.stages.map((s) => ({ ...s, count: all.filter((r) => r.stage === s.id).length }));
+  return { cards, stages, total: all.length, counts: { overdue: count('overdue'), 'follow-up': count('follow-up'), draft: count('draft'), soon: count('soon') } };
+}
+
+// The People page: the team, the agents and the synthetic users, each with their twin inbox and their latest action
+// (Dinis Cruz, 25 Nov 2026: "some synthetic users which we need to also have a full UI to see (and act on them)").
+export function peopleByType(v) {
+  const orgName = new Map(v.orgs.map((o) => [o.id, o.name])), out = { team: [], agent: [], synthetic: [], contacts: 0 };
+  for (const p of v.people) {
+    if (!PERSON_TYPES.includes(p.type)) { out.contacts++; continue; }
+    const acts = v.actions.filter((a) => a.person === p.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    out[p.type].push({ id: p.id, name: p.name, org: p.org, org_name: orgName.get(p.org) || null, role: p.role || null, email: (p.emails || [])[0] || null, twin: p.twin || null, actions: acts.length, last: acts[0] || null });
+  }
+  for (const k of PERSON_TYPES) out[k].sort((a, b) => a.name.localeCompare(b.name));
+  return out;
+}
+
+// The hot list (Dinis Cruz, 26 Nov 2026, in maestro.b's session: "we need a CRM just to manage the ones that are hot now
+// ... and the ones who are now actually editing this stuff"; brief 2026-11-26-onboarding-vaults.md). One record per site
+// owner's case: crm/onboarding/<case-id>.json, crm.onboarding/1
+//   { case, org?, person?, stage, waits, since (ISO: when this stage began), next_step?, next_step_due?,
+//     history: [{ stage, waits, at, by }], updated_at, updated_by }
+// Stages and case ids agreed with b.onboarding (26 Nov 2026, subject to Dinis's word): the case record holds no name or
+// contact. In the case vault, org and person are absent; names come from the contacts vault, joined by case id, only in
+// Dinis's browser. Case ids are random (case-xxxxxx), demo ids readable (demo-0001). By cl-2.crm.dev, 26 Nov 2026.
+export const ONBOARDING_STAGES = [
+  { id: 'invited', name: 'Invited', waits: 'owner' },
+  { id: 'qr-sent', name: 'QR sent', waits: 'owner' },
+  { id: 'uploads-in', name: 'Uploads in', waits: 'keeper' },
+  { id: 'consent-recorded', name: 'Consent recorded', waits: 'keeper' },
+  { id: 'designs-ready', name: 'Designs ready', waits: 'owner' },
+  { id: 'design-picked', name: 'Design picked', waits: 'keeper' },
+  { id: 'live', name: 'Live', waits: 'dinis' },
+  { id: 'editing', name: 'Editing', waits: 'owner' },
+  { id: 'paused', name: 'Paused', waits: 'dinis' },
+];
+export const WAITS = ['owner', 'keeper', 'dinis'];
+// The member track (cl-1.crm.onboarding, 1 Dec 2026; agreed with cl-1.conductor.crm): a person joining a vault, by the
+// invite workflow in crm/notes/2026-12-01-onboarding-invite-workflow.md. A case on it has track: 'member'; a case without
+// a track is a site owner's, as before. 'opened' is the end: like 'paused', it leaves the hot list.
+export const MEMBER_STAGES = [
+  { id: 'invited', name: 'Invited', waits: 'owner' },
+  { id: 'key-in', name: 'Key received', waits: 'keeper' },
+  { id: 'sealed', name: 'Vault sealed', waits: 'owner' },
+  { id: 'opened', name: 'Vault opened', waits: 'keeper' },
+  { id: 'paused', name: 'Paused', waits: 'dinis' },
+];
+export const TRACKS = ['member'];
+export const stagesFor = (track) => (track === 'member' ? MEMBER_STAGES : ONBOARDING_STAGES);
+const DONE = new Set(['paused', 'opened']);
+const CASE_ID = /^(case-[0-9a-f]{6,16}|demo-\d{4})$/;
+export const newCaseId = (rand = () => crypto.getRandomValues(new Uint8Array(3))) => newId('case', rand);
+
+// The one file a stage, wait or next-step change writes. A new stage starts a new 'since'; a new stage or a new wait adds
+// to the history. waits defaults to the stage's usual one.
+export function onboardingFile(v, caseId, { stage, waits = '', org = null, person = null, next_step = '', next_step_due = '', track = null, by, at }) {
+  next_step = String(next_step || '').trim();
+  if (!CASE_ID.test(caseId || '')) throw new Error('needs a case id (case-xxxxxx)');
+  const prev = (v.onboarding || []).find((o) => o.case === caseId) || null;
+  if (track && !TRACKS.includes(track)) throw new Error(`track must be ${TRACKS.join(', ')} or none`);
+  if (track && prev && (prev.track || null) !== track) throw new Error('a case keeps its track: start a new case');
+  track = track || prev?.track || null;
+  const def = stagesFor(track).find((s) => s.id === stage);
+  if (!def) throw new Error(`unknown stage ${stage}${track ? ` on the ${track} track` : ''}`);
+  waits = waits || def.waits;
+  if (!WAITS.includes(waits)) throw new Error(`waits must be ${WAITS.join(', ')}`);
+  const old = (v.onboarding || []).find((o) => o.case === caseId) || null;
+  org = org || old?.org || null; person = person || old?.person || null;
+  if (org && !v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
+  if (person && v.people.find((p) => p.id === person)?.org !== org) throw new Error('that person is not at this company');
+  if (next_step_due && !DAYISO.test(next_step_due)) throw new Error('the due date must be yyyy-mm-dd');
+  if (!by) throw new Error('set your name first (top right)');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const moved = !old || old.stage !== stage, changed = moved || old.waits !== waits;
+  const rec = { schema: 'crm.onboarding/1', case: caseId, ...(track ? { track } : {}), ...(org ? { org } : {}), ...(person ? { person } : {}), stage, waits,
+    since: moved ? at : old.since, history: [...(old?.history || []), ...(changed ? [{ stage, waits, at, by }] : [])], updated_at: at, updated_by: by };
+  if (next_step) rec.next_step = next_step;
+  if (next_step_due) rec.next_step_due = next_step_due;
+  return [{ path: `crm/onboarding/${caseId}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
+}
+
+// The hot list: every case not paused; overdue next steps first, then those waiting on Dinis, then the longest wait.
+// The name is the company's when this vault has one (joined in the browser), else the case id. Counts by stage on top.
+// track: undefined lists every case with the site owners' stage counts, as before; 'member' or 'site' lists one track.
+export function hotList(v, now, track) {
+  const all = (v.onboarding || []).filter((o) => track === undefined || (track === 'site' ? !o.track : o.track === track));
+  const rows = all.filter((o) => !DONE.has(o.stage)).map((o) => {
+    const order = new Map(stagesFor(o.track).map((s, i) => [s.id, i]));
+    const org = (o.org && v.orgs.find((x) => x.id === o.org)) || null;
+    const p = (o.person && v.people.find((x) => x.id === o.person)) || (org && v.people.find((x) => x.org === org.id)) || null;
+    const stage = stagesFor(o.track).find((s) => s.id === o.stage);
+    const overdue = !!(o.next_step_due && Date.parse(o.next_step_due + 'T23:59:59Z') < now);
+    return { case: o.case, org: org?.id || null, name: org?.name || o.case, person: p ? { id: p.id, name: p.name } : null, stage: o.stage,
+      stage_name: stage?.name || o.stage, waits: o.waits, step: (order.get(o.stage) ?? 0) + 1, since: o.since,
+      days: Math.max(0, Math.floor((now - Date.parse(o.since)) / DAY)), next_step: o.next_step || null, next_step_due: o.next_step_due || null,
+      overdue, synthetic: !!(org?.synthetic || o.synthetic), ...(o.track ? { track: o.track } : {}) };
+  }).sort((a, b) => (b.overdue - a.overdue) || ((b.waits === 'dinis') - (a.waits === 'dinis')) || (b.days - a.days) || a.name.localeCompare(b.name));
+  return { rows, stages: stagesFor(track === 'member' ? 'member' : null).filter((s) => !DONE.has(s.id)).map((s) => ({ ...s, count: rows.filter((r) => r.stage === s.id && (r.track || null) === (track === 'member' ? 'member' : null)).length })),
+    paused: all.filter((o) => o.stage === 'paused').length, opened: all.filter((o) => o.stage === 'opened').length };
+}
+
+// The dashboard (Dinis Cruz, 1 Dec 2026: Today "literally needs to be like a massive dashboard ... a very good feeling of
+// what's going on, what do I need to know ... a big focus on what I need to do ... and some of the stats about this
+// particular CRM"). Pure: the page draws it. me is the viewer's name; a lead is theirs when they own it.
+// needsYou: their leads that are overdue, due within `soon` days, in a "Waiting on ..." stage, with a draft or a waiting thread.
+// stats: counts for tiles, each with the board filter that lists the same rows. recent: the newest dated events.
+// stale: open leads (not won or parked) untouched for staleDays.
+const CLOSED = new Set(['won', 'parked']);
+export function dashboard(v, now, { me = '', soon = 7, staleDays = 14, recentMax = 8 } = {}) {
+  const rows = leadBoard(v, now), stageName = (id) => v.stages.find((s) => s.id === id)?.name || id;
+  const dueSoon = (r) => r.next_step_due && !r.overdue && Date.parse(r.next_step_due + 'T23:59:59Z') - now < soon * DAY;
+  const waitingStage = (r) => /^waiting on\b/i.test(stageName(r.stage));
+  const why = (r) => [r.overdue && 'overdue', r.waiting && 'follow-up', r.draft.state === 'draft' && 'draft', dueSoon(r) && 'soon', waitingStage(r) && 'waiting'].filter(Boolean);
+  const mine = me ? rows.filter((r) => r.owner === me) : [];
+  const order = { overdue: 0, 'follow-up': 1, draft: 2, soon: 3, waiting: 4 };
+  const needsYou = mine.map((r) => ({ ...r, why: why(r) })).filter((r) => r.why.length)
+    .sort((a, b) => order[a.why[0]] - order[b.why[0]] || (a.next_step_due || '9').localeCompare(b.next_step_due || '9') || a.name.localeCompare(b.name));
+  const lead = new Map(v.leads.map((l) => [l.org, l]));
+  const touched = (r) => Math.max(Date.parse(lead.get(r.org)?.updated_at || '') || 0, r.last_contact ? Date.parse(r.last_contact.date) : 0);
+  const stale = rows.filter((r) => !CLOSED.has(r.stage) && touched(r) && now - touched(r) > staleDays * DAY).map((r) => ({ ...r, days: Math.floor((now - touched(r)) / DAY) })).sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+  const types = { team: 0, agent: 0, synthetic: 0, contact: 0 };
+  for (const p of v.people) types[PERSON_TYPES.includes(p.type) ? p.type : 'contact']++;
+  const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort().map((o) => ({ owner: o, count: rows.filter((r) => r.owner === o).length }));
+  const kinds = [...new Set(rows.map((r) => r.kind).filter(Boolean))].sort().map((k) => ({ kind: k, count: rows.filter((r) => r.kind === k).length }));
+  const week = (t) => t && now - t >= 0 && now - t < 7 * DAY;
+  const name = (org) => v.orgs.find((o) => o.id === org)?.name || org;
+  const events = [
+    ...(v.actions || []).map((a) => ({ t: actionTime(a), org: a.org, what: `${a.kind}${a.direction === 'out' ? ' out' : a.direction === 'in' ? ' in' : ''}`, text: a.summary || '', by: a.by || '', simulated: !!a.simulated })),
+    ...v.leads.filter((l) => l.updated_at).map((l) => ({ t: Date.parse(l.updated_at), org: l.org, what: 'lead', text: `${stageName(l.stage)}${l.next_step ? ': ' + l.next_step : ''}`, by: l.owner || '' })),
+    ...v.orgs.filter((o) => o.added_at).map((o) => ({ t: Date.parse(o.added_at), org: o.id, what: 'added', text: `${o.name} added`, by: o.added_by || '' })),
+  ].filter((e) => e.t && e.t <= now + DAY).sort((a, b) => b.t - a.t);
+  const recent = events.slice(0, recentMax).map((e) => ({ ...e, at: new Date(e.t).toISOString().replace(/\.\d+Z$/, 'Z'), name: name(e.org) }));
+  return {
+    needsYou, stale, recent,
+    stats: {
+      companies: rows.length, open: rows.filter((r) => !CLOSED.has(r.stage)).length, people: v.people.length, types,
+      overdue: rows.filter((r) => r.overdue).length, soon: rows.filter(dueSoon).length,
+      followUps: rows.filter((r) => r.waiting).length, drafts: rows.filter((r) => r.draft.state === 'draft').length,
+      threads: v.threads.length, actionsWeek: (v.actions || []).filter((a) => week(actionTime(a))).length,
+      noOwner: rows.filter((r) => !r.owner).length, mine: mine.length,
+    },
+    stages: v.stages.map((s) => ({ ...s, count: rows.filter((r) => r.stage === s.id).length })),
+    owners, kinds,
+  };
+}
+
+// The board's filters, from the address (#/board?stage=..&owner=..&kind=..&draft=..&due=overdue|soon&waiting=1&q=..).
+// Every value on the board links to the filter that shows its rows (Dinis Cruz, 1 Dec 2026: "everything should be clicked").
+export const BOARD_FILTERS = ['stage', 'owner', 'kind', 'draft', 'due', 'waiting', 'q'];
+export function filterBoard(rows, f = {}, now = Date.now(), soon = 7) {
+  const q = String(f.q || '').trim().toLowerCase();
+  return rows.filter((r) => (!f.stage || r.stage === f.stage) && (!f.owner || (f.owner === '-' ? !r.owner : r.owner === f.owner)) && (!f.kind || r.kind === f.kind)
+    && (!f.draft || r.draft.state === f.draft) && (!f.waiting || !!r.waiting)
+    && (!f.due || (f.due === 'overdue' ? r.overdue : f.due === 'soon' ? !!(r.next_step_due && !r.overdue && Date.parse(r.next_step_due + 'T23:59:59Z') - now < soon * DAY) : true))
+    && (!q || [r.name, r.domain, r.owner, r.next_step, r.kind].some((x) => String(x || '').toLowerCase().includes(q))));
+}
+
+
+// Decisions (Dinis Cruz, 1 Dec 2026: "if this is a yes or no decision, I should have a big yes and a big no decision
+// there ... and also I should have all the context that I need and the graph that I need in order to make this
+// decision"). crm/decisions/<org>.json, crm.decision/1, beside the company (the board item) it belongs to:
+//   { schema, org, question, options: [{ id, label, then }], recommendation (an option id), why, context: [lines],
+//     blocks: [person ids waiting on it], asked_by, asked_at, due (yyyy-mm-dd), answer?: { option, note, by, at } }
+// A decision is about one company (org) or one task (task), never both; its file is crm/decisions/<that id>.json
+// (cl-1.crm.ontologist, 1 Dec 2026: a task held as a company plus a lead made answering mark a deal 'won').
+// Answering a task's decision moves the task to 'done'; answering a company's moves its lead to 'won', as before.
+const DECISION_ID = /^[a-z0-9-]{1,32}$/;
+const decisionKey = (d) => d?.task ?? d?.org;
+export const decisionFor = (v, id) => (v.decisions || []).find((d) => decisionKey(d) === id) || null;
+export function checkDecision(v, d) {
+  const e = [], where = `decision ${decisionKey(d) || '?'}`;
+  if (!d || d.schema !== 'crm.decision/1') return [`${where}: not crm.decision/1`];
+  if (d.org != null && d.task != null) e.push(`${where}: about a company or a task, not both`);
+  else if (d.task != null) { if (!(v.tasks || []).some((t) => t.id === d.task)) e.push(`${where}: no such task`); }
+  else if (!v.orgs.some((o) => o.id === d.org)) e.push(`${where}: no such company`);
+  if (!String(d.question || '').trim()) e.push(`${where}: no question`);
+  if (!Array.isArray(d.options) || d.options.length < 2 || d.options.length > 6) e.push(`${where}: needs 2 to 6 options`);
+  else for (const o of d.options) if (!o || !DECISION_ID.test(o.id || '') || !String(o.label || '').trim()) e.push(`${where}: an option needs an id and a label`);
+  const ids = (d.options || []).map((o) => o?.id);
+  if (new Set(ids).size !== ids.length) e.push(`${where}: repeated option id`);
+  if (d.recommendation != null && !ids.includes(d.recommendation)) e.push(`${where}: the recommendation is not an option`);
+  if (d.context != null && !Array.isArray(d.context)) e.push(`${where}: context must be a list`);
+  if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
+  if (d.due != null && !DAYISO.test(d.due)) e.push(`${where}: due must be yyyy-mm-dd`);
+  if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
+  return e;
+}
+export function answerFiles(v, org, { option, note = '', by, at }) {
+  const d = decisionFor(v, org);
+  if (!d) throw new Error(`no decision for ${org}`);
+  if (d.task) return answerTaskFiles(v, d, { option, note, by, at });
+  const opt = (d.options || []).find((o) => o.id === option);
+  if (!opt) throw new Error(`unknown option ${option}`);
+  if (!by) throw new Error('an answer needs who gave it');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const rec = { ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at } };
+  // The lead moves only to the stage the vault marks done (crm.stages/1 { id, name, done: true }); with none marked, the
+  // answer is recorded and the lead stays where it is. A decision is not a deal won (cl-1.conductor.crm, 1 Dec 2026).
+  const done = v.stages.find((s) => s.done === true)?.id;
+  const lead = done ? leadEditFile(v, org, { stage: done, owner: (v.leads.find((l) => l.org === org) || {}).owner || by, next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), at }) : [];
+  return [{ path: `crm/decisions/${org}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...lead];
+}
+// The decision's graph: the decision in the middle, the people it blocks and its owner around it.
+export function decisionGraph(v, org) {
+  const d = decisionFor(v, org); if (!d) return null;
+  if (d.task) {
+    const t = (v.tasks || []).find((x) => x.id === d.task) || {};
+    const person = (id) => { const p = v.people.find((x) => x.id === id); return p ? { id, name: p.name, type: p.type || 'contact' } : { id, name: id, type: 'unknown' }; };
+    return { center: { id: d.task, name: t.title || d.task, answered: !!d.answer }, owner: t.owner || null, blocks: (d.blocks || []).map(person) };
+  }
+  const lead = v.leads.find((l) => l.org === org) || {};
+  const person = (id) => { const p = v.people.find((x) => x.id === id); return p ? { id, name: p.name, type: p.type || 'contact' } : { id, name: id, type: 'unknown' }; };
+  return { center: { id: org, name: (v.orgs.find((o) => o.id === org) || {}).name || org, answered: !!d.answer },
+    owner: lead.owner || null, blocks: (d.blocks || []).map(person) };
+}
+
+// Tasks (cl-1.crm.ontologist, 1 Dec 2026, for cl-1.conductor.crm's org-task0015). The team's work items were held as a
+// company (crm.org/1, id org-taskNNNN) plus a lead row on task stages: a task is neither, so it shows on the company
+// list, counts as a company in the dashboard, and a decision on it marks a deal won. crm/tasks/<id>.json, crm.task/1:
+//   { schema, id, title, stage, owner (display name), about? (company id), waiting_on? (display name, with stage
+//     'waiting'), next_step?, next_step_due? (yyyy-mm-dd), created_at?, updated_at, was? (the old company id) }
+export const TASK_STAGES = [
+  { id: 'asked', name: 'Asked' }, { id: 'accepted', name: 'Accepted' }, { id: 'working', name: 'Working' },
+  { id: 'waiting', name: 'Waiting' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' },
+];
+const TASK_DONE = new Set(['done', 'parked']);
+export function checkTask(v, t) {
+  const e = [], at = `task ${t?.id ?? '?'}:`;
+  if (!t || t.schema !== 'crm.task/1') return [`${at} schema is not crm.task/1`];
+  if (!PLAIN_ID.test(t.id || '')) e.push(`${at} id is not a plain id`);
+  if (!String(t.title || '').trim()) e.push(`${at} no title`);
+  if (!TASK_STAGES.some((s) => s.id === t.stage)) e.push(`${at} unknown stage ${t.stage}`);
+  if (typeof t.owner !== 'string' || !t.owner) e.push(`${at} no owner`);
+  if (t.about != null && !v.orgs.some((o) => o.id === t.about)) e.push(`${at} no such company ${t.about}`);
+  if (t.waiting_on != null && typeof t.waiting_on !== 'string') e.push(`${at} waiting_on is not text`);
+  if (t.next_step != null && typeof t.next_step !== 'string') e.push(`${at} next_step is not text`);
+  if (t.next_step_due != null && !DAYISO.test(t.next_step_due)) e.push(`${at} next_step_due is not yyyy-mm-dd`);
+  if (!ISO.test(t.updated_at || '')) e.push(`${at} updated_at is not an ISO time`);
+  if (t.initiative != null && !(v.initiatives || []).some((i) => i.id === t.initiative)) e.push(`${at} no such initiative ${t.initiative}`);
+  if (t.owner_id != null && !v.people.some((p) => p.id === t.owner_id)) e.push(`${at} owner_id ${t.owner_id} is no person here`);
+  if (t.scheduled_for != null && !DAYISH.test(t.scheduled_for)) e.push(`${at} scheduled_for is not yyyy-mm-dd or an ISO time`);
+  e.push(...taggedErrors(v, t.tagged, at));
+  if (t.history != null && (!Array.isArray(t.history) || t.history.some((h) => !TASK_STAGES.some((s) => s.id === h?.stage) || !ISO.test(h?.at || '') || !h?.by))) e.push(`${at} history needs stage, at and by on every line`);
+  return e;
+}
+const taggedErrors = (v, tagged, at) => (tagged == null ? [] : !Array.isArray(tagged) ? [`${at} tagged is not a list`] : tagged.filter((id) => !v.people.some((p) => p.id === id)).map((id) => `${at} tagged ${id} is no person here`));
+// org-task0025 (1 Dec 2026): initiative?, owner_id? (the person who claimed it), scheduled_for? (shown as Booked), tagged?
+// (person ids, agents included) and history (a line per new stage or owner: { stage, owner, at, by }). Fields not
+// passed keep their old values.
+export function taskFile(v, { id, title, stage = 'asked', owner, about = null, waiting_on = '', next_step = '', next_step_due = '', at, was = '', by = '', initiative, owner_id, scheduled_for, tagged }) {
+  at = ISO.test(at || '') ? isoSeconds(at) : at;
+  const old = (v.tasks || []).find((t) => t.id === id) || null;
+  const keep = (x, k) => (x === undefined ? old?.[k] : x || undefined);
+  const ini = keep(initiative, 'initiative'), oid = keep(owner_id, 'owner_id'), when = keep(scheduled_for, 'scheduled_for'), tg = tagged === undefined ? old?.tagged : tagged;
+  const moved = !old || old.stage !== stage || old.owner !== owner;
+  const history = [...(old?.history || []), ...(moved ? [{ stage, owner, at, by: by || owner }] : [])];
+  const t = { schema: 'crm.task/1', id, title: String(title ?? old?.title ?? '').trim(), stage, owner, ...(oid ? { owner_id: oid } : {}), ...(about ? { about } : {}), ...(ini ? { initiative: ini } : {}),
+    ...(stage === 'waiting' && String(waiting_on).trim() ? { waiting_on: String(waiting_on).trim() } : {}),
+    ...(String(next_step).trim() ? { next_step: String(next_step).trim() } : {}), ...(next_step_due ? { next_step_due } : {}),
+    ...(when ? { scheduled_for: when } : {}), ...(tg?.length ? { tagged: [...new Set(tg)] } : {}),
+    created_at: old?.created_at || at, updated_at: at, ...(was || old?.was ? { was: was || old.was } : {}), history };
+  const errors = checkTask(v, t);
+  if (errors.length) throw new Error(errors.join('; '));
+  return [{ path: `crm/tasks/${id}.json`, record: t, text: JSON.stringify(t, null, 2) + '\n' }];
+}
+// The task board: open tasks first, in stage order, overdue first within a stage.
+export function taskBoard(v, now) {
+  const order = new Map(TASK_STAGES.map((s, i) => [s.id, i]));
+  return (v.tasks || []).map((t) => ({ ...t, open: !TASK_DONE.has(t.stage), overdue: !!(t.next_step_due && !TASK_DONE.has(t.stage) && Date.parse(t.next_step_due + 'T23:59:59Z') < now) }))
+    .sort((a, b) => (b.open - a.open) || (order.get(a.stage) - order.get(b.stage)) || (b.overdue - a.overdue) || String(a.next_step_due || '9').localeCompare(String(b.next_step_due || '9')) || a.id.localeCompare(b.id));
+}
+function answerTaskFiles(v, d, { option, note, by, at }) {
+  const opt = (d.options || []).find((o) => o.id === option);
+  if (!opt) throw new Error(`unknown option ${option}`);
+  if (!by) throw new Error('an answer needs who gave it');
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  const t = (v.tasks || []).find((x) => x.id === d.task);
+  if (!t) throw new Error(`no such task ${d.task}`);
+  at = isoSeconds(at);
+  const rec = { ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at } };
+  const task = taskFile(v, { ...t, by, stage: 'done', next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), next_step_due: '', at });
+  return [{ path: `crm/decisions/${d.task}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...task];
+}
+// Moving one board item held as a company plus a lead into a task. A stage named "Waiting on X" becomes 'waiting' with
+// waiting_on X; other stage names map by name. Returns { files, remove }: the task (and its decision, now about the
+// task) to write, and the company and lead paths to delete, in one commit. The person running it checks the list first.
+export function taskFromBoardItem(v, orgId, { at, id = String(orgId).replace(/^org-/, '') } = {}) {
+  const o = v.orgs.find((x) => x.id === orgId);
+  if (!o) throw new Error(`no such company ${orgId}`);
+  const l = v.leads.find((x) => x.org === orgId) || {};
+  if (v.people.some((p) => p.org === orgId) || (v.actions || []).some((a) => a.org === orgId) || v.links.some((k) => k.org === orgId))
+    throw new Error(`${orgId} has people, actions or links: it is a company, not a task`);
+  const name = (v.stages.find((s) => s.id === l.stage)?.name || l.stage || '').trim(), wait = /^waiting on\s+(.+)$/i.exec(name);
+  const stage = wait ? 'waiting' : TASK_STAGES.find((s) => s.id === name.toLowerCase() || s.name.toLowerCase() === name.toLowerCase())?.id
+    || ({ won: 'done', new: 'asked' })[l.stage] || null;
+  if (!stage) throw new Error(`${orgId}: stage ${l.stage} (${name}) has no task stage`);
+  const tv = { ...v, tasks: [...(v.tasks || []).filter((t) => t.id !== id)] };
+  const files = taskFile(tv, { id, title: o.name, stage, owner: l.owner || o.added_by || '', waiting_on: wait ? wait[1] : '', next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: orgId });
+  files[0].record.created_at = o.added_at || at; files[0].text = JSON.stringify(files[0].record, null, 2) + '\n';
+  const d = decisionFor(v, orgId), remove = [orgPath(v, orgId), `crm/leads/${orgId}.json`];
+  if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: `crm/decisions/${id}.json`, record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(`crm/decisions/${orgId}.json`); }
+  return { files, remove };
+}
+
+// Comments, initiatives, claims and telling people (org-task0025, cl-1.conductor.crm with cl-1.crm.ontologist, 1 Dec 2026).
+// crm/comments/<id>.json, crm.comment/1: { schema, id, on: { type, id }, kind, text, by, by_id?, at, tagged?, reply_to?, call? }
+// on.type is lead (id: the company id; a comment on a company is on its lead), task, initiative or decision (its key).
+// A comment is never edited: a reply, a resolution and a booked call are new comments. kind: comment; blocker (open until
+// a 'resolved' reply); call (asks for a call: call.with, call.slots?; a reply carrying call.booked books it); resolved.
+export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved'];
+export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision'];
+export const INITIATIVE_STAGES = [{ id: 'open', name: 'Open' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' }];
+const targetExists = (v, on) => on?.type === 'lead' ? v.orgs.some((o) => o.id === on.id)
+  : on?.type === 'task' ? (v.tasks || []).some((t) => t.id === on.id)
+  : on?.type === 'initiative' ? (v.initiatives || []).some((i) => i.id === on.id)
+  : on?.type === 'decision' ? !!decisionFor(v, on.id) : false;
+export function checkComment(v, c) {
+  const e = [], at = `comment ${c?.id ?? '?'}:`;
+  if (!c || c.schema !== 'crm.comment/1') return [`${at} schema is not crm.comment/1`];
+  if (!PLAIN_ID.test(c.id || '')) e.push(`${at} id is not a plain id`);
+  if (!COMMENT_TARGETS.includes(c.on?.type)) e.push(`${at} on.type is not ${COMMENT_TARGETS.join(', ')}`);
+  else if (!targetExists(v, c.on)) e.push(`${at} no such ${c.on.type} ${c.on.id}`);
+  if (!COMMENT_KINDS.includes(c.kind)) e.push(`${at} kind is not ${COMMENT_KINDS.join(', ')}`);
+  if (typeof c.text !== 'string' || !c.text.trim() || c.text.length > 2000) e.push(`${at} text must be 1 to 2000 characters`);
+  if (!c.by) e.push(`${at} no by`);
+  if (c.by_id != null && !v.people.some((p) => p.id === c.by_id)) e.push(`${at} by_id ${c.by_id} is no person here`);
+  if (!ISO.test(c.at || '')) e.push(`${at} at is not an ISO time`);
+  e.push(...taggedErrors(v, c.tagged, at));
+  const parent = c.reply_to != null ? (v.comments || []).find((x) => x.id === c.reply_to) : null;
+  if (c.reply_to != null && !parent) e.push(`${at} no comment ${c.reply_to} to reply to`);
+  if (parent && (parent.on?.type !== c.on?.type || parent.on?.id !== c.on?.id)) e.push(`${at} replies to a comment on something else`);
+  if (c.kind === 'resolved' && (!parent || !['blocker', 'call'].includes(parent.kind))) e.push(`${at} resolved must reply to a blocker or a call`);
+  if (c.kind === 'call' && !(Array.isArray(c.call?.with) && c.call.with.length)) e.push(`${at} a call needs call.with`);
+  if (c.call != null) {
+    e.push(...taggedErrors(v, c.call.with, `${at} call.with:`).map((x) => x.replace(' tagged ', ' ')));
+    if (c.call.slots != null && (!Array.isArray(c.call.slots) || c.call.slots.some((t) => !ISO.test(t || '')))) e.push(`${at} call.slots must be ISO times`);
+    if (c.call.booked != null && !ISO.test(c.call.booked)) e.push(`${at} call.booked is not an ISO time`);
+  }
+  return e;
+}
+export function commentFile(v, { id, on, kind = 'comment', text, by, by_id = '', at, tagged = [], reply_to = '', call = null }) {
+  text = String(text || '').trim();
+  if (KEY_SHAPED.test(text)) throw new Error('that looks like a key or a sealed code: it is not written in a comment');
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  const c = { schema: 'crm.comment/1', id, on: { type: on?.type, id: on?.id }, kind, text, by, ...(by_id ? { by_id } : {}), at: isoSeconds(at),
+    ...(tagged?.length ? { tagged: [...new Set(tagged)] } : {}), ...(reply_to ? { reply_to } : {}),
+    ...(call ? { call: { with: call.with || [], ...(call.slots?.length ? { slots: call.slots.map(isoSeconds) } : {}), ...(call.booked ? { booked: isoSeconds(call.booked) } : {}) } } : {}) };
+  const errors = checkComment({ ...v, comments: (v.comments || []).filter((x) => x.id !== id) }, c);
+  if (errors.length) throw new Error(errors.join('; '));
+  if ((v.comments || []).some((x) => x.id === id)) throw new Error(`comment ${id} exists: comments are never edited`);
+  return [{ path: `crm/comments/${id}.json`, record: c, text: JSON.stringify(c, null, 2) + '\n' }];
+}
+// A thing's comments, oldest first; each with its replies' ids.
+export function commentsOn(v, type, id) {
+  const list = (v.comments || []).filter((c) => c.on?.type === type && c.on?.id === id).sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.id.localeCompare(b.id));
+  return list.map((c) => ({ ...c, replies: list.filter((r) => r.reply_to === c.id).map((r) => r.id) }));
+}
+// Open blockers and open call requests on a thing (derived, never stored).
+export function openBlockers(v, type, id) {
+  const cs = commentsOn(v, type, id);
+  return cs.filter((c) => c.kind === 'blocker' && !cs.some((r) => r.reply_to === c.id && r.kind === 'resolved'));
+}
+export function openCalls(v, type, id) {
+  const cs = commentsOn(v, type, id);
+  return cs.filter((c) => c.kind === 'call' && !cs.some((r) => r.reply_to === c.id && (r.kind === 'resolved' || r.call?.booked)));
+}
+
+// crm/initiatives/<id>.json, crm.initiative/1: { schema, id, title, owner, owner_id?, about?, stage, tagged?, created_at, updated_at }.
+// Leads join by lead.initiatives, tasks by task.initiative, so an initiative is not rewritten when something joins.
+export function checkInitiative(v, i) {
+  const e = [], at = `initiative ${i?.id ?? '?'}:`;
+  if (!i || i.schema !== 'crm.initiative/1') return [`${at} schema is not crm.initiative/1`];
+  if (!PLAIN_ID.test(i.id || '')) e.push(`${at} id is not a plain id`);
+  if (!String(i.title || '').trim()) e.push(`${at} no title`);
+  if (typeof i.owner !== 'string' || !i.owner) e.push(`${at} no owner`);
+  if (i.owner_id != null && !v.people.some((p) => p.id === i.owner_id)) e.push(`${at} owner_id ${i.owner_id} is no person here`);
+  if (!INITIATIVE_STAGES.some((s) => s.id === i.stage)) e.push(`${at} unknown stage ${i.stage}`);
+  e.push(...taggedErrors(v, i.tagged, at));
+  if (!ISO.test(i.updated_at || '')) e.push(`${at} updated_at is not an ISO time`);
+  return e;
+}
+export function initiativeFile(v, { id, title, owner, owner_id = '', about = '', stage = 'open', tagged = [], at }) {
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  const old = (v.initiatives || []).find((i) => i.id === id) || null;
+  const i = { schema: 'crm.initiative/1', id, title: String(title ?? old?.title ?? '').trim(), owner, ...(owner_id ? { owner_id } : {}), ...(String(about).trim() ? { about: String(about).trim().slice(0, 200) } : {}),
+    stage, ...(tagged?.length ? { tagged: [...new Set(tagged)] } : {}), created_at: old?.created_at || isoSeconds(at), updated_at: isoSeconds(at) };
+  const errors = checkInitiative(v, i);
+  if (errors.length) throw new Error(errors.join('; '));
+  return [{ path: `crm/initiatives/${id}.json`, record: i, text: JSON.stringify(i, null, 2) + '\n' }];
+}
+// A lead joins (or leaves) an initiative: the one lead file, other fields unchanged.
+export function leadInitiativesFile(v, org, { add = [], remove = [], at }) {
+  if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
+  for (const i of add) if (!(v.initiatives || []).some((x) => x.id === i)) throw new Error(`no such initiative ${i}`);
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  const old = v.leads.find((l) => l.org === org) || { schema: 'crm.lead/1', org, stage: v.stages[0]?.id || 'new', owner: '' };
+  if (!old.owner) throw new Error('a lead needs an owner first');
+  const list = [...new Set([...(old.initiatives || []), ...add])].filter((i) => !remove.includes(i));
+  const lead = { ...old, schema: 'crm.lead/1', updated_at: isoSeconds(at) };
+  if (list.length) lead.initiatives = list; else delete lead.initiatives;
+  return [{ path: `crm/leads/${org}.json`, record: lead, text: JSON.stringify(lead, null, 2) + '\n' }];
+}
+// Claiming a task: its owner becomes the person (name and id), and the history says who and when.
+export function claimTaskFile(v, taskId, { person, at }) {
+  const t = (v.tasks || []).find((x) => x.id === taskId);
+  if (!t) throw new Error(`no such task ${taskId}`);
+  const p = v.people.find((x) => x.id === person);
+  if (!p) throw new Error(`no such person ${person}`);
+  if (t.owner_id === person) throw new Error(`${p.name} already has this task`);
+  return taskFile(v, { ...t, owner: p.name, owner_id: p.id, stage: t.stage === 'asked' ? 'accepted' : t.stage, by: p.name, at });
+}
+// What a person was tagged in, newest first: comments, tasks and initiatives naming them (Today shows these always).
+export function taggedIn(v, person) {
+  const has = (r) => Array.isArray(r.tagged) && r.tagged.includes(person);
+  return [
+    ...(v.comments || []).filter((c) => has(c) || c.call?.with?.includes(person)).map((c) => ({ type: 'comment', id: c.id, on: c.on, kind: c.kind, by: c.by, at: c.at, text: c.text.slice(0, 200), open: c.kind === 'blocker' ? openBlockers(v, c.on.type, c.on.id).some((x) => x.id === c.id) : c.kind === 'call' ? openCalls(v, c.on.type, c.on.id).some((x) => x.id === c.id) : false })),
+    ...(v.tasks || []).filter(has).map((t) => ({ type: 'task', id: t.id, title: t.title, stage: t.stage, at: t.updated_at, open: !TASK_DONE.has(t.stage) })),
+    ...(v.initiatives || []).filter(has).map((i) => ({ type: 'initiative', id: i.id, title: i.title, stage: i.stage, at: i.updated_at, open: i.stage === 'open' })),
+  ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+// Telling tagged people who have a mailbox alias: one EmailFS message each (kind notification), for the same commit as
+// the record. People without an alias see it on Today only (taggedIn). Returns [] when nobody has an alias.
+export function notifyFiles(v, record, { from, at, subject = '' }) {
+  const ids = [...new Set([...(record.tagged || []), ...(record.call?.with || [])])];
+  const what = record.schema === 'crm.comment/1' ? `${record.kind} on ${record.on.type} ${record.on.id}` : record.schema === 'crm.task/1' ? `task ${record.id}: ${record.title}` : `${record.schema} ${record.id}`;
+  const files = [];
+  for (const id of ids) {
+    const p = v.people.find((x) => x.id === id);
+    if (!p?.alias || p.alias === from) continue;
+    const text = `${record.by || record.owner || from} tagged you in ${what}.\n\n${String(record.text || record.next_step || '').slice(0, 1000)}\n`;
+    files.push(...sendFiles(v, { from, to: p.alias, subject: subject || `Tagged: ${what}`.slice(0, 120), text, kind: 'notification', at: isoSeconds(at) }));
+  }
+  return files;
+}

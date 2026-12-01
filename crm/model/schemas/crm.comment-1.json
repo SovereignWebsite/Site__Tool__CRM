@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.comment-1.json",
+  "title": "crm.comment/1",
+  "description": "A comment on a lead, task, initiative or decision. Never edited: replies, resolutions and call answers are new comments. Open blockers and open call requests are derived.",
+  "x-crm": {
+    "path": "crm/comments/<id>.json",
+    "status": "current (org-task0025)",
+    "model": "commentFile, checkComment, commentsOn, openBlockers",
+    "read_as_same": [],
+    "key": "the file name"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "on",
+    "kind",
+    "text",
+    "by",
+    "at"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.comment/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "on": {
+      "type": "object",
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "lead",
+            "task",
+            "initiative",
+            "decision"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        }
+      }
+    },
+    "kind": {
+      "enum": [
+        "comment",
+        "blocker",
+        "call",
+        "resolved"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "by_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "tagged": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+      }
+    },
+    "reply_to": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "call": {
+      "type": "object",
+      "required": [
+        "with"
+      ],
+      "properties": {
+        "with": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+          }
+        },
+        "booked": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "resolved"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reply_to"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "call"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "call"
+        ]
+      }
+    }
+  ]
+}

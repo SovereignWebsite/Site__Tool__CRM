@@ -1,0 +1,16 @@
+{
+ "schema": "crm.team.sessions/1",
+ "about": "Each CRM agent's session as its owner's account sees it: status, the repositories it was started with, and its current branch. No session links or ids. Read with get_session from account A; account C's sessions are not visible from account A. Written by cl-1.crm.admin-dev; refresh by reading again.",
+ "checked": "2026-12-01T13:12Z",
+ "checked_from": "account A (cl-1)",
+ "sessions": [
+  { "agent": "crm.dev.a@AgentiCCells.dinis", "status": "archived", "started_with": ["AgentiCCells/AgentiCCells__Cell__Email", "SovereignWebsite/Site__Tool__CRM", "SovereignWebsite/Site__Agent__CRM"], "branch": "work/crm.dev.a" },
+  { "agent": "a.crm.studio@SovereignWebsite.dinis", "status": "archived", "started_with": ["SovereignWebsite/Site__Agent__CRM"], "branch": "dev" },
+  { "agent": "a.crm.design@SovereignWebsite.dinis", "status": "waiting for an answer in its own session", "started_with": ["SovereignWebsite/Site__Agent__Design"], "branch": "dev" },
+  { "agent": "cl-1.conductor.crm@SovereignWebsite.dinis", "status": "working", "started_with": ["SovereignWebsite/Site__Agent__Conductor@dev", "AgentiCCells/AgentiCCells__Cell__Email", "SovereignWebsite/Site__Tool__CRM"], "branch": "dev" },
+  { "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis", "status": "waiting for an answer in its own session", "started_with": ["AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"], "branch": "work/crm.vault-app" },
+  { "agent": "cl-1.crm.llm@SovereignWebsite.dinis", "status": "waiting for an answer in its own session", "started_with": ["AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"], "branch": "work/crm.llm" },
+  { "agent": "cl-1.crm.onboarding@SovereignWebsite.dinis", "status": "waiting for an answer in its own session", "started_with": ["AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"], "branch": "work/crm.onboarding" },
+  { "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis", "status": "working", "started_with": ["AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"], "branch": "work/crm.admin-dev" }
+ ]
+}

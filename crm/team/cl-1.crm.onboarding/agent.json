@@ -1,0 +1,12 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+  "account": "cl-1 (account A)",
+  "role": "Onboards the Web Summit team and the team's own members onto the CRM: designs the invite workflow over WhatsApp and email (a person always presses send), drafts the messages, keeps a checklist per person as member-track cases (case ids only). Never sends, seals or holds a vault key. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.",
+  "reports_to": "cl-1.conductor.crm (Dinis Cruz instructs)",
+  "repos": ["AgentiCCells/AgentiCCells__Cell__Email work/crm.onboarding (patches to work/crm.dev.a)"],
+  "key": { "file": "team/keys/cl-1-crm-onboarding-sovereignwebsite.json", "fingerprint": "sha256:950adceec035da7a", "signing_fingerprint": "sha256:ead93f0a930198cb" },
+  "state": "active",
+  "waiting_on": "Dinis: the first people to invite and which vault each joins; whether the join page lives at /join/ for invitees, and one video or two; whether Send on WhatsApp should share the QR picture on phones. Dinis: the Share button decision, for confidential vaults.",
+  "updated": "2026-12-01T12:35Z"
+}

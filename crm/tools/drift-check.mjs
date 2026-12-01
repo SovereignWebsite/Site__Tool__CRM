@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+// CRM drift check (cl-1.crm.ontologist, 1 Dec 2026; org-task0015). No dependencies; read only. Apache-2.0.
+//   node crm/tools/drift-check.mjs [--model <crm.mjs>] [--sources <repo root>] [--gmail <Email Cell clone>] [--ios <app folder>]
+//        [--vault <vault folder>]
+// Defaults: the model beside this file (crm/model/crm.mjs), its schemas (crm/model/schemas/) and this repository as sources.
+// Also exported as driftCheck() for crm/tests/drift.test.mjs. The ontology's notes: Site__Agent__Ontologist,
+// site/factory/dinis-cruz/cl-1/cl-1.crm.ontologist/ontology/.
+// 1. model: the model's exported vocabularies against the schemas (crm/model/schemas/*.json).
+// 2. sources: every schema name written in the site, the vault app (and the Gmail tool and iOS, if given) is one the
+//    ontology knows, and no consumer keeps its own list of manifest schemas.
+// 3. vault: every record in a vault folder against its schema (as warnings: the reader is looser than the writers).
+// Exit 1 on drift in 1 or 2; vault findings are reported, never fail the run. Prints no record values but ids.
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, dirname, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..'), SCHEMAS = join(ROOT, 'crm', 'model', 'schemas');
+const schemas = Object.fromEntries(readdirSync(SCHEMAS).filter((n) => n.endsWith('.json')).map((n) => { const s = JSON.parse(readFileSync(join(SCHEMAS, n), 'utf8')); return [s.title, s]; }));
+// Schema names used in the project but outside the ontology so far: agent files, admin pages, the twin, the vault app's demo.
+const KNOWN_OUTSIDE = ['crm.agent/1', 'crm.admin.team/1', 'crm.vault-app.demo/1', 'crm.proposal/1', 'demo.twin/1'];
+const known = new Set([...Object.keys(schemas), ...Object.values(schemas).flatMap((s) => s['x-crm'].read_as_same), ...KNOWN_OUTSIDE]);
+
+export async function driftCheck({ model = join(ROOT, 'crm', 'model', 'crm.mjs'), sources = ROOT, gmail = null, ios = null, vault = null } = {}) {
+const drift = [], notes = [], found = [];
+
+// ---------- 1. model ----------
+const same = (what, a, b) => { const x = JSON.stringify([...a].sort()), y = JSON.stringify([...b].sort()); if (x !== y) drift.push(`${what}: model ${x} but ontology ${y}`); };
+const P = (name) => schemas[name].properties;
+if (model) {
+  const m = await import(pathToFileURL(model).href);
+  same('company kinds (KINDS)', m.KINDS, P('crm.org/1').kind.enum);
+  same('action kinds (ACTION_KINDS)', m.ACTION_KINDS, P('crm.action/1').kind.enum);
+  same('person types (PERSON_TYPES)', m.PERSON_TYPES, P('crm.person/1').type.enum);
+  same('default stages (STAGES)', m.STAGES.map((s) => s.id), P('crm.stages/1').stages['x-default']);
+  same('sections (SECTIONS)', m.SECTIONS.map((s) => s.id), P('crm.vault/1').sections.items.properties.id['x-known']);
+  same('onboarding steps (ONBOARDING_STAGES)', m.ONBOARDING_STAGES.map((s) => s.id), P('crm.onboarding/1').stage['x-site-owner-track']);
+  same('member steps (MEMBER_STAGES)', m.MEMBER_STAGES.map((s) => s.id), P('crm.onboarding/1').stage['x-member-track']);
+  same('waits (WAITS)', m.WAITS, P('crm.onboarding/1').waits.enum);
+  if (m.VAULT_SCHEMAS) same('manifest schemas (VAULT_SCHEMAS)', Object.keys(m.VAULT_SCHEMAS).filter((s) => s !== 'demo.twin/1'), P('crm.vault/1').schema.enum);
+  else notes.push('model has no VAULT_SCHEMAS yet (reader checks not landed)');
+  if (m.COMMENT_KINDS) {
+    same('comment kinds (COMMENT_KINDS)', m.COMMENT_KINDS, P('crm.comment/1').kind.enum);
+    same('comment targets (COMMENT_TARGETS)', m.COMMENT_TARGETS, P('crm.comment/1').on.properties.type.enum);
+    same('initiative stages (INITIATIVE_STAGES)', m.INITIATIVE_STAGES.map((s) => s.id), P('crm.initiative/1').stage.enum);
+  }
+  if (m.TASK_STAGES) same('task stages (TASK_STAGES)', m.TASK_STAGES.map((s) => s.id), P('crm.task/1').stage.enum);
+  else notes.push('model has no crm.task/1 yet (patch B not landed)');
+}
+
+// ---------- 2. sources ----------
+const walk = (dir, ok) => { const out = []; if (!existsSync(dir)) return out; for (const n of readdirSync(dir)) { if (n === 'node_modules' || n.startsWith('.') || n === '_build') continue; const p = join(dir, n); const s = statSync(p); if (s.isDirectory()) out.push(...walk(p, ok)); else if (ok(n)) out.push(p); } return out; };
+const scan = (label, root, dirs, ok) => {
+  for (const f of dirs.flatMap((d) => walk(join(root, d), ok))) {
+    const text = readFileSync(f, 'utf8'), rel = relative(root, f);
+    for (const name of new Set(text.match(/\b(?:crm|demo)\.[a-z][a-z.-]*\/\d+\b/g) || [])) if (!known.has(name)) drift.push(`${label} ${rel}: schema name ${name} is not in the ontology`);
+    for (const m of text.matchAll(/\[\s*'crm\.(?:vault|demo)\/1'[^\]]*\]/g)) drift.push(`${label} ${rel}: keeps its own list of manifest schemas ${m[0].replace(/\s+/g, ' ')}; read VAULT_SCHEMAS from the model`);
+  }
+};
+const src = sources;
+if (src) {
+  const web = (n) => /\.(m?js|cjs|html)$/.test(n);
+  scan('site', src, ['crm/site'], web);
+  scan('vault app', src, ['crm/vault-app'], web);
+}
+// The Gmail tool's src/app/ stayed in AgentiCCells__Cell__Email when the CRM's source moved to Site__Tool__CRM (1 Dec 2026).
+if (gmail) scan('gmail tool', gmail, ['src/app'], (n) => /\.(m?js|cjs|html)$/.test(n));
+else if (src) notes.push('Gmail tool not checked: pass --gmail <AgentiCCells__Cell__Email clone> (src/app)');
+if (ios) scan('ios', ios, ['.'], (n) => /\.(swift|json)$/.test(n));
+else notes.push('iOS not checked: pass --ios <folder> (VoiceDebrief__App__iOS Apps/CRM)');
+
+// ---------- 3. vault ----------
+const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v);
+function validate(s, v, at = '') {
+  const e = [];
+  if (s.const !== undefined && v !== s.const) e.push(`${at || 'record'} is not ${s.const}`);
+  if (s.enum && !s.enum.includes(v)) e.push(`${at || 'value'} is not one of ${s.enum.join(', ')}`);
+  if (s.type) { const ts = [].concat(s.type), t = typeOf(v); if (!ts.includes(t) && !(t === 'integer' && ts.includes('number'))) return [...e, `${at || 'record'} is not ${ts.join(' or ')}`]; }
+  if (typeof v === 'string') { if (s.pattern && !new RegExp(s.pattern).test(v)) e.push(`${at} has the wrong shape`); if (s.minLength && v.trim().length < s.minLength) e.push(`${at} is empty`); if (s.maxLength && v.length > s.maxLength) e.push(`${at} is longer than ${s.maxLength}`); }
+  if (Array.isArray(v)) { if (s.minItems && v.length < s.minItems) e.push(`${at} has fewer than ${s.minItems}`); if (s.maxItems && v.length > s.maxItems) e.push(`${at} has more than ${s.maxItems}`); if (s.items) v.forEach((x, i) => e.push(...validate(s.items, x, `${at}[${i}]`))); }
+  if (typeOf(v) === 'object') {
+    for (const r of s.required || []) if (!(r in v)) e.push(`${at ? at + '.' : ''}${r} is missing`);
+    for (const [k, ps] of Object.entries(s.properties || {})) if (k in v) e.push(...validate(ps, v[k], at ? `${at}.${k}` : k));
+    if (s.oneOf && s.oneOf.filter((x) => !validate(x, v).length && !(x.not && !validate(x.not, v).length)).length !== 1) e.push(`${at || 'record'} matches none or several of its forms`);
+    for (const a of s.allOf || []) if (a.if) e.push(...validate(validate(a.if, v).length ? a.else || {} : a.then || {}, v, at));
+  }
+  return e;
+}
+const RULES = [
+  [/^manifest\.json$/, 'crm.vault/1'], [/^orgs\/[^/]+\.json$|^orgs\/[^/]+\/org\.json$/, 'crm.org/1'], [/^people\/[^/]+\.json$|^people\/[^/]+\/person\.json$/, 'crm.person/1'],
+  [/^crm\/stages\.json$/, 'crm.stages/1'], [/^crm\/leads\/[^/]+\.json$/, 'crm.lead/1'], [/^crm\/links\/[^/]+\.json$/, 'crm.link/1'], [/^crm\/actions\/[^/]+\.json$/, 'crm.action/1'],
+  [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'],
+  [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'],
+];
+if (vault) {
+  const files = walk(vault, (n) => n.endsWith('.json')).map((f) => relative(vault, f));
+  const counts = {};
+  for (const p of files) {
+    const rule = RULES.find(([re]) => re.test(p)); if (!rule) continue;
+    let rec; try { rec = JSON.parse(readFileSync(join(vault, p), 'utf8')); } catch { found.push(`${p}: not JSON`); continue; }
+    const s = schemas[rule[1]]; counts[rule[1]] = (counts[rule[1]] || 0) + 1;
+    // A record's key is its file name.
+    const key = { 'crm.org/1': rec.id, 'crm.person/1': rec.id, 'crm.lead/1': rec.org, 'crm.link/1': rec.thread, 'crm.action/1': rec.id, 'crm.key/1': rec.person, 'crm.onboarding/1': rec.case, 'crm.decision/1': rec.task ?? rec.org, 'crm.task/1': rec.id, 'crm.comment/1': rec.id, 'crm.initiative/1': rec.id }[rule[1]];
+    const stem = p.replace(/\/(org|person)\.json$/, '').split('/').pop().replace(/\.json$/, '');
+    if (key !== undefined && key !== stem) found.push(`${p}: key ${key} is not its file name`);
+    for (const e of validate(s, rec)) found.push(`${p} (${rule[1]}): ${e}`);
+  }
+  notes.push(`vault ${vault}: ${Object.entries(counts).map(([k, n]) => `${n} ${k}`).join(', ') || 'no records'}`);
+}
+
+return { drift, notes, found };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
+  const { drift, notes, found } = await driftCheck({ model: arg('--model'), sources: arg('--sources'), gmail: arg('--gmail') ?? null, ios: arg('--ios') ?? null, vault: arg('--vault') ?? null });
+  for (const n of notes) console.log(`note: ${n}`);
+  for (const f of found) console.log(`vault: ${f}`);
+  for (const d of drift) console.log(`DRIFT: ${d}`);
+  console.log(drift.length ? `${drift.length} drift finding(s)` : 'no drift');
+  process.exit(drift.length ? 1 : 0);
+}

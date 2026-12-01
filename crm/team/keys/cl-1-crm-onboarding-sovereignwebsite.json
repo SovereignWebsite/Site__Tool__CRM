@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAy39dRA1WoWx0lr0UcDhU\nHf2t7DjaugyPE3A3rMu9i1EET+4+nawalkuf76IaYU13aRS4JfekGWAD0aSOQ2+9\n2khKD4vrDq/RyAw8/+lksL4deoE/GXzDYLB/7ropM0jvA2jwaGJUJWJ2TMP+SjM1\nHliezOFdXB2ukJuKOV7r3nrJScQUNO9sNYgOVOGB4aye3EEYZL+bHQjqbNglHTeC\niDO6FboW/5GeSnx6vix1dL077EakpsF9+DQACo80h9+szJKmVy+yQ3kQnMixN0nh\niqFsxPfg4W91Xi4ZMHEg/JlANYefjRp+RdxDKKFsiL+IBU7vAVo92pp3Su+AvTQi\nphOHglfa23IbMqQn3z3AYiKsVc0CDtjEwqk0myER3bC1GqKb2WSojxqH9iSVsKTn\nG/gwZ5xs5c7KHaUTBoKprYzrCNqgJCK+Oavb0r7nVMIjAzO8Sltbm/woxNJha5Km\nuXcKSAazRqdOKrvBJ36IQzSH+N/B42qC7URDV8gVKpR5bcf10t6k4YACeaaxR2/b\nGOjqzySjIVrZVSJuHJETPU4gV9aC8zrt62DOHT9xqe5Iw4gCDZOQRNmpkQyCld/g\nAJn1PiGtkrlWxZSirT0ylpBOgXx3T45k8rItJflD8Pq8Ewhzce8ErTp3OT2NGiLp\nOsSGLKfH6Xb1QdeGhQUGSDsCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+  "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2lfX3zdM0vNyd88cLwBitlrzem94\nfJ3uLB/Q1Wa4CKRVgyZKZWtuhMay1NpcscaDFFmPon6Z95BBLmii00LdHQ==\n-----END PUBLIC KEY-----\n",
+  "label": "cl-1-crm-onboarding-sovereignwebsite",
+  "fingerprint": "sha256:950adceec035da7a",
+  "signing_fingerprint": "sha256:ead93f0a930198cb",
+  "created": "2026-12-01T12:10Z",
+  "purpose": "cl-1.crm.onboarding's key: signs its work. No vault key is sealed to it unless Dinis decides so",
+  "approved_by": "pending: Dinis merges keys under team/keys/. Agent started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026 about 11:45 UTC, in cl-1.conductor.crm's session",
+  "agent": "cl-1.crm.onboarding@SovereignWebsite.dinis"
+}

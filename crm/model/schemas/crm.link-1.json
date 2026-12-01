@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.link-1.json",
+  "title": "crm.link/1",
+  "description": "A linked thread. A mail thread tied to a company, and optionally a person at it.",
+  "x-crm": {
+    "path": "crm/links/<thread-id>.json",
+    "status": "current",
+    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs linkFile",
+    "read_as_same": [],
+    "key": "the file name"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "thread",
+    "org",
+    "linked_by",
+    "linked_at"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.link/1"
+    },
+    "thread": {
+      "type": "string",
+      "minLength": 1
+    },
+    "org": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "person": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "linked_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "linked_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    }
+  }
+}
