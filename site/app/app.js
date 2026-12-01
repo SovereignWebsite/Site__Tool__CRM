@@ -834,14 +834,16 @@ function askView() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
   const vault = MODE === 'demo' ? 'the demo (made-up records)' : `${VAULT_NAME}${SYNTHETIC ? ' (synthetic)' : ''}`;
+  // The manifest's flag (true, false, or null when unsaid); the demo is made up, so not confidential. See llm.mjs confidentialGate.
+  const confidential = MODE === 'demo' ? false : CRM_MANIFEST?.confidential === true ? true : CRM_MANIFEST?.confidential === false ? false : null;
   const name = (pid) => V.people.find((p) => p.id === pid)?.name || '';
   const rec = (kind, data) => ({ kind, data });
-  if (!V) return { title: 'nothing open', vault, records: [] };
+  if (!V) return { title: 'nothing open', vault, confidential, records: [] };
   if (page === 'company') {
     const c = company(V, id, NOW);
-    if (!c) return { title: 'No such company', vault, records: [] };
+    if (!c) return { title: 'No such company', vault, confidential, records: [] };
     const dec = decisionFor(V, c.org);
-    return { title: c.name, vault, records: [
+    return { title: c.name, vault, confidential, records: [
       rec('company', { name: c.name, domain: c.domain, kind: c.kind, stage: stageName(c.stage), owner: c.owner || '', next_step: c.next_step || '', next_step_due: c.next_step_due || '', overdue: !!c.overdue, draft: c.draft }),
       ...(dec ? [rec('decision', dec)] : []),
       ...timeline(V, c.org).map((e) => rec('activity', { at: e.at, kind: e.kind, direction: e.direction, person: e.person ? name(e.person) : '', summary: e.summary, by: e.by || '', simulated: !!e.simulated })),
@@ -850,14 +852,14 @@ function askView() {
       ...c.drafts.map((d) => rec('draft', { subject: d.subject, to: d.to || [], status: d.status })),
     ] };
   }
-  if (page === 'follow-ups') return { title: 'Follow-ups', vault, records: followUps(V, NOW).map((f) => rec('follow-up', f)) };
-  if (page === 'contacts') return { title: 'Contacts', vault, records: contacts(V).map((p) => rec('contact', { name: p.name, company: p.org_name, role: p.role || '', email: p.email, threads: p.threads, last_contact: p.last_contact || '' })) };
+  if (page === 'follow-ups') return { title: 'Follow-ups', vault, confidential, records: followUps(V, NOW).map((f) => rec('follow-up', f)) };
+  if (page === 'contacts') return { title: 'Contacts', vault, confidential, records: contacts(V).map((p) => rec('contact', { name: p.name, company: p.org_name, role: p.role || '', email: p.email, threads: p.threads, last_contact: p.last_contact || '' })) };
   if (page === 'today' || !page) {
     const d = dashboard(V, NOW, { me: me() });
-    return { title: 'Today', vault, records: [rec('numbers', d.stats), ...d.needsYou.map((r) => rec('needs you', r)), ...d.recent.map((e) => rec('what changed', e)), ...d.stale.map((r) => rec('gone quiet', r))] };
+    return { title: 'Today', vault, confidential, records: [rec('numbers', d.stats), ...d.needsYou.map((r) => rec('needs you', r)), ...d.recent.map((e) => rec('what changed', e)), ...d.stale.map((r) => rec('gone quiet', r))] };
   }
-  if (page === 'board') return { title: 'Lead board', vault, records: filterBoard(leadBoard(V, NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
-  return { title: page || 'page', vault, records: [] };
+  if (page === 'board') return { title: 'Lead board', vault, confidential, records: filterBoard(leadBoard(V, NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
+  return { title: page || 'page', vault, confidential, records: [] };
 }
 const ASK = mountAsk({ getView: askView });
 

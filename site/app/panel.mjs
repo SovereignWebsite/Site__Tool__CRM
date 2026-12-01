@@ -15,6 +15,7 @@ export function kindsOf(records, max) {
 //   session total kept by the host (sg.llm.usage), shown instead of the panel's own.
 export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
   const { ask, buildContext, ledger, formatCost, narrationText, localVoices } = llm;
+  const gateOf = (view) => (llm.confidentialGate ? llm.confidentialGate(view, provider) : { refuse: null, caution: null });
   const panel = doc.getElementById('ask'), toggle = doc.getElementById('ask-toggle');
   if (!panel || !toggle) return null;
   const el = (tag, attrs = {}, ...kids) => {
@@ -29,6 +30,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const status = el('p', { class: 'small', id: 'ask-status', role: 'status' });
   const who = el('p', { class: 'small ask-who', id: 'ask-who' });
   const sent = el('p', { class: 'small muted', id: 'ask-sent' });
+  const gateLine = el('p', { class: 'small warn', id: 'ask-gate', hidden: true });
+  let blocked = false;
   const shown = el('pre', { class: 'ask-context', id: 'ask-context' });
   const q = el('textarea', { id: 'ask-q', rows: '3', placeholder: 'Ask about this page, for example: summarise this, or what should I do next?', 'aria-label': 'Your question' });
   const go = el('button', { type: 'submit', id: 'ask-go' }, 'Ask');
@@ -42,7 +45,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   panel.replaceChildren(
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
     who, status, download,
-    sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
+    gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
     el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, el('div', { class: 'ask-buttons' }, go, stop)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
@@ -56,7 +59,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     who.textContent = `Model: ${provider.label}. Who sees what you send: ${provider.sees}`;
     try { state = await provider.available(); } catch (e) { state = { ok: false, reason: e.message }; }
     download.hidden = !state.canDownload;
-    go.disabled = !state.ok;
+    go.disabled = !state.ok || blocked;
     status.className = 'small ' + (state.ok ? 'ok' : 'warn');
     status.textContent = state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
   }
@@ -76,7 +79,12 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     sent.textContent = c.records ? `What is sent with your first question on this page: ${c.records} record${c.records === 1 ? '' : 's'} (${kindsOf(view.records, c.records)}; ${c.chars.toLocaleString('en-GB')} characters)${c.truncated ? `, ${c.of - c.records} left out for size` : ''}, from ${view.vault || 'this vault'}. Secrets and keys are replaced with [hidden].`
       : 'This page has no records to ask about.';
     shown.textContent = c.text;
-    q.disabled = !c.records;
+    const g = gateOf(view);
+    blocked = !!g.refuse;
+    gateLine.textContent = g.refuse || g.caution || '';
+    gateLine.hidden = !gateLine.textContent;
+    q.disabled = !c.records || blocked;
+    go.disabled = !state?.ok || blocked;
     return { view };
   }
 
@@ -102,7 +110,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
 
   async function run() {
     const question = q.value.trim();
-    if (!question || !state?.ok) return;
+    if (!question || !state?.ok || blocked) return;
     const { view } = refresh();
     const text = el('p', { class: 'ask-text' }, '…');
     const label = el('p', { class: 'small muted ask-label' }, `Asking ${provider.label}…`);
@@ -119,7 +127,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       text.textContent = e.name === 'AbortError' || e.code === 'EABORT' ? 'Stopped.' : e.code === 'ECONSENT' ? 'Not sent: you declined the host\'s consent prompt.' : 'No answer: ' + e.message;
       label.textContent = '';
     } finally {
-      controller = null; go.disabled = !state?.ok; stop.hidden = true;
+      controller = null; go.disabled = !state?.ok || blocked; stop.hidden = true;
       const t = book.total();
       let line = t.n ? `This panel: ${t.n} question${t.n === 1 ? '' : 's'}, ${formatCost({ usd: t.usd, estimated: t.estimated })}${t.unknown ? `, ${t.unknown} of unknown cost` : ''}. Kept in this tab only.` : '';
       if (usage) { try { const u = await usage(); if (u) line += (line ? ' ' : '') + u; } catch {} }

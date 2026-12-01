@@ -128,7 +128,7 @@ export function localVoices(voices, lang = 'en') {
 export function chromeLocal(g = globalThis) {
   const api = () => g.LanguageModel || g.ai?.languageModel || null;
   return {
-    id: 'chrome-local', label: 'this device (Chrome built-in model)',
+    id: 'chrome-local', label: 'this device (Chrome built-in model)', offDevice: false,
     sees: 'Nobody else: the model runs in this browser, on this device.',
     async available() {
       const LM = api();
@@ -163,7 +163,7 @@ export function chromeLocal(g = globalThis) {
 // In a vault app: sg.llm, where the SG/Vault host holds the key, the allow-list, the caps and the consent prompt.
 export function sgVault(sg, { model = null, maxTokens = 800 } = {}) {
   return {
-    id: 'sg-vault', label: 'OpenRouter through the SG/Vault host',
+    id: 'sg-vault', label: 'OpenRouter through the SG/Vault host', offDevice: true,
     sees: 'Your question and the records go through the SG/Vault host\'s own LLM connection to OpenRouter, then to the maker of the model it routes to. The key stays in the host, never in this page.',
     async available() {
       if (!sg?.llm) return { ok: false, reason: 'Not running inside a vault.' };
@@ -193,7 +193,7 @@ export function relay({ baseUrl, label, sees, model, prices = {}, maxTokens = 80
   if (u.protocol !== 'https:') throw new Error('the relay must be https');
   const base = u.href.replace(/\/$/, '');
   return {
-    id: `relay:${u.host}`, label: label || `relay at ${u.host}`,
+    id: `relay:${u.host}`, label: label || `relay at ${u.host}`, offDevice: true,
     sees: sees || `The relay at ${u.host}, then the model provider it forwards to.`,
     async available() {
       try { const r = await fetchFn(`${base}/models`, { method: 'GET', credentials: 'omit' }); return r.ok ? { ok: true } : { ok: false, reason: `The relay answered ${r.status}.` }; }
@@ -216,8 +216,22 @@ export function relay({ baseUrl, label, sees, model, prices = {}, maxTokens = 80
   };
 }
 
+// Confidential vaults (asked for by cl-1.crm.vault-app, 1 Dec 2026, under the rule that confidential data stays away from
+// agents and services): view.confidential is the manifest's flag (true, false, or null when it does not say). A provider
+// that sends text off the device is refused for a confidential vault, and cautioned for one that does not say. The
+// browser's own model sends nothing anywhere, so it is neither.
+export const CONFIDENTIAL_REFUSAL = 'This vault is marked confidential, so Ask is off. Dinis can change that.';
+export function confidentialGate(view, provider) {
+  if (!provider?.offDevice) return { refuse: null, caution: null };
+  if (view?.confidential === true) return { refuse: CONFIDENTIAL_REFUSAL, caution: null };
+  if (view?.confidential !== false) return { refuse: null, caution: 'This vault does not say whether it is confidential. Ask only if what is on this page may go to the model provider named above.' };
+  return { refuse: null, caution: null };
+}
+
 // One question, start to finish: builds the messages, calls the provider, labels the answer, logs the cost.
 export async function ask({ provider, view, question, history = [], book, model, signal, onDelta, now = () => new Date() }) {
+  const gate = confidentialGate(view, provider);
+  if (gate.refuse) throw Object.assign(new Error(gate.refuse), { code: 'ECONFIDENTIAL' });
   const context = buildContext(view);
   const messages = messagesFor(question, context, history);
   const res = await provider.chat({ messages, model, signal }, onDelta);
