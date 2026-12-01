@@ -164,7 +164,7 @@ export function chromeLocal(g = globalThis) {
 export function sgVault(sg, { model = null, maxTokens = 800 } = {}) {
   return {
     id: 'sg-vault', label: 'OpenRouter through the SG/Vault host',
-    sees: 'OpenRouter and the model maker it routes to. The key stays in the SG/Vault host, never in this page.',
+    sees: 'Your question and the records go through the SG/Vault host\'s own LLM connection to OpenRouter, then to the maker of the model it routes to. The key stays in the host, never in this page.',
     async available() {
       if (!sg?.llm) return { ok: false, reason: 'Not running inside a vault.' };
       const a = await sg.llm.available();
