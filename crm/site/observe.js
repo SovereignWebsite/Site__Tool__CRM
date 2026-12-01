@@ -66,7 +66,7 @@ async function lane() {
   } catch { cfg = null; }
   return cfg;
 }
-fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((x) => { if (/^[A-Za-z0-9._-]{1,32}$/.test(x?.commit || '')) v = x.commit; }).catch(() => {});
+fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()).then((x) => { if (/^[A-Za-z0-9._-]{1,32}$/.test(x?.commit || '')) v = x.commit; }).catch(() => {});
 function reseal() {
   sealing = sealing.then(async () => {
     const c = await lane(); if (!c || !events.length) { sealed = null; return; }

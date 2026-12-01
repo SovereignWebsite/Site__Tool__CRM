@@ -109,6 +109,26 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(r.on === false && r.n === 0, `vault mode: ${JSON.stringify(r)}`);
     await ctx.close();
   }
+  // 4. served under /app/ as on the live site (cl-1.crm.sherpa, walk v0.1.122): the build is read from /version.json, so
+  // events carry it; /app/version.json does not exist there, as on the live site.
+  {
+    const ctx = await b.newContext(); const p = await ctx.newPage(); const notFound = [];
+    const ROOT = new URL(BASE).origin;
+    await ctx.route(new RegExp('^' + ROOT.replace(/[.]/g, '\\.') + '/app/'), async (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/app/version.json') { notFound.push(u.pathname); return r.fulfill({ status: 404, body: '' }); }
+      const res = await ctx.request.get(ROOT + u.pathname.replace(/^\/app\//, '/') + u.search);
+      return r.fulfill({ status: res.status(), headers: res.headers(), body: await res.body() });
+    });
+    p.on('pageerror', (e) => errors.push('page error ' + e.message));
+    await p.goto(ROOT + '/app/#/today'); await p.waitForSelector('main h1'); await p.waitForTimeout(500);
+    const commit = (await (await fetch(ROOT + '/version.json')).json()).commit;
+    await p.evaluate(async () => (await import('./observe.js')).record('view', { page: 'hot' }));
+    const ev = await p.evaluate(async () => (await import('./observe.js')).pending());
+    check(notFound.length === 0, `under /app/: fetched ${notFound.join(', ')} (404 on the live site)`);
+    check(ev.length && ev[ev.length - 1].v === commit, `under /app/: an event's v is ${ev[ev.length - 1]?.v}, want the build ${commit}`);
+    await ctx.close();
+  }
   await b.close();
   console.log(errors.length ? 'FAILED\n' + errors.join('\n') : 'OK: observe: crm.event/1 views and invitee steps (checkEvent clean, fp and case id, no names), nothing sent without a lane, sealed batch on pagehide opens with the keeper key, off in vault mode');
   process.exit(errors.length ? 1 : 0);
