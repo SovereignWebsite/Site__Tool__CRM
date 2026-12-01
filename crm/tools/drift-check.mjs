@@ -130,6 +130,8 @@ if (model) {
     }
     for (const e of m.EDGES) if (!(P(`crm.${e.from}/1`) || {})[e.field.split('.')[0].replace(/\[\]$/, '')]) drift.push(`edge ${e.from}.${e.field}: no such field in crm.${e.from}/1`);
   }
+  if (m.UX_LEVELS && schemas['crm.page-workflow/1']) same('page UX levels (UX_LEVELS)', m.UX_LEVELS.map((l) => l.id), P('crm.page-workflow/1').ux_level.enum);
+  if (m.EVIDENCE_KINDS && schemas['crm.page-workflow/1']) same('page evidence kinds (EVIDENCE_KINDS)', m.EVIDENCE_KINDS, P('crm.page-workflow/1').evidence.items.properties.kind.enum);
   if (m.PERSON_KEY_KINDS) same('person key kinds (PERSON_KEY_KINDS)', m.PERSON_KEY_KINDS, P('crm.person/1').keys.items.properties.kind.enum);
   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);

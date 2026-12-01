@@ -1729,7 +1729,15 @@ export function edgesOf(v, ref) {
 // Comments on a page are crm.comment/1 in a vault with on: { type: 'page', id: <page> }, so "any change here should go to
 // this flow". A vault cannot see the repository, so the id's shape is checked there and the drift check matches the files.
 const PAGE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions'];
+const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions', 'ux_level', 'evidence', 'components'];
+// How well a page serves people (cl-1.crm.design's levels, from Dinis, 1 Dec 2026 about 15:33 UTC; asked by
+// cl-1.conductor.crm): ux_level U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary. A level
+// moves only on evidence: [{ kind, at, by, what, ref? }], where kind is axe (WCAG 2.1 A and AA at 390 and 1440 px), walk (a
+// cold walk by the sherpa), use (used for real by a person), measure (page height, sideways scroll, ids in the text) or
+// review. The model checks the evidence a level needs: U2 and up an axe run; U4 and up two walks and one real use; U5
+// reusable components. components: [{ name, version }], the parts the page is built from.
+export const UX_LEVELS = [{ id: 'U0', name: 'Broken' }, { id: 'U1', name: 'Works' }, { id: 'U2', name: 'Clean' }, { id: 'U3', name: 'Answers its question' }, { id: 'U4', name: 'Proven' }, { id: 'U5', name: 'Exemplary' }];
+export const EVIDENCE_KINDS = ['axe', 'walk', 'use', 'measure', 'review'];
 export function checkPageWorkflow(pw) {
   const e = [], at = `page ${pw?.page ?? '?'}:`;
   if (!pw || pw.schema !== 'crm.page-workflow/1') return [`${at} schema is not crm.page-workflow/1`];
@@ -1762,6 +1770,25 @@ export function checkPageWorkflow(pw) {
     if (st?.mock != null && (typeof st.mock !== 'object' || Object.keys(st.mock).some((k) => !['phone', 'desktop'].includes(k) || typeof st.mock[k] !== 'string'))) e.push(`${w} mock is not { phone, desktop } paths`);
     if (st?.version != null && !seenV.has(st.version)) e.push(`${w} version ${st.version} is not in versions`);
   }
+  if (pw.ux_level != null && !UX_LEVELS.some((l) => l.id === pw.ux_level)) e.push(`${at} ux_level is not U0 to U5`);
+  const ev = pw.evidence == null ? [] : Array.isArray(pw.evidence) ? pw.evidence : (e.push(`${at} evidence is not a list`), []);
+  ev.forEach((x, n) => {
+    const w = `${at} evidence ${n}:`;
+    for (const k of Object.keys(x || {})) if (!['kind', 'at', 'by', 'what', 'ref'].includes(k)) e.push(`${w} field ${k} is not known`);
+    if (!EVIDENCE_KINDS.includes(x?.kind)) e.push(`${w} kind is not one of ${EVIDENCE_KINDS.join(', ')}`);
+    if (!DAYISH.test(x?.at || '')) e.push(`${w} at is not a day or an ISO time`);
+    for (const f of ['by', 'what']) if (!String(x?.[f] || '').trim()) e.push(`${w} no ${f}`);
+    if (x?.ref != null && !parseRef(x.ref)) e.push(`${w} ref is not a crm:, git: or gh: ref`);
+  });
+  const comps = pw.components == null ? [] : Array.isArray(pw.components) ? pw.components : (e.push(`${at} components is not a list`), []);
+  comps.forEach((c, n) => {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(c?.name || '')) e.push(`${at} component ${n}: name is not a plain lower-case id`);
+    if (typeof c?.version !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(c.version)) e.push(`${at} component ${c?.name ?? n}: version is not a version`);
+  });
+  const lvl = UX_LEVELS.findIndex((l) => l.id === pw.ux_level), has = (k) => ev.filter((x) => x?.kind === k).length;
+  if (lvl >= 2 && !has('axe')) e.push(`${at} ${pw.ux_level} needs an axe run in evidence`);
+  if (lvl >= 4 && (has('walk') < 2 || !has('use'))) e.push(`${at} ${pw.ux_level} needs two cold walks and one real use in evidence`);
+  if (lvl >= 5 && !comps.length) e.push(`${at} U5 needs its reusable components listed`);
   const tr = Array.isArray(pw.transitions) ? pw.transitions : (e.push(`${at} transitions is not a list`), []);
   tr.forEach((t, n) => {
     const w = `${at} transition ${n} (${t?.from} to ${t?.to}):`;

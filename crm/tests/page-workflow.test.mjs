@@ -99,3 +99,22 @@ test('a recipient is public keys only, with its fingerprints', () => {
   assert.deepEqual(crm.checkRecipient({ ...r, v: 1 }), [], 'v: 1 (a pki bundle) is allowed');
   assert.match(crm.checkRecipient({ ...r, v: 2 }).join(), /v is not 1/);
 });
+
+test('a page level moves only on evidence: U2 an axe run, U4 two walks and a real use, U5 components', () => {
+  const ax = { kind: 'axe', at: '2026-12-01T15:33:00Z', by: 'cl-1.crm.design', what: 'WCAG 2.1 A and AA clean at 390 and 1440 px' };
+  const walk = (d) => ({ kind: 'walk', at: d, by: 'cl-1.crm.sherpa', what: 'cold walk, no dead end' });
+  const use = { kind: 'use', at: '2026-12-01', by: 'Owner A', what: 'opened the vault on a tablet' };
+  const ok = (x) => assert.deepEqual(crm.checkPageWorkflow({ ...page(), ...x }), []);
+  const bad = (x, re) => assert.match(crm.checkPageWorkflow({ ...page(), ...x }).join('\n'), re);
+  ok({ ux_level: 'U1' });
+  bad({ ux_level: 'U2' }, /U2 needs an axe run/);
+  ok({ ux_level: 'U3', evidence: [ax] });
+  bad({ ux_level: 'U4', evidence: [ax, walk('2026-12-01')] }, /U4 needs two cold walks and one real use/);
+  ok({ ux_level: 'U4', evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use] });
+  bad({ ux_level: 'U5', evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use] }, /U5 needs its reusable components/);
+  ok({ ux_level: 'U5', evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use], components: [{ name: 'qr-paste', version: '1.2' }] });
+  bad({ ux_level: 'U9' }, /ux_level is not U0 to U5/);
+  bad({ evidence: [{ ...ax, kind: 'vibes' }] }, /kind is not one of axe, walk, use, measure, review/);
+  bad({ evidence: [{ ...ax, note: 'x' }] }, /field note is not known/);
+  bad({ components: [{ name: 'QR Paste', version: '1' }] }, /name is not a plain lower-case id/);
+});
