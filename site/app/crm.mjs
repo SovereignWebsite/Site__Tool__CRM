@@ -45,6 +45,70 @@ function readFolders(files, dir, leaf) {
   return { list: list.map((x) => x.record), paths: new Map(list.map((x) => [x.record.id ?? '', x.path])), both: both.sort() };
 }
 
+// Agent mail on EmailFS-lite v0.6 (agreed with cl-1.conductor.crm, 1 Dec 2026; aliases and the vault are Dinis's to
+// confirm before anything is written). In a vault:
+//   mail/mailroom/<rcpt>/NNN-slug.eml   waiting: the sender wrote it, the recipient has not taken it yet
+//   mail/<alias>/inbox/NNN-slug.eml     taken (DELIVER moves it here); done/ once the work is finished (DONE)
+//   mail/<alias>/outbox/<rcpt>/NNN-slug.eml   the sender's own copy
+//   <any of these>.sig                  optional detached signature (sgit pki sign: { signature, fingerprint })
+// An alias always has a dot ({role}.{team}, or {name}.human), which keeps it apart from the mail twin's own folders
+// (mail/threads, raw, clean, mailbox.json). Message-ID: <NNN-slug.<sender>@vault.sgraph.ai>. Messages are never edited.
+export const ALIAS = /^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9.-]*$/;
+export function parseEml(text) {
+  const t = String(text).replace(/\r\n?/g, '\n'), cut = t.indexOf('\n\n');
+  const head = (cut < 0 ? t : t.slice(0, cut)).replace(/\n[ \t]+/g, ' '), body = cut < 0 ? '' : t.slice(cut + 2);
+  const headers = {};
+  for (const l of head.split('\n')) { const m = /^([A-Za-z0-9-]+):\s*(.*)$/.exec(l); if (m && !(m[1].toLowerCase() in headers)) headers[m[1].toLowerCase()] = m[2].trim(); }
+  return { headers, body };
+}
+const msgIds = (x) => String(x || '').match(/<[^<>\s]+>/g) || [];
+function mailMessage(files, path, box, folder, rcpt) {
+  const { headers: hd, body } = parseEml(typeof files[path] === 'string' ? files[path] : '');
+  let sig = null;
+  const st = files[path + '.sig'];
+  if (st != null) { try { const j = json(st); if (j && typeof j.signature === 'string') sig = { signature: j.signature, fingerprint: String(j.fingerprint || '') }; } catch {} }
+  const refs = msgIds(hd.references);
+  return {
+    path, box, folder, ...(rcpt ? { rcpt } : {}), name: path.split('/').pop(),
+    message_id: msgIds(hd['message-id'])[0] || null, in_reply_to: msgIds(hd['in-reply-to'])[0] || null, references: refs,
+    from: hd.from || '', to: hd.to || '', date: hd.date || '', time: Date.parse(hd.date || '') || null, subject: hd.subject || '',
+    kind: hd['x-emailfs-kind'] || null, priority: hd['x-emailfs-priority'] || null, from_alias: hd['x-emailfs-from-alias'] || null,
+    multipart: /multipart\//i.test(hd['content-type'] || ''), body, sig,
+  };
+}
+// Every mailbox in the vault: { [alias]: { waiting, inbox, done, outbox: { [rcpt]: [...] } } }, each list by name.
+function readMail(files) {
+  const boxes = {}, box = (a) => (boxes[a] ||= { waiting: [], inbox: [], done: [], outbox: {} });
+  for (const p of Object.keys(files).sort()) {
+    let m;
+    if ((m = /^mail\/mailroom\/([^/]+)\/([^/]+\.eml)$/.exec(p)) && ALIAS.test(m[1])) box(m[1]).waiting.push(mailMessage(files, p, m[1], 'waiting'));
+    else if ((m = /^mail\/([^/]+)\/(inbox|done)\/([^/]+\.eml)$/.exec(p)) && ALIAS.test(m[1])) box(m[1])[m[2]].push(mailMessage(files, p, m[1], m[2]));
+    else if ((m = /^mail\/([^/]+)\/outbox\/([^/]+)\/([^/]+\.eml)$/.exec(p)) && ALIAS.test(m[1]) && ALIAS.test(m[2])) (box(m[1]).outbox[m[2]] ||= []).push(mailMessage(files, p, m[1], 'outbox', m[2]));
+  }
+  return boxes;
+}
+// Conversations: one entry per message (by Message-ID; a recipient's copy wins over the sender's outbox copy), joined by
+// In-Reply-To, else the last of References. Newest conversation first; messages oldest first within one.
+export function emailThreads(v) {
+  const byId = new Map(), rank = { done: 3, inbox: 3, waiting: 2, outbox: 1 }, noId = [];
+  for (const b of Object.values(v.mailboxes || {})) for (const m of [...b.waiting, ...b.inbox, ...b.done, ...Object.values(b.outbox).flat()]) {
+    if (!m.message_id) { noId.push(m); continue; }
+    const had = byId.get(m.message_id);
+    if (!had || rank[m.folder] > rank[had.folder]) byId.set(m.message_id, m);
+  }
+  const parent = (m) => { const p = m.in_reply_to || m.references.at(-1) || null; return p && byId.has(p) && p !== m.message_id ? p : null; };
+  const rootOf = (m) => { const seen = new Set(); let id = m.message_id; while (!seen.has(id)) { seen.add(id); const p = parent(byId.get(id)); if (!p) return id; id = p; } return id; };
+  const groups = new Map();
+  for (const m of byId.values()) { const r = rootOf(m); (groups.get(r) || groups.set(r, []).get(r)).push(m); }
+  for (const m of noId) groups.set(m.path, [m]);
+  const t = (m) => m.time ?? 0;
+  return [...groups.entries()].map(([root, ms]) => {
+    ms.sort((a, b) => t(a) - t(b) || a.name.localeCompare(b.name));
+    const first = ms.find((m) => m.message_id === root) || ms[0];
+    return { root, subject: first.subject.replace(/^(re|fwd?):\s*/i, ''), messages: ms, last: ms.at(-1).time, people: [...new Set(ms.flatMap((m) => [m.box, m.rcpt].filter(Boolean)))] };
+  }).sort((a, b) => (b.last ?? 0) - (a.last ?? 0));
+}
+
 // Read a vault (paths to text, or to parsed objects) into records.
 export function readVault(files) {
   const messages = new Map();
@@ -73,6 +137,7 @@ export function readVault(files) {
     actions: under(files, 'crm/actions/'),
     keys: under(files, 'crm/keys/'),
     onboarding: under(files, 'crm/onboarding/'),
+    mailboxes: readMail(files),
     decisions: under(files, 'crm/decisions/'),
   };
 }
