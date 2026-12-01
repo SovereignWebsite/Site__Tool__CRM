@@ -13,11 +13,11 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const SITE_ME = 'https://crm.tool.sovereignweb.site/app/#/me';
 const KEY = (vid) => `crm.shared.${vid}`;
 
-// Browser-to-browser share is behind a flag, off by default (localStorage crm.flag.share-from = '1'; the vault app reads the
-// same flag). A receiving browser opens only codes signed by the keepers, so a member's own picture would be refused; who
-// may hand a vault's key to another browser is Dinis's decision (org-dec00058). Off: step 2 names who to ask Dinis for.
-export const SHARE_FLAG = 'crm.flag.share-from';
-export function shareFromOn(storage) { try { return storage?.getItem(SHARE_FLAG) === '1'; } catch { return false; } }
+// Browser-to-browser share is held until Dinis decides who may hand a vault's key to another browser (org-dec00058): a
+// receiving browser opens only codes signed by the keepers. me.js shareFrom() says which modes are on (the vault app's one
+// switch, localStorage crm.flag.share-from; for testing 'known,confirm'); sealVaultFor seals only with 'known' or 'confirm'.
+// Off: step 2 names who to ask Dinis for.
+export const canShare = (modes = []) => (modes || []).some((m) => m === 'known' || m === 'confirm');
 
 // Who else holds a vault this browser made: [{ fp, label, at }], kept in this browser (not secret: fingerprints and names).
 export function sharedWith(storage, vid) { try { const l = JSON.parse(storage?.getItem(KEY(vid)) || '[]'); return Array.isArray(l) ? l.filter((x) => x && /^sha256:[0-9a-f]{16}$/.test(x.fp || '')) : []; } catch { return []; } }
