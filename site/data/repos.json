@@ -112,9 +112,9 @@
    "host": "crm.tool.sovereignweb.site",
    "visibility": "public",
    "last": {
-    "hash": "f7f3034",
-    "time": "2026-12-01T12:59:50+00:00",
-    "subject": "app and admin: Ask can include the team's roles (cl-1.crm.llm 283c297); /articles/ with the GitHub workflows article (cl-1.crm.admin-dev 3098e9f)",
+    "hash": "27684a1",
+    "time": "2026-12-01T13:02:35+00:00",
+    "subject": "articles: digests added to the GitHub workflows article (cl-1.crm.admin-dev fc8758d); admin data regenerated",
     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
    },
    "pushers": [
@@ -127,24 +127,24 @@
     "via": "gh api",
     "runs": [
      {
-      "workflow": "Pages",
-      "branch": "dev",
-      "commit": "f7f3034",
-      "state": "success",
-      "time": "2026-12-01T13:01:49Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46651751835"
-     },
-     {
       "workflow": "Signers",
       "branch": "dev",
-      "commit": "f7f3034",
+      "commit": "27684a1",
       "state": "success",
-      "time": "2026-12-01T13:00:05Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46651751655"
+      "time": "2026-12-01T13:02:52Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46652239083"
+     },
+     {
+      "workflow": "Pages",
+      "branch": "dev",
+      "commit": "27684a1",
+      "state": "in_progress",
+      "time": "2026-12-01T13:02:44Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46652238707"
      }
     ],
     "deploy": {
-     "state": "live at the head of dev",
+     "state": "deploying the latest push",
      "version": "v0.1.80",
      "commit": "f7f3034",
      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46651751835",

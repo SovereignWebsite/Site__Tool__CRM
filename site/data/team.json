@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
  "read": "2026-12-01T13:02Z",
- "from": "AgentiCCells__Cell__Email ee38bf2",
+ "from": "AgentiCCells__Cell__Email cb3bb54",
  "sessions_shown": false,
  "agents": [
   {
@@ -126,6 +126,14 @@
    "source": "Site__Agent__Conductor 61d2427 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
+     "hash": "27684a1",
+     "time": "2026-12-01T13:02:35+00:00",
+     "subject": "articles: digests added to the GitHub workflows article (cl-1.crm.admin-dev fc8758d); admin data regenerated",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
      "hash": "61d2427",
      "time": "2026-12-01T13:00:47+00:00",
      "subject": "cl-1.conductor.crm: tasks now live in the CRM team vault",
@@ -156,14 +164,6 @@
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
      "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "4ff3e6e",
-     "time": "2026-12-01T12:57:52+00:00",
-     "subject": "cl-1.conductor.crm: a.crm.design joins as UX agent; repo move proposed",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Agent__Conductor",
-     "branch": "dev"
     }
    ],
    "active": true,
