@@ -14,10 +14,11 @@ import * as OBS from './observe.js'; // the observability lane (crm.event/1): on
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES } from './crm.mjs';
-import { boardMigration, boardLayout, TASK_STAGES } from './crm.mjs';
+import { boardMigration, boardLayout, TASK_STAGES, joinCode } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
+import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Show it is you, Waiting, Ready (org-task0063)
 import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
 
 const $ = (s) => document.querySelector(s);
@@ -694,7 +695,7 @@ function inviteContext() {
   let c = null; try { c = JSON.parse(sessionStorage.getItem(INVITE_KEY) || 'null'); } catch {}
   if (q.get('invite') || q.get('by')) {
     c = { invite: /^case-[a-z0-9]{2,16}$|^demo-\d{4}$/.test(q.get('invite') || '') ? q.get('invite') : '', by: String(q.get('by') || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60),
-      wa: String(q.get('wa') || '').replace(/\D/g, '').slice(0, 15), mail: /^[^\s@<>"]{1,64}@[a-z0-9.-]{1,190}$/i.test(q.get('mail') || '') ? q.get('mail') : '' };
+      to: q.get('to') === 'onboarding' ? 'onboarding' : '', wa: String(q.get('wa') || '').replace(/\D/g, '').slice(0, 15), mail: /^[^\s@<>"]{1,64}@[a-z0-9.-]{1,190}$/i.test(q.get('mail') || '') ? q.get('mail') : '' };
     try { sessionStorage.setItem(INVITE_KEY, JSON.stringify(c)); } catch {}
   }
   return c && (c.by || c.invite) ? c : null;
@@ -769,9 +770,10 @@ async function mePage() {
   ${added}
   <section id="pickup" class="pending" hidden aria-live="polite"></section>
   <p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>
-  ${list.length ? '' : stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
+  ${list.length ? '' : JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? JN.joinSection({ step: JN.readStep(store()), by: inv.by || 'Dinis', code: joinCode(k.fp) || '', qr: ME.qrImage(k.fp), now: Date.now() })
+    : (JN.selfServe(inv) ? `<p class="warn">Not sent: the sign-up route is not open yet. Send your QR code to ${esc(inv.by || 'Dinis')} instead.</p>` : '') + stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
-  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`}</ul>
+  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || (JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? `<li class="muted">None yet: your vault arrives here once ${esc(inv.by || 'Dinis')} confirms it's you.</li>` : `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`)}</ul>
   ${bare ? '' : designChooser()}
   ${await personalSection(list, !!inv?.by || !!inv?.invite)}
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
@@ -998,6 +1000,13 @@ function wireFollowUp() {
   $('#ini-stage')?.addEventListener('submit', (ev) => { ev.preventDefault(); prep(ev.target, 'Change its stage?', () => FU.initiativeStageFiles(V, ev.target.dataset.ini, $('#ini-stage-pick').value, nowIso()), (f) => FU.initiativeSummary(V, f, 'stage')); });
   $('#task-claim')?.addEventListener('click', (ev) => prep(null, 'Take this task?', () => FU.claimFiles(V, ev.target.dataset.task, myPersonId(), nowIso()), (f) => FU.claimSummary(V, f)));
 }
+// Copy a QR picture to the clipboard as a PNG, twice the size with a white margin (WhatsApp keeps it readable).
+async function copyPicture(imgEl) {
+  const [head, data] = imgEl.src.split(','), type = (head.match(/data:([^;]+)/) || [])[1] || 'image/gif';
+  const bin = atob(data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const png = await new Promise((ok, no) => { const img = new Image(); img.onload = () => { const m = 48, c = document.createElement('canvas'); c.width = img.width * 2 + 2 * m; c.height = img.height * 2 + 2 * m; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, m, m, img.width * 2, img.height * 2); c.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/png'); }; img.onerror = () => no(new Error('no image')); img.src = URL.createObjectURL(new Blob([bytes], { type })); });
+  await navigator.clipboard.write([new ClipboardItem({ [png.type || 'image/png']: png })]);
+}
 function wireActions() {
   if ($('.give img.qr')) OBS.record('key-shown', { page: 'me' });
   document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { OBS.record('share-opened', { page: 'me' }); try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
@@ -1006,9 +1015,29 @@ function wireActions() {
   const copied = (t) => { const el = $('#copy-status'); if (el) el.textContent = t; };
   $('#copykey')?.addEventListener('click', async () => { $('#mykey').select(); try { await navigator.clipboard.writeText($('#mykey').value); copied('Key text copied: paste it into WhatsApp.'); } catch { copied('Select the text and copy it.'); } });
   $('#copyqr')?.addEventListener('click', async () => { OBS.record('copy-qr', { page: 'me' });
-    try { const [head, data] = $('img.qr').src.split(','), type = (head.match(/data:([^;]+)/) || [])[1] || 'image/gif'; const bin = atob(data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const png = await new Promise((ok, no) => { const img = new Image(); img.onload = () => { const m = 48, c = document.createElement('canvas'); c.width = img.width * 2 + 2 * m; c.height = img.height * 2 + 2 * m; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, m, m, img.width * 2, img.height * 2); c.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/png'); }; img.onerror = () => no(new Error('no image')); img.src = URL.createObjectURL(new Blob([bytes], { type })); }); const blob = png; await navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]); copied('QR image copied: paste it into WhatsApp.'); }
+    try { await copyPicture($('img.qr')); copied('QR image copied: paste it into WhatsApp.'); }
     catch { copied('Copying pictures does not work in this browser. Press and hold the QR code and choose Copy, or use Copy as text.'); } });
+  // The self-serve join (org-task0063, join.mjs): Send my key, then Share this with the inviter, then Waiting.
+  const joinSt = (t, bad) => { const el = $('#join-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
+  $('#join-send')?.addEventListener('click', async (ev) => {
+    const inv = inviteContext(), by = inv?.by || 'Dinis'; ev.target.disabled = true; joinSt('Sending…');
+    let r; try { r = await ME.sendJoin({ by, name: myName() }); } catch (e) { r = e; }
+    const res = JN.sendResult(r, by); joinSt(res.text, !res.ok);
+    if (res.ok) { OBS.record('join-sent', { page: 'me' }); setTimeout(() => { JN.setStep(store(), 'show'); route(); }, 900); }
+    else if (res.manual) { JN.setStep(store(), 'manual'); route(); }
+    else ev.target.disabled = false;
+  });
+  $('#join-share')?.addEventListener('click', async () => {
+    const img = $('img.qr-mini'), by = inviteContext()?.by || 'Dinis';
+    try {
+      const file = new File([JN.dataUrlBlob(img.src)], 'my-crm-code.gif', { type: 'image/gif' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'My CRM code' });
+      else { await copyPicture(img); joinSt(`Copied. Now paste it to ${by} on WhatsApp.`); await new Promise((ok) => setTimeout(ok, 1200)); }
+      JN.setStep(store(), 'wait'); route();
+    } catch (e) { if (e?.name !== 'AbortError') joinSt('Sharing did not work here. Save the picture and send it to ' + by + '.', true); }
+  });
+  $('#join-again')?.addEventListener('click', () => { JN.setStep(store(), 'show'); route(); });
+  $('#join-sent-other')?.addEventListener('click', () => { JN.setStep(store(), 'wait'); route(); });
   // Open one or more codes (sealed messages), then show everything added in one place. items: [{ label, text } | { label, error }].
   const openCodes = async (items) => { const st = $('#rc-status'), all = [], froms = [], failed = []; let token = false, note = '';
     st.className = 'muted';
@@ -1035,10 +1064,13 @@ function wireActions() {
     const check = async () => {
       if (!location.hash.startsWith('#/me') || !$('#pickup')) { clearInterval(PICKUP_TIMER); return; }
       const it = await ME.handoverWaiting(), box = $('#pickup'); if (!box) return;
+      const ck = $('#join-checked'); if (ck) ck.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       if (!it) { box.hidden = true; return; }
       if (box.dataset.id === it.id && !box.hidden) return;
       box.dataset.id = it.id; box.hidden = false;
-      box.innerHTML = '<h2>Your vault is ready</h2><p>It was sealed for this browser. Open it here.</p><p><button type="button" class="big" id="pickup-open">Open it</button></p>';
+      const inv = inviteContext();
+      if (JN.selfServe(inv)) { box.innerHTML = JN.readyHtml(inv.by || 'Dinis'); const j = $('#join'); if (j) j.hidden = true; document.title = 'Ready: your vault'; }
+      else box.innerHTML = '<h2>Your vault is ready</h2><p>It was sealed for this browser. Open it here.</p><p><button type="button" class="big" id="pickup-open">Open it</button></p>';
       $('#pickup-open').addEventListener('click', async (ev) => { ev.target.disabled = true; if (!$('#rc-status')) box.insertAdjacentHTML('beforeend', '<p id="rc-status" class="muted" role="status"></p>'); if (await openCodes([{ label: 'the hand-over', text: it.sealed }])) ME.markPicked(it.id); else ev.target.disabled = false; });
     };
     check(); PICKUP_TIMER = setInterval(check, 30000);
@@ -1200,7 +1232,7 @@ function wireActions() {
   }); });
   $('#pv-copy')?.addEventListener('click', () => { $('#pv-key').select(); navigator.clipboard?.writeText($('#pv-key').value).catch(() => {}); });
   $('#pv-done')?.addEventListener('click', () => route());
-  $('#logout')?.addEventListener('click', async () => { if (confirm('Log out of this browser? The vault keys kept here are removed.')) { await ME.logOut(); await loadDemo(); location.hash = '#/me'; route(); } });
+  $('#logout')?.addEventListener('click', async () => { if (confirm('Log out of this browser? The vault keys kept here are removed.')) { await ME.logOut(); JN.clearStep(store()); await loadDemo(); location.hash = '#/me'; route(); } });
   $('#i-file')?.addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (f) $('#i-text').value = await f.text(); });
   $('#import')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); ask('Import these?', () => {
     const { files, report } = importFiles(V, $('#i-text').value, { by: me(), at: nowIso() });
