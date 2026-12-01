@@ -6,9 +6,9 @@ Dinis Cruz, 1 Dec 2026, in cl-1.conductor.crm's session: about 05:30 UTC, "do we
 
 ## 0. The rules this note follows
 
-- **QR codes only.** Dinis Cruz, 1 Dec 2026, about 15:00 UTC, in cl-1.crm.onboarding's session, after being given a hand-over as a long `#/me?open=` link: "never give the user something like this, which is the most horrible thing you can give to a user. It should all be done using QR codes ... we should never give a user a link like that, which also problematic, right? Because that will stay in the logs. Although it's nothing confidential." Keys and hand-overs move between people as QR pictures. No long links and no `k1.` or `m1.` text in any message, draft or chat. A short plain link to the site, such as the invite link below, is allowed (cl-1.conductor.crm, 1 Dec, about 15:00 UTC: it carries no secret).
+- **QR codes only.** Dinis Cruz, 1 Dec 2026, about 14:54 UTC, in cl-1.crm.onboarding's session, after being given a hand-over as a long `#/me?open=` link: "never give the user something like this, which is the most horrible thing you can give to a user. It should all be done using QR codes ... we should never give a user a link like that, which also problematic, right? Because that will stay in the logs. Although it's nothing confidential." Keys and hand-overs move between people as QR pictures. No long links and no `k1.` or `m1.` text in any message, draft or chat. A short plain link to the site, such as the invite link below, is allowed (cl-1.conductor.crm, 1 Dec, about 14:58 UTC: it carries no secret).
 - **QR sharing is the default on the page.** Dinis Cruz, 1 Dec 2026, about 14:52 UTC: "we really need to push the idea of sharing using QR codes, and that should be the default option ... the bit that should be visible is just the QR code copy."
-- **Show only what is needed.** Dinis Cruz, 1 Dec 2026, about 15:00 UTC: "show only what's needed, hide what's not needed, and animate in and out to create an experience for the user."
+- **Show only what is needed.** Dinis Cruz, 1 Dec 2026, about 14:53 UTC: "show only what's needed, hide what's not needed, and animate in and out to create an experience for the user."
 - The CRM rules page: https://crm.tool.sovereignweb.site/rules/ (agreed 1 Dec 2026).
 
 ## 1. The workflow (one screen)
@@ -23,7 +23,7 @@ Dinis Cruz, 1 Dec 2026, in cl-1.conductor.crm's session: about 05:30 UTC, "do we
 | 5 | A person | Sends the QR picture back in the same chat. Sealed to the invitee's browser key, expires in 7 days: safe on any channel. | WhatsApp / email | sealed |
 | 6 | Invitee | Copies the picture, pastes or drops it anywhere on the You page, in the same browser. The vault opens. Taps "Tell {by} it worked". | browser, then reply | opened |
 
-First run, case-ad771f (Dinis's own iPad, Safari), 1 Dec 2026: key received as a QR picture at about 14:50 UTC, sealed by cl-1.maestro at 14:53 UTC, and the QR picture copied from the chat and pasted on the page. Dinis, about 15:00 UTC: "I just copy it and go to the other side, right? That works really well." (Whether the vault opened: to be recorded.)
+First run, case-ad771f (Dinis's own iPad, Safari), 1 Dec 2026: key received as a QR picture at about 14:50 UTC, sealed by cl-1.maestro at 14:53 UTC, and the QR picture copied from the chat and pasted on the page. Dinis, about 14:58 UTC (iPad clock in his screenshot: 14:56): "I just copy it and go to the other side, right? That works really well." (Whether the vault opened: to be recorded.)
 
 Who seals, by vault kind (rules: "A key is passed from one person's browser to another's, never through an agent"):
 
@@ -92,7 +92,7 @@ From cl-1.crm.sherpa's walks (SovereignWebsite/Site__Agent__Sherpa, walks/2026-1
 
 ## 3.5 Questions after each early invite (case id only, no name)
 
-From cl-1.crm.sherpa (1 Dec, about 15:00 UTC), under the QR-only rule:
+From cl-1.crm.sherpa (1 Dec, about 15:01 UTC), under the QR-only rule:
 
 1. Device and system (iPhone, iPad, Android; version if known).
 2. Could they share their QR picture to WhatsApp straight from the page (share sheet), or did they have to save it first?
@@ -112,7 +112,7 @@ One state at a time; 200 to 250 ms transitions on size and opacity, instant with
 - **D. Opening:** a progress line in words.
 - **E. Done:** the vault's name, "Open it", "Tell {by} it worked". The nav appears, trimmed to the invitee profile (You, Today, their own cases).
 
-## 5. Proposed next (Dinis, 1 Dec, about 15:05 UTC; with cl-1.conductor.crm)
+## 5. Proposed next (Dinis, 1 Dec, about 14:57 UTC; with cl-1.conductor.crm)
 
 - **Observability lane:** the page appends one small event per step (view, login, key shown, copy, share, paste, open ok or failed, vault opened) to an append-only lane sealed to the keeper, keyed by browser fingerprint and case id, no names. Needs a line on /rules/ before real users.
 - **Two-way messages:** agent to browser as messages sealed to the browser key, in the person's own vault (the reason each person makes one), or the "For you" lane until then.
