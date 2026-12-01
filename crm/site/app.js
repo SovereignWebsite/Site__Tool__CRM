@@ -194,7 +194,7 @@ const boardQuery = () => Object.fromEntries([...new URLSearchParams(location.has
 const boardHref = (f) => { const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString(); return '#/board' + (q ? '?' + q : ''); };
 const FILTER_LABEL = { stage: 'Stage', owner: 'Owner', kind: 'Kind', draft: 'Draft', due: 'Due', waiting: 'Waiting on a reply', q: 'Search' };
 function filterValue(k, v) { return k === 'stage' ? stageName(v) : k === 'owner' && v === '-' ? 'no owner' : k === 'due' ? (v === 'overdue' ? 'overdue' : 'this week') : k === 'waiting' ? 'yes' : k === 'draft' ? { draft: 'draft waiting', sent: 'sent', none: 'no draft' }[v] || v : v; }
-function board() {
+function boardTable() {
   const rows = leadBoard(V, NOW), f = boardQuery(), shown = filterBoard(rows, f, NOW);
   const link = (patch, text, cls = '') => `<a class="${cls}" href="${esc(boardHref({ ...f, ...patch }))}">${text}</a>`;
   const counts = V.stages.map((s) => ({ ...s, n: rows.filter((r) => r.stage === s.id).length })), overdue = rows.filter((r) => r.overdue).length;
@@ -711,6 +711,7 @@ const NOT_A_CODE = 'That is not a vault code. Paste the whole message you got ba
 
 function wireActions() {
   document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
+  wireBoard();
   $('#login')?.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = $('#li-name').value.trim(); if (!n) return; setMyName(n); showName(); $('#form-error').textContent = 'Making this browser\'s key (a few seconds)…'; try { await ME.logIn(n); await route(); } catch (e) { $('#form-error').textContent = 'Not logged in: ' + e.message; } });
   const copied = (t) => { const el = $('#copy-status'); if (el) el.textContent = t; };
   $('#copykey')?.addEventListener('click', async () => { $('#mykey').select(); try { await navigator.clipboard.writeText($('#mykey').value); copied('Key text copied: paste it into WhatsApp.'); } catch { copied('Select the text and copy it.'); } });
@@ -910,6 +911,89 @@ function applyTheme(t) {
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const sel = $('#theme'); if (sel) sel.value = t;
 }
+
+// ===== The Board: the first design after The Day (cl-1.crm.design, 1 Dec 2026; spec: designs-and-themes.html) =====
+// A design changes layouts; a theme only colours (Dinis Cruz, 1 Dec 2026: "a design is very different from a theme").
+// data-design sits beside data-theme on <html>; kept per browser (crm.design) and overridable with ?design=board.
+// Adopted from Site__Agent__Design c58a9af (site/designs/crm-tool/adopt/the-board/) by cl-1.crm.admin-dev, with the
+// Move confirm as a sentence; the table is boardTable(), and wireActions() calls wireBoard() first. Uses only app.js's own helpers: V, NOW, esc, day, stageName, draftBadge, openDecisions,
+// boardQuery, boardHref, filterBoard, leadBoard, leadEditFile, ask, canEdit, me, nowIso, addCompanyForm.
+const DESIGN_KEY = 'crm.design';
+const DESIGNS = [
+  { id: 'day', name: 'The Day', north: 'What needs me today?', home: '#/today' },
+  { id: 'board', name: 'The Board', north: 'Where is each deal, and what is stuck?', home: '#/board' },
+];
+function savedDesign() {
+  const q = new URLSearchParams(location.search).get('design');
+  if (DESIGNS.some((d) => d.id === q)) return q;
+  try { const t = localStorage.getItem(DESIGN_KEY); return DESIGNS.some((d) => d.id === t) ? t : 'day'; } catch { return 'day'; }
+}
+function applyDesign(id) { document.documentElement.dataset.design = id; }
+const design = () => document.documentElement.dataset.design || 'day';
+applyDesign(savedDesign());
+function setDesign(id) { try { localStorage.setItem(DESIGN_KEY, id); } catch {} applyDesign(id); route(); }
+
+// The design chooser, for the You page ("How it looks"): one card per design, each with its north.
+function designChooser() {
+  return `<section class="how-it-looks" aria-labelledby="h-design"><h2 id="h-design">How it looks</h2>
+  <fieldset class="designs"><legend>Design: what comes first</legend>${DESIGNS.map((d) => `<label class="design-card${design() === d.id ? ' on' : ''}"><input type="radio" name="design" value="${esc(d.id)}"${design() === d.id ? ' checked' : ''}> <b>${esc(d.name)}</b><span>${esc(d.north)}</span></label>`).join('')}</fieldset></section>`;
+}
+
+// Days since the last contact, in words a person reads at a glance.
+const quietDays = (r) => (r.last_contact ? Math.floor((NOW - Date.parse(r.last_contact.date)) / 864e5) : null);
+const ageClass = (d) => (d == null ? 'age-none' : d <= 7 ? 'age-fresh' : d <= 14 ? 'age-cooling' : 'age-cold');
+
+function board() { return design() === 'board' ? boardColumns() : boardTable(); }
+
+function boardColumns() {
+  const rows = leadBoard(V, NOW), f = boardQuery(), { stage: _drop, ...rest } = f;
+  const shown = filterBoard(rows, rest, NOW), decisions = openDecisions();
+  const link = (patch, text, cls = '') => `<a class="${cls}" href="${esc(boardHref({ ...rest, ...patch }))}">${text}</a>`;
+  const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort();
+  const isOpen = (r) => !['won', 'parked'].includes(r.stage);
+  const stuck = shown.filter((r) => isOpen(r) && (r.overdue || (quietDays(r) ?? 0) > 14)).length;
+  const open = shown.filter(isOpen).length;
+  const card = (r) => {
+    const q = decisions.find((x) => x.org === r.org), d = quietDays(r);
+    const move = canEdit() ? `<label class="move"><span class="vh">Move ${esc(r.name)} to</span><select data-move="${esc(r.org)}" aria-label="Move ${esc(r.name)} to another stage">${V.stages.map((s) => `<option value="${esc(s.id)}"${s.id === r.stage ? ' selected' : ''}>${s.id === r.stage ? 'Move…' : esc(s.name)}</option>`).join('')}</select></label>` : '';
+    return `<li class="bcard ${ageClass(d)}${r.overdue ? ' is-overdue' : ''}" data-org="${esc(r.org)}">
+      <a class="bname" href="#/company/${esc(r.org)}">${esc(r.name)}</a>
+      ${q ? `<a class="badge q-wait${q.overdue ? ' q-overdue' : ''}" href="#/company/${esc(r.org)}">${q.overdue ? 'Question for you, overdue' : 'Question for you'}</a>` : ''}
+      <p class="bnext">${r.next_step ? esc(r.next_step) : '<span class="muted">No next step</span>'}${r.next_step_due ? ` <span class="${r.overdue ? 'warn' : 'muted'}">${r.overdue ? '<b>Overdue</b> ' : 'due '}${esc(r.next_step_due)}</span>` : ''}</p>
+      <p class="bmeta"><span class="age" title="Last contact ${esc(day(r.last_contact?.date))}"><i aria-hidden="true"></i>${d == null ? 'No contact yet' : `${d} ${d === 1 ? 'day' : 'days'} since ${r.last_contact.direction === 'outbound' ? 'we wrote' : 'they wrote'}`}</span>${r.owner ? ` · ${esc(r.owner)}` : ' · <span class="warn">no owner</span>'}${r.draft.state === 'draft' ? ` · ${draftBadge(r.draft, r.org)}` : ''}</p>
+      ${move}</li>`;
+  };
+  return `<div class="board-head"><h1>Lead board</h1>
+  <p class="board-answer"><b>${open}</b> open ${open === 1 ? 'deal' : 'deals'}; <b>${stuck}</b> ${stuck === 1 ? 'looks' : 'look'} stuck (overdue, or quiet for more than two weeks).</p></div>
+  <div class="board-tools"><form class="board-search" id="board-search" role="search"><label for="bq" class="vh">Search the board</label><input id="bq" name="q" value="${esc(f.q || '')}" placeholder="Search company, owner, next step"> <button type="submit" class="quiet">Search</button></form>
+  <p class="filters">Owner: ${link({ owner: '' }, 'all', f.owner ? '' : 'on')} ${owners.map((o) => link({ owner: f.owner === o ? '' : o }, esc(o), o === f.owner ? 'on' : '')).join(' ')}${rows.some((r) => !r.owner) ? ' ' + link({ owner: f.owner === '-' ? '' : '-' }, 'no owner', f.owner === '-' ? 'on' : '') : ''}</p>
+  <a class="as-table" href="${esc(boardHref(f))}" data-design-switch="day">Show as a table</a></div>
+  ${addCompanyForm()}
+  <div class="columns">${V.stages.map((s) => {
+    const items = shown.filter((r) => r.stage === s.id), late = items.filter((r) => r.overdue).length;
+    return `<section class="col col-${esc(s.id)}${['won', 'parked'].includes(s.id) ? ' col-closed' : ''}" aria-labelledby="col-${esc(s.id)}">
+      <h2 id="col-${esc(s.id)}"><span>${esc(s.name)}</span> <b>${items.length}</b>${late ? ` <span class="late">${late} overdue</span>` : ''}</h2>
+      <ol class="bcards">${items.map(card).join('') || '<li class="empty muted">None</li>'}</ol></section>`;
+  }).join('')}</div>`;
+}
+
+// Moving a card: the same lead edit the company page makes, through the same confirm step (ask).
+function wireBoard() {
+  for (const sel of document.querySelectorAll('select[data-move]')) sel.addEventListener('change', (e) => {
+    const org = e.target.dataset.move, to = e.target.value, r = leadBoard(V, NOW).find((x) => x.org === org);
+    if (!r || to === r.stage) return;
+    const owner = r.owner || me();
+    // The confirm says the move as a sentence, with the file folded (as for decisions: raw JSON stops a reader).
+    const summary = `<p>You are moving <strong>${esc(r.name)}</strong> from ${esc(stageName(r.stage))} to <strong>${esc(stageName(to))}</strong>.</p>`
+      + (r.owner ? `<p>Its owner stays ${esc(r.owner)}.</p>` : `<p>It has no owner, so you become its owner (${esc(owner)}).</p>`)
+      + (r.next_step ? `<p>Its next step stays: ${esc(r.next_step)}${r.next_step_due ? `, due ${esc(r.next_step_due)}` : ''}.</p>` : '');
+    ask(`Move ${r.name} to ${stageName(to)}?`,
+      () => leadEditFile(V, org, { stage: to, owner, next_step: r.next_step || '', next_step_due: r.next_step_due || '', at: nowIso() }), summary);
+  });
+  for (const a of document.querySelectorAll('[data-design-switch]')) a.addEventListener('click', () => setDesign(a.dataset.designSwitch));
+  for (const i of document.querySelectorAll('.designs input[name=design]')) i.addEventListener('change', (e) => setDesign(e.target.value));
+}
+// ===== end The Board =====
 
 
 // The menu follows the open vault (Dinis Cruz, 1 Dec 2026: "That level menu ... should be completely 100% controlled by

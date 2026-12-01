@@ -45,7 +45,7 @@
   </nav>
   <button type="button" id="ask-toggle" class="quiet small" aria-controls="ask" aria-expanded="false">Ask</button>
   <button type="button" id="me" class="quiet small">Set your name</button>
-  <label class="theme-pick" for="theme"><span>Theme</span> <select id="theme">
+  <label class="theme-pick" for="theme"><span>Theme</span> <select id="theme" aria-label="Theme">
     <option value="auto">Auto (Day or Night)</option>
     <option value="day">Day</option>
     <option value="board">Board</option>
@@ -55,7 +55,7 @@
   </select></label>
   <button type="button" id="mode" class="mode">Vault: Demo ▾</button>
 </header>
-<div id="banner" class="banner" hidden></div>
+<div id="banner" class="banner" role="region" aria-label="Notice" hidden></div>
 <section id="vaulthead" class="vaulthead" aria-label="The open vault" hidden></section>
 <nav id="trail" class="trail" aria-label="Where you have been" hidden></nav>
 <main id="main"><h1>Today</h1><p class="muted">Loading…</p></main>
