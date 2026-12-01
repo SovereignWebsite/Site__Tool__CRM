@@ -316,7 +316,10 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   w('data/decisions.json', JSON.stringify(decisionsOut, null, 1) + '\n');
   const mapOut = { schema: 'crm.admin.map/1', read, sessions_shown: SHOW_SESSIONS, sessions_checked: sessions?.checked || null, sessions_checked_from: sessions?.checked_from || null, idle_days: 2, old_days: 5, cleanup: cleanup(team.agents, { now }) };
   w('data/map.json', JSON.stringify(mapOut, null, 1) + '\n');
-  for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
+  // The page records (org-task0057): crm/admin/page-workflows/<page>.json with its <page>.md, from this checkout.
+  const pwDir = join(ROOT, 'crm/admin/page-workflows');
+  const pageRecords = existsSync(pwDir) ? readdirSync(pwDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ rec: readJson(join(pwDir, f)), md: existsSync(join(pwDir, f.replace(/\.json$/, '.md'))) ? readFileSync(join(pwDir, f.replace(/\.json$/, '.md')), 'utf8') : '' })).filter((x) => x.rec?.schema === 'crm.page-workflow/1') : [];
+  for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither
   // (org-task0046). The librarian adds the rel=alternate links itself.
