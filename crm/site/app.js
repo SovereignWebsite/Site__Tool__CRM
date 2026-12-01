@@ -20,6 +20,7 @@ const day = (iso) => (iso ? iso.slice(0, 10) : '–');
 let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
+let PICKUP_TIMER = 0; // the 30 s check for a hand-over at for/<fp>/ while You is open
 let PV_NEW = null; // the personal vault just made: { id, key }, shown once on You, then dropped
 let PV_ROT = null, PV_NOTE = ''; // a rotation just done (new id, recovery key, codes, exposed), shown once; a note for the section
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -612,6 +613,7 @@ async function mePage() {
   </div>`;
   return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
   ${added}
+  <section id="pickup" class="pending" hidden aria-live="polite"></section>
   <p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>
   ${list.length ? '' : stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
@@ -819,8 +821,24 @@ function wireActions() {
     if (!all.length) { st.className = 'warn'; st.textContent = 'Not opened: ' + (failed.join('; ') || 'nothing to open'); return; }
     st.textContent = 'Opened. Updating your personal vault…';
     const pv = await syncPersonal({ add: all.map((v) => v.id), token });
-    JUST_ADDED = { vaults: all, from: froms.join(', '), note, token, failed, pv }; route(); };
+    JUST_ADDED = { vaults: all, from: froms.join(', '), note, token, failed, pv }; route(); return true; };
   const openCode = (text) => openCodes([{ label: 'the text', text }]);
+  // A hand-over waiting at for/<fp>/ (org-task0063): checked on each visit to You and every 30 s while here; shown as one
+  // Open button (the passkey is asked only on a press). TODO with cl-1.crm.admin-dev and cl-1.crm.design: go on to their
+  // welcome page (#/welcome) once it exists; until then the vault is shown as added here, as for any code.
+  clearInterval(PICKUP_TIMER);
+  if ($('#pickup')) {
+    const check = async () => {
+      if (!location.hash.startsWith('#/me') || !$('#pickup')) { clearInterval(PICKUP_TIMER); return; }
+      const it = await ME.handoverWaiting(), box = $('#pickup'); if (!box) return;
+      if (!it) { box.hidden = true; return; }
+      if (box.dataset.id === it.id && !box.hidden) return;
+      box.dataset.id = it.id; box.hidden = false;
+      box.innerHTML = '<h2>Your vault is ready</h2><p>It was sealed for this browser. Open it here.</p><p><button type="button" class="big" id="pickup-open">Open it</button></p>';
+      $('#pickup-open').addEventListener('click', async (ev) => { ev.target.disabled = true; if (!$('#rc-status')) box.insertAdjacentHTML('beforeend', '<p id="rc-status" class="muted" role="status"></p>'); if (await openCodes([{ label: 'the hand-over', text: it.sealed }])) ME.markPicked(it.id); else ev.target.disabled = false; });
+    };
+    check(); PICKUP_TIMER = setInterval(check, 30000);
+  }
   // A sealed hand-over in the link (#/me?open=...): open it once, then take it out of the address and the history.
   const say = (t) => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = t; };
   const fromLink = new URLSearchParams((location.hash.split('?')[1]) || '').get('open');
