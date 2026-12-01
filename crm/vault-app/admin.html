@@ -49,7 +49,7 @@ ul { padding-left: 20px; } li { margin: 4px 0; }
   function ready() { try { window.parent && window.parent !== window && window.parent.postMessage({ type: 'sg-app-ready' }, '*'); } catch (e) {} }
   var isDir = function (e) { return e && (e.dir === true || /dir|folder|tree/i.test(String(e.type || '')) || String(e.path || '').endsWith('/')); };
   // What the CRM app reads when it opens (kept in step with crm/vault-app/app.html READ_PREFIXES).
-  var DATA = /^(manifest\.json$|crm\/|orgs\/|people\/|drafts\/|sent\/|mail\/)/;
+  var DATA = /^(manifest\.json$|crm\/|board\/|orgs\/|people\/|drafts\/|sent\/|mail\/)/;
   async function walk() {
     var files = [], dirs = [], lists = 0;
     async function go(prefix, depth) {

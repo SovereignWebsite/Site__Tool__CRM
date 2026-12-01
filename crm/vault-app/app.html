@@ -112,7 +112,9 @@ const DEMO = /*__DEMO__*/{};
 const KEYS = /*__KEYS__*/[];
 
 // ---------- reading the vault ----------
-const READ_PREFIXES = ['manifest.json', 'crm/', 'orgs/', 'people/', 'drafts/', 'sent/', 'mail/mailbox.json', 'mail/threads/', 'mail/raw/messages/', 'mail/clean/messages/'];
+// board/: the board items' one-file-each home (cl-1.crm.ontologist's board migration, a decision for Dinis), read before the
+// vault moves so the app is ready for it.
+const READ_PREFIXES = ['manifest.json', 'crm/', 'board/', 'orgs/', 'people/', 'drafts/', 'sent/', 'mail/mailbox.json', 'mail/threads/', 'mail/raw/messages/', 'mail/clean/messages/'];
 const norm = (p) => String(p || '').replace(/^\/+/, '');
 const hasSg = () => typeof window.sg !== 'undefined' && window.sg && window.sg.vfs && typeof window.sg.vfs.list === 'function';
 const isDir = (e) => e && (e.dir === true || /dir|folder|tree/i.test(String(e.type || '')) || String(e.path || '').endsWith('/'));
