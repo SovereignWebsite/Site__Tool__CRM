@@ -718,10 +718,15 @@ const OPEN_LINK = '<p class="small open-link"><a href="#/open">Open with a vault
 
 // Requests moved from the menu to You (org-task0064, crm-ux-035).
 const REQUESTS_LINK = '<p><a href="send/">Requests</a> <span class="muted small">ask the CRM\'s keeper for a change, contacts or a fix</span></p>';
-async function mePage() {
+// The member's You in the demo (#/me?demo=member), so a walk can see it cold: a made-up key and one made-up vault shared
+// with this browser, nothing read from or kept in this browser. &token=1 shows it as a browser that holds an access token.
+const DEMO_FP = 'sha256:0000000000de0000';
+const demoMember = (query) => MODE === 'demo' && new URLSearchParams(query || '').get('demo') === 'member';
+async function mePage(query) {
   const invited = inviteContext();
   const by0 = invited?.by || 'Dinis';
-  if (!(await ME.loggedIn())) return `<h1>Open the vault you were invited to</h1>
+  const dm = demoMember(query), dmToken = dm && new URLSearchParams(query || '').get('token') === '1';
+  if (!dm && !(await ME.loggedIn())) return `<h1>Open the vault you were invited to</h1>
   ${invited?.by ? `<p class="invited"><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all on this phone.</p>` : '<p>Three steps, all on the device you will use the CRM on.</p>'}
   ${stepper(1, by0)}
   <h2>Step 1 of 3: make your key</h2>
@@ -730,8 +735,10 @@ async function mePage() {
   <p class="small">Nothing leaves this browser; there is no password.</p>
   <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>
   ${OPEN_LINK}${invited ? '' : designChooser() + REQUESTS_LINK}`;
-  const k = await ME.myKey(), list = await ME.vaults(), ja = JUST_ADDED; JUST_ADDED = null;
-  OBS.setBrowser(k.fp);
+  const k = dm ? { fp: DEMO_FP, text: 'demo: not a real key', qr: ME.qrImage('demo: not a real key') } : await ME.myKey();
+  const list = dm ? [{ id: 'demo0001', name: 'Example team vault (demo)', role: null, added: '2026-12-01' }] : await ME.vaults();
+  const ja = dm ? null : JUST_ADDED; if (!dm) JUST_ADDED = null;
+  if (!dm) OBS.setBrowser(k.fp);
   // An invitee who holds no vault yet sees only the steps: How it looks and Requests wait until a vault is open
   // (cl-1.crm.onboarding, 1 Dec 2026, 16:37 UTC; sherpa walk 07; the me page record, once you-invitee).
   const bare = profile() === 'invitee' && !list.length;
@@ -787,27 +794,31 @@ async function mePage() {
   <p class="you-foot"><button type="button" id="logout" class="linkish small">Log out</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
   // With a vault held (the me record's states M and MM; cl-1.crm.design crm-ux-037 to 039; org-task0080): Next for you,
   // Your vaults, a closed More fold, Log out at the foot. Make a new vault only for a browser that holds an access token.
-  const hasToken = await kept('token:sg-send').catch(() => false);
-  return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
+  const hasToken = dm ? dmToken : await kept('token:sg-send').catch(() => false);
+  const dmBar = dm ? `<section class="demo-member" aria-label="Demo"><p class="small"><strong>Demo: a member's You.</strong> Made up: the key and the vault are not real, and nothing is kept.
+    ${dmToken ? '<a href="#/me?demo=member">Show it without an access token</a>' : '<a href="#/me?demo=member&amp;token=1">Show it with an access token</a>'} · <a href="#/me">Back to your own You</a></p></section>` : '';
+  const openBtn = (v) => dm ? '<a class="button small" href="#/today">Open</a>' : MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`;
+  return `<h1>You${dm ? ': Sam Example (demo)' : myName() ? ': ' + esc(myName()) : ''}</h1>
+  ${dmBar}
   ${added}
   <section id="pickup" class="pending" hidden aria-live="polite"></section>
   ${nextPane()}
   <h2>Your vaults</h2>
-  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`}${CV_.whereHtml(CV_.whereItLives(v, CV_.sharedWith(store(), v.id), { inKeys: !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
+  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${openBtn(v)}${CV_.whereHtml(CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
   ${hasToken ? '<p><a class="button quiet" href="#/create">Make a new vault</a></p>' : ''}
   <p id="v-status" class="muted" role="status"></p>
   <details class="you-more"><summary>More</summary>
     ${designChooser()}
-    ${await personalSection(list, !!inv?.by || !!inv?.invite)}
+    ${dm ? '' : await personalSection(list, !!inv?.by || !!inv?.invite)}
     <details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>
     ${OPEN_LINK}
     ${REQUESTS_LINK}
-    ${V && canEdit() && myPersonId() ? DV.devicesSection(V.people.find((p) => p.id === myPersonId()), MY_FP) : ''}
+    ${!dm && V && canEdit() && myPersonId() ? DV.devicesSection(V.people.find((p) => p.id === myPersonId()), MY_FP) : ''}
     <section aria-labelledby="h-vdetail"><h2 id="h-vdetail">Your vaults in detail</h2>
-    <ul class="list">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('')}</ul></section>
+    <ul class="list">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab"${dm ? ' disabled' : ''}>Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}"${dm ? ' disabled' : ''}>Forget</button></li>`).join('')}</ul></section>
     ${keyLine}
   </details>
-  <p class="you-foot"><button type="button" id="logout" class="linkish small">Log out</button></p>`;
+  <p class="you-foot">${dm ? '<a class="linkish small" href="#/me">Log out</a> <span class="muted small">(in the demo, back to your own You)</span>' : '<button type="button" id="logout" class="linkish small">Log out</button>'}</p>`;
 }
 
 // Open a personal vault by its key and read it: { vault, p } (p is readPersonal). Refuses one whose files do not check.
@@ -1011,7 +1022,7 @@ async function createPage(query) {
   const known = (V?.keys || []).filter((k) => k?.code && k.fp && k.fp !== MY_FP && !CV_.sharedWith(store(), sid).some((x) => x.fp === k.fp))
     .map((k) => ({ fp: k.fp, code: k.code, label: (V.people || []).find((p) => p.id === k.person)?.name || k.label || 'someone' }));
   CREATE.known = known;
-  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes });
+  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.shareFromOn(store()) });
 }
 function wireCreate() {
   const st = (t, bad) => { const el = $('#cv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
@@ -1704,7 +1715,7 @@ async function route() {
   MY_FP = await ME.thisBrowser().then((b) => b.fp || '', () => '');
   if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + agentViewLinks(page || 'today');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');

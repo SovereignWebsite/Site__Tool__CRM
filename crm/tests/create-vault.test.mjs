@@ -29,7 +29,21 @@ test('the three screens: one action each, no token field, the short link on each
   assert.doesNotMatch(CV.nameScreen({ hasToken: true, loggedIn: true }), /token|password/i);
   assert.match(CV.nameScreen({ hasToken: false, loggedIn: true, noToken: 'No token here.' }), /No token here\./);
   const v = { id: 'v1', name: 'Our leads' };
-  assert.match(CV.shareScreen({ vault: v, known: [{ label: 'Dinis' }], added: [{ label: 'Bo' }] }), /Share with 2 people/);
-  assert.match(CV.shareScreen({ vault: v, codes: [{ label: 'Bo', src: 'data:image/gif;base64,R0lG' }] }), /<h2>For Bo<\/h2>[\s\S]*Open: https:\/\/crm\.tool\.sovereignweb\.site\/app\/#\/me/);
+  assert.match(CV.shareScreen({ vault: v, known: [{ label: 'Dinis' }], added: [{ label: 'Bo' }], shareFrom: true }), /Share with 2 people/);
+  assert.match(CV.shareScreen({ vault: v, codes: [{ label: 'Bo', src: 'data:image/gif;base64,R0lG' }], shareFrom: true }), /<h2>For Bo<\/h2>[\s\S]*Open: https:\/\/crm\.tool\.sovereignweb\.site\/app\/#\/me/);
   assert.match(CV.whereScreen({ vault: v, where: CV.whereItLives({ id: 'v1', role: 'crm' }) }), /<h1>Where it lives<\/h1>[\s\S]*Open Our leads/);
+});
+
+test('share-from is off by default: step 2 names who to ask Dinis for, and seals nothing', () => {
+  const s = mem(), v = { id: 'v1', name: 'Our leads' };
+  assert.equal(CV.shareFromOn(s), false);
+  assert.equal(CV.shareFromOn(null), false);
+  assert.equal(CV.shareFromOn({ getItem: () => { throw new Error('blocked'); } }), false);
+  s.setItem(CV.SHARE_FLAG, '1'); assert.equal(CV.shareFromOn(s), true);
+  assert.equal(CV.SHARE_FLAG, 'crm.flag.share-from');
+  const off = CV.shareScreen({ vault: v, known: [{ label: 'Ana Example' }, { label: 'Bo <b>' }] });
+  assert.match(off, /Ask Dinis to share this vault with them:<\/p>\s*<ul class="cv-who"><li>Ana Example<\/li><li>Bo &lt;b&gt;<\/li><\/ul>/);
+  assert.doesNotMatch(off, /id="cv-share"|id="cv-file"|QR picture/);
+  assert.match(off, /id="cv-skip">Next</);
+  assert.match(CV.shareScreen({ vault: v }), /Ask Dinis to share this vault with them\. Nobody else has a key in it yet/);
 });

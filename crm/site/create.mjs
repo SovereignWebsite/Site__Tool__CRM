@@ -13,6 +13,12 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const SITE_ME = 'https://crm.tool.sovereignweb.site/app/#/me';
 const KEY = (vid) => `crm.shared.${vid}`;
 
+// Browser-to-browser share is behind a flag, off by default (localStorage crm.flag.share-from = '1'; the vault app reads the
+// same flag). A receiving browser opens only codes signed by the keepers, so a member's own picture would be refused; who
+// may hand a vault's key to another browser is Dinis's decision (org-dec00058). Off: step 2 names who to ask Dinis for.
+export const SHARE_FLAG = 'crm.flag.share-from';
+export function shareFromOn(storage) { try { return storage?.getItem(SHARE_FLAG) === '1'; } catch { return false; } }
+
 // Who else holds a vault this browser made: [{ fp, label, at }], kept in this browser (not secret: fingerprints and names).
 export function sharedWith(storage, vid) { try { const l = JSON.parse(storage?.getItem(KEY(vid)) || '[]'); return Array.isArray(l) ? l.filter((x) => x && /^sha256:[0-9a-f]{16}$/.test(x.fp || '')) : []; } catch { return []; } }
 export function noteShared(storage, vid, people, at = new Date().toISOString()) {
@@ -50,7 +56,12 @@ export function nameScreen({ hasToken, loggedIn, noToken }) {
 
 // Screen 2. known: [{ fp, label, code }] people whose keys this browser knows (verified keys in the open vault); added:
 // people added here by their QR picture; codes: the sealed pictures once made ([{ label, src }]).
-export function shareScreen({ vault, known = [], added = [], codes = null }) {
+export function shareScreen({ vault, known = [], added = [], codes = null, shareFrom = false }) {
+  if (!shareFrom) return `<h1>Share it</h1>
+  <p class="small muted">Step 2 of 3. Today only Dinis can give <strong>${esc(vault.name)}</strong> to another person's browser.</p>
+  ${known.length ? `<p>Ask Dinis to share this vault with them:</p>
+  <ul class="cv-who">${known.map((p) => `<li>${esc(p.label)}</li>`).join('')}</ul>` : `<p>Ask Dinis to share this vault with them. Nobody else has a key in it yet: tell Dinis who should have it.</p>`}
+  <p><button type="button" class="big you-primary" id="cv-skip">Next</button></p>`;
   if (codes) return `<h1>Share it</h1>
   <p class="small muted">Step 2 of 3. Send each person their own picture, on WhatsApp or by email. It opens only in their browser.</p>
   <ul class="cv-codes">${codes.map((c) => `<li><h2>For ${esc(c.label)}</h2><img src="${esc(c.src)}" alt="QR picture of ${esc(vault.name)} for ${esc(c.label)}" class="qr"><p class="small">Open: ${esc(SITE_ME)}</p><p><a class="button quiet small" href="${esc(c.src)}" download="${esc(vault.name)}-for-${esc(c.label)}.gif">Save the picture</a></p></li>`).join('')}</ul>
