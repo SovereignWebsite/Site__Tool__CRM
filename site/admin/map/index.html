@@ -29,14 +29,14 @@
 <header class="top">
   <a class="name" href="/">CRM</a>
   <nav class="own" aria-label="Admin and build">
-    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/articles/">Articles</a><a href="/join/">Join</a>
+    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Join</a>
   </nav>
 </header>
 <main id="main">
 <div class="mark">Admin and build</div>
 <h1>Every agent, and what it is wired to</h1>
 <p class="next"><strong>Next:</strong> 7 cleanup items below. cl-1.maestro uses them to propose archiving to Dinis; only Dinis decides.</p>
-<p>Read 1 Dec 2026, 13:26 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its <code>Agent:</code> trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session status and the repositories each session was started with were read on 1 Dec 2026, 13:12 UTC from account A (cl-1) (<code>crm/team/sessions.json</code>); sessions on other accounts show "status not checked". Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: <a href="/data/map.json">map.json</a>, <a href="/data/team.json">team.json</a>.</p>
+<p>Read 1 Dec 2026, 13:28 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its <code>Agent:</code> trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session status and the repositories each session was started with were read on 1 Dec 2026, 13:12 UTC from account A (cl-1) (<code>crm/team/sessions.json</code>); sessions on other accounts show "status not checked". Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: <a href="/data/map.json">map.json</a>, <a href="/data/team.json">team.json</a>.</p>
 <h2 id="cleanup">Cleanup list</h2>
 <ul class="cards"><li class="card"><strong>Sessions already archived</strong> <span class="tag">archived</span><p>Archived by cl-1.maestro; their files and commits stay. Their area can be marked as ended.</p><ul><li>a.crm.studio@SovereignWebsite.dinis</li><li>crm.dev.a@AgentiCCells.dinis</li></ul></li>
 <li class="card"><strong>Waiting for an answer in their own session</strong> <span class="tag">blocked</span><p>Someone has to answer in that session, or say it should stop.</p><ul><li>a.crm.design@SovereignWebsite.dinis</li><li>cl-1.crm.llm@SovereignWebsite.dinis</li><li>cl-1.crm.onboarding@SovereignWebsite.dinis</li><li>cl-1.crm.vault-app@SovereignWebsite.dinis</li></ul></li>
@@ -72,7 +72,7 @@
 <dl><dt>State</dt><dd>standing by</dd><dt>Last activity</dt><dd>1 Dec 2026, 13:30 UTC</dd>
 <dt>Session</dt><dd><strong>working</strong>; recorded (link not shown on this site)</dd>
 <dt>Session started with</dt><dd><ul><li><code>crm.dev.a</code></li></ul>now on <code>work/crm.admin-dev</code></dd>
-<dt>Wired to</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.admin-dev</code>: can push</li><li><code>Site__Tool__CRM</code> <code>dev</code>: read only</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.admin-dev</code></li><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li></ul></dd>
+<dt>Wired to</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.admin-dev</code>: can push</li><li><code>Site__Tool__CRM</code> <code>dev</code>: read only</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li></ul></dd>
 <dt>Source</dt><dd><code>AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.admin-dev/agent.json</code></dd></dl></li>
 <li class="card" id="map-cl-1.crm.design"><strong>cl-1.crm.design</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
 <p>design and UX (takes over from a.crm.design)</p>
@@ -128,7 +128,7 @@
 <dl><dt>State</dt><dd>standing by</dd><dt>Last activity</dt><dd>1 Dec 2026, 13:25 UTC</dd>
 <dt>Session</dt><dd><strong>waiting for an answer in its own session</strong>; recorded (link not shown on this site)</dd>
 <dt>Session started with</dt><dd><ul><li><code>crm.dev.a</code></li></ul>now on <code>work/crm.vault-app</code></dd>
-<dt>Wired to</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.vault-app</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.vault-app</code></li></ul></dd>
+<dt>Wired to</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.vault-app</code>: can push</li></ul></dd><dt>Signed commits on</dt><dd><ul><li><code>AgentiCCells__Cell__Email</code> <code>work/crm.dev.a</code></li></ul></dd>
 <dt>Source</dt><dd><code>AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.vault-app/agent.json</code></dd></dl></li>
 <li class="card" id="map-crm.dev.a"><strong>crm.dev.a</strong> <span class="tag">A (cl-1)</span> <span class="tag">name matches role</span>
 <p>Builds and runs the CRM tool site (crm.tool.sovereignweb.site) and its CRM model; keeper of the CRM Requests lane until a.feedback takes it.</p>

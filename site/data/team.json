@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T13:26Z",
- "from": "AgentiCCells__Cell__Email 72170fb",
+ "read": "2026-12-01T13:28Z",
+ "from": "AgentiCCells__Cell__Email 9862008",
  "sessions_shown": false,
  "agents": [
   {
@@ -161,6 +161,30 @@
    "source": "Site__Agent__Conductor 521b6c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
+     "hash": "9f8d802",
+     "time": "2026-12-01T13:27:32+00:00",
+     "subject": "app: cold walk 01 fixes (org-task0020, cl-1.crm.admin-dev) and model checks (org-task0021, cl-1.crm.vault-app)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "9862008",
+     "time": "2026-12-01T13:26:57+00:00",
+     "subject": "crm/site-admin: regenerated after org-task0020 and org-task0021",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
+     "hash": "72170fb",
+     "time": "2026-12-01T13:26:30+00:00",
+     "subject": "Merge work/crm.admin-dev (org-task0020)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
      "hash": "92ff248",
      "time": "2026-12-01T13:24:10+00:00",
      "subject": "join: what a new agent hesitates on (cl-1.crm.sherpa, org-task0013); admin data regenerated",
@@ -172,30 +196,6 @@
      "hash": "dea675b",
      "time": "2026-12-01T13:23:38+00:00",
      "subject": "crm/site-admin: regenerated with the sherpa's /join/ wording",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "1609959",
-     "time": "2026-12-01T13:22:32+00:00",
-     "subject": "guide: the CRM guidance index (72 entries, verdicts and sources), from cl-1.crm.librarian (Site__Agent__Librarian 24c8cc0)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "8cc46e2",
-     "time": "2026-12-01T13:16:25+00:00",
-     "subject": "admin: map shows archived and waiting sessions; parser fix (cl-1.crm.admin-dev 4072fd9)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "67a4038",
-     "time": "2026-12-01T13:15:59+00:00",
-     "subject": "crm/site-admin: regenerated after 4072fd9",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
      "branch": "work/crm.vault-app"
@@ -280,7 +280,7 @@
      "subject": "crm/site: fixes from cl-1.crm.sherpa's cold walk 01 (org-task0020)",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "1a2245e",
@@ -337,7 +337,6 @@
    ],
    "session_branch": "work/crm.admin-dev",
    "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.admin-dev",
     "AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "name_check": {
@@ -796,8 +795,7 @@
    ],
    "session_branch": "work/crm.vault-app",
    "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.dev.a",
-    "AgentiCCells__Cell__Email@work/crm.vault-app"
+    "AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "name_check": {
     "ok": true,
@@ -864,14 +862,6 @@
      "hash": "5ba68e3",
      "time": "2026-11-25T02:53:07+00:00",
      "subject": "CRM: explainers 06 and 07 re-mirrored from Site__Agent__CRM 79f3628 (the You page's new hand-over half)",
-     "agent": "crm.dev.a@AgentiCCells.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "e1e41ed",
-     "time": "2026-11-25T02:28:08+00:00",
-     "subject": "CRM: zip reader and Paste button hardened (security.b review 036)",
      "agent": "crm.dev.a@AgentiCCells.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
