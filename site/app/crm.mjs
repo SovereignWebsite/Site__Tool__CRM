@@ -1542,7 +1542,7 @@ export function waitingOn(v, who = {}) {
   return { who: { name: who.name || null, person: who.person || null }, flows, counts: Object.fromEntries(Object.entries(flows).map(([k, x]) => [k, x.length])), total: Object.values(flows).reduce((n, x) => n + x.length, 0) };
 }
 
-// The agent view of a page (org-task0045 part 2): crm.view/1 = { schema, page, vault, at, filters, data, flows, links }.
+// The agent view of a page (org-task0045 part 2): crm.view/1 = { schema, page, title, vault, confidential, at, filters, data, flows, links }.
 // data is the page's own model output as it is, so the human and agent views cannot drift. pageView(v, page, opts) for
 // the pages in VIEW_PAGES; viewMarkdown(view) renders the same rows as Markdown.
 export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks'];
@@ -1550,7 +1550,10 @@ export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-
 export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
 export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who = null } = {}) {
   const at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
-  const make = (data, flows, human) => ({ schema: 'crm.view/1', page, vault: v.vault_id || null, at, filters, data, flows, links: { human } });
+  // title: the page's name on screen. confidential: the vault says so; a caller that sends a view on (to a model, an agent
+  // outside the browser) must redact first (cl-1.crm.llm and cl-1.crm.vault-app, 1 Dec 2026).
+  const title = SECTIONS.find((x) => x.id === page)?.title || { waiting: 'Waiting on you', flows: 'Flows', tasks: 'Tasks' }[page] || page;
+  const make = (data, flows, human) => ({ schema: 'crm.view/1', page, title, vault: v.vault_id || null, confidential: v.manifest?.confidential === true, at, filters, data, flows, links: { human } });
   switch (page) {
     case 'waiting': return make(waitingOn(v, who || {}), ['lead', 'decision', 'task', 'onboarding', 'blocker', 'call'], '#/today');
     case 'flows': return make({ flows: FLOWS.map((f) => ({ id: f.id, record: f.record, states: f.states })), counts: flowCounts(v) }, FLOWS.map((f) => f.id), '#/flows');
@@ -1578,5 +1581,5 @@ export function viewMarkdown(view) {
   const lists = [];
   const walk = (name, x) => { if (Array.isArray(x)) { if (x.every((r) => r && typeof r === 'object' && !Array.isArray(r))) lists.push([name, x]); } else if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) walk(name ? `${name} / ${k}` : k, y); };
   walk('', view.data);
-  return `## ${view.page}\n\nVault ${view.vault || '(none)'}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + cell(view.filters) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
+  return `## ${view.title || view.page}\n\nVault ${view.vault || '(none)'}${view.confidential ? ' (confidential: redact before sending this anywhere)' : ''}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + cell(view.filters) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
 }
