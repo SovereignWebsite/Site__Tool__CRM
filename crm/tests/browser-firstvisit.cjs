@@ -122,6 +122,8 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     check(bh >= 44, `${width} People: Open Contacts is ${bh} px tall`);
     await p.click('.people-empty a.button'); await p.waitForFunction(() => document.querySelector('main h1')?.textContent.trim() === 'Contacts', null, { timeout: 10000 }).catch(() => {});
     check(p.url().endsWith('#/contacts') && (await p.textContent('main h1')).trim() === 'Contacts', `${width} People: Open Contacts went to ${p.url()}`);
+    // What Contacts is, beside People, in one line (cl-1.crm.design, 21:45 UTC).
+    check(/^Everyone in this vault, with their company, email threads and when we were last in touch\. People shows the team, our agents and synthetic users\.$/.test(((await p.textContent('main h1 + p.muted').catch(() => '')) || '').trim()), `${width} Contacts: no line on what it is`);
 
     // The theme lives on You.
     await go(p, BASE + '#/me');
