@@ -338,6 +338,10 @@ export function readPersonal(files) {
   const get = (path) => { const t = files[path]; if (t == null) return null; try { return json(t); } catch { return { __bad: true }; } };
   return { manifest: get('manifest.json'), browsers: get('me/browsers.json'), keychain: get('keys/vaults.json'), tokens: get('keys/tokens.json'), settings: get('settings.json') };
 }
+// A browser's public keys, when listed (crm.browsers/1, patch R): SPKI PEM. That fp and enc_fp are their hashes is checked
+// where hashing is to hand (the site's me.js, asynchronously), before a sealed code is trusted.
+const SPKI_PEM = new RegExp('^-{5}BEGIN PUBLIC KEY-{5}\\s*[A-Za-z0-9+/=\\s]+-{5}END PUBLIC KEY-{5}\\s*$');
+const pubKeys = (x) => ({ ...(typeof x?.sign === 'string' ? { sign: x.sign } : {}), ...(typeof x?.encrypt === 'string' ? { encrypt: x.encrypt } : {}) });
 function browserProblems(b, i) {
   const e = [], who = `browser ${b?.label ? JSON.stringify(String(b.label).slice(0, 40)) : '#' + (i + 1)}`;
   if (!FP.test(b?.fp || '')) e.push(`${who}: fp is not a fingerprint`);
@@ -348,6 +352,7 @@ function browserProblems(b, i) {
   if (b?.passkey != null && typeof b.passkey !== 'boolean') e.push(`${who}: passkey is not true or false`);
   if (b?.revoked_at != null && !ISO.test(b.revoked_at)) e.push(`${who}: revoked_at is not an ISO time`);
   if (b?.recovered_at != null && !ISO.test(b.recovered_at)) e.push(`${who}: recovered_at is not an ISO time`);
+  for (const f of ['sign', 'encrypt']) if (b?.[f] != null && !SPKI_PEM.test(b[f])) e.push(`${who}: ${f} is not a public key (SPKI PEM)`);
   return e;
 }
 function vaultEntryProblems(x, i) {
@@ -399,7 +404,7 @@ export function personalVaultFiles({ owner, person = null, at, created_by = 'CRM
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   if (person != null && !PLAIN_ID.test(person)) throw new Error('person is not a plain id');
   const manifest = { schema: 'crm.personal/1', owner, ...(person ? { person } : {}), created_at: at, created_by };
-  const b = { fp: browser?.fp, enc_fp: browser?.enc_fp, label: String(browser?.label || '').trim().slice(0, 80), added_at: at, ...(browser?.passkey != null ? { passkey: !!browser.passkey } : {}) };
+  const b = { fp: browser?.fp, enc_fp: browser?.enc_fp, label: String(browser?.label || '').trim().slice(0, 80), added_at: at, ...(browser?.passkey != null ? { passkey: !!browser.passkey } : {}), ...pubKeys(browser) };
   const bad = browserProblems(b, 0); if (bad.length) throw new Error(bad.join('; '));
   const list = [];
   for (const x of vaults) {
@@ -440,7 +445,7 @@ export function browserFile(p, { add = null, revoke = null, by_fp, recovery = fa
   if (!recovery && !activeBrowsers(p).some((b) => b.fp === by_fp)) throw new Error('only a browser on this vault\'s list can change it');
   let list = (p.browsers?.browsers || []).map((b) => ({ ...b }));
   if (add) {
-    const b = { fp: add.fp, enc_fp: add.enc_fp, label: String(add.label || '').trim().slice(0, 80), added_at: at, ...(recovery ? { recovered_at: at } : { added_by_fp: by_fp }), ...(add.passkey != null ? { passkey: !!add.passkey } : {}) };
+    const b = { fp: add.fp, enc_fp: add.enc_fp, label: String(add.label || '').trim().slice(0, 80), added_at: at, ...(recovery ? { recovered_at: at } : { added_by_fp: by_fp }), ...(add.passkey != null ? { passkey: !!add.passkey } : {}), ...pubKeys(add) };
     const bad = browserProblems(b, 0); if (bad.length) throw new Error(bad.join('; '));
     const had = list.find((x) => x.fp === b.fp);
     if (had && !had.revoked_at) throw new Error('that browser is already on the list');
@@ -1255,11 +1260,11 @@ export function checkDecision(v, d) {
   if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
   if (d.due != null && !DAYISO.test(d.due)) e.push(`${where}: due must be yyyy-mm-dd`);
   if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
-  if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !String(d.answer.source.session || '').trim())) e.push(`${where}: an answer's source needs the words and the session`);
+  if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !SESSION_LINK.test(d.answer.source.session || ''))) e.push(`${where}: an answer's source needs the words and a session link`);
   // cl-1.crm.decisions, 1 Dec 2026 (proposal 1): optional fields, so every older record stays valid.
   if (d.if_you_wait != null && typeof d.if_you_wait !== 'string') e.push(`${where}: if_you_wait must be text`);
   if (d.one_way != null && typeof d.one_way !== 'boolean') e.push(`${where}: one_way must be true or false`);
-  if (d.checked_at != null && !DAYISO.test(d.checked_at)) e.push(`${where}: checked_at must be yyyy-mm-dd`);
+  if (d.checked_on != null && !DAYISO.test(d.checked_on)) e.push(`${where}: checked_on must be yyyy-mm-dd`);
   if (d.closed != null) {
     const c = d.closed;
     if (d.answer != null) e.push(`${where}: answered and closed; a decision is one or the other`);
@@ -1272,10 +1277,12 @@ export function checkDecision(v, d) {
 // An answer is { option, note?, by, at, source? }. source is only for an answer given outside the page: the decider's own
 // words, verbatim, with the session (and event) they were given in, so anyone can check them there. No agent answers for
 // the decider (cl-1.crm.decisions, 1 Dec 2026).
+// A session link, as person.agent.session (cl-1.crm.ontologist, 1 Dec 2026), so the words can be checked where they were given.
+const SESSION_LINK = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
 const answerSource = (source) => {
   if (source == null) return {};
   const words = String(source.words || '').trim(), session = String(source.session || '').trim();
-  if (!words || !session) throw new Error("an answer's source needs the words and the session");
+  if (!words || !SESSION_LINK.test(session)) throw new Error("an answer's source needs the words and a session link (https://claude.ai/code/session_...)");
   return { source: { words, session, ...(source.event ? { event: String(source.event) } : {}) } };
 };
 const answerRecord = (d, { option, note, by, at, source }) =>
@@ -1839,4 +1846,16 @@ export function trustRootFile(v, { fp, code, person = '' }) {
   if (e.length) throw new Error(e.join('; '));
   const m = { ...(v.manifest || {}), trust_root: { fp, code, ...(person ? { person } : {}) } };
   return [{ path: 'manifest.json', record: m, text: JSON.stringify(m, null, 2) + '\n' }];
+}
+
+// Agent views of the admin and public pages (org-task0046, cl-1.crm.admin-dev with cl-1.crm.ontologist, 1 Dec 2026).
+// These pages are built from public sources at build time (crm/scripts/build-admin.mjs), not from a vault: the build
+// writes site/<page>/index.json (crm.view/1) and index.md (viewMarkdown) beside index.html, with data the very object
+// the page renders from. vault is null and at is the build time. articles/<slug> is a view for each article.
+export const ADMIN_VIEW_PAGES = ['admin', 'admin/team', 'admin/map', 'admin/repos', 'admin/how', 'join', 'articles'];
+export const isAdminViewPage = (page) => ADMIN_VIEW_PAGES.includes(page) || /^articles\/[a-z0-9][a-z0-9-]{0,80}$/.test(String(page || ''));
+export function adminView(page, data, { at, title = '', flows = [] } = {}) {
+  if (!isAdminViewPage(page)) throw new Error(`no admin view for page ${page}`);
+  if (!(at = wIso(at))) throw new Error('needs the build time, as an ISO time');
+  return { schema: 'crm.view/1', page, title: title || page, vault: null, confidential: false, at, filters: {}, data, flows, links: { human: `/${page}/` } };
 }
