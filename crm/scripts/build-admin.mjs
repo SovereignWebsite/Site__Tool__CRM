@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { renderPages } from '../admin/pages.mjs';
 import { guideViews } from '../admin/views.mjs';
 import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
+import { localRefs } from '../admin/page-records.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const SHOW_SESSIONS = false; // Dinis has not yet said yes to session links on this site (asked 1 Dec 2026).
@@ -318,7 +319,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   w('data/map.json', JSON.stringify(mapOut, null, 1) + '\n');
   // The page records (org-task0057): crm/admin/page-workflows/<page>.json with its <page>.md, from this checkout.
   const pwDir = join(ROOT, 'crm/admin/page-workflows');
-  const pageRecords = existsSync(pwDir) ? readdirSync(pwDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ rec: readJson(join(pwDir, f)), md: existsSync(join(pwDir, f.replace(/\.json$/, '.md'))) ? readFileSync(join(pwDir, f.replace(/\.json$/, '.md')), 'utf8') : '' })).filter((x) => x.rec?.schema === 'crm.page-workflow/1') : [];
+  const pageRecords = existsSync(pwDir) ? readdirSync(pwDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ rec: readJson(join(pwDir, f)), md: existsSync(join(pwDir, f.replace(/\.json$/, '.md'))) ? readFileSync(join(pwDir, f.replace(/\.json$/, '.md')), 'utf8') : '' })).filter((x) => x.rec?.schema === 'crm.page-workflow/1').map((x) => ({ ...x, rec: localRefs(x.rec, (p) => existsSync(join(ROOT, p))) })) : [];
   for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither
