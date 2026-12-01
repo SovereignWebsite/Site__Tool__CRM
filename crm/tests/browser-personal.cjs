@@ -9,6 +9,7 @@
 //   node crm/tests/browser-personal.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -90,9 +91,9 @@ function fakeWebAuthn() {
   await wide('You, after');
 
   // the invitee path: no personal vault section at all
-  await p.goto(BASE + '#/me?invite=demo-0001&by=Sam%20Organiser'); await p.waitForSelector('main h1');
+  await go(p, BASE + '#/me?invite=demo-0001&by=Sam%20Organiser');
   await p.evaluate(() => { try { localStorage.removeItem('crm.personal'); } catch {} });
-  await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me?invite=demo-0001&by=Sam%20Organiser'); await p.waitForSelector('main h1'); await p.waitForTimeout(300);
+  await p.goto(BASE + '#/today'); await go(p, BASE + '#/me?invite=demo-0001&by=Sam%20Organiser'); await p.waitForTimeout(300);
   check(!(await p.$('#personal')) && !(await p.$('#pv-setup')), 'invitee path: the personal vault section is shown');
   await p.evaluate(() => { try { sessionStorage.clear(); } catch {} });
   await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me'); await p.waitForSelector('#logout');

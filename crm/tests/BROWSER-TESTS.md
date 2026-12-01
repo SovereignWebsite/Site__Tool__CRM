@@ -49,3 +49,11 @@ These need real keys, a test vault or the vault service, so they never run in CI
 | zip | `<folder>` with `.testcrm-vault`, `.crm-vault` and `.sign.pkcs8` (from its header; not changed here) |
 
 Keys for these live outside the repository, are never printed, and are only ever for vaults of made-up data.
+
+## Waiting for the right page
+
+A hash-only navigation (`page.goto(BASE + '#/me')` when the page is already open) does not reload the page: the app redraws `main` in `route()`, which can await before it draws. So `await page.waitForSelector('h1')` can return the previous page's heading at once, and the test then checks the wrong page. That was browser-firstvisit's "You: no theme" (reproduced 4 of 6 runs at 4x CPU; 0 of 6 with the fix).
+
+- To move to a page and wait for it, use `go(page, url)` from `crm/tests/lib/go.cjs`. It marks the current heading stale, navigates (or reloads when the address is already the one asked for), and waits for a fresh heading; on a timeout it says which heading is still showing.
+- Otherwise, wait for something only the new page draws (its own form, list or button), never for `h1` alone, and never for an element that was already on the page before the action (browser-board waited for `.columns` after a write: it was already there).
+- To check a test for this, run it with the CPU slowed: `await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 })` straight after `newPage()`. A test that only passes on a fast machine fails there.

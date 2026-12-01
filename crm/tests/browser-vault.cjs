@@ -4,6 +4,7 @@
 // Needs the built site served at http://localhost:8765 (node crm/scripts/build-site.mjs, then serve crm/_build/site).
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 const { chromium } = require('playwright');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const fs = require('fs');
 const S = process.argv[2];
 const crmKey = fs.readFileSync(S + '/.crm-read', 'utf8').trim(), twinKey = fs.readFileSync(S + '/.twin-read', 'utf8').trim();
@@ -13,7 +14,7 @@ const crmKey = fs.readFileSync(S + '/.crm-read', 'utf8').trim(), twinKey = fs.re
   const p = await ctx.newPage(); const errs = [], hosts = new Set();
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
   p.on('request', (r) => hosts.add(new URL(r.url()).host));
-  await p.goto('http://localhost:8765/'); await p.waitForSelector('h1');
+  await go(p, 'http://localhost:8765/');
   console.log('default mode:', await p.textContent('#mode'));
   await p.goto('http://localhost:8765/#/open'); await p.waitForSelector('#k-crm');
   // wrong key shape

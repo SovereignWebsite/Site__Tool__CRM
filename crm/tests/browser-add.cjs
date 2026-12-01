@@ -5,6 +5,7 @@
 // Runs: LOCAL ONLY, not in CI (org-task0065, cl-1.crm.qa). Needs a folder to write the new test vault's key to, and a session whose HTTPS proxy reaches dev.send.sgraph.ai and injects the vault service credential (the page sends a placeholder token).
 // Without them it prints NOT RUN and what is missing, and exits 2 (not 0: a skipped check is not a pass).
 const { chromium } = require('playwright'); const fs = require('fs');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const S = process.argv[2];
 { const miss = []; const need = (ok, what) => (ok || miss.push(what), true); need(S && fs.existsSync(S), 'a folder argument that exists') && need(process.env.HTTPS_PROXY, 'HTTPS_PROXY set (the proxy that injects the vault service credential)'); if (miss.length) { console.log('NOT RUN (local only): needs ' + miss.join('; ')); process.exit(2); } }
 (async () => {
@@ -15,7 +16,7 @@ const S = process.argv[2];
   const T = 'http://localhost:8765/';
   const addOrg = async (name, domain) => { await p.click('details.add summary'); await p.fill('#o-name', name); await p.fill('#o-domain', domain); await p.selectOption('#o-kind', 'prospect'); await p.fill('#o-next', 'Say hello'); await p.click('#add-org button[type=submit]'); };
   // demo
-  await p.goto(T + '#/board'); await p.waitForSelector('h1');
+  await go(p, T + '#/board');
   await addOrg('Example Analytics (demo)', 'x.example.com'); console.log('duplicate refused:', await p.textContent('#form-error'));
   await p.fill('#o-name', 'Example Newco (demo)'); await p.click('#add-org button[type=submit]'); await p.waitForSelector('#pending');
   console.log('demo preview:', (await p.textContent('#pending h2')), '|', (await p.$$eval('#pending code', (c) => c.map((x) => x.textContent))).join(' '));

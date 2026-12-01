@@ -4,6 +4,7 @@
 // request leaves the page, no horizontal scroll.
 //   node crm/tests/browser-ask.cjs <out-folder>   (built site at http://localhost:8765)   By cl-1.crm.llm@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
 const { chromium } = require('playwright'); const S = process.argv[2];
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 // The site's public data, made up (crm/tests/fixtures/team.json, decisions.json, repos.json), served where the live site
 // serves /data/*.json.
 const FX = (n) => require('path').join(__dirname, 'fixtures', `${n}.json`);
@@ -29,7 +30,7 @@ const VOICES = () => {
     const p = await b.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 });
     await withTeam(p);
     p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto('http://localhost:8765/#/today'); await p.waitForSelector('h1');
+    await go(p, 'http://localhost:8765/#/today');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
     await p.waitForFunction(() => /No model is available here/.test(document.querySelector('#ask-status').textContent));
     check('none', 'says plainly that no model is available, and Ask is off', await p.$eval('#ask-go', (x) => x.disabled));
@@ -45,7 +46,7 @@ const VOICES = () => {
     await p.addInitScript(STAND_IN); await p.addInitScript(VOICES);
     await p.goto('http://localhost:8765/#/board'); await p.waitForSelector('tbody tr');
     const href = await p.$eval('tbody a[href^="#/company/"]', (a) => a.getAttribute('href'));
-    await p.goto('http://localhost:8765/' + href); await p.waitForSelector('h1');
+    await go(p, 'http://localhost:8765/' + href);
     const name = await p.textContent('main h1');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
     await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
@@ -79,7 +80,7 @@ const VOICES = () => {
     await withTeam(p); const outside = [];
     p.on('request', (r) => { if (!r.url().startsWith('http://localhost:8765/')) outside.push(r.url()); });
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-    await p.goto('http://localhost:8765/#/people'); await p.waitForSelector('h1');
+    await go(p, 'http://localhost:8765/#/people');
     await p.click('#ask-toggle'); await p.waitForSelector('.ask-team:not([hidden])');
     check('team, no model', 'offers the team, with its size', /Include the team's roles \(4 agents/.test(await p.textContent('.ask-team')));
     await p.fill('#ask-q', 'Which agent looks after UX?');
@@ -97,7 +98,7 @@ const VOICES = () => {
     await withTeam(p);
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await p.addInitScript(STAND_IN); await p.addInitScript(VOICES);
-    await p.goto('http://localhost:8765/#/people'); await p.waitForSelector('h1');
+    await go(p, 'http://localhost:8765/#/people');
     await p.click('#ask-toggle'); await p.waitForSelector('.ask-team:not([hidden])');
     await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
     await p.fill('#ask-q', 'Which agent looks after UX?');
@@ -120,7 +121,7 @@ const VOICES = () => {
     await withTeam(p); const outside = [];
     p.on('request', (r) => { if (!r.url().startsWith('http://localhost:8765/')) outside.push(r.url()); });
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-    await p.goto('http://localhost:8765/#/people'); await p.waitForSelector('h1');
+    await go(p, 'http://localhost:8765/#/people');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask-decisions:not([hidden])', { state: 'attached' }); await p.waitForSelector('.ask-src:has(#ask-repos):not([hidden])');
     check('data, no model', 'offers all three, with their sizes', /Include the decisions \(3, titles and who decides only\)/.test(await p.textContent('.ask-src:has(#ask-decisions)')) && /Include the repositories \(2:/.test(await p.textContent('.ask-src:has(#ask-repos)')));
     await p.fill('#ask-q', 'Which decisions are pending?');
@@ -144,7 +145,7 @@ const VOICES = () => {
     await withTeam(p);
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await p.addInitScript(STAND_IN); await p.addInitScript(VOICES);
-    await p.goto('http://localhost:8765/#/people'); await p.waitForSelector('h1');
+    await go(p, 'http://localhost:8765/#/people');
     await p.click('#ask-toggle'); await p.waitForSelector('.ask-src:has(#ask-repos):not([hidden])');
     await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
     await p.fill('#ask-q', 'What decisions are waiting on me?');

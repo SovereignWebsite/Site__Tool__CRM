@@ -4,6 +4,7 @@
 //   node crm/tests/browser-decision.cjs [out-folder]   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const path = require('path');
 const fs = require('fs');
 const BASE = 'http://localhost:8765/';
@@ -20,13 +21,13 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const wide = async (where) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width} ${where}: page is ${sw} px wide`); };
 
     // Today never lists decisions (org-task0064): the owner gets one line linking to the Decisions page.
-    await p.goto(BASE + '#/today'); await p.waitForSelector('h1');
+    await go(p, BASE + '#/today');
     check(!(await p.$('.decisions-waiting')), `${width} Today: still lists decisions`);
     const line = ((await p.textContent('.decisions-line').catch(() => '')) || '').trim();
     check(/^1 decision waits for you\. Review$/.test(line), `${width} Today: the decisions line says "${line}"`);
     check(!!(await p.$('.decisions-line a[href="#/decisions"]')), `${width} Today: Review does not link to #/decisions`);
     await wide('Today');
-    await p.goto(BASE + '#/decisions'); await p.waitForSelector('h1');
+    await go(p, BASE + '#/decisions');
     const waiting = await p.$('.decisions-waiting');
     check(!!waiting, `${width} Decisions: no "Waiting for you"`);
     const href = waiting ? await waiting.$eval('a', (a) => a.getAttribute('href')) : null;

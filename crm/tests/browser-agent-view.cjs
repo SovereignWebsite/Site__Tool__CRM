@@ -4,6 +4,7 @@
 //   node crm/tests/browser-agent-view.cjs   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const BASE = 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -18,7 +19,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const pre = async () => (await p.textContent('pre.agent-view').catch(() => '')) || '';
 
     for (const page of ['today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads']) {
-      await p.goto(BASE + `#/${page}`); await p.waitForSelector('h1');
+      await go(p, BASE + `#/${page}`);
       check(!!(await p.$(`.agent-view-links a[href="#/${page}?view=agent"]`)), `${width} ${page}: no link to its agent view`);
       await p.goto(BASE + `#/${page}?view=agent`); await p.waitForSelector('pre.agent-view');
       let v = null; try { v = JSON.parse(await pre()); } catch (e) { errors.push(`${width} ${page}: not JSON (${e.message})`); }

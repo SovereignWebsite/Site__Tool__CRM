@@ -7,6 +7,7 @@
 //   node crm/tests/browser-observe.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const crypto = require('crypto');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
@@ -17,7 +18,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
   const obs = (p, fn, arg) => p.evaluate(async ([f, a]) => { const O = await import('./observe.js'); return O[f](a); }, [fn, arg]);
   // The first visit loads the page; later ones change the hash in it, as a person's clicks do.
   const visit = async (p, hash) => {
-    if (!p.url().startsWith(BASE)) { await p.goto(BASE + hash); await p.waitForSelector('main h1'); await p.evaluate(async () => { window.__obs = await import('./observe.js'); }); return; }
+    if (!p.url().startsWith(BASE)) { await go(p, BASE + hash); await p.evaluate(async () => { window.__obs = await import('./observe.js'); }); return; }
     const want = hash.slice(2).split(/[/?]/)[0] || 'today';
     await p.evaluate((h) => { location.hash = h; }, hash);
     // a synchronous check (an async one returns a promise, which is always truthy)
@@ -121,7 +122,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       return r.fulfill({ status: res.status(), headers: res.headers(), body: await res.body() });
     });
     p.on('pageerror', (e) => errors.push('page error ' + e.message));
-    await p.goto(ROOT + '/app/#/today'); await p.waitForSelector('main h1'); await p.waitForTimeout(500);
+    await go(p, ROOT + '/app/#/today'); await p.waitForTimeout(500);
     const commit = (await (await fetch(ROOT + '/version.json')).json()).commit;
     await p.evaluate(async () => (await import('./observe.js')).record('view', { page: 'hot' }));
     const ev = await p.evaluate(async () => (await import('./observe.js')).pending());

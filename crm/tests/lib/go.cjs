@@ -1,0 +1,13 @@
+// Navigate and wait for the page that was asked for (cl-1.crm.qa, 1 Dec 2026). A hash-only goto does not reload the
+// page, so waiting for 'h1' can return the previous page's heading while route() is still drawing the new one: tests
+// then check the wrong page (browser-firstvisit's "You: no theme", reproduced 4 of 6 at 4x CPU). go() marks the current
+// heading stale, navigates (reloading when the address is already the one asked for, as nothing would re-render), and
+// waits for a fresh heading; on a timeout it says which heading is still showing. Apache-2.0.
+async function go(page, url, { timeout = 15000 } = {}) {
+  await page.evaluate(() => { const h = document.querySelector('main h1'); if (h) h.dataset.qaStale = '1'; }).catch(() => {});
+  if (page.url() === url) await page.reload(); else await page.goto(url);
+  const fresh = () => { const h = document.querySelector('main h1'); return !!h && !h.dataset.qaStale; };
+  const ok = await page.waitForFunction(fresh, null, { timeout }).then(() => true, () => false);
+  if (!ok) throw new Error(`${url}: the page did not render (heading still "${((await page.textContent('main h1').catch(() => '')) || '').trim()}")`);
+}
+module.exports = { go };

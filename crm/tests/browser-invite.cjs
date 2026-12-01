@@ -6,6 +6,7 @@
 //   node crm/tests/browser-invite.cjs   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const BASE = 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -49,13 +50,13 @@ const step = async (p) => text(p, 'ol.stepper li[aria-current="step"]');
     check(await p.$eval('details.step3', (d) => d.open).catch(() => false), `${width} after Send: step 3 is not open`);
     check(await p.$eval('details.other-ways', (d) => !d.open).catch(() => false), `${width} after Send: the other ways are not folded`);
 
-    await p.goto(BASE + '#/today'); await p.waitForSelector('h1');
+    await go(p, BASE + '#/today');
     await p.goto(BASE + '#/me?open=m1.0123456789ab'); await p.waitForSelector('#rc-status');
     await p.waitForFunction(() => (document.querySelector('#rc-status')?.textContent || '').length > 0, null, { timeout: 10000 }).catch(() => {});
     check(/^This link did not open a vault: it may have been cut short\. Ask Sam Organiser for a new link \(step 3\)\.$/.test(await text(p, '#rc-status')), `${width} cut-short link: "${await text(p, '#rc-status')}"`);
 
     const other = JSON.stringify({ v: 1, kind: 'pki.sgit.ai/qr/sealed/v1', to: 'sha256:0123456789abcdef', code: 'm1.0123456789abcdef.AAAA.AAAA.AAAA' });
-    await p.goto(BASE + '#/today'); await p.waitForSelector('h1');
+    await go(p, BASE + '#/today');
     await p.goto(BASE + '#/me?open=' + encodeURIComponent(other)); await p.waitForSelector('#rc-status');
     await p.waitForFunction(() => /Not opened/.test(document.querySelector('#rc-status')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
     check(/This code was made for another browser's key \(sha256:0123456789abcdef\)/.test(await text(p, '#rc-status')), `${width} other-key link: "${await text(p, '#rc-status')}"`);

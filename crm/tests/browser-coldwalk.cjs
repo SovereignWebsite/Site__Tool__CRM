@@ -4,6 +4,7 @@
 //   node crm/tests/browser-coldwalk.cjs <out-folder>   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const path = require('path');
 const fs = require('fs');
 const BASE = 'http://localhost:8765/';
@@ -30,7 +31,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     // Open with a vault key is a quiet link on You, not in the menu (org-task0038).
     check(!menu.includes('Open with a vault key') && !menu.includes('Open your vault') && menu.includes('You'), `${width} menu: ${menu.join(', ')}`);
 
-    await p.goto(BASE + '#/open'); await p.waitForSelector('h1');
+    await go(p, BASE + '#/open');
     check((await p.textContent('h1')).trim() === 'Open with a vault key', `${width} open page title`);
     check(/Invited by someone\?/.test(await p.textContent('main')), `${width} open page: no line for invitees`);
     await wide('Open with a vault key');
@@ -69,7 +70,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     p.on('pageerror', (e) => errors.push(`wide font: page error ${e.message}`));
     await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html body, html body * { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.head.append(s); }));
     for (const h of ['#/today', '#/open', '#/me', '#/board', '#/hot', '#/follow-ups', '#/contacts', '#/people', '#/outbox', '#/threads', '#/company/o01', '#/for', '#/import', '?design=board#/board']) {
-      await p.goto(BASE + h); await p.waitForSelector('h1'); await p.waitForTimeout(300);
+      await go(p, BASE + h); await p.waitForTimeout(300);
       const sw = await p.evaluate(() => document.documentElement.scrollWidth);
       check(sw <= 320, `320 wide font ${h}: page is ${sw} px wide`);
     }

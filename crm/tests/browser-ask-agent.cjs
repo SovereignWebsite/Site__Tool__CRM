@@ -6,6 +6,7 @@
 //   node crm/tests/browser-ask-agent.cjs [screenshot dir]   (built site at http://localhost:8765)
 // By cl-1.crm.llm@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
 const { chromium } = require('playwright');
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const path = require('path');
 const shots = process.argv[2] || null;
 const BASE = 'http://localhost:8765/';
@@ -80,7 +81,7 @@ const SCRIPT = [
     check(tag, 'Confirm offers the crm.task/1 record to copy and changes nothing else', /^crm\/tasks\/org-task\d{4}\.json\n/.test(copy) && JSON.parse(copy.slice(copy.indexOf('\n') + 1)).schema === 'crm.task/1' && (await p.evaluate(() => location.hash)) === hash);
     // Another page without an agent view: page_view gives the panel's records for it.
     const href = await p.$eval('tbody tr a[href^="#/company/"]', (a) => a.getAttribute('href'));
-    await p.goto(BASE + href); await p.waitForSelector('h1');
+    await go(p, BASE + href);
     await p.fill('#ask-q', 'What is this page?'); await p.click('#ask-go');
     // The panel starts a fresh list of answers on a new page; the agent keeps its session.
     await p.waitForFunction(() => /Written by/.test([...document.querySelectorAll('.ask-agent-turn .ask-label')].at(-1)?.textContent || ''));

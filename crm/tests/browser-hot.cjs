@@ -3,6 +3,7 @@
 // a new case with no company, the draft links, no horizontal scroll.
 //   node crm/tests/browser-hot.cjs <out-folder>   (built site at http://localhost:8765)   By cl-2.crm.dev@SovereignWebsite.dinis, 2026-11-26. Apache-2.0.
 const { chromium } = require('playwright'); const S = process.argv[2];
+const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 (async () => {
   const b = await chromium.launch(); const errs = []; let bad = 0;
   const check = (tag, what, ok) => { console.log(tag, what, ok ? 'ok' : 'FAIL'); if (!ok) bad++; };
@@ -11,7 +12,7 @@ const { chromium } = require('playwright'); const S = process.argv[2];
     const p = await b.newPage({ viewport: { width: w, height: 900 }, deviceScaleFactor: 1 });
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     p.on('dialog', (d) => d.accept('Owner A'));
-    await p.goto('http://localhost:8765/#/hot'); await p.waitForSelector('h1');
+    await go(p, 'http://localhost:8765/#/hot');
     let r = await rows(p);
     console.log(tag, 'rows:', r.map((x) => x.split(' (demo)')[0]).join(' | '));
     check(tag, 'five open cases, the paused one left out', r.length === 5 && !r.some((x) => /Kim/.test(x)) && /1 paused/.test(await p.textContent('.stages')));
