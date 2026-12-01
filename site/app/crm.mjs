@@ -214,6 +214,7 @@ export const SECTIONS = [
   { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' },
   { id: 'outbox', title: 'Outbox' }, { id: 'import', title: 'Import' }, { id: 'threads', title: 'Unlinked threads' },
   { id: 'inbox', title: 'Inbox' }, { id: 'calendar', title: 'Calendar' }, { id: 'drive', title: 'Drive' }, { id: 'files', title: 'Files' },
+  { id: 'decisions', title: 'Decisions' },
 ];
 export const DEFAULT_SECTIONS = ['today', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads'];
 const SECTION_TITLE = new Map(SECTIONS.map((x) => [x.id, x.title]));
@@ -300,6 +301,21 @@ function recordWarnings(v) {
   const ppl = new Set(v.people.map((p) => p.id));
   for (const d of v.decisions || []) if (d?.decider != null && !ppl.has(d.decider)) w.push(`decision ${d.task ?? d.org}: decider ${d.decider} is no person here`);
   if (v.manifest?.trust_root?.person != null && !ppl.has(v.manifest.trust_root.person)) w.push(`manifest: trust_root.person ${v.manifest.trust_root.person} is no person here`);
+  // A person's devices (cl-1.crm.design and crm.ios, 1 Dec 2026): keys: [{ fp, kind: browser | ios, label, added_at }], so
+  // a device can be matched to the person (and to a UX file). Public fingerprints only.
+  for (const p of v.people || []) {
+    if (p?.keys == null) continue;
+    if (!Array.isArray(p.keys)) { w.push(`person ${p.id}: keys is not a list`); continue; }
+    const seen = new Set();
+    for (const k of p.keys) {
+      const at = `person ${p.id}: key ${k?.fp ?? '?'}`;
+      if (!/^sha256:[0-9a-f]{16}$/.test(k?.fp || '')) w.push(`${at} is not a signing fingerprint`);
+      if (!PERSON_KEY_KINDS.includes(k?.kind)) w.push(`${at}: kind is not ${PERSON_KEY_KINDS.join(' or ')}`);
+      if (k?.label != null && (typeof k.label !== 'string' || k.label.length > 80)) w.push(`${at}: label is not text of up to 80`);
+      if (!ISO.test(k?.added_at || '')) w.push(`${at}: added_at is not an ISO time`);
+      if (seen.has(k?.fp)) w.push(`${at}: listed twice`); seen.add(k?.fp);
+    }
+  }
   // An agent's own record (cl-1.crm.ontologist for cl-1.crm.pm, 1 Dec 2026): person.agent, only with type 'agent'. The
   // agent's name is its identity; session is the current link only. Copied from the agent's own agent.json.
   for (const p of v.people || []) {
@@ -1269,7 +1285,7 @@ export function checkDecision(v, d) {
     const c = d.closed;
     if (d.answer != null) e.push(`${where}: answered and closed; a decision is one or the other`);
     if (!DECISION_CLOSE_REASONS.includes(c?.reason)) e.push(`${where}: closed needs a reason (${DECISION_CLOSE_REASONS.join(', ')})`);
-    if (c?.reason === 'merged' && !(v.decisions || []).some((x) => decisionKey(x) === c.into)) e.push(`${where}: merged into a decision that does not exist`);
+    if (c?.reason === 'merged' && !intoOk(v, c.into, decisionKey(d))) e.push(`${where}: merged into a decision that does not exist`);
     if (!c?.by || !ISO.test(c?.at || '')) e.push(`${where}: closed needs by and at`);
   }
   return e;
@@ -1307,13 +1323,20 @@ export function answerFiles(v, org, { option, note = '', by, at, source }) {
 // (into another decision, named) or withdrawn (by its asker). Never an answer, so it never reads as the decider's word.
 // Only the decision file changes; the board item is moved by whoever keeps the board.
 export const DECISION_CLOSE_REASONS = ['stale', 'merged', 'withdrawn'];
+// closed.into: a decision key in this vault, or a crm: ref to a decision in another vault (cl-1.crm.ontologist, 1 Dec 2026).
+function intoOk(v, into, self) {
+  if (!into || into === self) return false;
+  const r = parseRef(into);
+  if (r) return r.kind === 'crm' && r.type === 'decision' && (r.vault !== v.vault_id || (r.id !== self && !!decisionFor(v, r.id)));
+  return !!decisionFor(v, into);
+}
 export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
   const d = decisionFor(v, id);
   if (!d) throw new Error(`no decision for ${id}`);
   if (d.answer) throw new Error(`${id} is answered; an answer is never undone by closing`);
   if (d.closed) throw new Error(`${id} is already closed`);
   if (!DECISION_CLOSE_REASONS.includes(reason)) throw new Error(`a reason is one of ${DECISION_CLOSE_REASONS.join(', ')}`);
-  if (reason === 'merged' && (!into || into === id || !decisionFor(v, into))) throw new Error('merged needs the decision it was merged into');
+  if (reason === 'merged' && !intoOk(v, into, id)) throw new Error('merged needs the decision it was merged into');
   if (!by) throw new Error('closing needs who did it');
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const rec = { ...d, closed: { reason, ...(reason === 'merged' ? { into } : {}), by, at, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}) } };
@@ -1326,11 +1349,23 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
 // recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
 // decisions about a company and about a task alike.
 export const DECISION_TIERS = ['now', 'week', 'later'];
+// What a decision holds up (cl-1.crm.pm via cl-1.crm.decisions, 1 Dec 2026): its own board item (the company or task it
+// is about), every lead or task whose refs cite it (crm:<vault>/decision/<key>), and the people in its blocks, each once.
+// decisionQueue's `blocked` counts items and people but not the decision's own item, which every decision has (counting
+// it would lift every decision a tier); `own` is given for a count that wants it.
+export function decisionBlocks(v, key) {
+  const d = decisionFor(v, key);
+  if (!d) return { own: null, items: [], people: [] };
+  const own = d.task ? `task/${d.task}` : `lead/${d.org}`;
+  const cite = (r) => { const x = parseRef(r); return x?.kind === 'crm' && x.type === 'decision' && x.id === key && (!v.vault_id || x.vault === v.vault_id); };
+  const items = [...new Set([...v.leads.filter((l) => (l.refs || []).some(cite)).map((l) => `lead/${l.org}`), ...(v.tasks || []).filter((t) => (t.refs || []).some(cite)).map((t) => `task/${t.id}`)])].filter((x) => x !== own).sort();
+  return { own, items, people: [...new Set(d.blocks || [])].sort() };
+}
 export function decisionQueue(v, now = Date.now()) {
   const DAYMS = 86400000, end = (day) => Date.parse(day + 'T23:59:59Z'), today = end(new Date(now).toISOString().slice(0, 10));
   const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : (v.orgs || []).find((o) => o.id === d.org)?.name) || decisionKey(d);
   const rows = (v.decisions || []).filter((d) => d && decisionKey(d) && d.answer == null && d.closed == null).map((d) => {
-    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, blocked = new Set(d.blocks || []).size, waits = !!String(d.if_you_wait || '').trim();
+    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, db = decisionBlocks(v, decisionKey(d)), blocked = db.items.length + db.people.length, waits = !!String(d.if_you_wait || '').trim();
     const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
     const asked = Date.parse(d.asked_at || '') || null;
     return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked,
@@ -1659,7 +1694,7 @@ export function waitingOn(v, who = {}) {
 // The agent view of a page (org-task0045 part 2): crm.view/1 = { schema, page, title, vault, confidential, at, filters, data, flows, links }.
 // data is the page's own model output as it is, so the human and agent views cannot drift. pageView(v, page, opts) for
 // the pages in VIEW_PAGES; viewMarkdown(view) renders the same rows as Markdown.
-export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks'];
+export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions'];
 // Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
 export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
 export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who = null } = {}) {
@@ -1680,6 +1715,7 @@ export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who
     case 'outbox': return make(outbox(v), ['draft'], '#/outbox');
     case 'threads': return make(unlinkedThreads(v), [], '#/threads');
     case 'tasks': return make(taskBoard(v, now), ['task'], '#/tasks');
+    case 'decisions': return make(decisionQueue(v, now), ['decision'], '#/decisions');
     default: throw new Error(`no agent view for page ${page}`);
   }
 }
@@ -1859,3 +1895,101 @@ export function adminView(page, data, { at, title = '', flows = [] } = {}) {
   if (!(at = wIso(at))) throw new Error('needs the build time, as an ISO time');
   return { schema: 'crm.view/1', page, title: title || page, vault: null, confidential: false, at, filters: {}, data, flows, links: { human: `/${page}/` } };
 }
+
+export const PERSON_KEY_KINDS = ['browser', 'ios'];
+
+// A device's key, brought to the browser as a QR picture (crm.ios's device QR, VoiceDebrief__App__iOS work/crm 191a087;
+// asked by cl-1.crm.design via cl-1.crm.pm, 1 Dec 2026). Compact JSON with exactly these keys:
+//   { v: 1, kind: 'crm/device-key/v1', fp: 'sha256:<16 hex>', label: '<up to 80>', sign: '<base64url, no padding, of
+//     the P-256 signing SubjectPublicKeyInfo DER>' }
+// parseDeviceKeyQr checks the shape and gives the DER bytes. The page hashes them (crypto.subtle, async, so not in this
+// pure model), and deviceKeyFile refuses unless 'sha256:' + the first 16 hex of SHA-256(DER) is the fp in the picture.
+// It then adds { fp, kind: 'ios', label, added_at } to the person's own keys, after the page's usual confirm.
+export const DEVICE_KEY_QR = 'crm/device-key/v1';
+const DEVICE_KEY_FIELDS = ['v', 'kind', 'fp', 'label', 'sign'];
+const P256_SPKI_PREFIX = '3059301306072a8648ce3d020106082a8648ce3d030107034200';
+const hexOf = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+export const fingerprintOfDigest = (digest) => 'sha256:' + hexOf(new Uint8Array(digest).slice(0, 8));
+function b64urlBytes(t) {
+  if (typeof t !== 'string' || !/^[A-Za-z0-9_-]+$/.test(t)) return null;
+  try { const bin = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (t.length % 4)) % 4)); return Uint8Array.from(bin, (c) => c.charCodeAt(0)); } catch { return null; }
+}
+export function parseDeviceKeyQr(text) {
+  let x = null;
+  try { x = typeof text === 'string' ? JSON.parse(text) : null; } catch { return { ok: false, errors: ['not JSON'] }; }
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return { ok: false, errors: ['not a device key picture'] };
+  const e = [];
+  for (const k of Object.keys(x)) if (!DEVICE_KEY_FIELDS.includes(k)) e.push(`field ${k} is not allowed`);
+  for (const k of DEVICE_KEY_FIELDS) if (!(k in x)) e.push(`${k} is missing`);
+  if (x.v !== 1) e.push('v is not 1');
+  if (x.kind !== DEVICE_KEY_QR) e.push(`kind is not ${DEVICE_KEY_QR}`);
+  if (!/^sha256:[0-9a-f]{16}$/.test(x.fp || '')) e.push('fp is not a signing fingerprint');
+  if (typeof x.label !== 'string' || !x.label.trim() || x.label.length > 80) e.push('label is not text of 1 to 80');
+  const der = b64urlBytes(x.sign);
+  if (!der || /=/.test(String(x.sign))) e.push('sign is not base64url without padding');
+  else if (der.length !== 91 || !hexOf(der).startsWith(P256_SPKI_PREFIX) || der[26] !== 4) e.push('sign is not a P-256 public key (SPKI DER)');
+  return e.length ? { ok: false, errors: e } : { ok: true, errors: [], fp: x.fp, label: x.label.trim(), der };
+}
+export function deviceKeyFile(v, personId, parsed, { computed_fp, at } = {}) {
+  const person = (v?.people || []).find((p) => p.id === personId);
+  if (!person) throw new Error(`no person ${personId} here`);
+  if (!parsed?.ok) throw new Error('needs a checked device key picture');
+  if (computed_fp !== parsed.fp) throw new Error('the picture\'s fp does not match its key: refused');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const keys = Array.isArray(person.keys) ? person.keys : [];
+  if (keys.some((k) => k?.fp === parsed.fp)) throw new Error(`key ${parsed.fp} is already listed`);
+  const next = { ...person, keys: [...keys, { fp: parsed.fp, kind: 'ios', label: parsed.label, added_at: at }] };
+  return { path: personPath(v, person.id), json: JSON.stringify(next, null, 2) + '\n', record: next };
+}
+
+// Observability: what a person's browser did, as an append-only event (Dinis Cruz, 1 Dec 2026, via cl-1.crm.onboarding:
+// "you should have observability on the site ... Even when I click on copy, you should have received an event ... on the
+// append lane of observability"). crm.event/1, one file per event, never edited, with NO names and NO free text:
+//   { schema, kind: 'onboarding' | 'app', at, fp (this browser's signing fingerprint, or 'none'), invite? (a case id), page
+//     (a path, no query), event (EVENT_NAMES), reason? (EVENT_REASONS, only with open-fail), ms (since the page loaded),
+//     v (the site version), platform (EVENT_PLATFORMS), browser (EVENT_BROWSERS) }
+// Any other field is refused, so a page cannot slip text in. Path: events/<yyyy-mm-dd>/<hhmmss>-<fp hex or none>-<rand>.json.
+export const EVENT_NAMES = ['view', 'login', 'key-shown', 'copy-qr', 'share-opened', 'paste', 'drop', 'open-ok', 'open-fail', 'vault-opened'];
+export const EVENT_REASONS = ['not-a-code', 'other-browser', 'untrusted-sender', 'no-key', 'bad-key', 'network', 'unknown'];
+export const EVENT_PLATFORMS = ['ios', 'android', 'macos', 'windows', 'linux', 'other'];
+export const EVENT_BROWSERS = ['safari', 'chrome', 'firefox', 'edge', 'other'];
+const EVENT_FIELDS = ['schema', 'kind', 'at', 'fp', 'invite', 'page', 'event', 'reason', 'ms', 'v', 'platform', 'browser'];
+export function checkEvent(x) {
+  const e = [], at = `event ${x?.at ?? '?'}:`;
+  if (!x || x.schema !== 'crm.event/1') return [`${at} schema is not crm.event/1`];
+  for (const k of Object.keys(x)) if (!EVENT_FIELDS.includes(k)) e.push(`${at} field ${k} is not allowed (no names, no free text)`);
+  if (!['onboarding', 'app'].includes(x.kind)) e.push(`${at} kind is not onboarding or app`);
+  if (!ISO.test(x.at || '')) e.push(`${at} at is not an ISO time`);
+  if (x.fp !== 'none' && !/^sha256:[0-9a-f]{16}$/.test(x.fp || '')) e.push(`${at} fp is not a signing fingerprint or none`);
+  if (x.invite != null && !CASE_ID.test(x.invite)) e.push(`${at} invite is not a case id`);
+  if (typeof x.page !== 'string' || !/^\/[A-Za-z0-9/_#.-]{0,120}$/.test(x.page)) e.push(`${at} page is not a path (no query)`);
+  if (!EVENT_NAMES.includes(x.event)) e.push(`${at} event is not one of ${EVENT_NAMES.join(', ')}`);
+  if (x.reason != null && (x.event !== 'open-fail' || !EVENT_REASONS.includes(x.reason))) e.push(`${at} reason is only for open-fail, one of ${EVENT_REASONS.join(', ')}`);
+  if (!Number.isInteger(x.ms) || x.ms < 0) e.push(`${at} ms is not a whole number of milliseconds`);
+  if (typeof x.v !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(x.v)) e.push(`${at} v is not a version`);
+  if (!EVENT_PLATFORMS.includes(x.platform)) e.push(`${at} platform is not one of ${EVENT_PLATFORMS.join(', ')}`);
+  if (!EVENT_BROWSERS.includes(x.browser)) e.push(`${at} browser is not one of ${EVENT_BROWSERS.join(', ')}`);
+  return e;
+}
+export function eventFile(x, rand = () => crypto.getRandomValues(new Uint8Array(3))) {
+  const rec = { ...x, schema: 'crm.event/1', at: wIso(x.at) || x.at };
+  const errors = checkEvent(rec); if (errors.length) throw new Error(errors.join('; '));
+  const day = rec.at.slice(0, 10), hms = rec.at.slice(11, 19).replace(/:/g, ''), who = rec.fp === 'none' ? 'none' : rec.fp.slice(7);
+  const r = Array.from(rand(), (b) => b.toString(16).padStart(2, '0')).join('');
+  return { path: `events/${day}/${hms}-${who}-${r}.json`, record: rec, text: JSON.stringify(rec) + '\n' };
+}
+// The other way (two-way, Dinis): an agent's message to one browser, sealed to that browser's encryption key, so only it
+// can read it. In the person's personal vault (inbox/) or, before they have one, an append lane for/<fp hex>/.
+// crm.browser-message/1 { schema, to_fp (the browser's signing fingerprint), to_enc_fp, from (an agent name), at,
+//   sealed (a pki.sgit.ai sealed code: no plain text), reply_to? }. Nothing readable but who, to whom and when.
+export function checkBrowserMessage(x) {
+  const e = [], at = `browser message ${x?.at ?? '?'}:`;
+  if (!x || x.schema !== 'crm.browser-message/1') return [`${at} schema is not crm.browser-message/1`];
+  if (!/^sha256:[0-9a-f]{16}$/.test(x.to_fp || '') || !/^sha256:[0-9a-f]{16}$/.test(x.to_enc_fp || '')) e.push(`${at} needs the browser's two fingerprints`);
+  if (!/^[a-z0-9][a-z0-9.-]*@[A-Za-z0-9.-]+$/.test(x.from || '')) e.push(`${at} from is not an agent name`);
+  if (!ISO.test(x.at || '')) e.push(`${at} at is not an ISO time`);
+  if (typeof x.sealed !== 'string' || !/^m1\./.test(x.sealed)) e.push(`${at} sealed is not a sealed code`);
+  for (const k of Object.keys(x)) if (!['schema', 'to_fp', 'to_enc_fp', 'from', 'at', 'sealed', 'reply_to'].includes(k)) e.push(`${at} field ${k} is not allowed (the message itself is sealed)`);
+  return e;
+}
+export const browserMessagePath = (x, where = 'personal') => (where === 'personal' ? 'inbox/' : `for/${String(x.to_fp).slice(7)}/`) + `${String(x.at).replace(/[:]/g, '').slice(0, 15)}-${String(x.from).split('@')[0]}.json`;
