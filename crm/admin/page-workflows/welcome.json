@@ -1,0 +1,157 @@
+{
+  "schema": "crm.page-workflow/1",
+  "page": "welcome",
+  "route": "#/welcome",
+  "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
+  "owner": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+  "principles": [
+    "p-one-primary-action-per-step",
+    "p-bigger-is-simpler",
+    "p-say-who-and-why",
+    "p-nothing-secret-leaves-the-device"
+  ],
+  "profiles": {
+    "member": "vault name, the vault's own line and owner, the person's next step from the vault's tasks; ids only under Show the record",
+    "invitee": "as member; reached from the You page on the first open of a vault in this browser",
+    "owner": "as member"
+  },
+  "states": [
+    {
+      "id": "W1",
+      "title": "Welcome, with your next step",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "W2",
+      "title": "Welcome, nothing needs you",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "W3",
+      "title": "Welcome to the demo",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "W4",
+      "title": "Show the record (open)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "IN",
+      "title": "First open of a vault, from the You page (another page)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.1"
+    },
+    {
+      "id": "DEMO",
+      "title": "The demo, on another page",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.1"
+    },
+    {
+      "id": "HOME",
+      "title": "Today, or the board for the owner (another page)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.1"
+    },
+    {
+      "id": "YOU",
+      "title": "You, your other vaults (another page)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.1"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "IN",
+      "to": "W1",
+      "on": "first open of this vault in this browser, with an open task for this person"
+    },
+    {
+      "from": "IN",
+      "to": "W2",
+      "on": "first open of this vault in this browser, with no open task for this person"
+    },
+    {
+      "from": "DEMO",
+      "to": "W3",
+      "on": "#/welcome opened in the demo (no vault)"
+    },
+    {
+      "from": "W3",
+      "to": "W4",
+      "on": "Show the record"
+    },
+    {
+      "from": "W1",
+      "to": "W4",
+      "on": "Show the record"
+    },
+    {
+      "from": "W2",
+      "to": "W4",
+      "on": "Show the record"
+    },
+    {
+      "from": "W2",
+      "to": "HOME",
+      "on": "Go to Today (or the board, for the owner)"
+    },
+    {
+      "from": "W1",
+      "to": "YOU",
+      "on": "You (your other vaults)"
+    },
+    {
+      "from": "W2",
+      "to": "YOU",
+      "on": "You (your other vaults)"
+    }
+  ],
+  "versions": [
+    {
+      "v": "v1.1",
+      "at": "2026-12-01T16:26:57Z",
+      "what": "Hand-offs to other pages are states here (IN, DEMO, HOME, YOU), so transitions name only this page's states",
+      "why": "cl-1.conductor.crm: drift-check, transitions may only name states on this page (6 findings)",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/welcome.md"
+    },
+    {
+      "v": "v1",
+      "at": "2026-12-01T16:25:43Z",
+      "what": "First record of the live welcome (CRM v0.1.134): states W1 to W4, how a person arrives, what it shows, open questions",
+      "why": "org-task0070 (cl-1.crm.pm: #/welcome is onboarding's); Dinis's 1 Dec memo (about 15:03 UTC): a welcome from the vault after a vault is added",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/notes/2026-12-01-dinis-memo-pages-as-workflows.md"
+    }
+  ]
+}
