@@ -1,0 +1,68 @@
+name: CRM tests
+# On every push to dev or a CRM helper branch (work/crm.*): build the CRM site and vault app from crm/, run the CRM's
+# tests, the drift check, the leak scan and the browser tests that use only the demo. No secrets, no keys, nothing
+# deployed or committed: a red or green mark on each helper's commit before cl-1.conductor.crm merges it into dev.
+# Proposed by cl-1.crm.admin-dev@SovereignWebsite.dinis and agreed by cl-1.conductor.crm, 1 Dec 2026 (group 1 of
+# https://crm.tool.sovereignweb.site/articles/crm-flows-as-github-workflows/). Moved here from AgentiCCells__Cell__Email
+# with the CRM's source, 1 Dec 2026 (Dinis Cruz: "change the CRM source to Site Tool CRM, correct.").
+on:
+  push:
+    branches: [dev, 'work/crm.**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: crm-tests-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the CRM site and the vault app
+        run: |
+          node crm/scripts/build-site.mjs
+          node crm/vault-app/build.mjs
+      - name: CRM tests (node --test)
+        run: node --test crm/tests/*.test.mjs
+      - name: CRM drift check (model, schemas, consumers)
+        run: node crm/tools/drift-check.mjs
+      - name: Leak scan (crm/ and its builds; the site's own scan runs in Pages)
+        run: node crm/scripts/leak-scan.mjs
+      - name: Browser tests on the demo (no network beyond the local site)
+        run: |
+          npm install --no-save --no-audit --no-fund --loglevel=error playwright@1.49.1
+          npx playwright install --with-deps chromium
+          (cd crm/_build/site && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          for i in $(seq 1 20); do curl -fs http://localhost:8765/ >/dev/null && break; sleep 0.5; done
+          mkdir -p "$RUNNER_TEMP/shots"
+          for t in hot actions outbox ask coldwalk; do
+            echo "== browser-$t"
+            node "crm/tests/browser-$t.cjs" "$RUNNER_TEMP/shots/$t"
+          done
+          echo "== browser-invite"
+          node crm/tests/browser-invite.cjs
+          echo "== browser-drafts"
+          node crm/tests/browser-drafts.cjs
+          echo "== browser-decision"
+          node crm/tests/browser-decision.cjs "$RUNNER_TEMP/shots/decision"
+          echo "== browser-foryou-index"
+          node crm/tests/browser-foryou-index.cjs
+          echo "== browser-vault-app"
+          node crm/tests/browser-vault-app.cjs crm/_build/vault-app/index.html "$RUNNER_TEMP/shots/vault-app"
+      - name: Keep the screenshots when a browser test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crm-test-shots
+          path: ${{ runner.temp }}/shots
+          retention-days: 7

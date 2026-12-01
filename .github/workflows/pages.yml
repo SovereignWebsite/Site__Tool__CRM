@@ -54,22 +54,21 @@ jobs:
           if [ "${{ github.event_name }}" = schedule ] && [ -n "$last" ]; then next=$last; fi
           echo "version=v${VERSION_BASE}.${next}" >> "$GITHUB_OUTPUT"
           echo "Version: v${VERSION_BASE}.${next}" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Admin pages and team data (build-admin.mjs, Email Cell pinned to a commit; public sources only)
-        # Code from AgentiCCells__Cell__Email at EMAIL_CELL_COMMIT, never a moving branch; the CRM keeper bumps it in a
-        # signed commit. It reads public repositories and the workflow runs API (this job's read-only token, which stays
-        # in the runner), and writes site/admin/, site/join/ and site/data/{team,repos,decisions}.json for this build
-        # only: nothing is committed. Proposed by cl-1.crm.admin-dev, 1 Dec 2026.
+      - name: Admin pages and team data (crm/scripts/build-admin.mjs from this commit; public sources only)
+        # The CRM's source is in this repository (crm/) since 1 Dec 2026, so the code that runs is the commit being
+        # deployed: no other repository's code runs here. It reads this repository's dev and work/crm.* branches,
+        # public clones of Site__Agent__Conductor and Site__Agent__CRM, and the workflow runs API (this job's read-only
+        # token, which stays in the runner), and writes site/admin/, site/join/, site/articles/ and site/data/*.json
+        # for this build only: nothing is committed. Proposed by cl-1.crm.admin-dev, 1 Dec 2026; moved off the Email
+        # Cell by cl-1.conductor.crm, 1 Dec 2026.
         env:
           GH_TOKEN: ${{ github.token }}
-          EMAIL_CELL_COMMIT: 35e8ac786409d1835f0a6fd0c17f9007a4a366d2
         run: |
           w="$RUNNER_TEMP/admin"; mkdir -p "$w"
-          git clone -q --filter=blob:none https://github.com/AgentiCCells/AgentiCCells__Cell__Email.git "$w/cell"
-          git -C "$w/cell" -c advice.detachedHead=false checkout -q "$EMAIL_CELL_COMMIT"
-          git -C "$w/cell" fetch -q origin 'refs/heads/work/crm.*:refs/remotes/origin/work/crm.*'
+          git fetch -q origin '+refs/heads/work/crm.*:refs/remotes/origin/work/crm.*' || true
           git clone -q -b dev https://github.com/SovereignWebsite/Site__Agent__Conductor.git "$w/conductor"
           git clone -q -b dev https://github.com/SovereignWebsite/Site__Agent__CRM.git "$w/agents-crm"
-          node "$w/cell/crm/scripts/build-admin.mjs" --gh --out "$w/out" --tool "$GITHUB_WORKSPACE" --conductor "$w/conductor" --agents-crm "$w/agents-crm"
+          node crm/scripts/build-admin.mjs --gh --out "$w/out" --conductor "$w/conductor" --agents-crm "$w/agents-crm"
           cp -r "$w/out/." site/
       - name: Build (version.json and the version chip)
         run: node .github/ci/build.mjs
