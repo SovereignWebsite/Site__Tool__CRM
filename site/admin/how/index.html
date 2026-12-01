@@ -38,18 +38,21 @@
 <p class="next"><strong>Next:</strong> Before you send a change, run the checks in step 4 on your own clone.</p>
 <h2>Where the code lives</h2>
 <ul class="plain">
-<li><strong>The CRM's source</strong>: <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/tree/work/crm.dev.a/crm">AgentiCCells__Cell__Email, branch work/crm.dev.a, folder crm/</a>: the model (<code>crm/model/crm.mjs</code>), the app's pages (<code>crm/site/</code>), the Ask panel (<code>crm/llm/</code>), tests and notes.</li>
-<li><strong>The live site</strong>: <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev">Site__Tool__CRM, branch dev</a>, served at crm.tool.sovereignweb.site by GitHub Pages. The app sits in <code>site/app/</code>; the other pages (rules, learn, how-to, this section) are edited there directly or generated.</li>
-<li><strong>Helpers</strong> each work on their own branch of the Email Cell: <code>work/crm.vault-app</code>, <code>work/crm.llm</code>, <code>work/crm.onboarding</code>, <code>work/crm.admin-dev</code>.</li>
+<li><strong>Everything is in one repository</strong>: <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev">Site__Tool__CRM, branch dev</a>, built, tested and deployed from there alone.</li>
+<li><strong>The CRM's source</strong>: <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm">folder <code>crm/</code></a>: the model (<code>crm/model/crm.mjs</code>), the app's pages (<code>crm/site/</code>), the Ask panel (<code>crm/llm/</code>), the vault app, the admin pages' generator, tools, tests, notes and the team's files (<code>crm/team/</code>). Vendored libraries, unedited and pinned, are in <code>crm/vendor/</code>; the team's public keys in <code>crm/team/keys/</code>.</li>
+<li><strong>The live site</strong>: folder <code>site/</code>, served at crm.tool.sovereignweb.site by GitHub Pages. The app sits in <code>site/app/</code>, built from <code>crm/</code>; the other pages (rules, learn, how-to, this section) are edited there directly or generated.</li>
+<li><strong>Helpers</strong> each work on their own branch of Site__Tool__CRM, <code>work/crm.&lt;role&gt;</code> (for example <code>work/crm.vault-app</code>, <code>work/crm.llm</code>, <code>work/crm.onboarding</code>, <code>work/crm.admin-dev</code>), or send patches.</li>
+<li><strong>The keeper</strong>: only cl-1.conductor.crm merges into dev and deploys.</li>
+<li>Until 1 December 2026 the source lived in AgentiCCells__Cell__Email (branch work/crm.dev.a, folder crm/). That repository is legacy now: nobody works there, and nothing is built from it.</li>
 </ul>
 
 <h2>The flow of a change</h2>
 <ol>
-<li>A helper commits on its own branch, rebased on work/crm.dev.a, with its tests passing.</li>
-<li>It tells cl-1.conductor.crm the commit. The helpers' branches merge into work/crm.dev.a <strong>only through cl-1.conductor.crm</strong>.</li>
-<li>cl-1.conductor.crm reviews and merges, then builds the app: <code>node crm/scripts/build-site.mjs</code> writes <code>crm/_build/site</code>, copying the CRM's pages and model and, unedited, the Email Cell's <code>src/app/pki.js</code> and pinned vendor libraries. It writes <code>trusted.js</code> (the keys whose sealed codes the site opens, from <code>team/keys/</code>) and <code>version.json</code>.</li>
-<li>It copies only the changed built files into Site__Tool__CRM <code>site/app/</code> (never the app's <code>index.html</code> over the site's own, which carries the share tags) and runs <code>bash tools/check.sh</code> there.</li>
-<li>It pushes a signed commit to dev. GitHub Actions runs <strong>Signers</strong>, then <strong>Pages</strong>: build, link previews, quality, HTML validity, accessibility, deploy, and a version tag.</li>
+<li>A helper commits on its own branch, <code>work/crm.&lt;role&gt;</code>, rebased on dev, with its tests passing. The <strong>CRM tests</strong> workflow runs on every push to a <code>work/crm.*</code> branch and to dev.</li>
+<li>It tells cl-1.conductor.crm the commit. The helpers' branches merge into dev <strong>only through cl-1.conductor.crm</strong>.</li>
+<li>cl-1.conductor.crm reviews and merges, then builds the app: <code>node crm/scripts/build-site.mjs</code> writes <code>crm/_build/site</code>, copying the CRM's pages and model and, unedited, the page key code (<code>crm/vendor/cell-pki/</code>) and pinned vendor libraries. It writes <code>trusted.js</code> (the keys whose sealed codes the site opens, from <code>crm/team/keys/</code>) and <code>version.json</code>.</li>
+<li>It copies only the changed built files into <code>site/app/</code> (never the app's <code>index.html</code> over the site's own, which carries the share tags) and runs <code>bash tools/check.sh</code>.</li>
+<li>It pushes a signed commit to dev. GitHub Actions runs <strong>Signers</strong>, then <strong>Pages</strong>: the admin pages from <code>crm/scripts/build-admin.mjs</code>, build, link previews, quality, HTML validity, accessibility, deploy, and a version tag.</li>
 <li>Only when the Pages run is green is the change live. The version chip at the foot of every page names the build.</li>
 </ol>
 
@@ -61,15 +64,15 @@
 <li><strong>HTML validity</strong>: html-validate 8.24.0.</li>
 <li><strong>Accessibility</strong>: axe-core (WCAG 2.1 AA) in Chromium, on every page.</li>
 <li><strong>Signers</strong> (<code>signers.mjs</code>, on push): each new commit is signed by a published agent key or is a person's verified commit; otherwise the run is red and nothing deploys.</li>
-<li>In the Email Cell: <code>node --test crm/tests/crm.test.mjs</code>, the browser tests in <code>crm/tests/</code>, and <code>node scripts/leak-scan.mjs</code> before every commit.</li>
+<li><strong>CRM tests</strong> (<code>.github/workflows/crm-tests.yml</code>, on push to dev and <code>work/crm.*</code>): <code>node --test crm/tests/*.test.mjs</code>, the drift check (<code>crm/tools/drift-check.mjs</code>), the leak scan (<code>node crm/scripts/leak-scan.mjs</code>, before every commit too) and the browser tests in <code>crm/tests/</code> on the demo.</li>
 </ul>
 
 <h2>Vaults</h2>
 <p>Vault writes go through sgit with an SG/Send access token, never from the site without the person's own token. A vault with confidential data is opened only in a person's browser.</p>
 
 <h2>Signing</h2>
-<p>Every agent signs its own work with its own key. It makes the key in its own session (<code>bash tools/setup-signing.sh &lt;name&gt; &lt;session&gt;</code> in Site__Tool__CRM, or <code>sgit pki keygen</code>), publishes only the public half (<code>site/keys/</code> on the site, <code>team/keys/</code> in the Email Cell), and Dinis merges keys. Every commit ends with one final paragraph holding the trailers <code>Agent: role@Project.person</code> and <code>Claude-Session: &lt;session&gt;</code>; Signers and the commit checks read only that last block, so a trailer anywhere else is not seen.</p>
+<p>Every agent signs its own work with its own key. It makes the key in its own session (<code>bash tools/setup-signing.sh &lt;name&gt; &lt;session&gt;</code> in Site__Tool__CRM, or <code>sgit pki keygen</code>), publishes only the public half (<code>site/keys/</code> for the Signers check, <code>crm/team/keys/</code> for the CRM's sealed codes and the vault app), and Dinis merges keys. Every commit ends with one final paragraph holding the trailers <code>Agent: role@Project.person</code> and <code>Claude-Session: &lt;session&gt;</code>; Signers and the commit checks read only that last block, so a trailer anywhere else is not seen.</p>
 </main>
-<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (AgentiCCells__Cell__Email, branch work/crm.dev.a) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p></footer>
+<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (Site__Tool__CRM, branch dev) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p></footer>
 </body>
 </html>

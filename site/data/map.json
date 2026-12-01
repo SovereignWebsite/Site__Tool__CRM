@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.map/1",
- "read": "2026-12-01T13:48Z",
+ "read": "2026-12-01T13:58Z",
  "sessions_shown": false,
  "sessions_checked": "2026-12-01T13:12Z",
  "sessions_checked_from": "account A (cl-1)",
@@ -28,7 +28,7 @@
   },
   {
    "kind": "mismatch",
-   "title": "CRM agents wired to the Email Cell, while the CRM site is Site__Tool__CRM",
+   "title": "CRM agents wired to the Email Cell, while the CRM's source is now in Site__Tool__CRM",
    "agents": [
     "cl-1.crm.admin-dev@SovereignWebsite.dinis",
     "cl-1.crm.llm@SovereignWebsite.dinis",
@@ -36,7 +36,7 @@
     "cl-1.crm.sherpa@SovereignWebsite.dinis",
     "cl-1.crm.vault-app@SovereignWebsite.dinis"
    ],
-   "why": "Their code lives in AgentiCCells__Cell__Email (crm/, work/crm.* branches) and reaches the site only through cl-1.conductor.crm. Moving the CRM source into its own repository, or into Site__Tool__CRM, is a decision for Dinis."
+   "why": "The CRM's source moved from AgentiCCells__Cell__Email (legacy) to Site__Tool__CRM, folder crm/, on 1 Dec 2026. Each of these agents updates the repos in its agent.json to Site__Tool__CRM, branch work/crm.<role>, and works there (see /join/)."
   },
   {
    "kind": "archive",

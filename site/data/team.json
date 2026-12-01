@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T13:48Z",
- "from": "AgentiCCells__Cell__Email 63ebef2",
+ "read": "2026-12-01T13:58Z",
+ "from": "Site__Tool__CRM a39a635",
  "sessions_shown": false,
  "agents": [
   {
@@ -116,54 +116,50 @@
      "branch": "dev"
     },
     {
-     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
      "repo": "SovereignWebsite/Site__Tool__CRM",
      "branch": "dev"
     }
    ],
-   "source": "Site__Agent__Conductor 2ec5107 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+   "source": "Site__Agent__Conductor f048b7f site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "92c2de7",
-     "time": "2026-12-01T13:47:06+00:00",
-     "subject": "app: For you without 404s, same-browser warning and plain sealed-to-another-key error, decisions on Today and the board, plain confirm, two ways in under the headline (cl-1.crm.admin-dev: org-task0022, 0024, 0026)",
+     "hash": "a39a635",
+     "time": "2026-12-01T13:58:33+00:00",
+     "subject": "crm/: the passkey once per tab (org-task0035), from the Email Cell's e284190",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "8c146cb",
-     "time": "2026-12-01T13:46:25+00:00",
-     "subject": "crm/site-admin: regenerated",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "f84f2a9",
-     "time": "2026-12-01T13:46:07+00:00",
-     "subject": "Merge work/crm.admin-dev 97afa23 (org-task0022, 0024, 0026, menus)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "78cb489",
-     "time": "2026-12-01T13:45:15+00:00",
-     "subject": "guide: 92 entries, the ledger's walk items mapped (cl-1.crm.librarian, b340a5a)",
+     "hash": "d566c78",
+     "time": "2026-12-01T13:58:19+00:00",
+     "subject": "app: passkey once per tab, again only at sensitive steps (cl-1.crm.vault-app, org-task0035)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "2b5d690",
-     "time": "2026-12-01T13:43:55+00:00",
-     "subject": "guide: 91 entries from the sherpa's recheck (cl-1.crm.librarian); deploy pinned at 55206c3 (drift check)",
+     "hash": "6db9722",
+     "time": "2026-12-01T13:57:48+00:00",
+     "subject": "crm/: the CRM's source moves here from AgentiCCells__Cell__Email (work/crm.dev.a at 21ae305)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "8504a19",
+     "time": "2026-12-01T13:54:37+00:00",
+     "subject": "app: invite says who invited you and the three steps; step 2 opens what comes back; plain message for a cut-short link (cl-1.crm.admin-dev, org-task0033)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "f048b7f",
+     "time": "2026-12-01T13:53:26+00:00",
+     "subject": "conductor.crm: now.md brought up to date (1 Dec, 14:00 UTC)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Agent__Conductor",
      "branch": "dev"
     }
    ],
@@ -174,19 +170,19 @@
      "access": "push"
     },
     {
-     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a",
+     "repo": "SovereignWebsite/Site__Tool__CRM",
+     "branch": "dev",
      "access": "push"
     },
     {
-     "repo": "SovereignWebsite/Site__Tool__CRM",
-     "branch": "dev",
+     "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a",
      "access": "push"
     }
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T13:47:06+00:00",
+   "last_activity": "2026-12-01T13:58:33+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -196,7 +192,6 @@
    ],
    "session_branch": "dev",
    "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.dev.a",
     "Site__Tool__CRM@dev",
     "Site__Agent__Conductor@dev"
    ],
@@ -204,7 +199,7 @@
     "ok": true,
     "notes": []
    },
-   "key_file": "team/keys/cl-1-conductor-crm-sovereignwebsite.json"
+   "key_file": "crm/team/keys/cl-1-conductor-crm-sovereignwebsite.json"
   },
   {
    "name": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
@@ -235,49 +230,8 @@
      "branch": "dev"
     }
    ],
-   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.admin-dev/agent.json",
-   "commits": [
-    {
-     "hash": "97afa23",
-     "time": "2026-12-01T13:45:36+00:00",
-     "subject": "crm: QA-001 For you index (org-task0022), one-device line and sealed-to-another-key message (org-task0026), sherpa walk 02 fixes (org-task0024), menu labels",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "adc0ee0",
-     "time": "2026-12-01T13:43:15+00:00",
-     "subject": "Merge work/crm.dev.a into work/crm.admin-dev",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "b1ef417",
-     "time": "2026-12-01T13:43:06+00:00",
-     "subject": "wip: org-task0022, 0026, 0024 and menu labels (before merging work/crm.dev.a)",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "ddf6ab9",
-     "time": "2026-12-01T13:30:35+00:00",
-     "subject": "Merge work/crm.dev.a into work/crm.admin-dev",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "f096bf6",
-     "time": "2026-12-01T13:26:38+00:00",
-     "subject": "crm: org-task0020 additions: what happens after Send on WhatsApp; Guide in the admin nav and on /join/; /join/ keeps the sherpa's wording",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    }
-   ],
+   "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
+   "commits": [],
    "wired": [
     {
      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -299,14 +253,12 @@
     "AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "session_branch": "work/crm.admin-dev",
-   "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.dev.a"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
    },
-   "key_file": "team/keys/cl-1-crm-admin-dev-sovereignwebsite.json"
+   "key_file": "crm/team/keys/cl-1-crm-admin-dev-sovereignwebsite.json"
   },
   {
    "name": "cl-1.crm.design@SovereignWebsite.dinis",
@@ -318,7 +270,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 2ec5107 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor f048b7f site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -350,7 +302,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 2ec5107 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor f048b7f site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -389,49 +341,8 @@
     "signing_fingerprint": "sha256:2a95117d39639723"
    },
    "repos": [],
-   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.llm/agent.json",
-   "commits": [
-    {
-     "hash": "d4a4060",
-     "time": "2026-12-01T12:57:45+00:00",
-     "subject": "crm/team, crm/handover: cl-1.crm.llm notes org-task0002",
-     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "e96b649",
-     "time": "2026-12-01T12:56:46+00:00",
-     "subject": "Merge work/crm.dev.a (9906f03) into work/crm.llm",
-     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "283c297",
-     "time": "2026-12-01T12:56:36+00:00",
-     "subject": "crm: Ask can answer \"which agent looks after UX?\" from the team's public roles, on any page",
-     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "916760d",
-     "time": "2026-12-01T11:57:27+00:00",
-     "subject": "crm/team: cl-1.crm.llm's entry (crm.agent/1) and now.md",
-     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.llm"
-    },
-    {
-     "hash": "8928ad2",
-     "time": "2026-12-01T03:44:08+00:00",
-     "subject": "crm/llm: the confidential gate exempts only a provider that says offDevice: false",
-     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.onboarding"
-    }
-   ],
+   "source": "Site__Tool__CRM dev crm/team/cl-1.crm.llm/agent.json",
+   "commits": [],
    "wired": [
     {
      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -448,14 +359,12 @@
     "AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "session_branch": "work/crm.llm",
-   "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.dev.a"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
    },
-   "key_file": "team/keys/cl-1-crm-llm-sovereignwebsite.json"
+   "key_file": "crm/team/keys/cl-1-crm-llm-sovereignwebsite.json"
   },
   {
    "name": "cl-1.crm.onboarding@SovereignWebsite.dinis",
@@ -474,49 +383,8 @@
     "signing_fingerprint": "sha256:ead93f0a930198cb"
    },
    "repos": [],
-   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.onboarding/agent.json",
-   "commits": [
-    {
-     "hash": "f443fb9",
-     "time": "2026-12-01T11:56:57+00:00",
-     "subject": "crm/team: cl-1.crm.onboarding's entry (crm.agent/1) and now.md",
-     "agent": "cl-1.crm.onboarding@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.onboarding"
-    },
-    {
-     "hash": "54b023b",
-     "time": "2026-12-01T11:50:56+00:00",
-     "subject": "Merge origin/work/crm.onboarding (db72ba3, same content as 4eff3db before the rebase)",
-     "agent": "cl-1.crm.onboarding@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.onboarding"
-    },
-    {
-     "hash": "af0e087",
-     "time": "2026-12-01T11:50:56+00:00",
-     "subject": "crm/model: member track for crm.onboarding/1 (invited, key-in, sealed, opened); drafts on the live links",
-     "agent": "cl-1.crm.onboarding@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.onboarding"
-    },
-    {
-     "hash": "4eff3db",
-     "time": "2026-12-01T11:49:00+00:00",
-     "subject": "crm/notes: invite workflow over WhatsApp and email; cl-1.crm.onboarding's public key",
-     "agent": "cl-1.crm.onboarding@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.onboarding"
-    },
-    {
-     "hash": "db72ba3",
-     "time": "2026-12-01T11:46:54+00:00",
-     "subject": "crm/notes: invite workflow over WhatsApp and email; cl-1.crm.onboarding's public key",
-     "agent": "cl-1.crm.onboarding@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.onboarding"
-    }
-   ],
+   "source": "Site__Tool__CRM dev crm/team/cl-1.crm.onboarding/agent.json",
+   "commits": [],
    "wired": [
     {
      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -533,14 +401,12 @@
     "AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "session_branch": "work/crm.onboarding",
-   "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.dev.a"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
    },
-   "key_file": "team/keys/cl-1-crm-onboarding-sovereignwebsite.json"
+   "key_file": "crm/team/keys/cl-1-crm-onboarding-sovereignwebsite.json"
   },
   {
    "name": "cl-1.crm.ontologist@SovereignWebsite.dinis",
@@ -552,7 +418,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 2ec5107 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor f048b7f site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -584,7 +450,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 2ec5107 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor f048b7f site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -626,33 +492,8 @@
     "signing_fingerprint": "sha256:3d54a9530d368c76"
    },
    "repos": [],
-   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.sherpa/agent.json",
-   "commits": [
-    {
-     "hash": "5237630",
-     "time": "2026-12-01T13:23:17+00:00",
-     "subject": "team/keys: cl-1.crm.sherpa's public key",
-     "agent": "cl-1.crm.sherpa@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "eaf52a7",
-     "time": "2026-12-01T13:23:17+00:00",
-     "subject": "crm/team: cl-1.crm.sherpa joins (agent file and now.md)",
-     "agent": "cl-1.crm.sherpa@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "437a2a8",
-     "time": "2026-12-01T13:23:17+00:00",
-     "subject": "join page: what a new agent hesitates on (org-task0013)",
-     "agent": "cl-1.crm.sherpa@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    }
-   ],
+   "source": "Site__Tool__CRM dev crm/team/cl-1.crm.sherpa/agent.json",
+   "commits": [],
    "wired": [
     {
      "repo": "SovereignWebsite/Site__Agent__Sherpa",
@@ -672,14 +513,12 @@
    "session_status": null,
    "session_started_with": [],
    "session_branch": null,
-   "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.dev.a"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
    },
-   "key_file": "team/keys/cl-1-crm-sherpa-sovereignwebsite.json"
+   "key_file": "crm/team/keys/cl-1-crm-sherpa-sovereignwebsite.json"
   },
   {
    "name": "cl-1.crm.vault-app@SovereignWebsite.dinis",
@@ -698,49 +537,8 @@
     "signing_fingerprint": "sha256:f37df472ee4f834c"
    },
    "repos": [],
-   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.vault-app/agent.json",
-   "commits": [
-    {
-     "hash": "556bfc4",
-     "time": "2026-12-01T13:34:30+00:00",
-     "subject": "crm/model: reader checks to cl-1.crm.ontologist's spec; VAULT_SCHEMAS with writable flags",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "6727ce8",
-     "time": "2026-12-01T13:25:14+00:00",
-     "subject": "crm/model: reader checks as warnings, one VAULT_SCHEMAS, ISO times with fractional seconds (org-task0021)",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "26b67eb",
-     "time": "2026-12-01T12:56:31+00:00",
-     "subject": "crm: agent mail SEND: sendFiles writes the mailroom and outbox copies",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "3d31df3",
-     "time": "2026-12-01T12:55:08+00:00",
-     "subject": "crm: vault-app log: Dinis: agent mail in the CRM team vault; the repository question",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "4c3902d",
-     "time": "2026-12-01T12:51:23+00:00",
-     "subject": "crm: vault-app log: task org-task0004 (Messages on the site)",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    }
-   ],
+   "source": "Site__Tool__CRM dev crm/team/cl-1.crm.vault-app/agent.json",
+   "commits": [],
    "wired": [
     {
      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -750,21 +548,19 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T13:34:30+00:00",
+   "last_activity": "2026-12-01T12:00Z",
    "active": true,
    "session_status": "waiting for an answer in its own session",
    "session_started_with": [
     "AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "session_branch": "work/crm.vault-app",
-   "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.dev.a"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
    },
-   "key_file": "team/keys/cl-1-crm-vault-app-sovereignwebsite.json"
+   "key_file": "crm/team/keys/cl-1-crm-vault-app-sovereignwebsite.json"
   },
   {
    "name": "crm.dev.a@AgentiCCells.dinis",
@@ -795,7 +591,7 @@
     "signing_fingerprint": "sha256:5082f0417d7ae097"
    },
    "repos": [],
-   "source": "AgentiCCells__Cell__Email work/crm.dev.a crm/handover/agent.json",
+   "source": "Site__Tool__CRM dev crm/handover/agent.json",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -816,7 +612,7 @@
     "ok": true,
     "notes": []
    },
-   "key_file": "team/keys/crm-dev-a-agenticcells.json"
+   "key_file": "crm/team/keys/crm-dev-a-agenticcells.json"
   },
   {
    "name": "c.crm.dev@SovereignWebsite.dinis",
