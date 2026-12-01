@@ -1,0 +1,14 @@
+{
+  "schema": "crm.objectives/1",
+  "repo": "SovereignWebsite/Site__Tool__CRM",
+  "objectives": [
+    { "id": "o-move-source", "title": "The CRM is built, tested and deployed from this repository alone (AgentiCCells is legacy)", "status": "done", "owner": "cl-1.conductor.crm" },
+    { "id": "o-invitee-path", "title": "An invitee can join a team vault on their phone without help (the Web Summit invites)", "status": "open", "owner": "cl-1.conductor.crm" },
+    { "id": "o-run-the-project", "title": "The team runs this project in the CRM: agents as records, tasks on the board, every question for Dinis a decision", "status": "open", "owner": "cl-1.crm.pm" },
+    { "id": "o-simpler", "title": "The bigger the software, the simpler it becomes: each person sees only the features they need", "status": "open", "owner": "cl-1.crm.design" },
+    { "id": "o-browser-agent", "title": "An agent in the browser that greets, reads the CRM through tools and only proposes changes", "status": "open", "owner": "cl-1.crm.llm" },
+    { "id": "o-personal-vault", "title": "A personal vault per person, holding their keys, browsers and settings", "status": "open", "owner": "cl-1.crm.vault-app" },
+    { "id": "o-flows-views-ids-trust", "title": "Flows, agent views, ids from objective to commit, and one trust registry", "status": "open", "owner": "cl-1.crm.ontologist" },
+    { "id": "o-history", "title": "Every agent starts from a current history and the root-cause log", "status": "open", "owner": "cl-1.crm.historian" }
+  ]
+}
