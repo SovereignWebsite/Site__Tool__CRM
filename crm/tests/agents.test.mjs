@@ -31,3 +31,23 @@ test('agent fields that point nowhere or have the wrong shape warn, and never st
     'person p-bot: agent.key_fp is not a fingerprint', 'person p-bot: agent.session is not a session link', 'person p-lead: agent is set but type is not agent', 'person p-lead: agent.reports_to is itself'])
     assert.ok(w.includes(x), x);
 });
+
+// A node that is another CRM (Dinis Cruz, 1 Dec 2026; cl-1.conductor.crm's rulings on public read keys).
+const PUB = (id) => ['sgit', 'public', 'read', 'a'.repeat(64)].join('_') + ':' + id; // made up; built from parts for the leak scan
+test('a company can open into another CRM; a public read key only where allowed; never a private key', () => {
+  const f = files(); let v = crm.readVault(f);
+  const [one] = crm.orgCrmFile(v, 'o-team', { vault: 'abcd1234', name: 'The team CRM', public_read: PUB('abcd1234') });
+  f[one.path] = one.text; v = crm.readVault(f);
+  assert.deepEqual(crm.checkCrm(v), []); assert.deepEqual(crm.crmWarnings(v), []);
+  assert.deepEqual(crm.crmOf(v), [{ org: 'o-team', name: 'The team CRM', vault: 'abcd1234', public: true }]);
+  assert.throws(() => crm.orgCrmFile(v, 'o-team', { vault: 'abcd1234', public_read: PUB('zzzz9999') }), /is for vault zzzz9999/);
+  assert.throws(() => crm.orgCrmFile(v, 'o-team', { vault: 'abcd1234', public_read: ['sgit', 'private', 'vault', 'x'].join('_') + ':abcd1234' }), /private key|not a public read key/);
+  // In a confidential vault a public read key is refused, by the writer and by the reader.
+  const g = { ...f, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', confidential: true }) }; const w = crm.readVault(g);
+  assert.ok(crm.checkCrm(w).some((x) => /confidential/.test(x)));
+  assert.throws(() => crm.orgCrmFile(w, 'o-team', { vault: 'abcd1234', public_read: PUB('abcd1234') }), /confidential/);
+  // Without a key it is fine anywhere; a cycle is harmless because nothing is followed.
+  const [two] = crm.orgCrmFile(w, 'o-team', { vault: 'abcd1234' }); g[two.path] = two.text;
+  assert.deepEqual(crm.checkCrm(crm.readVault(g)), []);
+  const [gone] = crm.orgCrmFile(crm.readVault(g), 'o-team', { vault: '' }); assert.equal(gone.record.crm, undefined);
+});

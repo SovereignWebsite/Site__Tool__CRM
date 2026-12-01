@@ -6,7 +6,7 @@
   "x-crm": {
     "path": "orgs/<id>.json or orgs/<id>/org.json (the folder wins)",
     "status": "current",
-    "model": "Site__Tool__CRM crm/model/crm.mjs companyFiles, KINDS",
+    "model": "Site__Tool__CRM crm/model/crm.mjs companyFiles, KINDS, orgCrmFile, crmOf",
     "read_as_same": [
       "demo.org/1"
     ],
@@ -57,6 +57,27 @@
     },
     "synthetic": {
       "type": "boolean"
+    },
+    "crm": {
+      "type": "object",
+      "description": "this node has its own CRM, in that vault. Never a private key; a public read key only in a vault that is not confidential, and only for the vault named. Opened lazily.",
+      "required": [
+        "vault"
+      ],
+      "properties": {
+        "vault": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{4,24}$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "public_read": {
+          "type": "string",
+          "pattern": "^sgit_public_read_[a-f0-9]{64}:[a-z0-9]{4,24}$"
+        }
+      }
     }
   }
 }

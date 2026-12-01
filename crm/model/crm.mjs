@@ -291,6 +291,7 @@ function recordWarnings(v) {
     if (l?.owner_id != null && !people.has(l.owner_id)) w.push(`lead ${l.org}: owner_id ${l.owner_id} is no person here`);
   }
   for (const p of v.people || []) if (p?.alias != null && !ALIAS.test(p.alias)) w.push(`person ${p.id}: alias is not a mailbox name (role.team or name.human)`);
+  for (const o of v.orgs || []) if (o?.crm != null) w.push(...orgCrmWarnings(o));
   // An agent's own record (cl-1.crm.ontologist for cl-1.crm.pm, 1 Dec 2026): person.agent, only with type 'agent'. The
   // agent's name is its identity; session is the current link only. Copied from the agent's own agent.json.
   for (const p of v.people || []) {
@@ -519,6 +520,7 @@ export function checkCrm(v) {
     }
   }
   for (const d of v.decisions || []) errors.push(...checkDecision(v, d));
+  for (const o of v.orgs || []) if (o?.crm != null) errors.push(...orgCrmErrors(v, o));
   for (const i of v.initiatives || []) errors.push(...checkInitiative(v, i));
   for (const c of v.comments || []) errors.push(...checkComment(v, c));
   const tids = new Set();
@@ -697,6 +699,45 @@ export const newId = (prefix, rand = () => crypto.getRandomValues(new Uint8Array
 
 // Where a company's record lives: where it already is, else in its own folder.
 export const orgPath = (v, id) => v.org_paths?.get(id) || `orgs/${id}/org.json`;
+
+// A node that is another CRM (Dinis Cruz, 1 Dec 2026: "You have a CRM of CRMs, one node in the CRM could be another
+// complete different CRM"; agreed with cl-1.conductor.crm). On a company, optional: crm: { vault, name?, public_read? }.
+// It opens lazily, only when a person asks, so a cycle (A points to B, B to A) is harmless. Never a private key. A public
+// read key only in a vault that is not confidential, and only for the vault it names (cl-1.conductor.crm's ruling).
+const PUBLIC_READ = /^sgit_public_read_[a-f0-9]{64}:([a-z0-9]{4,24})$/, CRM_VAULT = /^[a-z0-9]{4,24}$/;
+function orgCrmErrors(v, o) {
+  const e = [], at = `company ${o.id}: crm`, c = o.crm;
+  if (typeof c !== 'object' || Array.isArray(c)) return [`${at} is not an object`];
+  if (/sgit_private_/.test(JSON.stringify(c)) || KEY_SHAPED.test(JSON.stringify(c))) e.push(`${at} holds a private key: never store one here`);
+  if (c.public_read != null) {
+    if (v.manifest?.confidential === true) e.push(`${at} has a public read key, but this vault is confidential`);
+    const m = PUBLIC_READ.exec(String(c.public_read));
+    if (!m) e.push(`${at}.public_read is not a public read key`);
+    else if (m[1] !== c.vault) e.push(`${at}.public_read is for vault ${m[1]}, not ${c.vault}`);
+  }
+  return e;
+}
+function orgCrmWarnings(o) {
+  const c = o.crm, at = `company ${o.id}: crm`;
+  if (typeof c !== 'object' || c == null || Array.isArray(c)) return [];
+  return [...(CRM_VAULT.test(c.vault || '') ? [] : [`${at}.vault is not a vault id`]), ...(c.name != null && typeof c.name !== 'string' ? [`${at}.name is not text`] : [])];
+}
+// The company file with its crm field set (or removed, with vault ''). Throws where checkCrm would refuse.
+export function orgCrmFile(v, orgId, { vault = '', name = '', public_read = '' }) {
+  const o = v.orgs.find((x) => x.id === orgId);
+  if (!o) throw new Error(`no such company ${orgId}`);
+  const rec = { ...o };
+  if (!vault) delete rec.crm;
+  else {
+    if (!CRM_VAULT.test(vault)) throw new Error(`"${vault}" is not a vault id`);
+    rec.crm = { vault, ...(String(name).trim() ? { name: String(name).trim().slice(0, 80) } : {}), ...(public_read ? { public_read: String(public_read).trim() } : {}) };
+    const errors = orgCrmErrors(v, rec);
+    if (errors.length) throw new Error(errors.join('; '));
+  }
+  return [{ path: orgPath(v, orgId), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
+}
+// The CRMs this CRM points to: one level, derived. public is true when a public read key is stored.
+export const crmOf = (v) => (v.orgs || []).filter((o) => o?.crm && CRM_VAULT.test(o.crm.vault || '')).map((o) => ({ org: o.id, name: o.crm.name || o.name, vault: o.crm.vault, public: !!o.crm.public_read }));
 
 // A new company and its lead row: two files, written together. Throws with a plain reason.
 export function companyFiles(v, { id, name, domain = '', kind = 'prospect', owner, at, stage = 'new', next_step = '' }) {
