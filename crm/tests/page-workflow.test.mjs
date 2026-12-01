@@ -18,9 +18,8 @@ const page = () => ({
   ],
 });
 
-test('a page workflow checks out, and its file is crm/pages/<page>.json', () => {
+test('a page workflow checks out', () => {
   assert.deepEqual(crm.checkPageWorkflow(page()), []);
-  assert.equal(crm.pageWorkflowFile(page()).path, 'crm/pages/you.json');
 });
 
 test('a page workflow refuses moves to missing states, versions out of order, and unknown fields', () => {
@@ -38,25 +37,63 @@ test('a page workflow refuses moves to missing states, versions out of order, an
   assert.throws(() => crm.pageWorkflowFile({ ...page(), states: [] }), /states is not a non-empty list/);
 });
 
-test('a comment can be on a page, and a crm: ref can name one', () => {
+test('a comment can be on a page, by its id; the file lives in the repository', () => {
   const files = {
     'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A' }),
-    'crm/pages/you.json': j(page()),
     'crm/comments/c-0001.json': j({ schema: 'crm.comment/1', id: 'c-0001', on: { type: 'page', id: 'you' }, kind: 'comment', text: 'The paste box needs to be easier to find on a tablet.', by: 'Owner A', at: '2026-12-01T15:06:00Z' }),
   };
-  const v = crm.readVault(files, { vault_id: 'abcd1234' });
-  assert.deepEqual(crm.checkCrm(v), []);
-  assert.equal(crm.refExists(v, 'crm:abcd1234/page/you'), true);
-  files['crm/comments/c-0001.json'] = j({ ...JSON.parse(files['crm/comments/c-0001.json']), on: { type: 'page', id: 'them' } });
-  assert.match(crm.checkCrm(crm.readVault(files)).join(), /no such page them/);
+  assert.deepEqual(crm.checkCrm(crm.readVault(files)), []);
+  files['crm/comments/c-0001.json'] = j({ ...JSON.parse(files['crm/comments/c-0001.json']), on: { type: 'page', id: 'You Page' } });
+  assert.match(crm.checkCrm(crm.readVault(files)).join(), /no such page You Page/);
+  assert.equal(crm.pageWorkflowFile(page()).path, 'crm/admin/page-workflows/you.json');
+  const p = page(); p.states[0].id = 'A'; p.transitions[0].from = 'A'; p.states[0].mock = { phone: '', desktop: '' };
+  assert.deepEqual(crm.checkPageWorkflow(p), [], 'state ids A to E, and mocks not yet drawn');
 });
 
-test('a decision title is plain words, with no ids', () => {
+test('a decision title is plain words, with no ids; the warning shows the part to change', () => {
   assert.deepEqual(crm.decisionTitleProblems('Keep your contacts in your own browser'), []);
-  assert.match(crm.decisionTitleProblems('').join(), /no title/);
-  for (const [t, re] of [['Close org-dec00012', /a record id/], ['Rotate zxe7we8t now', /a vault id/], ['Trust sha256:31457c5ac145651e', /a fingerprint/],
-    ['Let cl-1.crm.pm file it', /an agent name/], ['Ask pat@example.com', /email address/], ['Move task0015 to done', /a task id/], ['See crm:abcd1234/task/t1', /a ref/],
-    ['x'.repeat(81), /longer than 80/]]) assert.match(crm.decisionTitleProblems(t).join(), re, t);
+  assert.deepEqual(crm.decisionTitleProblems('Let Dinis pick the first customer'), [], 'a first name is fine');
+  assert.equal(crm.decisionTitleProblems('')[0], 'Add a title: one short line in plain words saying what changes for a person.');
+  const says = (t) => crm.decisionTitleProblems(t).join('\n');
+  assert.equal(says('Rotate the m330f3fd key'), 'This title has a vault id (m330f3fd). Say which vault in words, for example "the CRM team vault".');
+  assert.equal(says('Close org-dec00043'), 'This title has a record id (org-dec00043). Say what it is about in words.');
+  assert.equal(says('Let cl-1.crm.qa run'), 'This title has an agent name (cl-1.crm.qa). Say what it does instead, for example "the QA check".');
+  assert.equal(says('x'.repeat(94)), 'This title is 94 characters; keep it under 80.');
+  for (const [t, re] of [['Trust sha256:31457c5ac145651e', /a fingerprint \(sha256:31457c5ac145651e\)/], ['Ask pat@example.com', /an address \(pat@example.com\)/],
+    ['Move task0015 to done', /a task id \(task0015\)/], ['See crm:abcd1234/task/t1', /a link \(crm:abcd1234\/task\/t1\)/]]) assert.match(says(t), re, t);
   assert.ok(crm.ADMIN_VIEW_PAGES.includes('guide'));
   assert.equal(crm.adminView('guide', {}, { at: '2026-12-01T15:00:00Z' }).links.human, '/guide/');
+});
+
+test('Next for you shows only tasks that can finish: a browser check or Mark done', () => {
+  const T = (id, extra) => j({ schema: 'crm.task/1', id, title: `Task ${id}`, stage: 'asked', owner: 'Owner A', owner_id: 'p-1', updated_at: '2026-12-01T15:00:00Z', ...extra });
+  const files = {
+    'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A' }),
+    'orgs/o-1/org.json': j({ schema: 'crm.org/1', id: 'o-1', name: 'Example team', kind: 'community' }),
+    'people/p-1/person.json': j({ schema: 'crm.person/1', id: 'p-1', name: 'Owner A (made up)', emails: ['owner-a@example.com'], org: 'o-1' }),
+    'crm/stages.json': j({ schema: 'crm.stages/1', stages: [{ id: 'new', name: 'New' }, { id: 'won', name: 'Done', done: true }] }),
+    'crm/tasks/t1.json': T('t1', { done_when: { kind: 'visited', target: '#/board' } }),
+    'crm/tasks/t2.json': T('t2', { done_when: { kind: 'mark_done' } }),
+    'crm/tasks/t3.json': T('t3', {}),
+    'crm/tasks/t4.json': T('t4', { stage: 'done', done_when: { kind: 'vault_created' } }),
+  };
+  const v = crm.readVault(files);
+  assert.deepEqual(crm.checkCrm(v), []);
+  const n = crm.nextForYou(v, 'p-1');
+  assert.deepEqual(n.items.map((x) => x.id), ['t1', 't2']);
+  assert.deepEqual(n.refused.map((x) => x.id), ['t3']);
+  for (const [d, re] of [[{ kind: 'clicked' }, /not a button id/], [{ kind: 'visited', target: '/board' }, /not a route/], [{ kind: 'mark_done', target: 'x' }, /takes no target/],
+    [{ kind: 'seen' }, /kind is not one of/], [{ kind: 'vault_created', why: 'x' }, /field why is not allowed/]]) assert.match(crm.doneWhenProblems(d).join(), re);
+  files['crm/tasks/t3.json'] = T('t3', { done_when: { kind: 'clicked' } });
+  assert.match(crm.checkCrm(crm.readVault(files)).join(), /task t3: done_when target is not a button id/);
+});
+
+test('a recipient is public keys only, with its fingerprints', () => {
+  const pem = (b) => ['-----BEGIN', ' PUBLIC KEY-----\n', b, '\n-----END', ' PUBLIC KEY-----\n'].join('');
+  const r = { schema: 'crm.recipient/1', agent: 'cl-1.crm.example@SovereignWebsite.dinis', label: 'cl-1-crm-example', purpose: 'made up, for the test', created: '2026-12-01T12:10Z',
+    approved_by: 'pending', encrypt: pem('QUJD'), fingerprint: 'sha256:' + '1'.repeat(16), sign: pem('REVG'), signing_fingerprint: 'sha256:' + '2'.repeat(16), source: 'test' };
+  assert.deepEqual(crm.checkRecipient(r), []);
+  assert.equal(crm.pemDer(r.encrypt), 'QUJD');
+  assert.match(crm.checkRecipient({ ...r, sign: r.sign.replace(/PUBLIC/g, 'PRIVATE') }).join(), /sign is not a public key[\s\S]*private part/);
+  assert.match(crm.checkRecipient({ ...r, extra: 1 }).join(), /field extra is not known/);
 });

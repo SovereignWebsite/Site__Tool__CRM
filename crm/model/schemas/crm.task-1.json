@@ -131,6 +131,27 @@
         "pattern": "^(crm:[a-z0-9]{4,32}/[a-z]+/[A-Za-z0-9][A-Za-z0-9_-]{0,63}|git:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{7,40}|gh:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+#[A-Za-z0-9_.-]{1,80})$"
       },
       "description": "ids of what this record serves or came from: crm:<vault>/<type>/<id>, git:<owner>/<repo>@<sha>, gh:<owner>/<repo>/<path>#<anchor> (org-task0045)"
+    },
+    "done_when": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "description": "how the task finishes when shown in Next for you: a check the browser can make, or mark_done",
+      "properties": {
+        "kind": {
+          "enum": [
+            "clicked",
+            "visited",
+            "vault_created",
+            "mark_done"
+          ]
+        },
+        "target": {
+          "type": "string"
+        }
+      }
     }
   }
 }

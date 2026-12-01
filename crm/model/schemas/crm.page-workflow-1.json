@@ -4,7 +4,7 @@
   "title": "crm.page-workflow/1",
   "description": "A page of the site as a workflow: what it answers, for whom, its states and mock-ups, the moves between them, and its versions, newest first (Dinis Cruz, 1 Dec 2026: every page is a workflow; shape by cl-1.crm.design).",
   "x-crm": {
-    "path": "crm/pages/<page>.json",
+    "path": "crm/admin/page-workflows/<page>.json in the site repository, with <page>.md beside it",
     "status": "current",
     "model": "Site__Tool__CRM crm/model/crm.mjs checkPageWorkflow, pageWorkflowFile; comments on a page are crm.comment/1 with on.type page",
     "read_as_same": [],
@@ -69,7 +69,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
           },
           "title": {
             "type": "string",

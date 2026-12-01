@@ -11,6 +11,7 @@
 // 3. vault: every record in a vault folder against its schema (as warnings: the reader is looser than the writers).
 // Exit 1 on drift in 1 or 2; vault findings are reported, never fail the run. Prints no record values but ids.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -20,6 +21,15 @@ const schemas = Object.fromEntries(readdirSync(SCHEMAS).filter((n) => n.endsWith
 const KNOWN_OUTSIDE = ['crm.agent/1', 'crm.admin.team/1', 'crm.vault-app.demo/1', 'crm.proposal/1', 'demo.twin/1'];
 const known = new Set([...Object.keys(schemas), ...Object.values(schemas).flatMap((s) => s['x-crm'].read_as_same), ...KNOWN_OUTSIDE]);
 
+// Every ISO time in a record, with its field path (top level, and one level into objects and lists of objects).
+function timesIn(rec, pre = '', depth = 0, out = []) {
+  if (!rec || typeof rec !== 'object' || depth > 2) return out;
+  for (const [k, x] of Object.entries(rec)) {
+    if (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/.test(x)) out.push([pre + k, x]);
+    else if (x && typeof x === 'object') timesIn(x, `${pre}${k}.`, depth + 1, out);
+  }
+  return out;
+}
 export async function driftCheck({ model = join(ROOT, 'crm', 'model', 'crm.mjs'), sources = ROOT, gmail = null, ios = null, vault = null, keys = [], vault_id = null, git = null } = {}) {
 const drift = [], notes = [], found = [];
 
@@ -59,6 +69,28 @@ if (model) {
   // Agent views (org-task0045 part 2): every menu section has a view, or is listed in VIEW_EXEMPT with its reason.
   if (m.VIEW_PAGES && m.SECTIONS) for (const sct of m.SECTIONS) if (!m.VIEW_PAGES.includes(sct.id) && !(m.VIEW_EXEMPT && sct.id in m.VIEW_EXEMPT)) drift.push(`page ${sct.id}: no agent view (add it to VIEW_PAGES, or to VIEW_EXEMPT with a reason)`);
   // Ids (org-task0045 part 3): a repository's docs/objectives.json must check out.
+  // Page workflows (crm.page-workflow/1) live in the repository: crm/admin/page-workflows/<page>.json, its .md beside it.
+  const pwDir = sources && join(sources, 'crm', 'admin', 'page-workflows');
+  if (m.checkPageWorkflow && pwDir && existsSync(pwDir)) for (const n of readdirSync(pwDir).filter((x) => x.endsWith('.json'))) {
+    const at = `crm/admin/page-workflows/${n}`; let pw = null;
+    try { pw = JSON.parse(readFileSync(join(pwDir, n), 'utf8')); } catch { drift.push(`${at}: not JSON`); continue; }
+    for (const e of m.checkPageWorkflow(pw)) drift.push(`${at}: ${e}`);
+    if (schemas['crm.page-workflow/1']) for (const e of validate(schemas['crm.page-workflow/1'], pw)) drift.push(`${at}: ${e}`);
+    if (pw.page + '.json' !== n) drift.push(`${at}: page ${pw.page} is not its file name`);
+    if (!existsSync(join(pwDir, n.replace(/\.json$/, '.md')))) drift.push(`${at}: no ${n.replace(/\.json$/, '.md')} beside it`);
+  }
+  // Recipients (crm.recipient/1): public keys on the site to seal hand-overs to. Both fingerprints are recomputed here.
+  const rDir = sources && join(sources, 'site', 'data', 'recipients');
+  if (m.checkRecipient && rDir && existsSync(rDir)) for (const n of readdirSync(rDir).filter((x) => x.endsWith('.json'))) {
+    const at = `site/data/recipients/${n}`; let r = null;
+    try { r = JSON.parse(readFileSync(join(rDir, n), 'utf8')); } catch { drift.push(`${at}: not JSON`); continue; }
+    for (const e of m.checkRecipient(r)) drift.push(`${at}: ${e}`);
+    for (const [k, f] of [['encrypt', 'fingerprint'], ['sign', 'signing_fingerprint']]) if (r[k] && r[f]) {
+      const fp = 'sha256:' + createHash('sha256').update(Buffer.from(m.pemDer(r[k]), 'base64')).digest('hex').slice(0, 16);
+      if (fp !== r[f]) drift.push(`${at}: ${f} ${r[f]} does not match its ${k} key (${fp})`);
+    }
+    if (r.agent && n !== r.agent.split('@')[0] + '.json') drift.push(`${at}: not named after its agent (${r.agent.split('@')[0]}.json)`);
+  }
   if (m.checkObjectives && sources) { const p = join(sources, 'docs', 'objectives.json'); if (existsSync(p)) { let doc = null; try { doc = JSON.parse(readFileSync(p, 'utf8')); } catch { drift.push('docs/objectives.json is not JSON'); } if (doc) for (const e of m.checkObjectives(doc)) drift.push(`docs/objectives.json: ${e}`); } }
   // Admin and public page views (org-task0046): once the build writes them (site/admin/index.json exists), every page in
   // ADMIN_VIEW_PAGES with an index.html, and every article, needs an index.json that is crm.view/1 for that page.
@@ -127,9 +159,10 @@ const RULES = [
   [/^manifest\.json$/, 'crm.vault/1'], [/^orgs\/[^/]+\.json$|^orgs\/[^/]+\/org\.json$/, 'crm.org/1'], [/^people\/[^/]+\.json$|^people\/[^/]+\/person\.json$/, 'crm.person/1'],
   [/^crm\/stages\.json$/, 'crm.stages/1'], [/^crm\/leads\/[^/]+\.json$/, 'crm.lead/1'], [/^crm\/links\/[^/]+\.json$/, 'crm.link/1'], [/^crm\/actions\/[^/]+\.json$/, 'crm.action/1'],
   [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'],
-[/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'], [/^crm\/pages\/[^/]+\.json$/, 'crm.page-workflow/1'],
+[/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'],
 ];
 if (vault) {
+  const ahead = [];
   const files = walk(vault, (n) => n.endsWith('.json')).map((f) => relative(vault, f));
   const counts = {};
   for (const p of files) {
@@ -139,11 +172,15 @@ if (vault) {
     if (rule[1] === 'crm.vault/1' && schemas[rec.schema]?.['x-crm']?.path === 'manifest.json') rule = [rule[0], rec.schema];
     const s = schemas[rule[1]]; counts[rule[1]] = (counts[rule[1]] || 0) + 1;
     // A record's key is its file name.
-    const key = { 'crm.org/1': rec.id, 'crm.person/1': rec.id, 'crm.lead/1': rec.org, 'crm.link/1': rec.thread, 'crm.action/1': rec.id, 'crm.key/1': rec.person, 'crm.onboarding/1': rec.case, 'crm.decision/1': rec.task ?? rec.org, 'crm.task/1': rec.id, 'crm.comment/1': rec.id, 'crm.vouch/1': String(rec.fp || '').replace(/^sha256:/, ''), 'crm.initiative/1': rec.id, 'crm.page-workflow/1': rec.page }[rule[1]];
+    const key = { 'crm.org/1': rec.id, 'crm.person/1': rec.id, 'crm.lead/1': rec.org, 'crm.link/1': rec.thread, 'crm.action/1': rec.id, 'crm.key/1': rec.person, 'crm.onboarding/1': rec.case, 'crm.decision/1': rec.task ?? rec.org, 'crm.task/1': rec.id, 'crm.comment/1': rec.id, 'crm.vouch/1': String(rec.fp || '').replace(/^sha256:/, ''), 'crm.initiative/1': rec.id }[rule[1]];
     const stem = p.replace(/\/(org|person)\.json$/, '').split('/').pop().replace(/\.json$/, '');
     if (key !== undefined && key !== stem) found.push(`${p}: key ${key} is not its file name`);
     for (const e of validate(s, rec)) found.push(`${p} (${rule[1]}): ${e}`);
+    // Times ahead of the clock (cl-1.crm.historian, RC-0005): a written time later than now (2 minutes' slack) was typed
+    // as an estimate. A warning: it names the file, the field and the time.
+    for (const [f, t] of timesIn(rec)) if (Date.parse(t) > Date.now() + 120e3) ahead.push(`${p}: ${f} ${t} is ahead of the clock`);
   }
+  if (ahead.length) notes.push(...ahead.map((x) => `warning: ${x}`));
   notes.push(`vault ${vault}: ${Object.entries(counts).map(([k, n]) => `${n} ${k}`).join(', ') || 'no records'}`);
   // CRM-Item trailers (org-task0045 part 3): with --git <repository> and --vault-id, every trailer that names this vault
   // must name a record it holds. Reported, like the other vault findings.
