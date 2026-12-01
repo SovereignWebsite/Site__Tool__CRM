@@ -46,3 +46,18 @@ test('an open decision shows its challenges in the queue; a challenge is only on
   assert.match(e, /c-5: A challenge starts its own thread; it cannot be a reply/);
   assert.equal(crm.challengeLabel(0), '');
 });
+
+test('an agent view leads with the page\'s line and lists what can be done there', () => {
+  const files = vaultFiles();
+  files['crm/decisions/o-1.json'] = j({ ...JSON.parse(files['crm/decisions/o-1.json']), answer: undefined, due: '2026-12-01', if_you_wait: 'Contacts stay in the vault.' });
+  const v = crm.readVault(files), view = crm.pageView(v, 'decisions', { now: Date.parse(AT) });
+  assert.equal(view.summary.line, '1 decision waits; 1 needs an answer now');
+  assert.deepEqual(view.summary.next, { label: 'Keep contacts in your own browser', id: 'o-1' });
+  assert.deepEqual(view.actions.map((a) => a.id), ['answer', 'close', 'challenge', 'comment']);
+  assert.equal(view.actions[0].writes, 'crm/decisions/<id>.json (answer)');
+  assert.equal(view.actions[0].via, 'answerFiles');
+  const nv = crm.readVault({ ...files, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', layout: 'board/1' }) });
+  assert.equal(crm.pageView(nv, 'decisions', { now: Date.parse(AT) }).actions[0].writes, 'board/decisions/<id>.json (answer)', 'the path follows the layout');
+  assert.match(crm.viewMarkdown(view), /1 decision waits; 1 needs an answer now\. Next: Keep contacts in your own browser\.[\s\S]*Actions: Answer a decision \(its decider; writes crm\/decisions\/<id>\.json \(answer\), via answerFiles\)/);
+  for (const p of crm.VIEW_PAGES) { const x = crm.pageView(v, p, { now: Date.parse(AT) }); assert.ok(x.summary.line, p); assert.ok(Array.isArray(x.actions), p); }
+});

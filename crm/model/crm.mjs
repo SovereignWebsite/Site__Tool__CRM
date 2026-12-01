@@ -2210,12 +2210,59 @@ export function waitingOn(v, who = {}) {
 export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions'];
 // Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
 export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
+// The agent view leads with what the human page says in one line, and lists what can be done there (cl-1.crm.sherpa's
+// agent-view walk, via cl-1.conductor.crm, 1 Dec 2026). summary: { line, counts, next: { label, id } | null }, worked out
+// from the view's own data, so it cannot say anything the page does not. actions: [{ id, label, who, writes, via }]:
+// who may do it, the file it writes (following the vault's layout) and the model function that writes it.
+function viewSummary(v, page, data, title, now = Date.now()) {
+  // A label people read: a decision's plain title first (never its id or a raw company name), else the item's name.
+  const label = (r) => decisionFor(v, r?.id)?.title || r?.title || r?.name || null;
+  const n = (x) => (Array.isArray(x) ? x.length : 0), plural = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  switch (page) {
+    case 'waiting': { const first = data.flows.decision?.[0] || Object.values(data.flows).flat()[0];
+      return { line: `${plural(data.total, 'thing waits', 'things wait')} on you`, counts: data.counts, next: first ? { label: label(first), id: first.id } : null }; }
+    case 'decisions': { const now = data.filter((r) => r.tier === 'now').length;
+      return { line: `${plural(data.length, 'decision waits', 'decisions wait')}; ${now} ${now === 1 ? 'needs' : 'need'} an answer now`, counts: { open: data.length, now, week: data.filter((r) => r.tier === 'week').length, challenged: data.filter((r) => r.challenges).length }, next: data[0] ? { label: label(data[0]), id: data[0].id } : null }; }
+    case 'tasks': { const open = data.filter((t) => !['done', 'parked'].includes(t.stage));
+      return { line: `${plural(open.length, 'task is', 'tasks are')} open`, counts: { open: open.length, all: data.length }, next: open[0] ? { label: open[0].title, id: open[0].id } : null }; }
+    case 'today': { const d = data.day || {}, items = Object.values(d).filter(Array.isArray).flat();
+      // The page's one next action comes from its one queue (cl-1.crm.admin-dev, crm/site/firstvisit.mjs oneQueue):
+      // decisions first in decisionQueue's tier order, then open tasks. The view names the same first item.
+      const q = decisionQueue(v, now), t = (v.tasks || []).find((x) => !['done', 'parked'].includes(x.stage));
+      return { line: `${plural(items.length, 'item', 'items')} on Today`, counts: Object.fromEntries(Object.entries(d).filter(([, x]) => Array.isArray(x)).map(([k, x]) => [k, x.length])),
+        next: q[0] ? { label: label(q[0]), id: q[0].id } : t ? { label: t.title, id: t.id } : null }; }
+    case 'people': return { line: `${n(data.team)} team, ${n(data.agent)} agents, ${n(data.member)} members`, counts: { team: n(data.team), agent: n(data.agent), member: n(data.member), synthetic: n(data.synthetic), contacts: data.contacts }, next: null };
+    case 'hot': return { line: `${plural(n(data.rows), 'case is', 'cases are')} moving`, counts: { moving: n(data.rows) }, next: data.rows?.[0] ? { label: data.rows[0].case, id: data.rows[0].case } : null };
+    case 'flows': return { line: `${plural(n(data.flows), 'flow', 'flows')}`, counts: Object.fromEntries(Object.entries(data.counts || {}).map(([k, x]) => [k, Object.values(x).reduce((a, b) => a + b, 0)])), next: null };
+    default: return { line: `${title}: ${plural(n(data), 'item', 'items')}`, counts: { items: n(data) }, next: Array.isArray(data) && data[0] ? { label: data[0].name || data[0].title || data[0].subject || data[0].id || data[0].org, id: data[0].id || data[0].org || null } : null };
+  }
+}
+function viewActions(v, page) {
+  const dec = decisionPath(v, '<id>'), task = taskPath(v, '<id>');
+  const A = {
+    answer: { id: 'answer', label: 'Answer a decision', who: 'its decider', writes: `${dec} (answer)`, via: 'answerFiles' },
+    close: { id: 'close', label: 'Close a decision without an answer', who: 'its asker or the keeper', writes: `${dec} (closed)`, via: 'closeDecisionFiles' },
+    challenge: { id: 'challenge', label: 'Challenge this', who: 'anyone', writes: 'crm/comments/<id>.json (kind challenge)', via: 'commentFile' },
+    comment: { id: 'comment', label: 'Comment', who: 'anyone', writes: 'crm/comments/<id>.json', via: 'commentFile' },
+    claim: { id: 'claim', label: 'Take this task', who: 'a team member or agent', writes: task, via: 'claimTaskFile' },
+    task: { id: 'task', label: 'Move a task', who: 'its owner', writes: task, via: 'taskFile' },
+    lead: { id: 'lead', label: 'Move a lead', who: 'the team', writes: 'crm/leads/<org>.json', via: 'leadEditFile' },
+    company: { id: 'company', label: 'Add a company', who: 'the team', writes: 'orgs/<id>.json, crm/leads/<id>.json', via: 'companyFiles' },
+    person: { id: 'person', label: 'Add a person', who: 'the team', writes: 'people/<id>.json', via: 'personFile' },
+    draft: { id: 'draft', label: 'Draft an email', who: 'the team', writes: 'drafts/<id>.json (never sent by an agent; a person presses send)', via: 'outboxDraftFile' },
+    onboarding: { id: 'onboarding', label: 'Move a case', who: 'its keeper', writes: 'crm/onboarding/<case>.json', via: 'onboardingFile' },
+  };
+  const by = { waiting: ['answer', 'challenge', 'task'], decisions: ['answer', 'close', 'challenge', 'comment'], tasks: ['claim', 'task', 'comment'], today: ['answer', 'task', 'lead'],
+    board: ['lead', 'company', 'comment'], 'follow-ups': ['lead', 'draft'], contacts: ['person'], people: ['person'], outbox: ['draft'], hot: ['onboarding'], threads: ['company'], flows: [] };
+  return (by[page] || []).map((k) => A[k]);
+}
 export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who = null } = {}) {
   const at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
   // title: the page's name on screen. confidential: the vault says so; a caller that sends a view on (to a model, an agent
   // outside the browser) must redact first (cl-1.crm.llm and cl-1.crm.vault-app, 1 Dec 2026).
   const title = SECTIONS.find((x) => x.id === page)?.title || { waiting: 'Waiting on you', flows: 'Flows', tasks: 'Tasks' }[page] || page;
-  const make = (data, flows, human) => ({ schema: 'crm.view/1', page, title, vault: v.vault_id || null, confidential: v.manifest?.confidential === true, at, filters, data, flows, links: { human } });
+  const make = (data, flows, human) => ({ schema: 'crm.view/1', page, title, vault: v.vault_id || null, confidential: v.manifest?.confidential === true, at, filters,
+    summary: viewSummary(v, page, data, title, now), actions: viewActions(v, page), data, flows, links: { human } });
   switch (page) {
     case 'waiting': return make(waitingOn(v, who || {}), ['lead', 'decision', 'task', 'onboarding', 'blocker', 'call'], '#/today');
     case 'flows': return make({ flows: FLOWS.map((f) => ({ id: f.id, record: f.record, states: f.states })), counts: flowCounts(v) }, FLOWS.map((f) => f.id), '#/flows');
@@ -2235,6 +2282,8 @@ export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who
 // Markdown for agents that read text: a heading and one table per list in the view's data. Values are shortened, never
 // changed; nested objects become JSON.
 export function viewMarkdown(view) {
+  const lead = view.summary ? `${view.summary.line}.${view.summary.next ? ` Next: ${view.summary.next.label}.` : ''}\n\n` : '';
+  const acts = (view.actions || []).length ? `Actions: ${view.actions.map((a) => `${a.label} (${a.who}; writes ${a.writes}, via ${a.via})`).join('; ')}.\n\n` : '';
   const cell = (x) => (x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 160);
   const table = (title, rows) => {
     if (!rows.length) return `### ${title}\n\nNone.\n`;
@@ -2244,7 +2293,7 @@ export function viewMarkdown(view) {
   const lists = [];
   const walk = (name, x) => { if (Array.isArray(x)) { if (x.every((r) => r && typeof r === 'object' && !Array.isArray(r))) lists.push([name, x]); } else if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) walk(name ? `${name} / ${k}` : k, y); };
   walk('', view.data);
-  return `## ${view.title || view.page}\n\nVault ${view.vault || '(none)'}${view.confidential ? ' (confidential: redact before sending this anywhere)' : ''}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + cell(view.filters) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
+  return `## ${view.title || view.page}\n\nVault ${view.vault || '(none)'}${view.confidential ? ' (confidential: redact before sending this anywhere)' : ''}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + cell(view.filters) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lead + acts + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
 }
 
 // One id from a repository's objective to vault records and commits (org-task0045 part 3; Dinis Cruz, 1 Dec 2026: "every

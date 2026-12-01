@@ -77,6 +77,58 @@
     "confidential": {
       "type": "boolean",
       "description": "the vault's manifest says confidential: a caller that sends the view anywhere (a model, an outside agent) redacts first"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "line"
+      ],
+      "description": "what the human page says in one line, worked out from data",
+      "properties": {
+        "line": {
+          "type": "string",
+          "minLength": 1
+        },
+        "counts": {
+          "type": "object"
+        },
+        "next": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "who",
+          "writes",
+          "via"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "writes": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }
