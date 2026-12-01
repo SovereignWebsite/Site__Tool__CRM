@@ -70,7 +70,7 @@ export function navFor(profile, sections) {
 // The menu from a person's UX (org-task0044 slice 1, read only; cl-1.crm.design's rules, 1 Dec 2026). ux is the model's
 // uxFor(V, person, { profile }) or null; usable is the menu sections this site has a page for, [{ id, title }].
 // Every id is checked against usable before use, so a UX file can name only pages that exist here: (1) the invitee has no
-// menu until a vault is open; (2) Today and You are never hidden: Today is added at the end when missing, You always last;
+// menu until a vault is open; (2) Today and You are never hidden: Today is added at the end when a file leaves it out, You always last;
 // (3) a page the person cannot use is skipped, never a dead link; More keeps the file's order and repeats nothing above it.
 // menuFor -> { items: [{ id, title }], more: [{ id, title }] }
 export function menuFor(profile, ux, usable) {
@@ -81,7 +81,9 @@ export function menuFor(profile, ux, usable) {
   const list = (ids) => (Array.isArray(ids) ? ids : []).filter((id) => typeof id === 'string' && id !== 'me' && titles.has(id));
   const ids = [];
   for (const id of list(ux?.sections)) if (!ids.includes(id)) ids.push(id);
-  if (!ids.includes('today')) ids.push('today');
+  // Today is added only for a file: with none the menu stays navFor's, even for a vault with no today section (the
+  // conductor, 20:55 UTC, until cl-1.crm.design rules on it).
+  if (!ids.includes('today') && String(ux?.from || '').startsWith('ux/')) ids.push('today');
   const more = [];
   for (const id of list(ux?.more)) if (!ids.includes(id) && !more.includes(id)) more.push(id);
   // An owner never loses one of OWNER_NAV's pages: one a file leaves out goes under More (a vault's menu may not list it).
