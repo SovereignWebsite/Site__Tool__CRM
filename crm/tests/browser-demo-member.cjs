@@ -39,7 +39,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(!(await p.$('section.how-it-looks')), `${width}: the design chooser (this browser's saved design) shows in the demo`);
     // org-task0044 (cl-1.crm.design, 21:28 UTC): the demo member sees why its menu looks as it does, in More.
     check(((await p.textContent('details.you-more .ux-line').catch(() => '')) || '').trim() === 'Built-in for members', `${width}: no "Built-in for members" line in More`);
-    check(!!(await p.$('.you-foot a[href="#/me"]')), `${width}: Log out does not go back to your own You`);
+    check(!!(await p.$('.you-foot a[href="#/me?demo=owner"]')), `${width}: Log out does not go back to your own You`);
 
     await p.click('.demo-member a[href="#/me?demo=member&token=1"]');
     await p.locator('a[href="#/create?demo=member"]').filter({ hasText: 'Make a new vault' }).waitFor({ state: 'attached' });
@@ -56,6 +56,20 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.waitForTimeout(500);
     check(await p.evaluate(async () => (await (await import('./me.js')).vaults()).length) === 0 && !!(await p.$('#cv-demo')), `${width}: a forced submit in the demo made something`);
 
+    // The whole app as a member (org-task0085; cl-1.crm.design, 21:32 UTC): the member built-in on the demo's sections,
+    // Today first, Import, Unlinked threads and Hot list under More; the band says so, with a way back to the owner's view.
+    await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
+    const items = await p.$$eval('header.bar nav > a', (as) => as.map((a) => a.textContent.trim()));
+    const more = await p.$$eval('header.bar nav details.nav-more > a', (as) => as.map((a) => a.textContent.trim()));
+    check(items.join(',') === 'Today,Lead board,Follow-ups,Contacts,People,Outbox,You', `${width} member: menu ${items.join(', ')}`);
+    check(more.join(',') === 'Hot list,Import,Unlinked threads', `${width} member: More ${more.join(', ')}`);
+    check(/You are seeing it as a member, Sam Example \(demo\)\. See it as the owner$/.test(await text('#banner')), `${width} member: the band reads "${await text('#banner')}"`);
+    await go(p, BASE + '#/me'); await settle(p, '.demo-member');
+    check(await text('main h1') === 'You: Sam Example (demo)', `${width} member: You from the menu is not the demo member's ("${await text('main h1')}")`);
+    await go(p, BASE + '#/board'); await p.locator('#banner a[href="#/today?demo=owner"]').waitFor({ state: 'visible' });
+    await p.click('#banner a[href="#/today?demo=owner"]'); await p.locator('header.bar nav a[href="#/decisions"]').waitFor({ state: 'attached' });
+    check((await p.$$eval('header.bar nav > a', (as) => as.map((a) => a.textContent.trim()))).join(',') === 'Decisions,Today,Lead board,People,You', `${width} member: See it as the owner does not give the owner's menu back`);
+    check(!/as a member/.test(await text('#banner')), `${width} member: the band still says member`);
     const kept = await p.evaluate(async () => { const ME = await import('./me.js'); return { in: await ME.loggedIn(), n: (await ME.vaults()).length }; });
     check(!kept.in && kept.n === 0, `${width}: the demo kept something ${JSON.stringify(kept)}`);
     await go(p, BASE + '#/me'); await settle(p, '#li-name');
