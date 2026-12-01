@@ -6,6 +6,7 @@
 import { ARTICLES, DESIGN_ARTICLES_CSS } from './articles.mjs';
 import { teamModel, waitWho, waitWhat, ago, TEAM_CSS } from './team.mjs';
 import { views } from './views.mjs';
+import { recordPage, recordsIndex, recordsData, PAGES_CSS } from './page-records.mjs';
 
 const SITE = 'https://crm.tool.sovereignweb.site';
 const GH = 'https://github.com';
@@ -60,7 +61,7 @@ export function page({ path, title, description, mark, h1, next, body, wide = fa
 <header class="top">
   <a class="name" href="/">CRM</a>
   <nav class="own" aria-label="Admin and build">
-    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Build with us</a>
+    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/admin/pages/">Pages</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Build with us</a>
   </nav>
 </header>
 <main id="main"${wide ? ' class="wide"' : ''}>
@@ -423,6 +424,12 @@ export function renderPages(data) {
     'admin/admin.css': ADMIN_CSS,
     'admin/team.css': TEAM_CSS,
     'articles/design-articles.css': DESIGN_ARTICLES_CSS,
+    // The page records (org-task0057, 0067): /admin/pages/ and one page per record in crm/admin/page-workflows/.
+    ...(data.pageRecords?.length ? {
+      'admin/pages/index.html': page(recordsIndex(data.pageRecords.map((x) => x.rec))),
+      ...Object.fromEntries(data.pageRecords.map(({ rec, md }) => [`admin/pages/${rec.page}/index.html`, page(recordPage(rec, md))])),
+      'admin/pages.css': PAGES_CSS,
+    } : {}),
   };
   // The agent view beside each page (views.mjs): for the pages drawn from data, the same objects they render from.
   const { team = {}, repos = {}, decisions = {}, map = {} } = data;
@@ -431,6 +438,7 @@ export function renderPages(data) {
     'admin/team': { read: team.read || null, agents: team.agents || [] },
     'admin/map': { ...map, agents: team.agents || [] },
     'admin/repos': repos,
+    ...(data.pageRecords?.length ? { 'admin/pages': recordsData(data.pageRecords.map((x) => x.rec)), ...Object.fromEntries(data.pageRecords.map(({ rec }) => [`admin/pages/${rec.page}`, rec])) } : {}),
     articles: { articles: ARTICLES.map((a) => ({ slug: a.slug, title: a.title, author: a.author, date: a.date, summary: a.summary, human: `/articles/${a.slug}/`, json: `/articles/${a.slug}/index.json` })) },
   };
   const at = data.at || new Date().toISOString().replace(/\.\d+Z$/, 'Z');
