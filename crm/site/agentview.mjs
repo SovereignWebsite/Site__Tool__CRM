@@ -5,7 +5,7 @@
 // so they cannot disagree with the human page. The data and the actions come from the model's pageView (crm.view/1;
 // summary and actions are cl-1.crm.ontologist's); the queue is the site's one queue (oneQueue in firstvisit.mjs).
 // Pure: no page, no network. By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
-import { decisionQueue, decisionFor, dashboard, pageView, viewMarkdown, boardLayout, boardMigration, readVault } from './crm.mjs';
+import { decisionQueue, decisionFor, dashboard, pageView, viewActions, viewMarkdown, boardLayout, boardMigration, readVault } from './crm.mjs';
 import * as BI from './board-items.mjs';
 import * as FV from './firstvisit.mjs';
 
@@ -37,9 +37,8 @@ export function queueFor(v, { now, profile = 'owner', pid = null, me = '', tasks
     whyText: WHY_TEXT, dueText: due });
 }
 
-// The answer in one line, for this vault now: the model's summary line where pageView gives one, else from the queue.
+// The answer in one line, for this vault now: from the one queue for the pages below, else the model's summary line.
 function answerLine(page, view, queue, me) {
-  if (view?.summary?.line) return view.summary.line;
   const dec = queue.filter((x) => x.kind === 'decision').length, rest = queue.length - dec;
   if (page === 'today' || page === 'welcome') {
     if (!queue.length) return 'Nothing needs you now.';
@@ -51,7 +50,8 @@ function answerLine(page, view, queue, me) {
   if (page === 'board') { const rows = view.data?.rows || view.data || []; return `${rows.length} compan${rows.length === 1 ? 'y' : 'ies'} on the lead board.`; }
   if (page === 'follow-ups') { const n = (view.data || []).length; return n ? `${n} thread${n === 1 ? '' : 's'} waiting on a reply for 5 days or more.` : 'Nothing to follow up.'; }
   if (page === 'me') return 'Three steps on this device: make your key, send it to the person who invited you, open what comes back.';
-  return '';
+  // Pages with no line of their own here take the model's summary line (cl-1.crm.ontologist, 1 Dec 2026).
+  return view?.summary?.line || '';
 }
 
 // The next items for this page, as an agent reads them: title, why, and the short plain link to act.
@@ -66,7 +66,7 @@ function nextFor(page, queue, base) {
 // Views for the two pages pageView has no case for. Only what the human page shows; nothing from a key.
 function siteView(v, page, { now, queue, profile }) {
   const at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
-  const base = { schema: 'crm.view/1', page, vault: v?.vault_id || null, confidential: v?.manifest?.confidential === true, at, filters: {} };
+  const base = { schema: 'crm.view/1', page, vault: v?.vault_id || null, confidential: v?.manifest?.confidential === true, at, filters: {}, actions: v ? viewActions(v, page) : [] };
   if (page === 'welcome') return { ...base, title: 'Welcome', data: { profile, next_for_you: queue.map((x) => ({ kind: x.kind, title: x.title, why: x.why })), stats: dashboard(BI.companiesOnly(v, { boardLayout }), now, {}).stats }, flows: [], links: { human: '#/welcome' } };
   return { ...base, title: 'You', data: { steps: [
     { step: 1, title: 'Make your key', detail: 'Your key is this browser\'s own. Its private half never leaves this browser.' },

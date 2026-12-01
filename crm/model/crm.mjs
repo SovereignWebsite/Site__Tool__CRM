@@ -2278,7 +2278,7 @@ function viewSummary(v, page, data, title, now = Date.now()) {
     default: return { line: `${title}: ${plural(n(data), 'item', 'items')}`, counts: { items: n(data) }, next: Array.isArray(data) && data[0] ? { label: data[0].name || data[0].title || data[0].subject || data[0].id || data[0].org, id: data[0].id || data[0].org || null } : null };
   }
 }
-function viewActions(v, page) {
+export function viewActions(v, page) {
   const dec = decisionPath(v, '<id>'), task = taskPath(v, '<id>');
   const A = {
     answer: { id: 'answer', label: 'Answer a decision', who: 'its decider', writes: `${dec} (answer)`, via: 'answerFiles' },
@@ -2292,9 +2292,11 @@ function viewActions(v, page) {
     person: { id: 'person', label: 'Add a person', who: 'the team', writes: 'people/<id>.json', via: 'personFile' },
     draft: { id: 'draft', label: 'Draft an email', who: 'the team', writes: 'drafts/<id>.json (never sent by an agent; a person presses send)', via: 'outboxDraftFile' },
     onboarding: { id: 'onboarding', label: 'Move a case', who: 'its keeper', writes: 'crm/onboarding/<case>.json', via: 'onboardingFile' },
+    member: { id: 'member', label: 'Add an invited person as a member', who: 'the person who invited them, after their key arrives', writes: 'people/<id>.json', via: 'memberFile' },
+    key: { id: 'key', label: 'Make a key on this device', who: 'the invited person, in their own browser', writes: 'nothing in the vault (the private half never leaves the browser)', via: null },
   };
   const by = { waiting: ['answer', 'challenge', 'task'], decisions: ['answer', 'close', 'challenge', 'comment'], tasks: ['claim', 'task', 'comment'], today: ['answer', 'task', 'lead'],
-    board: ['lead', 'company', 'comment'], 'follow-ups': ['lead', 'draft'], contacts: ['person'], people: ['person'], outbox: ['draft'], hot: ['onboarding'], threads: ['company'], flows: [] };
+    board: ['lead', 'company', 'comment'], 'follow-ups': ['lead', 'draft'], contacts: ['person'], people: ['person', 'member'], welcome: ['answer', 'task', 'comment'], me: ['key', 'member'], outbox: ['draft'], hot: ['onboarding'], threads: ['company'], flows: [] };
   return (by[page] || []).map((k) => A[k]);
 }
 export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who = null } = {}) {

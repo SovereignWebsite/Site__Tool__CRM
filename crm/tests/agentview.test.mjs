@@ -52,3 +52,17 @@ test('the build writes agent/<page>.json and .md for every agent page, and the p
   const today = JSON.parse(readFileSync(join(out, 'agent/today.json'), 'utf8'));
   assert.equal(today.record.path, 'crm/admin/page-workflows/today.json');
 });
+
+// sherpa's walk 08 (via cl-1.conductor.crm, 1 Dec 2026, 17:07 UTC): actions were [] on all seven static views, and
+// decisions.md put a decision as JSON in a table cell, cut off. By cl-1.crm.ontologist@SovereignWebsite.dinis.
+test('Every static agent view says what an agent may do there, who may, and where it is written; no JSON in a cell', () => {
+  for (const p of AV.AGENT_PAGES) {
+    const d = AV.agentDoc(v, p, { now, files: b.files, me: 'Owner A', records });
+    assert.ok(d.actions.length, `${p}: actions`);
+    for (const a of d.actions) { assert.ok(a.label && a.who && a.writes, `${p}: ${a.id}`); assert.doesNotMatch(a.writes, /\.\.\.|undefined/); }
+    const md = AV.agentMarkdown(d);
+    assert.match(md, /## What an agent may do here/, p);
+    for (const row of md.split('\n').filter((l) => l.startsWith('|'))) assert.doesNotMatch(row, /[{[]"/, `${p}: ${row.slice(0, 80)}`);
+  }
+  assert.deepEqual(AV.agentDoc(v, 'me', { now }).actions.map((a) => a.id), ['key', 'member']);
+});

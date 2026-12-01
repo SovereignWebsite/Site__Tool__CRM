@@ -78,6 +78,9 @@ if (model) {
     for (const e of m.checkPageWorkflow(pw)) drift.push(`${at}: ${e}`);
     if (schemas['crm.page-workflow/1']) for (const e of validate(schemas['crm.page-workflow/1'], pw)) drift.push(`${at}: ${e}`);
     if (pw.page + '.json' !== n) drift.push(`${at}: page ${pw.page} is not its file name`);
+    // A record with no level shows "UX level not set" on its agent view (sherpa's walk 08): say so here, as a note, since the
+    // level is the owner's judgement and is never filled in for them.
+    if (pw.ux_level == null) notes.push(`warning: ${at}: no ux_level (its agent view says "UX level not set"; the record's owner sets it)`);
     if (!existsSync(join(pwDir, n.replace(/\.json$/, '.md')))) drift.push(`${at}: no ${n.replace(/\.json$/, '.md')} beside it`);
   }
   // Recipients (crm.recipient/1): public keys on the site to seal hand-overs to. Both fingerprints are recomputed here.
