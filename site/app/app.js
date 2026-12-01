@@ -47,7 +47,8 @@ const canEdit = () => MODE === 'demo' || !whyNotWritable(CRMV, CRM_MANIFEST);
 const NAME_KEY = 'crm.name';
 const myName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } };
 const setMyName = (n) => { try { localStorage.setItem(NAME_KEY, n); } catch {} };
-const me = () => myName() || (MODE === 'demo' ? (demoMemberOn() ? DEMO_MEMBER : 'Owner A') : CRM_MANIFEST?.owner || '');
+// The demo seen as a member is always the demo member, whatever name this browser keeps (sherpa walk 16).
+const me = () => (demoMemberOn() ? DEMO_MEMBER : myName() || (MODE === 'demo' ? 'Owner A' : CRM_MANIFEST?.owner || ''));
 const today = () => new Date(MODE === 'demo' ? NOW : Date.now()).toISOString().slice(0, 10);
 const idOf = (key) => (String(key).trim().match(/:([a-z0-9]{4,32})$/) || [])[1] || '?';
 // The Email Cell's send screen, where a draft is reviewed and sent. In demo mode it opens the same
@@ -62,7 +63,7 @@ function askName() {
   const n = prompt('Your name, as the team knows you (it goes on what you log):', myName());
   if (n != null && n.trim()) { setMyName(n.trim()); showName(); }
 }
-function showName() { const b = $('#me'); if (b) b.textContent = myName() ? `You: ${myName()}` : 'Set your name'; }
+function showName() { const b = $('#me'); if (b) b.textContent = demoMemberOn() ? `You: ${DEMO_MEMBER} (demo)` : myName() ? `You: ${myName()}` : 'Set your name'; }
 
 function setMode(mode, label, synthetic) {
   MODE = mode; OBS.setMode(mode);
@@ -511,8 +512,9 @@ function todayPage(query = '') {
   const cards = d.cards.filter((c) => c.reasons.some((r) => r.why === 'overdue') || dueAt(c) - NOW < 7 * DAY).sort((x, y) => dueAt(x) - dueAt(y)).slice(0, 5);
   const allLink = `<a href="#/board">All companies (${d.total}) on the Board</a>`;
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
-  return `<h1>Today</h1>${nextPane()}
-  ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
+  // One queue for the demo member too: Today's Next for you is You's (sherpa walk 16); no visitor box for a member who is in.
+  return `<h1>Today</h1>${demoMemberOn() ? demoNextPane() : nextPane()}
+  ${MODE === 'demo' && !demoMemberOn() && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
   ${FU.taggedLine(V, myPersonId())}
@@ -1654,7 +1656,7 @@ function dashboardPanel() {
   const when = (iso) => { const days = Math.floor((NOW - Date.parse(iso)) / DAY); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`; };
   return `<section class="dash" aria-label="Dashboard">
   <div class="dash-you">
-    <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'} <span class="count">${d.needsYou.length}</span></h2>
+    <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'}${d.needsYou.length ? ` <span class="count">${d.needsYou.length}</span>` : ''}</h2>
     ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : !d.needsYou.length && all ? '<p class="muted">Everything that needs you is in Next for you, above.</p>' : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">Nothing of yours needs anything now.</p>`}
   </div>
   <ul class="tiles" aria-label="This vault in numbers">
@@ -1783,7 +1785,7 @@ async function route() {
   const [path0, query] = (location.hash.slice(1) || '/today').split('?');
   const [path, part] = path0.split('#');
   const [, page, id] = path.split('/');
-  noteDemoMember(query); drawDemoBand(); // the demo as a member, across pages (org-task0085)
+  noteDemoMember(query); drawDemoBand(); showName(); // the demo as a member, across pages (org-task0085)
   applyUxLook(); // the person's design and theme, unless this browser chose one (org-task0044)
   const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
   if (V && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
