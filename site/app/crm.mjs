@@ -1461,3 +1461,58 @@ export function notifyFiles(v, record, { from, at, subject = '' }) {
   }
   return files;
 }
+
+// State machines as data (org-task0045, Dinis Cruz, 1 Dec 2026: "the state flows here are exactly what's super critical
+// ... connect the dots"; cl-1.crm.ontologist). crm.flow/1: one machine per record kind, its states taken from the lists
+// above (so they cannot drift), and its moves as the model makes them: `via` names the writer function, `by` who may.
+// free: true where the model allows any move between states today; nothing here is a rule the model does not keep.
+// crm/scripts/build-flows.mjs writes crm/model/flows/<id>.json from this; the drift check compares the two.
+const st = (list, terminal = []) => list.map((s) => ({ id: s.id, name: s.name, ...(s.waits ? { waits: s.waits } : {}), ...(terminal.includes(s.id) ? { terminal: true } : {}) }));
+export const FLOWS = [
+  { schema: 'crm.flow/1', id: 'lead', record: 'crm.lead/1', field: 'stage', states_from: 'crm/stages.json (these are the defaults)', states: st(STAGES, [...CLOSED]), free: true,
+    transitions: [{ from: null, to: 'new', via: 'companyFiles', by: 'anyone who can write the vault' }, { from: '*', to: '*', via: 'leadEditFile', by: 'the owner' },
+      { from: '*', to: 'stage marked done', via: 'answerFiles', by: 'whoever answers the decision', note: 'only when crm/stages.json marks a stage done' }] },
+  { schema: 'crm.flow/1', id: 'task', record: 'crm.task/1', field: 'stage', states: st(TASK_STAGES, [...TASK_DONE]), free: true,
+    transitions: [{ from: null, to: 'asked', via: 'taskFile', by: 'anyone' }, { from: 'asked', to: 'accepted', via: 'claimTaskFile', by: 'the claimant' },
+      { from: '*', to: '*', via: 'taskFile', by: 'the owner' }, { from: '*', to: 'done', via: 'answerFiles', by: "whoever answers the task's decision" },
+      { from: null, to: '*', via: 'taskFromBoardItem', by: 'a migration, shown first', note: 'a board item held as a company becomes a task' }] },
+  { schema: 'crm.flow/1', id: 'decision', record: 'crm.decision/1', field: 'answer', states: [{ id: 'open', name: 'Waiting' }, { id: 'answered', name: 'Answered', terminal: true }], free: false,
+    transitions: [{ from: null, to: 'open', via: 'a decision file', by: 'whoever asks' }, { from: 'open', to: 'answered', via: 'answerFiles', by: 'the person it waits on' }] },
+  { schema: 'crm.flow/1', id: 'onboarding', record: 'crm.onboarding/1', field: 'stage', when: 'no track', states: st(ONBOARDING_STAGES, ['paused']), free: true, ordered: true,
+    transitions: [{ from: '*', to: '*', via: 'onboardingFile', by: 'the keeper', note: 'a new stage starts a new since and a history line; waits defaults to the stage\'s' }] },
+  { schema: 'crm.flow/1', id: 'invite', record: 'crm.onboarding/1', field: 'stage', when: 'track member', states: st(MEMBER_STAGES, [...DONE]), free: true, ordered: true,
+    transitions: [{ from: '*', to: '*', via: 'onboardingFile', by: 'the keeper', note: 'a case keeps its track' }] },
+  { schema: 'crm.flow/1', id: 'initiative', record: 'crm.initiative/1', field: 'stage', states: st(INITIATIVE_STAGES, ['done', 'parked']), free: true,
+    transitions: [{ from: null, to: 'open', via: 'initiativeFile', by: 'anyone' }, { from: '*', to: '*', via: 'initiativeFile', by: 'the owner' }] },
+  { schema: 'crm.flow/1', id: 'blocker', record: 'crm.comment/1', field: 'kind blocker, and its replies', states: [{ id: 'open', name: 'Blocked' }, { id: 'resolved', name: 'Resolved', terminal: true }], free: false,
+    transitions: [{ from: null, to: 'open', via: 'commentFile (kind blocker)', by: 'anyone' }, { from: 'open', to: 'resolved', via: 'commentFile (kind resolved, reply_to)', by: 'anyone' }] },
+  { schema: 'crm.flow/1', id: 'call', record: 'crm.comment/1', field: 'kind call, and its replies', states: [{ id: 'asked', name: 'Call asked' }, { id: 'booked', name: 'Booked', terminal: true }, { id: 'resolved', name: 'Resolved', terminal: true }], free: false,
+    transitions: [{ from: null, to: 'asked', via: 'commentFile (kind call)', by: 'anyone' }, { from: 'asked', to: 'booked', via: 'commentFile (a reply with call.booked)', by: 'anyone' }, { from: 'asked', to: 'resolved', via: 'commentFile (kind resolved)', by: 'anyone' }] },
+  { schema: 'crm.flow/1', id: 'draft', record: 'drafts/<id>.json (v: 1)', field: 'derived: approval and send', states: [{ id: 'draft', name: 'Draft' }, { id: 'approved', name: 'Approved' }, { id: 'sent', name: 'Sent', terminal: true }], free: false,
+    transitions: [{ from: null, to: 'draft', via: 'outboxDraftFile', by: 'the writer' }, { from: 'draft', to: 'approved', via: 'approvalFile', by: 'a person who signs it off (passkey every time)' }, { from: 'approved', to: 'sent', via: 'the Email Cell (sent/)', by: 'the cell' }] },
+  { schema: 'crm.flow/1', id: 'browser', record: 'crm.browsers/1', field: 'derived: revoked_at', vault: 'personal', states: [{ id: 'listed', name: 'On your list' }, { id: 'revoked', name: 'Removed', terminal: true }], free: false,
+    transitions: [{ from: null, to: 'listed', via: 'personalVaultFiles', by: 'the first browser' }, { from: null, to: 'listed', via: 'browserFile (add)', by: 'a listed browser' },
+      { from: null, to: 'listed', via: 'browserFile (add, recovery)', by: 'the browser that opened the vault with the recovery key' }, { from: 'listed', to: 'revoked', via: 'browserFile (revoke)', by: 'a listed browser; never the last one' }] },
+  { schema: 'crm.flow/1', id: 'agent', record: 'crm.person/1', field: 'agent.status', when: 'type agent', states: [{ id: 'active', name: 'Active' }, { id: 'ended', name: 'Ended', terminal: true }], free: false,
+    transitions: [{ from: null, to: 'active', via: "the historian's sync from the agent's agent.json", by: 'cl-1.crm.historian' }, { from: 'active', to: 'active', via: 'the same sync', by: 'cl-1.crm.historian', note: 'a hand-over: agent.session is replaced, the identity (agent.name) stays' },
+      { from: 'active', to: 'ended', via: 'the same sync', by: 'cl-1.crm.historian' }] },
+];
+// How many records sit in each state of each flow, for this vault: the "connect the dots" numbers. Derived, never stored.
+export function flowCounts(v) {
+  const count = (ids, list) => Object.fromEntries(ids.map((s) => [s, list.filter((x) => x === s).length]));
+  const stages = (v.stages || STAGES).map((s) => s.id), lead = new Map(v.leads.map((l) => [l.org, l.stage]));
+  const cs = v.comments || [], open = (c) => !cs.some((r) => r.reply_to === c.id && (r.kind === 'resolved' || r.call?.booked));
+  const ob = v.outbox ? outbox(v) : [];
+  return {
+    lead: count(stages, v.orgs.map((o) => lead.get(o.id) || 'new')),
+    task: count(TASK_STAGES.map((s) => s.id), (v.tasks || []).map((t) => t.stage)),
+    decision: count(['open', 'answered'], (v.decisions || []).map((d) => (d.answer ? 'answered' : 'open'))),
+    onboarding: count(ONBOARDING_STAGES.map((s) => s.id), (v.onboarding || []).filter((o) => !o.track).map((o) => o.stage)),
+    invite: count(MEMBER_STAGES.map((s) => s.id), (v.onboarding || []).filter((o) => o.track === 'member').map((o) => o.stage)),
+    initiative: count(INITIATIVE_STAGES.map((s) => s.id), (v.initiatives || []).map((i) => i.stage)),
+    blocker: count(['open', 'resolved'], cs.filter((c) => c.kind === 'blocker').map((c) => (open(c) ? 'open' : 'resolved'))),
+    call: count(['asked', 'booked', 'resolved'], cs.filter((c) => c.kind === 'call').map((c) => (open(c) ? 'asked' : cs.some((r) => r.reply_to === c.id && r.call?.booked) ? 'booked' : 'resolved'))),
+    draft: count(['draft', 'approved', 'sent'], ob.map((x) => x.state)),
+    agent: count(['active', 'ended'], v.people.filter((p) => p.type === 'agent' && p.agent).map((p) => p.agent.status || 'active')),
+  };
+}
