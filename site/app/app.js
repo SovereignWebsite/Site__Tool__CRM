@@ -81,7 +81,7 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   const want = m.crmManifest?.twin?.vault;
   if (want && !twinKey) throw new Error(`this CRM vault points at mail twin ${want}: add that vault's key too`);
   if (want && twinKey && idOf(twinKey) !== want) throw new Error(`this CRM vault points at mail twin ${want}, but the second key opens ${idOf(twinKey)}`);
-  const v = readVault(m.files);
+  const v = readVault(m.files, { vault_id: idOf(crmKey) });
   const errors = checkCrm(v);
   if (errors.length) throw new Error('the CRM records do not check out: ' + errors.slice(0, 5).join('; '));
   if (remember) {
@@ -491,7 +491,7 @@ async function doPending() {
     try { await writeFiles(CRMV, token, p.files.map(({ path, text }) => ({ path, text }))); } catch (e) { $('#w-go').disabled = false; return st('Not written: ' + e.message, true); }
   }
   for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
-  V = readVault(FILES);
+  V = readVault(FILES, { vault_id: V?.vault_id });
   // A hot-list change closes its form once written.
   if (location.hash.startsWith('#/hot?')) history.replaceState(null, '', '#/hot');
   PENDING = null; route();

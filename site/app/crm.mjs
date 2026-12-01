@@ -166,11 +166,14 @@ export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind =
 }
 
 // Read a vault (paths to text, or to parsed objects) into records.
-export function readVault(files) {
+// vault_id: the id of the vault these files came from, when the page knows it (the open vault's own id; cl-1.conductor.crm
+// with cl-1.crm.ontologist, 1 Dec 2026). Absent for the demo and for a twin. Used by checks that need to know where they are.
+export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();
   const ppl = readFolders(files, 'people', 'person'), org = readFolders(files, 'orgs', 'org');
   for (const m of [...under(files, 'mail/raw/messages/'), ...under(files, 'mail/clean/messages/')]) if (!messages.has(m.id)) messages.set(m.id, m);
   return {
+    vault_id: typeof vault_id === 'string' && /^[a-z0-9]{4,32}$/.test(vault_id) ? vault_id : null,
     manifest: files['manifest.json'] ? json(files['manifest.json']) : null,
     mailbox: files['mail/mailbox.json'] ? json(files['mail/mailbox.json']) : null,
     orgs: org.list,
@@ -291,7 +294,7 @@ function recordWarnings(v) {
     if (l?.owner_id != null && !people.has(l.owner_id)) w.push(`lead ${l.org}: owner_id ${l.owner_id} is no person here`);
   }
   for (const p of v.people || []) if (p?.alias != null && !ALIAS.test(p.alias)) w.push(`person ${p.id}: alias is not a mailbox name (role.team or name.human)`);
-  for (const o of v.orgs || []) if (o?.crm != null) w.push(...orgCrmWarnings(o));
+  for (const o of v.orgs || []) if (o?.crm != null) w.push(...orgCrmWarnings(o, v));
   // An agent's own record (cl-1.crm.ontologist for cl-1.crm.pm, 1 Dec 2026): person.agent, only with type 'agent'. The
   // agent's name is its identity; session is the current link only. Copied from the agent's own agent.json.
   for (const p of v.people || []) {
@@ -717,10 +720,11 @@ function orgCrmErrors(v, o) {
   }
   return e;
 }
-function orgCrmWarnings(o) {
+function orgCrmWarnings(o, v = {}) {
   const c = o.crm, at = `company ${o.id}: crm`;
   if (typeof c !== 'object' || c == null || Array.isArray(c)) return [];
-  return [...(CRM_VAULT.test(c.vault || '') ? [] : [`${at}.vault is not a vault id`]), ...(c.name != null && typeof c.name !== 'string' ? [`${at}.name is not text`] : [])];
+  return [...(CRM_VAULT.test(c.vault || '') ? [] : [`${at}.vault is not a vault id`]), ...(c.name != null && typeof c.name !== 'string' ? [`${at}.name is not text`] : []),
+    ...(v.vault_id && c.vault === v.vault_id ? [`${at}.vault is this vault itself`] : [])];
 }
 // The company file with its crm field set (or removed, with vault ''). Throws where checkCrm would refuse.
 export function orgCrmFile(v, orgId, { vault = '', name = '', public_read = '' }) {
@@ -730,6 +734,7 @@ export function orgCrmFile(v, orgId, { vault = '', name = '', public_read = '' }
   if (!vault) delete rec.crm;
   else {
     if (!CRM_VAULT.test(vault)) throw new Error(`"${vault}" is not a vault id`);
+    if (v.vault_id && vault === v.vault_id) throw new Error('that is this vault itself');
     rec.crm = { vault, ...(String(name).trim() ? { name: String(name).trim().slice(0, 80) } : {}), ...(public_read ? { public_read: String(public_read).trim() } : {}) };
     const errors = orgCrmErrors(v, rec);
     if (errors.length) throw new Error(errors.join('; '));
