@@ -1516,3 +1516,67 @@ export function flowCounts(v) {
     agent: count(['active', 'ended'], v.people.filter((p) => p.type === 'agent' && p.agent).map((p) => p.agent.status || 'active')),
   };
 }
+
+// What waits on one person, by flow (org-task0045 part 2; cl-1.conductor.crm, 1 Dec 2026: "what waits on Dinis, by
+// flow" is the first agent view). who: { name (display name, e.g. 'Dinis Cruz'), person? (person id), waits? (an
+// onboarding waits value, e.g. 'dinis') }. A lead waits on them when its stage's name is "Waiting on <name or first
+// name>"; a decision when its board item (company or task) waits on them; a task when it is at 'waiting' with waiting_on
+// naming them; an onboarding case by its waits; an open blocker or call when it tags them (or call.with names them).
+export function waitingOn(v, who = {}) {
+  const names = [who.name, String(who.name || '').split(/\s+/)[0]].filter(Boolean).map((x) => x.toLowerCase());
+  const named = (s) => { const m = /^waiting on\s+(.+)$/i.exec(String(s || '').trim()); return !!m && names.includes(m[1].trim().toLowerCase()); };
+  const waitStages = new Set((v.stages || STAGES).filter((s) => named(s.name)).map((s) => s.id));
+  const orgName = new Map(v.orgs.map((o) => [o.id, o.name]));
+  const lead = v.leads.filter((l) => waitStages.has(l.stage)).map((l) => ({ id: l.org, name: orgName.get(l.org) || l.org, stage: l.stage, owner: l.owner || null, next_step: l.next_step || null, due: l.next_step_due || null }));
+  const leadIds = new Set(lead.map((l) => l.id));
+  const task = (v.tasks || []).filter((t) => t.stage === 'waiting' && named('waiting on ' + (t.waiting_on || ''))).map((t) => ({ id: t.id, name: t.title, owner: t.owner, due: t.next_step_due || null }));
+  const taskIds = new Set(task.map((t) => t.id));
+  const decision = (v.decisions || []).filter((d) => !d.answer && (leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: d.task ?? d.org, name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
+  const onboarding = who.waits ? (v.onboarding || []).filter((o) => o.waits === who.waits && !['paused', 'opened'].includes(o.stage)).map((o) => ({ id: o.case, name: o.case, stage: o.stage, track: o.track || 'site', since: o.since })) : [];
+  const tagged = (c) => who.person && ((c.tagged || []).includes(who.person) || (c.call?.with || []).includes(who.person));
+  const blocker = who.person ? (v.comments || []).filter((c) => c.kind === 'blocker' && tagged(c) && openBlockers(v, c.on.type, c.on.id).some((x) => x.id === c.id)).map((c) => ({ id: c.id, name: c.text.slice(0, 120), on: c.on, by: c.by, at: c.at })) : [];
+  const call = who.person ? (v.comments || []).filter((c) => c.kind === 'call' && tagged(c) && openCalls(v, c.on.type, c.on.id).some((x) => x.id === c.id)).map((c) => ({ id: c.id, name: c.text.slice(0, 120), on: c.on, by: c.by, at: c.at })) : [];
+  const flows = { lead, decision, task, onboarding, blocker, call };
+  const byDue = (a, b) => String(a.due || '9').localeCompare(String(b.due || '9')) || String(a.id).localeCompare(String(b.id));
+  for (const k of Object.keys(flows)) flows[k].sort(byDue);
+  return { who: { name: who.name || null, person: who.person || null }, flows, counts: Object.fromEntries(Object.entries(flows).map(([k, x]) => [k, x.length])), total: Object.values(flows).reduce((n, x) => n + x.length, 0) };
+}
+
+// The agent view of a page (org-task0045 part 2): crm.view/1 = { schema, page, vault, at, filters, data, flows, links }.
+// data is the page's own model output as it is, so the human and agent views cannot drift. pageView(v, page, opts) for
+// the pages in VIEW_PAGES; viewMarkdown(view) renders the same rows as Markdown.
+export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks'];
+// Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
+export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
+export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who = null } = {}) {
+  const at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
+  const make = (data, flows, human) => ({ schema: 'crm.view/1', page, vault: v.vault_id || null, at, filters, data, flows, links: { human } });
+  switch (page) {
+    case 'waiting': return make(waitingOn(v, who || {}), ['lead', 'decision', 'task', 'onboarding', 'blocker', 'call'], '#/today');
+    case 'flows': return make({ flows: FLOWS.map((f) => ({ id: f.id, record: f.record, states: f.states })), counts: flowCounts(v) }, FLOWS.map((f) => f.id), '#/flows');
+    case 'today': return make({ day: theDay(v, now, { owner: filters.owner || null }), dashboard: dashboard(v, now, { me }) }, ['lead', 'decision'], '#/today');
+    case 'board': return make(filterBoard(leadBoard(v, now), filters, now), ['lead'], '#/board' + (Object.keys(filters).length ? '?' + new URLSearchParams(filters) : ''));
+    case 'hot': return make(hotList(v, now, filters.track), ['onboarding', 'invite'], '#/hot');
+    case 'follow-ups': return make(followUps(v, now), ['lead'], '#/follow-ups');
+    case 'contacts': return make(contacts(v), [], '#/contacts');
+    case 'people': return make(peopleByType(v), ['agent'], '#/people');
+    case 'outbox': return make(outbox(v), ['draft'], '#/outbox');
+    case 'threads': return make(unlinkedThreads(v), [], '#/threads');
+    case 'tasks': return make(taskBoard(v, now), ['task'], '#/tasks');
+    default: throw new Error(`no agent view for page ${page}`);
+  }
+}
+// Markdown for agents that read text: a heading and one table per list in the view's data. Values are shortened, never
+// changed; nested objects become JSON.
+export function viewMarkdown(view) {
+  const cell = (x) => (x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 160);
+  const table = (title, rows) => {
+    if (!rows.length) return `### ${title}\n\nNone.\n`;
+    const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))].slice(0, 8);
+    return `### ${title} (${rows.length})\n\n| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n${rows.map((r) => `| ${cols.map((c) => cell(r[c])).join(' | ')} |`).join('\n')}\n`;
+  };
+  const lists = [];
+  const walk = (name, x) => { if (Array.isArray(x)) { if (x.every((r) => r && typeof r === 'object' && !Array.isArray(r))) lists.push([name, x]); } else if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) walk(name ? `${name} / ${k}` : k, y); };
+  walk('', view.data);
+  return `## ${view.page}\n\nVault ${view.vault || '(none)'}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + cell(view.filters) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
+}
