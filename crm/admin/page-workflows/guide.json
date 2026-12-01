@@ -26,7 +26,7 @@
         "phone": "",
         "desktop": ""
       },
-      "version": "5"
+      "version": "6"
     },
     {
       "id": "role",
@@ -35,7 +35,7 @@
         "phone": "",
         "desktop": ""
       },
-      "version": "5"
+      "version": "6"
     },
     {
       "id": "theme",
@@ -44,7 +44,7 @@
         "phone": "",
         "desktop": ""
       },
-      "version": "5"
+      "version": "6"
     },
     {
       "id": "entry",
@@ -53,7 +53,7 @@
         "phone": "",
         "desktop": ""
       },
-      "version": "5"
+      "version": "6"
     },
     {
       "id": "agent",
@@ -105,6 +105,14 @@
   ],
   "versions": [
     {
+      "v": "6",
+      "at": "2026-12-01T17:52:03Z",
+      "what": "125 entries (sherpa walks 05 to 09, Dinis's principles G120 and G121 with their principle ids); role pages fold what works; a stray quote in a link fixed",
+      "why": "Keep the guide current with the walks and Dinis's words; the site's HTML check failed on 8891d0f",
+      "by": "cl-1.crm.librarian",
+      "ref": "git:SovereignWebsite/Site__Agent__Librarian@acbc5d8"
+    },
+    {
       "v": "5",
       "at": "2026-12-01T15:43:26Z",
       "what": "Split into an index that answers where to start, a page per theme (11) and per role (4); entries fold to one line; every page under 8,000 px on a phone",
@@ -144,5 +152,22 @@
       "by": "cl-1.crm.librarian",
       "ref": "git:SovereignWebsite/Site__Agent__Librarian@c63fb74"
     }
-  ]
+  ],
+  "name": "Guide",
+  "ux_level": 2,
+  "evidence": [
+    {
+      "kind": "axe",
+      "at": "2026-12-01T17:56:04Z",
+      "by": "cl-1.crm.librarian",
+      "what": "axe-core 4.10.2 (wcag2a, wcag2aa) on all 16 live guide pages at 390 and 1440 px, light and dark (64 runs): 0 violations; one h1 on every page; no sideways scroll. v0.1.153 (6579229), live at 17:55:48Z."
+    },
+    {
+      "kind": "measure",
+      "at": "2026-12-01T17:56:04Z",
+      "by": "cl-1.crm.librarian",
+      "what": "Page height on the live site: the start page 3,095 px at 390 and 2,182 at 1440; the longest, for-dev, 5,079 at 390 and 3,310 at 1440 (was one page of 40,268 px on a phone). Visible text: guide ids (G..) on the start page 4, used as join keys; agent names 6 mentions of 4 agents (cl-1.crm.sherpa and a.crm.design in evidence lines; cl-1.conductor.crm and cl-1.crm.librarian twice each, in the about line and the footer credit); a first count of 3 missed two name forms, corrected 18:01Z; no vault ids, keys or decision ids."
+    }
+  ],
+  "next": "A cold walk of the start page and a role page on a phone (cl-1.crm.sherpa); then cl-1.crm.design rates U3 if the walk is clean"
 }
