@@ -66,3 +66,28 @@ test('Every static agent view says what an agent may do there, who may, and wher
   }
   assert.deepEqual(AV.agentDoc(v, 'me', { now }).actions.map((a) => a.id), ['key', 'member']);
 });
+
+// Sherpa walk 08, the rest: Follow-ups and the Lead board give their own next steps; every record in records.json has a
+// name and a UX level key; You's steps send no link, only the QR picture. By cl-1.crm.admin-dev@SovereignWebsite.dinis.
+test('Follow-ups and the Lead board give their own next steps, each with a link to act', () => {
+  const f = AV.agentDoc(v, 'follow-ups', { now, files: b.files, me: 'Owner A', records });
+  assert.ok(f.data.length && f.next.length === Math.min(5, f.data.length), `follow-ups next ${f.next.length} of ${f.data.length}`);
+  assert.match(f.next[0].title, /^Follow up with .+ \(demo\): /);
+  assert.match(f.next[0].why, /^No reply for \d+ days, since \d+ \w{3}\.$/);
+  for (const x of f.next) { assert.match(x.link, /^https:\/\/crm\.tool\.sovereignweb\.site\/app\/#\/company\/o\d+$/); assert.equal(x.action, 'Reply'); assert.doesNotMatch(x.title, ID); }
+  const days = f.next.map((x) => +x.why.match(/\d+/)[0]); assert.deepEqual(days, [...days].sort((a, b2) => b2 - a), 'oldest first');
+  const bd = AV.agentDoc(v, 'board', { now, files: b.files, me: 'Owner A', records });
+  assert.ok(bd.next.length > 0 && bd.next.length <= 5);
+  for (const x of bd.next) { assert.match(x.title, /^.+ \(demo\): .+/); assert.match(x.why, /^(Overdue, was due|Due) .+\.$/); assert.match(x.link, /^https:\/\/crm\.tool\.sovereignweb\.site\/app\/#\/company\/o\d+/); }
+  const over = bd.next.map((x) => /^Overdue/.test(x.why)); assert.deepEqual(over, [...over].sort((a, b2) => b2 - a), 'overdue (oldest due) first');
+  assert.match(AV.agentMarkdown(bd), /## Next\n\n1\. .+ Open: https:\/\/crm\.tool\.sovereignweb\.site\/app\/#\/company\//);
+});
+
+test('records.json: every record has a name and a ux_level key; You asks for the QR picture, never a link', () => {
+  const out = buildSite(mkdtempSync(join(tmpdir(), 'crm-agent-')));
+  const recs = JSON.parse(readFileSync(join(out, 'agent/records.json'), 'utf8'));
+  for (const [id, r] of Object.entries(recs)) { assert.ok(typeof r.name === 'string' && r.name, `${id}: no name`); assert.ok('ux_level' in r, `${id}: no ux_level key`); }
+  const md = readFileSync(join(out, 'agent/me.md'), 'utf8');
+  assert.match(md, /Paste or drop here the QR picture they send back\./);
+  assert.doesNotMatch(md, /\blink they send|tap the link/i);
+});
