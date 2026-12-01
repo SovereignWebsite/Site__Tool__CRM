@@ -10,7 +10,8 @@
 //   crm/actions/<id>.json                         crm.action/1      a contact logged by hand
 //   crm/keys/<person>.json                        crm.key/1         a person's verified public key (fingerprints)
 //   crm/onboarding/<case>.json                    crm.onboarding/1  an owner's onboarding case
-//   crm/decisions/<org>.json                      crm.decision/1    a decision waiting on someone
+//   crm/tasks/<id>.json                           crm.task/1        a piece of the team's work: not a company, not a lead
+//   crm/decisions/<org>.json | <task>.json        crm.decision/1    a decision about a company (org) or a task (task)
 //   drafts/<id>.json, drafts/<id>.approved.json   outbox v:1 and its sign-off; sent/ what the Email Cell sent
 //   mail/threads, mail/raw|clean/messages         the Email Cell's twin format v1
 //   mail/mailroom/<rcpt>/, mail/<alias>/inbox|done|outbox/<rcpt>/   agent mail, EmailFS-lite (.eml, optional .sig)
@@ -192,6 +193,7 @@ export function readVault(files) {
     onboarding: under(files, 'crm/onboarding/'),
     mailboxes: readMail(files),
     decisions: under(files, 'crm/decisions/'),
+    tasks: under(files, 'crm/tasks/'),
   };
 }
 
@@ -279,6 +281,8 @@ function recordWarnings(v) {
     if (blank(a?.summary)) w.push(`${who}: no summary`);
   }
   if (v.manifest && !Object.hasOwn(VAULT_SCHEMAS, v.manifest.schema)) w.push(`manifest: schema ${v.manifest.schema} is not one this version knows`);
+  for (const d of v.decisions || []) if (d?.org && !d.task && String(d.org).startsWith('org-task'))
+    w.push(`decision ${d.org}: is about a task held as a company; move it with taskFromBoardItem`);
   return w;
 }
 
@@ -298,6 +302,7 @@ export function checkCrm(v) {
   const orgs = new Set(v.orgs.map((o) => o.id)), people = new Map(v.people.map((p) => [p.id, p])), threads = new Set(v.threads.map((t) => t.id));
   const stages = new Set(v.stages.map((s) => s.id));
   if (stages.size !== v.stages.length) errors.push('stages: duplicate id');
+  if (v.stages.filter((s) => s.done === true).length > 1) errors.push('stages: more than one stage marked done');
   const seen = new Set();
   for (const l of v.leads) {
     if (l.schema !== 'crm.lead/1') errors.push(`lead ${l.org}: schema is not crm.lead/1`);
@@ -350,6 +355,12 @@ export function checkCrm(v) {
     }
   }
   for (const d of v.decisions || []) errors.push(...checkDecision(v, d));
+  const tids = new Set();
+  for (const t of v.tasks || []) {
+    errors.push(...checkTask(v, t));
+    if (tids.has(t.id)) errors.push(`task ${t.id}: duplicate`);
+    tids.add(t.id);
+  }
   return errors;
 }
 
@@ -963,13 +974,18 @@ export function filterBoard(rows, f = {}, now = Date.now(), soon = 7) {
 // decision"). crm/decisions/<org>.json, crm.decision/1, beside the company (the board item) it belongs to:
 //   { schema, org, question, options: [{ id, label, then }], recommendation (an option id), why, context: [lines],
 //     blocks: [person ids waiting on it], asked_by, asked_at, due (yyyy-mm-dd), answer?: { option, note, by, at } }
-// Answering writes the answer into the record and moves the board item to the last open-ended stage ('won', Done).
+// A decision is about one company (org) or one task (task), never both; its file is crm/decisions/<that id>.json
+// (cl-1.crm.ontologist, 1 Dec 2026: a task held as a company plus a lead made answering mark a deal 'won').
+// Answering a task's decision moves the task to 'done'; answering a company's moves its lead to 'won', as before.
 const DECISION_ID = /^[a-z0-9-]{1,32}$/;
-export const decisionFor = (v, org) => (v.decisions || []).find((d) => d.org === org) || null;
+const decisionKey = (d) => d?.task ?? d?.org;
+export const decisionFor = (v, id) => (v.decisions || []).find((d) => decisionKey(d) === id) || null;
 export function checkDecision(v, d) {
-  const e = [], where = `decision ${d?.org || '?'}`;
+  const e = [], where = `decision ${decisionKey(d) || '?'}`;
   if (!d || d.schema !== 'crm.decision/1') return [`${where}: not crm.decision/1`];
-  if (!v.orgs.some((o) => o.id === d.org)) e.push(`${where}: no such company`);
+  if (d.org != null && d.task != null) e.push(`${where}: about a company or a task, not both`);
+  else if (d.task != null) { if (!(v.tasks || []).some((t) => t.id === d.task)) e.push(`${where}: no such task`); }
+  else if (!v.orgs.some((o) => o.id === d.org)) e.push(`${where}: no such company`);
   if (!String(d.question || '').trim()) e.push(`${where}: no question`);
   if (!Array.isArray(d.options) || d.options.length < 2 || d.options.length > 6) e.push(`${where}: needs 2 to 6 options`);
   else for (const o of d.options) if (!o || !DECISION_ID.test(o.id || '') || !String(o.label || '').trim()) e.push(`${where}: an option needs an id and a label`);
@@ -985,20 +1001,102 @@ export function checkDecision(v, d) {
 export function answerFiles(v, org, { option, note = '', by, at }) {
   const d = decisionFor(v, org);
   if (!d) throw new Error(`no decision for ${org}`);
+  if (d.task) return answerTaskFiles(v, d, { option, note, by, at });
   const opt = (d.options || []).find((o) => o.id === option);
   if (!opt) throw new Error(`unknown option ${option}`);
   if (!by) throw new Error('an answer needs who gave it');
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const rec = { ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at } };
-  const done = v.stages.some((s) => s.id === 'won') ? 'won' : v.stages[v.stages.length - 1].id;
-  const lead = leadEditFile(v, org, { stage: done, owner: (v.leads.find((l) => l.org === org) || {}).owner || by, next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), at });
+  // The lead moves only to the stage the vault marks done (crm.stages/1 { id, name, done: true }); with none marked, the
+  // answer is recorded and the lead stays where it is. A decision is not a deal won (cl-1.conductor.crm, 1 Dec 2026).
+  const done = v.stages.find((s) => s.done === true)?.id;
+  const lead = done ? leadEditFile(v, org, { stage: done, owner: (v.leads.find((l) => l.org === org) || {}).owner || by, next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), at }) : [];
   return [{ path: `crm/decisions/${org}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...lead];
 }
 // The decision's graph: the decision in the middle, the people it blocks and its owner around it.
 export function decisionGraph(v, org) {
   const d = decisionFor(v, org); if (!d) return null;
+  if (d.task) {
+    const t = (v.tasks || []).find((x) => x.id === d.task) || {};
+    const person = (id) => { const p = v.people.find((x) => x.id === id); return p ? { id, name: p.name, type: p.type || 'contact' } : { id, name: id, type: 'unknown' }; };
+    return { center: { id: d.task, name: t.title || d.task, answered: !!d.answer }, owner: t.owner || null, blocks: (d.blocks || []).map(person) };
+  }
   const lead = v.leads.find((l) => l.org === org) || {};
   const person = (id) => { const p = v.people.find((x) => x.id === id); return p ? { id, name: p.name, type: p.type || 'contact' } : { id, name: id, type: 'unknown' }; };
   return { center: { id: org, name: (v.orgs.find((o) => o.id === org) || {}).name || org, answered: !!d.answer },
     owner: lead.owner || null, blocks: (d.blocks || []).map(person) };
+}
+
+// Tasks (cl-1.crm.ontologist, 1 Dec 2026, for cl-1.conductor.crm's org-task0015). The team's work items were held as a
+// company (crm.org/1, id org-taskNNNN) plus a lead row on task stages: a task is neither, so it shows on the company
+// list, counts as a company in the dashboard, and a decision on it marks a deal won. crm/tasks/<id>.json, crm.task/1:
+//   { schema, id, title, stage, owner (display name), about? (company id), waiting_on? (display name, with stage
+//     'waiting'), next_step?, next_step_due? (yyyy-mm-dd), created_at?, updated_at, was? (the old company id) }
+export const TASK_STAGES = [
+  { id: 'asked', name: 'Asked' }, { id: 'accepted', name: 'Accepted' }, { id: 'working', name: 'Working' },
+  { id: 'waiting', name: 'Waiting' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' },
+];
+const TASK_DONE = new Set(['done', 'parked']);
+export function checkTask(v, t) {
+  const e = [], at = `task ${t?.id ?? '?'}:`;
+  if (!t || t.schema !== 'crm.task/1') return [`${at} schema is not crm.task/1`];
+  if (!PLAIN_ID.test(t.id || '')) e.push(`${at} id is not a plain id`);
+  if (!String(t.title || '').trim()) e.push(`${at} no title`);
+  if (!TASK_STAGES.some((s) => s.id === t.stage)) e.push(`${at} unknown stage ${t.stage}`);
+  if (typeof t.owner !== 'string' || !t.owner) e.push(`${at} no owner`);
+  if (t.about != null && !v.orgs.some((o) => o.id === t.about)) e.push(`${at} no such company ${t.about}`);
+  if (t.waiting_on != null && typeof t.waiting_on !== 'string') e.push(`${at} waiting_on is not text`);
+  if (t.next_step != null && typeof t.next_step !== 'string') e.push(`${at} next_step is not text`);
+  if (t.next_step_due != null && !DAYISO.test(t.next_step_due)) e.push(`${at} next_step_due is not yyyy-mm-dd`);
+  if (!ISO.test(t.updated_at || '')) e.push(`${at} updated_at is not an ISO time`);
+  return e;
+}
+export function taskFile(v, { id, title, stage = 'asked', owner, about = null, waiting_on = '', next_step = '', next_step_due = '', at, was = '' }) {
+  at = ISO.test(at || '') ? isoSeconds(at) : at;
+  const old = (v.tasks || []).find((t) => t.id === id) || null;
+  const t = { schema: 'crm.task/1', id, title: String(title ?? old?.title ?? '').trim(), stage, owner, ...(about ? { about } : {}),
+    ...(stage === 'waiting' && String(waiting_on).trim() ? { waiting_on: String(waiting_on).trim() } : {}),
+    ...(String(next_step).trim() ? { next_step: String(next_step).trim() } : {}), ...(next_step_due ? { next_step_due } : {}),
+    created_at: old?.created_at || at, updated_at: at, ...(was || old?.was ? { was: was || old.was } : {}) };
+  const errors = checkTask(v, t);
+  if (errors.length) throw new Error(errors.join('; '));
+  return [{ path: `crm/tasks/${id}.json`, record: t, text: JSON.stringify(t, null, 2) + '\n' }];
+}
+// The task board: open tasks first, in stage order, overdue first within a stage.
+export function taskBoard(v, now) {
+  const order = new Map(TASK_STAGES.map((s, i) => [s.id, i]));
+  return (v.tasks || []).map((t) => ({ ...t, open: !TASK_DONE.has(t.stage), overdue: !!(t.next_step_due && !TASK_DONE.has(t.stage) && Date.parse(t.next_step_due + 'T23:59:59Z') < now) }))
+    .sort((a, b) => (b.open - a.open) || (order.get(a.stage) - order.get(b.stage)) || (b.overdue - a.overdue) || String(a.next_step_due || '9').localeCompare(String(b.next_step_due || '9')) || a.id.localeCompare(b.id));
+}
+function answerTaskFiles(v, d, { option, note, by, at }) {
+  const opt = (d.options || []).find((o) => o.id === option);
+  if (!opt) throw new Error(`unknown option ${option}`);
+  if (!by) throw new Error('an answer needs who gave it');
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  const t = (v.tasks || []).find((x) => x.id === d.task);
+  if (!t) throw new Error(`no such task ${d.task}`);
+  at = isoSeconds(at);
+  const rec = { ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at } };
+  const task = taskFile(v, { ...t, stage: 'done', next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), next_step_due: '', at });
+  return [{ path: `crm/decisions/${d.task}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...task];
+}
+// Moving one board item held as a company plus a lead into a task. A stage named "Waiting on X" becomes 'waiting' with
+// waiting_on X; other stage names map by name. Returns { files, remove }: the task (and its decision, now about the
+// task) to write, and the company and lead paths to delete, in one commit. The person running it checks the list first.
+export function taskFromBoardItem(v, orgId, { at, id = String(orgId).replace(/^org-/, '') } = {}) {
+  const o = v.orgs.find((x) => x.id === orgId);
+  if (!o) throw new Error(`no such company ${orgId}`);
+  const l = v.leads.find((x) => x.org === orgId) || {};
+  if (v.people.some((p) => p.org === orgId) || (v.actions || []).some((a) => a.org === orgId) || v.links.some((k) => k.org === orgId))
+    throw new Error(`${orgId} has people, actions or links: it is a company, not a task`);
+  const name = (v.stages.find((s) => s.id === l.stage)?.name || l.stage || '').trim(), wait = /^waiting on\s+(.+)$/i.exec(name);
+  const stage = wait ? 'waiting' : TASK_STAGES.find((s) => s.id === name.toLowerCase() || s.name.toLowerCase() === name.toLowerCase())?.id
+    || ({ won: 'done', new: 'asked' })[l.stage] || null;
+  if (!stage) throw new Error(`${orgId}: stage ${l.stage} (${name}) has no task stage`);
+  const tv = { ...v, tasks: [...(v.tasks || []).filter((t) => t.id !== id)] };
+  const files = taskFile(tv, { id, title: o.name, stage, owner: l.owner || o.added_by || '', waiting_on: wait ? wait[1] : '', next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: orgId });
+  files[0].record.created_at = o.added_at || at; files[0].text = JSON.stringify(files[0].record, null, 2) + '\n';
+  const d = decisionFor(v, orgId), remove = [orgPath(v, orgId), `crm/leads/${orgId}.json`];
+  if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: `crm/decisions/${id}.json`, record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(`crm/decisions/${orgId}.json`); }
+  return { files, remove };
 }

@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T13:35Z",
- "from": "AgentiCCells__Cell__Email 556bfc4",
+ "read": "2026-12-01T13:40Z",
+ "from": "AgentiCCells__Cell__Email 2c1613e",
  "sessions_shown": false,
  "agents": [
   {
@@ -127,6 +127,30 @@
    "source": "Site__Agent__Conductor 2ec5107 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
+     "hash": "5c07a5a",
+     "time": "2026-12-01T13:38:44+00:00",
+     "subject": "guide: latest notes from Dinis near the top (cl-1.crm.librarian, 4c699c4)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "dfa6a8a",
+     "time": "2026-12-01T13:36:03+00:00",
+     "subject": "guide: 88 entries with Dinis's notes (cl-1.crm.librarian); model reader checks (cl-1.crm.vault-app); deploy pinned at ee982ff",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "ee982ff",
+     "time": "2026-12-01T13:35:24+00:00",
+     "subject": "crm/site-admin: regenerated",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
      "hash": "2ec5107",
      "time": "2026-12-01T13:33:50+00:00",
      "subject": "conductor.crm: cl-1.crm.design replaces a.crm.design in the team; learning on the deploy pin",
@@ -141,30 +165,6 @@
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
-    },
-    {
-     "hash": "efbdcf8",
-     "time": "2026-12-01T13:31:34+00:00",
-     "subject": "app: who sends back the link, open it on this same phone (cl-1.crm.admin-dev, org-task0020); sherpa repository name fixed",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "96892c8",
-     "time": "2026-12-01T13:30:58+00:00",
-     "subject": "sherpa: repository name is Site__Agent__Sherpa (singular); admin data regenerated",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
-    },
-    {
-     "hash": "cbc2a7b",
-     "time": "2026-12-01T13:30:50+00:00",
-     "subject": "Merge work/crm.admin-dev f096bf6 (org-task0020 additions)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.vault-app"
     }
    ],
    "wired": [
@@ -761,8 +761,7 @@
    ],
    "session_branch": "work/crm.vault-app",
    "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.dev.a",
-    "AgentiCCells__Cell__Email@work/crm.vault-app"
+    "AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "name_check": {
     "ok": true,
@@ -805,22 +804,6 @@
      "hash": "c106016",
      "time": "2026-11-25T13:28:30+00:00",
      "subject": "CRM: Requests page banner inside main (the new axe check's region rule; deploys failed since 02:35 UTC)",
-     "agent": "crm.dev.a@AgentiCCells.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "f07d747",
-     "time": "2026-11-25T13:27:13+00:00",
-     "subject": "CRM: restore the app page's share tags (dropped by the last copy); People link kept",
-     "agent": "crm.dev.a@AgentiCCells.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "44c5566",
-     "time": "2026-11-25T13:26:59+00:00",
-     "subject": "CRM: People page (team, agents, synthetic users), person types",
      "agent": "crm.dev.a@AgentiCCells.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
