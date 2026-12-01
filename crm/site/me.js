@@ -18,11 +18,12 @@ const LABEL = () => 'CRM tool, ' + location.host;
 const PASSKEY = 'crm.passkey';          // the credential id (not a secret), in this browser only
 // When the passkey is asked for (org-task0035, Dinis Cruz, 1 Dec 2026: "we can't ask for the passkey on all loads"; to
 // cl-1.crm.ontologist's spec 2026-12-01-org-task0035-passkey-once-per-session.md). Two levels:
-// - session (reading vault keys and the token, taking in a sealed code): asked once, then remembered for the browser
+// - session (reading vault keys and the token): asked once, then remembered for the browser
 //   session, at most 8 hours. The mark { until } is in sessionStorage (a time, not a secret: the passkey proves presence,
 //   it encrypts nothing) and shared with other open tabs over BroadcastChannel('crm.unlock'): a new tab asks and waits up
 //   to 300 ms for an unlocked tab to answer. Log out sends 'lock' to every tab.
-// - step (signing a key record, an approval or a decision's answer, and opening a vault marked confidential): asked every
+// - step (taking in a sealed code, signing a key record, an approval or a decision's answer, opening a vault marked
+//   confidential): asked every
 //   time.
 // Two prompts never stack: a second call waits for the one already showing. No passkey on this device: nothing is asked.
 const SESSION = 'crm.unlocked';
@@ -125,7 +126,7 @@ export function sealedTo(text) { try { const q = parseQrText(String(text).trim()
 export const otherBrowser = (to, mine) => `This code was made for another browser's key (${to}), not this browser's (${mine}). It opens only in the browser that sent that key: open it there, or send this browser's key and ask for a new code.`;
 
 export async function receive(text, nameOf) {
-  await unlock();
+  await unlock({ step: true }); // a sealed code brings keys in: asked every time (cl-1.crm.ontologist agreed, 1 Dec 2026)
   const id = await existingIdentity(); if (!id) throw new Error('log in first');
   // A code sealed to another browser's key cannot open here: say so, with both fingerprints, so the person knows to use
   // the browser that sent its key (cl-1.crm.onboarding and cl-1.crm.sherpa, walk 02; org-task0026).

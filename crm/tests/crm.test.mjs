@@ -724,7 +724,7 @@ test('reader checks as warnings to the ontologist spec, VAULT_SCHEMAS, ISO with 
   // To cl-1.crm.ontologist's spec (2026-12-01-reader-checks-spec.md). By cl-1.crm.vault-app@SovereignWebsite.dinis.
   const { crmWarnings, VAULT_SCHEMAS, WRITABLE_SCHEMAS, isoSeconds, actionFile, followUps, timeline } = await import('../model/crm.mjs');
   const { CRM_SCHEMAS } = await import('../site/vault.js');
-  assert.deepEqual(Object.keys(VAULT_SCHEMAS), ['crm.vault/1', 'crm.demo/1', 'demo.twin/1']);
+  assert.deepEqual(Object.keys(VAULT_SCHEMAS), ['crm.vault/1', 'crm.demo/1', 'demo.twin/1', 'crm.personal/1']); // crm.personal/1 from org-task0036
   assert.deepEqual(WRITABLE_SCHEMAS, ['crm.vault/1', 'crm.demo/1']);
   assert.deepEqual(CRM_SCHEMAS, WRITABLE_SCHEMAS);
   const j = (o) => JSON.stringify(o);
@@ -821,4 +821,54 @@ test('readAll batch-prefetches trees and blobs where the vault library offers ba
   assert.deepEqual(batches, [60, 120], 'one batch for the 60 trees, one for the 120 blobs (the library chunks at 50)');
   assert.equal(singleLoads, 0, 'every tree and blob came from the prefetch');
   assert.equal(JSON.parse(out['org-59/org-59.json']).blob, 'blob-59');
+});
+
+test('the personal vault: first files, checks, keychain, browsers, sealed keys only from a listed browser (org-task0036)', async () => {
+  // Made-up keys, built from parts so nothing key-shaped sits in this file. By cl-1.crm.vault-app@SovereignWebsite.dinis.
+  const C = await import('../model/crm.mjs');
+  const at = '2026-12-01T14:00:00.250Z';
+  const fp = (c) => 'sha256:' + c.repeat(16), madeKey = (c) => ['made', 'up', c.repeat(6)].join('-');
+  const laptop = { fp: fp('a'), enc_fp: fp('b'), label: 'Laptop, Chrome (made up)', passkey: true };
+  const phone = { fp: fp('c'), enc_fp: fp('d'), label: 'Phone, Safari (made up)' };
+  const files = Object.fromEntries(C.personalVaultFiles({ owner: 'Pat Example', at, browser: laptop,
+    vaults: [{ id: 'abcd1234', name: 'CRM team', role: 'team', key: madeKey('t') }, { id: 'efgh5678', name: 'My CRM', role: 'personal', key: madeKey('p') }],
+    token: madeKey('s'), settings: { last_vault: 'abcd1234', theme: 'dark', junk: 1 } }).map((f) => [f.path, f.text]));
+  assert.deepEqual(Object.keys(files).sort(), ['keys/tokens.json', 'keys/vaults.json', 'manifest.json', 'me/browsers.json', 'settings.json']);
+  assert.deepEqual(C.checkPersonal(files), []);
+  let p = C.readPersonal(files);
+  assert.equal(p.manifest.created_at, '2026-12-01T14:00:00Z', 'whole seconds');
+  assert.deepEqual(p.keychain.vaults.map((v) => v.role), ['team', 'crm'], "the old 'personal' role is written as 'crm'");
+  assert.deepEqual(JSON.parse(files['settings.json']), { schema: 'crm.settings/1', last_vault: 'abcd1234', theme: 'dark' });
+  assert.equal(C.VAULT_SCHEMAS['crm.personal/1'].writable, false, 'never treated as a CRM vault');
+  // sealed keys: only from a browser on the list
+  assert.equal(C.acceptsSealedFrom(p, laptop.fp), true);
+  assert.equal(C.acceptsSealedFrom(p, phone.fp), false, 'a browser not on the list is refused');
+  // add a browser, then revoke the first
+  files['me/browsers.json'] = C.browserFile(p, { add: phone, by_fp: laptop.fp, at }).text; p = C.readPersonal(files);
+  assert.equal(C.acceptsSealedFrom(p, phone.fp), true);
+  assert.equal(p.browsers.browsers[1].added_by_fp, laptop.fp);
+  assert.throws(() => C.browserFile(p, { add: phone, by_fp: laptop.fp, at }), /already on the list/);
+  assert.throws(() => C.browserFile(p, { add: { ...phone, fp: fp('e') }, by_fp: fp('f'), at }), /only a browser on this vault's list/);
+  files['me/browsers.json'] = C.browserFile(p, { revoke: laptop.fp, by_fp: phone.fp, at }).text; p = C.readPersonal(files);
+  assert.equal(C.browserActive(p, laptop.fp), false, 'a revoked browser is no longer active');
+  assert.equal(C.acceptsSealedFrom(p, laptop.fp), false, 'nor accepted as a sealer');
+  assert.throws(() => C.browserFile(p, { revoke: phone.fp, by_fp: phone.fp, at }), /last browser/);
+  assert.throws(() => C.browserFile(p, { add: { ...phone, fp: fp('9') }, by_fp: laptop.fp, at }), /only a browser on this vault's list/, 'a revoked browser cannot change the list');
+  // keychain: replace by id, remove
+  files['keys/vaults.json'] = C.keychainFile(p, { add: [{ id: 'abcd1234', name: 'CRM team', role: 'team', key: madeKey('u') }, { id: 'ijkl9012', role: 'twin', key: madeKey('w') }], remove: ['efgh5678'], at }).text;
+  p = C.readPersonal(files);
+  assert.deepEqual(p.keychain.vaults.map((v) => v.id), ['abcd1234', 'ijkl9012']);
+  assert.deepEqual(C.checkPersonal(files), []);
+  assert.throws(() => C.keychainFile(p, { add: [{ id: 'NOPE', role: 'team', key: 'x' }], at }), /not a vault id/);
+  // recovery: a fresh browser opens with the vault key and adds itself (from a browser on the list)
+  const fresh = { fp: fp('7'), enc_fp: fp('8'), label: 'New laptop (made up)' };
+  files['me/browsers.json'] = C.browserFile(p, { add: fresh, by_fp: phone.fp, at }).text;
+  assert.equal(C.browserActive(C.readPersonal(files), fresh.fp), true);
+  // checks never quote a key or a token
+  const broken = { ...files, 'keys/vaults.json': JSON.stringify({ schema: 'crm.keychain/1', vaults: [{ id: 'abcd1234', role: 'boss', key: madeKey('q'), added_at: 'soon' }] }), 'keys/tokens.json': JSON.stringify({ schema: 'crm.tokens/1', sg_send: { token: madeKey('z') } }) };
+  const errs = C.checkPersonal(broken);
+  assert.ok(errs.length >= 3, errs.join('\n'));
+  assert.ok(!errs.some((x) => x.includes('made-up')), 'no key or token in a message');
+  assert.throws(() => C.personalVaultFiles({ owner: '', at, browser: laptop }), /owner/);
+  assert.throws(() => C.personalVaultFiles({ owner: 'Pat', at, browser: { ...laptop, fp: 'nope' } }), /fingerprint/);
 });

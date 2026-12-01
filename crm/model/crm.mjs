@@ -253,7 +253,7 @@ function manifestWarnings(m) {
 // The manifest schemas this version knows (org-task0021, cl-1.crm.ontologist's spec): one table, used by the model, the site
 // (vault.js writes only to a writable one) and the vault app. crm.demo/1 is read as crm.vault/1 and never created; dropping it
 // is a data change for Dinis. demo.twin/1 is the shared made-up twin: shown, never written to.
-export const VAULT_SCHEMAS = { 'crm.vault/1': { writable: true }, 'crm.demo/1': { writable: true }, 'demo.twin/1': { writable: false } };
+export const VAULT_SCHEMAS = { 'crm.vault/1': { writable: true }, 'crm.demo/1': { writable: true }, 'demo.twin/1': { writable: false }, 'crm.personal/1': { writable: false } };
 export const WRITABLE_SCHEMAS = Object.keys(VAULT_SCHEMAS).filter((k) => VAULT_SCHEMAS[k].writable);
 
 // Reader checks (org-task0021, to cl-1.crm.ontologist's spec of 1 Dec 2026): warnings now, errors in a later version.
@@ -295,6 +295,139 @@ function recordWarnings(v) {
     w.push(`decision ${d.org}: is about a task held as a company; move it with taskFromBoardItem`);
   return w;
 }
+
+// The personal vault (org-task0036, to cl-1.crm.ontologist's spec 2026-12-01-org-task0036-personal-vault.md; Dinis Cruz,
+// crm-ux-017: "we most likely will need to also add a personal vault per user"). One vault per person, held only by them:
+// its key is sealed to each of their browsers, plus a recovery key shown once (provisional: org-dec00010, org-dec00011).
+// It is not a CRM vault (VAULT_SCHEMAS marks crm.personal/1 not writable for the CRM pages). Files:
+//   manifest.json      crm.personal/1  { schema, owner, person?, created_at, created_by, verified? }
+//   me/browsers.json   crm.browsers/1  { schema, browsers: [{ fp, enc_fp, label, added_at, added_by_fp?, passkey?, revoked_at? }] }
+//   keys/vaults.json   crm.keychain/1  { schema, vaults: [{ id, name?, role: team|crm|twin, key, added_at, from? }] }  sensitive
+//   keys/tokens.json   crm.tokens/1    { schema, sg_send?: { token, added_at } }                                   sensitive
+//   settings.json      crm.settings/1  { schema, last_vault?, design?, theme?, today? }
+// No error or warning here ever quotes a key or a token.
+const FP = /^sha256:[0-9a-f]{16}$/, VAULT_ID = /^[a-z0-9]{8}$/;
+const KEY_ROLES = ['team', 'crm', 'twin'];
+export const keyRole = (r) => (r === 'personal' ? 'crm' : r); // the old 'personal' role of a personal CRM vault reads as 'crm'
+const pj = (x) => JSON.stringify(x, null, 2) + '\n';
+export function readPersonal(files) {
+  const get = (path) => { const t = files[path]; if (t == null) return null; try { return json(t); } catch { return { __bad: true }; } };
+  return { manifest: get('manifest.json'), browsers: get('me/browsers.json'), keychain: get('keys/vaults.json'), tokens: get('keys/tokens.json'), settings: get('settings.json') };
+}
+function browserProblems(b, i) {
+  const e = [], who = `browser ${b?.label ? JSON.stringify(String(b.label).slice(0, 40)) : '#' + (i + 1)}`;
+  if (!FP.test(b?.fp || '')) e.push(`${who}: fp is not a fingerprint`);
+  if (!FP.test(b?.enc_fp || '')) e.push(`${who}: enc_fp is not a fingerprint`);
+  if (typeof b?.label !== 'string' || !b.label.trim() || b.label.length > 80) e.push(`${who}: needs a label of 1 to 80 characters`);
+  if (!ISO.test(b?.added_at || '')) e.push(`${who}: added_at is not an ISO time`);
+  if (b?.added_by_fp != null && !FP.test(b.added_by_fp)) e.push(`${who}: added_by_fp is not a fingerprint`);
+  if (b?.passkey != null && typeof b.passkey !== 'boolean') e.push(`${who}: passkey is not true or false`);
+  if (b?.revoked_at != null && !ISO.test(b.revoked_at)) e.push(`${who}: revoked_at is not an ISO time`);
+  return e;
+}
+function vaultEntryProblems(x, i) {
+  const e = [], who = `vault ${VAULT_ID.test(x?.id || '') ? x.id : '#' + (i + 1)}`;
+  if (!VAULT_ID.test(x?.id || '')) e.push(`${who}: id is not a vault id`);
+  if (!KEY_ROLES.includes(keyRole(x?.role))) e.push(`${who}: role is not ${KEY_ROLES.join(', ')}`);
+  if (typeof x?.key !== 'string' || !x.key) e.push(`${who}: no key`);
+  if (!ISO.test(x?.added_at || '')) e.push(`${who}: added_at is not an ISO time`);
+  return e;
+}
+// The checks for a personal vault's files: a list of problems, never quoting a key or a token.
+export function checkPersonal(files) {
+  const p = readPersonal(files), e = [];
+  const m = p.manifest;
+  if (!m || m.__bad || m.schema !== 'crm.personal/1') e.push('manifest: not crm.personal/1');
+  else {
+    if (typeof m.owner !== 'string' || !m.owner.trim()) e.push('manifest: no owner');
+    if (m.person != null && !PLAIN_ID.test(m.person)) e.push('manifest: person is not a plain id');
+    if (!ISO.test(m.created_at || '')) e.push('manifest: created_at is not an ISO time');
+  }
+  const b = p.browsers;
+  if (!b || b.__bad || b.schema !== 'crm.browsers/1' || !Array.isArray(b.browsers) || !b.browsers.length) e.push('browsers: not crm.browsers/1 with at least one browser');
+  else {
+    b.browsers.forEach((x, i) => e.push(...browserProblems(x, i)));
+    const fps = b.browsers.map((x) => x.fp);
+    if (new Set(fps).size !== fps.length) e.push('browsers: the same browser is listed twice');
+  }
+  const k = p.keychain;
+  if (k != null) {
+    if (k.__bad || k.schema !== 'crm.keychain/1' || !Array.isArray(k.vaults)) e.push('keychain: not crm.keychain/1');
+    else {
+      k.vaults.forEach((x, i) => e.push(...vaultEntryProblems(x, i)));
+      const ids = k.vaults.map((x) => x.id);
+      if (new Set(ids).size !== ids.length) e.push('keychain: the same vault is listed twice');
+    }
+  }
+  const t = p.tokens;
+  if (t != null && (t.__bad || t.schema !== 'crm.tokens/1' || (t.sg_send != null && (typeof t.sg_send.token !== 'string' || !t.sg_send.token || !ISO.test(t.sg_send.added_at || ''))))) e.push('tokens: not crm.tokens/1');
+  const st = p.settings;
+  if (st != null && (st.__bad || st.schema !== 'crm.settings/1' || ['last_vault', 'design', 'theme'].some((f) => st[f] != null && typeof st[f] !== 'string') || (st.today != null && (typeof st.today !== 'object' || Array.isArray(st.today))))) e.push('settings: not crm.settings/1');
+  return e;
+}
+// The first files of a new personal vault. `browser` is this browser ({ fp, enc_fp, label, passkey }); `vaults` and `token`
+// are what this browser already holds (its IndexedDB), `settings` what its localStorage holds. All written in one commit.
+export function personalVaultFiles({ owner, person = null, at, created_by = 'CRM tool site', browser, vaults = [], token = '', settings = {} }) {
+  owner = String(owner || '').trim();
+  if (!owner) throw new Error('a personal vault needs its owner\'s name');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  if (person != null && !PLAIN_ID.test(person)) throw new Error('person is not a plain id');
+  const manifest = { schema: 'crm.personal/1', owner, ...(person ? { person } : {}), created_at: at, created_by };
+  const b = { fp: browser?.fp, enc_fp: browser?.enc_fp, label: String(browser?.label || '').trim().slice(0, 80), added_at: at, ...(browser?.passkey != null ? { passkey: !!browser.passkey } : {}) };
+  const bad = browserProblems(b, 0); if (bad.length) throw new Error(bad.join('; '));
+  const list = [];
+  for (const x of vaults) {
+    const entry = { id: x.id, ...(x.name ? { name: String(x.name) } : {}), role: keyRole(x.role || 'team'), key: x.key, added_at: wIso(x.added_at) || at, ...(x.from ? { from: String(x.from) } : {}) };
+    const vb = vaultEntryProblems(entry, list.length); if (vb.length) throw new Error(vb.join('; '));
+    if (!list.some((y) => y.id === entry.id)) list.push(entry);
+  }
+  const files = [
+    { path: 'manifest.json', text: pj(manifest) },
+    { path: 'me/browsers.json', text: pj({ schema: 'crm.browsers/1', browsers: [b] }) },
+    { path: 'keys/vaults.json', text: pj({ schema: 'crm.keychain/1', vaults: list }) },
+    ...(token ? [{ path: 'keys/tokens.json', text: pj({ schema: 'crm.tokens/1', sg_send: { token: String(token), added_at: at } }) }] : []),
+    { path: 'settings.json', text: pj({ schema: 'crm.settings/1', ...Object.fromEntries(['last_vault', 'design', 'theme'].filter((f) => typeof settings[f] === 'string' && settings[f]).map((f) => [f, settings[f]])), ...(settings.today && typeof settings.today === 'object' ? { today: settings.today } : {}) }) },
+  ];
+  return files;
+}
+// keys/vaults.json after adding (or replacing, by id) and removing vaults. `p` is readPersonal(files).
+export function keychainFile(p, { add = [], remove = [], at }) {
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  let list = (p.keychain?.vaults || []).map((x) => ({ ...x, role: keyRole(x.role) })).filter((x) => !remove.includes(x.id));
+  for (const x of add) {
+    const entry = { id: x.id, ...(x.name ? { name: String(x.name) } : {}), role: keyRole(x.role || 'team'), key: x.key, added_at: wIso(x.added_at) || at, ...(x.from ? { from: String(x.from) } : {}) };
+    const bad = vaultEntryProblems(entry, 0); if (bad.length) throw new Error(bad.join('; '));
+    list = [...list.filter((y) => y.id !== entry.id), entry];
+  }
+  return { path: 'keys/vaults.json', text: pj({ schema: 'crm.keychain/1', vaults: list }) };
+}
+const activeBrowsers = (p) => (p.browsers?.browsers || []).filter((b) => !b.revoked_at);
+// me/browsers.json after adding a browser or revoking one. `by_fp` is the browser doing it (it must be on the list, not
+// revoked). The last browser that is not revoked cannot be revoked: that would leave only the recovery key.
+export function browserFile(p, { add = null, revoke = null, by_fp, at }) {
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  if (!activeBrowsers(p).some((b) => b.fp === by_fp)) throw new Error('only a browser on this vault\'s list can change it');
+  let list = (p.browsers?.browsers || []).map((b) => ({ ...b }));
+  if (add) {
+    const b = { fp: add.fp, enc_fp: add.enc_fp, label: String(add.label || '').trim().slice(0, 80), added_at: at, added_by_fp: by_fp, ...(add.passkey != null ? { passkey: !!add.passkey } : {}) };
+    const bad = browserProblems(b, 0); if (bad.length) throw new Error(bad.join('; '));
+    const had = list.find((x) => x.fp === b.fp);
+    if (had && !had.revoked_at) throw new Error('that browser is already on the list');
+    list = [...list.filter((x) => x.fp !== b.fp), b];
+  }
+  if (revoke) {
+    const t = list.find((x) => x.fp === revoke && !x.revoked_at);
+    if (!t) throw new Error('no browser with that fingerprint to remove');
+    if (activeBrowsers({ browsers: { browsers: list } }).length <= 1) throw new Error('that is the last browser on the list: add another first, or keep it');
+    t.revoked_at = at;
+  }
+  return { path: 'me/browsers.json', text: pj({ schema: 'crm.browsers/1', browsers: list }) };
+}
+// Is this browser (by signing fingerprint) on the list and not revoked? A revoked browser drops its cached keys.
+export const browserActive = (p, fp) => activeBrowsers(p).some((b) => b.fp === fp);
+// A sealed personal-vault key is kept only if the browser that sealed and signed it is on the vault's list, not revoked,
+// once the vault is open; otherwise the key is discarded.
+export const acceptsSealedFrom = (p, signer_fp) => FP.test(signer_fp || '') && browserActive(p, signer_fp);
 
 // Things worth fixing that must not stop a vault opening (checkCrm's errors do stop it).
 export function crmWarnings(v) {
