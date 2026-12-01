@@ -291,6 +291,21 @@ function recordWarnings(v) {
     if (l?.owner_id != null && !people.has(l.owner_id)) w.push(`lead ${l.org}: owner_id ${l.owner_id} is no person here`);
   }
   for (const p of v.people || []) if (p?.alias != null && !ALIAS.test(p.alias)) w.push(`person ${p.id}: alias is not a mailbox name (role.team or name.human)`);
+  // An agent's own record (cl-1.crm.ontologist for cl-1.crm.pm, 1 Dec 2026): person.agent, only with type 'agent'. The
+  // agent's name is its identity; session is the current link only. Copied from the agent's own agent.json.
+  for (const p of v.people || []) {
+    const ag = p?.agent;
+    if (ag == null) continue;
+    const who = `person ${p.id}: agent`;
+    if (p.type !== 'agent') w.push(`${who} is set but type is not agent`);
+    if (typeof ag !== 'object' || Array.isArray(ag)) { w.push(`${who} is not an object`); continue; }
+    if (!/^[a-z0-9][a-z0-9.-]*@[A-Za-z0-9.-]+$/.test(ag.name || '')) w.push(`${who}.name is not an agent name (role@Project.owner)`);
+    if (ag.status != null && !['active', 'ended'].includes(ag.status)) w.push(`${who}.status is not active or ended`);
+    if (ag.reports_to != null && !people.has(ag.reports_to)) w.push(`${who}.reports_to ${ag.reports_to} is no person here`);
+    if (ag.reports_to === p.id) w.push(`${who}.reports_to is itself`);
+    if (ag.key_fp != null && !/^sha256:[0-9a-f]{16}$/.test(ag.key_fp)) w.push(`${who}.key_fp is not a fingerprint`);
+    if (ag.session != null && !/^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/.test(ag.session)) w.push(`${who}.session is not a session link`);
+  }
   for (const d of v.decisions || []) if (d?.org && !d.task && String(d.org).startsWith('org-task'))
     w.push(`decision ${d.org}: is about a task held as a company; move it with taskFromBoardItem`);
   return w;

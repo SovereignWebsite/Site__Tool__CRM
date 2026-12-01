@@ -76,6 +76,51 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9.-]*$",
       "description": "EmailFS mailbox alias (role.team or name.human)"
+    },
+    "agent": {
+      "type": "object",
+      "description": "only with type agent: the agent's own record, copied from its agent.json. The name is its identity; session is the current link only.",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*@[A-Za-z0-9.-]+$"
+        },
+        "role": {
+          "type": "string"
+        },
+        "account": {
+          "type": "string"
+        },
+        "home": {
+          "type": "string",
+          "description": "owner/repository"
+        },
+        "area": {
+          "type": "string"
+        },
+        "key_fp": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{16}$"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "ended"
+          ]
+        },
+        "reports_to": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "description": "a person id"
+        },
+        "session": {
+          "type": "string",
+          "pattern": "^https://claude\\.ai/code/session_[A-Za-z0-9]+$"
+        }
+      }
     }
   }
 }
