@@ -28,7 +28,7 @@ test('profile: a personal vault, or this browser\'s key as the trust root or the
 });
 test('menu: owner sees Decisions, Today, Board, People, You; member the vault sections then You; invitee You', () => {
   assert.deepEqual(FV.navFor('owner', [{ id: 'hot', title: 'Hot list' }]).items.map((x) => x.title), ['Decisions', 'Today', 'Lead board', 'People', 'You']);
-  { const n = FV.navFor('member', [{ id: 'today', title: 'Today' }, { id: 'hot', title: 'Hot list' }]); assert.deepEqual(n.items.map((x) => x.id), ['today', 'me']); assert.deepEqual(n.more.map((x) => x.id), ['hot']); }
+  { const n = FV.navFor('member', [{ id: 'today', title: 'Today' }, { id: 'hot', title: 'Hot list' }]); assert.deepEqual(n.items.map((x) => x.id), ['today', 'me']); assert.deepEqual(n.more.map((x) => x.id), [], 'no Hot list for a member (walk 16)'); }
   assert.deepEqual(FV.navFor('invitee', [{ id: 'today', title: 'Today' }]), { items: [], more: [] });
 });
 test('first open: once per vault per browser; storage that throws counts as opened', () => {

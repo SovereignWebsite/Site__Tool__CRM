@@ -1607,7 +1607,9 @@ const SITE_PAGES = FV.MENU_HREFS;
 // today's menu. Nothing is written here (uxProposal is slice 2). Every value is checked against the model's lists, and
 // the menu ids against the pages this site has (FV.menuFor); text is escaped where it is drawn.
 function myUx() { if (!V) return null; try { return uxFor(V, myPersonId(), { profile: profile() }); } catch { return null; } }
-const menuNow = () => FV.myMenu(profile(), myUx(), sectionsFor(MODE === 'demo' ? null : CRM_MANIFEST));
+// "The team" under a member's More only when the vault has team members or agents to show (cl-1.crm.design, walk 16).
+const hasTeam = () => { if (!V) return false; try { const g = peopleByType(V); return g.team.length + g.agent.length > 0; } catch { return false; } };
+const menuNow = () => FV.myMenu(profile(), myUx(), sectionsFor(MODE === 'demo' ? null : CRM_MANIFEST), { team: hasTeam() });
 // Design and theme: a choice made in this browser (or ?design=) comes first; then the person's UX, if it names one on
 // the model's lists that the app has; else the app's own (The Day, Auto: the browser's light or dark).
 const kept_ = (k, list) => { try { const t = localStorage.getItem(k); return list.includes(t) ? t : null; } catch { return null; } };
