@@ -1,0 +1,77 @@
+// Make a vault, then share it (org-task0081; Dinis Cruz, about 16:57 UTC 1 Dec 2026: "somebody needs to create a vault and
+// then share with others ... we really need to streamline this whole process"; cl-1.crm.onboarding's notes
+// crm/notes/2026-12-01-create-and-share-a-vault.md; cl-1.crm.design crm-ux-037). #/create, three screens, one action each:
+//   1. Name your vault: one field, "Make it". The access token is the one this browser keeps from its hand-over; no page
+//      asks for it. No recovery key: the vault is kept safe by being shared.
+//   2. Share it: the people whose keys this browser knows, ticked, and anyone else by their QR picture; "Share with N
+//      people" seals the vault's key to each person's browser and gives one QR picture per person.
+//   3. Where it lives: one line, from what is true. The same line sits beside each vault on You.
+// Words: "vault" means only a shared CRM vault; the personal key-keeping vault is "Your keys". HTML and the shared-with
+// list (fingerprints and names only, in this browser); app.js wires the buttons. By cl-1.crm.admin-dev@SovereignWebsite.dinis,
+// 1 Dec 2026. Apache-2.0.
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const SITE_ME = 'https://crm.tool.sovereignweb.site/app/#/me';
+const KEY = (vid) => `crm.shared.${vid}`;
+
+// Who else holds a vault this browser made: [{ fp, label, at }], kept in this browser (not secret: fingerprints and names).
+export function sharedWith(storage, vid) { try { const l = JSON.parse(storage?.getItem(KEY(vid)) || '[]'); return Array.isArray(l) ? l.filter((x) => x && /^sha256:[0-9a-f]{16}$/.test(x.fp || '')) : []; } catch { return []; } }
+export function noteShared(storage, vid, people, at = new Date().toISOString()) {
+  const list = sharedWith(storage, vid);
+  for (const p of people) if (!list.some((x) => x.fp === p.fp)) list.push({ fp: p.fp, label: String(p.label || '').slice(0, 80), at });
+  try { storage?.setItem(KEY(vid), JSON.stringify(list)); } catch {}
+  return list;
+}
+
+// Where a vault lives, in one line: { tone: 'ok' | 'warn', text }. v: { id, role } from this browser's list. A vault this
+// browser made ('crm') is held by whoever it was shared with; one that came to this browser is held by its sender too.
+const names = (list) => (list.length === 1 ? `${list[0]}'s` : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}'s`);
+export function whereItLives(v, shared = [], { inKeys = false } = {}) {
+  const keys = inKeys ? ' Also in Your keys, for any browser you add.' : '';
+  if (v.role === 'crm' || v.role === 'personal') {
+    if (shared.length) return { tone: 'ok', text: `In this browser and ${names(shared.map((x) => x.label || 'another person'))}.${keys}` };
+    return { tone: 'warn', text: `Only in this browser. Share it with someone, or it is lost if this browser is cleared.${keys}` };
+  }
+  return { tone: 'ok', text: `In this browser and with the person who shared it with you.${keys}` };
+}
+export const whereHtml = (w, vid = '') => `<p class="where where-${w.tone}">${esc(w.text)}${w.tone === 'warn' && vid ? ` <a class="button small" href="#/create?share=${esc(vid)}">Share it</a>` : ''}</p>`;
+
+// Screen 1. hasToken: this browser keeps an access token from its hand-over.
+export function nameScreen({ hasToken, loggedIn, noToken }) {
+  if (!loggedIn) return `<h1>Make a vault</h1><p>First make your key on <a href="#/me">You</a>; the vault is kept locked to it.</p>`;
+  if (!hasToken) return `<h1>Make a vault</h1><p class="warn">${esc(noToken)}</p><p><a href="#/me">Back to You</a></p>`;
+  return `<h1>Name your vault</h1>
+  <p class="small muted">Step 1 of 3. A vault is where your team keeps its companies and contacts, shared with the people you choose.</p>
+  <form id="cv-form" class="open" autocomplete="off">
+    <label>Its name <input id="cv-name" required maxlength="60" placeholder="for example: Our leads"></label>
+    <p><button type="submit" class="big you-primary" id="cv-make">Make it</button></p>
+    <p id="cv-status" class="muted" role="status"></p>
+  </form>`;
+}
+
+// Screen 2. known: [{ fp, label, code }] people whose keys this browser knows (verified keys in the open vault); added:
+// people added here by their QR picture; codes: the sealed pictures once made ([{ label, src }]).
+export function shareScreen({ vault, known = [], added = [], codes = null }) {
+  if (codes) return `<h1>Share it</h1>
+  <p class="small muted">Step 2 of 3. Send each person their own picture, on WhatsApp or by email. It opens only in their browser.</p>
+  <ul class="cv-codes">${codes.map((c) => `<li><h2>For ${esc(c.label)}</h2><img src="${esc(c.src)}" alt="QR picture of ${esc(vault.name)} for ${esc(c.label)}" class="qr"><p class="small">Open: ${esc(SITE_ME)}</p><p><a class="button quiet small" href="${esc(c.src)}" download="${esc(vault.name)}-for-${esc(c.label)}.gif">Save the picture</a></p></li>`).join('')}</ul>
+  <p><button type="button" class="big you-primary" id="cv-done">Done</button></p>`;
+  const all = [...known, ...added];
+  return `<h1>Share it</h1>
+  <p class="small muted">Step 2 of 3. Who else should hold <strong>${esc(vault.name)}</strong>? Each person you choose gets one QR picture that opens it in their browser.</p>
+  <fieldset class="ticks"><legend>People</legend>${all.map((p, i) => `<label class="tick"><input type="checkbox" name="cv-who" value="${i}" checked> ${esc(p.label)}</label>`).join('') || '<p class="muted small">Nobody yet. Add someone by their QR picture.</p>'}</fieldset>
+  <details class="add" id="cv-add"><summary>Add someone by their QR picture</summary>
+    <p class="small">The picture of their key, from the You page in their browser.</p>
+    <p><label class="small">Choose the picture <input id="cv-file" type="file" accept="image/*"></label> <button type="button" id="cv-paste" class="small">Paste the picture</button></p>
+    <label class="small">Their name <input id="cv-label" maxlength="80"></label>
+  </details>
+  <p id="cv-status" class="muted" role="status"></p>
+  <p><button type="button" class="big you-primary" id="cv-share"${all.length ? '' : ' disabled'}>Share with ${all.length} ${all.length === 1 ? 'person' : 'people'}</button> <button type="button" class="quiet" id="cv-skip">Not now</button></p>`;
+}
+
+// Screen 3.
+export function whereScreen({ vault, where }) {
+  return `<h1>Where it lives</h1>
+  <p class="small muted">Step 3 of 3. <strong>${esc(vault.name)}</strong></p>
+  ${whereHtml(where, vault.id)}
+  <p><button type="button" class="big you-primary" data-openv="${esc(vault.id)}">Open ${esc(vault.name)}</button></p>`;
+}

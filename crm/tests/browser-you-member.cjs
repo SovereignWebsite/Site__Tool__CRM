@@ -32,7 +32,10 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     // M: one primary list, the rest folded.
     check(await text('main h1') === 'You: Pat Example', `${width} M: h1 "${await text('main h1')}"`);
     const rows = await p.$$eval('ul.vaults > li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
-    check(rows.length === 2 && rows.every((r) => /^(CRM team|Our leads) Open$/.test(r)), `${width} M: vault rows ${JSON.stringify(rows)}`);
+    check(rows.length === 2 && rows.every((r) => /^(CRM team|Our leads) Open/.test(r)), `${width} M: vault rows ${JSON.stringify(rows)}`);
+    // Where each vault lives (org-task0081): a vault that came from someone is held by them too; one made here and not shared is amber.
+    check(/^CRM team Open ?In this browser and with the person who shared it with you\.$/.test(rows[0]), `${width} M: CRM team's line "${rows[0]}"`);
+    check(/^Our leads Open ?Only in this browser\. Share it with someone, or it is lost if this browser is cleared\. ?Share it$/.test(rows[1]), `${width} M: Our leads' line "${rows[1]}"`);
     check(await p.$eval('details.you-more', (d) => !d.open), `${width} M: More is open`);
     for (const sel of ['section.how-it-looks', '#personal', 'a[href="#/open"]', 'a[href="send/"]', '[data-forgetv]', '[data-vaultapp]'])
       check(await p.$eval(sel, (x) => !!x.closest('details.you-more')).catch(() => false), `${width} M: ${sel} is not inside More`);
@@ -40,7 +43,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(!(await p.$('a[href="#/create"]')), `${width} M: "Make a new vault" shows without a token`);
     check(await p.$eval('#logout', (x) => !x.closest('details') && x.closest('.you-foot') && x.textContent.trim() === 'Log out').catch(() => false), `${width} M: Log out is not a link at the foot`);
     const visible = await p.$$eval('main button, main a.button', (xs) => xs.filter((x) => x.checkVisibility()).map((x) => x.textContent.trim()));
-    check(visible.length <= 4, `${width} M: ${visible.length} visible choices: ${JSON.stringify(visible)}`);
+    check(JSON.stringify(visible) === JSON.stringify(['Decide →', 'Open', 'Open', 'Share it', 'Log out']), `${width} M: visible choices ${JSON.stringify(visible)}`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width} M: page is ${sw} px wide`);
 
     // MM: More opens on a press.
