@@ -1,0 +1,103 @@
+// Browser check of the agent in the CRM vault app (org-task0043, step 4b), with a mocked vault and a scripted sg.llm, so no
+// real model is called. Checks: nothing is sent before "Say hello"; the greeting calls a tool and answers; every step is shown;
+// the answer is labelled as a model's with its calls and cost; what the model gets holds no key code; Replay calls nothing;
+// Export gives a crm.agent-log/1 log; a question with the agent ticked works; a confidential vault gets no "Say hello".
+// Use: node crm/vault-app/build.mjs && node crm/tests/browser-vault-app-agent.cjs [built index.html] [screenshot dir]
+// By cl-1.crm.llm@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const file = process.argv[2] || path.join(__dirname, '..', '_build', 'vault-app', 'index.html');
+const shots = process.argv[3] || null;
+const HTML = fs.readFileSync(file, 'utf8');
+
+function mockVault(opts) {
+  const k1 = 'k1.' + 'A'.repeat(120) + '.' + 'B'.repeat(64) + '.';
+  const files = {
+    'manifest.json': JSON.stringify({ schema: 'crm.vault/1', synthetic: true, name: 'Agent test (mock)', owner: 'Owner A', created_at: '2026-12-01T01:00:00Z', twin: null, confidential: opts.confidential }),
+    'crm/stages.json': JSON.stringify({ schema: 'crm.stages/1', stages: [{ id: 'new', name: 'New' }, { id: 'won', name: 'Done', done: true }] }),
+    'orgs/o01.json': JSON.stringify({ id: 'o01', name: 'Example Analytics (mock)', domain: 'analytics.example.com', kind: 'prospect' }),
+    'people/p01.json': JSON.stringify({ id: 'p01', name: 'Ana Costa', emails: ['ana.costa@analytics.example.com'], org: 'o01', role: 'CTO' }),
+    'crm/keys/p01.json': JSON.stringify({ schema: 'crm.key/1', person: 'p01', code: k1, fp: 'sha256:0000000000000001' }),
+    'crm/leads/o01.json': JSON.stringify({ schema: 'crm.lead/1', org: 'o01', stage: 'new', owner: 'Owner A', next_step: `Send the deck, code ${k1}`, next_step_due: '2026-12-03' }),
+  };
+  const list = async (prefix) => {
+    prefix = String(prefix || '').replace(/^\/+/, '');
+    const kids = new Map();
+    for (const p of Object.keys(files)) {
+      if (!p.startsWith(prefix)) continue;
+      const rest = p.slice(prefix.length), i = rest.indexOf('/');
+      if (i < 0) kids.set(rest, { path: '/' + p, name: rest, size: files[p].length, type: 'file' });
+      else kids.set(rest.slice(0, i), { path: '/' + prefix + rest.slice(0, i), name: rest.slice(0, i), type: 'folder' });
+    }
+    return [...kids.values()];
+  };
+  window.__llm = { calls: [], writes: 0 };
+  const script = opts.script.slice();
+  const llm = {
+    available: async () => ({ ok: true, model: 'anthropic/claude-sonnet-5.5', remaining: { calls: null, cost: 0.99 } }),
+    models: async () => [{ id: 'anthropic/claude-sonnet-5.5' }],
+    chat: async (req) => { window.__llm.calls.push(JSON.parse(JSON.stringify(req))); const c = script.shift() || '{"answer":"(script ran out)"}'; return { content: c, model: 'anthropic/claude-sonnet-5.5', usage: { prompt_tokens: 500, completion_tokens: 30 }, cost: { value: 0.0013, source: 'stream usage.cost', estimated: true }, id: 'gen-mock' }; },
+    usage: async () => ({ calls: window.__llm.calls.length, cost: 0.0013 * window.__llm.calls.length, remaining: { cost: 0.99 } }),
+  };
+  window.sg = { vfs: { list, readText: async (p) => { p = p.replace(/^\/+/, ''); if (!(p in files)) throw new Error('ENOENT'); return files[p]; }, write: async () => { window.__llm.writes++; } }, app: { writable: false }, ui: { preview: async () => ({ ok: true }) }, llm };
+}
+
+(async () => {
+  const b = await chromium.launch();
+  let bad = 0; const errs = [];
+  const check = (tag, what, ok) => { console.log(tag, what, ok ? 'ok' : 'FAIL'); if (!ok) bad++; };
+  const open = async (width, opts) => {
+    const p = await b.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+    await p.addInitScript(mockVault, opts);
+    await p.route('https://vault-app.test/', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
+    await p.goto('https://vault-app.test/');
+    await p.waitForFunction(() => !/Loading|Reading|Listing/.test(document.getElementById('sub').textContent), null, { timeout: 10000 });
+    return p;
+  };
+  for (const [width, tag] of [[1200, 'wide'], [390, 'phone']]) {
+    const p = await open(width, { confidential: false, script: ['{"tool":"crm_summary","args":{},"why":"to see what is here"}', '{"tool":"board","args":{"stage":""}}', '{"answer":"Hello, Owner A. One lead is open: Example Analytics, the deck is due on 3 December."}', '{"tool":"find_person","args":{"name":"ana"}}', '{"answer":"Ana Costa is the CTO at Example Analytics."}'] });
+    await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
+    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    check(tag, 'the agent is offered, not ticked', await p.$eval('.ask-agent', (x) => !x.hidden) && !(await p.$eval('#ask-agent', (x) => x.checked)));
+    check(tag, '"Say hello" is offered, and nothing is sent before it is pressed', await p.$eval('#ask-hello', (x) => !x.hidden) && (await p.evaluate(() => window.__llm.calls.length)) === 0);
+    await p.click('#ask-hello');
+    await p.waitForFunction(() => /Written by a model with tools/.test(document.querySelector('.ask-agent-turn .ask-label')?.textContent || ''));
+    const steps = await p.$$eval('.ask-agent-turn .ask-steps li', (x) => x.map((e) => e.textContent));
+    check(tag, 'every step is shown: model, tool, model, tool, model', steps.length === 5 && /^Tool crm_summary: to see what is here/.test(steps[1]) && /^Tool board/.test(steps[3]));
+    check(tag, 'the answer is shown as text', /^Hello, Owner A\. One lead is open/.test(await p.textContent('.ask-agent-turn .ask-text')));
+    const label = await p.textContent('.ask-agent-turn .ask-label');
+    check(tag, 'labelled as a model\'s, with its calls and cost', /^Written by a model with tools: anthropic\/claude-sonnet-5\.5 via OpenRouter through the SG\/Vault host, .* UTC, 3 model calls, ~\$0\.0039 \(estimate\)$/.test(label));
+    const calls = await p.evaluate(() => window.__llm.calls);
+    const all = JSON.stringify(calls);
+    check(tag, 'the model got the tool protocol and the board, and no key code', /Reply with exactly one JSON object/.test(calls[0].messages[0].content) && all.includes('Example Analytics (mock): New') && !all.includes('AAAAAAAAAA') && all.includes('[hidden]'));
+    check(tag, 'the greeting is marked as asked by the panel', /asked by the panel/.test(await p.textContent('.ask-agent-turn .ask-q')));
+    check(tag, '"Say hello" is not offered twice', await p.$eval('#ask-hello', (x) => x.hidden));
+    await p.click('.ask-replay-btn');
+    for (let i = 0; i < 12; i++) { const d = await p.$eval('.ask-replay-next', (x) => x.disabled); if (d) break; await p.click('.ask-replay-next'); }
+    const replayed = await p.$$eval('.ask-replay li', (x) => x.length);
+    check(tag, 'Replay steps through the log and calls nothing', replayed === 7 && (await p.evaluate(() => window.__llm.calls.length)) === 3);
+    await p.click('.ask-export-btn');
+    const exported = JSON.parse(await p.textContent('.ask-export'));
+    check(tag, 'Export gives a crm.agent-log/1 log of the session', exported.schema === 'crm.agent-log/1' && exported.events.length === 7 && !JSON.stringify(exported).includes('AAAAAAAAAA'));
+    // A typed question, with the agent ticked by hand.
+    await p.check('#ask-agent');
+    await p.fill('#ask-q', 'Who is Ana?'); await p.click('#ask-go');
+    await p.waitForFunction(() => document.querySelectorAll('.ask-agent-turn .ask-label').length === 2 && /Written by a model with tools/.test(document.querySelectorAll('.ask-agent-turn .ask-label')[1].textContent));
+    check(tag, 'a typed question goes through the agent, with the history', (await p.$$eval('.ask-agent-turn .ask-text', (x) => x[1].textContent)) === 'Ana Costa is the CTO at Example Analytics.' && (await p.evaluate(() => window.__llm.calls.at(-1).messages.some((m) => m.role === 'user' && /asked by|Say hello to me/.test(m.content)))));
+    check(tag, 'nothing was written to the vault', (await p.evaluate(() => window.__llm.writes)) === 0);
+    check(tag, 'no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (shots) await p.screenshot({ path: path.join(shots, `vault-app-agent-${tag}.png`), fullPage: false });
+    await p.close();
+  }
+  {
+    const p = await open(1200, { confidential: true, script: ['{"answer":"never"}'] });
+    await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
+    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    check('confidential', 'no "Say hello", Ask off, nothing sent', await p.$eval('#ask-hello', (x) => x.hidden) && await p.$eval('#ask-go', (x) => x.disabled) && (await p.evaluate(() => window.__llm.calls.length)) === 0);
+    await p.close();
+  }
+  console.log('errors:', errs); await b.close(); process.exit(bad || errs.length ? 1 : 0);
+})().catch((e) => { console.log('FAILED', e.message); process.exit(1); });

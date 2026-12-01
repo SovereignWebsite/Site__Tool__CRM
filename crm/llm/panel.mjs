@@ -17,7 +17,11 @@ export function kindsOf(records, max) {
 //   repositories; load: async () => the file or null). Each gets a tickbox that adds its rows to what is sent, ticked by
 //   itself for a question in its words; without a model the panel offers a labelled search of the ticked ones instead.
 //   getTeam: the older form for the team alone (org-task0002), kept for callers that pass it.
-export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, sources = [], getTeam = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
+//   agent: optional { create: () => an agent (agent.mjs createAgent), describe: describeEvent, greet: the question behind the
+//   "Say hello" button, or null, onConfirm: async (proposal) => { done, copy } }. Nothing is sent until the person presses a
+//   button: the greeting is a button, not automatic (cl-1.crm.vault-app's condition: show what is sent before the first send). When given, a tickbox runs questions through the
+//   agent: a model with tools on a loop, every step shown as it happens, replayable and exportable (org-task0043, step 4b).
+export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, sources = [], getTeam = null, agent = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
   const { ask, buildContext, ledger, formatCost, narrationText, localVoices } = llm;
   const gateOf = (view) => (llm.confidentialGate ? llm.confidentialGate(view, provider) : { refuse: null, caution: null });
   const panel = doc.getElementById('ask'), toggle = doc.getElementById('ask-toggle');
@@ -37,6 +41,12 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const gateLine = el('p', { class: 'small warn', id: 'ask-gate', hidden: true });
   let blocked = false;
   const shown = el('pre', { class: 'ask-context', id: 'ask-context' });
+  // The agent (org-task0043): one instance per panel, so a session's turns, limits and log carry across questions.
+  let agentInstance = null, greeted = false;
+  const agentBox = el('input', { type: 'checkbox', id: 'ask-agent', onchange: () => refresh() });
+  const agentWrap = el('label', { class: 'small ask-agent', hidden: !agent }, agentBox, ' ', 'Let it look things up (an agent: a model with tools on a loop; every step is shown)');
+  const useAgent = () => !!(agent && agentBox.checked);
+  const hello = el('button', { type: 'button', class: 'quiet small', id: 'ask-hello', hidden: true, onclick: () => { agentBox.checked = true; greeted = true; hello.hidden = true; run(agent.greet, { greeting: true }); } }, 'Say hello');
   const q = el('textarea', { id: 'ask-q', rows: '3', placeholder: 'Ask about this page, for example: summarise this, or what should I do next?', 'aria-label': 'Your question' });
   const go = el('button', { type: 'submit', id: 'ask-go' }, 'Ask');
   const stop = el('button', { type: 'button', class: 'quiet', id: 'ask-stop', hidden: true, onclick: () => controller?.abort() }, 'Stop');
@@ -81,7 +91,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
     who, status, download,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, ...srcs.map((s) => s.wrap), el('div', { class: 'ask-buttons' }, go, stop)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, agentWrap, ...srcs.map((s) => s.wrap), el('div', { class: 'ask-buttons' }, go, stop, hello)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
@@ -124,6 +134,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     gateLine.hidden = !gateLine.textContent;
     q.disabled = (!c.records && !loaded().length) || blocked;
     go.disabled = blocked || !(state?.ok || canSearch());
+    hello.hidden = !(agent?.greet && state?.ok && !blocked && !greeted);
     go.textContent = state?.ok || !loaded().length ? 'Ask' : on.length === 1 ? `Search ${on[0].def.noun}` : on.length > 1 ? 'Search the site\'s data' : 'Search';
     return { view };
   }
@@ -148,8 +159,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   if (speech) { loadVoices(); speech.addEventListener?.('voiceschanged', loadVoices); } else loadVoices();
 
-  async function run() {
-    const question = q.value.trim();
+  async function run(asked, { greeting = false } = {}) {
+    const question = (typeof asked === 'string' ? asked : q.value).trim();
     if (!question || blocked) return;
     if (canSearch()) {
       // No model: a plain search of the ticked data, labelled as such. Nothing is sent anywhere.
@@ -160,6 +171,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       return;
     }
     if (!state?.ok) return;
+    if (useAgent()) return runAgent(question, { greeting });
     const { view } = refresh();
     const text = el('p', { class: 'ask-text' }, '…');
     const label = el('p', { class: 'small muted ask-label' }, `Asking ${provider.label}…`);
@@ -184,6 +196,83 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     }
   }
 
+  // ---------- the agent's turn: every step as it happens, then the answer, its label and cost, Replay and Export ----------
+  async function runAgent(question, { greeting = false } = {}) {
+    agentInstance = agentInstance || agent.create();
+    const steps = el('ol', { class: 'ask-steps small muted' });
+    const text = el('p', { class: 'ask-text' }, '…');
+    const label = el('p', { class: 'small muted ask-label' }, `Asking ${provider.label}, with tools…`);
+    const item = el('li', { class: 'ask-agent-turn' }, el('p', { class: 'ask-q' }, greeting ? 'Hello (asked by the panel when you opened it)' : question), el('details', { class: 'ask-steps-box', open: true }, el('summary', {}, 'What it did'), steps), text, label);
+    answers.append(item);
+    const events = [];
+    controller = new AbortController(); go.disabled = true; stop.hidden = false; if (!greeting) q.value = '';
+    try {
+      const r = await agentInstance.turn(question, { signal: controller.signal, onEvent: (e) => {
+        events.push(e);
+        if (e.type === 'question' || e.type === 'answer') return;
+        steps.append(el('li', {}, (agent.describe || ((x) => x.type))(e)));
+        if (e.type === 'proposal' && e.proposal) item.insertBefore(proposalBlock(e.proposal), label);
+      } });
+      text.textContent = r.answer || '(The model gave no answer.)';
+      const models = [...new Set(events.filter((e) => e.type === 'model').map((e) => e.model).filter(Boolean))];
+      const calls = events.filter((e) => e.type === 'model').length;
+      const usd = events.filter((e) => e.type === 'model').reduce((a, e) => a + (typeof e.cost?.usd === 'number' ? e.cost.usd : 0), 0);
+      const est = events.some((e) => e.type === 'model' && e.cost?.estimated !== false);
+      const when = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+      const cost = { usd, estimated: est, source: provider.id };
+      book.add({ at: new Date().toISOString(), provider: provider.id, model: models.join(', '), cost, agent: true });
+      label.textContent = `Written by a model with tools: ${models.join(', ') || 'unknown model'} via ${provider.label}, ${when}, ${calls} model call${calls === 1 ? '' : 's'}, ${formatCost(cost)}`;
+      item.append(el('div', { class: 'ask-buttons' },
+        el('button', { type: 'button', class: 'quiet small', onclick: () => speak(r.answer) }, 'Read aloud'),
+        el('button', { type: 'button', class: 'quiet small ask-replay-btn', onclick: () => replay(item) }, 'Replay'),
+        el('button', { type: 'button', class: 'quiet small ask-export-btn', onclick: () => exportLog(item) }, 'Export the log')));
+    } catch (e) {
+      text.textContent = e.name === 'AbortError' || e.code === 'EABORT' ? 'Stopped.' : e.code === 'ECONSENT' ? 'Not sent: you declined the host\'s consent prompt.' : 'No answer: ' + e.message;
+      label.textContent = '';
+    } finally {
+      controller = null; stop.hidden = true; refresh();
+      const t = book.total();
+      let line = t.n ? `This panel: ${t.n} question${t.n === 1 ? '' : 's'}, ${formatCost({ usd: t.usd, estimated: t.estimated })}${t.unknown ? `, ${t.unknown} of unknown cost` : ''}. Kept in this tab only.` : '';
+      if (usage) { try { const u = await usage(); if (u) line += (line ? ' ' : '') + u; } catch {} }
+      total.textContent = line;
+    }
+  }
+  // A proposal: what would change, in words, and Confirm or Not now. Nothing changes until Confirm, and Confirm only does what
+  // the page's onConfirm allows (today: show the exact text to copy, until the vault grants a write).
+  function proposalBlock(p) {
+    const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' }, el('strong', {}, 'Proposed, not done: '), p.path ? `a change to ${p.path}` : 'a change'), el('pre', { class: 'ask-context' }, p.words || ''));
+    const result = el('p', { class: 'small' });
+    const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
+      confirm.disabled = true; later.disabled = true;
+      try {
+        const r = agent.onConfirm ? await agent.onConfirm(p) : null;
+        if (r?.done) result.textContent = 'Done: written to the vault.';
+        else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
+        else result.textContent = 'Not written.';
+      } catch (e) { result.textContent = 'Not written: ' + e.message; }
+    } }, 'Confirm');
+    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { confirm.disabled = true; later.disabled = true; result.textContent = 'Left as it was.'; } }, 'Not now');
+    box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
+    return box;
+  }
+  // Replay: the session's log again, one step per press, calling nothing.
+  function replay(item) {
+    const log = agentInstance ? agentInstance.log.slice() : [];
+    let i = 0;
+    const list = el('ol', { class: 'ask-steps small' });
+    const next = el('button', { type: 'button', class: 'quiet small ask-replay-next' }, 'Next step');
+    const box = el('div', { class: 'ask-replay' }, el('p', { class: 'small' }, `Replay of this session: ${log.length} steps. Nothing is sent.`), list, next);
+    next.addEventListener('click', () => { if (i < log.length) list.append(el('li', {}, (agent.describe || ((x) => x.type))(log[i++]))); if (i >= log.length) { next.disabled = true; next.textContent = 'End of the log'; } });
+    item.append(box);
+  }
+  // Export: the log as JSON (crm.agent-log/1), to copy into a board item or a bug report. Stays in the page.
+  function exportLog(item) {
+    const json = JSON.stringify(agentInstance.export(), null, 1);
+    const pre = el('pre', { class: 'ask-context ask-export' }, json);
+    item.append(el('details', { open: true }, el('summary', {}, 'The log, as JSON (crm.agent-log/1)'), pre));
+    try { globalThis.navigator?.clipboard?.writeText(json); } catch {}
+  }
+
   checkProvider();
-  return { refresh: () => { if (!panel.hidden) refresh(); }, open, close, book };
+  return { refresh: () => { if (!panel.hidden) refresh(); }, open, close, book, get agent() { return agentInstance; } };
 }
