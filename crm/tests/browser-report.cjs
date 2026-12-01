@@ -38,6 +38,15 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(pageErrors.length === 0, `${n}: no page errors (${pageErrors.join(' | ')})`);
     await c.close();
   }
+  // QA-008: the dialog's opening refresh waits on /version.json; if it comes back after the person has typed, it must not
+  // overwrite the report. The first /version.json answer is held back 1.5 s to force that order.
+  // Only the first request made after the dialog opens is held back (other scripts read version.json on load too).
+  { const c = await b.newContext(); const p = await c.newPage(); let armed = false;
+    await p.route((u) => u.pathname === '/version.json', async (r) => { if (armed) { armed = false; await new Promise((x) => setTimeout(x, 1500)); } r.fulfill({ contentType: 'application/json', body: '{"version":"v0","commit":"abc"}' }); });
+    await p.goto(BASE + '#/today', { waitUntil: 'networkidle' }); await p.waitForSelector('#report-open');
+    armed = true; await p.click('#report-open'); await p.fill('#rp-what', 'typed before the first refresh came back'); await p.waitForTimeout(2500);
+    check(/typed before the first refresh/.test(await p.inputValue('#rp-text')), 'a slow first refresh does not overwrite what was typed (QA-008)');
+    await c.close(); }
   await b.close();
   if (errors.length) { console.error('FAIL\n  ' + errors.join('\n  ')); process.exit(1); }
   console.log('browser-report: ok (phone and desktop)');

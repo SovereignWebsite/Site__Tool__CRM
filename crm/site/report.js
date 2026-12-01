@@ -64,7 +64,9 @@ function openForm() {
       <p><button type="button" id="rp-copy">Copy the report</button> <button value="close" class="quiet">Close</button> <span id="rp-status" class="muted small" role="status"></span></p>
     </form>`;
     document.body.append(d);
-    const refresh = async () => { d.querySelector('#rp-text').value = await buildReport({ what: d.querySelector('#rp-what').value, expected: d.querySelector('#rp-expected').value }); };
+    // Only the latest refresh writes: an earlier one still waiting on /version.json must not overwrite newer text (QA-008).
+    let seq = 0;
+    const refresh = async () => { const n = ++seq; const t = await buildReport({ what: d.querySelector('#rp-what').value, expected: d.querySelector('#rp-expected').value }); if (n === seq) d.querySelector('#rp-text').value = t; };
     d.querySelector('#rp-what').addEventListener('input', refresh);
     d.querySelector('#rp-expected').addEventListener('input', refresh);
     d.querySelector('#rp-copy').addEventListener('click', async () => {
