@@ -10,6 +10,11 @@ Page: #/me
 
 1. Make my key: Your key is this browser's own; its private half never leaves it. Open: https://crm.tool.sovereignweb.site/app/#/me
 
+## What an agent may do here
+
+- Make a key on this device: the invited person, in their own browser may; writes nothing in the vault (the private half never leaves the browser)
+- Add an invited person as a member: the person who invited them, after their key arrives may; writes people/<id>.json (via memberFile)
+
 ## Data
 
 Vault (none), at 2026-11-23T12:00:00Z. Human view: #/me
@@ -24,4 +29,4 @@ Vault (none), at 2026-11-23T12:00:00Z. Human view: #/me
 
 ## Record
 
-crm/admin/page-workflows/you-invitee.json, UX level not set.
+crm/admin/page-workflows/me.json, UX level 0.

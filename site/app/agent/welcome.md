@@ -14,6 +14,12 @@ Page: #/welcome
 4. Example Data Lab (demo): Book the demo: Follow up. Open: https://crm.tool.sovereignweb.site/app/#/company/o07?log=1
 5. Example Summit (demo): Agree dates: Draft waiting. Open: https://crm.tool.sovereignweb.site/app/#/draft/p02
 
+## What an agent may do here
+
+- Answer a decision: its decider may; writes crm/decisions/<id>.json (answer) (via answerFiles)
+- Move a task: its owner may; writes crm/tasks/<id>.json (via taskFile)
+- Comment: anyone may; writes crm/comments/<id>.json (via commentFile)
+
 ## Data
 
 Vault (none), at 2026-11-23T12:00:00Z. Human view: #/welcome

@@ -13,11 +13,38 @@
    "link": "https://crm.tool.sovereignweb.site/app/#/contacts"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "id": "person",
+   "label": "Add a person",
+   "who": "the team",
+   "writes": "people/<id>.json",
+   "via": "personFile"
+  },
+  {
+   "id": "member",
+   "label": "Add an invited person as a member",
+   "who": "the person who invited them, after their key arrives",
+   "writes": "people/<id>.json",
+   "via": "memberFile"
+  }
+ ],
+ "summary": {
+  "line": "0 team, 0 agents, 0 members",
+  "counts": {
+   "team": 0,
+   "agent": 0,
+   "member": 0,
+   "synthetic": 0,
+   "contacts": 22
+  },
+  "next": null
+ },
  "data": {
   "team": [],
   "agent": [],
   "synthetic": [],
+  "member": [],
   "contacts": 22
  },
  "vault": null,

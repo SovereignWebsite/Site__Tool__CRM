@@ -38,7 +38,29 @@
    "link": "https://crm.tool.sovereignweb.site/app/#/draft/p02"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "id": "answer",
+   "label": "Answer a decision",
+   "who": "its decider",
+   "writes": "crm/decisions/<id>.json (answer)",
+   "via": "answerFiles"
+  },
+  {
+   "id": "task",
+   "label": "Move a task",
+   "who": "its owner",
+   "writes": "crm/tasks/<id>.json",
+   "via": "taskFile"
+  },
+  {
+   "id": "comment",
+   "label": "Comment",
+   "who": "anyone",
+   "writes": "crm/comments/<id>.json",
+   "via": "commentFile"
+  }
+ ],
  "data": {
   "profile": "owner",
   "next_for_you": [

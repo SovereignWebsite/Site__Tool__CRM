@@ -14,7 +14,49 @@
    "link": "https://crm.tool.sovereignweb.site/app/#/company/o03"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "id": "answer",
+   "label": "Answer a decision",
+   "who": "its decider",
+   "writes": "crm/decisions/<id>.json (answer)",
+   "via": "answerFiles"
+  },
+  {
+   "id": "close",
+   "label": "Close a decision without an answer",
+   "who": "its asker or the keeper",
+   "writes": "crm/decisions/<id>.json (closed)",
+   "via": "closeDecisionFiles"
+  },
+  {
+   "id": "challenge",
+   "label": "Challenge this",
+   "who": "anyone",
+   "writes": "crm/comments/<id>.json (kind challenge)",
+   "via": "commentFile"
+  },
+  {
+   "id": "comment",
+   "label": "Comment",
+   "who": "anyone",
+   "writes": "crm/comments/<id>.json",
+   "via": "commentFile"
+  }
+ ],
+ "summary": {
+  "line": "1 decision waits; 1 needs an answer now",
+  "counts": {
+   "open": 1,
+   "now": 1,
+   "week": 0,
+   "challenged": 0
+  },
+  "next": {
+   "label": "Example Security (demo)",
+   "id": "o03"
+  }
+ },
  "data": [
   {
    "id": "o03",
@@ -59,6 +101,7 @@
    },
    "tier": "now",
    "blocked": 2,
+   "priority": false,
    "challenges": 0,
    "challenge_label": "",
    "hard": false,

@@ -5,9 +5,10 @@
 // so they cannot disagree with the human page. The data and the actions come from the model's pageView (crm.view/1;
 // summary and actions are cl-1.crm.ontologist's); the queue is the site's one queue (oneQueue in firstvisit.mjs).
 // Pure: no page, no network. By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
-import { decisionQueue, decisionFor, dashboard, pageView, viewMarkdown, boardLayout, boardMigration, readVault } from './crm.mjs';
+import { decisionQueue, decisionFor, dashboard, pageView, viewActions, viewMarkdown, boardLayout, boardMigration, readVault } from './crm.mjs';
 import * as BI from './board-items.mjs';
 import * as FV from './firstvisit.mjs';
+import * as FU from './followup.mjs';
 
 export const SITE = 'https://crm.tool.sovereignweb.site/app/';
 export const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Due soon', waiting: 'Waiting on you' };
@@ -15,14 +16,14 @@ export const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: '
 // pageView: their views are drawn here from what the human page says.
 export const AGENT_PAGES = ['today', 'decisions', 'people', 'board', 'follow-ups', 'welcome', 'me'];
 // The page record each page follows (crm/admin/page-workflows/<record>.json).
-export const RECORD_OF = { today: 'today', decisions: 'decisions', people: 'people', board: 'board', 'follow-ups': 'follow-ups', welcome: 'welcome', me: 'you-invitee' };
+export const RECORD_OF = { today: 'today', decisions: 'decisions', people: 'people', board: 'board', 'follow-ups': 'follow-ups', welcome: 'welcome', me: 'me' };
 
 const shortDay = (iso, now) => { const t = Date.parse(String(iso).length === 10 ? iso + 'T12:00:00Z' : iso); if (!t) return String(iso); const d = new Date(t), y = new Date(now).getUTCFullYear(); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getUTCFullYear() !== y ? { year: 'numeric' } : {}), timeZone: 'UTC' }); };
 const dueLabel = (due, now) => (String(due).length > 10 ? `${shortDay(due, now)}, ${String(due).slice(11, 16)} UTC` : shortDay(due, now));
 export const draftOf = (v, orgId) => (v.drafts || []).find((x) => x.status === 'draft' && (x.org ?? (v.people || []).find((p) => p.id === x.person)?.org) === orgId) || null;
 
-// The one queue behind Next for you: the decisions waiting for this reader, their tasks that can finish, then what needs
-// them. app.js draws it on Today and the welcome; the agent view lists the same items.
+// The one queue behind Next for you: the decisions waiting for this reader, the open blockers and calls that tag them,
+// their tasks that can finish, then what needs them. app.js draws it on Today and the welcome; the agent view lists the same items.
 // opts: now; profile ('owner', 'member', 'invitee'); pid (the reader's person id or null); me (their name); tasks (the
 // reader's open tasks, already filtered by what this browser has seen); bv (the vault with board items as tasks, if read).
 export function queueFor(v, { now, profile = 'owner', pid = null, me = '', tasks = [], bv = null } = {}) {
@@ -32,14 +33,16 @@ export function queueFor(v, { now, profile = 'owner', pid = null, me = '', tasks
   const titled = (d) => (d && !d.title ? { ...d, title: decisionFor(board, d.id ?? d.task ?? d.org)?.title } : d);
   const needs = profile === 'owner' || pid ? dashboard(BI.companiesOnly(v, { boardLayout }), now, { me }).needsYou : [];
   const due = (x) => (x.d.due ? `${x.overdue ? 'Overdue, needed by' : 'Needed by'} ${dueLabel(x.d.due, now)}.` : '');
-  return FV.oneQueue({ decisions: decisions.map((x) => ({ ...x, d: titled(x.d) })), tasks, needs }, {
+  const q = FV.oneQueue({ decisions: decisions.map((x) => ({ ...x, d: titled(x.d) })), tasks, needs }, {
     href: { decision: (id) => BI.decisionHome(v, id, decisionFor), draft: (r) => { const d = draftOf(v, r.org); return d ? `#/draft/${encodeURIComponent(d.person)}` : `#/company/${r.org}`; } },
     whyText: WHY_TEXT, dueText: due });
+  // Open blockers and calls that tag the reader come after the decisions and before the tasks (org-task0025, cl-1.crm.design).
+  const n = q.filter((x) => x.kind === 'decision').length;
+  return [...q.slice(0, n), ...FU.taggedQueue(v, pid), ...q.slice(n)];
 }
 
-// The answer in one line, for this vault now: the model's summary line where pageView gives one, else from the queue.
+// The answer in one line, for this vault now: from the one queue for the pages below, else the model's summary line.
 function answerLine(page, view, queue, me) {
-  if (view?.summary?.line) return view.summary.line;
   const dec = queue.filter((x) => x.kind === 'decision').length, rest = queue.length - dec;
   if (page === 'today' || page === 'welcome') {
     if (!queue.length) return 'Nothing needs you now.';
@@ -51,7 +54,8 @@ function answerLine(page, view, queue, me) {
   if (page === 'board') { const rows = view.data?.rows || view.data || []; return `${rows.length} compan${rows.length === 1 ? 'y' : 'ies'} on the lead board.`; }
   if (page === 'follow-ups') { const n = (view.data || []).length; return n ? `${n} thread${n === 1 ? '' : 's'} waiting on a reply for 5 days or more.` : 'Nothing to follow up.'; }
   if (page === 'me') return 'Three steps on this device: make your key, send it to the person who invited you, open what comes back.';
-  return '';
+  // Pages with no line of their own here take the model's summary line (cl-1.crm.ontologist, 1 Dec 2026).
+  return view?.summary?.line || '';
 }
 
 // The next items for this page, as an agent reads them: title, why, and the short plain link to act.
@@ -66,7 +70,7 @@ function nextFor(page, queue, base) {
 // Views for the two pages pageView has no case for. Only what the human page shows; nothing from a key.
 function siteView(v, page, { now, queue, profile }) {
   const at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
-  const base = { schema: 'crm.view/1', page, vault: v?.vault_id || null, confidential: v?.manifest?.confidential === true, at, filters: {} };
+  const base = { schema: 'crm.view/1', page, vault: v?.vault_id || null, confidential: v?.manifest?.confidential === true, at, filters: {}, actions: v ? viewActions(v, page) : [] };
   if (page === 'welcome') return { ...base, title: 'Welcome', data: { profile, next_for_you: queue.map((x) => ({ kind: x.kind, title: x.title, why: x.why })), stats: dashboard(BI.companiesOnly(v, { boardLayout }), now, {}).stats }, flows: [], links: { human: '#/welcome' } };
   return { ...base, title: 'You', data: { steps: [
     { step: 1, title: 'Make your key', detail: 'Your key is this browser\'s own. Its private half never leaves this browser.' },

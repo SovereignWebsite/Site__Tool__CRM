@@ -7,7 +7,39 @@
  "question": "Where is each lead, and what moves it on?",
  "answer": "14 companies on the lead board.",
  "next": [],
- "actions": [],
+ "actions": [
+  {
+   "id": "lead",
+   "label": "Move a lead",
+   "who": "the team",
+   "writes": "crm/leads/<org>.json",
+   "via": "leadEditFile"
+  },
+  {
+   "id": "company",
+   "label": "Add a company",
+   "who": "the team",
+   "writes": "orgs/<id>.json, crm/leads/<id>.json",
+   "via": "companyFiles"
+  },
+  {
+   "id": "comment",
+   "label": "Comment",
+   "who": "anyone",
+   "writes": "crm/comments/<id>.json",
+   "via": "commentFile"
+  }
+ ],
+ "summary": {
+  "line": "Lead board: 14 items",
+  "counts": {
+   "items": 14
+  },
+  "next": {
+   "label": "Example Security (demo)",
+   "id": "o03"
+  }
+ },
  "data": [
   {
    "org": "o03",

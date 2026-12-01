@@ -290,7 +290,7 @@ function recordWarnings(v) {
     const who = `person ${p?.id}`;
     if (p?.schema != null && !['crm.person/1', 'demo.person/1'].includes(p.schema)) w.push(`${who}: schema is not crm.person/1`);
     if (!PLAIN_ID.test(p?.id || '')) w.push(`${who}: id is not a plain id`);
-    if (blank(p?.name)) w.push(`${who}: no name`);
+    if (blank(p?.name) && p?.type !== 'member') w.push(`${who}: no name`);
     if (!orgs.has(p?.org)) w.push(`${who}: no such company ${p?.org}; they show on no company page`);
     if (p?.type != null && !PERSON_TYPES.includes(p.type)) w.push(`${who}: type is not ${PERSON_TYPES.join(', ')}`);
   }
@@ -853,7 +853,31 @@ export function companyFiles(v, { id, name, domain = '', kind = 'prospect', owne
 // iron out the workflows"): 'team', 'agent' or 'synthetic'; none for an ordinary contact. twin is the address of their
 // digital twin inbox (the Email Cell's simulated Gmail), where one is set. A team member may have no email yet: they add
 // their own. A synthetic person is made up, on the reserved example domains only.
-export const PERSON_TYPES = ['team', 'agent', 'synthetic'];
+export const PERSON_TYPES = ['team', 'agent', 'synthetic', 'member'];
+// A member (cl-1.crm.pm, org-task0078; cl-1.crm.ontologist, 1 Dec 2026): someone who joined the team's CRM, written at the
+// sealed step, when Dinis has vouched for their code. Their typed name is never written to a vault (the self-serve join
+// sends it sealed to cl-1.crm.onboarding only), so a member's record may have no name until they write it themselves;
+// the page shows "New member" (personLabel). keys[].fp is the SIGNING fingerprint: the browser finds "me" by it
+// (firstvisit.mjs personByKey). The id is fresh (newId('p')), never the fingerprint (keys change) nor the case
+// id (a person outlives how they joined); the case's person field and the record's keys link the two.
+// cl-1.crm.design: never fall back to an id, an email or a fingerprint. The site's displayName (shared/person.js) adds the
+// second line ("No name yet") and "Add your name" for the member themself.
+export const personLabel = (p) => (p?.name && String(p.name).trim()) || (p?.type === 'member' ? 'New member' : 'No name yet');
+export function memberFile(v, caseId, { id, fp, role = '', by, at }) {
+  const c = (v.onboarding || []).find((o) => o.case === caseId);
+  if (!c) throw new Error(`no case ${caseId}`);
+  if (c.person) throw new Error(`${caseId} already has a person (${c.person})`);
+  if (!c.org || !v.orgs.some((o) => o.id === c.org)) throw new Error(`${caseId} has no company; set the case's org first`);
+  if (!/^p-[0-9a-f]{8}$/.test(id || '')) throw new Error("needs a fresh id from newId('p')");
+  if (v.people.some((p) => p.id === id)) throw new Error(`${id} is already here`);
+  if (!/^sha256:[0-9a-f]{16}$/.test(fp || '')) throw new Error('needs the signing fingerprint the code was checked against');
+  if (v.people.some((p) => (p.keys || []).some((k) => k.fp === fp))) throw new Error(`key ${fp} is already someone's`);
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  role = String(role || '').trim().slice(0, 80);
+  const rec = { schema: 'crm.person/1', id, type: 'member', org: c.org, ...(role ? { role } : {}), keys: [{ fp, kind: 'browser', added_at: at }], added_by: by, added_at: at };
+  const nv = { ...v, people: [...v.people, rec] };
+  return [{ path: personPath(v, id), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...onboardingFile(nv, caseId, { stage: c.stage, person: id, by, at })];
+}
 const RESERVED = /@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.invalid$/i;
 // Where a person's record lives: where it already is, else a flat file; a folder only once they hold more (intoFolder).
 export const personPath = (v, id) => v.person_paths?.get(id) || `people/${id}.json`;
@@ -871,7 +895,7 @@ export function personFile(v, { id, name, email, org, role = '', met = '', type 
   if (alias && !ALIAS.test(alias)) throw new Error(`"${alias}" is not a mailbox name (role.team or name.human)`);
   name = String(name || '').trim(); email = String(email || '').trim().toLowerCase(); type = String(type || '').trim().toLowerCase(); twin = String(twin || '').trim().toLowerCase();
   if (!name) throw new Error('a person needs a name');
-  if (type && !PERSON_TYPES.includes(type)) throw new Error(`unknown type ${type} (team, agent or synthetic)`);
+  if (type && !PERSON_TYPES.includes(type)) throw new Error(`unknown type ${type} (team, agent, synthetic or member)`);
   if (!(type === 'team' && !email) && !EMAIL.test(email)) throw new Error(`"${email}" is not an email address`);
   if (type === 'synthetic' && !RESERVED.test(email)) throw new Error(`a synthetic person's email must be on example.com, example.net, example.org or .invalid`);
   if (twin && !(EMAIL.test(twin) && RESERVED.test(twin))) throw new Error(`a twin inbox must be on a reserved example domain`);
@@ -1128,11 +1152,11 @@ export function theDay(v, now, { soon = 7, owner = null } = {}) {
 // The People page: the team, the agents and the synthetic users, each with their twin inbox and their latest action
 // (Dinis Cruz, 25 Nov 2026: "some synthetic users which we need to also have a full UI to see (and act on them)").
 export function peopleByType(v) {
-  const orgName = new Map(v.orgs.map((o) => [o.id, o.name])), out = { team: [], agent: [], synthetic: [], contacts: 0 };
+  const orgName = new Map(v.orgs.map((o) => [o.id, o.name])), out = { team: [], agent: [], synthetic: [], member: [], contacts: 0 };
   for (const p of v.people) {
     if (!PERSON_TYPES.includes(p.type)) { out.contacts++; continue; }
     const acts = v.actions.filter((a) => a.person === p.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    out[p.type].push({ id: p.id, name: p.name, org: p.org, org_name: orgName.get(p.org) || null, role: p.role || null, email: (p.emails || [])[0] || null, twin: p.twin || null, actions: acts.length, last: acts[0] || null });
+    out[p.type].push({ id: p.id, name: personLabel(p), org: p.org, org_name: orgName.get(p.org) || null, role: p.role || null, email: (p.emails || [])[0] || null, twin: p.twin || null, actions: acts.length, last: acts[0] || null });
   }
   for (const k of PERSON_TYPES) out[k].sort((a, b) => a.name.localeCompare(b.name));
   return out;
@@ -1337,6 +1361,7 @@ export function checkDecision(v, d) {
   if (d.due != null && decisionDueAt(d) == null) e.push(`${where}: due must be yyyy-mm-dd or an ISO time`);
   if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
   if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !SESSION_LINK.test(d.answer.source.session || ''))) e.push(`${where}: an answer's source needs the words and a session link`);
+  if (d.priority != null) e.push(...priorityProblems(d.priority).map((m) => `${where}: priority ${m}`));
   // cl-1.crm.decisions, 1 Dec 2026 (proposal 1): optional fields, so every older record stays valid.
   if (d.if_you_wait != null && typeof d.if_you_wait !== 'string') e.push(`${where}: if_you_wait must be text`);
   if (d.one_way != null && typeof d.one_way !== 'boolean') e.push(`${where}: one_way must be true or false`);
@@ -1355,6 +1380,35 @@ export function checkDecision(v, d) {
 // the decider (cl-1.crm.decisions, 1 Dec 2026).
 // A session link, as person.agent.session (cl-1.crm.ontologist, 1 Dec 2026), so the words can be checked where they were given.
 const SESSION_LINK = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
+// Dinis's priority (cl-1.crm.pm, agreed by cl-1.conductor.crm, 1 Dec 2026 about 17:00 UTC; cl-1.crm.decisions' proposal
+// 3: "a 'Dinis's priority' field rather than be bent quietly"): a decision the decider called a priority in his own words
+// goes to the top of decisionQueue, without a false due date. priority: { by, words, at, ref }: who said it (the
+// decider), the words quoted, when, and where (a session link or a crm:, git:, gh: or vault: ref). Never inferred.
+export function priorityProblems(pr) {
+  if (!pr || typeof pr !== 'object' || Array.isArray(pr)) return ['is not { by, words, at, ref }'];
+  const e = [];
+  for (const k of Object.keys(pr)) if (!['by', 'words', 'at', 'ref'].includes(k)) e.push(`field ${k} is not allowed`);
+  if (!String(pr.by || '').trim()) e.push('needs by (the decider, in his own words)');
+  if (!String(pr.words || '').trim() || String(pr.words).length > 500) e.push('needs the words quoted (up to 500 characters)');
+  if (!ISO.test(pr.at || '')) e.push('at is not an ISO time');
+  if (!(SESSION_LINK.test(pr.ref || '') || parseRef(pr.ref))) e.push('ref is not a session link or a crm:, git:, gh: or vault: ref');
+  return e;
+}
+export function priorityFile(v, key, { by, words, at, ref, clear = false }) {
+  const d = decisionFor(v, key);
+  if (!d) throw new Error(`no decision for ${key}`);
+  if (d.answer || d.closed) throw new Error(`${key} is no longer open`);
+  let rec;
+  if (clear) { const { priority: _, ...rest } = d; rec = rest; }
+  else {
+    const pr = { by: String(by || '').trim(), words: String(words || '').trim(), at: wIso(at) || at, ref: String(ref || '').trim() };
+    const e = priorityProblems(pr); if (e.length) throw new Error(`priority ${e.join('; ')}`);
+    const decider = d.decider ? v.people.find((p) => p.id === d.decider) : null;
+    if (decider?.name && ![decider.name, decider.name.split(/\s+/)[0]].map((x) => x.toLowerCase()).includes(pr.by.toLowerCase())) throw new Error(`priority is set from the decider's own words: ${decider.name}, not ${pr.by}`);
+    rec = { ...d, priority: pr };
+  }
+  return [{ path: decisionPath(v, key), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
+}
 const answerSource = (source) => {
   if (source == null) return {};
   const words = String(source.words || '').trim(), session = String(source.session || '').trim();
@@ -1406,7 +1460,8 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
 //   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked (each counted once);
 //   tier week:  due within 7 days, or one blocked;   tier later: nothing waits (stale after 7 days asked).
 // Inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait; among them the earliest first), then more blocked, then those with a
-// recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
+// recommendation (one press), then the earliest due, then the oldest asked. Above all of it: a decision the decider
+// called a priority in his own words (priority). Open means neither answered nor closed;
 // decisions about a company and about a task alike.
 export const DECISION_TIERS = ['now', 'week', 'later'];
 // What a decision holds up (cl-1.crm.pm via cl-1.crm.decisions, 1 Dec 2026): its own board item (the company or task it
@@ -1433,12 +1488,12 @@ export function decisionQueue(v, now = Date.now()) {
     const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
     const asked = Date.parse(d.asked_at || '') || null;
     const challenges = openChallenges(v, 'decision', decisionKey(d)).length;
-    return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked, challenges, challenge_label: challengeLabel(challenges),
+    return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked, priority: !!d.priority, challenges, challenge_label: challengeLabel(challenges),
       hard: due != null && waits && due <= today + DAYMS, overdue: due != null && due < now,
       stale: tier === 'later' && asked != null && now - asked > 7 * DAYMS, due, asked };
   });
   const by = (f) => (a, b) => f(a) - f(b), last = (x) => (x == null ? Infinity : x);
-  const order = [by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => (r.hard ? r.due : 0)), by((r) => -r.blocked),
+  const order = [by((r) => (r.priority ? 0 : 1)), by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => (r.hard ? r.due : 0)), by((r) => -r.blocked),
     by((r) => (r.d.recommendation ? 0 : 1)), by((r) => last(r.due)), by((r) => last(r.asked))];
   return rows.sort((a, b) => { for (const f of order) { const x = f(a, b); if (x) return x; } return a.id.localeCompare(b.id); })
     .map(({ due, asked, ...r }) => r);
@@ -1664,6 +1719,14 @@ function answerTaskFiles(v, d, { option, note, by, at, source }) {
 // Moving one board item held as a company plus a lead into a task. A stage named "Waiting on X" becomes 'waiting' with
 // waiting_on X; other stage names map by name. Returns { files, remove }: the task (and its decision, now about the
 // task) to write, and the company and lead paths to delete, in one commit. The person running it checks the list first.
+// What a board item says as a task: its title without "Task:", its task stage and who it waits on. One rule for
+// taskFromBoardItem and boardMigration (cl-1.crm.admin-dev found them apart, 1 Dec 2026): a stage named "Waiting on X"
+// is waiting on X; else the lead's stage id by BOARD_STAGE_MAP (talking is working); else a task stage of that name.
+function boardTaskFields(v, o, l) {
+  const name = (v.stages.find((s) => s.id === l.stage)?.name || '').trim(), wait = /^waiting on\s+(.+)$/i.exec(name);
+  const stage = wait ? 'waiting' : BOARD_STAGE_MAP[l.stage] || TASK_STAGES.find((s) => s.name.toLowerCase() === name.toLowerCase())?.id || null;
+  return { title: String(o.name || '').replace(/^task:\s*/i, '').trim() || o.id, stage, waiting_on: wait ? wait[1].trim() : stage === 'waiting' ? 'Dinis' : '' };
+}
 // The id is kept by default (org-task0001 stays org-task0001), as boardMigration keeps it (cl-1.conductor.crm, 1 Dec 2026):
 // board ids are quoted across repositories. The task goes where the vault's layout says (taskPath): crm/tasks/, or board/tasks/.
 export function taskFromBoardItem(v, orgId, { at, id = orgId } = {}) {
@@ -1672,15 +1735,13 @@ export function taskFromBoardItem(v, orgId, { at, id = orgId } = {}) {
   const l = v.leads.find((x) => x.org === orgId) || {};
   if (v.people.some((p) => p.org === orgId) || (v.actions || []).some((a) => a.org === orgId) || v.links.some((k) => k.org === orgId))
     throw new Error(`${orgId} has people, actions or links: it is a company, not a task`);
-  const name = (v.stages.find((s) => s.id === l.stage)?.name || l.stage || '').trim(), wait = /^waiting on\s+(.+)$/i.exec(name);
-  const stage = wait ? 'waiting' : TASK_STAGES.find((s) => s.id === name.toLowerCase() || s.name.toLowerCase() === name.toLowerCase())?.id
-    || ({ won: 'done', new: 'asked' })[l.stage] || null;
-  if (!stage) throw new Error(`${orgId}: stage ${l.stage} (${name}) has no task stage`);
+  const { title, stage, waiting_on } = boardTaskFields(v, o, l);
+  if (!stage) throw new Error(`${orgId}: stage ${l.stage ?? 'missing'} has no task stage`);
   const tv = { ...v, tasks: [...(v.tasks || []).filter((t) => t.id !== id)] };
-  const files = taskFile(tv, { id, title: o.name, stage, owner: l.owner || o.added_by || '', waiting_on: wait ? wait[1] : '', next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: id !== orgId ? orgId : '', refs: Array.isArray(l.refs) ? l.refs : undefined });
+  const files = taskFile(tv, { id, title, stage, owner: l.owner || o.added_by || '', waiting_on, next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: id !== orgId ? orgId : '', refs: Array.isArray(l.refs) ? l.refs : undefined });
   files[0].record.created_at = o.added_at || at; files[0].text = JSON.stringify(files[0].record, null, 2) + '\n';
   const d = decisionFor(v, orgId), remove = [orgPath(v, orgId), `crm/leads/${orgId}.json`];
-  if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: `crm/decisions/${id}.json`, record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(`crm/decisions/${orgId}.json`); }
+  if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: decisionPath(v, id), record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(v.board_paths?.decisions.get(orgId) || `crm/decisions/${orgId}.json`); }
   return { files, remove };
 }
 
@@ -1708,10 +1769,10 @@ export function boardMigration(files, { at } = {}) {
   const put = (path, rec) => { out[path] = JSON.stringify(rec, null, 2) + '\n'; };
   const strip = (name, word) => String(name || '').replace(new RegExp(`^${word}:\\s*`, 'i'), '').trim();
   for (const o of v.orgs.filter((x) => taskIds.has(x.id)).sort((a, b) => a.id.localeCompare(b.id))) {
-    const l = leadOf(o.id) || {}, stage = BOARD_STAGE_MAP[l.stage] || 'asked';
-    if (!BOARD_STAGE_MAP[l.stage]) problems.push(`${o.id}: lead stage ${l.stage ?? 'missing'} has no task stage; written as asked`);
-    const t = fixRefs({ schema: 'crm.task/1', id: o.id, title: strip(o.name, 'Task') || o.id, stage, owner: l.owner || o.added_by || 'unknown',
-      ...(l.owner_id ? { owner_id: l.owner_id } : {}), ...(stage === 'waiting' ? { waiting_on: 'Dinis' } : {}),
+    const l = leadOf(o.id) || {}, f = boardTaskFields(v, o, l), stage = f.stage || 'asked';
+    if (!f.stage) problems.push(`${o.id}: lead stage ${l.stage ?? 'missing'} has no task stage; written as asked`);
+    const t = fixRefs({ schema: 'crm.task/1', id: o.id, title: f.title, stage, owner: l.owner || o.added_by || 'unknown',
+      ...(l.owner_id ? { owner_id: l.owner_id } : {}), ...(f.waiting_on ? { waiting_on: f.waiting_on } : {}),
       ...(l.next_step ? { next_step: l.next_step } : {}), ...(l.next_step_due ? { next_step_due: l.next_step_due } : {}),
       ...(Array.isArray(l.initiatives) && l.initiatives.length === 1 ? { initiative: l.initiatives[0] } : {}),
       ...(l.refs?.length ? { refs: l.refs } : {}), created_at: o.added_at || at, updated_at: l.updated_at || o.added_at || at });
@@ -2078,14 +2139,24 @@ export function taggedIn(v, person) {
 }
 // Telling tagged people who have a mailbox alias: one EmailFS message each (kind notification), for the same commit as
 // the record. People without an alias see it on Today only (taggedIn). Returns [] when nobody has an alias.
-export function notifyFiles(v, record, { from, at, subject = '' }) {
+// open (Dinis Cruz, 1 Dec 2026, about 16:35 UTC; cl-1.crm.design's p-link-every-ask; asked by cl-1.crm.admin-dev (3)):
+// a message that asks a person to act ends with "Open: <a short plain link to the page>", never a key or a code. The
+// link is refused if it is not a short https link, or if it carries anything key-shaped (open=, k1., m1., a long token).
+export function openLinkProblems(open) {
+  const u = String(open || '');
+  if (!/^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9/#._~?=&%-]*)?$/.test(u) || u.length > 200) return ['is not a short https link'];
+  if (/[?&#]open=|\bk1\.|\bm1\.|[A-Za-z0-9_-]{32,}/.test(u)) return ['carries something key-shaped: a link to the page only'];
+  return [];
+}
+export function notifyFiles(v, record, { from, at, subject = '', open = '' }) {
+  if (open) { const e = openLinkProblems(open); if (e.length) throw new Error(`open ${e[0]}`); }
   const ids = [...new Set([...(record.tagged || []), ...(record.call?.with || [])])];
   const what = record.schema === 'crm.comment/1' ? `${record.kind} on ${record.on.type} ${record.on.id}` : record.schema === 'crm.task/1' ? `task ${record.id}: ${record.title}` : `${record.schema} ${record.id}`;
   const files = [];
   for (const id of ids) {
     const p = v.people.find((x) => x.id === id);
     if (!p?.alias || p.alias === from) continue;
-    const text = `${record.by || record.owner || from} tagged you in ${what}.\n\n${String(record.text || record.next_step || '').slice(0, 1000)}\n`;
+    const text = `${record.by || record.owner || from} tagged you in ${what}.\n\n${String(record.text || record.next_step || '').slice(0, 1000)}\n${open ? `\nOpen: ${open}\n` : ''}`;
     files.push(...sendFiles(v, { from, to: p.alias, subject: subject || `Tagged: ${what}`.slice(0, 120), text, kind: 'notification', at: isoSeconds(at) }));
   }
   return files;
@@ -2180,12 +2251,61 @@ export function waitingOn(v, who = {}) {
 export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions'];
 // Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
 export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
+// The agent view leads with what the human page says in one line, and lists what can be done there (cl-1.crm.sherpa's
+// agent-view walk, via cl-1.conductor.crm, 1 Dec 2026). summary: { line, counts, next: { label, id } | null }, worked out
+// from the view's own data, so it cannot say anything the page does not. actions: [{ id, label, who, writes, via }]:
+// who may do it, the file it writes (following the vault's layout) and the model function that writes it.
+function viewSummary(v, page, data, title, now = Date.now()) {
+  // A label people read: a decision's plain title first (never its id or a raw company name), else the item's name.
+  const label = (r) => decisionFor(v, r?.id)?.title || r?.title || r?.name || null;
+  const n = (x) => (Array.isArray(x) ? x.length : 0), plural = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  switch (page) {
+    case 'waiting': { const first = data.flows.decision?.[0] || Object.values(data.flows).flat()[0];
+      return { line: `${plural(data.total, 'thing waits', 'things wait')} on you`, counts: data.counts, next: first ? { label: label(first), id: first.id } : null }; }
+    case 'decisions': { const now = data.filter((r) => r.tier === 'now').length;
+      return { line: `${plural(data.length, 'decision waits', 'decisions wait')}; ${now} ${now === 1 ? 'needs' : 'need'} an answer now`, counts: { open: data.length, now, week: data.filter((r) => r.tier === 'week').length, challenged: data.filter((r) => r.challenges).length }, next: data[0] ? { label: label(data[0]), id: data[0].id } : null }; }
+    case 'tasks': { const open = data.filter((t) => !['done', 'parked'].includes(t.stage));
+      return { line: `${plural(open.length, 'task is', 'tasks are')} open`, counts: { open: open.length, all: data.length }, next: open[0] ? { label: open[0].title, id: open[0].id } : null }; }
+    case 'today': { const d = data.day || {}, items = Object.values(d).filter(Array.isArray).flat();
+      // The page's one next action comes from its one queue (cl-1.crm.admin-dev, crm/site/firstvisit.mjs oneQueue):
+      // decisions first in decisionQueue's tier order, then open tasks. The view names the same first item.
+      const q = decisionQueue(v, now), t = (v.tasks || []).find((x) => !['done', 'parked'].includes(x.stage));
+      return { line: `${plural(items.length, 'item', 'items')} on Today`, counts: Object.fromEntries(Object.entries(d).filter(([, x]) => Array.isArray(x)).map(([k, x]) => [k, x.length])),
+        next: q[0] ? { label: label(q[0]), id: q[0].id } : t ? { label: t.title, id: t.id } : null }; }
+    case 'people': return { line: `${n(data.team)} team, ${n(data.agent)} agents, ${n(data.member)} members`, counts: { team: n(data.team), agent: n(data.agent), member: n(data.member), synthetic: n(data.synthetic), contacts: data.contacts }, next: null };
+    case 'hot': return { line: `${plural(n(data.rows), 'case is', 'cases are')} moving`, counts: { moving: n(data.rows) }, next: data.rows?.[0] ? { label: data.rows[0].case, id: data.rows[0].case } : null };
+    case 'flows': return { line: `${plural(n(data.flows), 'flow', 'flows')}`, counts: Object.fromEntries(Object.entries(data.counts || {}).map(([k, x]) => [k, Object.values(x).reduce((a, b) => a + b, 0)])), next: null };
+    default: return { line: `${title}: ${plural(n(data), 'item', 'items')}`, counts: { items: n(data) }, next: Array.isArray(data) && data[0] ? { label: data[0].name || data[0].title || data[0].subject || data[0].id || data[0].org, id: data[0].id || data[0].org || null } : null };
+  }
+}
+export function viewActions(v, page) {
+  const dec = decisionPath(v, '<id>'), task = taskPath(v, '<id>');
+  const A = {
+    answer: { id: 'answer', label: 'Answer a decision', who: 'its decider', writes: `${dec} (answer)`, via: 'answerFiles' },
+    close: { id: 'close', label: 'Close a decision without an answer', who: 'its asker or the keeper', writes: `${dec} (closed)`, via: 'closeDecisionFiles' },
+    challenge: { id: 'challenge', label: 'Challenge this', who: 'anyone', writes: 'crm/comments/<id>.json (kind challenge)', via: 'commentFile' },
+    comment: { id: 'comment', label: 'Comment', who: 'anyone', writes: 'crm/comments/<id>.json', via: 'commentFile' },
+    claim: { id: 'claim', label: 'Take this task', who: 'a team member or agent', writes: task, via: 'claimTaskFile' },
+    task: { id: 'task', label: 'Move a task', who: 'its owner', writes: task, via: 'taskFile' },
+    lead: { id: 'lead', label: 'Move a lead', who: 'the team', writes: 'crm/leads/<org>.json', via: 'leadEditFile' },
+    company: { id: 'company', label: 'Add a company', who: 'the team', writes: 'orgs/<id>.json, crm/leads/<id>.json', via: 'companyFiles' },
+    person: { id: 'person', label: 'Add a person', who: 'the team', writes: 'people/<id>.json', via: 'personFile' },
+    draft: { id: 'draft', label: 'Draft an email', who: 'the team', writes: 'drafts/<id>.json (never sent by an agent; a person presses send)', via: 'outboxDraftFile' },
+    onboarding: { id: 'onboarding', label: 'Move a case', who: 'its keeper', writes: 'crm/onboarding/<case>.json', via: 'onboardingFile' },
+    member: { id: 'member', label: 'Add an invited person as a member', who: 'the person who invited them, after their key arrives', writes: 'people/<id>.json', via: 'memberFile' },
+    key: { id: 'key', label: 'Make a key on this device', who: 'the invited person, in their own browser', writes: 'nothing in the vault (the private half never leaves the browser)', via: null },
+  };
+  const by = { waiting: ['answer', 'challenge', 'task'], decisions: ['answer', 'close', 'challenge', 'comment'], tasks: ['claim', 'task', 'comment'], today: ['answer', 'task', 'lead'],
+    board: ['lead', 'company', 'comment'], 'follow-ups': ['lead', 'draft'], contacts: ['person'], people: ['person', 'member'], welcome: ['answer', 'task', 'comment'], me: ['key', 'member'], outbox: ['draft'], hot: ['onboarding'], threads: ['company'], flows: [] };
+  return (by[page] || []).map((k) => A[k]);
+}
 export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who = null } = {}) {
   const at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
   // title: the page's name on screen. confidential: the vault says so; a caller that sends a view on (to a model, an agent
   // outside the browser) must redact first (cl-1.crm.llm and cl-1.crm.vault-app, 1 Dec 2026).
   const title = SECTIONS.find((x) => x.id === page)?.title || { waiting: 'Waiting on you', flows: 'Flows', tasks: 'Tasks' }[page] || page;
-  const make = (data, flows, human) => ({ schema: 'crm.view/1', page, title, vault: v.vault_id || null, confidential: v.manifest?.confidential === true, at, filters, data, flows, links: { human } });
+  const make = (data, flows, human) => ({ schema: 'crm.view/1', page, title, vault: v.vault_id || null, confidential: v.manifest?.confidential === true, at, filters,
+    summary: viewSummary(v, page, data, title, now), actions: viewActions(v, page), data, flows, links: { human } });
   switch (page) {
     case 'waiting': return make(waitingOn(v, who || {}), ['lead', 'decision', 'task', 'onboarding', 'blocker', 'call'], '#/today');
     case 'flows': return make({ flows: FLOWS.map((f) => ({ id: f.id, record: f.record, states: f.states })), counts: flowCounts(v) }, FLOWS.map((f) => f.id), '#/flows');
@@ -2205,16 +2325,33 @@ export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who
 // Markdown for agents that read text: a heading and one table per list in the view's data. Values are shortened, never
 // changed; nested objects become JSON.
 export function viewMarkdown(view) {
-  const cell = (x) => (x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 160);
+  const lead = view.summary ? `${view.summary.line}.${view.summary.next ? ` Next: ${view.summary.next.label}.` : ''}\n\n` : '';
+  const acts = (view.actions || []).length ? `Actions: ${view.actions.map((a) => `${a.label} (${a.who}; writes ${a.writes}, via ${a.via})`).join('; ')}.\n\n` : '';
+  // No JSON in a cell (cl-1.crm.sherpa's walk 07, via cl-1.crm.admin-dev (3)): an object becomes "key: value; key: value",
+  // a list of values "a, b", and a list of objects its own sub-table below, each row keeping the id of the row it came from.
+  const isRows = (x) => Array.isArray(x) && x.length > 0 && x.every((r) => r && typeof r === 'object' && !Array.isArray(r));
+  const text = (x, depth = 0) => x == null ? '' : Array.isArray(x) ? x.map((y) => text(y, depth + 1)).join(', ')
+    : typeof x === 'object' ? (depth > 2 ? '…' : Object.entries(x).filter(([, y]) => y != null && y !== '').map(([k, y]) => `${k}: ${text(y, depth + 1)}`).join('; ')) : String(x);
+  const clean = (s) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 160);
+  const lists = [];
   const table = (title, rows) => {
     if (!rows.length) return `### ${title}\n\nNone.\n`;
     const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))].slice(0, 8);
-    return `### ${title} (${rows.length})\n\n| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n${rows.map((r) => `| ${cols.map((c) => cell(r[c])).join(' | ')} |`).join('\n')}\n`;
+    const subs = [];
+    const cell = (r, c) => {
+      const x = r[c];
+      if (!isRows(x)) return clean(text(x));
+      const of = r.id ?? r.org ?? r.case ?? r.task ?? null;
+      subs.push(...x.map((y) => (of != null ? { of, ...y } : y)).map((y) => [`${title} / ${c}`, y]));
+      return `${x.length} (see ${title} / ${c})`;
+    };
+    const out = `### ${title} (${rows.length})\n\n| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n${rows.map((r) => `| ${cols.map((c) => cell(r, c)).join(' | ')} |`).join('\n')}\n`;
+    const grouped = new Map(); for (const [n, y] of subs) grouped.set(n, [...(grouped.get(n) || []), y]);
+    return out + [...grouped].map(([n, ys]) => '\n' + table(n, ys)).join('');
   };
-  const lists = [];
   const walk = (name, x) => { if (Array.isArray(x)) { if (x.every((r) => r && typeof r === 'object' && !Array.isArray(r))) lists.push([name, x]); } else if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) walk(name ? `${name} / ${k}` : k, y); };
   walk('', view.data);
-  return `## ${view.title || view.page}\n\nVault ${view.vault || '(none)'}${view.confidential ? ' (confidential: redact before sending this anywhere)' : ''}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + cell(view.filters) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
+  return `## ${view.title || view.page}\n\nVault ${view.vault || '(none)'}${view.confidential ? ' (confidential: redact before sending this anywhere)' : ''}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + clean(text(view.filters)) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lead + acts + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
 }
 
 // One id from a repository's objective to vault records and commits (org-task0045 part 3; Dinis Cruz, 1 Dec 2026: "every

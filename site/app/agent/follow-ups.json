@@ -7,7 +7,32 @@
  "question": "What do I owe whom, and by when?",
  "answer": "4 threads waiting on a reply for 5 days or more.",
  "next": [],
- "actions": [],
+ "actions": [
+  {
+   "id": "lead",
+   "label": "Move a lead",
+   "who": "the team",
+   "writes": "crm/leads/<org>.json",
+   "via": "leadEditFile"
+  },
+  {
+   "id": "draft",
+   "label": "Draft an email",
+   "who": "the team",
+   "writes": "drafts/<id>.json (never sent by an agent; a person presses send)",
+   "via": "outboxDraftFile"
+  }
+ ],
+ "summary": {
+  "line": "Follow-ups: 4 items",
+  "counts": {
+   "items": 4
+  },
+  "next": {
+   "label": "Draft agreement",
+   "id": "o07"
+  }
+ },
  "data": [
   {
    "thread": "t-004",

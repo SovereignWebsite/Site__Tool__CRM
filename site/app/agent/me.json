@@ -13,7 +13,22 @@
    "link": "https://crm.tool.sovereignweb.site/app/#/me"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "id": "key",
+   "label": "Make a key on this device",
+   "who": "the invited person, in their own browser",
+   "writes": "nothing in the vault (the private half never leaves the browser)",
+   "via": null
+  },
+  {
+   "id": "member",
+   "label": "Add an invited person as a member",
+   "who": "the person who invited them, after their key arrives",
+   "writes": "people/<id>.json",
+   "via": "memberFile"
+  }
+ ],
  "data": {
   "steps": [
    {
@@ -42,7 +57,7 @@
   "human": "#/me"
  },
  "record": {
-  "path": "crm/admin/page-workflows/you-invitee.json",
-  "ux_level": null
+  "path": "crm/admin/page-workflows/me.json",
+  "ux_level": 0
  }
 }

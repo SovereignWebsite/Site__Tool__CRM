@@ -52,6 +52,12 @@
   "question": "How does a new agent join this team, step by step?",
   "ux_level": 2
  },
+ "me": {
+  "route": "#/me",
+  "name": "You",
+  "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
+  "ux_level": 0
+ },
  "people": {
   "route": "#/people",
   "name": "People",
@@ -67,11 +73,6 @@
  "welcome": {
   "route": "#/welcome",
   "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
-  "ux_level": null
- },
- "you-invitee": {
-  "route": "#/me",
-  "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
   "ux_level": null
  }
 }

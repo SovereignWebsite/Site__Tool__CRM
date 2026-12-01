@@ -10,6 +10,11 @@ Page: #/follow-ups
 
 Nothing.
 
+## What an agent may do here
+
+- Move a lead: the team may; writes crm/leads/<org>.json (via leadEditFile)
+- Draft an email: the team may; writes drafts/<id>.json (never sent by an agent; a person presses send) (via outboxDraftFile)
+
 ## Data
 
 Vault (none), at 2026-11-23T12:00:00Z. Human view: #/follow-ups

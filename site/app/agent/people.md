@@ -10,6 +10,11 @@ Page: #/people
 
 1. Open Contacts: Everyone you are in touch with is there. Open: https://crm.tool.sovereignweb.site/app/#/contacts
 
+## What an agent may do here
+
+- Add a person: the team may; writes people/<id>.json (via personFile)
+- Add an invited person as a member: the person who invited them, after their key arrives may; writes people/<id>.json (via memberFile)
+
 ## Data
 
 Vault (none), at 2026-11-23T12:00:00Z. Human view: #/people
@@ -23,6 +28,10 @@ None.
 None.
 
 ### synthetic
+
+None.
+
+### member
 
 None.
 

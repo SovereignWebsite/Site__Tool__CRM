@@ -38,7 +38,40 @@
    "link": "https://crm.tool.sovereignweb.site/app/#/draft/p02"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "id": "answer",
+   "label": "Answer a decision",
+   "who": "its decider",
+   "writes": "crm/decisions/<id>.json (answer)",
+   "via": "answerFiles"
+  },
+  {
+   "id": "task",
+   "label": "Move a task",
+   "who": "its owner",
+   "writes": "crm/tasks/<id>.json",
+   "via": "taskFile"
+  },
+  {
+   "id": "lead",
+   "label": "Move a lead",
+   "who": "the team",
+   "writes": "crm/leads/<org>.json",
+   "via": "leadEditFile"
+  }
+ ],
+ "summary": {
+  "line": "14 items on Today",
+  "counts": {
+   "cards": 8,
+   "stages": 6
+  },
+  "next": {
+   "label": "Example Security (demo)",
+   "id": "o03"
+  }
+ },
  "data": {
   "day": {
    "cards": [
@@ -610,15 +643,6 @@
      "name": "Example Data Lab (demo)"
     },
     {
-     "t": 1795176000000,
-     "org": "o01",
-     "what": "lead",
-     "text": "Proposal: Send the proposal",
-     "by": "Owner A",
-     "at": "2026-11-20T12:00:00Z",
-     "name": "Example Analytics (demo)"
-    },
-    {
      "t": 1795089600000,
      "org": "o02",
      "what": "lead",
@@ -646,6 +670,24 @@
      "name": "Example Risk Forum (demo)"
     },
     {
+     "t": 1794999600000,
+     "org": "o03",
+     "what": "lead",
+     "text": "New: Find the right person",
+     "by": "Owner B",
+     "at": "2026-11-18T11:00:00Z",
+     "name": "Example Security (demo)"
+    },
+    {
+     "t": 1794996000000,
+     "org": "o01",
+     "what": "lead",
+     "text": "Proposal: Send the proposal",
+     "by": "Owner A",
+     "at": "2026-11-18T10:00:00Z",
+     "name": "Example Analytics (demo)"
+    },
+    {
      "t": 1794830400000,
      "org": "o05",
      "what": "lead",
@@ -662,15 +704,6 @@
      "by": "Owner C",
      "at": "2026-11-16T12:00:00Z",
      "name": "Example Bank (demo)"
-    },
-    {
-     "t": 1794744000000,
-     "org": "o03",
-     "what": "lead",
-     "text": "New: Find the right person",
-     "by": "Owner B",
-     "at": "2026-11-15T12:00:00Z",
-     "name": "Example Security (demo)"
     }
    ],
    "stats": {
