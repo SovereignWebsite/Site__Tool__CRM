@@ -117,6 +117,19 @@ if (model) {
   if (m.EVENT_NAMES) { const E = P('crm.event/1'); same('event names (EVENT_NAMES)', m.EVENT_NAMES, E.event.enum); same('event reasons (EVENT_REASONS)', m.EVENT_REASONS, E.reason.enum); same('event platforms (EVENT_PLATFORMS)', m.EVENT_PLATFORMS, E.platform.enum); same('event browsers (EVENT_BROWSERS)', m.EVENT_BROWSERS, E.browser.enum); }
   if (m.EVENT_BATCH_MAX && schemas['crm.event-batch/1'] && P('crm.event-batch/1').events.maxItems !== m.EVENT_BATCH_MAX) drift.push(`event batch size: the model allows ${m.EVENT_BATCH_MAX}, the schema ${P('crm.event-batch/1').events.maxItems}`);
   if (m.FOR_YOU_KINDS && schemas['crm.for-you/1']) same('for-you kinds (FOR_YOU_KINDS)', m.FOR_YOU_KINDS, P('crm.for-you/1').items.items.properties.kind.enum);
+  // Edges (the IssuesFS note): every reference-like field of a vault record's schema is in EDGES, or in EDGE_EXEMPT.
+  if (m.EDGES) {
+    const REFISH = /(_id$|^(org|person|decider|tagged|initiative|initiatives|reply_to|about|refs|on|task|into|with|crm)$)/;
+    const covered = new Set([...m.EDGES.map((e) => `${e.from}.${e.field.replace(/\[\]$/, '')}`), ...Object.keys(m.EDGE_EXEMPT || {})]);
+    for (const type of ['org', 'person', 'lead', 'task', 'initiative', 'decision', 'comment', 'action', 'link', 'key', 'vouch', 'onboarding']) {
+      const props = P(`crm.${type}/1`) || {};
+      for (const [k, x] of Object.entries(props)) {
+        if (REFISH.test(k) && !covered.has(`${type}.${k}`)) drift.push(`edge ${type}.${k}: a reference field with no verb in EDGES (or a reason in EDGE_EXEMPT)`);
+        if (x?.type === 'object') for (const kk of Object.keys(x.properties || {})) if (REFISH.test(kk) && !covered.has(`${type}.${k}.${kk}`)) drift.push(`edge ${type}.${k}.${kk}: a reference field with no verb in EDGES (or a reason in EDGE_EXEMPT)`);
+      }
+    }
+    for (const e of m.EDGES) if (!(P(`crm.${e.from}/1`) || {})[e.field.split('.')[0].replace(/\[\]$/, '')]) drift.push(`edge ${e.from}.${e.field}: no such field in crm.${e.from}/1`);
+  }
   if (m.PERSON_KEY_KINDS) same('person key kinds (PERSON_KEY_KINDS)', m.PERSON_KEY_KINDS, P('crm.person/1').keys.items.properties.kind.enum);
   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);

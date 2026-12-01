@@ -1622,6 +1622,85 @@ export function taskFromBoardItem(v, orgId, { at, id = String(orgId).replace(/^o
   return { files, remove };
 }
 
+// Typed edges with their inverses (the IssuesFS note, via cl-1.crm.librarian: "An edge is a typed verb stored on both
+// endpoints"; cl-1.conductor.crm chose it third, 1 Dec 2026). Each reference field between vault records gets a verb and
+// an inverse. Unlike IssuesFS, the inverse is derived from the one stored side, never written: in a vault each write is a
+// commit, and one fact in two files lets two writers leave them disagreeing. The drift check confirms every
+// reference-like field in a record schema is here, or in EDGE_EXEMPT with its reason.
+//   { from: record type, field (a.b for nested, [] for a list), to: record type ('*' when the record says which), verb, inverse }
+export const EDGES = [
+  { from: 'person', field: 'org', to: 'org', verb: 'works at', inverse: 'has person' },
+  { from: 'lead', field: 'org', to: 'org', verb: 'is the lead of', inverse: 'has lead' },
+  { from: 'lead', field: 'owner_id', to: 'person', verb: 'is owned by', inverse: 'owns' },
+  { from: 'lead', field: 'initiatives[]', to: 'initiative', verb: 'serves', inverse: 'is served by' },
+  { from: 'lead', field: 'refs[]', to: '*', verb: 'refers to', inverse: 'is referred to by' },
+  { from: 'task', field: 'about', to: 'org', verb: 'is about', inverse: 'has task' },
+  { from: 'task', field: 'initiative', to: 'initiative', verb: 'serves', inverse: 'is served by' },
+  { from: 'task', field: 'owner_id', to: 'person', verb: 'is owned by', inverse: 'owns' },
+  { from: 'task', field: 'tagged[]', to: 'person', verb: 'tags', inverse: 'is tagged in' },
+  { from: 'task', field: 'refs[]', to: '*', verb: 'refers to', inverse: 'is referred to by' },
+  { from: 'initiative', field: 'owner_id', to: 'person', verb: 'is owned by', inverse: 'owns' },
+  { from: 'initiative', field: 'tagged[]', to: 'person', verb: 'tags', inverse: 'is tagged in' },
+  { from: 'initiative', field: 'refs[]', to: '*', verb: 'refers to', inverse: 'is referred to by' },
+  { from: 'decision', field: 'org', to: 'org', verb: 'is about', inverse: 'has decision' },
+  { from: 'decision', field: 'task', to: 'task', verb: 'is about', inverse: 'has decision' },
+  { from: 'decision', field: 'decider', to: 'person', verb: 'is decided by', inverse: 'decides' },
+  { from: 'decision', field: 'closed.into', to: 'decision', verb: 'was merged into', inverse: 'absorbed' },
+  { from: 'decision', field: 'refs[]', to: '*', verb: 'refers to', inverse: 'is referred to by' },
+  { from: 'comment', field: 'on', to: '*', verb: 'comments on', inverse: 'has comment' },
+  { from: 'comment', field: 'reply_to', to: 'comment', verb: 'replies to', inverse: 'has reply' },
+  { from: 'comment', field: 'by_id', to: 'person', verb: 'was written by', inverse: 'wrote' },
+  { from: 'comment', field: 'tagged[]', to: 'person', verb: 'tags', inverse: 'is tagged in' },
+  { from: 'comment', field: 'call.with[]', to: 'person', verb: 'asks a call with', inverse: 'is asked to a call by' },
+  { from: 'comment', field: 'refs[]', to: '*', verb: 'refers to', inverse: 'is referred to by' },
+  { from: 'action', field: 'org', to: 'org', verb: 'was with', inverse: 'has action' },
+  { from: 'action', field: 'person', to: 'person', verb: 'was with', inverse: 'has action' },
+  { from: 'link', field: 'org', to: 'org', verb: 'is a thread with', inverse: 'has thread' },
+  { from: 'link', field: 'person', to: 'person', verb: 'is a thread with', inverse: 'has thread' },
+  { from: 'key', field: 'person', to: 'person', verb: 'is the key of', inverse: 'has key' },
+  { from: 'vouch', field: 'person', to: 'person', verb: 'vouches for a key of', inverse: 'has vouched key' },
+  { from: 'onboarding', field: 'org', to: 'org', verb: 'onboards', inverse: 'is onboarded by' },
+  { from: 'onboarding', field: 'person', to: 'person', verb: 'onboards', inverse: 'is onboarded by' },
+];
+// Reference-like fields that are not edges between records in a vault, and why.
+export const EDGE_EXEMPT = {
+  'initiative.about': 'plain text about the initiative, not an id',
+  'org.crm': 'opens another vault (crmOf), outside this graph',
+};
+const EDGE_RECORDS = {
+  org: (v) => v.orgs.map((x) => [x.id, x]), person: (v) => v.people.map((x) => [x.id, x]), lead: (v) => v.leads.map((x) => [x.org, x]),
+  task: (v) => (v.tasks || []).map((x) => [x.id, x]), initiative: (v) => (v.initiatives || []).map((x) => [x.id, x]),
+  decision: (v) => (v.decisions || []).map((x) => [decisionKey(x), x]), comment: (v) => (v.comments || []).map((x) => [x.id, x]),
+  action: (v) => (v.actions || []).map((x) => [x.id, x]), link: (v) => v.links.map((x) => [x.thread, x]), key: (v) => (v.keys || []).map((x) => [x.person, x]),
+  vouch: (v) => (v.vouches || []).map((x) => [String(x.fp || '').replace(/^sha256:/, ''), x]), onboarding: (v) => (v.onboarding || []).map((x) => [x.case, x]),
+};
+const edgeValues = (rec, field) => {
+  const path = field.replace(/\[\]$/, '').split('.'), many = field.endsWith('[]');
+  let x = rec; for (const k of path) x = x?.[k];
+  return x == null ? [] : many ? (Array.isArray(x) ? x : []) : [x];
+};
+// Every edge in a vault: { from: { type, id }, to: { type, id }, verb, inverse, field }. A comment's on names its type;
+// a crm: ref names its own; refs to another vault, git: and gh: refs are not edges here. Only stored sides are read.
+export function vaultEdges(v) {
+  const out = [];
+  for (const e of EDGES) for (const [id, rec] of EDGE_RECORDS[e.from](v)) for (const val of edgeValues(rec, e.field)) {
+    let to = null;
+    if (e.field === 'on') to = val?.type && val?.id != null ? { type: val.type, id: val.id } : null;
+    else if (e.to === '*') { const r = parseRef(val); to = r && r.kind === 'crm' && (!v.vault_id || r.vault === v.vault_id) ? { type: r.type, id: r.id } : null; }
+    else to = typeof val === 'string' && val ? { type: e.to, id: val } : null;
+    if (to) out.push({ from: { type: e.from, id }, to, verb: e.verb, inverse: e.inverse, field: e.field });
+  }
+  return out;
+}
+// Both directions for one record: out (what it points at, by verb) and in (what points at it, by the inverse verb).
+export function edgesOf(v, ref) {
+  const r = typeof ref === 'string' ? (parseRef(ref) || null) : ref;
+  if (!r?.type || r.id == null) return { out: [], in: [] };
+  const all = vaultEdges(v), same = (x) => x.type === r.type && x.id === r.id;
+  return { out: all.filter((e) => same(e.from)).map((e) => ({ verb: e.verb, to: e.to, field: e.field })),
+    in: all.filter((e) => same(e.to)).map((e) => ({ verb: e.inverse, from: e.from, field: e.field })) };
+}
+
 // Every page is a workflow (Dinis Cruz, 1 Dec 2026, about 15:03 UTC: "every one of these UIs is now a mock-up, is now
 // basically a graph in its own ... the entire provenance of who created it, the different versions ... the comments on it
 // ... the philosophy of this page"; shape by cl-1.crm.design, org-task0057, asked by cl-1.conductor.crm).
