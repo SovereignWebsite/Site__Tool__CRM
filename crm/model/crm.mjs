@@ -1729,14 +1729,16 @@ export function edgesOf(v, ref) {
 // Comments on a page are crm.comment/1 in a vault with on: { type: 'page', id: <page> }, so "any change here should go to
 // this flow". A vault cannot see the repository, so the id's shape is checked there and the drift check matches the files.
 const PAGE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions', 'ux_level', 'evidence', 'components'];
+const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions', 'name', 'ux_level', 'evidence', 'next', 'components'];
 // How well a page serves people (cl-1.crm.design's levels, from Dinis, 1 Dec 2026 about 15:33 UTC; asked by
 // cl-1.conductor.crm): ux_level U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary. A level
 // moves only on evidence: [{ kind, at, by, what, ref? }], where kind is axe (WCAG 2.1 A and AA at 390 and 1440 px), walk (a
 // cold walk by the sherpa), use (used for real by a person), measure (page height, sideways scroll, ids in the text) or
 // review. The model checks the evidence a level needs: U2 and up an axe run; U4 and up two walks and one real use; U5
-// reusable components. components: [{ name, version }], the parts the page is built from.
-export const UX_LEVELS = [{ id: 'U0', name: 'Broken' }, { id: 'U1', name: 'Works' }, { id: 'U2', name: 'Clean' }, { id: 'U3', name: 'Answers its question' }, { id: 'U4', name: 'Proven' }, { id: 'U5', name: 'Exemplary' }];
+// reusable components. components: ['name@version'], the parts the page is built from. name is the page's name on
+// screen; next is its one next step. Shapes as cl-1.crm.design's ten records have them (1 Dec 2026): ux_level is the
+// number 0 to 5 (shown as U0 to U5); evidence stays a list of kinds, since the level rules read it.
+export const UX_LEVELS = [{ id: 0, label: 'U0', name: 'Broken' }, { id: 1, label: 'U1', name: 'Works' }, { id: 2, label: 'U2', name: 'Clean' }, { id: 3, label: 'U3', name: 'Answers its question' }, { id: 4, label: 'U4', name: 'Proven' }, { id: 5, label: 'U5', name: 'Exemplary' }];
 export const EVIDENCE_KINDS = ['axe', 'walk', 'use', 'measure', 'review'];
 export function checkPageWorkflow(pw) {
   const e = [], at = `page ${pw?.page ?? '?'}:`;
@@ -1758,7 +1760,7 @@ export function checkPageWorkflow(pw) {
     if (!ISO.test(x?.at || '')) e.push(`${w} at is not an ISO time`);
     else if (n > 0 && ISO.test(vs[n - 1]?.at || '') && Date.parse(x.at) > Date.parse(vs[n - 1].at)) e.push(`${w} is newer than the one before it (newest first)`);
     for (const f of ['what', 'why', 'by']) if (!String(x?.[f] || '').trim()) e.push(`${w} no ${f}`);
-    if (x?.ref != null && !parseRef(x.ref)) e.push(`${w} ref is not a crm:, git: or gh: ref`);
+    if (x?.ref != null && !parseRef(x.ref)) e.push(`${w} ref is not a crm:, git:, gh: or vault: ref`);
   });
   const states = Array.isArray(pw.states) ? pw.states : [], ids = new Set();
   if (!states.length) e.push(`${at} states is not a non-empty list`);
@@ -1770,24 +1772,25 @@ export function checkPageWorkflow(pw) {
     if (st?.mock != null && (typeof st.mock !== 'object' || Object.keys(st.mock).some((k) => !['phone', 'desktop'].includes(k) || typeof st.mock[k] !== 'string'))) e.push(`${w} mock is not { phone, desktop } paths`);
     if (st?.version != null && !seenV.has(st.version)) e.push(`${w} version ${st.version} is not in versions`);
   }
-  if (pw.ux_level != null && !UX_LEVELS.some((l) => l.id === pw.ux_level)) e.push(`${at} ux_level is not U0 to U5`);
-  const ev = pw.evidence == null ? [] : Array.isArray(pw.evidence) ? pw.evidence : (e.push(`${at} evidence is not a list`), []);
+  if (pw.ux_level != null && !UX_LEVELS.some((l) => l.id === pw.ux_level)) e.push(`${at} ux_level is not a number from 0 to 5`);
+  if (pw.name != null && (typeof pw.name !== 'string' || !pw.name.trim() || pw.name.length > 80)) e.push(`${at} name is not text of 1 to 80`);
+  if (pw.next != null && (typeof pw.next !== 'string' || !pw.next.trim() || pw.next.length > 400)) e.push(`${at} next is not text of 1 to 400`);
+  if (pw.evidence != null && !Array.isArray(pw.evidence)) e.push(`${at} evidence is not a list of { kind, at, by, what } (one entry per check, walk or use)`);
+  const ev = Array.isArray(pw.evidence) ? pw.evidence : [];
   ev.forEach((x, n) => {
     const w = `${at} evidence ${n}:`;
     for (const k of Object.keys(x || {})) if (!['kind', 'at', 'by', 'what', 'ref'].includes(k)) e.push(`${w} field ${k} is not known`);
     if (!EVIDENCE_KINDS.includes(x?.kind)) e.push(`${w} kind is not one of ${EVIDENCE_KINDS.join(', ')}`);
     if (!DAYISH.test(x?.at || '')) e.push(`${w} at is not a day or an ISO time`);
     for (const f of ['by', 'what']) if (!String(x?.[f] || '').trim()) e.push(`${w} no ${f}`);
-    if (x?.ref != null && !parseRef(x.ref)) e.push(`${w} ref is not a crm:, git: or gh: ref`);
+    if (x?.ref != null && !parseRef(x.ref)) e.push(`${w} ref is not a crm:, git:, gh: or vault: ref`);
   });
   const comps = pw.components == null ? [] : Array.isArray(pw.components) ? pw.components : (e.push(`${at} components is not a list`), []);
-  comps.forEach((c, n) => {
-    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(c?.name || '')) e.push(`${at} component ${n}: name is not a plain lower-case id`);
-    if (typeof c?.version !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(c.version)) e.push(`${at} component ${c?.name ?? n}: version is not a version`);
-  });
+  comps.forEach((c, n) => { if (typeof c !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}@[0-9A-Za-z._-]{1,32}$/.test(c)) e.push(`${at} component ${n}: is not name@version (e.g. crm-next-for-you@1.0.0)`); });
   const lvl = UX_LEVELS.findIndex((l) => l.id === pw.ux_level), has = (k) => ev.filter((x) => x?.kind === k).length;
-  if (lvl >= 2 && !has('axe')) e.push(`${at} ${pw.ux_level} needs an axe run in evidence`);
-  if (lvl >= 4 && (has('walk') < 2 || !has('use'))) e.push(`${at} ${pw.ux_level} needs two cold walks and one real use in evidence`);
+  const L = UX_LEVELS[lvl]?.label;
+  if (lvl >= 2 && !has('axe')) e.push(`${at} ${L} needs an axe run in evidence`);
+  if (lvl >= 4 && (has('walk') < 2 || !has('use'))) e.push(`${at} ${L} needs two cold walks and one real use in evidence`);
   if (lvl >= 5 && !comps.length) e.push(`${at} U5 needs its reusable components listed`);
   const tr = Array.isArray(pw.transitions) ? pw.transitions : (e.push(`${at} transitions is not a list`), []);
   tr.forEach((t, n) => {
@@ -2097,6 +2100,8 @@ const REF_RE = {
   crm: /^crm:([a-z0-9]{4,32})\/([a-z]+)\/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$/,
   git: /^git:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)@([0-9a-f]{7,40})$/,
   gh: /^gh:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_./-]+)#([A-Za-z0-9_.-]{1,80})$/,
+  // A file in a vault that is not a record (a memo, a note): vault:<vault id>/<path> (cl-1.crm.design's page records cite one).
+  vault: /^vault:([a-z0-9]{4,32})\/([A-Za-z0-9_][A-Za-z0-9_./-]{0,200})$/,
 };
 export function parseRef(s) {
   const t = String(s || '').trim();
@@ -2104,9 +2109,10 @@ export function parseRef(s) {
   if ((m = REF_RE.crm.exec(t)) && REF_TYPES.includes(m[2])) return { kind: 'crm', vault: m[1], type: m[2], id: m[3] };
   if ((m = REF_RE.git.exec(t))) return { kind: 'git', owner: m[1], repo: m[2], sha: m[3] };
   if ((m = REF_RE.gh.exec(t)) && !m[3].includes('..')) return { kind: 'gh', owner: m[1], repo: m[2], path: m[3], anchor: m[4] };
+  if ((m = REF_RE.vault.exec(t)) && !m[2].includes('..')) return { kind: 'vault', vault: m[1], path: m[2] };
   return null;
 }
-export const formatRef = (r) => r.kind === 'crm' ? `crm:${r.vault}/${r.type}/${r.id}` : r.kind === 'git' ? `git:${r.owner}/${r.repo}@${r.sha}` : r.kind === 'gh' ? `gh:${r.owner}/${r.repo}/${r.path}#${r.anchor}` : null;
+export const formatRef = (r) => r.kind === 'crm' ? `crm:${r.vault}/${r.type}/${r.id}` : r.kind === 'git' ? `git:${r.owner}/${r.repo}@${r.sha}` : r.kind === 'gh' ? `gh:${r.owner}/${r.repo}/${r.path}#${r.anchor}` : r.kind === 'vault' ? `vault:${r.vault}/${r.path}` : null;
 // The refs a commit message carries in CRM-Item trailers (the trailer block: the message's last paragraph).
 export function commitRefs(message) {
   const paras = String(message || '').replace(/\r\n?/g, '\n').trim().split(/\n\s*\n/), last = paras.at(-1) || '';

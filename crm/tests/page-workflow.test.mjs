@@ -29,7 +29,7 @@ test('a page workflow refuses moves to missing states, versions out of order, an
   bad((p) => p.versions.reverse(), /newer than the one before it/);
   bad((p) => p.versions.push({ ...p.versions[1] }), /listed twice/);
   bad((p) => { p.states[1].version = 'v9'; }, /version v9 is not in versions/);
-  bad((p) => { p.versions[0].ref = 'https://example.com/x'; }, /ref is not a crm:, git: or gh: ref/);
+  bad((p) => { p.versions[0].ref = 'https://example.com/x'; }, /ref is not a crm:, git:, gh: or vault: ref/);
   bad((p) => { p.notes = 'x'; }, /field notes is not known/);
   bad((p) => { p.route = 'me'; }, /route is not a path/);
   bad((p) => { p.states[0].mock = { tablet: 'x' }; }, /mock is not/);
@@ -106,15 +106,41 @@ test('a page level moves only on evidence: U2 an axe run, U4 two walks and a rea
   const use = { kind: 'use', at: '2026-12-01', by: 'Owner A', what: 'opened the vault on a tablet' };
   const ok = (x) => assert.deepEqual(crm.checkPageWorkflow({ ...page(), ...x }), []);
   const bad = (x, re) => assert.match(crm.checkPageWorkflow({ ...page(), ...x }).join('\n'), re);
-  ok({ ux_level: 'U1' });
-  bad({ ux_level: 'U2' }, /U2 needs an axe run/);
-  ok({ ux_level: 'U3', evidence: [ax] });
-  bad({ ux_level: 'U4', evidence: [ax, walk('2026-12-01')] }, /U4 needs two cold walks and one real use/);
-  ok({ ux_level: 'U4', evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use] });
-  bad({ ux_level: 'U5', evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use] }, /U5 needs its reusable components/);
-  ok({ ux_level: 'U5', evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use], components: [{ name: 'qr-paste', version: '1.2' }] });
-  bad({ ux_level: 'U9' }, /ux_level is not U0 to U5/);
+  ok({ ux_level: 1, name: 'You', next: 'A cold walk on a phone' });
+  bad({ ux_level: 2 }, /U2 needs an axe run/);
+  ok({ ux_level: 3, evidence: [ax] });
+  bad({ ux_level: 4, evidence: [ax, walk('2026-12-01')] }, /U4 needs two cold walks and one real use/);
+  ok({ ux_level: 4, evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use] });
+  bad({ ux_level: 5, evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use] }, /U5 needs its reusable components/);
+  ok({ ux_level: 5, evidence: [ax, walk('2026-12-01'), walk('2026-12-02'), use], components: ['crm-next-for-you@1.0.0'] });
+  bad({ ux_level: 'U2' }, /ux_level is not a number from 0 to 5/);
+  bad({ evidence: 'axe clean' }, /evidence is not a list of \{ kind, at, by, what \}/);
+  bad({ next: '' }, /next is not text/);
   bad({ evidence: [{ ...ax, kind: 'vibes' }] }, /kind is not one of axe, walk, use, measure, review/);
   bad({ evidence: [{ ...ax, note: 'x' }] }, /field note is not known/);
-  bad({ components: [{ name: 'QR Paste', version: '1' }] }, /name is not a plain lower-case id/);
+  bad({ components: [{ name: 'qr-paste', version: '1' }] }, /is not name@version/);
+});
+
+test('the drift check validates page workflow files in the repository without crashing', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { driftCheck } = await import('../tools/drift-check.mjs');
+  const src = mkdtempSync(join(tmpdir(), 'pw-src-')), dir = join(src, 'crm', 'admin', 'page-workflows');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'you.json'), JSON.stringify({ ...page(), ux_level: 1, name: 'You', next: 'A cold walk' }));
+  writeFileSync(join(dir, 'you.md'), '# You\n');
+  writeFileSync(join(dir, 'board.json'), JSON.stringify({ ...page(), page: 'board', evidence: 'axe clean' }));
+  const { drift } = await driftCheck({ sources: src });
+  const pw = drift.filter((d) => d.includes('page-workflows'));
+  assert.ok(!pw.some((d) => d.includes('you.json')), pw.join('\n'));
+  assert.ok(pw.some((d) => /board\.json: page board: evidence is not a list/.test(d)), pw.join('\n'));
+  assert.ok(pw.some((d) => /board\.json: no board\.md beside it/.test(d)), pw.join('\n'));
+});
+
+test('a vault: ref names a file in a vault that is not a record', () => {
+  assert.deepEqual(crm.parseRef('vault:m330f3fd/memos/2026-12-01-ux-levels.md'), { kind: 'vault', vault: 'm330f3fd', path: 'memos/2026-12-01-ux-levels.md' });
+  assert.equal(crm.formatRef(crm.parseRef('vault:m330f3fd/memos/x.md')), 'vault:m330f3fd/memos/x.md');
+  assert.equal(crm.parseRef('vault:m330f3fd/../keys/x'), null);
+  assert.equal(crm.parseRef('memos/2026-12-01-ux-levels.md'), null);
 });
