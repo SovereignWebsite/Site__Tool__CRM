@@ -482,21 +482,46 @@ function addCompanyForm() {
     <label>Next step <span class="muted">(optional)</span> <input id="o-next"></label>
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
 }
+
+// Invites by WhatsApp and email (cl-1.crm.onboarding's workflow, 1 Dec 2026; Dinis Cruz: "can we have a WhatsApp and
+// email workflow?"). An invite link carries its context in the fragment, which never reaches a server:
+// #/me?invite=<case id>&by=<who invited>&wa=<their WhatsApp number, digits>&mail=<their email>. A sealed hand-over can
+// come as #/me?open=<sealed code>: the page opens it (its signature is checked against the trusted list as usual) and
+// clears it from the address. Nothing is ever sent by the page: each button opens WhatsApp or the mail app with the text
+// filled in, and the person presses send.
+const INVITE_KEY = 'crm.invite';
+function inviteContext() {
+  const q = new URLSearchParams((location.hash.split('?')[1]) || '');
+  let c = null; try { c = JSON.parse(sessionStorage.getItem(INVITE_KEY) || 'null'); } catch {}
+  if (q.get('invite') || q.get('by')) {
+    c = { invite: /^case-[a-z0-9]{2,16}$|^demo-\d{4}$/.test(q.get('invite') || '') ? q.get('invite') : '', by: String(q.get('by') || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60),
+      wa: String(q.get('wa') || '').replace(/\D/g, '').slice(0, 15), mail: /^[^\s@<>"]{1,64}@[a-z0-9.-]{1,190}$/i.test(q.get('mail') || '') ? q.get('mail') : '' };
+    try { sessionStorage.setItem(INVITE_KEY, JSON.stringify(c)); } catch {}
+  }
+  return c && (c.by || c.invite) ? c : null;
+}
+const waLink = (num, text) => `https://wa.me/${num || ''}?text=${encodeURIComponent(text)}`;
+const mailLink = (to, subject, body) => `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
 async function mePage() {
   if (!(await ME.loggedIn())) return `<h1>Log in</h1>
   <p>Logging in makes this browser's own key. Its private half never leaves this browser and cannot be copied out. If this device has a passkey (Touch ID, Face ID, Windows Hello), the page also makes one for this site and asks for it before it uses any vault key.</p>
   <form id="login" class="open" autocomplete="off"><label>Your name <input id="li-name" value="${esc(myName())}" required></label><button type="submit">Log in</button> <span id="form-error" class="warn"></span></form>
   <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>`;
   const k = await ME.myKey(), list = await ME.vaults(), ja = JUST_ADDED; JUST_ADDED = null;
+  const inv = inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
+  const worked = ja && inv?.by ? `It worked: ${ja.vaults.map((v) => v.name).join(', ')} opened in my browser${inv.invite ? ' (' + inv.invite + ')' : ''}. Thank you.` : '';
   const added = ja ? `<section class="added" role="status"><h2>${ja.vaults.map((v) => esc(v.name)).join(', ')} added</h2>
     <p>${ja.vaults.length > 1 ? 'They were' : 'It was'} sealed to this browser and signed by ${esc(ja.from)}. It is kept here, locked to this browser's key.${ja.token ? ' An access token came with it and is kept too.' : ''}</p>
     <p>${ja.vaults.map((v) => `<button type="button" class="big" data-openv="${esc(v.id)}">Open ${esc(v.name)} now</button>`).join(' ')}</p>
-    ${ja.failed?.length ? `<p class="warn">Not opened: ${ja.failed.map((f) => esc(f)).join('; ')}.</p>` : ''}</section>` : '';
+    ${ja.failed?.length ? `<p class="warn">Not opened: ${ja.failed.map((f) => esc(f)).join('; ')}.</p>` : ''}
+    ${worked ? `<p class="small">Tell ${esc(inv.by)} it worked: <a href="${esc(waLink('', worked))}" target="_blank" rel="noopener noreferrer">on WhatsApp</a> · <a href="${esc(mailLink('', 'It worked', worked))}">by email</a></p>` : ''}</section>` : '';
   const handover = `<div class="handover">
     <section class="give">
       <h2>1. Send this</h2>
-      <p>Copy your QR code and send it to Dinis on WhatsApp. It is public.</p>
+      <p>Send your key to ${esc(inv?.by || 'Dinis')} on WhatsApp or by email. It is public: only a sealed code made for this browser can open anything.</p>
       <img src="${k.qr}" alt="QR code of this browser's public key" class="qr">
+      <p class="send-key"><a class="button" href="${esc(waLink(inv?.wa, keyMsg))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> <a class="button quiet" href="${esc(mailLink(inv?.mail, 'My CRM key' + (inv?.invite ? ' (' + inv.invite + ')' : ''), keyMsg))}">Send by email</a></p>
       <p><button type="button" id="copyqr">Copy QR image</button> <button type="button" id="copykey" class="quiet">Copy as text</button></p>
       <p id="copy-status" class="muted small" role="status"></p>
       <textarea id="mykey" rows="2" readonly spellcheck="false" aria-label="Your public key as text">${esc(k.text)}</textarea>
@@ -629,6 +654,9 @@ function wireActions() {
     if (!all.length) { st.className = 'warn'; st.textContent = 'Not opened: ' + (failed.join('; ') || 'nothing to open'); return; }
     JUST_ADDED = { vaults: all, from: froms.join(', '), note, token, failed }; route(); };
   const openCode = (text) => openCodes([{ label: 'the text', text }]);
+  // A sealed hand-over in the link (#/me?open=...): open it once, then take it out of the address and the history.
+  const fromLink = new URLSearchParams((location.hash.split('?')[1]) || '').get('open');
+  if (fromLink && location.hash.startsWith('#/me') && $('#rc-status')) { history.replaceState(null, '', '#/me'); openCode(fromLink.slice(0, 20000)); }
   // Files dropped, chosen or pasted: QR pictures, key texts (.txt) and zips of either, read in the order given.
   const fromFiles = async (files) => { const st = $('#rc-status'), items = [];
     st.className = 'muted'; st.textContent = 'Reading…';

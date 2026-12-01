@@ -459,3 +459,4 @@ h2.d-details { margin-top: 28px; color: var(--muted); }
 .ask .ok { color: var(--accent); }
 .ask-voice select { font: inherit; max-width: 100%; }
 .ask [hidden] { display: none !important; }
+.send-key { display: flex; flex-wrap: wrap; gap: 8px; } .send-key a.button { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 8px; border: 2px solid var(--accent); background: var(--accent); color: var(--bg); text-decoration: none; font-weight: 600; } .send-key a.button.quiet { background: transparent; color: var(--accent); }
