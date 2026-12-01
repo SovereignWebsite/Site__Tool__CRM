@@ -8,7 +8,11 @@ Page: #/board
 
 ## Next
 
-Nothing.
+1. Example Ventures (demo): Answer questions on the proposal: Overdue, was due 21 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o06?log=1
+2. Example Risk Forum (demo): Agree dates: Overdue, was due 22 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o04?log=1
+3. Example Insurance (demo): Agree dates: Due 26 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o05?log=1
+4. Example Bank (demo): Agree dates: Due 29 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o08?log=1
+5. Example Analytics (demo): Send the proposal: Due 29 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o01?log=1
 
 ## What an agent may do here
 

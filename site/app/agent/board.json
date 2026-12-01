@@ -6,7 +6,38 @@
  "name": "Lead board",
  "question": "Where is each lead, and what moves it on?",
  "answer": "14 companies on the lead board.",
- "next": [],
+ "next": [
+  {
+   "title": "Example Ventures (demo): Answer questions on the proposal",
+   "why": "Overdue, was due 21 Nov.",
+   "action": "Log an action",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o06?log=1"
+  },
+  {
+   "title": "Example Risk Forum (demo): Agree dates",
+   "why": "Overdue, was due 22 Nov.",
+   "action": "Log an action",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o04?log=1"
+  },
+  {
+   "title": "Example Insurance (demo): Agree dates",
+   "why": "Due 26 Nov.",
+   "action": "Log an action",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o05?log=1"
+  },
+  {
+   "title": "Example Bank (demo): Agree dates",
+   "why": "Due 29 Nov.",
+   "action": "Log an action",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o08?log=1"
+  },
+  {
+   "title": "Example Analytics (demo): Send the proposal",
+   "why": "Due 29 Nov.",
+   "action": "Log an action",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o01?log=1"
+  }
+ ],
  "actions": [
   {
    "id": "lead",

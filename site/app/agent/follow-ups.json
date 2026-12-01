@@ -6,7 +6,32 @@
  "name": "Follow-ups",
  "question": "What do I owe whom, and by when?",
  "answer": "4 threads waiting on a reply for 5 days or more.",
- "next": [],
+ "next": [
+  {
+   "title": "Follow up with Example Data Lab (demo): Draft agreement",
+   "why": "No reply for 15 days, since 8 Nov.",
+   "action": "Reply",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o07"
+  },
+  {
+   "title": "Follow up with Example Insurance (demo): Introductions",
+   "why": "No reply for 12 days, since 11 Nov.",
+   "action": "Reply",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o05"
+  },
+  {
+   "title": "Follow up with Example Security (demo): Your question about pricing",
+   "why": "No reply for 9 days, since 14 Nov.",
+   "action": "Reply",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o03"
+  },
+  {
+   "title": "Follow up with Example Analytics (demo): Slides for Monday",
+   "why": "No reply for 6 days, since 17 Nov.",
+   "action": "Reply",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o01"
+  }
+ ],
  "actions": [
   {
    "id": "lead",

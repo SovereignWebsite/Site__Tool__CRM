@@ -25,7 +25,7 @@ Vault (none), at 2026-11-23T12:00:00Z. Human view: #/me
 |---|---|---|
 | 1 | Make your key | Your key is this browser's own. Its private half never leaves this browser. |
 | 2 | Send your key | Send its QR picture to the person who invited you, on WhatsApp or by email. It is public. |
-| 3 | Open what comes back | Tap the link they send back, on this device, or drop its QR picture on this page. |
+| 3 | Open what comes back | Paste or drop here the QR picture they send back. |
 
 ## Record
 

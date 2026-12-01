@@ -58,11 +58,27 @@ function answerLine(page, view, queue, me) {
   return view?.summary?.line || '';
 }
 
-// The next items for this page, as an agent reads them: title, why, and the short plain link to act.
-function nextFor(page, queue, base) {
+// The next items for this page, as an agent reads them: title, why, and the short plain link to act. Follow-ups and the
+// Lead board give their own (sherpa walk 08; design and the PM, 17:47 UTC): each thread waiting 5 days or more, oldest
+// first, with Reply; each lead overdue or due within the week, oldest due first. At most NEXT_MAX each.
+const NEXT_MAX = 5;
+function nextFor(page, queue, base, { v = null, view = null, now = Date.now() } = {}) {
   const link = (h) => (h ? base + h : '');
   const list = page === 'decisions' ? queue.filter((x) => x.kind === 'decision') : ['today', 'welcome'].includes(page) ? queue : [];
   if (page === 'people') return [{ title: 'Open Contacts', why: 'Everyone you are in touch with is there.', link: link('#/contacts') }];
+  if (page === 'follow-ups') {
+    const orgName = (id) => (v?.orgs || []).find((o) => o.id === id)?.name || '';
+    return [...(view?.data || [])].sort((a, b) => (b.days || 0) - (a.days || 0)).slice(0, NEXT_MAX).map((t) => ({
+      title: `Follow up${orgName(t.org) ? ' with ' + orgName(t.org) : ''}: ${t.subject || 'a thread'}`,
+      why: `No reply for ${t.days} day${t.days === 1 ? '' : 's'}, since ${shortDay(t.sent, now)}.`, action: 'Reply', link: link(t.org ? `#/company/${t.org}` : '#/follow-ups') }));
+  }
+  if (page === 'board') {
+    const rows = view?.data?.rows || view?.data || [];
+    const week = new Date(now + 7 * 864e5).toISOString().slice(0, 10);
+    return rows.filter((r) => r.next_step && r.next_step_due && (r.overdue || String(r.next_step_due).slice(0, 10) <= week))
+      .sort((a, b) => String(a.next_step_due).localeCompare(String(b.next_step_due))).slice(0, NEXT_MAX)
+      .map((r) => ({ title: `${r.name}: ${r.next_step}`, why: `${r.overdue ? 'Overdue, was due' : 'Due'} ${dueLabel(r.next_step_due, now)}.`, action: 'Log an action', link: link(`#/company/${r.org}?log=1`) }));
+  }
   if (page === 'me') return [{ title: 'Make my key', why: 'Your key is this browser\'s own; its private half never leaves it.', link: link('#/me') }];
   return list.map((x) => ({ title: x.title, why: x.why || '', action: x.action?.label || 'Open', link: link(x.action?.href || '') }));
 }
@@ -75,7 +91,7 @@ function siteView(v, page, { now, queue, profile }) {
   return { ...base, title: 'You', data: { steps: [
     { step: 1, title: 'Make your key', detail: 'Your key is this browser\'s own. Its private half never leaves this browser.' },
     { step: 2, title: 'Send your key', detail: 'Send its QR picture to the person who invited you, on WhatsApp or by email. It is public.' },
-    { step: 3, title: 'Open what comes back', detail: 'Tap the link they send back, on this device, or drop its QR picture on this page.' }] }, flows: [], links: { human: '#/me' } };
+    { step: 3, title: 'Open what comes back', detail: 'Paste or drop here the QR picture they send back.' }] }, flows: [], links: { human: '#/me' } };
 }
 
 // The agent document for a page. records: { <record id>: { route, name, question, ux_level } } from crm/admin/page-workflows.
@@ -86,7 +102,7 @@ export function agentDoc(v, page, { now, files = null, profile = 'owner', pid = 
   const rid = RECORD_OF[page], rec = records[rid] || null;
   const { schema, title, data, actions, summary, ...rest } = view;
   return { schema, page, title, route: rec?.route || view.links?.human || `#/${page}`, name: rec?.name || title, question: rec?.question || null,
-    answer: answerLine(page, view, queue, me), next: nextFor(page, queue, base), actions: actions || [], ...(summary ? { summary } : {}),
+    answer: answerLine(page, view, queue, me), next: nextFor(page, queue, base, { v, view, now }), actions: actions || [], ...(summary ? { summary } : {}),
     data, ...rest, record: rec ? { path: `crm/admin/page-workflows/${rid}.json`, ux_level: rec.ux_level ?? null } : null };
 }
 
