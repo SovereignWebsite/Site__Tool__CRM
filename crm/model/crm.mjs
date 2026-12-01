@@ -290,7 +290,7 @@ function recordWarnings(v) {
     const who = `person ${p?.id}`;
     if (p?.schema != null && !['crm.person/1', 'demo.person/1'].includes(p.schema)) w.push(`${who}: schema is not crm.person/1`);
     if (!PLAIN_ID.test(p?.id || '')) w.push(`${who}: id is not a plain id`);
-    if (blank(p?.name)) w.push(`${who}: no name`);
+    if (blank(p?.name) && p?.type !== 'member') w.push(`${who}: no name`);
     if (!orgs.has(p?.org)) w.push(`${who}: no such company ${p?.org}; they show on no company page`);
     if (p?.type != null && !PERSON_TYPES.includes(p.type)) w.push(`${who}: type is not ${PERSON_TYPES.join(', ')}`);
   }
@@ -853,7 +853,31 @@ export function companyFiles(v, { id, name, domain = '', kind = 'prospect', owne
 // iron out the workflows"): 'team', 'agent' or 'synthetic'; none for an ordinary contact. twin is the address of their
 // digital twin inbox (the Email Cell's simulated Gmail), where one is set. A team member may have no email yet: they add
 // their own. A synthetic person is made up, on the reserved example domains only.
-export const PERSON_TYPES = ['team', 'agent', 'synthetic'];
+export const PERSON_TYPES = ['team', 'agent', 'synthetic', 'member'];
+// A member (cl-1.crm.pm, org-task0078; cl-1.crm.ontologist, 1 Dec 2026): someone who joined the team's CRM, written at the
+// sealed step, when Dinis has vouched for their code. Their typed name is never written to a vault (the self-serve join
+// sends it sealed to cl-1.crm.onboarding only), so a member's record may have no name until they write it themselves;
+// the page shows "New member" (personLabel). keys[].fp is the SIGNING fingerprint: the browser finds "me" by it
+// (firstvisit.mjs personByKey). The id is fresh (newId('p')), never the fingerprint (keys change) nor the case
+// id (a person outlives how they joined); the case's person field and the record's keys link the two.
+// cl-1.crm.design: never fall back to an id, an email or a fingerprint. The site's displayName (shared/person.js) adds the
+// second line ("No name yet") and "Add your name" for the member themself.
+export const personLabel = (p) => (p?.name && String(p.name).trim()) || (p?.type === 'member' ? 'New member' : 'No name yet');
+export function memberFile(v, caseId, { id, fp, role = '', by, at }) {
+  const c = (v.onboarding || []).find((o) => o.case === caseId);
+  if (!c) throw new Error(`no case ${caseId}`);
+  if (c.person) throw new Error(`${caseId} already has a person (${c.person})`);
+  if (!c.org || !v.orgs.some((o) => o.id === c.org)) throw new Error(`${caseId} has no company; set the case's org first`);
+  if (!/^p-[0-9a-f]{8}$/.test(id || '')) throw new Error("needs a fresh id from newId('p')");
+  if (v.people.some((p) => p.id === id)) throw new Error(`${id} is already here`);
+  if (!/^sha256:[0-9a-f]{16}$/.test(fp || '')) throw new Error('needs the signing fingerprint the code was checked against');
+  if (v.people.some((p) => (p.keys || []).some((k) => k.fp === fp))) throw new Error(`key ${fp} is already someone's`);
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  role = String(role || '').trim().slice(0, 80);
+  const rec = { schema: 'crm.person/1', id, type: 'member', org: c.org, ...(role ? { role } : {}), keys: [{ fp, kind: 'browser', added_at: at }], added_by: by, added_at: at };
+  const nv = { ...v, people: [...v.people, rec] };
+  return [{ path: personPath(v, id), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...onboardingFile(nv, caseId, { stage: c.stage, person: id, by, at })];
+}
 const RESERVED = /@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.invalid$/i;
 // Where a person's record lives: where it already is, else a flat file; a folder only once they hold more (intoFolder).
 export const personPath = (v, id) => v.person_paths?.get(id) || `people/${id}.json`;
@@ -871,7 +895,7 @@ export function personFile(v, { id, name, email, org, role = '', met = '', type 
   if (alias && !ALIAS.test(alias)) throw new Error(`"${alias}" is not a mailbox name (role.team or name.human)`);
   name = String(name || '').trim(); email = String(email || '').trim().toLowerCase(); type = String(type || '').trim().toLowerCase(); twin = String(twin || '').trim().toLowerCase();
   if (!name) throw new Error('a person needs a name');
-  if (type && !PERSON_TYPES.includes(type)) throw new Error(`unknown type ${type} (team, agent or synthetic)`);
+  if (type && !PERSON_TYPES.includes(type)) throw new Error(`unknown type ${type} (team, agent, synthetic or member)`);
   if (!(type === 'team' && !email) && !EMAIL.test(email)) throw new Error(`"${email}" is not an email address`);
   if (type === 'synthetic' && !RESERVED.test(email)) throw new Error(`a synthetic person's email must be on example.com, example.net, example.org or .invalid`);
   if (twin && !(EMAIL.test(twin) && RESERVED.test(twin))) throw new Error(`a twin inbox must be on a reserved example domain`);
@@ -1128,11 +1152,11 @@ export function theDay(v, now, { soon = 7, owner = null } = {}) {
 // The People page: the team, the agents and the synthetic users, each with their twin inbox and their latest action
 // (Dinis Cruz, 25 Nov 2026: "some synthetic users which we need to also have a full UI to see (and act on them)").
 export function peopleByType(v) {
-  const orgName = new Map(v.orgs.map((o) => [o.id, o.name])), out = { team: [], agent: [], synthetic: [], contacts: 0 };
+  const orgName = new Map(v.orgs.map((o) => [o.id, o.name])), out = { team: [], agent: [], synthetic: [], member: [], contacts: 0 };
   for (const p of v.people) {
     if (!PERSON_TYPES.includes(p.type)) { out.contacts++; continue; }
     const acts = v.actions.filter((a) => a.person === p.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    out[p.type].push({ id: p.id, name: p.name, org: p.org, org_name: orgName.get(p.org) || null, role: p.role || null, email: (p.emails || [])[0] || null, twin: p.twin || null, actions: acts.length, last: acts[0] || null });
+    out[p.type].push({ id: p.id, name: personLabel(p), org: p.org, org_name: orgName.get(p.org) || null, role: p.role || null, email: (p.emails || [])[0] || null, twin: p.twin || null, actions: acts.length, last: acts[0] || null });
   }
   for (const k of PERSON_TYPES) out[k].sort((a, b) => a.name.localeCompare(b.name));
   return out;

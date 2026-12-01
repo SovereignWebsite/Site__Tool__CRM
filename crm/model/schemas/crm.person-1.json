@@ -16,7 +16,6 @@
   "required": [
     "schema",
     "id",
-    "name",
     "org"
   ],
   "properties": {
@@ -52,7 +51,8 @@
       "enum": [
         "team",
         "agent",
-        "synthetic"
+        "synthetic",
+        "member"
       ]
     },
     "twin": {
@@ -154,5 +154,25 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "member"
+          }
+        }
+      },
+      "then": {},
+      "else": {
+        "required": [
+          "name"
+        ]
+      }
+    }
+  ]
 }

@@ -744,7 +744,7 @@ test('reader checks as warnings to the ontologist spec, VAULT_SCHEMAS, ISO with 
     'manifest: schema crm.future/9 is not one this version knows',
     'company o2: schema is not crm.org/1', 'company o2: no name', 'company o2: kind is not prospect, customer, investor, partner, event, community, other',
     'company bad id: id is not a plain id',
-    'person p2: no name', 'person p2: no such company o9; they show on no company page', 'person p2: type is not team, agent, synthetic',
+    'person p2: no name', 'person p2: no such company o9; they show on no company page', 'person p2: type is not team, agent, synthetic, member',
     'action a2: kind is not email, linkedin, call, meeting, message, note', 'action a2: direction is not out, in or none',
     'action a2: at is not yyyy-mm-dd or an ISO time; it sorts as the oldest', 'action a2: no by', 'action a2: no summary',
   ];

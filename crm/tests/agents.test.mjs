@@ -63,3 +63,24 @@ test('a company cannot point at the vault it is in, when the page knows that vau
   assert.throws(() => crm.orgCrmFile(here, 'o-team', { vault: 'abcd1234' }), /this vault itself/);
   assert.equal(crm.readVault(f, { vault_id: 'NOT AN ID' }).vault_id, null);
 });
+
+test('a member is written at sealed with no name, a fresh id and their key; the case points at them', () => {
+  const v = crm.readVault({ ...files(),
+    'crm/onboarding/case-a1b2c3.json': j({ schema: 'crm.onboarding/1', case: 'case-a1b2c3', track: 'member', org: 'o-team', stage: 'sealed', waits: 'keeper', since: AT, history: [], updated_at: AT, updated_by: 'Owner A' }) });
+  const fp = 'sha256:' + 'ab12'.repeat(4);
+  const out = crm.memberFile(v, 'case-a1b2c3', { id: 'p-0a1b2c3d', fp, by: 'cl-1.crm.onboarding', at: AT });
+  assert.deepEqual(out.map((f) => f.path), ['people/p-0a1b2c3d.json', 'crm/onboarding/case-a1b2c3.json']);
+  assert.deepEqual(out[0].record, { schema: 'crm.person/1', id: 'p-0a1b2c3d', type: 'member', org: 'o-team', keys: [{ fp, kind: 'browser', added_at: AT }], added_by: 'cl-1.crm.onboarding', added_at: AT });
+  assert.equal(out[1].record.person, 'p-0a1b2c3d');
+  const f2 = { ...files(), 'crm/onboarding/case-a1b2c3.json': out[1].text, [out[0].path]: out[0].text };
+  const v2 = crm.readVault(f2);
+  assert.deepEqual(crm.checkCrm(v2), []);
+  assert.ok(!crm.crmWarnings(v2).some((w) => /p-0a1b2c3d: no name/.test(w)), 'a member may have no name');
+  assert.equal(crm.personLabel(v2.people.find((p) => p.id === 'p-0a1b2c3d')), 'New member');
+  assert.ok(crm.peopleByType(v2).member.some((p) => p.name === 'New member'));
+  assert.equal(crm.personLabel({ id: 'p-x', type: 'team' }), 'No name yet', 'never an id');
+  assert.throws(() => crm.memberFile(v2, 'case-a1b2c3', { id: 'p-11111111', fp, by: 'x', at: AT }), /already has a person/);
+  assert.throws(() => crm.memberFile(v, 'case-a1b2c3', { id: 'person-case-a1b2c3', fp, by: 'x', at: AT }), /fresh id/);
+  assert.throws(() => crm.memberFile(v, 'case-a1b2c3', { id: 'p-0a1b2c3d', fp: 'nope', by: 'x', at: AT }), /signing fingerprint/);
+  assert.ok(crm.crmWarnings(crm.readVault({ ...files(), 'people/p-x.json': j({ schema: 'crm.person/1', id: 'p-x', org: 'o-team', type: 'team' }) })).some((w) => /p-x: no name/.test(w)), 'others still need a name');
+});
