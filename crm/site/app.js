@@ -86,6 +86,7 @@ async function loadDemo() {
   // The demo's clock is the twin's, so "5 days" means the same on every visit.
   NOW = Date.parse(V.manifest.generated_at);
   OPENED = null; VAULT_ROLE = ''; VAULT_ID = null; CRMV = null; CRM_MANIFEST = null; TOKEN = ''; PENDING = null; VAULT_NAME = 'Demo';
+  DM_APPLIED = false;
   setMode('demo', 'Demo mode');
 }
 
@@ -551,6 +552,22 @@ function noteDemoMember(query) {
   if (MODE !== 'demo') return;
   const d = new URLSearchParams(query || '').get('demo');
   try { if (d === 'member') sessionStorage.setItem(DM_KEY, '1'); else if (d === 'owner') sessionStorage.removeItem(DM_KEY); } catch {}
+  applyDemoMember();
+}
+// The demo member's own leads (cl-1.crm.design after walk 17): in the member view two of the demo's made-up companies are
+// Sam's, one with an overdue follow-up and one with a draft waiting, so Needs you and the queue's third step have
+// something real. Laid over the demo's files in this tab's memory only; the owner view reads the files as they are.
+const DM_LEADS = { 'crm/leads/o06.json': 'overdue', 'crm/leads/o08.json': 'draft' };
+let DM_APPLIED = false;
+function demoMemberFiles(files) {
+  const out = { ...files };
+  for (const path of Object.keys(DM_LEADS)) { try { const l = JSON.parse(out[path]); l.owner = DEMO_MEMBER; out[path] = JSON.stringify(l); } catch {} }
+  return out;
+}
+function applyDemoMember() {
+  if (MODE !== 'demo') return;
+  const on = demoMemberOn(); if (on === DM_APPLIED) return;
+  DM_APPLIED = on; V = readVault(on ? demoMemberFiles(FILES) : FILES);
 }
 function drawDemoBand() {
   const b = $('#banner'); if (!b || MODE !== 'demo') return;
@@ -590,17 +607,25 @@ function nextHost({ heading = true } = {}) {
     ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((x) => `<li>${esc(x.title)}</li>`).join('')}</ul></div>` : ''}</${heading ? 'section' : 'div'}>`;
 }
 function nextPane() { QUEUE = oneQueue(); return nextHost(); }
-// The demo member's Next for you: one made-up item, the welcome (cl-1.crm.design, sherpa walk 12), for a member named Sam
-// Example (made up); no seen-state read or written (cl-1.conductor.crm, 18:47 UTC).
+// The demo member's Next for you, for a member named Sam Example (made up): first one item, the welcome (cl-1.crm.design,
+// sherpa walk 12), with no seen-state (cl-1.conductor.crm, 18:47 UTC); since walks 17 and 18, three steps that finish
+// when opened, remembered for this tab only in sessionStorage (design: "session only, nothing written"), never in the
+// browser's own seen-state or any vault.
 const DEMO_MEMBER = 'Sam Example';
-const DEMO_MEMBER_NEXT = [{ id: 'demo:welcome', kind: 'demo', title: 'Read the welcome', why: 'Two minutes: who\'s here and what the team is doing', action: { label: 'Read the welcome', href: '#/welcome' }, done_when: { kind: 'visited' } }];
+// The demo member's steps (cl-1.crm.design after walk 17): the welcome, the Lead board, then its overdue follow-up. Each
+// finishes when its page is opened (done_when visited; target when it differs from the action's address).
+const DEMO_MEMBER_NEXT = [
+  { id: 'demo:welcome', kind: 'demo', title: 'Read the welcome', why: 'Two minutes: who\'s here and what the team is doing', action: { label: 'Read the welcome', href: '#/welcome' }, done_when: { kind: 'visited' } },
+  { id: 'demo:board', kind: 'demo', title: 'Look at the Lead board', why: 'Where each company is, and who is on it. Two of them are yours.', action: { label: 'Open the Lead board', href: '#/board' }, done_when: { kind: 'visited' } },
+  { id: 'lead:o06', kind: 'demo', title: 'Answer your first follow-up', why: 'Example Ventures (demo) is yours, and its next step is overdue.', action: { label: 'Log the follow-up', href: '#/company/o06?log=1' }, done_when: { kind: 'visited', target: '#/company/o06' } },
+];
 // The demo member's steps finish like anyone's (sherpa walk 17: Read the welcome looped): a visited step is done once its
 // page was opened in the member view. Kept in this tab only (sessionStorage), as the demo member keeps nothing.
 const DM_SEEN = 'demo-member';
 const dmStore = () => { try { return sessionStorage; } catch { return null; } };
 function demoNextPane() {
   const st = dmStore(), seen = st ? FV.readSeen(st, DM_SEEN).visited : new Set();
-  QUEUE = DEMO_MEMBER_NEXT.filter((x) => !(x.done_when?.kind === 'visited' && seen.has(x.action.href)));
+  QUEUE = DEMO_MEMBER_NEXT.filter((x) => !(x.done_when?.kind === 'visited' && seen.has(x.done_when.target || x.action.href)));
   return nextHost();
 }
 function onNextAct(id) {
@@ -625,6 +650,7 @@ function askMarkDone(id) {
 // Ids and keys only under "Show the record". The steps are the vault's own tasks for this person (nextForYou), never
 // made up here.
 function welcomePage() {
+  if (demoMemberOn()) return memberWelcomePage();
   // "Welcome to the demo" in the demo; "Welcome, <name>" only for a real vault and a person who gave a name (design,
   // org-task0076: "Welcome to the demo, Owner" read as if Owner were a name).
   const name = MODE === 'demo' ? 'the demo' : VAULT_NAME, who = MODE === 'demo' ? '' : myName().trim();
@@ -640,6 +666,27 @@ function welcomePage() {
     ${MODE === 'demo' ? '<li>Nothing you do here is written anywhere.</li>' : '<li>Only browsers this vault was sealed to can read it; this site never sees what is inside.</li>'}</ul>
     <details class="record"><summary>Show the record</summary><p class="small mono">${MODE === 'demo' ? 'synthetic demo bundle (demo/twin.json)' : `vault ${esc(OPENED || '')}${VAULT_ROLE ? ` · role ${esc(VAULT_ROLE)}` : ''}${CRM_MANIFEST?.schema ? ` · ${esc(CRM_MANIFEST.schema)}` : ''}`}</p></details></section>
   <p class="muted">Your other vaults are under <a href="#/me">You</a>.</p>`;
+}
+
+// The member's welcome in the demo's member view (cl-1.crm.design after walk 17): the workshop's "Welcome and Next for
+// you" (crm/workshop/welcome-next, two clean walks) with the app's own queue: "Welcome to <vault>, Sam", one next step,
+// what comes after it, where the rest is. Opening it finishes Read the welcome (route() notes the visit first). Made up.
+const DM_VAULT = 'Example team vault (demo)';
+function memberWelcomePage() {
+  demoNextPane();
+  return `<header class="welcome-head"><h1>Welcome to ${esc(DM_VAULT)}, ${esc(DEMO_MEMBER.split(' ')[0])}</h1>
+  <p class="owner-line">This is where the team tracks who we meet and what happens next. Start with the step below.<small>Owner A (demo), who runs this vault</small></p></header>
+  <section aria-labelledby="h-step"><h2 id="h-step">Your next step</h2>
+    ${QUEUE.length ? nextHost({ heading: false }) : `<p>Nothing needs you right now. <a href="#/today">Go to Today</a></p>`}
+  </section>
+  <section aria-labelledby="h-msg"><h2 id="h-msg">From the team</h2>
+    <p class="msg"><span class="muted small">Owner A (demo) · made up</span><br>Hi Sam, welcome. The Lead board shows where each company is; two of them are yours.</p></section>
+  <section aria-labelledby="h-stand"><h2 id="h-stand">Where you stand</h2><ul class="stand">
+    <li>You can see the team's companies, people and next steps.</li><li>Nothing you do here is written anywhere.</li></ul>
+    <details class="record"><summary>Show the record</summary><p class="small mono">synthetic demo bundle (demo/twin.json), seen as the demo member; the welcome after crm/workshop/welcome-next (the member welcome). Made up.</p></details></section>
+  <section aria-labelledby="h-safe"><h2 id="h-safe">Safe by design</h2><p class="muted">Only browsers a vault was sealed to can open it, with a key that never leaves the browser. Your own contacts never go in the team vault; they live in a vault only you hold.</p></section>
+  <p class="muted">Your other vaults are under <a href="#/me">You</a>.</p>
+  <details><summary>What is a vault?</summary><p>An encrypted folder that the team shares. Only browsers someone has sealed it to can read it; the site that shows it never sees what is inside.</p></details>`;
 }
 
 // Decisions (crm-ux-031, 032): what waits for you, in plain titles; ids, refs and the decider only under "Show the record".
@@ -1798,7 +1845,10 @@ async function route() {
   noteDemoMember(query); drawDemoBand(); showName(); // the demo as a member, across pages (org-task0085)
   applyUxLook(); // the person's design and theme, unless this browser chose one (org-task0044)
   const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
-  if (V && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
+  // The role decides what may appear, menu and route alike (cl-1.crm.design after walk 17): a member's barred page is an
+  // unknown page, by address too.
+  const barred = profile() === 'member' && FV.MEMBER_NEVER.includes(page);
+  if (V && !barred && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
     $('#main').innerHTML = await agentView(page, query, viewKind); $('#main').classList.remove('has-nfy');
     drawMenu(page); drawVaultHead(); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page}`);
@@ -1810,7 +1860,7 @@ async function route() {
   if (page && demoMemberOn()) { const st = dmStore(); if (st && page !== 'me') FV.noteSeen(st, DM_SEEN, 'visited', '#' + path); }
   else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
+  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
