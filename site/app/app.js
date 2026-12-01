@@ -558,7 +558,7 @@ function noteDemoMember(query) {
 // Sam's, one with an overdue follow-up and one with a draft waiting, so Needs you and the queue's third step have
 // something real. Laid over the demo's files in this tab's memory only; the owner view reads the files as they are.
 const DM_LEADS = { 'crm/leads/o06.json': 'overdue', 'crm/leads/o08.json': 'draft' };
-let DM_APPLIED = false;
+let DM_APPLIED = false, DM_DONE_NOTE = '';
 function demoMemberFiles(files) {
   const out = { ...files };
   for (const path of Object.keys(DM_LEADS)) { try { const l = JSON.parse(out[path]); l.owner = DEMO_MEMBER; out[path] = JSON.stringify(l); } catch {} }
@@ -765,6 +765,8 @@ async function doPending() {
   for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
   // In the demo's member view Sam's leads stay Sam's after a write (the overlay is laid again; the files stay as written).
   V = readVault(MODE === 'demo' && demoMemberOn() ? demoMemberFiles(FILES) : FILES, { vault_id: V?.vault_id });
+  // The member did it (design, walk 18): say once, on the page where it was done, that the demo keeps nothing.
+  if (MODE === 'demo' && demoMemberOn()) DM_DONE_NOTE = 'Done. In the demo nothing is saved.';
   // A hot-list change closes its form once written.
   if (location.hash.startsWith('#/hot?')) history.replaceState(null, '', '#/hot');
   PENDING = null; route();
@@ -1786,7 +1788,9 @@ function agentPageText() {
   // One field per line, so the agent's cap (capText, by rows and characters) trims rows, never the whole page.
   return JSON.stringify(askView(), null, 1);
 }
-const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () => NOW, getMe: () => me(), getPageText: agentPageText } });
+const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () => NOW, getMe: () => me(), getPageText: agentPageText,
+  // The person's own menu (shown and under More): open_page offers only these.
+  getPages: () => { try { const m = menuNow(); return [...m.items, ...m.more]; } catch { return null; } } } });
 
 // One draft, read only: who it is to, the subject and the text, and how it would be sent.
 function draftPage(person) {
@@ -1867,6 +1871,7 @@ async function route() {
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
   const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
+  if (DM_DONE_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', `<p class="done-note" role="status">${esc(DM_DONE_NOTE)}</p>`); DM_DONE_NOTE = ''; }
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(page); drawVaultHead(); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
