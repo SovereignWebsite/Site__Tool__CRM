@@ -232,7 +232,8 @@ export function checkCrm(v) {
     onb.add(o.case);
     if (o.org != null && !orgs.has(o.org)) errors.push(`${at} no such org ${o.org}`);
     if (o.person != null && people.get(o.person)?.org !== o.org) errors.push(`${at} person ${o.person} is not at ${o.org}`);
-    if (!ONBOARDING_STAGES.some((s) => s.id === o.stage)) errors.push(`${at} unknown stage ${o.stage}`);
+    if (o.track != null && !TRACKS.includes(o.track)) errors.push(`${at} track is not ${TRACKS.join(', ')}`);
+    if (!stagesFor(o.track).some((s) => s.id === o.stage)) errors.push(`${at} unknown stage ${o.stage}`);
     if (!WAITS.includes(o.waits)) errors.push(`${at} waits is not ${WAITS.join(', ')}`);
     if (o.next_step != null && typeof o.next_step !== 'string') errors.push(`${at} next_step is not text`);
     if (o.next_step_due != null && !DAYISO.test(o.next_step_due)) errors.push(`${at} next_step_due is not yyyy-mm-dd`);
@@ -742,16 +743,33 @@ export const ONBOARDING_STAGES = [
   { id: 'paused', name: 'Paused', waits: 'dinis' },
 ];
 export const WAITS = ['owner', 'keeper', 'dinis'];
+// The member track (cl-1.crm.onboarding, 1 Dec 2026; agreed with cl-1.conductor.crm): a person joining a vault, by the
+// invite workflow in crm/notes/2026-12-01-onboarding-invite-workflow.md. A case on it has track: 'member'; a case without
+// a track is a site owner's, as before. 'opened' is the end: like 'paused', it leaves the hot list.
+export const MEMBER_STAGES = [
+  { id: 'invited', name: 'Invited', waits: 'owner' },
+  { id: 'key-in', name: 'Key received', waits: 'keeper' },
+  { id: 'sealed', name: 'Vault sealed', waits: 'owner' },
+  { id: 'opened', name: 'Vault opened', waits: 'keeper' },
+  { id: 'paused', name: 'Paused', waits: 'dinis' },
+];
+export const TRACKS = ['member'];
+export const stagesFor = (track) => (track === 'member' ? MEMBER_STAGES : ONBOARDING_STAGES);
+const DONE = new Set(['paused', 'opened']);
 const CASE_ID = /^(case-[0-9a-f]{6,16}|demo-\d{4})$/;
 export const newCaseId = (rand = () => crypto.getRandomValues(new Uint8Array(3))) => newId('case', rand);
 
 // The one file a stage, wait or next-step change writes. A new stage starts a new 'since'; a new stage or a new wait adds
 // to the history. waits defaults to the stage's usual one.
-export function onboardingFile(v, caseId, { stage, waits = '', org = null, person = null, next_step = '', next_step_due = '', by, at }) {
+export function onboardingFile(v, caseId, { stage, waits = '', org = null, person = null, next_step = '', next_step_due = '', track = null, by, at }) {
   next_step = String(next_step || '').trim();
   if (!CASE_ID.test(caseId || '')) throw new Error('needs a case id (case-xxxxxx)');
-  const def = ONBOARDING_STAGES.find((s) => s.id === stage);
-  if (!def) throw new Error(`unknown stage ${stage}`);
+  const prev = (v.onboarding || []).find((o) => o.case === caseId) || null;
+  if (track && !TRACKS.includes(track)) throw new Error(`track must be ${TRACKS.join(', ')} or none`);
+  if (track && prev && (prev.track || null) !== track) throw new Error('a case keeps its track: start a new case');
+  track = track || prev?.track || null;
+  const def = stagesFor(track).find((s) => s.id === stage);
+  if (!def) throw new Error(`unknown stage ${stage}${track ? ` on the ${track} track` : ''}`);
   waits = waits || def.waits;
   if (!WAITS.includes(waits)) throw new Error(`waits must be ${WAITS.join(', ')}`);
   const old = (v.onboarding || []).find((o) => o.case === caseId) || null;
@@ -762,7 +780,7 @@ export function onboardingFile(v, caseId, { stage, waits = '', org = null, perso
   if (!by) throw new Error('set your name first (top right)');
   if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
   const moved = !old || old.stage !== stage, changed = moved || old.waits !== waits;
-  const rec = { schema: 'crm.onboarding/1', case: caseId, ...(org ? { org } : {}), ...(person ? { person } : {}), stage, waits,
+  const rec = { schema: 'crm.onboarding/1', case: caseId, ...(track ? { track } : {}), ...(org ? { org } : {}), ...(person ? { person } : {}), stage, waits,
     since: moved ? at : old.since, history: [...(old?.history || []), ...(changed ? [{ stage, waits, at, by }] : [])], updated_at: at, updated_by: by };
   if (next_step) rec.next_step = next_step;
   if (next_step_due) rec.next_step_due = next_step_due;
@@ -771,21 +789,22 @@ export function onboardingFile(v, caseId, { stage, waits = '', org = null, perso
 
 // The hot list: every case not paused; overdue next steps first, then those waiting on Dinis, then the longest wait.
 // The name is the company's when this vault has one (joined in the browser), else the case id. Counts by stage on top.
-export function hotList(v, now) {
-  const order = new Map(ONBOARDING_STAGES.map((s, i) => [s.id, i]));
-  const all = v.onboarding || [];
-  const rows = all.filter((o) => o.stage !== 'paused').map((o) => {
+// track: undefined lists every case with the site owners' stage counts, as before; 'member' or 'site' lists one track.
+export function hotList(v, now, track) {
+  const all = (v.onboarding || []).filter((o) => track === undefined || (track === 'site' ? !o.track : o.track === track));
+  const rows = all.filter((o) => !DONE.has(o.stage)).map((o) => {
+    const order = new Map(stagesFor(o.track).map((s, i) => [s.id, i]));
     const org = (o.org && v.orgs.find((x) => x.id === o.org)) || null;
     const p = (o.person && v.people.find((x) => x.id === o.person)) || (org && v.people.find((x) => x.org === org.id)) || null;
-    const stage = ONBOARDING_STAGES.find((s) => s.id === o.stage);
+    const stage = stagesFor(o.track).find((s) => s.id === o.stage);
     const overdue = !!(o.next_step_due && Date.parse(o.next_step_due + 'T23:59:59Z') < now);
     return { case: o.case, org: org?.id || null, name: org?.name || o.case, person: p ? { id: p.id, name: p.name } : null, stage: o.stage,
       stage_name: stage?.name || o.stage, waits: o.waits, step: (order.get(o.stage) ?? 0) + 1, since: o.since,
       days: Math.max(0, Math.floor((now - Date.parse(o.since)) / DAY)), next_step: o.next_step || null, next_step_due: o.next_step_due || null,
-      overdue, synthetic: !!(org?.synthetic || o.synthetic) };
+      overdue, synthetic: !!(org?.synthetic || o.synthetic), ...(o.track ? { track: o.track } : {}) };
   }).sort((a, b) => (b.overdue - a.overdue) || ((b.waits === 'dinis') - (a.waits === 'dinis')) || (b.days - a.days) || a.name.localeCompare(b.name));
-  return { rows, stages: ONBOARDING_STAGES.filter((s) => s.id !== 'paused').map((s) => ({ ...s, count: rows.filter((r) => r.stage === s.id).length })),
-    paused: all.length - rows.length };
+  return { rows, stages: stagesFor(track === 'member' ? 'member' : null).filter((s) => !DONE.has(s.id)).map((s) => ({ ...s, count: rows.filter((r) => r.stage === s.id && (r.track || null) === (track === 'member' ? 'member' : null)).length })),
+    paused: all.filter((o) => o.stage === 'paused').length, opened: all.filter((o) => o.stage === 'opened').length };
 }
 
 // The dashboard (Dinis Cruz, 1 Dec 2026: Today "literally needs to be like a massive dashboard ... a very good feeling of
