@@ -162,8 +162,10 @@ export function uxChangeWords(before, after) {
   }
   const fa = before?.features || {}, fb = after.features || {};
   const turnedOn = Object.keys(fb).filter((k) => fb[k] && fa[k] !== true), turnedOff = Object.keys(fb).filter((k) => !fb[k] && fa[k] !== false);
-  if (turnedOn.length) lines.push(`Turns on: ${turnedOn.join(', ')}.`);
-  if (turnedOff.length) lines.push(`Turns off: ${turnedOff.join(', ')}.`);
+  // cl-1.crm.design's words (1 Dec 2026, about 20:21 UTC): "Adds: Ask. Hides: Import." A feature's name reads as words.
+  const said = (ks) => ks.map((k) => { const w = k.replace(/_/g, ' '); return w[0].toUpperCase() + w.slice(1); }).join(', ');
+  if (turnedOn.length) lines.push(`Adds: ${said(turnedOn)}.`);
+  if (turnedOff.length) lines.push(`Hides: ${said(turnedOff)}.`);
   if (!lines.length) return 'No change.';
   if (after.why && after.why !== before?.why) lines.push(`Reason given: ${after.why}`);
   return lines.join('\n');
