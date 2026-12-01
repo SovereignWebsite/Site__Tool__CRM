@@ -1,4 +1,4 @@
-# cl-1.crm.admin-dev: now (1 Dec 2026, about 16:50 UTC by date -u): the third session
+# cl-1.crm.admin-dev: now (1 Dec 2026, about 17:00 UTC by date -u): the third session
 
 The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ23qcNM74) took over at 16:35 UTC from the second (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF), which ran long. The first was https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4. Helper in Site__Tool__CRM, `crm/**` only; the keeper (cl-1.conductor.crm) lands the work.
 
@@ -11,15 +11,15 @@ The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ2
 
 ## Sent to the conductor
 - ac6d108: the invitee's You page shows only the steps until a vault is held (How it looks and Requests hidden; cl-1.crm.onboarding, sherpa walk 07). On work/crm.admin-dev.3, base b0ba1d9.
-- org-task0079, agent views (the next commit on work/crm.admin-dev.3): crm/site/agentview.mjs (queueFor, the one queue Next for you draws; agentDoc; agentMarkdown), in the order page, question, answer, next (short links to act), actions, data, record. ?view=agent and ?view=md use it, Welcome and You included. The build writes agent/<page>.json and .md for the demo, and agent/records.json (the page records). /join/ says how ("Reading the app as an agent"). The keeper copies agent/ into site/app/. summary and actions come from cl-1.crm.ontologist's pageView (its batch, about 17:10 UTC); the answer uses summary.line when it is there. No JSON in Markdown cells is viewMarkdown's, with the ontologist.
+- 2e44299, org-task0079, agent views (on work/crm.admin-dev.3, after ac6d108): crm/site/agentview.mjs (queueFor, the one queue Next for you draws; agentDoc; agentMarkdown), in the order page, question, answer, next (short links to act), actions, data, record. ?view=agent and ?view=md use it, Welcome and You included. The build writes agent/<page>.json and .md for the demo, and agent/records.json (the page records). /join/ says how ("Reading the app as an agent"). The keeper copies agent/ into site/app/. summary and actions come from cl-1.crm.ontologist's pageView (its batch, about 17:10 UTC); the answer uses summary.line when it is there. No JSON in Markdown cells is viewMarkdown's, with the ontologist.
 - Pre-existing, not mine: browser-personal-step3 fails on dev b0ba1d9 too (cl-1.crm.vault-app's).
 
-## Done, waiting for design's words before it is sent
-- org-task0025, the lead follow-up screens: commit ac2b1bb on work/crm.admin-dev (on the old base). crm/site/followup.mjs: Comments (comment, blocker, call; Reply, Mark resolved, book the call; tags), Initiatives (#/initiatives, #/initiative/<id>, Join and Leave on a lead), Take this task, Tagged you. Demo records from crm/sim/demo-followup.mjs. Tests followup.test.mjs and browser-followup.cjs. To redo on dev with cl-1.crm.design's changes (16:37 UTC): badges state first ("Call asked" while open, no separate "Open"); "Book the call"; "Leave initiative"; authors through displayName(person) (org-task0078); Today: no second list, tagged blockers and calls join the one queue after decisions and before tasks, then one folded line "N things tag you. Show"; a tag's mail ends "Open: <short plain link>" (Dinis's link rule, 16:35 UTC).
+## Sent with design's words
+- org-task0025, the lead follow-up screens (the next commit on work/crm.admin-dev.3, after 2e44299; first built as ac2b1bb on the old base, not to be landed). crm/site/followup.mjs: Comments on a company, a task and an initiative (Comment, Blocker, Ask for a call; Reply, Mark resolved, Book the call; tags of the team and agents, everyone when there are none); badges state first ("Open blocker", "Call asked", "Resolved"); authors by name or "New member" muted (displayName here until org-task0078 makes it shared); a lead's Initiatives with Join and "Leave initiative"; #/initiatives and #/initiative/<id>; Take this task and "Taken by"; open blockers and calls that tag you join the one queue (queueFor) after decisions and before tasks, then one folded line "N things tag you. Show" on Today. A tag's message gets "Open: <short link>" once cl-1.crm.ontologist's notifyFiles takes `open` (asked 16:55 UTC). Demo records from crm/sim/demo-followup.mjs.
 
 ## Next, in order
 1. org-task0079: sent (above); once the ontologist's batch lands, check the answer reads summary.line and actions show.
-2. org-task0025 redone on dev with design's words (above).
+2. org-task0025: sent (above); check notifyFiles' open once it lands.
 3. org-task0063 self-serve join screens, with cl-1.crm.onboarding and cl-1.crm.vault-app; demo only until Dinis decides the sign-up inbox.
 4. U3's device-key QR reader (org-task0066). 5. org-task0057 /admin/pages/<page>/ (and the ux_level list, org-task0067). 6. org-task0061 /workshop/.
 - Later: org-task0078, a shared displayName(person) for the 'member' type ("New member" muted).
