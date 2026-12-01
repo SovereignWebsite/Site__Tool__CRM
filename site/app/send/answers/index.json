@@ -1,0 +1,4 @@
+{
+  "about": "The browser keys that have answers waiting (answers/<fp>.json, sealed to that browser). Fingerprints only. The keeper adds one when it writes that browser's first answer.",
+  "fingerprints": []
+}
