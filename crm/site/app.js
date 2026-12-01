@@ -594,7 +594,15 @@ function nextPane() { QUEUE = oneQueue(); return nextHost(); }
 // Example (made up); no seen-state read or written (cl-1.conductor.crm, 18:47 UTC).
 const DEMO_MEMBER = 'Sam Example';
 const DEMO_MEMBER_NEXT = [{ id: 'demo:welcome', kind: 'demo', title: 'Read the welcome', why: 'Two minutes: who\'s here and what the team is doing', action: { label: 'Read the welcome', href: '#/welcome' }, done_when: { kind: 'visited' } }];
-function demoNextPane() { QUEUE = DEMO_MEMBER_NEXT; return nextHost(); }
+// The demo member's steps finish like anyone's (sherpa walk 17: Read the welcome looped): a visited step is done once its
+// page was opened in the member view. Kept in this tab only (sessionStorage), as the demo member keeps nothing.
+const DM_SEEN = 'demo-member';
+const dmStore = () => { try { return sessionStorage; } catch { return null; } };
+function demoNextPane() {
+  const st = dmStore(), seen = st ? FV.readSeen(st, DM_SEEN).visited : new Set();
+  QUEUE = DEMO_MEMBER_NEXT.filter((x) => !(x.done_when?.kind === 'visited' && seen.has(x.action.href)));
+  return nextHost();
+}
 function onNextAct(id) {
   const it = QUEUE.find((x) => x.id === id); if (!it) return;
   if (it.kind === 'task') {
@@ -621,7 +629,7 @@ function welcomePage() {
   // org-task0076: "Welcome to the demo, Owner" read as if Owner were a name).
   const name = MODE === 'demo' ? 'the demo' : VAULT_NAME, who = MODE === 'demo' ? '' : myName().trim();
   const about = MODE === 'demo' ? 'Every company and person here is made up. Look around: nothing is written anywhere.' : String(CRM_MANIFEST?.about || '').trim().slice(0, 200);
-  QUEUE = oneQueue();
+  if (demoMemberOn()) demoNextPane(); else QUEUE = oneQueue(); // one queue with Today and You, the demo member's too
   const owner = MODE === 'demo' ? '' : String(CRM_MANIFEST?.owner || '').trim();
   return `<header class="welcome-head"><h1>${who ? `Welcome, ${esc(who)}` : `Welcome to ${esc(name)}`}</h1>${who ? `<p class="owner-line">This is ${esc(name)}.</p>` : ''}${about ? `<p class="owner-line">${esc(about)}${owner ? `<small>${esc(owner)}, who runs this vault</small>` : ''}</p>` : ''}</header>
   <section aria-labelledby="h-step"><h2 id="h-step">Your next step</h2>
@@ -1799,7 +1807,8 @@ async function route() {
   OBS.setInvite(inviteContext()?.invite);
   OBS.record('view', { page: page || 'today' }); // the page's name only, never the id or the query
   MY_FP = await ME.thisBrowser().then((b) => b.fp || '', () => '');
-  if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
+  if (page && demoMemberOn()) { const st = dmStore(); if (st && page !== 'me') FV.noteSeen(st, DM_SEEN, 'visited', '#' + path); }
+  else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
   const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
