@@ -70,6 +70,45 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(/^Overdue/.test(((await p.textContent('.decision .q-overdue').catch(() => '')) || '').trim()), 'overdue: the decision has no Overdue tag');
     await ctx.close();
   }
+  // cl-1.crm.decisions, 1 Dec 2026: a decision about a task is on Today and has its own page; the one-way mark and
+  // "if you wait" are shown; a decision closed as merged is off Today, shows "Not an answer" and has no buttons.
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 800 } });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(`task decision: page error ${e.message}`));
+    await p.route('**/demo/twin.json', async (r) => {
+      const res = await r.fetch(); const bundle = await res.json(), f = bundle.files, at = '2026-11-20T12:00:00Z';
+      const k = Object.keys(f).find((x) => x.startsWith('crm/decisions/')), d = JSON.parse(f[k]);
+      f[k] = JSON.stringify({ ...d, one_way: true, if_you_wait: 'the pilot offer lapses (made up for the demo)', checked_at: '2026-11-20' });
+      f['crm/tasks/task0901.json'] = JSON.stringify({ schema: 'crm.task/1', id: 'task0901', title: 'Pick the glossary words (demo)', stage: 'waiting', owner: 'Owner B', created_at: at, updated_at: at, synthetic: true });
+      f['crm/decisions/task0901.json'] = JSON.stringify({ schema: 'crm.decision/1', synthetic: true, task: 'task0901', question: 'Parked or Paused (demo)?', options: [{ id: 'parked', label: 'Parked' }, { id: 'paused', label: 'Paused' }], asked_by: 'Owner B', asked_at: at });
+      f['crm/tasks/task0902.json'] = JSON.stringify({ schema: 'crm.task/1', id: 'task0902', title: 'An older question (demo)', stage: 'waiting', owner: 'Owner B', created_at: at, updated_at: at, synthetic: true });
+      f['crm/decisions/task0902.json'] = JSON.stringify({ schema: 'crm.decision/1', synthetic: true, task: 'task0902', question: 'The merged one (demo)?', options: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }], asked_by: 'Owner B', asked_at: at, closed: { reason: 'merged', into: 'task0901', by: 'Owner B', at } });
+      await r.fulfill({ response: res, body: JSON.stringify(bundle) });
+    });
+    await p.goto(BASE + '#/today'); await p.waitForSelector('.decisions-waiting');
+    const list = await p.textContent('.decisions-waiting');
+    check(/Parked or Paused \(demo\)\?/.test(list), 'task decision: not on Today');
+    check(!/The merged one/.test(list), 'closed decision: still on Today');
+    check(/One way/.test(list), 'one way: no mark on Today');
+    check(/(Now|This week|Later)/.test(list), 'tier: not shown on Today');
+    check(!!(await p.$('.decisions-waiting a[href="#/decision/task0901"]')), 'task decision: Today does not link to #/decision/task0901');
+    await p.goto(BASE + '#/decision/task0901'); await p.waitForSelector('#decide');
+    check(/Pick the glossary words \(demo\)/.test(await p.textContent('h1')), 'task decision page: not named after the task');
+    await p.click('#decide button[value="parked"]'); await p.waitForSelector('#pending');
+    check(/You answered: Parked/.test(await p.textContent('#pending')), 'task decision page: answering does not prepare the answer');
+    await p.goto(BASE + '#/decision/task0902'); await p.waitForSelector('.decision');
+    check(/Merged/.test(await p.textContent('.decision')) && /Not an answer/.test(await p.textContent('.decision')), 'closed decision: not shown as merged, not an answer');
+    check(!(await p.$('#decide')), 'closed decision: still has answer buttons');
+    await p.goto(BASE + '#/today'); await p.waitForSelector('.decisions-waiting');
+    const href = await p.$eval('.decisions-waiting a[href^="#/company/"]', (a) => a.getAttribute('href'));
+    await p.goto(BASE + href); await p.waitForSelector('.decision');
+    const text = await p.textContent('.decision');
+    check(/One way/.test(text) && /If you wait: the pilot offer lapses/.test(text), 'company decision: no one-way mark or "If you wait"');
+    check(/Facts last checked/.test(text), 'company decision: checked_at not shown');
+    const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, `task decision: page is ${sw} px wide`);
+    await ctx.close();
+  }
   await b.close();
   console.log('errors:', JSON.stringify(errors));
   process.exit(errors.length ? 1 : 0);
