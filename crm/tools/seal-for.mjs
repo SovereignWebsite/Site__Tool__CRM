@@ -3,7 +3,10 @@
 // site's "You" page opens. Run by the agent that holds the vault key; the key goes only inside the sealed message.
 //   node crm/tools/seal-for.mjs --to <file with the person's key QR text or k1 code> --vault-key-file <file>
 //        --sign-key <file: this agent's ECDSA P-256 signing key, PKCS8 DER> --from-bundle crm/team/keys/<agent>.json
-//        --for "<who it is for>" --vault-name "<name>" [--out <file>] [--qr <file.png>]
+//        --for "<who it is for>" --vault-name "<name>" [--token-file <file>] [--out <file>] [--qr <file.png>]
+// --token-file: the vault's SG/Send access token, sealed in the same message as a pki.sgit.ai grant, so the person's
+// browser keeps it with the vault and no page asks them for a token (Dinis Cruz, about 16:57 UTC 1 Dec 2026: "you should
+// had received already from the other QR code, so this is a bug"; org-dec00045/46). Never printed.
 // Give the person the QR picture (--qr), never a link or the code text: Dinis, 1 Dec 2026, "It should all be done using QR
 // codes" (the --link option is removed).
 // Prints the QR text to stdout (it is sealed: safe to paste), never the vault key. Uses the Email Cell's vendored
@@ -25,7 +28,11 @@ const b = JSON.parse(readFileSync(need('from-bundle'), 'utf8'));
 const from = { bundle: { v: b.v, encrypt: b.encrypt, sign: b.sign, label: b.label, fingerprint: b.fingerprint, signing_fingerprint: b.signing_fingerprint }, private: { sign: new Uint8Array(readFileSync(need('sign-key'))) } };
 const at = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const text = `For ${need('for')}: the vault "${need('vault-name')}". This browser key (${toBundle.signing_fingerprint}, "${toBundle.label}") is recognised as ${opt('for')}'s by ${b.agent || b.label}, ${at}.\n${key}\n`;
-const msg = await M.compose({ to: toBundle, from, text, at, expires: new Date(Date.now() + 7 * 864e5).toISOString() });
+const tokenFile = opt('token-file');
+const token = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : '';
+if (tokenFile && (!token || /\s/.test(token) || token.length > 512)) { console.error('seal-for: --token-file holds no single token'); process.exit(1); }
+const grant = token ? { endpoint: 'https://dev.send.sgraph.ai', token, name: 'CRM' } : null;
+const msg = await M.compose({ to: toBundle, from, text: text + (grant ? 'An SG/Send access token comes with it, kept in your browser for writing to the vault.\n' : ''), grant, at, expires: new Date(Date.now() + 7 * 864e5).toISOString() });
 const { code } = await M.sealMessage(msg, toBundle, from);
 const out = M.qrSealed({ to: toBundle.signing_fingerprint, from: b.signing_fingerprint, code });
 if (opt('out')) writeFileSync(opt('out'), out + '\n');

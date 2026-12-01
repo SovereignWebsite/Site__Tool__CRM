@@ -26,6 +26,13 @@ let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAM
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
 let VAULT_ROLE = '', VAULT_ID = null; // the open vault's role in this browser's list and its id (org-task0064)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
+// The access token comes with the hand-over (Dinis Cruz, about 16:57 UTC 1 Dec 2026, via cl-1.crm.onboarding: the token
+// "you should had received already from the other QR code, so this is a bug"; org-dec00045/46): the sealed hand-over
+// carries it (crm/tools/seal-for.mjs --token-file, as a pki.sgit.ai grant), ME.receive keeps it sealed to this browser, and
+// no page asks a person for a token. OFF until Dinis says yes; on for one browser, for testing, with localStorage
+// crm.flag.token-from-handover = '1'. When he says yes, set it to true and drop the old fields.
+const TOKEN_FROM_HANDOVER = (() => { try { return localStorage.getItem('crm.flag.token-from-handover') === '1'; } catch { return false; } })();
+const NO_TOKEN = 'This browser has no access token yet. It comes with the QR picture you were sent: ask for a new one.';
 let PICKUP_TIMER = 0; // the 30 s check for a hand-over at for/<fp>/ while You is open
 let PV_NEW = null; // the personal vault just made: { id, key }, shown once on You, then dropped
 let PV_ROT = null, PV_NOTE = ''; // a rotation just done (new id, recovery key, codes, exposed), shown once; a note for the section
@@ -124,17 +131,17 @@ async function openPage() {
   <form id="open" class="open" autocomplete="off">
     <label>CRM vault key <input id="k-crm" type="password" spellcheck="false" placeholder="sgit_private_vault_… or sgit_private_read_…:id" required></label>
     <label>Mail twin key <span class="muted">(if the CRM vault points at one)</span> <input id="k-twin" type="password" spellcheck="false" placeholder="sgit_private_read_…:id"></label>
-    <label>SG/Send access token <span class="muted">(only needed to write links)</span> <input id="k-token" type="password" spellcheck="false"></label>
+    ${TOKEN_FROM_HANDOVER ? '' : '<label>SG/Send access token <span class="muted">(only needed to write links)</span> <input id="k-token" type="password" spellcheck="false"></label>'}
     <label class="check"><input id="remember" type="checkbox"> Remember on this device, sealed to this browser's own key</label>
     <button type="submit">Open</button>
   </form>
   <p id="status" class="muted" role="status"></p>
-  <h2 id="create">Start a new CRM vault</h2>
+  <h2 id="create-head">Start a new CRM vault</h2>
   <p>Makes an empty, encrypted CRM vault on the vault service with your access token, marked as yours. Your companies and contacts then live there, not on this site. If you are logged in (You), it is added to your vaults, locked to this browser; you also see its key once: keep it in your password manager too.</p>
   <form id="create" class="open" autocomplete="off">
     <label>Your name <span class="muted">(owner of the vault and its leads)</span> <input id="c-owner" type="text" value="${esc(myName())}" required></label>
     <label>Vault name <input id="c-name" type="text" placeholder="for example: My CRM"></label>
-    <label>SG/Send access token <input id="c-token" type="password" spellcheck="false" required></label>
+    ${TOKEN_FROM_HANDOVER ? '' : '<label>SG/Send access token <input id="c-token" type="password" spellcheck="false" required></label>'}
     <label class="check"><input id="c-remember" type="checkbox"> Remember the vault on this device, sealed to this browser's own key</label>
     <button type="submit">Create my CRM vault</button>
   </form>
@@ -157,9 +164,10 @@ function wireOpen() {
     const crm = $('#k-crm').value.trim(), twin = $('#k-twin').value.trim();
     if (!keyKind(crm)) return status('That does not look like a vault key or a read key.', true);
     if (twin && !keyKind(twin)) return status('The mail twin key does not look like a vault key or a read key.', true);
-    const token = $('#k-token').value.trim();
-    $('#k-crm').value = ''; $('#k-twin').value = ''; $('#k-token').value = '';
-    go(crm, twin || null, $('#remember').checked, token);
+    const typed = ($('#k-token')?.value || '').trim();
+    $('#k-crm').value = ''; $('#k-twin').value = ''; if ($('#k-token')) $('#k-token').value = '';
+    const remember = $('#remember').checked;
+    (TOKEN_FROM_HANDOVER && !typed ? ME.savedToken().catch(() => '') : Promise.resolve(typed)).then((token) => go(crm, twin || null, remember, token));
   });
   $('#recall')?.addEventListener('click', async () => {
     try {
@@ -172,9 +180,11 @@ function wireOpen() {
   $('#create')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const st = (t, bad) => { $('#c-status').textContent = t; $('#c-status').className = bad ? 'warn' : 'muted'; };
-    const owner = $('#c-owner').value.trim(), token = $('#c-token').value.trim(), remember = $('#c-remember').checked;
-    if (!owner || !token) return st('Your name and your access token are both needed.', true);
-    $('#c-token').value = '';
+    const owner = $('#c-owner').value.trim(), remember = $('#c-remember').checked;
+    const token = TOKEN_FROM_HANDOVER ? await ME.savedToken().catch(() => '') : ($('#c-token')?.value || '').trim();
+    if (!owner) return st('Your name is needed.', true);
+    if (!token) return st(TOKEN_FROM_HANDOVER ? NO_TOKEN : 'Your name and your access token are both needed.', true);
+    if ($('#c-token')) $('#c-token').value = '';
     try {
       st('Making your vault…');
       const name = ($('#c-name')?.value || '').trim() || `${owner}'s CRM`;
@@ -1064,6 +1074,7 @@ function wireActions() {
     ev.preventDefault();
     const st = (t, bad) => { const el = $('#pv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
     // The token is asked for only once the person chose to set it up, and only if none is kept here.
+    if (TOKEN_FROM_HANDOVER && !(await kept('token:sg-send').catch(() => false))) return st(NO_TOKEN, true);
     if (!$('#pv-token') && !(await kept('token:sg-send').catch(() => false))) { $('#pv-token-slot').innerHTML = '<label>Your SG/Send access token, used once to make the vault <input id="pv-token" type="password" spellcheck="false" required></label>'; $('#pv-token').focus(); st('Your access token is needed once, to make the vault.'); return; }
     const token = ($('#pv-token')?.value || '').trim(); if ($('#pv-token')) $('#pv-token').value = '';
     const btn = ev.target.querySelector('button'); btn.disabled = true;
