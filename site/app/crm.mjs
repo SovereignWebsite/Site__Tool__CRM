@@ -76,9 +76,59 @@ export function readVault(files) {
   };
 }
 
+// The menu, driven by the open vault (Dinis, via cl-1.conductor.crm, 1 Dec 2026: the manifest says what the vault holds).
+// manifest.sections: an ordered array of { id, title }, ids from SECTIONS; absent or empty means DEFAULT_SECTIONS (the
+// site's menu as it was). Unknown ids are skipped and repeated ids kept once (crmWarnings names both); a missing title
+// takes the default. manifest.about: one line, shown under the vault's name. Field names agreed with cl-1.conductor.crm.
+export const SECTIONS = [
+  { id: 'today', title: 'Today' }, { id: 'board', title: 'Lead board' }, { id: 'hot', title: 'Hot list' },
+  { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' },
+  { id: 'outbox', title: 'Outbox' }, { id: 'import', title: 'Import' }, { id: 'threads', title: 'Unlinked threads' },
+  { id: 'inbox', title: 'Inbox' }, { id: 'calendar', title: 'Calendar' }, { id: 'drive', title: 'Drive' }, { id: 'files', title: 'Files' },
+];
+export const DEFAULT_SECTIONS = ['today', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads'];
+const SECTION_TITLE = new Map(SECTIONS.map((x) => [x.id, x.title]));
+export function sectionsFor(manifest) {
+  const asked = Array.isArray(manifest?.sections) ? manifest.sections : [], seen = new Set(), out = [];
+  for (const x of asked) {
+    const id = x?.id;
+    if (!SECTION_TITLE.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    const title = typeof x?.title === 'string' && x.title.trim() ? x.title.trim().slice(0, 40) : SECTION_TITLE.get(id);
+    out.push({ id, title });
+  }
+  return out.length ? out : DEFAULT_SECTIONS.map((id) => ({ id, title: SECTION_TITLE.get(id) }));
+}
+function manifestErrors(m) {
+  const e = [];
+  if (!m) return e;
+  if (m.about != null && typeof m.about !== 'string') e.push('manifest: about is not text');
+  if (m.sections != null) {
+    if (!Array.isArray(m.sections)) e.push('manifest: sections is not a list');
+    else m.sections.forEach((x, i) => {
+      if (!x || typeof x !== 'object' || typeof x.id !== 'string') e.push(`manifest: section ${i + 1} has no id`);
+      else if (x.title != null && typeof x.title !== 'string') e.push(`manifest: section ${x.id}'s title is not text`);
+    });
+  }
+  return e;
+}
+function manifestWarnings(m) {
+  if (!Array.isArray(m?.sections)) return [];
+  const w = [], seen = new Set();
+  for (const x of m.sections) {
+    const id = x?.id;
+    if (typeof id !== 'string') continue;
+    if (!SECTION_TITLE.has(id)) w.push(`manifest: section ${id} is not one this version knows; it is skipped`);
+    else if (seen.has(id)) w.push(`manifest: section ${id} is listed twice; the first is used`);
+    seen.add(id);
+  }
+  return w;
+}
+
 // Things worth fixing that must not stop a vault opening (checkCrm's errors do stop it).
 export function crmWarnings(v) {
   return [
+    ...manifestWarnings(v.manifest),
     ...(v.people_in_both || []).map((id) => `person ${id}: both people/${id}.json and people/${id}/person.json exist; the folder's is used`),
     ...(v.orgs_in_both || []).map((id) => `company ${id}: both orgs/${id}.json and orgs/${id}/org.json exist; the folder's is used`),
   ];
@@ -86,7 +136,7 @@ export function crmWarnings(v) {
 
 // Check the crm/ records and their references to orgs, people and threads.
 export function checkCrm(v) {
-  const errors = [];
+  const errors = [...manifestErrors(v.manifest)];
   const orgs = new Set(v.orgs.map((o) => o.id)), people = new Map(v.people.map((p) => [p.id, p])), threads = new Set(v.threads.map((t) => t.id));
   const stages = new Set(v.stages.map((s) => s.id));
   if (stages.size !== v.stages.length) errors.push('stages: duplicate id');

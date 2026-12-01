@@ -4,7 +4,7 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
@@ -734,13 +734,28 @@ function applyTheme(t) {
   const sel = $('#theme'); if (sel) sel.value = t;
 }
 
+
+// The menu follows the open vault (Dinis Cruz, 1 Dec 2026: "That level menu ... should be completely 100% controlled by
+// the current vault that we're in"): manifest.sections, read by sectionsFor (the model, shared with the vault app).
+// Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You, Open your vault and
+// Requests are always there.
+const SITE_PAGES = { today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
+function drawMenu() {
+  const nav = document.querySelector('header.bar nav'); if (!nav) return;
+  const manifest = MODE === 'demo' ? null : CRM_MANIFEST;
+  const items = sectionsFor(manifest).filter((x) => SITE_PAGES[x.id]).map((x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`);
+  const html = items.join('\n') + '\n<a href="#/me">You</a>\n<a href="#/open">Open your vault</a>\n<a href="send/">Requests</a>';
+  if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
+}
+
 // The open vault, large, on every page: the whole CRM is about the vault that is loaded (Dinis Cruz, 1 Dec 2026).
 function drawVaultHead() {
   const el = $('#vaulthead'); if (!el || !V) return;
   const name = MODE === 'demo' ? 'Demo CRM' : VAULT_NAME;
   const owner = MODE === 'demo' ? 'made-up data' : CRM_MANIFEST?.owner ? 'owner ' + CRM_MANIFEST.owner : '';
   el.hidden = false;
-  el.innerHTML = `<p class="vh-name">${esc(name)}</p><p class="vh-meta">${MODE === 'demo' ? 'synthetic demo' : `vault ${esc(OPENED || '')}`}${owner ? ' · ' + esc(owner) : ''} · <a href="#/board">${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'}</a> · <a href="#/people">${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}</a>${SYNTHETIC && MODE !== 'demo' ? ' · marked synthetic' : ''} · <a href="#/me">switch vault</a></p>`;
+  const about = MODE === 'demo' ? '' : String(CRM_MANIFEST?.about || '').trim().slice(0, 200), warns = MODE === 'demo' ? [] : crmWarnings(V);
+  el.innerHTML = `<p class="vh-name">${esc(name)}</p>${about ? `<p class="vh-about">${esc(about)}</p>` : ''}<p class="vh-meta">${MODE === 'demo' ? 'synthetic demo' : `vault ${esc(OPENED || '')}`}${owner ? ' · ' + esc(owner) : ''} · <a href="#/board">${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'}</a> · <a href="#/people">${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}</a>${SYNTHETIC && MODE !== 'demo' ? ' · marked synthetic' : ''} · <a href="#/me">switch vault</a></p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`;
   document.title = `${name} · CRM`;
 }
 
@@ -780,7 +795,7 @@ async function route() {
   const [, page, id] = path.split('/');
   const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
-  drawVaultHead(); drawTrail(stepTrail(page || 'today', id, query));
+  drawMenu(); drawVaultHead(); drawTrail(stepTrail(page || 'today', id, query));
   if (page === 'open') wireOpen();
   wireActions();
   if (PENDING) $('#pending')?.scrollIntoView();
