@@ -14,6 +14,8 @@ import * as OBS from './observe.js'; // the observability lane (crm.event/1): on
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES } from './crm.mjs';
+import { boardMigration, boardLayout, TASK_STAGES } from './crm.mjs';
+import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 
 const $ = (s) => document.querySelector(s);
@@ -201,7 +203,7 @@ const boardHref = (f) => { const q = new URLSearchParams(Object.entries(f).filte
 const FILTER_LABEL = { stage: 'Stage', owner: 'Owner', kind: 'Kind', draft: 'Draft', due: 'Due', waiting: 'Waiting on a reply', q: 'Search' };
 function filterValue(k, v) { return k === 'stage' ? stageName(v) : k === 'owner' && v === '-' ? 'no owner' : k === 'due' ? (v === 'overdue' ? 'overdue' : 'this week') : k === 'waiting' ? 'yes' : k === 'draft' ? { draft: 'draft waiting', sent: 'sent', none: 'no draft' }[v] || v : v; }
 function boardTable() {
-  const rows = leadBoard(V, NOW), f = boardQuery(), shown = filterBoard(rows, f, NOW);
+  const rows = leadBoard(CV(), NOW), f = boardQuery(), shown = filterBoard(rows, f, NOW);
   const link = (patch, text, cls = '') => `<a class="${cls}" href="${esc(boardHref({ ...f, ...patch }))}">${text}</a>`;
   const counts = V.stages.map((s) => ({ ...s, n: rows.filter((r) => r.stage === s.id).length })), overdue = rows.filter((r) => r.overdue).length;
   const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort(), kinds = [...new Set(rows.map((r) => r.kind).filter(Boolean))].sort();
@@ -226,6 +228,9 @@ function boardTable() {
 }
 
 function companyPage(id) {
+  // A board item in the old layout is not a company: its own page, as after the move to board/ (board-items.mjs).
+  if (BI.isBoardDecisionId(id) && decisionFor(V, id)) { location.replace(`#/decision/${id}`); return ''; }
+  if (BI.isBoardTaskId(id) && allTasks().some((t) => t.id === id)) { location.replace(`#/task/${id}`); return ''; }
   const c = company(V, id, NOW);
   if (!c) return `<p>No such company. <a href="#/board">Back to the board</a></p>`;
   const who = (pid) => V.people.find((p) => p.id === pid)?.name || '';
@@ -292,16 +297,39 @@ function decisionPanel(key, d) {
 }
 // Where a decision lives: a company's on its company page; a task's on its own page (#/decision/<task id>), since tasks
 // have no page of their own yet (cl-1.crm.decisions, 1 Dec 2026: a task's decision was on no page and not on Today).
-const decisionHref = (id) => (decisionFor(V, id)?.task ? `#/decision/${id}` : `#/company/${id}`);
+const decisionHref = (id) => BI.decisionHome(V, id, decisionFor);
+// Board items (board-items.mjs): the company pages read the vault without them; tasks from both layouts.
+const CV = () => BI.companiesOnly(V, { boardLayout });
+const dTitle = (d) => FV.plainTitle(withBoardTitle(d));
+const withBoardTitle = (d) => (d && !d.title ? { ...d, title: decisionFor(boardV(), decisionKeyOf(d))?.title } : d);
+const decisionKeyOf = (d) => d?.id ?? d?.task ?? d?.org;
+// The board items as the move to board/ would write them (boardView: the model's boardMigration, in memory), read once
+// per vault as read; tasks and decision titles come from it, so the pages read the same before and after the move.
+let BV = null, BV_OF = null;
+const boardV = () => { if (BV_OF !== V) { BV_OF = V; BV = BI.boardView(FILES, V, { boardLayout, boardMigration, readVault, at: new Date(NOW || Date.now()).toISOString().replace(/\.\d+Z$/, 'Z') }); } return BV; };
+const allTasks = () => boardV()?.tasks || [];
+const taskStage = (id) => TASK_STAGES.find((x) => x.id === id)?.name || id || '–';
+// A task on its own page (#/task/<id>), the same in both layouts: what it is, where it stands, its decision if any.
+function taskPage(id) {
+  const t = allTasks().find((x) => x.id === id), back = trailBack();
+  if (!t) return `<p>No such task. <a href="#/today">Back to Today</a></p>`;
+  const d = decisionFor(V, id);
+  return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
+  <h1>${esc(t.title || id)}</h1>
+  <dl class="facts"><dt>Stage</dt><dd>${esc(taskStage(t.stage))}${t.waiting_on ? `: on ${esc(t.waiting_on)}` : ''}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')}</dd>${t.next_step ? `<dt>Next</dt><dd>${esc(t.next_step)}${t.next_step_due ? ` <span class="small muted">(due ${esc(shortDay(t.next_step_due))})</span>` : ''}</dd>` : ''}</dl>
+  ${d ? `<p><a class="button" href="#/decision/${esc(id)}">${d.answer ? 'See the decision' : 'Answer its decision'}</a></p>` : ''}
+  <details class="record"><summary>Show the record</summary><p class="small mono">${esc(id)}${(t.refs || []).length ? ` · refs ${t.refs.map(esc).join(', ')}` : ''}</p></details>`;
+}
 function decisionPage(id) {
   const d = decisionFor(V, id), back = trailBack();
   if (!d) return `<p>No such decision. <a href="#/today">Back to Today</a></p>`;
-  if (!d.task) { location.replace(`#/company/${id}`); return ''; }
-  const t = (V.tasks || []).find((x) => x.id === d.task) || {};
+  if (decisionHref(id) !== `#/decision/${id}`) { location.replace(decisionHref(id)); return ''; }
+  // A task's decision is named after its task; one on its own (an org-dec board item, or under board/decisions/) by its title.
+  const t = d.task ? allTasks().find((x) => x.id === d.task) || {} : {};
   return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
-  <h1>${esc(t.title || d.task)}</h1>
-  ${decisionPanel(d.task, d)}
-  <dl class="facts"><dt>Task</dt><dd>${esc(d.task)}</dd><dt>Stage</dt><dd>${esc(t.stage || '–')}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')}</dd>${d.asked_by ? `<dt>Asked by</dt><dd>${esc(d.asked_by)}${d.asked_at ? `, ${esc(shortDay(d.asked_at))}` : ''}</dd>` : ''}</dl>`;
+  <h1>${esc(d.task ? t.title || d.task : dTitle(d))}</h1>
+  ${decisionPanel(id, d)}
+  <dl class="facts">${d.task ? `<dt>Task</dt><dd><a href="#/task/${esc(d.task)}">${esc(t.title || d.task)}</a></dd><dt>Stage</dt><dd>${esc(taskStage(t.stage))}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')}</dd>` : ''}${d.asked_by ? `<dt>Asked by</dt><dd>${esc(d.asked_by)}${d.asked_at ? `, ${esc(shortDay(d.asked_at))}` : ''}</dd>` : ''}</dl>`;
 }
 
 // The hot list (Dinis Cruz, 26 Nov 2026): the site owners he is working with now, each one's stage and his next step.
@@ -449,7 +477,7 @@ const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'mu
 
 function todayPage(query = '') {
   const mineOnly = /(^|&)who=mine(&|$)/.test(query) && me();
-  const d = theDay(V, NOW, mineOnly ? { owner: me() } : {}), why = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Coming up' };
+  const d = theDay(CV(), NOW, mineOnly ? { owner: me() } : {}), why = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Coming up' };
   const parts = [[d.counts.overdue, 'overdue'], [d.counts['follow-up'], d.counts['follow-up'] === 1 ? 'follow-up' : 'follow-ups'], [d.counts.draft, d.counts.draft === 1 ? 'draft to review' : 'drafts to review'], [d.counts.soon, 'coming up']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
   return `${nextPane()}<h1>Today</h1>
@@ -487,19 +515,38 @@ const myPersonId = () => { const byKey = FV.personByKey(V, MY_FP); if (byKey || 
 let SEEN_VAULT_CREATED = false; // whether this browser holds a personal vault, for done_when vault_created (refreshed in route)
 function nextList() {
   const pid = myPersonId(); if (!pid || !V) return [];
-  return FV.nextItems(nextForYou(V, pid), { ...FV.readSeen(store(), VAULT_ID), vault_created: SEEN_VAULT_CREATED });
+  return FV.nextItems(nextForYou({ ...V, tasks: allTasks() }, pid), { ...FV.readSeen(store(), VAULT_ID), vault_created: SEEN_VAULT_CREATED });
 }
-// Next for you (crm-ux-031): the current item with its one action, and the next two after it. Not drawn when nothing
-// actionable is left. A plain section at the top of Today and the welcome; wide screens float it beside the page (style.css).
-function nextPane() {
-  const q = nextList(); if (!q.length) return '';
-  const cur = q[0], act = FV.itemAction(cur), after = q.slice(1, 3);
-  const btn = act.kind === 'go' ? `<a class="button you-primary" href="${esc(act.href)}" data-next="${esc(cur.id)}">${esc(act.label)} <span aria-hidden="true">→</span></a>`
-    : act.kind === 'press' ? `<button type="button" class="button you-primary" data-next-press="${esc(act.target)}">${esc(act.label)} <span aria-hidden="true">→</span></button>`
-    : `<button type="button" class="button you-primary" data-mark-done="${esc(cur.id)}">Mark done</button>`;
+// Next for you (crm-ux-031; org-task0076: one queue): the same list on Today and the welcome, so the page and the pane
+// never disagree: the decisions waiting for this person, their tasks that can finish, then what needs them. Drawn by
+// the page's own markup for now (crm-next-for-you once components can be deployed); not drawn when the queue is empty.
+let QUEUE = [];
+function oneQueue() {
+  if (!V) return [];
+  const pf = profile(), pid = myPersonId(), all = openDecisions();
+  const decisions = pf === 'owner' ? all : all.filter((x) => pid && x.d.decider === pid);
+  const needs = pf === 'owner' || pid ? dashboard(CV(), NOW, { me: me() }).needsYou : [];
+  const due = (x) => (x.d.due ? `${x.overdue ? 'Overdue, needed by' : 'Needed by'} ${dueLabel(x.d.due)}.` : '');
+  return FV.oneQueue({ decisions: decisions.map((x) => ({ ...x, d: withBoardTitle(x.d) })), tasks: nextList(), needs }, { href: { decision: decisionHref, draft: (r) => { const d = draftFor(r.org); return d ? sendLink(d.person) : `#/company/${r.org}`; } }, whyText: WHY_TEXT, dueText: due });
+}
+// In cl-1.crm.design's class contract (section.next-for-you, .lbl, .t, p.why, .you-primary).
+function nextHost() {
+  const cur = QUEUE[0]; if (!cur) return '';
+  const after = QUEUE.slice(1, 3);
   return `<section class="next-for-you" aria-labelledby="h-next"><h2 id="h-next" class="lbl">Next for you</h2>
-    <div class="nfy-cur"><p class="nfy-t t">${esc(cur.title)}</p>${cur.next_step ? `<p class="why small muted">${esc(cur.next_step)}</p>` : ''}${cur.due ? `<p class="small muted">Due ${esc(shortDay(cur.due))}</p>` : ''}<p>${btn}</p></div>
-    ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((a) => `<li>${esc(a.title)}</li>`).join('')}</ul></div>` : ''}</section>`;
+    <p class="t">${esc(cur.title)}</p>${cur.why ? `<p class="why">${esc(cur.why)}</p>` : ''}
+    <p><button type="button" class="button you-primary" data-next-act="${esc(cur.id)}">${esc(cur.done_when?.kind === 'mark_done' ? 'Mark done' : cur.action?.label || 'Open')} <span aria-hidden="true">→</span></button></p>
+    ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((x) => `<li>${esc(x.title)}</li>`).join('')}</ul></div>` : ''}</section>`;
+}
+function nextPane() { QUEUE = oneQueue(); return nextHost(); }
+function onNextAct(id) {
+  const it = QUEUE.find((x) => x.id === id); if (!it) return;
+  if (it.kind === 'task') {
+    const w = it.done_when || {};
+    if (w.kind === 'mark_done') return askMarkDone(it.id);
+    if (w.kind === 'clicked') { FV.noteSeen(store(), VAULT_ID, 'clicked', w.target); const t = document.getElementById(w.target); if (t) t.click(); else route(); return; }
+  }
+  const href = it.action?.href; if (href && href.startsWith('#/')) location.hash = href;
 }
 // Mark done: the task's own file, its stage moved to done (the model's TASK_STAGES), through the usual confirm and Write it.
 function askMarkDone(id) {
@@ -514,17 +561,18 @@ function askMarkDone(id) {
 // Ids and keys only under "Show the record". The steps are the vault's own tasks for this person (nextForYou), never
 // made up here.
 function welcomePage() {
-  const name = MODE === 'demo' ? 'the demo' : VAULT_NAME, first = me().split(/\s+/)[0] || '';
+  // "Welcome to the demo" in the demo; "Welcome, <name>" only for a real vault and a person who gave a name (design,
+  // org-task0076: "Welcome to the demo, Owner" read as if Owner were a name).
+  const name = MODE === 'demo' ? 'the demo' : VAULT_NAME, who = MODE === 'demo' ? '' : myName().trim();
   const about = MODE === 'demo' ? 'Every company and person here is made up. Look around: nothing is written anywhere.' : String(CRM_MANIFEST?.about || '').trim().slice(0, 200);
-  const q = nextList(), cur = q[0], rest = q.slice(1);
+  QUEUE = oneQueue();
   const owner = MODE === 'demo' ? '' : String(CRM_MANIFEST?.owner || '').trim();
-  return `<header class="welcome-head"><h1>Welcome to ${esc(name)}${first ? `, ${esc(first)}` : ''}</h1>${about ? `<p class="owner-line">${esc(about)}${owner ? `<small>${esc(owner)}, who runs this vault</small>` : ''}</p>` : ''}</header>
+  return `<header class="welcome-head"><h1>${who ? `Welcome, ${esc(who)}` : `Welcome to ${esc(name)}`}</h1>${who ? `<p class="owner-line">This is ${esc(name)}.</p>` : ''}${about ? `<p class="owner-line">${esc(about)}${owner ? `<small>${esc(owner)}, who runs this vault</small>` : ''}</p>` : ''}</header>
   <section aria-labelledby="h-step"><h2 id="h-step">Your next step</h2>
-    ${cur ? `<div class="step current"><p class="nfy-t">${esc(cur.title)}</p>${cur.next_step ? `<p class="small muted">${esc(cur.next_step)}</p>` : ''}</div>${rest.length ? `<div class="later"><p class="small">After that</p><ul>${rest.map((s) => `<li>${esc(s.title)}</li>`).join('')}</ul></div>` : ''}`
-      : `<p>Nothing needs you right now. <a href="${esc(homeRoute())}">Go to ${homeRoute() === '#/board' ? 'the board' : 'Today'}</a></p>`}
+    ${QUEUE.length ? nextHost() : `<p>Nothing needs you right now. <a href="${esc(homeRoute())}">Go to ${homeRoute() === '#/board' ? 'the lead board' : 'Today'}</a></p>`}
   </section>
   <section aria-labelledby="h-stand"><h2 id="h-stand">Where you stand</h2><ul class="stand">
-    <li>You can see ${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'} and ${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}.</li>
+    <li>You can see ${CV().orgs.length} ${CV().orgs.length === 1 ? 'company' : 'companies'} and ${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}.</li>
     ${MODE === 'demo' ? '<li>Nothing you do here is written anywhere.</li>' : '<li>Only browsers this vault was sealed to can read it; this site never sees what is inside.</li>'}</ul>
     <details class="record"><summary>Show the record</summary><p class="small mono">${MODE === 'demo' ? 'synthetic demo bundle (demo/twin.json)' : `vault ${esc(OPENED || '')}${VAULT_ROLE ? ` · role ${esc(VAULT_ROLE)}` : ''}${CRM_MANIFEST?.schema ? ` · ${esc(CRM_MANIFEST.schema)}` : ''}`}</p></details></section>
   <p class="muted">Your other vaults are under <a href="#/me">You</a>.</p>`;
@@ -541,15 +589,14 @@ function decisionsPage() {
   return `<h1>Decisions</h1>
   <p class="lead muted">${pf === 'owner' ? 'What only you can decide.' : 'Decisions that wait for you.'}</p>
   <section class="decisions-waiting" aria-labelledby="h-wait"><h2 id="h-wait">Waiting for you <b>${q.length}</b></h2>
-  ${q.length ? `<ul class="d-cards">${q.map((x) => `<li class="d-card"><p class="d-top">${x.d.one_way ? '<span class="badge">One way</span> ' : ''}<span class="badge d-tier t-${esc(x.tier)}">${tier(x.tier)}</span> ${dueText(x)}</p>
-    <h3 class="d-q"><a href="${esc(decisionHref(x.id))}">${esc(FV.plainTitle(x.d))}</a></h3>
-    ${x.d.title && x.d.question && x.d.title !== x.d.question ? `<p class="small">${esc(x.d.question)}</p>` : ''}
-    <p class="small muted">About ${esc(x.name)}</p>${record(x)}</li>`).join('')}</ul>` : '<p class="muted">Nothing waits for you.</p>'}</section>
-  ${(() => { const ch = challengedDecisions(V); return ch.length ? `<section class="challenged" aria-labelledby="h-ch"><h2 id="h-ch">Challenged since you answered <b>${ch.length}</b></h2><ul class="d-cards">${ch.map((c) => `<li class="d-card"><p class="d-top"><span class="badge">${esc(c.label)}</span></p><h3 class="d-q"><a href="${esc(decisionHref(c.id))}">${esc(FV.plainTitle(decisionFor(V, c.id) || { question: c.title }))}</a></h3>${c.challenges[0] ? `<p class="small">Challenged by ${esc(c.challenges[0].by)}: ${esc(String(c.challenges[0].text).split('\n')[0])}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(c.id)} · ${esc(c.state)} · ${c.challenges.map((x) => esc(x.id)).join(', ')}</p></details></li>`).join('')}</ul></section>` : ''; })()}
+  ${q.length ? `<ul class="d-cards">${q.map((x) => `<li class="d-card-wrap"><p class="d-top">${x.d.one_way ? '<span class="badge">One way</span> ' : ''}<span class="badge d-tier t-${esc(x.tier)}">${tier(x.tier)}</span> ${dueText(x)} <a class="small" href="${esc(decisionHref(x.id))}">Open the decision</a></p>
+    <h3 class="d-q">${esc(dTitle(x.d))}</h3>${x.d.why ? `<p class="small">${esc(x.d.why)}</p>` : ''}
+    <p class="d-opts">${(x.d.options || []).map((o) => `<button type="button" class="${o.id === x.d.recommendation ? 'you-primary' : 'quiet'}" data-answer-dec="${esc(x.id)}" data-option="${esc(o.id)}">${esc(o.label)}</button>`).join(' ')}</p>
+    <details class="record"><summary>Show the record</summary><p class="small mono">${esc(x.id)}${x.d.decider ? ` · decider ${esc(x.d.decider)}` : ''}${x.d.asked_by ? ` · asked by ${esc(x.d.asked_by)}` : ''}${(x.d.refs || []).length ? ` · refs ${x.d.refs.map(esc).join(', ')}` : ''}</p></details></li>`).join('')}</ul>` : '<p class="muted">Nothing waits for you.</p>'}</section>
+  ${(() => { const ch = challengedDecisions(V); return ch.length ? `<section class="challenged" aria-labelledby="h-ch"><h2 id="h-ch">Challenged since you answered <b>${ch.length}</b></h2><ul class="d-cards">${ch.map((c) => `<li class="d-card"><p class="d-top"><span class="badge">${esc(c.label)}</span></p><h3 class="d-q"><a href="${esc(decisionHref(c.id))}">${esc(dTitle(decisionFor(V, c.id) || { question: c.title }))}</a></h3>${c.challenges[0] ? `<p class="small">Challenged by ${esc(c.challenges[0].by)}: ${esc(String(c.challenges[0].text).split('\n')[0])}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(c.id)} · ${esc(c.state)} · ${c.challenges.map((x) => esc(x.id)).join(', ')}</p></details></li>`).join('')}</ul></section>` : ''; })()}
   ${delegated.length ? `<section class="decided-for-you" aria-labelledby="h-for"><h2 id="h-for">Decided for you <b>${delegated.length}</b></h2><ul class="d-cards">${delegated.map((d) => { const o = (d.options || []).find((y) => y.id === d.delegated.option);
-    return `<li class="d-card delegated"><p class="d-top"><span class="badge">Decided for you</span></p><h3 class="d-q">${esc(FV.plainTitle(d))}</h3>${o ? `<p>Decided for you: <strong>${esc(o.label)}</strong>${o.then ? `. Then ${esc(o.then)}.` : ''}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(d.task || d.org || '')}${d.delegated.by ? ` · by ${esc(d.delegated.by)}` : ''}${d.delegated.at ? ` · at ${esc(d.delegated.at)}` : ''}</p></details></li>`; }).join('')}</ul></section>` : ''}`;
+    return `<li class="d-card-wrap delegated"><p class="d-top"><span class="badge">Decided for you</span></p><h3 class="d-q">${esc(dTitle(d))}</h3>${o ? `<p>Decided for you: <strong>${esc(o.label)}</strong>${o.then ? `. Then ${esc(o.then)}.` : ''}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(d.task || d.org || '')}${d.delegated.by ? ` · by ${esc(d.delegated.by)}` : ''}${d.delegated.at ? ` · at ${esc(d.delegated.at)}` : ''}</p></details></li>`; }).join('')}</ul></section>` : ''}`;
 }
-
 function threadsPage() {
   const list = unlinkedThreads(V);
   return `<h1>Unlinked threads</h1><p class="muted">Mail threads with no link to a company. A link ties the thread to the company's row, whatever addresses it holds.</p>
@@ -884,6 +931,23 @@ const inviter = () => inviteContext()?.by || 'Dinis';
 const EMPTY_CODE = () => `Paste the link ${inviter()} sent you first.`;
 const NOT_A_CODE = () => `That is not a link or code from ${inviter()}. Copy the whole link from their message and paste it again.`;
 
+// Answer a decision: the files are prepared and shown in a plain summary; only Write it records them.
+function askAnswer(org, option, note) {
+  // Who answers is the name this browser was given (You, top right), never a fallback: not 'unnamed', and not the vault's
+  // owner just because nobody said who is at the keyboard (cl-1.crm.decisions, 1 Dec 2026). The demo keeps Owner A.
+  const by = myName() || (MODE === 'demo' ? 'Owner A' : '');
+  if (!by) { const e = $('#d-error'); if (e) e.textContent = 'Say who you are first (your name, top right); an answer is recorded with it.'; else alert('Say who you are first (your name, top right); an answer is recorded with it.'); return; }
+  const d = decisionFor(V, org), o = (d?.options || []).find((x) => x.id === option), lead = V.leads.find((l) => l.org === org);
+  let files = null, err = null;
+  try { files = answerFiles(V, org, { option, note, by, at: nowIso() }); } catch (e) { err = e; }
+  ask('Record this decision?', () => { if (err) throw err; return files; }, (() => {
+    const to = files && files.find((f) => f.path.startsWith('crm/leads/'))?.record?.stage;
+    return `<p><strong>You answered: ${esc(o?.label || option)}.</strong>${o?.then ? ` ${esc(o.then)}.` : ''}</p>`
+      + (lead && to && to !== lead.stage ? `<p>The lead moves from ${esc(stageName(lead.stage))} to ${esc(stageName(to))}.</p>` : '')
+      + `<p>${note ? `Your note: ${esc(note)}` : 'No note.'}</p>`
+      + `<p class="small muted">${MODE === 'demo' && !myName() ? 'Recorded as yours (Owner A in the demo).' : `Recorded by ${esc(by)}.`}</p>`;
+  })());
+}
 function wireActions() {
   if ($('.give img.qr')) OBS.record('key-shown', { page: 'me' });
   document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { OBS.record('share-opened', { page: 'me' }); try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
@@ -1097,21 +1161,7 @@ function wireActions() {
   $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
-  $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return;
-    // Who answers is the name this browser was given (You, top right), never a fallback: not 'unnamed', and not the vault's
-    // owner just because nobody said who is at the keyboard (cl-1.crm.decisions, 1 Dec 2026). The demo keeps Owner A.
-    const org = ev.target.dataset.org, note = ($('#d-note')?.value || '').trim(), by = myName() || (MODE === 'demo' ? 'Owner A' : '');
-    if (!by) { const e = $('#d-error'); if (e) e.textContent = 'Say who you are first (your name, top right); an answer is recorded with it.'; return; }
-    const d = decisionFor(V, org), o = (d?.options || []).find((x) => x.id === option), lead = V.leads.find((l) => l.org === org);
-    let files = null, err = null;
-    try { files = answerFiles(V, org, { option, note, by, at: nowIso() }); } catch (e) { err = e; }
-    ask('Record this decision?', () => { if (err) throw err; return files; }, (() => {
-      const to = files && files.find((f) => f.path.startsWith('crm/leads/'))?.record?.stage;
-      return `<p><strong>You answered: ${esc(o?.label || option)}.</strong>${o?.then ? ` ${esc(o.then)}.` : ''}</p>`
-        + (lead && to && to !== lead.stage ? `<p>The lead moves from ${esc(stageName(lead.stage))} to ${esc(stageName(to))}.</p>` : '')
-        + `<p>${note ? `Your note: ${esc(note)}` : 'No note.'}</p>`
-        + `<p class="small muted">${MODE === 'demo' && !myName() ? 'Recorded as yours (Owner A in the demo).' : `Recorded by ${esc(by)}.`}</p>`;
-    })()); });
+  $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return; askAnswer(ev.target.dataset.org, option, ($('#d-note')?.value || '').trim()); });
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();
@@ -1157,11 +1207,12 @@ function wireActions() {
 // Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
 // contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
 const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
-const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
+const PAGE_TITLES = { decisions: 'Decisions', welcome: 'Welcome', for: 'For you', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
 function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
 function pageTitle(page, id, query) {
   if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
-  if (page === 'decision') { const d = decisionFor(V, id); return d ? `Decision: ${(V.tasks || []).find((t) => t.id === d.task)?.title || id}` : 'Decision'; }
+  if (page === 'decision') { const d = decisionFor(V, id); return d ? `Decision: ${d.task ? allTasks().find((t) => t.id === d.task)?.title || dTitle(d) : dTitle(d)}` : 'Decision'; }
+  if (page === 'task') return allTasks().find((t) => t.id === id)?.title || 'Task';
   if (page === 'board' && query) { const f = boardQuery(); const parts = Object.entries(f).map(([k, v]) => filterValue(k, v)); return parts.length ? `Lead board: ${parts.join(', ')}` : 'Lead board'; }
   return PAGE_TITLES[page] || 'Today';
 }
@@ -1228,7 +1279,7 @@ const ageClass = (d) => (d == null ? 'age-none' : d <= 7 ? 'age-fresh' : d <= 14
 function board() { return design() === 'board' ? boardColumns() : boardTable(); }
 
 function boardColumns() {
-  const rows = leadBoard(V, NOW), f = boardQuery(), { stage: _drop, ...rest } = f;
+  const rows = leadBoard(CV(), NOW), f = boardQuery(), { stage: _drop, ...rest } = f;
   const shown = filterBoard(rows, rest, NOW), decisions = openDecisions();
   const link = (patch, text, cls = '') => `<a class="${cls}" href="${esc(boardHref({ ...rest, ...patch }))}">${text}</a>`;
   const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort();
@@ -1262,7 +1313,7 @@ function boardColumns() {
 // Moving a card: the same lead edit the company page makes, through the same confirm step (ask).
 function wireBoard() {
   for (const sel of document.querySelectorAll('select[data-move]')) sel.addEventListener('change', (e) => {
-    const org = e.target.dataset.move, to = e.target.value, r = leadBoard(V, NOW).find((x) => x.org === org);
+    const org = e.target.dataset.move, to = e.target.value, r = leadBoard(CV(), NOW).find((x) => x.org === org);
     if (!r || to === r.stage) return;
     const owner = r.owner || me();
     // The confirm is one sentence, the file under "Show the file" (cl-1.conductor.crm: "Move Example Bank from Talking to
@@ -1311,7 +1362,7 @@ const welcomeHidden = () => { try { return localStorage.getItem(WELCOME_KEY) ===
 // The dashboard at the top of Today: what needs you, the numbers, what changed, what has gone quiet.
 const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Due soon', waiting: 'Waiting on you' };
 function dashboardPanel() {
-  const d = dashboard(V, NOW, { me: me() }), s = d.stats;
+  const d = dashboard(CV(), NOW, { me: me() }), s = d.stats;
   const tile = (n, label, href, cls = '') => `<li class="tile ${cls}${n ? '' : ' zero'}"><a href="${esc(href)}"><strong>${n}</strong><span>${esc(label)}</span></a></li>`;
   const when = (iso) => { const days = Math.floor((NOW - Date.parse(iso)) / DAY); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`; };
   return `<section class="dash" aria-label="Dashboard">
@@ -1366,10 +1417,10 @@ function askView() {
   if (page === 'follow-ups') return { title: 'Follow-ups', vault, confidential, records: followUps(V, NOW).map((f) => rec('follow-up', f)) };
   if (page === 'contacts') return { title: 'Contacts', vault, confidential, records: contacts(V).map((p) => rec('contact', { name: p.name, company: p.org_name, role: p.role || '', email: p.email, threads: p.threads, last_contact: p.last_contact || '' })) };
   if (page === 'today' || !page) {
-    const d = dashboard(V, NOW, { me: me() });
+    const d = dashboard(CV(), NOW, { me: me() });
     return { title: 'Today', vault, confidential, records: [rec('numbers', d.stats), ...d.needsYou.map((r) => rec('needs you', r)), ...d.recent.map((e) => rec('what changed', e)), ...d.stale.map((r) => rec('gone quiet', r))] };
   }
-  if (page === 'board') return { title: 'Lead board', vault, confidential, records: filterBoard(leadBoard(V, NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
+  if (page === 'board') return { title: 'Lead board', vault, confidential, records: filterBoard(leadBoard(CV(), NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
   return { title: page || 'page', vault, confidential, records: [] };
 }
 // What the agent's page_view returns: the page's agent view (crm.view/1, as Markdown) where the model has one, else the
@@ -1437,7 +1488,7 @@ async function route() {
   MY_FP = await ME.thisBrowser().then((b) => b.fp || '', () => '');
   if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + agentViewLinks(page || 'today');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
@@ -1455,12 +1506,11 @@ $('#me')?.addEventListener('click', askName); showName();
 applyTheme(savedTheme());
 document.addEventListener('change', (e) => { if (e.target.id !== 'theme') return; const t = THEMES.includes(e.target.value) ? e.target.value : 'auto'; try { localStorage.setItem(THEME_KEY, t); } catch {} applyTheme(t); });
 document.addEventListener('submit', (e) => { if (e.target.id !== 'board-search') return; e.preventDefault(); location.hash = boardHref({ ...boardQuery(), q: e.target.q.value.trim() }); });
-// Next for you (org-task0064): a press on any button with an id counts for done_when clicked; the pane's own buttons
-// press their target, or prepare Mark done.
+// Next for you (org-task0064, 0076): its button acts on the queue's first item; a press on any button with an id counts
+// for done_when clicked. A decision card's option goes through the usual confirm.
 document.addEventListener('click', (e) => {
-  const mark = e.target.closest?.('[data-mark-done]'); if (mark) { askMarkDone(mark.dataset.markDone); return; }
-  const press = e.target.closest?.('[data-next-press]');
-  if (press) { const t = document.getElementById(press.dataset.nextPress); FV.noteSeen(store(), VAULT_ID, 'clicked', press.dataset.nextPress); if (t && t !== press) t.click(); else route(); return; }
+  const n = e.target.closest?.('[data-next-act]'); if (n) { onNextAct(n.dataset.nextAct); return; }
+  const ans = e.target.closest?.('[data-answer-dec]'); if (ans) { askAnswer(ans.dataset.answerDec, ans.dataset.option, ''); return; }
   const b = e.target.closest?.('button[id]'); if (b) FV.noteSeen(store(), VAULT_ID, 'clicked', b.id);
 });
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
