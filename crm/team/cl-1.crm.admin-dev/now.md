@@ -12,6 +12,11 @@ Second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A239P
 - Next for you and the Decisions cards in the page's own markup, design's class contract; an answer from a card goes through the usual confirm (askAnswer).
 - "Welcome to the demo"; "Welcome, <name>" only for a real vault and a named person. The menu says "Lead board". Under 700 px tall the top bar and the band scroll with the page (QA-002). Two replaced words in a row in a title keep only the first.
 
+## In this patch: board items on the pages, the same in both layouts (for the ontologist's AE, layout board/1)
+- crm/site/board-items.mjs: companiesOnly (no org-task or org-dec items among the companies), boardView (the model's boardMigration in memory, for tasks and decision titles), decisionHome.
+- Lead board, Today's cards and the counts read companies only; a decision that is not a company's has its own page, #/decision/<id>; a task has #/task/<id>; a company link to a board item goes to its page. Writes still go through the vault as read.
+- Tests: board-items.test.mjs, browser-board-items.cjs (the demo with board items, then crm/tools/board-migration.mjs --out, page by page).
+
 ## Held: design's components (org-task0071, 0069), branch work/crm.admin-dev.components
 - crm-base, crm-next-for-you, crm-decision-card, crm-about-page under crm/site/components/, About this page on every app page. Lands when Dinis says yes to the CI skip for **/components/** (share-check, quality, html-validate); rebase it as dev moves.
 
