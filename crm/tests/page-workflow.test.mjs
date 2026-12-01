@@ -86,6 +86,13 @@ test('Next for you shows only tasks that can finish: a browser check or Mark don
     [{ kind: 'seen' }, /kind is not one of/], [{ kind: 'vault_created', why: 'x' }, /field why is not allowed/]]) assert.match(crm.doneWhenProblems(d).join(), re);
   files['crm/tasks/t3.json'] = T('t3', { done_when: { kind: 'clicked' } });
   assert.match(crm.checkCrm(crm.readVault(files)).join(), /task t3: done_when target is not a button id/);
+  // taskFile writes done_when, keeps it through a move, clears it on null, and refuses a bad one (cl-1.crm.pm, 1 Dec 2026).
+  const at = '2026-12-01T17:30:00Z', w = (x) => crm.taskFile(v, { id: 't9', title: 'Made-up first task', owner: 'Owner A', owner_id: 'p-1', at, ...x })[0].record;
+  assert.deepEqual(w({ done_when: { kind: 'mark_done' } }).done_when, { kind: 'mark_done' });
+  const v2 = crm.readVault({ ...files, 'crm/tasks/t2.json': T('t2', { done_when: { kind: 'mark_done' } }) });
+  assert.deepEqual(crm.taskFile(v2, { id: 't2', owner: 'Owner A', stage: 'working', at })[0].record.done_when, { kind: 'mark_done' }, 'kept through a move');
+  assert.equal(crm.taskFile(v2, { id: 't2', owner: 'Owner A', at, done_when: null })[0].record.done_when, undefined, 'null clears it');
+  assert.throws(() => w({ done_when: { kind: 'seen' } }), /done_when kind is not one of/);
 });
 
 test('a recipient is public keys only, with its fingerprints', () => {

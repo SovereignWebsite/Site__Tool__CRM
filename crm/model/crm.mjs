@@ -1682,18 +1682,21 @@ const taggedErrors = (v, tagged, at) => (tagged == null ? [] : !Array.isArray(ta
 // org-task0025 (1 Dec 2026): initiative?, owner_id? (the person who claimed it), scheduled_for? (shown as Booked), tagged?
 // (person ids, agents included) and history (a line per new stage or owner: { stage, owner, at, by }). Fields not
 // passed keep their old values.
-export function taskFile(v, { id, title, stage = 'asked', owner, about = null, waiting_on = '', next_step = '', next_step_due = '', at, was = '', by = '', initiative, owner_id, scheduled_for, tagged, refs }) {
+export function taskFile(v, { id, title, stage = 'asked', owner, about = null, waiting_on = '', next_step = '', next_step_due = '', at, was = '', by = '', initiative, owner_id, scheduled_for, tagged, refs, done_when }) {
   at = ISO.test(at || '') ? isoSeconds(at) : at;
   const old = (v.tasks || []).find((t) => t.id === id) || null;
   const keep = (x, k) => (x === undefined ? old?.[k] : x || undefined);
   const ini = keep(initiative, 'initiative'), oid = keep(owner_id, 'owner_id'), when = keep(scheduled_for, 'scheduled_for'), tg = tagged === undefined ? old?.tagged : tagged, rf = refs === undefined ? old?.refs : refs;
+  // done_when (nextForYou's finish): kept from the old record unless given; null clears it (cl-1.crm.pm, 1 Dec 2026: a move
+  // through taskFile dropped it, so a task could not keep its finish).
+  const dw = done_when === undefined ? old?.done_when : done_when;
   const moved = !old || old.stage !== stage || old.owner !== owner;
   const history = [...(old?.history || []), ...(moved ? [{ stage, owner, at, by: by || owner }] : [])];
   const t = { schema: 'crm.task/1', id, title: String(title ?? old?.title ?? '').trim(), stage, owner, ...(oid ? { owner_id: oid } : {}), ...(about ? { about } : {}), ...(ini ? { initiative: ini } : {}),
     ...(stage === 'waiting' && String(waiting_on).trim() ? { waiting_on: String(waiting_on).trim() } : {}),
     ...(String(next_step).trim() ? { next_step: String(next_step).trim() } : {}), ...(next_step_due ? { next_step_due } : {}),
     ...(when ? { scheduled_for: when } : {}), ...(tg?.length ? { tagged: [...new Set(tg)] } : {}), ...(rf?.length ? { refs: [...new Set(rf)] } : {}),
-    created_at: old?.created_at || at, updated_at: at, ...(was || old?.was ? { was: was || old.was } : {}), history };
+    ...(dw != null ? { done_when: dw } : {}), created_at: old?.created_at || at, updated_at: at, ...(was || old?.was ? { was: was || old.was } : {}), history };
   const errors = checkTask(v, t);
   if (errors.length) throw new Error(errors.join('; '));
   return [{ path: taskPath(v, id), record: t, text: JSON.stringify(t, null, 2) + '\n' }];
