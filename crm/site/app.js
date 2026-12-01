@@ -767,23 +767,44 @@ async function mePage() {
       <p id="rc-status" class="muted" role="status"></p>
     </section>
   </div>`;
-  return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
+  const keyLine = `<p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>`;
+  if (!list.length) return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
   ${added}
   <section id="pickup" class="pending" hidden aria-live="polite"></section>
-  <p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>
-  ${list.length ? '' : JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? JN.joinSection({ step: JN.readStep(store()), by: inv.by || 'Dinis', code: joinCode(k.fp) || '', qr: ME.qrImage(k.fp), now: Date.now() })
+  ${keyLine}
+  ${JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? JN.joinSection({ step: JN.readStep(store()), by: inv.by || 'Dinis', code: joinCode(k.fp) || '', qr: ME.qrImage(k.fp), now: Date.now() })
     : (JN.selfServe(inv) ? `<p class="warn">Not sent: the sign-up route is not open yet. Send your QR code to ${esc(inv.by || 'Dinis')} instead.</p>` : '') + stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
-  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || (JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? `<li class="muted">None yet: your vault arrives here once ${esc(inv.by || 'Dinis')} confirms it's you.</li>` : `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`)}</ul>
-  ${V && canEdit() && myPersonId() ? DV.devicesSection(V.people.find((p) => p.id === myPersonId()), MY_FP) : ''}
+  <ul class="list vaults">${JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? `<li class="muted">None yet: your vault arrives here once ${esc(inv.by || 'Dinis')} confirms it's you.</li>` : `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`}</ul>
   ${bare ? '' : designChooser()}
   ${await personalSection(list, !!inv?.by || !!inv?.invite)}
-  <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
-  ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
   <p id="v-status" class="muted" role="status"></p>
   ${OPEN_LINK}
   ${bare ? '' : REQUESTS_LINK}
-  <p><button type="button" id="logout" class="quiet small">Log out of this browser</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
+  <p class="you-foot"><button type="button" id="logout" class="linkish small">Log out</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
+  // With a vault held (the me record's states M and MM; cl-1.crm.design crm-ux-037 to 039; org-task0080): Next for you,
+  // Your vaults, a closed More fold, Log out at the foot. Make a new vault only for a browser that holds an access token.
+  const hasToken = await kept('token:sg-send').catch(() => false);
+  return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
+  ${added}
+  <section id="pickup" class="pending" hidden aria-live="polite"></section>
+  ${nextPane()}
+  <h2>Your vaults</h2>
+  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`}</li>`).join('')}</ul>
+  ${hasToken ? '<p><a class="button quiet" href="#/create">Make a new vault</a></p>' : ''}
+  <p id="v-status" class="muted" role="status"></p>
+  <details class="you-more"><summary>More</summary>
+    ${designChooser()}
+    ${await personalSection(list, !!inv?.by || !!inv?.invite)}
+    <details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>
+    ${OPEN_LINK}
+    ${REQUESTS_LINK}
+    ${V && canEdit() && myPersonId() ? DV.devicesSection(V.people.find((p) => p.id === myPersonId()), MY_FP) : ''}
+    <section aria-labelledby="h-vdetail"><h2 id="h-vdetail">Your vaults in detail</h2>
+    <ul class="list">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('')}</ul></section>
+    ${keyLine}
+  </details>
+  <p class="you-foot"><button type="button" id="logout" class="linkish small">Log out</button></p>`;
 }
 
 // Open a personal vault by its key and read it: { vault, p } (p is readPersonal). Refuses one whose files do not check.
@@ -1587,7 +1608,9 @@ async function agentView(page, query, kind) {
 const agentViewLinks = (page) => ((VIEW_PAGES.includes(page) || AGENT_ONLY(page)) && !NO_HUMAN_PAGE.includes(page) ? `<p class="agent-view-links muted small">For agents: this page as <a href="#/${page}?view=agent">JSON</a> or <a href="#/${page}?view=md">Markdown</a>.</p>` : '');
 
 async function route() {
-  const [path, query] = (location.hash.slice(1) || '/today').split('?');
+  // A second # in the route names a part of the page (#/open#create): the page is what comes before it.
+  const [path0, query] = (location.hash.slice(1) || '/today').split('?');
+  const [path, part] = path0.split('#');
   const [, page, id] = path.split('/');
   const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
   if (V && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
@@ -1609,6 +1632,7 @@ async function route() {
   if (page === 'open') wireOpen();
   wireActions();
   if (PENDING) $('#pending')?.scrollIntoView();
+  else if (part && document.getElementById(`${part}-head`)) document.getElementById(`${part}-head`).scrollIntoView();
   else if (page === 'company' && /(^|&)log=1/.test(query || '')) { $('#log-action')?.scrollIntoView(); $('#a-sum')?.focus(); }
   document.body.classList.remove('menu-open');
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);

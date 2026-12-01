@@ -50,7 +50,7 @@ function fakeWebAuthn() {
   check(!/org-dec|provisional/i.test(await text('main')), 'before: decision ids or "provisional" shown to the person');
   check(await p.$eval('#pv-fold', (d) => !d.open).catch(() => false), 'before: not folded under Keep your vaults on a new browser');
   check(await text('#pv-fold > summary') === 'Keep your vaults on a new browser', `before: fold says "${await text('#pv-fold > summary')}"`);
-  await p.click('#pv-fold > summary');
+  await p.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); /* You keeps these under More once a vault is held (org-task0080) */ await p.click('#pv-fold > summary');
   await wide('You, before');
 
   // the page's own button: the vault service is blocked here, so it must fail plainly and stay usable

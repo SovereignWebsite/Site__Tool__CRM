@@ -620,3 +620,9 @@ a.button.you-primary { min-height: 44px; display: inline-flex; align-items: cent
 .join .pulse { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; vertical-align: middle; animation: join-pulse 2s ease-in-out infinite; }
 @keyframes join-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .join .pulse { animation: none; } }
+
+/* You with a vault held (org-task0080): More is one quiet fold; Log out is a quiet link at the foot. */
+.you-more { margin: 1.5rem 0; }
+.you-more > summary { font-weight: 600; cursor: pointer; }
+.you-foot { margin-top: 2rem; }
+button.linkish { background: none; border: 0; padding: 0; min-height: 44px; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }

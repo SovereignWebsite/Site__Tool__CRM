@@ -29,11 +29,15 @@ function deviceKey(label, { wrongFp = false } = {}) {
     p.on('pageerror', (e) => errors.push(`${width}: page error ${e.message}`));
     const text = async (sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
     const picture = async (name, content) => { const src = await p.evaluate(async (t) => (await import('./me.js')).qrImage(t), content); const f = path.join(tmp, `${name}-${width}.gif`); fs.writeFileSync(f, Buffer.from(src.split(',')[1], 'base64')); return f; };
-    const choose = async (file) => { await p.click('#dev-add summary').catch(() => {}); if (!(await p.$eval('#dev-add', (d) => d.open))) await p.click('#dev-add summary'); await p.setInputFiles('#dev-file', file); };
+    const choose = async (file) => { await p.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); await p.click('#dev-add summary').catch(() => {}); if (!(await p.$eval('#dev-add', (d) => d.open))) await p.click('#dev-add summary'); await p.setInputFiles('#dev-file', file); };
 
     // A demo person (Tomás Quinn is p01 in the demo) logs in; You then lists their devices.
     await p.goto(BASE + '#/me'); await p.waitForSelector('#li-name');
-    await p.fill('#li-name', 'Tomás Quinn'); await p.click('#login [type=submit]');
+    await p.fill('#li-name', 'Tomás Quinn'); await p.click('#login [type=submit]'); await p.waitForSelector('img.qr', { timeout: 30000 });
+    // Your devices sits under More once this browser holds a vault (org-task0080); the vault key is made up.
+    await p.evaluate(async () => { const ME = await import('./me.js'); await ME.addVault(['sgit', 'private', 'vault', ''].join('_') + 'q'.repeat(24) + ':team0001', 'CRM team', null); });
+    await p.reload(); await p.waitForSelector('details.you-more', { timeout: 30000 });
+    await p.click('details.you-more > summary');
     await p.waitForSelector('section.devices', { timeout: 30000 });
     check(/None listed yet/.test(await text('section.devices ul')), `${width}: the list is "${await text('section.devices ul')}"`);
 
@@ -55,7 +59,7 @@ function deviceKey(label, { wrongFp = false } = {}) {
     check(new RegExp(`Pat's iPhone \\(made up\\), key ${code}\\.`).test(await text('#pending .pending-summary')), `${width} confirm: "${await text('#pending .pending-summary')}"`);
     check(await p.$eval('#pending details.pending-files', (d) => !d.open), `${width} confirm: the file is not folded`);
     await p.click('#w-go'); await p.locator('#pending').waitFor({ state: 'detached' });
-    await p.waitForSelector('section.devices');
+    await p.waitForSelector('section.devices', { state: 'attached' });
     check(new RegExp(`iPhone: Pat's iPhone \\(made up\\) ${code}`).test(await text('section.devices ul')), `${width} listed: "${await text('section.devices ul')}"`);
     if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, `devices-${width}.png`), fullPage: true }); }
     // The same device again.
