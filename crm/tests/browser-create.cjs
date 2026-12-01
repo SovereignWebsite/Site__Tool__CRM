@@ -1,4 +1,5 @@
-// Browser check of making a vault and sharing it (#/create, org-task0081, create.mjs), at 390 and 1440 px. Two browsers:
+// Browser check of making a vault and sharing it (#/create, org-task0081, create.mjs), at 390 and 1440 px. With the flag
+// crm.flag.share-from off (the default), Share it says to ask Dinis and seals nothing; then, with it on, two browsers:
 // A makes and shares, B is the person A shares with. Without an access token, #/create says where the token comes from and
 // shows no field for it. With one (made up) and the vault service blocked, Make it says plainly that it was not made. A
 // vault A holds alone shows the amber "Only in this browser" line with Share it, on You and on Where it lives; B's key
@@ -47,7 +48,15 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(/^Only in this browser\. Share it with someone, or it is lost if this browser is cleared\./.test(await text('ul.vaults .where-warn')), `${width} You: "${await text('ul.vaults .where')}"`);
     check(!!(await p.$('ul.vaults .where-warn a[href="#/create?share=mine0001"]')), `${width} You: no Share it`);
 
-    // Share it: B's key picture, one QR picture back, then green.
+    // Share-from off (the default, org-dec00058): step 2 says to ask Dinis, with no picture or Share button; Next goes on.
+    await go(p, BASE + '#/create?share=mine0001'); await settle(p, '#cv-skip');
+    check(await text('main h1') === 'Share it' && /Ask Dinis to share this vault with them/.test(await text('main')), `${width} share off: "${await text('main')}"`);
+    check(!(await p.$('#cv-share')) && !(await p.$('#cv-file')), `${width} share off: the browser-to-browser share shows`);
+    await p.click('#cv-skip'); await p.locator('main h1').filter({ hasText: 'Where it lives' }).waitFor({ state: 'attached' });
+    check(/^Only in this browser\./.test(await text('.where-warn')), `${width} share off, where: "${await text('.where')}"`);
+    await p.evaluate(() => localStorage.setItem('crm.flag.share-from', '1'));
+
+    // Share-from on. Share it: B's key picture, one QR picture back, then green.
     const bText = await B.p.evaluate(async () => (await (await import('./me.js')).myKey()).text);
     const src = await p.evaluate(async (t) => (await import('./me.js')).qrImage(t), bText), file = path.join(tmp, `bo-${width}.gif`);
     fs.writeFileSync(file, Buffer.from(src.split(',')[1], 'base64'));
@@ -70,5 +79,5 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
   }
   await b.close(); fs.rmSync(tmp, { recursive: true, force: true });
   if (errors.length) { console.error('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS create: no token, name, not made, amber, share with one, one picture, green, at 390 and 1440');
+  console.log('PASS create: no token, name, not made, amber, share off asks Dinis, share with one, one picture, green, at 390 and 1440');
 })().catch((e) => { console.error(e); process.exit(1); });
