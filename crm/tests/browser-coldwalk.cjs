@@ -21,7 +21,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
 
     await p.goto(BASE + '#/today'); await p.waitForSelector('.welcome-ways a.button', { timeout: 15000 });
     const label = (await p.textContent('.welcome-ways a.button')).trim();
-    check(label === 'Invited to a team? Connect here', `${width} Today: invite button says "${label}"`);
+    check(label === 'Open my invitation', `${width} Today: invite button says "${label}"`);
     check(await p.evaluate(() => getComputedStyle(document.querySelector('.welcome-ways a.button')).whiteSpace) === 'normal', `${width} Today: invite button does not wrap`);
     await wide('Today');
     if (OUT && width === 320) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, 'today-320.png') }); }

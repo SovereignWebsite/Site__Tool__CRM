@@ -454,7 +454,7 @@ function todayPage(query = '') {
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
   return `${nextPane()}<h1>Today</h1>
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
-    <p class="welcome-ways"><a class="button" href="#/me">Invited to a team? Connect here</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
+    <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
   ${(() => { const l = FV.decisionsLine(profile(), openDecisions(), myPersonId()); return l ? `<p class="decisions-line"><strong>${l.n}</strong> ${esc(l.text.replace(/^\d+ /, ''))} <a href="${esc(l.href)}">Review</a></p>` : ''; })()}
   ${dashboardPanel()}
