@@ -32,6 +32,9 @@ const step = async (p) => text(p, 'ol.stepper li[aria-current="step"]');
 
     await p.fill('#li-name', 'Pat Example'); await p.click('#login [type=submit]'); await p.waitForSelector('img.qr', { timeout: 30000 });
     check(/^2 Send it to Sam Organiser$/.test(await step(p)), `${width} You: stepper at "${await step(p)}"`);
+    // An invitee with no vault yet sees only the steps (cl-1.crm.onboarding, 16:37 UTC; sherpa walk 07).
+    check(!(await p.$('section.how-it-looks')), `${width} You: How it looks shows before a vault is open`);
+    check(!(await p.$('a[href="send/"]')), `${width} You: Requests shows before a vault is open`);
     check(await text(p, '.wa-note') === 'WhatsApp opens: choose Sam Organiser and press send.', `${width} You: WhatsApp note "${await text(p, '.wa-note')}"`);
     check((await p.$$('.device-note')).length === 1, `${width} You: not one same-device line`);
     check(await text(p, '.take h2') === 'Step 3 of 3: open what comes back', `${width} You: step 3 heading "${await text(p, '.take h2')}"`);
