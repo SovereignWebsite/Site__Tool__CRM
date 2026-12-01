@@ -367,6 +367,7 @@ export function checkPersonal(files) {
     if (typeof m.owner !== 'string' || !m.owner.trim()) e.push('manifest: no owner');
     if (m.person != null && !PLAIN_ID.test(m.person)) e.push('manifest: person is not a plain id');
     if (!ISO.test(m.created_at || '')) e.push('manifest: created_at is not an ISO time');
+    if (m.moved_to != null && (!VAULT_ID.test(m.moved_to) || !ISO.test(m.moved_at || ''))) e.push('manifest: moved_to needs a vault id and moved_at an ISO time');
   }
   const b = p.browsers;
   if (!b || b.__bad || b.schema !== 'crm.browsers/1' || !Array.isArray(b.browsers) || !b.browsers.length) e.push('browsers: not crm.browsers/1 with at least one browser');
@@ -455,6 +456,40 @@ export function browserFile(p, { add = null, revoke = null, by_fp, recovery = fa
 }
 // Is this browser (by signing fingerprint) on the list and not revoked? A revoked browser drops its cached keys.
 export const browserActive = (p, fp) => activeBrowsers(p).some((b) => b.fp === fp);
+
+// Rotation: cutting a lost or stolen browser off for good (org-task0036; cl-1.crm.vault-app asked for the helper). Two
+// steps, because the new vault's id is known only once it exists:
+//   1. rotatePersonalFiles(p, { at, by_fp, token? }): the NEW vault's first files. Same owner and person; the keychain,
+//      settings and token carried across (a new token is better: pass it); me/browsers.json lists the browsers still
+//      active in the old vault (revoke the lost one first), so the page can seal the new key to each. by_fp must be one.
+//   2. movedFiles(p, { to, at, by_fp }): the OLD vault's last change. Its manifest says moved_to <new id> and moved_at,
+//      so honest browsers follow it, and its keychain and tokens files are removed (text null).
+// What rotation does NOT do, said to the person on the page: a vault's history keeps every version, so the lost browser,
+// which held the old key, can still read the old keychain and token in that history. Rotation protects what is added
+// from now on. The team vaults whose keys were in the keychain stay open to it until their keepers rotate them, and the
+// old SG/Send token until it is replaced at the vault service. `exposed` lists both, for the page to show.
+export function rotatePersonalFiles(p, { at, by_fp, token = '' }) {
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  if (!p?.manifest || p.manifest.schema !== 'crm.personal/1') throw new Error('not a personal vault');
+  if (p.manifest.moved_to) throw new Error(`this vault has already moved to ${p.manifest.moved_to}`);
+  const active = activeBrowsers(p), me = active.find((b) => b.fp === by_fp);
+  if (!me) throw new Error('only a browser on this vault\'s list can rotate it');
+  const files = personalVaultFiles({ owner: p.manifest.owner, person: p.manifest.person ?? null, at, browser: { ...me, label: me.label }, vaults: (p.keychain?.vaults || []).map((x) => ({ ...x, added_at: x.added_at })),
+    token: token || p.tokens?.sg_send?.token || '', settings: p.settings || {} });
+  // Every browser still active, as it was (keys included), the rotating one first.
+  const keep = [me, ...active.filter((b) => b.fp !== by_fp)].map(({ revoked_at, ...b }) => b);
+  const i = files.findIndex((f) => f.path === 'me/browsers.json');
+  files[i] = { path: 'me/browsers.json', text: pj({ schema: 'crm.browsers/1', browsers: keep }) };
+  return { files, seal_to: keep.filter((b) => b.fp !== by_fp).map((b) => ({ fp: b.fp, enc_fp: b.enc_fp, label: b.label })),
+    exposed: { team_vaults: (p.keychain?.vaults || []).map((x) => x.id), token: !!p.tokens?.sg_send && !token } };
+}
+export function movedFiles(p, { to, at, by_fp }) {
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  if (!VAULT_ID.test(to || '')) throw new Error(`"${to}" is not a vault id`);
+  if (!browserActive(p, by_fp)) throw new Error('only a browser on this vault\'s list can move it');
+  const m = { ...p.manifest, moved_to: to, moved_at: at };
+  return [{ path: 'manifest.json', text: pj(m) }, { path: 'keys/vaults.json', text: null }, ...(p.tokens ? [{ path: 'keys/tokens.json', text: null }] : [])];
+}
 // A sealed personal-vault key is kept only if the browser that sealed and signed it is on the vault's list, not revoked,
 // once the vault is open; otherwise the key is discarded.
 export const acceptsSealedFrom = (p, signer_fp) => FP.test(signer_fp || '') && browserActive(p, signer_fp);
