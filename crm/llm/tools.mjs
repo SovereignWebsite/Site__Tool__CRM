@@ -198,10 +198,44 @@ export function proposeUx(current, changes, { person, sections = null, by, now =
   return { proposal: { kind: 'ux', path: `ux/${base.person}.json`, before: current || null, after: next, words } };
 }
 
+// The same proposal, made by the CRM model itself (crm.ux/1 as the model holds it since 9f64664, cl-1.crm.ontologist and
+// cl-1.crm.design, 1 Dec 2026, about 18:19 UTC): the model's uxProposal checks it, updated_by is the person who will press
+// Confirm and proposed_by names the agent. Preferred whenever the caller passes the model; proposeUx above is the fallback.
+// The model wants an agent name here (role@Project.owner), not a description.
+export const UX_AGENT_NAME = 'cl-1.crm.llm@SovereignWebsite.dinis';
+export function proposeUxModel(v, crm, personId, changes, { proposedBy, now = Date.now() } = {}) {
+  if (!personId) return { error: 'no person: the UX file needs a person id' };
+  const old = (v.ux || []).find((u) => u?.person === personId) || null;
+  const allowed = crm.UX_AGENT_FIELDS || UX_MAY_PROPOSE, change = {};
+  for (const [k, val] of Object.entries(changes || {})) {
+    if (val === undefined || val === null || val === '') continue;
+    if (!allowed.includes(k)) return { error: `an agent may not change ${k}` };
+    if (k === 'sections') change.sections = String(val).split(',').map((x) => x.trim()).filter(Boolean);
+    else if (k === 'features') {
+      const f = { ...(old?.features || {}) };
+      for (const part of String(val).split(',').map((x) => x.trim()).filter(Boolean)) {
+        const m = part.match(/^([a-z_][a-z0-9_]*)\s*=\s*(on|off|true|false)$/i);
+        if (!m) return { error: `features: write them as name=on or name=off (got "${part}")` };
+        f[m[1]] = /^(on|true)$/i.test(m[2]);
+      }
+      change.features = f;
+    } else change[k] = val;
+  }
+  if (!Object.keys(change).length) return { error: 'that is no change' };
+  let file;
+  try { [file] = crm.uxProposal(v, personId, change, { by: personId, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z'), proposed_by: proposedBy || UX_AGENT_NAME }); }
+  catch (e) { return { error: `the change does not fit crm.ux/1: ${e.message}` }; }
+  const words = uxChangeWords(old, file.record);
+  if (words === 'No change.') return { error: 'that is no change' };
+  return { proposal: { kind: 'ux', path: file.path, before: old, after: file.record, words } };
+}
+
 // getPageText: () => the current page's agent view as text (viewMarkdown(pageView(...)), redacted by the caller or here).
 // getUx: () => the person's crm.ux/1 file or null. person: their person id. sections: the manifest's section ids.
 // by: the text for updated_by, e.g. "Owner A via cl-1.crm.llm browser agent".
-export function makeBrowserTools({ getPageText, getUx, person = null, sections = null, by = '', hide = (x) => String(x ?? ''), cap = (x) => x, now = () => Date.now() }) {
+// v and crm (optional): the open vault and the CRM model; with them the proposal is the model's own (proposeUxModel).
+export function makeBrowserTools({ getPageText, getUx, person = null, sections = null, by = '', hide = (x) => String(x ?? ''), cap = (x) => x, now = () => Date.now(), v = null, crm = null }) {
+  const viaModel = !!(v && typeof crm?.uxProposal === 'function');
   const out = (t) => cap(hide(t));
   const tools = [];
   if (getPageText) tools.push({ name: 'page_view', kind: 'read', about: 'what the page the person is on shows, as its agent view', args: {}, run: async () => out((await getPageText()) || 'This page shows nothing an agent can read.') });
@@ -210,7 +244,7 @@ export function makeBrowserTools({ getPageText, getUx, person = null, sections =
     tools.push({ name: 'propose_ux_change', kind: 'act', about: "propose a change to the person's own UX settings; they see it in words and confirm or not",
       args: { design: { type: 'string', about: UX_ENUMS.design.join('|') }, theme: { type: 'string', about: UX_ENUMS.theme.join('|') }, home: { type: 'string', about: 'a page id' }, sections: { type: 'string', about: `comma-separated page ids${sections ? ` from: ${sections.join(', ')}` : ''}` }, features: { type: 'string', about: 'name=on or name=off, comma-separated' }, density: { type: 'string', about: UX_ENUMS.density.join('|') }, why: { type: 'string', about: 'one short reason, at most 200 characters' } },
       run: async (args) => {
-        const r = proposeUx(await getUx(), args, { person, sections, by, now: now() });
+        const r = viaModel ? proposeUxModel(v, crm, person, args, { now: now() }) : proposeUx(await getUx(), args, { person, sections, by, now: now() });
         if (r.error) return `Not proposed: ${r.error}.`;
         return { proposal: { ...r.proposal, words: hide(r.proposal.words) } };
       } });
