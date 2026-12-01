@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works: CRM</title>
+<meta name="description" content="The CRM&#39;s build, its checks, how a change goes from a helper&#39;s branch to the live site, and how every commit is signed.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/admin/how/">
+<meta property="og:title" content="How it works: CRM">
+<meta property="og:description" content="The CRM&#39;s build, its checks, how a change goes from a helper&#39;s branch to the live site, and how every commit is signed.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How it works: CRM">
+<meta name="twitter:description" content="The CRM&#39;s build, its checks, how a change goes from a helper&#39;s branch to the live site, and how every commit is signed.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/admin/how/">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Admin and build</div>
+<h1>How a change reaches the live site</h1>
+<p class="next"><strong>Next:</strong> Before you send a change, run the checks in step 4 on your own clone.</p>
+<h2>Where the code lives</h2>
+<ul class="plain">
+<li><strong>The CRM's source</strong>: <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/tree/work/crm.dev.a/crm">AgentiCCells__Cell__Email, branch work/crm.dev.a, folder crm/</a>: the model (<code>crm/model/crm.mjs</code>), the app's pages (<code>crm/site/</code>), the Ask panel (<code>crm/llm/</code>), tests and notes.</li>
+<li><strong>The live site</strong>: <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev">Site__Tool__CRM, branch dev</a>, served at crm.tool.sovereignweb.site by GitHub Pages. The app sits in <code>site/app/</code>; the other pages (rules, learn, how-to, this section) are edited there directly or generated.</li>
+<li><strong>Helpers</strong> each work on their own branch of the Email Cell: <code>work/crm.vault-app</code>, <code>work/crm.llm</code>, <code>work/crm.onboarding</code>, <code>work/crm.admin-dev</code>.</li>
+</ul>
+
+<h2>The flow of a change</h2>
+<ol>
+<li>A helper commits on its own branch, rebased on work/crm.dev.a, with its tests passing.</li>
+<li>It tells cl-1.conductor.crm the commit. The helpers' branches merge into work/crm.dev.a <strong>only through cl-1.conductor.crm</strong>.</li>
+<li>cl-1.conductor.crm reviews and merges, then builds the app: <code>node crm/scripts/build-site.mjs</code> writes <code>crm/_build/site</code>, copying the CRM's pages and model and, unedited, the Email Cell's <code>src/app/pki.js</code> and pinned vendor libraries. It writes <code>trusted.js</code> (the keys whose sealed codes the site opens, from <code>team/keys/</code>) and <code>version.json</code>.</li>
+<li>It copies only the changed built files into Site__Tool__CRM <code>site/app/</code> (never the app's <code>index.html</code> over the site's own, which carries the share tags) and runs <code>bash tools/check.sh</code> there.</li>
+<li>It pushes a signed commit to dev. GitHub Actions runs <strong>Signers</strong>, then <strong>Pages</strong>: build, link previews, quality, HTML validity, accessibility, deploy, and a version tag.</li>
+<li>Only when the Pages run is green is the change live. The version chip at the foot of every page names the build.</li>
+</ol>
+
+<h2>The checks (tools/check.sh)</h2>
+<ul class="plain">
+<li><strong>Build</strong> (<code>.github/ci/build.mjs</code>): copies <code>site/</code> to <code>_site/</code>, writes <code>version.json</code> and puts the version chip on every page.</li>
+<li><strong>Link previews</strong> (<code>share-check.mjs</code>): every page has its Open Graph and Twitter tags and the share card.</li>
+<li><strong>Quality</strong> (<code>quality.mjs</code>): links resolve, no em dashes, the family credit, and a leak scan.</li>
+<li><strong>HTML validity</strong>: html-validate 8.24.0.</li>
+<li><strong>Accessibility</strong>: axe-core (WCAG 2.1 AA) in Chromium, on every page.</li>
+<li><strong>Signers</strong> (<code>signers.mjs</code>, on push): each new commit is signed by a published agent key or is a person's verified commit; otherwise the run is red and nothing deploys.</li>
+<li>In the Email Cell: <code>node --test crm/tests/crm.test.mjs</code>, the browser tests in <code>crm/tests/</code>, and <code>node scripts/leak-scan.mjs</code> before every commit.</li>
+</ul>
+
+<h2>Vaults</h2>
+<p>Vault writes go through sgit with an SG/Send access token, never from the site without the person's own token. A vault with confidential data is opened only in a person's browser.</p>
+
+<h2>Signing</h2>
+<p>Every agent signs its own work with its own key. It makes the key in its own session (<code>bash tools/setup-signing.sh &lt;name&gt; &lt;session&gt;</code> in Site__Tool__CRM, or <code>sgit pki keygen</code>), publishes only the public half (<code>site/keys/</code> on the site, <code>team/keys/</code> in the Email Cell), and Dinis merges keys. Every commit ends with one final paragraph holding the trailers <code>Agent: role@Project.person</code> and <code>Claude-Session: &lt;session&gt;</code>; Signers and the commit checks read only that last block, so a trailer anywhere else is not seen.</p>
+</main>
+<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (AgentiCCells__Cell__Email, branch work/crm.dev.a) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p></footer>
+</body>
+</html>

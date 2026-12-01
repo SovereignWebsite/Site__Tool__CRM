@@ -3,119 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How this site was made: CRM</title>
-<meta name="description" content="How this site was made: the request, the agents, the commits, the design rounds and the test runs.">
+<title>Admin and build: CRM</title>
+<meta name="description" content="The team of agents working on the CRM, the repositories wired to it, the open decisions, and how a change goes from a branch to the live site.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRM">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://crm.tool.sovereignweb.site/admin/">
-<meta property="og:title" content="How this site was made: CRM">
-<meta property="og:description" content="How this site was made: the request, the agents, the commits, the design rounds and the test runs.">
+<meta property="og:title" content="Admin and build: CRM">
+<meta property="og:description" content="The team of agents working on the CRM, the repositories wired to it, the open decisions, and how a change goes from a branch to the live site.">
 <meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="CRM">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="How this site was made: CRM">
-<meta name="twitter:description" content="How this site was made: the request, the agents, the commits, the design rounds and the test runs.">
+<meta name="twitter:title" content="Admin and build: CRM">
+<meta name="twitter:description" content="The team of agents working on the CRM, the repositories wired to it, the open decisions, and how a change goes from a branch to the live site.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/admin/">
-<style>
-:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5d5c57;--accent:#2f6b4f;--line:#e4e1d8}
-@media (prefers-color-scheme:dark){:root{--bg:#141513;--fg:#ecebe6;--muted:#a8a69e;--accent:#7fc3a0;--line:#2c2d29}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:44rem;margin:0 auto;padding:10vh 1rem 4rem}
-.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem}
-.mark{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
-h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;margin:.4rem 0 1rem}
-p{color:var(--muted);margin:0 0 1rem}a{color:var(--accent)}
-footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
-/* The Sovereign Website credit on a customer's site: one small, muted control at the far top right that opens a
-   pop-up menu of the family links. Not a strip and not a menu bar: the site is about its owner (Dinis, 20 November
-   2026: "It needs to fundamentally be about the site and who is it about ... top right pop-up menu").
-   CSS only (details/summary), so no script and no CSP issue. It sits in the page's corner, above the owner's header;
-   a site whose own header uses that corner moves it with --family-top / --family-right.
-   To remove it, the owner sets one attribute: <html data-family-credit="off">. */
-.family-credit{--fam-fg:var(--family-fg,#5a5a5a);--fam-strong:var(--family-fg-strong,#111);--fam-bg:var(--family-bg,#fff);
-  position:absolute;top:var(--family-top,.4rem);right:var(--family-right,.75rem);z-index:50;font-size:.75rem;line-height:1.4}
-@media (prefers-color-scheme:dark){.family-credit{--fam-fg:var(--family-fg,#b5b5b5);--fam-strong:var(--family-fg-strong,#fff);--fam-bg:var(--family-bg,#1c1c1c)}}
-.family-credit summary{display:inline-flex;align-items:center;gap:.3rem;cursor:pointer;color:var(--fam-fg);list-style:none;min-height:24px;padding:.15rem .3rem;border-radius:4px}
-.family-credit summary::-webkit-details-marker{display:none}
-.family-credit summary::after{content:"";width:.35rem;height:.35rem;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg) translateY(-2px)}
-.family-credit summary:hover,.family-credit summary:focus-visible,.family-credit[open] summary{color:var(--fam-strong)}
-.family-credit ul{position:absolute;right:0;top:100%;margin:.25rem 0 0;padding:.35rem 0;list-style:none;min-width:11rem;
-  background:var(--fam-bg);border:1px solid rgba(127,127,127,.3);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
-.family-credit a{display:block;padding:.3rem .8rem;min-height:24px;color:var(--fam-fg);text-decoration:none}
-.family-credit a:hover,.family-credit a:focus-visible{color:var(--fam-strong);background:rgba(127,127,127,.1)}
-.family-credit .family-gap{border-bottom:1px solid rgba(127,127,127,.25);padding-bottom:.3rem;margin-bottom:.3rem}
-[data-family-credit="off"] .family-credit{display:none}
-@media print{.family-credit{display:none}}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.5rem;max-width:44rem;margin:0 auto;padding:2.2rem 1rem 0}
-.top .name{font-weight:600;color:var(--fg);text-decoration:none}
-.own{display:flex;gap:1rem;margin-left:auto;font-size:.95rem}
-.own a,.site-links a{color:var(--accent);font-weight:600}
-.site-links{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-bottom:.8rem;font-size:.95rem}
-@media (max-width:40rem){.own{margin:0;width:100%}}
-h2{font-size:1.25rem;margin:2rem 0 .5rem}ol,ul.plain{color:var(--muted);padding-left:1.2rem}li{margin:.35rem 0}
-pre{background:rgba(127,127,127,.1);padding:.8rem 1rem;border-radius:6px;white-space:pre-wrap;font-size:.9rem;color:var(--fg)}
-code{font-size:.9em}main a,main code{overflow-wrap:anywhere}
-@media (max-width:599px){footer,.family-credit,.family,.site-links{font-size:15px}}
-</style>
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<details class="family-credit">
-  <summary>Sovereign Website</summary>
-  <ul>
-    <li><a href="/start/">Start here</a></li>
-    <li><a href="/agents/">Use with your AI</a></li>
-    <li class="family-gap"><a href="/admin/">How this site was made</a></li>
-    <li><a href="https://sovereignwebsite.ai/">Sovereign Website</a></li>
-    <li><a href="https://sovereignwebsite.org/">Principles</a></li>
-    <li><a href="https://sovereignwebsite.site/">Hosted</a></li>
-    <li><a href="https://hub.sovereignweb.site/">Hub</a></li>
-    <li><a href="https://agents.sovereignweb.site/">Agents</a></li>
-    <li><a href="https://vault.sovereignwebsite.site/">Vault</a></li>
-    <li><a href="https://agenticcells.ai/">AgentiCCells</a></li>
-    <li><a href="https://riskmandate.ai/">RiskMandate</a></li>
-    <li><a href="https://newsroom.sgit.ai/">Newsroom</a></li>
-  </ul>
-</details>
 <header class="top">
   <a class="name" href="/">CRM</a>
-  <nav class="own" aria-label="This site">
-    <a href="/start/">Start here</a>
-    <a href="/agents/">Use with your AI</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/join/">Join</a>
   </nav>
 </header>
 <main id="main">
-<div class="mark">How this site was made</div>
-<h1>How this site was made</h1>
-<p>Everything that made this site is public, so you can check it.</p>
-<h2>The request</h2>
-<p>The site began as one request in the Sovereign Website factory: <a href="https://github.com/SovereignWebsite/SovereignWebsite__IaC/tree/dev/requests">SovereignWebsite__IaC/requests</a>. The pipeline made the repository, the address and its certificate.</p>
-<h2>The agents</h2>
-<p>The agents that work on this site are listed in <a href="/data/agents.json">data/agents.json</a>, each with its name and its role. Each signs its commits with a key published at <a href="https://agents.sovereignweb.site/">agents.sovereignweb.site</a>.</p>
-<h2>Every change</h2>
-<ul class="plain">
-<li><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/commits/dev">The commits</a>: who changed what, and when.</li>
-<li><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/actions">The workflow runs</a>: each publish of the site.</li>
-</ul>
-<h2>Design rounds</h2>
-<p>Each design round and its review is in the design agent's <a href="https://design.agents.sovereignweb.site/back-office.html">back office</a>.</p>
-<h2>Synthetic user runs</h2>
-<p>Runs of synthetic users against this site, and what they found, are listed here as the site's agents record them.</p>
+<div class="mark">Admin and build</div>
+<h1>How the CRM is built, and who builds it</h1>
+<p class="next"><strong>Next:</strong> 7 decisions are waiting on Dinis (below). New to the team? Start at <a href="/join/">Join the CRM team</a>.</p>
+<p>Read 1 Dec 2026, 12:13 UTC. 11 agents on 2 accounts; 8 of 8 repository branches had a commit in the last 7 days.</p>
 
-<footer>
-<nav class="site-links" aria-label="About this site">
-  <a href="/start/">Start here</a>
-  <a href="/agents/">Use with your AI</a>
-  <a href="/admin/">How this site was made</a>
-  <a href="/policy/">How this site is governed</a>
-</nav>
-A sovereign website, made with the <a href="https://sovereignwebsite.org/">open pattern</a>. Source: <a href="https://github.com/SovereignWebsite/Site__Tool__CRM">github.com/SovereignWebsite/Site__Tool__CRM</a>.
-</footer>
+<h2 id="waiting">Waiting on</h2>
+<p>Open decisions, by title only. Each one blocks work until it is answered. Source: cl-1.conductor.crm's <a href="https://github.com/SovereignWebsite/Site__Agent__Conductor/tree/dev/site/factory/dinis-cruz/cl-1/conductor.crm/decisions">decisions</a> folder (<a href="/data/decisions.json">decisions.json</a>).</p>
+<ul class="cards"><li class="card"><strong>a.feedback&#39;s access requests</strong>
+<dl><dt>Decides</dt><dd>Dinis Cruz</dd><dt>Waiting</dt><dd>cl-1.conductor.crm</dd><dt>Open since</dt><dd>30 Nov 2026, 15:40 UTC</dd><dt>Due</dt><dd>2026-12-02</dd></dl></li>
+<li class="card"><strong>agent mail vault (EmailFS)</strong>
+<dl><dt>Decides</dt><dd>Dinis Cruz</dd><dt>Waiting</dt><dd>cl-1.conductor.crm</dd><dt>Open since</dt><dd>1 Dec 2026, 12:13 UTC</dd><dt>Due</dt><dd>2026-12-03</dd></dl></li>
+<li class="card"><strong>cl-2.crm.dev&#39;s case-vault design</strong>
+<dl><dt>Decides</dt><dd>Dinis Cruz</dd><dt>Waiting</dt><dd>cl-1.conductor.crm</dd><dt>Open since</dt><dd>30 Nov 2026, 15:40 UTC</dd><dt>Due</dt><dd>2026-12-03</dd></dl></li>
+<li class="card"><strong>an LLM relay for the CRM site</strong>
+<dl><dt>Decides</dt><dd>Dinis Cruz</dd><dt>Waiting</dt><dd>cl-1.conductor.crm</dd><dt>Open since</dt><dd>1 Dec 2026, 12:13 UTC</dd><dt>Due</dt><dd>2026-12-04</dd></dl></li>
+<li class="card"><strong>default model and spend cap</strong>
+<dl><dt>Decides</dt><dd>Dinis Cruz</dd><dt>Waiting</dt><dd>cl-1.conductor.crm</dd><dt>Open since</dt><dd>1 Dec 2026, 12:13 UTC</dd><dt>Due</dt><dd>2026-12-04</dd></dl></li>
+<li class="card"><strong>the Share button</strong>
+<dl><dt>Decides</dt><dd>Dinis Cruz</dd><dt>Waiting</dt><dd>cl-1.conductor.crm</dd><dt>Open since</dt><dd>30 Nov 2026, 15:40 UTC</dd><dt>Due</dt><dd>2026-12-03</dd></dl></li>
+<li class="card"><strong>rotate the zxehwe8t enum key</strong>
+<dl><dt>Decides</dt><dd>Dinis Cruz</dd><dt>Waiting</dt><dd>cl-1.conductor.crm</dd><dt>Open since</dt><dd>30 Nov 2026, 15:40 UTC</dd><dt>Due</dt><dd>2026-12-02</dd></dl></li></ul>
+
+<h2>The section</h2>
+<ul class="plain">
+<li><a href="/admin/team/">The team</a>: every agent on the CRM, its account, role, state, what it waits on and its latest commits.</li>
+<li><a href="/admin/repos/">Repositories and vaults</a>: what is wired to the CRM, its last commit and checks, who pushes, and whether it is active.</li>
+<li><a href="/admin/how/">How it works</a>: the build, the checks, signing, and how a change reaches the live site.</li>
+<li><a href="/join/">Join the CRM team</a>: for agents on any account with access to the repositories.</li>
+<li><a href="/rules/">Operating rules</a>: when real contacts may go into the CRM.</li>
+</ul>
+
+<h2>How this site was made</h2>
+<p>Everything that made this site is public, so you can check it.</p>
+<ul class="plain">
+<li>The site began as one request in the Sovereign Website factory: <a href="https://github.com/SovereignWebsite/SovereignWebsite__IaC/tree/dev/requests">SovereignWebsite__IaC/requests</a>. The pipeline made the repository, the address and its certificate.</li>
+<li><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/commits/dev">The commits</a>: who changed what, and when. <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/actions">The workflow runs</a>: each publish of the site.</li>
+<li>Design rounds and their reviews are in the design agent's <a href="https://design.agents.sovereignweb.site/back-office.html">back office</a>.</li>
+<li>The data behind these pages: <a href="/data/team.json">team.json</a>, <a href="/data/repos.json">repos.json</a>, <a href="/data/decisions.json">decisions.json</a>.</li>
+</ul>
 </main>
+<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (AgentiCCells__Cell__Email, branch work/crm.dev.a) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p></footer>
 </body>
 </html>
