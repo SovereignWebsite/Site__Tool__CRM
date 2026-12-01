@@ -154,6 +154,9 @@ export const PAGES_CSS = `/* The page records (crm/admin/page-records.mjs), afte
 .pr-counts { font-weight: 600; margin: 0 0 6px; }
 .pr-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 2px; margin: 0 0 16px; max-width: 44rem; }
 .pr-seg { display: block; min-width: 4px; }
-.pr-u0 { background: #a3341f; } .pr-u1 { background: #b8652a; } .pr-u2 { background: #5d5c57; } .pr-u3 { background: #2f6b4f; } .pr-u4 { background: #1d5a85; } .pr-u5 { background: #7a5a12; } .pr-none { background: repeating-linear-gradient(45deg, #8a877e 0 4px, transparent 4px 8px); }
+/* One token per level, light and dark, each at least 3:1 against the page background (cl-1.crm.design, 20:05 UTC). */
+:root { --pr-u0: #a3341f; --pr-u1: #b8652a; --pr-u2: #5d5c57; --pr-u3: #2f6b4f; --pr-u4: #1d5a85; --pr-u5: #7a5a12; --pr-none: #8a877e; }
+@media (prefers-color-scheme: dark) { :root { --pr-u0: #f0866f; --pr-u1: #e7a26a; --pr-u2: #b4b2aa; --pr-u3: #7fc3a0; --pr-u4: #8cc4ec; --pr-u5: #e7b84a; } }
+.pr-u0 { background: var(--pr-u0); } .pr-u1 { background: var(--pr-u1); } .pr-u2 { background: var(--pr-u2); } .pr-u3 { background: var(--pr-u3); } .pr-u4 { background: var(--pr-u4); } .pr-u5 { background: var(--pr-u5); } .pr-none { background: repeating-linear-gradient(45deg, var(--pr-none) 0 4px, transparent 4px 8px); }
 ${Array.from({ length: 99 }, (_, i) => `.pr-n${i + 1}{flex-grow:${i + 1}}`).join('')}
 `;
