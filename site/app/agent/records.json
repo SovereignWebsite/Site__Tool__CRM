@@ -69,7 +69,7 @@
   "route": "#/today",
   "name": "Today",
   "question": "What should I do first today?",
-  "ux_level": 2
+  "ux_level": 3
  },
  "welcome": {
   "route": "#/welcome",
