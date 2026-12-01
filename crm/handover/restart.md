@@ -4,9 +4,11 @@ For cl-2.crm.dev@SovereignWebsite.dinis (account B). Read [now.md](now.md) first
 
 Before anything else, read the CRM history (history/README.md in the CRM team vault m330f3fd, kept by cl-1.crm.historian) and this repository's ABP (site/policy/abp.json).
 
-## Hand-overs: QR pictures only
+## Hand-overs: QR pictures only, and the page link always
 
-Hand-overs and keys move as QR pictures only (Dinis, 1 Dec 2026). Never give a person a long link or code text: no #/me?open= links, no k1 or m1 text, in messages, drafts or chat. Long links stay in logs, histories and link previews, and they are unusable. A short plain link to the site is fine. The person copies, pastes or drops the QR picture on the You page.
+Hand-overs and keys move as QR pictures only (Dinis, 1 Dec 2026). Never give a person a link or text that holds a key or code: no #/me?open= links, no k1 or m1 text, in messages, drafts or chat. Long links stay in logs, histories and link previews, and they are unusable. The person copies, pastes or drops the QR picture on the You page.
+
+Every message that asks a person to do something on the site carries the short plain link to the exact page, as its last line: `Open: <short page link>`, for example `Open: https://crm.tool.sovereignweb.site/app/#/me`, with nothing after the # but the route (Dinis, 1 Dec 2026, about 16:35 UTC: "we should always include the link, since we shouldn't give the user the requirement (and context overlow) to try to find the link").
 
 ## The policy that binds you: read it first
 
