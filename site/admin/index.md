@@ -1,6 +1,6 @@
 ## How the CRM is built, and who builds it
 
-Vault (none), at 2026-12-01T15:56:34Z. Human view: /admin/
+Vault (none), at 2026-12-01T16:04:40Z. Human view: /admin/
 
 ### agents (18)
 
@@ -29,8 +29,8 @@ Vault (none), at 2026-12-01T15:56:34Z. Human view: /admin/
 
 | repo | branch | purpose | host | visibility | last | pushers | active |
 |---|---|---|---|---|---|---|---|
-| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | {"hash":"4255f47","time":"2026-12-01T15:53:12+00:00","subject":"site/app: rebuild with the agent views, the guide page record and flat items with page levels"," | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
-| SovereignWebsite/Site__Agent__Conductor | dev | conductor.crm's area: state, decisions, team | conductor.agents.sovereignweb.site | public | {"hash":"59257a9","time":"2026-12-01T15:49:04+00:00","subject":"conductor.crm: now.md and agent.json at the 15:47 wake (admin-dev's second session, today's land | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | {"hash":"4629aea","time":"2026-12-01T16:01:10+00:00","subject":"site/app: rebuild with the first-visit follow-up, People's empty state and one name for the invi | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
+| SovereignWebsite/Site__Agent__Conductor | dev | conductor.crm's area: state, decisions, team | conductor.agents.sovereignweb.site | public | {"hash":"47004c1","time":"2026-12-01T15:50:26+00:00","subject":"cl-1.conductor.studio: voice label rule as its own item; padel link note","agent":null} | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
 | SovereignWebsite/Site__Agent__CRM | dev | account C's CRM agents and the explainers (crm.agents.sovereignweb.site) | crm.agents.sovereignweb.site | public | {"hash":"13378d4","time":"2026-12-01T11:09:14+00:00","subject":"c.crm.dev: conductor.c's new session","agent":"c.crm.dev@SovereignWebsite.dinis"} | ["c.crm.dev@SovereignWebsite.dinis","c.crm.studio@SovereignWebsite.dinis","c.crm.flows@SovereignWebsite.dinis","c.crm.fractal@SovereignWebsite.dinis"] | true |
 
 ### vaults (5)
@@ -63,7 +63,7 @@ The page's own words:
 
 **Next:** 7 decisions are waiting on Dinis (below). New to the team? Start at [Join the CRM team](https://crm.tool.sovereignweb.site/join/).
 
-Read 1 Dec 2026, 15:56 UTC. 18 agents on 2 accounts; 3 of 3 repository branches had a commit in the last 7 days.
+Read 1 Dec 2026, 16:04 UTC. 18 agents on 2 accounts; 3 of 3 repository branches had a commit in the last 7 days.
 
 ## Waiting on
 

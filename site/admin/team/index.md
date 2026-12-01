@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T15:56:34Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T16:04:40Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -55,7 +55,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [4255f47](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/4255f47) Site__Tool__CRM dev, 1 Dec 2026, 15:53 UTC: site/app: rebuild with the agent views, the guide page record and flat items with page levels
+- **Latest commit**: [4629aea](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/4629aea) Site__Tool__CRM dev, 1 Dec 2026, 16:01 UTC: site/app: rebuild with the first-visit follow-up, People's empty state and one name for the invitee door
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -66,13 +66,13 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **Dinis Cruz**: answers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones) (since 1 Dec 2026, 04:00 UTC)
 - **cl-1.maestro**: whether an iOS CRM agent runs, where the app's source is (since 1 Dec 2026, 12:55 UTC)
 - **Dinis Cruz**: move the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM? (since 1 Dec 2026, 13:15 UTC)
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json`
 
 **cl-1.crm.admin-dev**A (cl-1)
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-16 min ago
+24 min ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -162,7 +162,7 @@ Onboards the Web Summit team and the team's own members onto the CRM: designs th
 Makes a CRM vault a self-contained app: index.html and app.json at the vault's root, a…
 Waiting
 1 on Dinis
-3 h ago
+4 h ago
 
 Makes a CRM vault a self-contained app: index.html and app.json at the vault's root, a read-only viewer for every record type, person and company folders, agent mail (EmailFS-lite) and the view summaries the Ask panel reads. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -291,7 +291,7 @@ design and UX (takes over from a.crm.design)
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.historian**A (cl-1)
 keeps the living history every agent starts from, and the root-cause log of mistakes
@@ -308,7 +308,7 @@ keeps the living history every agent starts from, and the root-cause log of mist
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.librarian**A (cl-1)
 the CRM guidance index
@@ -325,7 +325,7 @@ the CRM guidance index
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.ontologist**A (cl-1)
 one vocabulary for the CRM
@@ -342,7 +342,7 @@ one vocabulary for the CRM
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.pm**A (cl-1)
 project manager: tracks the board in m330f3fd, chases owners, makes every question for Dinis a…
@@ -359,7 +359,7 @@ project manager: tracks the board in m330f3fd, chases owners, makes every questi
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.qa**A (cl-1)
 QA and triage of users' issues and bugs
@@ -376,9 +376,9 @@ QA and triage of users' issues and bugs
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 15:56 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 16:04 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 
@@ -392,7 +392,7 @@ Read 1 Dec 2026, 15:56 UTC from each agent's own `agent.json` and the `Agent:` t
 - 24 hfive decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev…cl-1.conductor.crm
 - 24 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
 - 14 hpaste the Our work and Team contacts QRs (in cl-1.maestro's session) on the You page; iPad hand-overs (expire 2 Dec about 01:51 UTC); the five…cl-1.conductor.crm
-- 11 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
+- 12 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
 - 2 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm
 - no dateorg-dec00048 (QR-only rule and the site's own text), for qr-only-youcl-1.crm.admin-dev
 - no dateoption B, a relay of ours so the CRM site can use OpenRouter (a decision page in the CRM team vault)cl-1.crm.llm

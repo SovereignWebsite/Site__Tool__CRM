@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T15:56Z",
- "from": "Site__Tool__CRM 4255f47",
+ "read": "2026-12-01T16:04Z",
+ "from": "Site__Tool__CRM 4629aea",
  "sessions_shown": false,
  "agents": [
   {
@@ -120,44 +120,44 @@
      "branch": "dev"
     }
    ],
-   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+   "source": "Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "4255f47",
-     "time": "2026-12-01T15:53:12+00:00",
-     "subject": "site/app: rebuild with the agent views, the guide page record and flat items with page levels",
+     "hash": "4629aea",
+     "time": "2026-12-01T16:01:10+00:00",
+     "subject": "site/app: rebuild with the first-visit follow-up, People's empty state and one name for the invitee door",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "41da898",
-     "time": "2026-12-01T15:53:03+00:00",
-     "subject": "crm/model: new companies and people are flat files; a folder only when they hold more",
+     "hash": "d087a00",
+     "time": "2026-12-01T16:01:02+00:00",
+     "subject": "crm/site: People sends the reader to Contacts when it has no one (org-task0068)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "08ae83e",
-     "time": "2026-12-01T15:53:03+00:00",
-     "subject": "crm/model: a page's UX level, the evidence for it, and its components",
+     "hash": "0400195",
+     "time": "2026-12-01T16:01:02+00:00",
+     "subject": "crm/tests: browser-app-path, the app under /app/ as deployed (cl-1.crm.qa, QA-007)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "a25d38e",
-     "time": "2026-12-01T15:52:57+00:00",
-     "subject": "crm/admin: an agent view beside every admin page, JSON (crm.view/1) and Markdown",
+     "hash": "9257715",
+     "time": "2026-12-01T16:01:02+00:00",
+     "subject": "site and crm/site: one name for the invitee door, Open my invitation (design, 15:58 UTC)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "198d133",
-     "time": "2026-12-01T15:52:57+00:00",
-     "subject": "crm/site: the app's agent views, ?view=agent (crm.view/1 JSON) and ?view=md",
+     "hash": "0132e8d",
+     "time": "2026-12-01T15:58:22+00:00",
+     "subject": "crm/site: the first visit, design's follow-up (org-task0064)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T15:53:12+00:00",
+   "last_activity": "2026-12-01T16:01:10+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -270,7 +270,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -302,7 +302,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -328,7 +328,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -444,7 +444,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -476,7 +476,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -502,7 +502,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {

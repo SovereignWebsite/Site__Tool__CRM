@@ -1,6 +1,6 @@
 ## Every agent, and what it is wired to
 
-Vault (none), at 2026-12-01T15:56:34Z. Human view: /admin/map/
+Vault (none), at 2026-12-01T16:04:40Z. Human view: /admin/map/
 
 ### cleanup (8)
 
@@ -44,7 +44,7 @@ The page's own words:
 
 **Next:** 8 cleanup items below. cl-1.maestro uses them to propose archiving to Dinis; only Dinis decides.
 
-Read 1 Dec 2026, 15:56 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its `Agent:` trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session status and the repositories each session was started with were read on 1 Dec 2026, 13:12 UTC from account A (cl-1) (`crm/team/sessions.json`); sessions on other accounts show "status not checked". Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: [map.json](https://crm.tool.sovereignweb.site/data/map.json), [team.json](https://crm.tool.sovereignweb.site/data/team.json).
+Read 1 Dec 2026, 16:04 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its `Agent:` trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session status and the repositories each session was started with were read on 1 Dec 2026, 13:12 UTC from account A (cl-1) (`crm/team/sessions.json`); sessions on other accounts show "status not checked". Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: [map.json](https://crm.tool.sovereignweb.site/data/map.json), [team.json](https://crm.tool.sovereignweb.site/data/team.json).
 
 ## Cleanup list
 
@@ -143,7 +143,7 @@ now on `dev`
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
 - **State**: active
-- **Last activity**: 1 Dec 2026, 15:53 UTC
+- **Last activity**: 1 Dec 2026, 16:01 UTC
 - **Session**: **working**; recorded (link not shown on this site)
 - **Session started with**:
 - `Site__Agent__Conductor@dev`
@@ -159,7 +159,7 @@ now on `dev`
 - **Signed commits on**:
 - `Site__Tool__CRM` `dev`
 - `Site__Agent__Conductor` `dev`
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json`
 - **cl-1.crm.admin-dev** A (cl-1) name matches role
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
@@ -187,7 +187,7 @@ design and UX (takes over from a.crm.design)
 - **Wired to**:
 - `Site__Agent__Design`: can push
 - **Signed commits on**: none found in the history read
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 - **cl-1.crm.historian** A (cl-1) name matches role
 
 keeps the living history every agent starts from, and the root-cause log of mistakes
@@ -197,7 +197,7 @@ keeps the living history every agent starts from, and the root-cause log of mist
 - **Session**: status not checked; recorded (link not shown on this site)
 - **Wired to**: not stated in its file
 - **Signed commits on**: none found in the history read
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 - **cl-1.crm.librarian** A (cl-1) name matches role
 
 the CRM guidance index
@@ -208,7 +208,7 @@ the CRM guidance index
 - **Wired to**:
 - `Site__Agent__Librarian`: can push
 - **Signed commits on**: none found in the history read
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 - **cl-1.crm.llm** A (cl-1) name matches role
 
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about the page, hear the answer), its provider interface (the browser's own model, sg.llm in the vault app, a relay later) and its rules (only what the page shows, no key in the page, labelled answers, cost shown, confidential vaults off).
@@ -251,7 +251,7 @@ one vocabulary for the CRM
 - **Wired to**:
 - `Site__Agent__Ontologist`: can push
 - **Signed commits on**: none found in the history read
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 - **cl-1.crm.pm** A (cl-1) name matches role
 
 project manager: tracks the board in m330f3fd, chases owners, makes every question for Dinis a decision in the CRM
@@ -261,7 +261,7 @@ project manager: tracks the board in m330f3fd, chases owners, makes every questi
 - **Session**: status not checked; recorded (link not shown on this site)
 - **Wired to**: not stated in its file
 - **Signed commits on**: none found in the history read
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 - **cl-1.crm.qa** A (cl-1) name matches role
 
 QA and triage of users' issues and bugs
@@ -272,7 +272,7 @@ QA and triage of users' issues and bugs
 - **Wired to**:
 - `Site__Agent__QA`: can push
 - **Signed commits on**: none found in the history read
-- **Source**: `Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 - **cl-1.crm.sherpa** A (cl-1) name matches role
 
 The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or email, a business contact, Dinis on his iPhone, an agent joining) and writes the guidance they need: start-here paths, hints, how-tos, empty states, error messages. Reports ranked fixes with screenshots and exact wording. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.

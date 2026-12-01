@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.repos/1",
- "read": "2026-12-01T15:56Z",
+ "read": "2026-12-01T16:04Z",
  "active_days": 7,
  "repos": [
   {
@@ -10,9 +10,9 @@
    "host": "crm.tool.sovereignweb.site",
    "visibility": "public",
    "last": {
-    "hash": "4255f47",
-    "time": "2026-12-01T15:53:12+00:00",
-    "subject": "site/app: rebuild with the agent views, the guide page record and flat items with page levels",
+    "hash": "4629aea",
+    "time": "2026-12-01T16:01:10+00:00",
+    "subject": "site/app: rebuild with the first-visit follow-up, People's empty state and one name for the invitee door",
     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
    },
    "pushers": [
@@ -23,40 +23,40 @@
     "via": "gh api",
     "runs": [
      {
-      "workflow": "Signers",
-      "branch": "dev",
-      "commit": "4255f47",
-      "state": "in_progress",
-      "time": "2026-12-01T15:56:24Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46685094172"
-     },
-     {
       "workflow": "Pages",
       "branch": "dev",
-      "commit": "4255f47",
-      "state": "in_progress",
-      "time": "2026-12-01T15:56:21Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46685094093"
+      "commit": "4629aea",
+      "state": "queued",
+      "time": "2026-12-01T16:04:40Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46686795504"
      },
      {
       "workflow": "CRM tests",
       "branch": "dev",
-      "commit": "4255f47",
-      "state": "in_progress",
-      "time": "2026-12-01T15:56:20Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46685093385"
+      "commit": "4629aea",
+      "state": "queued",
+      "time": "2026-12-01T16:04:40Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46686794956"
+     },
+     {
+      "workflow": "Signers",
+      "branch": "dev",
+      "commit": "4629aea",
+      "state": "queued",
+      "time": "2026-12-01T16:04:40Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46686794950"
      }
     ],
     "deploy": {
      "state": "deploying the latest push",
-     "version": "v0.1.126",
-     "commit": "9afb146",
-     "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46684205578",
-     "built": "2026-12-01T15:52:11.555Z"
+     "version": "v0.1.128",
+     "commit": "5c31794",
+     "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46685338628",
+     "built": "2026-12-01T15:58:17.255Z"
     },
     "why": null
    },
-   "source": "git, read 2026-12-01T15:56Z"
+   "source": "git, read 2026-12-01T16:04Z"
   },
   {
    "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -65,10 +65,10 @@
    "host": "conductor.agents.sovereignweb.site",
    "visibility": "public",
    "last": {
-    "hash": "59257a9",
-    "time": "2026-12-01T15:49:04+00:00",
-    "subject": "conductor.crm: now.md and agent.json at the 15:47 wake (admin-dev's second session, today's landings)",
-    "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
+    "hash": "47004c1",
+    "time": "2026-12-01T15:50:26+00:00",
+    "subject": "cl-1.conductor.studio: voice label rule as its own item; padel link note",
+    "agent": null
    },
    "pushers": [
     "cl-1.conductor.crm@SovereignWebsite.dinis"
@@ -97,7 +97,7 @@
     "deploy": null,
     "why": null
    },
-   "source": "git, read 2026-12-01T15:56Z; the clone was behind origin dev (47004c1)"
+   "source": "git, read 2026-12-01T16:04Z"
   },
   {
    "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -130,7 +130,7 @@
     },
     "why": "GitHub API answered 403"
    },
-   "source": "git, read 2026-12-01T15:56Z"
+   "source": "git, read 2026-12-01T16:04Z"
   }
  ],
  "vaults": [
