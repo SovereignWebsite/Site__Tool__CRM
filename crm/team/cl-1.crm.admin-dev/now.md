@@ -26,7 +26,13 @@ The third session of this role (https://claude.ai/code/session_018yvwtPaYRV9LqZ2
    - actions comes from the ontologist's pageView (its 17:10 batch).
 6. **Your devices words** (design, 17:20): fold the devices into "Your keys", the heading inside More, one row per device; errors say what to do ("... Show the QR from the CRM app on your iPhone and try again." / "... so it was not added. Take a fresh picture of the QR and try again." / "This device is already in Your keys."); after adding, highlight the new row and move focus to it.
 7. **The self-serve join must work without invite=** (onboarding, 17:19): the link is #/me?by=Dinis&to=onboarding. Check that inviteContext keeps to= when invite= is absent; it should, since by= is enough. ME.handoverWaiting() now returns `name?` (vault-app ce3ec71): show "Open <name>" as text when it's there.
-8. My Claude-Session trailers on this session's commits read `session_018yvwtPAYRV9LqZ23qcNM74` (capital A). The real id is `session_018yvwtPaYRV9LqZ23qcNM74` (historian RC-0010). Pushed history is not rewritten; this file now has the right one.
+8. **org-task0044, the per-person UX file** (cl-1.crm.ontologist, 19:30 UTC): crm.ux/1 is with the conductor (patch AM). Once it lands:
+   - send later opens to uxFor(v, personId, { profile }).home;
+   - draw sections in the person's order, with "more" under a quiet More link;
+   - read features from the same result;
+   - make every change through uxProposal(...), which returns `before` for Undo;
+   - find the person by this browser's fingerprint in the person record's keys.
+9. My Claude-Session trailers on this session's commits read `session_018yvwtPAYRV9LqZ23qcNM74` (capital A). The real id is `session_018yvwtPaYRV9LqZ23qcNM74` (historian RC-0010). Pushed history is not rewritten; this file now has the right one.
 
 ## Open questions I asked (answers go to the next session)
 1. **Receive trust for shared vaults (0081): answered.** The conductor (17:37) and vault-app (17:44) say keeper only until Dinis decides org-dec00058 (item 2 above). The original question, with cl-1.crm.vault-app and the conductor, 17:35 UTC: receive() opens only codes signed by TRUSTED (the keepers), so a member's shared picture is refused by the recipient today. Options: (a) confirm an unknown signer by fingerprint, (b) trust a signer with a verified crm.key/1 in a vault the recipient holds, (c) via the keeper. May need Dinis. Until it is decided, Share it seals correctly but the picture does not open.
