@@ -77,6 +77,9 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     // The member's welcome (design after walk 17), and the step done on opening it.
     check(await text('main h1') === 'Welcome to Example team vault (demo), Sam', `${width} member: the welcome's h1 is "${await text('main h1')}"`);
     check(!/Read the welcome/.test(await text('main')) && /Your next step Look at the Lead board/.test(await text('main')), `${width} member: the welcome's next step is wrong: ${(await text('main')).slice(0, 200)}`);
+    // Graduated in part (design and the conductor, 22:47 UTC): below the next step everything starts folded.
+    check(await p.$$eval('main details.wl-more', (ds) => ds.length === 4 && ds.every((d) => !d.open)), `${width} member: the welcome's folds are not four closed disclosures`);
+    check(/The rest is in the menu; your other vaults are under You\./.test(await text('main')), `${width} member: the welcome does not say where the rest is`);
     await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
     check(!/Read the welcome/.test(await text('main')) && /^Next for you Look at the Lead board/.test(await text('.next-for-you')), `${width} member: Today did not move on after the welcome`);
     // The role decides routes too: #/hot by address is not here for a member.
