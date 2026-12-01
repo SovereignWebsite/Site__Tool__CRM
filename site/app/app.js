@@ -222,7 +222,7 @@ function boardTable() {
   const counts = V.stages.map((s) => ({ ...s, n: rows.filter((r) => r.stage === s.id).length })), overdue = rows.filter((r) => r.overdue).length;
   const owners = [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort(), kinds = [...new Set(rows.map((r) => r.kind).filter(Boolean))].sort();
   const active = Object.entries(f);
-  return `<h1>Lead board</h1>
+  return `<h1>${esc(boardTitle())}</h1>
   <p class="stages">${overdue ? link({ due: f.due === 'overdue' ? '' : 'overdue' }, `Overdue <strong>${overdue}</strong>`, 'stage warn' + (f.due === 'overdue' ? ' on' : '')) + ' ' : ''}${counts.map((s) => link({ stage: f.stage === s.id ? '' : s.id }, `${esc(s.name)} <strong>${s.n}</strong>`, `stage s-${esc(s.id)}${f.stage === s.id ? ' on' : ''}`)).join(' ')}</p>
   <form class="board-search" id="board-search" role="search"><label for="bq">Search the board</label> <input id="bq" name="q" value="${esc(f.q || '')}" placeholder="company, owner, next step"> <button type="submit" class="quiet">Search</button></form>
   ${active.length ? `<p class="filters active-filters">Showing ${shown.length} of ${rows.length}: ${active.map(([k, v]) => link({ [k]: '' }, `${esc(FILTER_LABEL[k])}: ${esc(filterValue(k, v))} <span aria-hidden="true">×</span><span class="vh">remove</span>`, 'chip-on')).join(' ')} <a href="#/board">Clear all</a></p>` : ''}
@@ -510,6 +510,7 @@ function todayPage(query = '') {
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
+  ${(() => { const t = openTasks().length, n = openDecisions().length; return t || n ? `<p class="today-items">Also open: ${[t ? `<a href="#/board#tasks">${t} ${t === 1 ? 'task' : 'tasks'}</a>` : '', n ? `<a href="#/decisions">${n} ${n === 1 ? 'decision waiting' : 'decisions waiting'}</a>` : ''].filter(Boolean).join(' and ')}.</p>` : ''; })()}
   ${switcher}
   <p class="stages">${d.stages.map((s) => `<a class="stage s-${esc(s.id)}" href="#/board?stage=${esc(s.id)}">${esc(s.name)} <strong>${s.count}</strong></a>`).join(' ')}</p>
   ${d.cards.length ? '' : `<p class="muted">${mineOnly ? 'None of your companies needs anything today.' : 'Well done.'}</p>`}
@@ -1339,7 +1340,7 @@ function pageTitle(page, id, query) {
   if (page === 'decision') { const d = decisionFor(V, id); return d ? `Decision: ${d.task ? allTasks().find((t) => t.id === d.task)?.title || dTitle(d) : dTitle(d)}` : 'Decision'; }
   if (page === 'task') return allTasks().find((t) => t.id === id)?.title || 'Task';
   if (page === 'initiative') return (V?.initiatives || []).find((i) => i.id === id)?.title || 'Initiative';
-  if (page === 'board' && query) { const f = boardQuery(); const parts = Object.entries(f).map(([k, v]) => filterValue(k, v)); return parts.length ? `Lead board: ${parts.join(', ')}` : 'Lead board'; }
+  if (page === 'board' && query) { const f = boardQuery(); const parts = Object.entries(f).map(([k, v]) => filterValue(k, v)); return parts.length ? `${boardTitle()}: ${parts.join(', ')}` : boardTitle(); }
   return PAGE_TITLES[page] || 'Today';
 }
 function stepTrail(page, id, query) {
@@ -1402,7 +1403,25 @@ function designChooser() {
 const quietDays = (r) => (r.last_contact ? Math.floor((NOW - Date.parse(r.last_contact.date)) / 864e5) : null);
 const ageClass = (d) => (d == null ? 'age-none' : d <= 7 ? 'age-fresh' : d <= 14 ? 'age-cooling' : 'age-cold');
 
-function board() { return design() === 'board' ? boardColumns() : boardTable(); }
+// The board's name as the menu says it (the vault's manifest sections; "Lead board" by default), so heading and menu agree.
+const boardTitle = () => sectionsFor(MODE === 'demo' ? null : CRM_MANIFEST).find((x) => x.id === 'board')?.title || 'Lead board';
+// Open tasks and waiting decisions on the board (QA-010, high: after board items left the lead rows in c4f8e5b, the team
+// vault's 34 open tasks and 42 decisions were on no menu page). Tasks from boardView, so both layouts read the same.
+const openTasks = () => allTasks().filter((t) => !['done', 'parked'].includes(t.stage));
+function boardItemsSections() {
+  const tasks = openTasks(), dec = openDecisions();
+  if (!tasks.length && !dec.length) return '';
+  const stages = TASK_STAGES.filter((st) => tasks.some((t) => t.stage === st.id));
+  const item = (t) => `<li><a href="#/task/${esc(t.id)}">${esc(t.title || t.id)}</a> <span class="small muted">${esc(t.owner || 'nobody yet')}${t.next_step ? ' · next: ' + esc(t.next_step) : ''}${t.next_step_due ? ` (due ${esc(shortDay(t.next_step_due))})` : ''}</span></li>`;
+  return `${tasks.length ? `<section class="board-tasks" aria-labelledby="tasks-head"><h2 id="tasks-head">Tasks <span class="small muted">${tasks.length} open</span></h2>
+  ${stages.map((st) => { const list = tasks.filter((t) => t.stage === st.id); const waits = st.id === 'waiting' ? [...new Set(list.map((t) => t.waiting_on).filter(Boolean))] : [];
+    return `<h3>${esc(st.name)}${waits.length === 1 ? ` on ${esc(waits[0])}` : ''} <span class="small muted">${list.length}</span></h3>
+<ul class="list">${list.map(item).join('')}</ul>`; }).join('')}</section>` : ''}
+  ${dec.length ? `<section class="board-decisions" aria-labelledby="decisions-head"><h2 id="decisions-head">Decisions waiting <span class="small muted">${dec.length}</span></h2>
+  <ul class="list">${dec.slice(0, 3).map((x) => `<li><a href="${esc(decisionHref(x.id))}">${esc(dTitle(x.d))}</a></li>`).join('')}</ul>
+  <p><a class="button quiet" href="#/decisions">${dec.length > 3 ? `All ${dec.length} on Decisions` : 'Open Decisions'}</a></p></section>` : ''}`;
+}
+function board() { return (design() === 'board' ? boardColumns() : boardTable()) + boardItemsSections(); }
 
 function boardColumns() {
   const rows = leadBoard(CV(), NOW), f = boardQuery(), { stage: _drop, ...rest } = f;
@@ -1422,7 +1441,7 @@ function boardColumns() {
       <p class="bmeta"><span class="age" title="Last contact ${esc(day(r.last_contact?.date))}"><i aria-hidden="true"></i>${d == null ? 'No contact yet' : `${d} ${d === 1 ? 'day' : 'days'} since ${r.last_contact.direction === 'outbound' ? 'we wrote' : 'they wrote'}`}</span>${r.owner ? ` · ${esc(r.owner)}` : ' · <span class="warn">no owner</span>'}${r.draft.state === 'draft' ? ` · ${draftBadge(r.draft, r.org)}` : ''}</p>
       ${move}</li>`;
   };
-  return `<div class="board-head"><h1>Lead board</h1>
+  return `<div class="board-head"><h1>${esc(boardTitle())}</h1>
   <p class="board-answer"><b>${open}</b> open ${open === 1 ? 'deal' : 'deals'}; <b>${stuck}</b> ${stuck === 1 ? 'looks' : 'look'} stuck (overdue, or quiet for more than two weeks).</p></div>
   <div class="board-tools"><form class="board-search" id="board-search" role="search"><label for="bq" class="vh">Search the board</label><input id="bq" name="q" value="${esc(f.q || '')}" placeholder="Search company, owner, next step"> <button type="submit" class="quiet">Search</button></form>
   <p class="filters">Owner: ${link({ owner: '' }, 'all', f.owner ? '' : 'on')} ${owners.map((o) => link({ owner: f.owner === o ? '' : o }, esc(o), o === f.owner ? 'on' : '')).join(' ')}${rows.some((r) => !r.owner) ? ' ' + link({ owner: f.owner === '-' ? '' : '-' }, 'no owner', f.owner === '-' ? 'on' : '') : ''}</p>
