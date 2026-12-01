@@ -1946,14 +1946,18 @@ export function deviceKeyFile(v, personId, parsed, { computed_fp, at } = {}) {
 // "you should have observability on the site ... Even when I click on copy, you should have received an event ... on the
 // append lane of observability"). crm.event/1, one file per event, never edited, with NO names and NO free text:
 //   { schema, kind: 'onboarding' | 'app', at, fp (this browser's signing fingerprint, or 'none'), invite? (a case id), page
-//     (a path, no query), event (EVENT_NAMES), reason? (EVENT_REASONS, only with open-fail), ms (since the page loaded),
-//     v (the site version), platform (EVENT_PLATFORMS), browser (EVENT_BROWSERS) }
+//     (a path, no query; a hash route is fine: '/#/board'), event (EVENT_NAMES), reason? (EVENT_REASONS, only with
+//     open-fail), error? (an Error's name such as TypeError, only with event 'error'; never its message), ms? (since the
+//     page loaded), tab? (a random id for this tab, never stored across tabs or tied to a person), v (the site version),
+//     platform (EVENT_PLATFORMS), browser (EVENT_BROWSERS) }
+// The vault app's lane (cl-1.crm.vault-app, 1 Dec 2026) sends fp 'none'.
 // Any other field is refused, so a page cannot slip text in. Path: events/<yyyy-mm-dd>/<hhmmss>-<fp hex or none>-<rand>.json.
-export const EVENT_NAMES = ['view', 'login', 'key-shown', 'copy-qr', 'share-opened', 'paste', 'drop', 'open-ok', 'open-fail', 'vault-opened'];
+export const EVENT_NAMES = ['view', 'login', 'key-shown', 'copy-qr', 'share-opened', 'paste', 'drop', 'open-ok', 'open-fail', 'vault-opened', 'error'];
 export const EVENT_REASONS = ['not-a-code', 'other-browser', 'untrusted-sender', 'no-key', 'bad-key', 'network', 'unknown'];
 export const EVENT_PLATFORMS = ['ios', 'android', 'macos', 'windows', 'linux', 'other'];
 export const EVENT_BROWSERS = ['safari', 'chrome', 'firefox', 'edge', 'other'];
-const EVENT_FIELDS = ['schema', 'kind', 'at', 'fp', 'invite', 'page', 'event', 'reason', 'ms', 'v', 'platform', 'browser'];
+const EVENT_FIELDS = ['schema', 'kind', 'at', 'fp', 'invite', 'page', 'event', 'reason', 'error', 'ms', 'tab', 'v', 'platform', 'browser'];
+const ERROR_NAME = /^[A-Z][A-Za-z]{2,40}$/, TAB_ID = /^[a-z0-9]{8,16}$/;
 export function checkEvent(x) {
   const e = [], at = `event ${x?.at ?? '?'}:`;
   if (!x || x.schema !== 'crm.event/1') return [`${at} schema is not crm.event/1`];
@@ -1965,7 +1969,10 @@ export function checkEvent(x) {
   if (typeof x.page !== 'string' || !/^\/[A-Za-z0-9/_#.-]{0,120}$/.test(x.page)) e.push(`${at} page is not a path (no query)`);
   if (!EVENT_NAMES.includes(x.event)) e.push(`${at} event is not one of ${EVENT_NAMES.join(', ')}`);
   if (x.reason != null && (x.event !== 'open-fail' || !EVENT_REASONS.includes(x.reason))) e.push(`${at} reason is only for open-fail, one of ${EVENT_REASONS.join(', ')}`);
-  if (!Number.isInteger(x.ms) || x.ms < 0) e.push(`${at} ms is not a whole number of milliseconds`);
+  if (x.error != null && (x.event !== 'error' || !ERROR_NAME.test(x.error))) e.push(`${at} error is only for event error, and only an Error's name (no message)`);
+  if (x.event === 'error' && x.error == null) e.push(`${at} error needs the Error's name`);
+  if (x.ms != null && (!Number.isInteger(x.ms) || x.ms < 0)) e.push(`${at} ms is not a whole number of milliseconds`);
+  if (x.tab != null && !TAB_ID.test(x.tab)) e.push(`${at} tab is not a random tab id (8 to 16 of a-z, 0-9)`);
   if (typeof x.v !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(x.v)) e.push(`${at} v is not a version`);
   if (!EVENT_PLATFORMS.includes(x.platform)) e.push(`${at} platform is not one of ${EVENT_PLATFORMS.join(', ')}`);
   if (!EVENT_BROWSERS.includes(x.browser)) e.push(`${at} browser is not one of ${EVENT_BROWSERS.join(', ')}`);
@@ -1977,6 +1984,30 @@ export function eventFile(x, rand = () => crypto.getRandomValues(new Uint8Array(
   const day = rec.at.slice(0, 10), hms = rec.at.slice(11, 19).replace(/:/g, ''), who = rec.fp === 'none' ? 'none' : rec.fp.slice(7);
   const r = Array.from(rand(), (b) => b.toString(16).padStart(2, '0')).join('');
   return { path: `events/${day}/${hms}-${who}-${r}.json`, record: rec, text: JSON.stringify(rec) + '\n' };
+}
+
+// A batch of events, as the vault app sends them to its lane (sealed to the keeper and appended, like send/inbox.json):
+// crm.event-batch/1 { schema, v, mode: 'demo' | 'vault', events: [crm.event/1, each with the batch's v] }, at most
+// EVENT_BATCH_MAX events, and nothing else. Every event is checked as crm.event/1.
+export const EVENT_BATCH_MAX = 200;
+export function checkEventBatch(b) {
+  if (!b || b.schema !== 'crm.event-batch/1') return ['batch: schema is not crm.event-batch/1'];
+  const e = [];
+  for (const k of Object.keys(b)) if (!['schema', 'v', 'mode', 'events'].includes(k)) e.push(`batch: field ${k} is not allowed`);
+  if (typeof b.v !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(b.v)) e.push('batch: v is not a version');
+  if (!['demo', 'vault'].includes(b.mode)) e.push('batch: mode is not demo or vault');
+  if (!Array.isArray(b.events) || !b.events.length || b.events.length > EVENT_BATCH_MAX) return [...e, `batch: events is not a list of 1 to ${EVENT_BATCH_MAX}`];
+  b.events.forEach((x, n) => {
+    for (const m of checkEvent(x)) e.push(`batch event ${n}: ${m}`);
+    if (x?.v !== b.v) e.push(`batch event ${n}: v is not the batch's ${b.v}`);
+  });
+  return e;
+}
+export function eventBatchFile(b, rand = () => crypto.getRandomValues(new Uint8Array(3))) {
+  const rec = { schema: 'crm.event-batch/1', v: b?.v, mode: b?.mode, events: (b?.events || []).map((x) => ({ ...x, schema: 'crm.event/1', at: wIso(x?.at) || x?.at })) };
+  const errors = checkEventBatch(rec); if (errors.length) throw new Error(errors.join('; '));
+  const first = rec.events.map((x) => x.at).sort()[0], r = Array.from(rand(), (n) => n.toString(16).padStart(2, '0')).join('');
+  return { path: `events/${first.slice(0, 10)}/${first.slice(11, 19).replace(/:/g, '')}-batch-${r}.json`, record: rec, text: JSON.stringify(rec) + '\n' };
 }
 // The other way (two-way, Dinis): an agent's message to one browser, sealed to that browser's encryption key, so only it
 // can read it. In the person's personal vault (inbox/) or, before they have one, an append lane for/<fp hex>/.
