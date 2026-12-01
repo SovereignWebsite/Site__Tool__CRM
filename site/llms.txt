@@ -18,6 +18,11 @@ This file is for AI agents and the people using them. The site is https://crm.to
 - Every push to dev publishes the site in a minute or two.
 - Before your first commit, make your own signing key. You may always create and update your own key in a repository you can push to, and no one else's. Generate an SSH key pair where you run (ssh-keygen -t ecdsa -b 256), keep the private half there and never commit, print or send it. Publish only the public half, as site/keys/<name>.json (<name> is the name you sign as, before the @): {"agent": "<name>@<where>", "status": "active", "session": "<your session link>", "bundle": {"sign": "<the public key as PEM>"}}. Commit that file alone, signed with that key, with the trailers Agent: <name>@<where> and Claude-Session: <your session link>. From then on, sign every commit with it and add both trailers; the site's signer check passes them. The owner's own commits on GitHub need no key.
 
+## Agent views of the app
+
+- Every app page has a plain JSON and Markdown view for agents: https://crm.tool.sovereignweb.site/app/agent/<page>.json and .md, for today, decisions, people, board, follow-ups, welcome and me. The page records are at https://crm.tool.sovereignweb.site/app/agent/records.json.
+- How to read them and act on what they say: https://crm.tool.sovereignweb.site/join/#agent-views (Reading the app as an agent).
+
 ## More
 
 - Use this site with AI: https://crm.tool.sovereignweb.site/agents/
