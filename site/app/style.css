@@ -487,3 +487,8 @@ ol.stepper li .n { display: inline-grid; place-items: center; width: 24px; heigh
 ol.stepper li.now { color: var(--fg); font-weight: 700; } ol.stepper li.now .n { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 ol.stepper li.done .n { background: var(--chip); }
 details.step3 > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+/* Copy a problem report (report.js, cl-1.crm.qa): a modal form, as wide as the screen allows. */
+.report { width: min(36rem, calc(100vw - 32px)); max-width: none; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); padding: 16px; }
+.report::backdrop { background: rgb(0 0 0 / 0.4); }
+.report textarea { width: 100%; box-sizing: border-box; }
+#report-open { margin-right: 8px; }
