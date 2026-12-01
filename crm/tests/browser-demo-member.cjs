@@ -91,6 +91,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await go(p, BASE + '#/company/o06?log=1'); await p.locator('#a-sum').waitFor();
     await p.fill('#a-sum', 'Rang them after the summit (demo)'); await p.locator('#log-action').evaluate((f) => f.requestSubmit());
     await p.locator('#w-go').click(); await p.locator('#w-go').waitFor({ state: 'detached' });
+    check(await text('main .done-note') === 'Done. In the demo nothing is saved.', `${width} member: no "In the demo nothing is saved." after logging ("${await text('main .done-note')}")`);
     await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
     check(!/Answer your first follow-up/.test(await text('main')), `${width} member: the follow-up step stays after one was logged`);
     check(/Example Ventures \(demo\)/.test(await text('.dash-you')), `${width} member: Example Ventures is no longer Sam's after the write: ${(await text('.dash-you')).slice(0, 160)}`);
