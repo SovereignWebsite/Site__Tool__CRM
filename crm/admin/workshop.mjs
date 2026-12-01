@@ -157,7 +157,7 @@ export function frameHtml(x) {
 </head>
 <body>
 <main id="main" class="ws-piece" aria-label="The piece being tried"><h1>${esc(x.name)}</h1><p class="muted">Loading…</p></main>
-<footer class="ws-frame-foot" aria-label="About this frame"><p>Made-up data only. <a href="/workshop/${esc(x.id)}/" target="_top">${esc(x.name)} in the workshop</a></p></footer>
+<footer class="ws-frame-foot" aria-label="About this frame"><p>Made-up data only. <a href="/workshop/${esc(x.id)}/" target="_top">Back to ${esc(x.name.split(',')[0])} in the workshop</a></p></footer>
 </body>
 </html>
 `;
