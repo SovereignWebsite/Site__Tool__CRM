@@ -1656,7 +1656,9 @@ function answerTaskFiles(v, d, { option, note, by, at, source }) {
 // Moving one board item held as a company plus a lead into a task. A stage named "Waiting on X" becomes 'waiting' with
 // waiting_on X; other stage names map by name. Returns { files, remove }: the task (and its decision, now about the
 // task) to write, and the company and lead paths to delete, in one commit. The person running it checks the list first.
-export function taskFromBoardItem(v, orgId, { at, id = String(orgId).replace(/^org-/, '') } = {}) {
+// The id is kept by default (org-task0001 stays org-task0001), as boardMigration keeps it (cl-1.conductor.crm, 1 Dec 2026):
+// board ids are quoted across repositories. The task goes where the vault's layout says (taskPath): crm/tasks/, or board/tasks/.
+export function taskFromBoardItem(v, orgId, { at, id = orgId } = {}) {
   const o = v.orgs.find((x) => x.id === orgId);
   if (!o) throw new Error(`no such company ${orgId}`);
   const l = v.leads.find((x) => x.org === orgId) || {};
@@ -1667,7 +1669,7 @@ export function taskFromBoardItem(v, orgId, { at, id = String(orgId).replace(/^o
     || ({ won: 'done', new: 'asked' })[l.stage] || null;
   if (!stage) throw new Error(`${orgId}: stage ${l.stage} (${name}) has no task stage`);
   const tv = { ...v, tasks: [...(v.tasks || []).filter((t) => t.id !== id)] };
-  const files = taskFile(tv, { id, title: o.name, stage, owner: l.owner || o.added_by || '', waiting_on: wait ? wait[1] : '', next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: orgId, refs: Array.isArray(l.refs) ? l.refs : undefined });
+  const files = taskFile(tv, { id, title: o.name, stage, owner: l.owner || o.added_by || '', waiting_on: wait ? wait[1] : '', next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: id !== orgId ? orgId : '', refs: Array.isArray(l.refs) ? l.refs : undefined });
   files[0].record.created_at = o.added_at || at; files[0].text = JSON.stringify(files[0].record, null, 2) + '\n';
   const d = decisionFor(v, orgId), remove = [orgPath(v, orgId), `crm/leads/${orgId}.json`];
   if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: `crm/decisions/${id}.json`, record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(`crm/decisions/${orgId}.json`); }

@@ -21,11 +21,11 @@ test('a task held as a company moves to crm.task/1, with its decision', () => {
   assert.deepEqual(crm.checkCrm(v), []);
   assert.ok(crm.crmWarnings(v).some((w) => /decision org-task0099: is about a task held as a company/.test(w)));
   const { files, remove } = crm.taskFromBoardItem(v, 'org-task0099', { at: AT });
-  const task = files.find((f) => f.path === 'crm/tasks/task0099.json').record;
-  assert.equal(task.stage, 'waiting'); assert.equal(task.waiting_on, 'Owner A'); assert.equal(task.was, 'org-task0099');
+  const task = files.find((f) => f.path === 'crm/tasks/org-task0099.json').record;
+  assert.equal(task.stage, 'waiting'); assert.equal(task.waiting_on, 'Owner A'); assert.equal(task.id, 'org-task0099'); assert.equal(task.was, undefined);
   assert.equal(task.created_at, '2026-12-01T12:00:00Z'); assert.equal(task.next_step_due, '2026-12-03');
-  assert.equal(files.find((f) => f.path === 'crm/decisions/task0099.json').record.task, 'task0099');
-  assert.deepEqual(remove, ['orgs/org-task0099/org.json', 'crm/leads/org-task0099.json', 'crm/decisions/org-task0099.json']);
+  assert.equal(files.find((f) => f.path === 'crm/decisions/org-task0099.json').record.task, 'org-task0099');
+  assert.deepEqual(remove, ['orgs/org-task0099/org.json', 'crm/leads/org-task0099.json']);
   // Apply it: the task is gone from the companies, the decision is about the task, and answering it does not mark a deal won.
   const raw = Object.fromEntries(Object.entries({ ...files.reduce((m, f) => ({ ...m, [f.path]: f.text }), {}) }));
   const before = {
@@ -35,11 +35,11 @@ test('a task held as a company moves to crm.task/1, with its decision', () => {
   const w = crm.readVault({ ...before, ...raw });
   assert.deepEqual(crm.checkCrm(w), []);
   assert.equal(w.orgs.length, 1);
-  assert.equal(crm.taskBoard(w, Date.parse(AT))[0].id, 'task0099');
-  const answered = crm.answerFiles(w, 'task0099', { option: 'parked', by: 'Owner A', at: AT });
-  assert.deepEqual(answered.map((f) => f.path), ['crm/decisions/task0099.json', 'crm/tasks/task0099.json']);
+  assert.equal(crm.taskBoard(w, Date.parse(AT))[0].id, 'org-task0099');
+  const answered = crm.answerFiles(w, 'org-task0099', { option: 'parked', by: 'Owner A', at: AT });
+  assert.deepEqual(answered.map((f) => f.path), ['crm/decisions/org-task0099.json', 'crm/tasks/org-task0099.json']);
   assert.equal(answered[1].record.stage, 'done');
-  assert.equal(crm.decisionGraph(w, 'task0099').center.name, 'Write the glossary');
+  assert.equal(crm.decisionGraph(w, 'org-task0099').center.name, 'Write the glossary');
 });
 
 test('a company with people is not turned into a task', () => {
