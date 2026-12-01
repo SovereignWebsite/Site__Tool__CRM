@@ -26,9 +26,9 @@ fs.writeFileSync(path.join(root, 'index.html'), '<!doctype html><title>root</tit
 
 const server = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: root, stdio: 'ignore' });
 const errors = [];
-// Known 404s: filed findings, reported but not failed; remove an entry once its fix is live.
+// Known 404s: filed findings, reported but not failed; remove an entry once its fix is live. (QA-009, the Requests
+// page's answers, was removed on 1 Dec when send/answers/index.json shipped: cff9da8, f130ef4.)
 const KNOWN = [
-  { id: 'QA-009', path: /^\/app\/send\/answers\/sha256-[0-9a-f]{16}\.json$/ }, // the Requests page asks for answers a new browser does not have
 ];
 const known = new Set();
 (async () => {
