@@ -51,3 +51,15 @@ test('a company can open into another CRM; a public read key only where allowed;
   assert.deepEqual(crm.checkCrm(crm.readVault(g)), []);
   const [gone] = crm.orgCrmFile(crm.readVault(g), 'o-team', { vault: '' }); assert.equal(gone.record.crm, undefined);
 });
+
+test('a company cannot point at the vault it is in, when the page knows that vault', () => {
+  const f = files();
+  f['orgs/o-team/org.json'] = j({ ...JSON.parse(f['orgs/o-team/org.json']), crm: { vault: 'abcd1234' } });
+  assert.deepEqual(crm.crmWarnings(crm.readVault(f)), [], 'without the vault id nothing is known');
+  const here = crm.readVault(f, { vault_id: 'abcd1234' });
+  assert.equal(here.vault_id, 'abcd1234');
+  assert.deepEqual(crm.checkCrm(here), []);
+  assert.ok(crm.crmWarnings(here).includes('company o-team: crm.vault is this vault itself'));
+  assert.throws(() => crm.orgCrmFile(here, 'o-team', { vault: 'abcd1234' }), /this vault itself/);
+  assert.equal(crm.readVault(f, { vault_id: 'NOT AN ID' }).vault_id, null);
+});
