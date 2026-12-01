@@ -72,7 +72,8 @@
  },
  "welcome": {
   "route": "#/welcome",
+  "name": "Welcome",
   "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
-  "ux_level": null
+  "ux_level": 2
  }
 }

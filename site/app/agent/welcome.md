@@ -36,4 +36,4 @@ Vault (none), at 2026-11-23T12:00:00Z. Human view: #/welcome
 
 ## Record
 
-crm/admin/page-workflows/welcome.json, UX level not set.
+crm/admin/page-workflows/welcome.json, UX level 2.

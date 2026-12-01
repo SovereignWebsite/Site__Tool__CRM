@@ -120,6 +120,6 @@
  },
  "record": {
   "path": "crm/admin/page-workflows/welcome.json",
-  "ux_level": null
+  "ux_level": 2
  }
 }
