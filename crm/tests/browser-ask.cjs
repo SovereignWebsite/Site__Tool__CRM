@@ -3,6 +3,7 @@
 // answer as a model's with its cost, and reads it aloud only with a voice on the device, saying a model wrote it. Also: no
 // request leaves the page, no horizontal scroll.
 //   node crm/tests/browser-ask.cjs <out-folder>   (built site at http://localhost:8765)   By cl-1.crm.llm@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
+// Waits use locators: CI's Playwright 1.49 polls waitForFunction with eval, which the site's CSP refuses.
 const { chromium } = require('playwright'); const S = process.argv[2];
 const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 // The site's public data, made up (crm/tests/fixtures/team.json, decisions.json, repos.json), served where the live site
@@ -32,7 +33,7 @@ const VOICES = () => {
     p.on('pageerror', (e) => errs.push(e.message));
     await go(p, 'http://localhost:8765/#/today');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
-    await p.waitForFunction(() => /No model is available here/.test(document.querySelector('#ask-status').textContent));
+    await p.locator('#ask-status').filter({ hasText: /No model is available here/ }).first().waitFor({ state: 'attached' });
     check('none', 'says plainly that no model is available, and Ask is off', await p.$eval('#ask-go', (x) => x.disabled));
     check('none', 'names who sees what is sent', /Who sees what you send: Nobody else/.test(await p.textContent('.ask-who')));
     await p.close();
@@ -49,12 +50,12 @@ const VOICES = () => {
     await go(p, 'http://localhost:8765/' + href);
     const name = await p.textContent('main h1');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
-    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.locator('#ask-status').filter({ hasText: /Ready/ }).first().waitFor({ state: 'attached' });
     check(tag, 'says what is sent and from where', /records? \(.*company.*\).*the demo \(made-up records\)/.test(await p.textContent('#ask-sent')));
     const ctx = await p.textContent('#ask-context');
     check(tag, 'the context is this company only', ctx.includes(`Page: ${name}`) && /\[company\]/.test(ctx));
     await p.fill('#ask-q', 'Summarise this company'); await p.click('#ask-go');
-    await p.waitForFunction(() => /Written by a model/.test(document.querySelector('.ask-label')?.textContent || ''));
+    await p.locator('.ask-label').filter({ hasText: /Written by a model/ }).first().waitFor({ state: 'attached' });
     const label = await p.textContent('.ask-label');
     check(tag, 'answer shown as text', (await p.textContent('.ask-text')) === 'Made-up answer about this company.');
     check(tag, 'labelled as a model\'s, with $0 and its source', /^Written by a model: chrome-built-in via this device .*, \$0 \(cost source: on device\)$/.test(label));
@@ -70,7 +71,7 @@ const VOICES = () => {
     check(tag, 'no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (S) await p.screenshot({ path: `${S}/ask-${tag}.png` });
     await p.click('a[href="#/contacts"], nav a[href="#/contacts"]').catch(() => p.goto('http://localhost:8765/#/contacts'));
-    await p.waitForFunction(() => /Page: Contacts/.test(document.querySelector('#ask-context').textContent));
+    await p.locator('#ask-context').filter({ hasText: /Page: Contacts/ }).first().waitFor({ state: 'attached' });
     check(tag, 'a new page starts a new conversation', (await p.$$('.ask-answers li')).length === 0);
     await p.close();
   }
@@ -100,11 +101,11 @@ const VOICES = () => {
     await p.addInitScript(STAND_IN); await p.addInitScript(VOICES);
     await go(p, 'http://localhost:8765/#/people');
     await p.click('#ask-toggle'); await p.waitForSelector('.ask-team:not([hidden])');
-    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.locator('#ask-status').filter({ hasText: /Ready/ }).first().waitFor({ state: 'attached' });
     await p.fill('#ask-q', 'Which agent looks after UX?');
     check('team, model', 'what is sent names the team data', /4 records \(4 team member.*public team data/.test(await p.textContent('#ask-sent')));
     await p.click('#ask-go');
-    await p.waitForFunction(() => /Written by a model/.test(document.querySelector('.ask-label')?.textContent || ''));
+    await p.locator('.ask-label').filter({ hasText: /Written by a model/ }).first().waitFor({ state: 'attached' });
     const sent = await p.evaluate(() => window.__prompts[0].init[1].content);
     check('team, model', 'the model got the team\'s roles, without keys or commits', sent.includes('[team member]') && sent.includes('x.design@Example.test') && sent.includes('Design rounds') && !sent.includes('sha256:') && !sent.includes('"commits"'));
     // A question about the page itself does not carry the team, unless the person ticks it.
@@ -133,7 +134,7 @@ const VOICES = () => {
     check('data, no model', 'labelled as a search of the decisions', /^Not a model: a search of the decisions in \/data\/decisions\.json/.test(await p.textContent('.ask-search .ask-label')));
     await p.fill('#ask-q', 'Who is working on the vault app?');
     check('data, no model', 'a who-is-working question ticks the team and the repositories', await p.$eval('#ask-team', (x) => x.checked) && await p.$eval('#ask-repos', (x) => x.checked));
-    await p.click('#ask-go'); await p.waitForFunction(() => document.querySelectorAll('.ask-search').length === 2);
+    await p.click('#ask-go'); await p.locator('.ask-search').nth(1).waitFor({ state: 'attached' }); if (await p.locator('.ask-search').count() !== 2) throw new Error('expected 2 .ask-search, got ' + await p.locator('.ask-search').count());
     const t2 = await p.$$eval('.ask-search .ask-text', (x) => x[1].textContent);
     check('data, no model', 'answers from both, each under its heading', /Repositories:\nExample\/Site__Example__CRM \(dev\)/.test(t2) && /The team:/.test(t2));
     check('data, no model', 'no request left the site', outside.length === 0);
@@ -147,11 +148,11 @@ const VOICES = () => {
     await p.addInitScript(STAND_IN); await p.addInitScript(VOICES);
     await go(p, 'http://localhost:8765/#/people');
     await p.click('#ask-toggle'); await p.waitForSelector('.ask-src:has(#ask-repos):not([hidden])');
-    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.locator('#ask-status').filter({ hasText: /Ready/ }).first().waitFor({ state: 'attached' });
     await p.fill('#ask-q', 'What decisions are waiting on me?');
     check('data, model', 'what is sent names the decisions data', /decision.*public .*decisions data/.test(await p.textContent('#ask-sent')));
     await p.click('#ask-go');
-    await p.waitForFunction(() => /Written by a model/.test(document.querySelector('.ask-label')?.textContent || ''));
+    await p.locator('.ask-label').filter({ hasText: /Written by a model/ }).first().waitFor({ state: 'attached' });
     const sent = await p.evaluate(() => window.__prompts[0].init[1].content);
     check('data, model', 'the model got the decisions by title and who decides, without source paths', sent.includes('[decision]') && sent.includes('a relay for the example site') && !sent.includes('made/up/'));
     await p.close();

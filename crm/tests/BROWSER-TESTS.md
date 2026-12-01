@@ -57,3 +57,10 @@ A hash-only navigation (`page.goto(BASE + '#/me')` when the page is already open
 - To move to a page and wait for it, use `go(page, url)` from `crm/tests/lib/go.cjs`. It marks the current heading stale, navigates (or reloads when the address is already the one asked for), and waits for a fresh heading; on a timeout it says which heading is still showing.
 - Otherwise, wait for something only the new page draws (its own form, list or button), never for `h1` alone, and never for an element that was already on the page before the action (browser-board waited for `.columns` after a write: it was already there).
 - To check a test for this, run it with the CPU slowed: `await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 })` straight after `newPage()`. A test that only passes on a fast machine fails there.
+
+## No waitForFunction on the site's pages (CSP)
+
+CI installs Playwright 1.49.1 (`.github/workflows/crm-tests.yml`). That version checks a `page.waitForFunction(fn)` predicate once over the debugger and, if it is not already true, polls it inside the page with `eval`, which the site's CSP (`script-src 'self'`) refuses: `EvalError: ... 'unsafe-eval' is not an allowed source of script`. So such a wait passes when the page is already in the right state and fails when it is not yet, and newer Playwright (1.63 locally) passes either way. That broke CI from 97a0cca (browser-outbox), and `.catch(() => {})` after one hides the failure and simply stops waiting.
+
+- Wait with a locator instead, which Playwright matches without `eval`: `await page.locator('#ask-status').filter({ hasText: /Ready/ }).first().waitFor({ state: 'attached' })`. Use `state: 'attached'` where the old wait only read text (a hidden element still counts), and `.nth(n)` plus a count check for "n of these".
+- To check a test against CI's version: `npm install --no-save playwright@1.49.1` in a scratch folder and run with `NODE_PATH` pointing at it (and `PLAYWRIGHT_BROWSERS_PATH` at a folder where `chromium-1148` and `chromium_headless_shell-1148` point to an installed Chromium).

@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); const S = process.argv[2];
   await p.click('#w-go'); await p.waitForTimeout(300);
   await p.goto(T + '#/outbox'); await p.waitForSelector('[data-approve]'); console.log('before:', await p.textContent('[data-apcheck]'));
   await p.click('[data-approve]'); await p.waitForSelector('#w-go', { timeout: 20000 }); console.log('sign:', await p.textContent('#pending h2'));
-  await p.click('#w-go'); await p.waitForFunction(() => /by you|another|Changed/.test(document.querySelector('[data-apcheck]')?.textContent || ''), null, { timeout: 20000 });
+  await p.click('#w-go'); await p.locator('[data-apcheck]').filter({ hasText: /by you|another|Changed/ }).first().waitFor({ state: 'attached', timeout: 20000 }); // a locator: CI's Playwright 1.49 polls waitForFunction with eval, which the CSP refuses
   console.log('after:', await p.textContent('[data-apcheck]'));
   await p.screenshot({ path: S + '/outbox.png' });
   console.log('errors:', errs); await b.close();

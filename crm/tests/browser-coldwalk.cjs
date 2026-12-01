@@ -49,7 +49,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     // Step 3 is folded until the key is sent (org-task0032): open it to paste.
     if (!(await p.$eval('details.step3', (d) => d.open))) await p.click('details.step3 > summary');
     await p.fill('#rc-text', other); await p.click('#receive [type=submit]');
-    await p.waitForFunction(() => /Not opened/.test(document.querySelector('#rc-status')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+    await p.locator('#rc-status').filter({ hasText: /Not opened/ }).first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {}); // a locator: CI's Playwright 1.49 polls waitForFunction with eval, which the CSP refuses
     const why = ((await p.textContent('#rc-status')) || '').trim();
     check(/^Not opened: This code was made for another browser's key \(sha256:0123456789abcdef\), not this browser's \(sha256:[0-9a-f]{16}\)\./.test(why), `${width} other key: "${why}"`);
     await wide('You, logged in');

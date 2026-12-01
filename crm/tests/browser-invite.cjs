@@ -55,13 +55,13 @@ const step = async (p) => text(p, 'ol.stepper li[aria-current="step"]');
 
     await go(p, BASE + '#/today');
     await p.goto(BASE + '#/me?open=m1.0123456789ab'); await p.waitForSelector('#rc-status');
-    await p.waitForFunction(() => (document.querySelector('#rc-status')?.textContent || '').length > 0, null, { timeout: 10000 }).catch(() => {});
+    await p.locator('#rc-status').filter({ hasText: /\S/ }).first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {}); // a locator: CI's Playwright 1.49 polls waitForFunction with eval, which the CSP refuses
     check(/^This link did not open a vault: it may have been cut short\. Ask Sam Organiser for a new link \(step 3\)\.$/.test(await text(p, '#rc-status')), `${width} cut-short link: "${await text(p, '#rc-status')}"`);
 
     const other = JSON.stringify({ v: 1, kind: 'pki.sgit.ai/qr/sealed/v1', to: 'sha256:0123456789abcdef', code: 'm1.0123456789abcdef.AAAA.AAAA.AAAA' });
     await go(p, BASE + '#/today');
     await p.goto(BASE + '#/me?open=' + encodeURIComponent(other)); await p.waitForSelector('#rc-status');
-    await p.waitForFunction(() => /Not opened/.test(document.querySelector('#rc-status')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+    await p.locator('#rc-status').filter({ hasText: /Not opened/ }).first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
     check(/This code was made for another browser's key \(sha256:0123456789abcdef\)/.test(await text(p, '#rc-status')), `${width} other-key link: "${await text(p, '#rc-status')}"`);
     await ctx.close();
   }

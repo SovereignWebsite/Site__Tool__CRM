@@ -6,8 +6,9 @@
 async function go(page, url, { timeout = 15000 } = {}) {
   await page.evaluate(() => { const h = document.querySelector('main h1'); if (h) h.dataset.qaStale = '1'; }).catch(() => {});
   if (page.url() === url) await page.reload(); else await page.goto(url);
-  const fresh = () => { const h = document.querySelector('main h1'); return !!h && !h.dataset.qaStale; };
-  const ok = await page.waitForFunction(fresh, null, { timeout }).then(() => true, () => false);
+  // A locator, not waitForFunction: Playwright 1.49 (CI's) polls a waitForFunction predicate with eval inside the page,
+  // which the site's CSP (script-src 'self') refuses; locators are matched without eval.
+  const ok = await page.locator('main h1:not([data-qa-stale])').first().waitFor({ state: 'attached', timeout }).then(() => true, () => false);
   if (!ok) throw new Error(`${url}: the page did not render (heading still "${((await page.textContent('main h1').catch(() => '')) || '').trim()}")`);
 }
 // After go(): wait until every element a check needs is on the page, then let the last render settle and look again (a
