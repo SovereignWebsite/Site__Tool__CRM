@@ -9,6 +9,7 @@
 //   node crm/tests/browser-personal-rotate.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go, settle } = require('./lib/go.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -82,11 +83,11 @@ const vk = (fill, id) => ['sgit', 'private', 'vault', ''].join('_') + fill.repea
   check(dropped === null, 'dropMovedPersonal kept the personal vault mark');
 
   // on the page: who sealed a pasted code; Replace my personal vault asks the passkey, then says the service is blocked
-  await B.p.goto(BASE + '#/today'); await B.p.goto(BASE + '#/me'); await B.p.waitForSelector('#personal');
+  await go(B.p, BASE + '#/me'); await settle(B.p, '#pv-fold', '#pv-have', '#pv-code');
   await B.p.click('#pv-fold > summary'); await B.p.click('#pv-have summary');
   await B.p.evaluate((c) => { const t = document.querySelector('#pv-code'); t.value = c; t.dispatchEvent(new Event('input')); }, rot.code); // as the picture reader fills it
   check((await text(B.p, '#pv-code-from')).includes(A.fp), `B: the pasted code does not show who sealed it: "${await text(B.p, '#pv-code-from')}"`);
-  await A.p.goto(BASE + '#/today'); await A.p.goto(BASE + '#/me'); await A.p.waitForSelector('#pv-rotate', { state: 'attached' });
+  await go(A.p, BASE + '#/me'); await settle(A.p, '#pv-fold', '#pv-rotate', '#pv-rotate-go');
   const a0 = A.st.prompts;
   await A.p.click('#pv-fold > summary'); await A.p.click('#pv-rotate summary'); await A.p.click('#pv-rotate-go');
   await A.p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});

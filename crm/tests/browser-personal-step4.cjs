@@ -7,6 +7,7 @@
 //   node crm/tests/browser-personal-step4.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go, settle } = require('./lib/go.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -57,7 +58,7 @@ function fakeWebAuthn() {
   check(r.problems.length === 0 && r.listed.join() === 'locl0001', `keychain with locl0001: ${r.problems.join('; ')} ${r.listed}`);
 
   // on the page: forget a vault, with the service blocked
-  await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me'); await p.waitForSelector('#personal');
+  await go(p, BASE + '#/me'); await settle(p, '#personal', '[data-forgetv="locl0001"]', '#pv-browsers');
   p.once('dialog', (d) => { check(/also taken out of your personal vault/.test(d.message()), `forget: confirm says "${d.message()}"`); d.accept(); });
   await p.click('[data-forgetv="locl0001"]');
   await p.waitForFunction(() => /personal vault was not updated/.test(document.querySelector('#v-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});

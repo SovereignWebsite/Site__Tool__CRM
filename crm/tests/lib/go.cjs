@@ -10,4 +10,14 @@ async function go(page, url, { timeout = 15000 } = {}) {
   const ok = await page.waitForFunction(fresh, null, { timeout }).then(() => true, () => false);
   if (!ok) throw new Error(`${url}: the page did not render (heading still "${((await page.textContent('main h1').catch(() => '')) || '').trim()}")`);
 }
-module.exports = { go };
+// After go(): wait until every element a check needs is on the page, then let the last render settle and look again (a
+// page that renders more than once on arrival, such as You with its first visit and design chooser, can be checked between
+// renders otherwise). Elements inside a closed <details> count: they are attached, not visible. By cl-1.crm.vault-app,
+// 1 Dec 2026, beside cl-1.crm.qa's go().
+async function settle(page, ...selectors) {
+  const all = (ss) => ss.every((x) => document.querySelector(x));
+  await page.waitForFunction(all, selectors, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  await page.waitForFunction(all, selectors, { timeout: 15000 }).catch(() => {});
+}
+module.exports = { go, settle };

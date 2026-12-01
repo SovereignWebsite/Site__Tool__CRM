@@ -9,7 +9,7 @@
 //   node crm/tests/browser-personal.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
+const { go, settle } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -44,7 +44,7 @@ function fakeWebAuthn() {
     await ME.addVault(k('mine0001'), 'My CRM', 'personal');
     await PKI.keep(await PKI.existingIdentity(), 'token:sg-send', 'made-up-' + 'token');
   });
-  await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me'); await p.waitForSelector('#personal');
+  await go(p, BASE + '#/me'); await settle(p, '#personal h2', '#pv-setup', '#pv-fold');
   check(await text('#personal h2') === 'Set up your vault', `before: heading "${await text('#personal h2')}"`);
   check(!!(await p.$('#pv-setup')) && !(await p.$('#pv-token')), 'before: the form should use the kept token, not ask for one');
   check(!/org-dec|provisional/i.test(await text('main')), 'before: decision ids or "provisional" shown to the person');
@@ -84,7 +84,7 @@ function fakeWebAuthn() {
   check(r.pv?.id === 'pers0001', 'set up: crm.personal not kept');
   check(!JSON.stringify(r.pv).includes('zzzz'), 'crm.personal must hold no key');
 
-  await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me'); await p.waitForSelector('#personal');
+  await go(p, BASE + '#/me'); await settle(p, '#personal h2');
   check(await text('#personal h2') === 'Your personal vault' && /Set up 2026-12-01/.test(await text('#personal')), `after: "${await text('#personal')}"`);
   check(!/pers0001|org-dec|provisional/i.test(await text('main')), 'after: a vault id, decision id or "provisional" shown to the person');
   check(!(await p.$('#pv-setup')), 'after: the set-up form is still shown');
@@ -96,7 +96,7 @@ function fakeWebAuthn() {
   await p.goto(BASE + '#/today'); await go(p, BASE + '#/me?invite=demo-0001&by=Sam%20Organiser'); await p.waitForTimeout(300);
   check(!(await p.$('#personal')) && !(await p.$('#pv-setup')), 'invitee path: the personal vault section is shown');
   await p.evaluate(() => { try { sessionStorage.clear(); } catch {} });
-  await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me'); await p.waitForSelector('#logout');
+  await go(p, BASE + '#/me'); await settle(p, '#logout');
   p.once('dialog', (d) => d.accept());
   await p.click('#logout'); await p.waitForTimeout(800);
   check(!(await p.evaluate(() => localStorage.getItem('crm.personal'))), 'log out: crm.personal kept');
