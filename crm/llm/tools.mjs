@@ -238,13 +238,17 @@ export function proposeUxModel(v, crm, personId, changes, { proposedBy, now = Da
 // v and crm (optional): the open vault and the CRM model; with them the proposal is the model's own (proposeUxModel).
 export function makeBrowserTools({ getPageText, getUx, person = null, sections = null, by = '', hide = (x) => String(x ?? ''), cap = (x) => x, now = () => Date.now(), v = null, crm = null }) {
   const viaModel = !!(v && typeof crm?.uxProposal === 'function');
+  // What the model is told it may choose: the CRM model's own lists when it is given, so they follow its changes
+  // (cl-1.crm.ontologist's patch AN, cl-1.crm.design's names at 20:39 UTC); this file's copies only as the fallback.
+  const list = (ours, theirs) => (viaModel && Array.isArray(theirs) ? theirs : ours).join('|');
+  const hint = { design: list(UX_ENUMS.design, crm?.UX_DESIGNS), theme: list(UX_ENUMS.theme, crm?.UX_THEMES), density: list(UX_ENUMS.density, crm?.UX_DENSITY) };
   const out = (t) => cap(hide(t));
   const tools = [];
   if (getPageText) tools.push({ name: 'page_view', kind: 'read', about: 'what the page the person is on shows, as its agent view', args: {}, run: async () => out((await getPageText()) || 'This page shows nothing an agent can read.') });
   if (getUx) {
     tools.push({ name: 'ux_file', kind: 'read', about: "the person's own UX settings: design, theme, home page, sections, features", args: {}, run: async () => out(uxWords(await getUx())) });
     tools.push({ name: 'propose_ux_change', kind: 'act', about: "propose a change to the person's own UX settings; they see it in words and confirm or not",
-      args: { design: { type: 'string', about: UX_ENUMS.design.join('|') }, theme: { type: 'string', about: UX_ENUMS.theme.join('|') }, home: { type: 'string', about: 'a page id' }, sections: { type: 'string', about: `comma-separated page ids${sections ? ` from: ${sections.join(', ')}` : ''}` }, features: { type: 'string', about: 'name=on or name=off, comma-separated' }, density: { type: 'string', about: UX_ENUMS.density.join('|') }, why: { type: 'string', about: 'one short reason, at most 200 characters' } },
+      args: { design: { type: 'string', about: hint.design }, theme: { type: 'string', about: hint.theme }, home: { type: 'string', about: 'a page id' }, sections: { type: 'string', about: `comma-separated page ids${sections ? ` from: ${sections.join(', ')}` : ''}` }, features: { type: 'string', about: 'name=on or name=off, comma-separated' }, density: { type: 'string', about: hint.density }, why: { type: 'string', about: 'one short reason, at most 200 characters' } },
       run: async (args) => {
         const r = viaModel ? proposeUxModel(v, crm, person, args, { now: now() }) : proposeUx(await getUx(), args, { person, sections, by, now: now() });
         if (r.error) return `Not proposed: ${r.error}.`;

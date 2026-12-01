@@ -101,3 +101,16 @@ test('a proposal can add and hide features together, said in design\'s words; th
   assert.deepEqual(r.proposal.after.features, { import: false, board_filters: true, ask: true }, 'the full list, the untouched one kept');
   assert.deepEqual(CRM.checkUx(v, r.proposal.after), []);
 });
+
+test('with the model, the tool tells the agent the model\'s own designs, themes and densities', async () => {
+  const CRM = await import('../model/crm.mjs');
+  const v = { people: [{ id: 'person-example-invitee' }], ux: [] };
+  const [, , t] = makeBrowserTools({ getPageText: () => 'x', getUx: () => null, person: 'person-example-invitee', v, crm: CRM });
+  assert.equal(t.args.design.about, CRM.UX_DESIGNS.join('|'));
+  assert.equal(t.args.theme.about, CRM.UX_THEMES.join('|'));
+  assert.equal(t.args.density.about, CRM.UX_DENSITY.join('|'));
+  // A stand-in model with other lists (as after patch AN): the hints follow it.
+  const [, , t2] = makeBrowserTools({ getPageText: () => 'x', getUx: () => null, person: 'p', v, crm: { ...CRM, UX_DESIGNS: ['day', 'board'], UX_THEMES: ['auto', 'night'] } });
+  assert.equal(t2.args.design.about, 'day|board');
+  assert.equal(t2.args.theme.about, 'auto|night');
+});

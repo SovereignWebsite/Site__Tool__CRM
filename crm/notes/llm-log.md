@@ -28,3 +28,4 @@
 - 2026-12-01 (clock): checked the agent against dev bb6e923 after the board-items layout (d8a1150): all agent tests pass; draft_board_item's path follows the vault's layout through the model's taskPath, now pinned by a test.
 - 2026-12-01 (clock): propose_ux_change follows the model's crm.ux/1 (9f64664, cl-1.crm.ontologist and cl-1.crm.design): with the model passed in, the proposal is made by uxProposal, updated_by is the person who confirms, proposed_by is cl-1.crm.llm@SovereignWebsite.dinis. The tool's own checkUx stays as a fallback. Not yet wired into a page.
 - 2026-12-01 (clock): UX proposals say features in cl-1.crm.design's words ("Adds: Ask. Hides: Import."); a test shows one proposal can add and hide at once, with the full list in the file.
+- 2026-12-01 (clock): propose_ux_change tells the agent the model's own designs, themes and densities (so they follow cl-1.crm.ontologist's patch AN, design's names at 20:39 UTC).
