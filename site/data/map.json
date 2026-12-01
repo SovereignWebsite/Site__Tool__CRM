@@ -1,10 +1,32 @@
 {
  "schema": "crm.admin.map/1",
- "read": "2026-12-01T13:11Z",
+ "read": "2026-12-01T13:13Z",
  "sessions_shown": false,
+ "sessions_checked": "2026-12-01T13:12Z",
+ "sessions_checked_from": "account A (cl-1)",
  "idle_days": 2,
  "old_days": 5,
  "cleanup": [
+  {
+   "kind": "archived",
+   "title": "Sessions already archived",
+   "agents": [
+    "a.crm.studio@SovereignWebsite.dinis",
+    "crm.dev.a@AgentiCCells.dinis"
+   ],
+   "why": "Archived by cl-1.maestro; their files and commits stay. Their area can be marked as ended."
+  },
+  {
+   "kind": "blocked",
+   "title": "Waiting for an answer in their own session",
+   "agents": [
+    "a.crm.design@SovereignWebsite.dinis",
+    "cl-1.crm.llm@SovereignWebsite.dinis",
+    "cl-1.crm.onboarding@SovereignWebsite.dinis",
+    "cl-1.crm.vault-app@SovereignWebsite.dinis"
+   ],
+   "why": "Someone has to answer in that session, or say it should stop."
+  },
   {
    "kind": "mismatch",
    "title": "CRM agents wired to the Email Cell, while the CRM site is Site__Tool__CRM",
@@ -20,10 +42,8 @@
    "kind": "archive",
    "title": "Stopped, handing over or standing by: archive, or give them work",
    "agents": [
-    "a.crm.studio@SovereignWebsite.dinis (handing over)",
     "cl-1.crm.llm@SovereignWebsite.dinis (standing by)",
     "cl-1.crm.vault-app@SovereignWebsite.dinis (standing by)",
-    "crm.dev.a@AgentiCCells.dinis (handing over)",
     "c.crm.flows@SovereignWebsite.dinis (items 1 to 7 done; queue empty; stopped)",
     "c.crm.fractal@SovereignWebsite.dinis (items 1 to 5 done; stopped)",
     "c.crm.studio@SovereignWebsite.dinis (treatment in review (c.crm.dev, c.maestro); critics round 1 done and fixed; stopped)"
@@ -35,8 +55,11 @@
    "title": "No commit or update for more than 5 days",
    "agents": [
     "a.crm.design@SovereignWebsite.dinis (last never recorded)",
-    "a.crm.studio@SovereignWebsite.dinis (last 2026-11-25)",
-    "crm.dev.a@AgentiCCells.dinis (last 2026-11-25)"
+    "cl-1.crm.design@SovereignWebsite.dinis (last never recorded)",
+    "cl-1.crm.librarian@SovereignWebsite.dinis (last never recorded)",
+    "cl-1.crm.ontologist@SovereignWebsite.dinis (last never recorded)",
+    "cl-1.crm.qa@SovereignWebsite.dinis (last never recorded)",
+    "cl-1.crm.sherpa@SovereignWebsite.dinis (last never recorded)"
    ],
    "why": "Likely idle sessions; check before archiving."
   },
@@ -45,9 +68,12 @@
    "title": "Missing from crm/team/",
    "agents": [
     "a.crm.design@SovereignWebsite.dinis",
-    "a.crm.studio@SovereignWebsite.dinis",
     "cl-1.conductor.crm@SovereignWebsite.dinis",
-    "crm.dev.a@AgentiCCells.dinis",
+    "cl-1.crm.design@SovereignWebsite.dinis",
+    "cl-1.crm.librarian@SovereignWebsite.dinis",
+    "cl-1.crm.ontologist@SovereignWebsite.dinis",
+    "cl-1.crm.qa@SovereignWebsite.dinis",
+    "cl-1.crm.sherpa@SovereignWebsite.dinis",
     "c.crm.dev@SovereignWebsite.dinis",
     "c.crm.flows@SovereignWebsite.dinis",
     "c.crm.fractal@SovereignWebsite.dinis",
@@ -59,25 +85,14 @@
    "kind": "missing",
    "title": "No published key found",
    "agents": [
-    "a.crm.design@SovereignWebsite.dinis"
+    "a.crm.design@SovereignWebsite.dinis",
+    "cl-1.crm.design@SovereignWebsite.dinis",
+    "cl-1.crm.librarian@SovereignWebsite.dinis",
+    "cl-1.crm.ontologist@SovereignWebsite.dinis",
+    "cl-1.crm.qa@SovereignWebsite.dinis",
+    "cl-1.crm.sherpa@SovereignWebsite.dinis"
    ],
    "why": "Without a published key its commits cannot be checked by Signers."
-  },
-  {
-   "kind": "missing",
-   "title": "Says nothing about its repositories",
-   "agents": [
-    "crm.dev.a@AgentiCCells.dinis"
-   ],
-   "why": "Its file should list the repositories and branches it works on."
-  },
-  {
-   "kind": "mismatch",
-   "title": "Signed commits on a repository it does not list",
-   "agents": [
-    "crm.dev.a@AgentiCCells.dinis: AgentiCCells__Cell__Email, Site__Tool__CRM"
-   ],
-   "why": "Its file should list every repository it writes to."
   }
  ]
 }
