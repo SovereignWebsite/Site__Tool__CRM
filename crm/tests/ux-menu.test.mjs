@@ -42,6 +42,7 @@ test('the menu rule: Today and You kept, unusable pages skipped, More in file or
   assert.deepEqual(FV.menuFor('member', null, []).items.map((x) => x.id), ['today', 'me']);
   assert.deepEqual(FV.menuFor('invitee', ux, MEMBER), { items: [], more: [] }, 'no menu for an invitee until a vault is open');
   assert.equal(FV.menuFor('owner', ux, ALL).items[0].title, 'Lead board', 'the owner keeps the menu\'s own names');
+  assert.deepEqual(FV.menuFor('owner', { sections: ['board'], more: ['hot'] }, S(['today', 'board', 'hot'])).more.map((x) => x.id), ['hot', 'decisions', 'people'], 'an owner keeps Decisions and People under More');
 });
 
 test('home: the UX\'s home only if it is in the menu, else the profile\'s default', () => {
@@ -80,4 +81,9 @@ test('look and the You line: only listed designs and themes, else the browser\'s
   assert.doesNotMatch(esc(bad), /<|>/);
   assert.doesNotMatch(bad, /\u0007/);
   assert.equal(FV.uxLine({ from: 'ux/p-0000bbbb.json', design: 'day', why: 'x'.repeat(201) }, 'member', lists), 'How it looks for you: Day.', 'an over-long why is left out');
+});
+
+test('the agent views carry the same menu: myMenu keeps only this site\'s pages, menuDoc adds each route', () => {
+  const m = FV.myMenu('member', { sections: ['board', 'calendar'], more: ['hot'] }, [...S(['today', 'board', 'hot']), { id: 'calendar', title: 'Calendar' }]);
+  assert.deepEqual(FV.menuDoc(m), { items: [{ id: 'board', title: 'T board', route: '#/board' }, { id: 'today', title: 'T today', route: '#/today' }, { id: 'me', title: 'You', route: '#/me' }], more: [{ id: 'hot', title: 'T hot', route: '#/hot' }] });
 });
