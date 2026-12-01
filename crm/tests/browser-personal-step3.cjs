@@ -33,6 +33,9 @@ const AT = '2026-12-01T15:00:00Z';
     const run = (fn, arg) => p.evaluate(fn, arg);
     return (browsers[name] = { p, st, run, fp: await run(async () => (await (await import('./me.js')).thisBrowser()).fp) });
   }
+  // The You page renders more than once on arrival (its first-visit and design chooser, dev 1 Dec 2026): wait until every
+  // element a check needs is there, then let the last render settle.
+  const settle = async (p, ...sels) => { await p.waitForFunction((ss) => ss.every((x) => document.querySelector(x)), sels, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400); await p.waitForFunction((ss) => ss.every((x) => document.querySelector(x)), sels, { timeout: 15000 }).catch(() => {}); };
   const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
   const A = await browser('A'), B = await browser('B'), C = await browser('C');
 
@@ -49,7 +52,8 @@ const AT = '2026-12-01T15:00:00Z';
   }, AT);
 
   // A's You page: Bring my vaults, Add a browser; Bring my vaults meets the blocked service and says so
-  await A.p.goto(BASE + '#/today'); await A.p.goto(BASE + '#/me'); await A.p.waitForSelector('#personal');
+  // the You page renders twice since its first-visit and design chooser (dev, 1 Dec 2026): wait for the controls, not the section
+  await A.p.goto(BASE + '#/today'); await A.p.goto(BASE + '#/me'); await settle(A.p, '#pv-load', '#pv-add-form');
   check(!!(await A.p.$('#pv-load')) && !!(await A.p.$('#pv-add-form')), 'A: no Bring my vaults or Add a browser');
   await A.p.click('#pv-fold > summary'); await A.p.click('#pv-load');
   await A.p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
@@ -57,7 +61,7 @@ const AT = '2026-12-01T15:00:00Z';
   check(await A.p.$eval('#pv-load', (x) => !x.disabled).catch(() => false), 'A: Bring my vaults stays disabled after a failure');
 
   // B's You page before: Already have a personal vault?
-  await B.p.goto(BASE + '#/today'); await B.p.goto(BASE + '#/me'); await B.p.waitForSelector('#personal');
+  await B.p.goto(BASE + '#/today'); await B.p.goto(BASE + '#/me'); await settle(B.p, '#pv-have #pv-code-form', '#pv-have #pv-rec-form');
   check(!!(await B.p.$('#pv-have #pv-code-form')) && !!(await B.p.$('#pv-have #pv-rec-form')), 'B: no Already have a personal vault?');
 
   // A seals its personal vault to B's key: a step (one prompt), not to its own key
@@ -111,7 +115,7 @@ const AT = '2026-12-01T15:00:00Z';
   check(r.before === null, 'B kept the key after a refusal');
   check(r.ok.vaults === 1 && r.ok.token === true && r.pv?.id === 'pers0001', `B adopt: ${JSON.stringify(r.ok)} ${JSON.stringify(r.pv)}`);
   check(r.list.some((v) => v.id === 'team0001' && v.name === 'Team') && r.team && r.token, 'B: the keychain and token did not arrive');
-  await B.p.goto(BASE + '#/today'); await B.p.goto(BASE + '#/me'); await B.p.waitForSelector('#personal');
+  await B.p.goto(BASE + '#/today'); await B.p.goto(BASE + '#/me'); await settle(B.p, '#personal h2', 'ul.vaults');
   check((await text(B.p, '#personal h2')) === 'Your personal vault' && /Team/.test(await text(B.p, 'ul.vaults')), 'B: You does not show the vault or Team');
 
   // C recovers with the recovery key: adds itself with recovered_at, then the keychain
