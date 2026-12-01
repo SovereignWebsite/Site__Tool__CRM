@@ -4,10 +4,12 @@
 // Use: node crm/scripts/build-site.mjs [out]. Serve the output folder as is; the keeper copies the changed files
 // into site/app/. By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Moved from AgentiCCells__Cell__Email into
 // Site__Tool__CRM on 1 Dec 2026 (cl-1.conductor.crm). Apache-2.0.
-import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { readVault } from '../model/crm.mjs';
+import * as AV from '../site/agentview.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export function buildSite(out = join(ROOT, 'crm/_build/site')) {
@@ -33,6 +35,24 @@ export function buildSite(out = join(ROOT, 'crm/_build/site')) {
   cpSync(join(ROOT, 'crm/vendor/cell-signoff/3a1bb14/signoff.mjs'), join(out, 'signoff.mjs'));
   writeFileSync(join(out, 'pki.js'), readFileSync(join(ROOT, 'crm/vendor/cell-pki/aa1311b/pki.js'), 'utf8').replaceAll('__VERSION__', version));
   writeFileSync(join(out, 'version.json'), JSON.stringify({ site: 'crm.tool.sovereignweb.site', commit: version, built: new Date().toISOString().slice(0, 19) + 'Z', from: 'Site__Tool__CRM dev crm/' }, null, 2) + '\n');
+  agentFiles(out);
   return out;
+}
+// The agent views of the demo as static files (org-task0079; cl-1.crm.sherpa's walk 07: a hash route gives an agent with
+// curl only the HTML shell): agent/<page>.json and .md, from the same agentDoc the page draws at ?view=agent, on the demo
+// bundle at its own clock. agent/records.json: the page records' route, name, question and UX level, for the page too.
+function agentFiles(out) {
+  const dir = join(ROOT, 'crm/admin/page-workflows'), records = {};
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) { const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); records[r.page] = { route: r.route, name: r.name, question: r.question, ux_level: r.ux_level ?? null }; }
+  const b = JSON.parse(readFileSync(join(out, 'demo/twin.json'), 'utf8'));
+  if (!b.synthetic) throw new Error('the demo bundle is not marked synthetic');
+  const v = readVault(b.files), now = Date.parse(v.manifest.generated_at);
+  mkdirSync(join(out, 'agent'), { recursive: true });
+  writeFileSync(join(out, 'agent/records.json'), JSON.stringify(records, null, 1) + '\n');
+  for (const page of AV.AGENT_PAGES) {
+    const doc = AV.agentDoc(v, page, { now, files: b.files, profile: 'owner', me: 'Owner A', records });
+    writeFileSync(join(out, `agent/${page}.json`), JSON.stringify(doc, null, 1) + '\n');
+    writeFileSync(join(out, `agent/${page}.md`), AV.agentMarkdown(doc));
+  }
 }
 if (import.meta.url === `file://${process.argv[1]}`) console.log('built', buildSite(process.argv[2]));

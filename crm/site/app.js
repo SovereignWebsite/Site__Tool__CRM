@@ -17,6 +17,7 @@ import { pageView, viewMarkdown, VIEW_PAGES } from './crm.mjs';
 import { boardMigration, boardLayout, TASK_STAGES } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
+import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -523,11 +524,7 @@ function nextList() {
 let QUEUE = [];
 function oneQueue() {
   if (!V) return [];
-  const pf = profile(), pid = myPersonId(), all = openDecisions();
-  const decisions = pf === 'owner' ? all : all.filter((x) => pid && x.d.decider === pid);
-  const needs = pf === 'owner' || pid ? dashboard(CV(), NOW, { me: me() }).needsYou : [];
-  const due = (x) => (x.d.due ? `${x.overdue ? 'Overdue, needed by' : 'Needed by'} ${dueLabel(x.d.due)}.` : '');
-  return FV.oneQueue({ decisions: decisions.map((x) => ({ ...x, d: withBoardTitle(x.d) })), tasks: nextList(), needs }, { href: { decision: decisionHref, draft: (r) => { const d = draftFor(r.org); return d ? sendLink(d.person) : `#/company/${r.org}`; } }, whyText: WHY_TEXT, dueText: due });
+  return AV.queueFor(V, { now: NOW, profile: profile(), pid: myPersonId(), me: me(), tasks: nextList(), bv: boardV() });
 }
 // In cl-1.crm.design's class contract (section.next-for-you, .lbl, .t, p.why, .you-primary).
 function nextHost() {
@@ -1363,7 +1360,7 @@ const WELCOME_KEY = 'crm.welcome.hidden';
 const welcomeHidden = () => { try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch { return false; } };
 
 // The dashboard at the top of Today: what needs you, the numbers, what changed, what has gone quiet.
-const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Due soon', waiting: 'Waiting on you' };
+const WHY_TEXT = AV.WHY_TEXT;
 function dashboardPanel() {
   const d = dashboard(CV(), NOW, { me: me() }), s = d.stats;
   const tile = (n, label, href, cls = '') => `<li class="tile ${cls}${n ? '' : ' zero'}"><a href="${esc(href)}"><strong>${n}</strong><span>${esc(label)}</span></a></li>`;
@@ -1464,24 +1461,31 @@ function viewWho() {
   const name = me(), p = (V.people || []).find((x) => x.name === name), role = String(p?.role || '').trim().toLowerCase();
   return { name, ...(p ? { person: p.id } : {}), ...(WAITS.includes(role) ? { waits: role } : {}) };
 }
-function agentView(page, query, kind) {
+// The page records (crm/admin/page-workflows), as the build writes them beside the static views: route, name, question
+// and UX level for each page's agent view. Fetched once; a missing file leaves those out.
+let RECORDS = null;
+const records = async () => (RECORDS ??= await fetch('agent/records.json').then((r) => (r.ok ? r.json() : {}), () => ({})).catch(() => ({})));
+const AGENT_ONLY = (page) => AV.AGENT_PAGES.includes(page) && !VIEW_PAGES.includes(page);
+async function agentView(page, query, kind) {
   const filters = Object.fromEntries([...new URLSearchParams(query || '')].filter(([k]) => k !== 'view'));
-  const view = pageView(V, page, { now: NOW, filters, me: me(), who: page === 'waiting' ? viewWho() : null });
-  const text = kind === 'agent' ? JSON.stringify(view, null, 1) : viewMarkdown(view);
+  const base = location.href.split('#')[0];
+  const doc = AV.agentDoc(V, page, { now: NOW, profile: profile(), pid: myPersonId(), me: me(), tasks: nextList(), bv: boardV(), records: await records(), base, who: page === 'waiting' ? viewWho() : null, filters });
+  const text = kind === 'agent' ? JSON.stringify(doc, null, 1) : AV.agentMarkdown(doc);
   const q = (k) => `#/${page}?${new URLSearchParams({ ...filters, view: k })}`;
-  const human = NO_HUMAN_PAGE.includes(page) ? '' : `<a href="${esc(view.links.human)}">the page</a>, `;
-  return `<h1>${esc(view.title)}: agent view</h1>
-  <p class="muted small">The same data as ${human ? 'the page' : 'this section'}, for agents: ${human}<a href="${esc(q('agent'))}"${kind === 'agent' ? ' aria-current="page"' : ''}>JSON</a> (crm.view/1) or <a href="${esc(q('md'))}"${kind === 'md' ? ' aria-current="page"' : ''}>Markdown</a>.${view.confidential ? ' <strong class="warn">This vault is confidential: redact before you send this anywhere.</strong>' : ''}</p>
-  <pre class="agent-view" tabindex="0" aria-label="${esc(view.title)} as ${kind === 'agent' ? 'JSON' : 'Markdown'}">${esc(text)}</pre>`;
+  const human = NO_HUMAN_PAGE.includes(page) ? '' : `<a href="${esc(doc.links?.human || '#/' + page)}">the page</a>, `;
+  const stat = AV.AGENT_PAGES.includes(page) && MODE === 'demo' ? ` Without a browser: <a href="agent/${page}.json">agent/${page}.json</a> and <a href="agent/${page}.md">agent/${page}.md</a> (the demo).` : '';
+  return `<h1>${esc(doc.name)}: agent view</h1>
+  <p class="muted small">The same data as ${human ? 'the page' : 'this section'}, for agents: ${human}<a href="${esc(q('agent'))}"${kind === 'agent' ? ' aria-current="page"' : ''}>JSON</a> (crm.view/1) or <a href="${esc(q('md'))}"${kind === 'md' ? ' aria-current="page"' : ''}>Markdown</a>.${stat}${doc.confidential ? ' <strong class="warn">This vault is confidential: redact before you send this anywhere.</strong>' : ''}</p>
+  <pre class="agent-view" tabindex="0" aria-label="${esc(doc.name)} as ${kind === 'agent' ? 'JSON' : 'Markdown'}">${esc(text)}</pre>`;
 }
-const agentViewLinks = (page) => (VIEW_PAGES.includes(page) && !NO_HUMAN_PAGE.includes(page) ? `<p class="agent-view-links muted small">For agents: this page as <a href="#/${page}?view=agent">JSON</a> or <a href="#/${page}?view=md">Markdown</a>.</p>` : '');
+const agentViewLinks = (page) => ((VIEW_PAGES.includes(page) || AGENT_ONLY(page)) && !NO_HUMAN_PAGE.includes(page) ? `<p class="agent-view-links muted small">For agents: this page as <a href="#/${page}?view=agent">JSON</a> or <a href="#/${page}?view=md">Markdown</a>.</p>` : '');
 
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
   const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
-  if (V && ['agent', 'md'].includes(viewKind) && VIEW_PAGES.includes(page)) {
-    $('#main').innerHTML = agentView(page, query, viewKind); $('#main').classList.remove('has-nfy');
+  if (V && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
+    $('#main').innerHTML = await agentView(page, query, viewKind); $('#main').classList.remove('has-nfy');
     drawMenu(); drawVaultHead(); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page}`);
     return;

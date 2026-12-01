@@ -30,7 +30,7 @@ Each of these passed with only the built site, on 1 Dec 2026 (Site__Tool__CRM 99
 | ask-agent | `node crm/tests/browser-ask-agent.cjs [folder for shots]` (the browser agent on /app/, with a scripted stand-in for the on-device model; added by cl-1.crm.llm) |
 | board-items | `node crm/tests/browser-board-items.cjs` (the pages read board items the same before and after the move to board/: the demo with made-up org-task and org-dec items, then the dry run's --out; added by cl-1.crm.admin-dev) |
 | firstvisit | `node crm/tests/browser-firstvisit.cjs [folder for shots]` (the first visit, org-task0064: the owner's menu, the welcome, Next for you with Mark done, the theme on You; added by cl-1.crm.admin-dev) |
-| agent-view | `node crm/tests/browser-agent-view.cjs` (each page's ?view=agent and ?view=md, org-task0046; added by cl-1.crm.admin-dev) |
+| agent-view | `node crm/tests/browser-agent-view.cjs` (each page's ?view=agent and ?view=md, org-task0046; the answer first, Welcome and You, and the demo's static agent/<page>.json and .md, org-task0079; added by cl-1.crm.admin-dev) |
 | vault-app-agent, vault-app-ask | `node crm/tests/browser-<name>.cjs crm/_build/vault-app/index.html <folder for shots>` |
 
 Adding these to CI is a change to `.github/`, which needs the owner's yes.

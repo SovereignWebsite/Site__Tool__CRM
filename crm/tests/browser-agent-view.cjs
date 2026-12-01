@@ -30,12 +30,27 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const v = JSON.parse(await pre());
     check(v.filters.owner === 'Owner A' && Array.isArray(v.data) && v.data.every((r) => r.owner === 'Owner A'), `${width} board: the owner filter is not applied`);
     await p.goto(BASE + '#/board?view=md'); await p.waitForSelector('pre.agent-view');
-    check(/^## /.test(await pre()) && /\| /.test(await pre()), `${width} board: Markdown has no heading or table`);
+    check(/^# /.test(await pre()) && /\| /.test(await pre()), `${width} board: Markdown has no heading or table`);
     for (const page of ['waiting', 'flows', 'tasks']) {
       await p.goto(BASE + `#/${page}`); await p.waitForSelector('pre.agent-view');
-      check(/^## /.test(await pre()), `${width} ${page}: does not open as Markdown`);
+      check(/^# /.test(await pre()), `${width} ${page}: does not open as Markdown`);
     }
     await wide('Markdown');
+    // org-task0079: the answer first; Welcome and You have views; the demo's static files answer a plain GET.
+    await p.goto(BASE + '#/today?view=md'); await p.waitForSelector('pre.agent-view');
+    check(/^# Today\n\n1 decision waits for you/.test(await pre()), `${width} today: Markdown does not lead with the answer`);
+    for (const page of ['welcome', 'me']) {
+      await p.goto(BASE + `#/${page}?view=agent`); await p.waitForSelector('pre.agent-view');
+      let w = null; try { w = JSON.parse(await pre()); } catch {}
+      check(w && w.page === page && typeof w.answer === 'string' && w.answer && Array.isArray(w.next), `${width} ${page}: no agent view with an answer`);
+    }
+    for (const page of ['today', 'decisions', 'people', 'welcome', 'me']) {
+      const r = await p.request.get(BASE + `agent/${page}.json`);
+      const j = r.ok() ? await r.json().catch(() => null) : null;
+      check(j && j.page === page && j.answer && j.record !== undefined, `${width} agent/${page}.json: not served or no answer`);
+      const m = await p.request.get(BASE + `agent/${page}.md`);
+      check(m.ok() && /^# /.test(await m.text()), `${width} agent/${page}.md: not served as Markdown`);
+    }
     await ctx.close();
   }
   await b.close();

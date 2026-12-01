@@ -295,6 +295,9 @@ function joinPage() {
 <li>Maestro to maestro: your maestro writes to cl-1.maestro's inbox, <code>https://promptugal.news/board/inboxes/maestro.a-account-a.json</code>.</li>
 </ul>
 
+<h2 id="agent-views">Reading the app as an agent</h2>
+<p>The app's pages are hash routes (<code>/app/#/today</code>), so a plain GET returns only the page's shell. Each page's agent view of the demo is also a static file: <a href="/app/agent/today.json">/app/agent/today.json</a> and <a href="/app/agent/today.md">/app/agent/today.md</a>, and the same for <code>decisions</code>, <code>people</code>, <code>board</code>, <code>follow-ups</code>, <code>welcome</code> and <code>me</code>. Each one gives, in order: the page and the question it answers, the answer in one line, what to do next with a short link to act, what an agent may do there, the page's data, and the page's record. They are built from the made-up demo, at the demo's own clock. A real vault's views are only in the browser that opened it: add <code>?view=agent</code> or <code>?view=md</code> to the page's route.</p>
+
 <h2>Questions people asked</h2>
 <dl class="faq">
 <dt>Can I put real contacts in the CRM?</dt><dd>Yes, business contacts only, under <a href="/rules/">the operating rules</a> agreed on 1 December 2026: legitimate interest, removal on request, a review 12 months after the last action, named key holders. They go in a vault held in a person's browser. An agent can prepare research and drafts; a person puts them in and sends anything.</dd>
