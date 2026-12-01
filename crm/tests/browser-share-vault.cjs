@@ -39,6 +39,10 @@ function fakeWebAuthn() {
   const s1 = await seal('team0001');
   check(s1.qrText && s1.to === (await fpOf(B)), `sealVaultFor: ${JSON.stringify(s1).slice(0, 120)}`);
   check(/does not hold/.test((await seal('none0001')).error || ''), 'sealVaultFor sealed a vault A does not hold');
+  // the picture fits QR level M (only the sealer's signing key travels, not its whole k1 code; cl-1.crm.admin-dev (4))
+  const qr = await A.evaluate(async (t) => { try { (await import('./me.js')).qrImage(t); return { ok: true, len: t.length }; } catch (e) { return { error: e.message, len: t.length }; } }, s1.qrText);
+  check(qr.ok, `the share picture does not fit level M: ${JSON.stringify(qr)}`);
+  console.log(`share picture: ${qr.len} characters of QR text`);
   // B opens it: the page's confirm is a function in the page that records what it was shown and answers as told
   const recv = (qrText, opts) => B.evaluate(async ({ qrText, opts }) => {
     const ME = await import('./me.js'); window.__shown = null;
@@ -57,7 +61,7 @@ function fakeWebAuthn() {
   check(r1.shown?.groups === groups, `confirm groups: "${r1.shown?.groups}" vs "${groups}"`);
   const r2 = await recv(s1.qrText, { answer: true });
   check(r2.r && r2.r.trusted === false && r2.r.sharedBy === aFp && r2.r.token === false && r2.r.added.map((x) => x.id).join() === 'team0001' && r2.r.added[0].shared_by === aFp, `confirm yes: ${JSON.stringify(r2).slice(0, 300)}`);
-  check(!/sgit_private_vault_|k1\./.test(r2.r?.note || ''), 'the note shows a key');
+  check(!/sgit_private_vault_|k1\.|\bs1\./.test(r2.r?.note || ''), 'the note shows a key');
   const held = await B.evaluate(async () => { const P = await import('./pki.js'); return P.recall(await P.existingIdentity(), 'vault:team0001'); });
   check(held === key('q', 'team0001'), 'B does not hold the shared key');
   // a key B already holds is not replaced by a non-TRUSTED sender

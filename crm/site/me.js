@@ -13,7 +13,7 @@ import { TRUSTED } from './trusted.js';
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs';
 import { checkBundle, canonicalBytes, verifyStatement, b64 } from './vendor/pki/v0.2.28/keys.js';
 import { parseKeyCode, parseQrText, parseCode, keyCode, compose, codeOf, qrSealed } from './vendor/pki/v0.2.28/message.js';
-import { seal as sealEnvelope, unb64, fingerprint as fingerprintOf, verifyBytes, parseEnvelope } from './vendor/pki/v0.2.28/keys.js';
+import { seal as sealEnvelope, unb64, fingerprint as fingerprintOf, verifyBytes, parseEnvelope, pem, unb64url } from './vendor/pki/v0.2.28/keys.js';
 import { browserActive, acceptsSealedFrom, checkJoin, joinCode } from './crm.mjs';
 
 const LABEL = () => 'CRM tool, ' + location.host;
@@ -151,6 +151,15 @@ async function knownSigner(signer, knownKeys = []) {
   }
   return null;
 }
+// The sealer's signing key, carried in a shared vault's message as s1.<base64url SPKI> (only the P-256 signing key: the
+// two signature checks need nothing else, and the whole k1 code with its RSA key made the QR picture too big for level M,
+// found by cl-1.crm.admin-dev (4)). { sign, signing_fingerprint } or null.
+const S1 = /\bs1\.([A-Za-z0-9_-]{60,200})\b/;
+async function carriedSigner(text) {
+  const m = S1.exec(String(text || '')); if (!m) return null;
+  try { const der = unb64url(m[1]); return { v: 1, sign: pem(der, 'PUBLIC KEY'), signing_fingerprint: await fingerprintOf(der), label: '' }; } catch { return null; }
+}
+const signerCode = (id) => 's1.' + b64(unb64(id.bundle.sign.replace(/-----[^-]+-----|\s/g, ''))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export async function receive(text, nameOf, { confirm = null, knownKeys = [] } = {}) {
   await unlock({ step: true }); // a sealed code brings keys in: asked every time (cl-1.crm.ontologist agreed, 1 Dec 2026)
   const id = await existingIdentity(); if (!id) throw new Error('log in first');
@@ -168,9 +177,9 @@ export async function receive(text, nameOf, { confirm = null, knownKeys = [] } =
     else {
       if (!from.includes('confirm') || typeof confirm !== 'function' || !signer) throw new Error(`sealed and signed by a key this page does not know (${signer || 'unsigned'}): refused`);
       const peek = await openSealed(id, t, [], { carried: true });
-      const carried = await parseKeyCode(peek.msg?.text || '');
+      const carried = await carriedSigner(peek.msg?.text || '');
       if (!carried || carried.signing_fingerprint !== signer) throw new Error('sealed by a browser this page does not know, and the code does not carry the key that sealed it: refused');
-      const checked = await openSealed(id, t, [{ bundle: carried, label: carried.label || 'a browser' }]); // throws if a signature does not check
+      const checked = await openSealed(id, t, [{ bundle: carried, label: 'a browser' }]); // throws if a signature does not check
       if (!(await confirm({ signer, groups: groupsOf(signer) }))) throw new Error('not opened: you did not confirm who sent it');
       r = checked; trusted = false; sharedBy = signer;
     }
@@ -188,7 +197,7 @@ export async function receive(text, nameOf, { confirm = null, knownKeys = [] } =
   const token = trusted && !!r.grant?.token;
   if (token) await keep(id, 'token:sg-send', r.grant.token);
   await saveVaults(list);
-  return { from: r.from, trusted, ...(sharedBy ? { sharedBy } : {}), note: r.msg?.text ? r.msg.text.replace(/(?:sgit_private_vault_)?[a-z0-9]{16,64}:[a-z0-9]{6,32}/g, '[vault key]').replace(/k1\.[A-Za-z0-9_.-]{100,}/g, '[browser key]') : '', added, kept, token };
+  return { from: r.from, trusted, ...(sharedBy ? { sharedBy } : {}), note: r.msg?.text ? r.msg.text.replace(/(?:sgit_private_vault_)?[a-z0-9]{16,64}:[a-z0-9]{6,32}/g, '[vault key]').replace(/k1\.[A-Za-z0-9_.-]{100,}/g, '[browser key]').replace(/\bs1\.[A-Za-z0-9_-]{60,200}/g, '[browser key]') : '', added, kept, token };
 }
 // The personal vault (org-task0036 step 2, to cl-1.crm.ontologist's spec 2026-12-01-org-task0036-personal-vault.md):
 // one vault that is only this person's, holding the browsers they use (me/browsers.json), the keys to the vaults this
@@ -284,7 +293,7 @@ export async function sealVaultFor(text, vaultId, name = '') {
   await unlock({ step: true });
   const key = await recall(id, 'vault:' + vaultId).catch(() => null); if (!key) throw new Error('this browser does not hold that vault');
   const label = String(name || (await vaults()).find((v) => v.id === vaultId)?.name || 'a CRM vault').replace(/[\u0000-\u001f<>]/g, '').slice(0, 80);
-  const sealed = await sealKeyFor(id, to, key, { subject: VAULT_SUBJECT, text: `The key to the CRM vault "${label}", from ${LABEL()}:\n${key}\nSealed by this browser key: ${publicCode(id)}` });
+  const sealed = await sealKeyFor(id, to, key, { subject: VAULT_SUBJECT, text: `The key to the CRM vault "${label}", from ${LABEL()}:\n${key}\nSealed by this browser's signing key: ${signerCode(id)}` });
   return { ...sealed, to: to.signing_fingerprint };
 }
 // The browser a pasted personal code says sealed it (a fingerprint, not a secret), for the person to compare, or ''.
