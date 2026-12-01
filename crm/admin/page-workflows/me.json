@@ -4,6 +4,7 @@
   "name": "You",
   "route": "#/me",
   "ux_level": 0,
+  "design_next": "Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165",
   "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
   "owner": "cl-1.crm.onboarding@SovereignWebsite.dinis",
   "principles": [
@@ -197,6 +198,14 @@
     }
   ],
   "versions": [
+    {
+      "v": "v1.6",
+      "at": "2026-12-01T19:30:48Z",
+      "what": "design_next: Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165",
+      "why": "cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next)",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/me.md"
+    },
     {
       "v": "v1.5",
       "at": "2026-12-01T17:07:46Z",
