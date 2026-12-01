@@ -92,11 +92,13 @@ async function axe(page, label) {
       await axe(p, `${w} /workshop/${id}/frame.html`);
 
       // Each piece on its own, under both designs and a dark theme: it draws, and axe finds nothing.
-      for (const piece of ['decisions', 'welcome-next', 'the-board']) for (const [design, theme] of [['day', 'auto'], ['board', 'night']]) {
-        await p.goto(`${ORIGIN}/workshop/${piece}/frame.html?design=${design}&theme=${theme}&mode=light`);
+      // All 42 combinations (cl-1.crm.design's check): 3 pieces, 2 designs, Auto light and dark and the five themes, folds open.
+      for (const piece of ['decisions', 'welcome-next', 'the-board']) for (const design of ['day', 'board']) for (const [theme, mode] of [['auto', 'light'], ['auto', 'dark'], ['day', 'light'], ['board', 'light'], ['ledger', 'light'], ['map', 'light'], ['night', 'light']]) {
+        await p.goto(`${ORIGIN}/workshop/${piece}/frame.html?design=${design}&theme=${theme}&mode=${mode}`);
         check(await seen(p.locator('main .ws-band')), `${w} ${piece} ${design}: the piece did not draw`);
-        await p.waitForTimeout(400);
-        await axe(p, `${w} ${piece} ${design} ${theme}`);
+        await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+        await p.waitForTimeout(150);
+        await axe(p, `${w} ${piece} ${design} ${theme} ${mode}`);
       }
       // The Board: columns under The Board, the table under The Day; Move asks first, in a sentence.
       await p.goto(`${ORIGIN}/workshop/the-board/frame.html?design=board`);
@@ -118,5 +120,5 @@ async function axe(page, label) {
     }
   } finally { await b.close(); server.kill(); fs.rmSync(root, { recursive: true, force: true }); }
   if (fails.length) { console.log('FAIL\n' + fails.map((f) => '  ' + f).join('\n')); process.exit(1); }
-  console.log('PASS: the workshop at 390 and 1440 (index filter, control bar, frame lists, each piece under both designs, Move and Reverse this, axe)');
+  console.log('PASS: the workshop at 390 and 1440 (index filter, control bar, frame lists, each piece in all 42 design and theme combinations, Move and Reverse this, axe)');
 })().catch((e) => { server.kill(); console.log('FAIL: ' + e.message); process.exit(1); });

@@ -80,3 +80,6 @@
 @media (prefers-reduced-motion: no-preference) {
 .ws-dec .card { transition: border-color .2s ease; }
 }
+/* Each button's text colour, kept under the app's Map theme (frame.css, --btn-fg). */
+.ws-dec .chip, .ws-dec .act { --btn-fg: var(--ink); } .ws-dec button.link { --btn-fg: var(--vault); }
+.ws-dec .act.primary { --btn-fg: var(--vault-ink); } .ws-dec .act.danger { --btn-fg: var(--paper); }
