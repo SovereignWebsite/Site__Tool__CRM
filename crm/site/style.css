@@ -384,8 +384,9 @@ h2.everyone { margin-top: 28px; }
 html[data-theme="day"] { color-scheme: light; --bg: #fbfaf7; --fg: #1b1c1a; --muted: #5b6460; --line: #dcd9d0; --accent: #1f5446; --warn: #a63a17; --chip: #f1efe8;
   --raise: #ffffff; --accent-soft: #e3eee9; --warn-soft: #fbe9e2; --brass: #7d5300; --brass-soft: #fbf0d6; --sky: #24537a; --sky-soft: #e4eef6; --band: #f3d36b; --band-ink: #1b1c1a; --focus: #1a73c8; }
 
-/* Board: the pipeline wall. Warm card-on-wall, sans headings, rounded and roomy. */
-html[data-theme="board"] { color-scheme: light; --bg: #e9e6dd; --fg: #22201b; --muted: #645f54; --line: #c9c3b4; --accent: #b4461f; --warn: #a3122a; --chip: #f6f3ec;
+/* Board: the pipeline wall. Warm card-on-wall, sans headings, rounded and roomy. Accent #a8401c (was #b4461f: 4.38 on #e9e6dd, now 4.93;
+   cl-1.crm.design, org-task0084, with the open contrast decision org-dec00031). */
+html[data-theme="board"] { color-scheme: light; --bg: #e9e6dd; --fg: #22201b; --muted: #645f54; --line: #c9c3b4; --accent: #a8401c; --warn: #a3122a; --chip: #f6f3ec;
   --raise: #ffffff; --accent-soft: #f6e2d8; --warn-soft: #f8dde1; --brass: #7a5600; --brass-soft: #f6ebcf; --sky: #1f5c86; --sky-soft: #dfebf4; --band: #2f6b5a; --band-ink: #ffffff; --focus: #1a73c8;
   --serif: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 html[data-theme="board"] .tile a, html[data-theme="board"] .dash-you { border-radius: 16px; box-shadow: 0 2px 0 var(--line); border-color: transparent; }
