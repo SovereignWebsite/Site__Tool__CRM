@@ -561,6 +561,10 @@ function nextHost() {
     ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((x) => `<li>${esc(x.title)}</li>`).join('')}</ul></div>` : ''}</section>`;
 }
 function nextPane() { QUEUE = oneQueue(); return nextHost(); }
+// The demo member's Next for you: the demo bundle as a member named Sam Example (made up), no person id, so no tasks, and
+// no seen-state read or written: everything counts as unseen (cl-1.conductor.crm, 18:47 UTC).
+const DEMO_MEMBER = 'Sam Example';
+function demoNextPane() { QUEUE = V ? AV.queueFor(V, { now: NOW, profile: 'member', pid: null, me: DEMO_MEMBER, tasks: [], bv: boardV() }) : []; return nextHost(); }
 function onNextAct(id) {
   const it = QUEUE.find((x) => x.id === id); if (!it) return;
   if (it.kind === 'task') {
@@ -724,9 +728,10 @@ const REQUESTS_LINK = '<p><a href="send/">Requests</a> <span class="muted small"
 const DEMO_FP = 'sha256:0000000000de0000';
 const demoMember = (query) => MODE === 'demo' && new URLSearchParams(query || '').get('demo') === 'member';
 async function mePage(query) {
-  const invited = inviteContext();
-  const by0 = invited?.by || 'Dinis';
+  // The demo member's You reads nothing of the real browser (cl-1.conductor.crm, 18:47 UTC): the demo check comes first.
   const dm = demoMember(query), dmToken = dm && new URLSearchParams(query || '').get('token') === '1';
+  const invited = dm ? null : inviteContext();
+  const by0 = invited?.by || 'Dinis';
   if (!dm && !(await ME.loggedIn())) return `<h1>Open the vault you were invited to</h1>
   ${invited?.by ? `<p class="invited"><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all on this phone.</p>` : '<p>Three steps, all on the device you will use the CRM on.</p>'}
   ${stepper(1, by0)}
@@ -742,7 +747,7 @@ async function mePage(query) {
   if (!dm) OBS.setBrowser(k.fp);
   // An invitee who holds no vault yet sees only the steps: How it looks and Requests wait until a vault is open
   // (cl-1.crm.onboarding, 1 Dec 2026, 16:37 UTC; sherpa walk 07; the me page record, once you-invitee).
-  const bare = profile() === 'invitee' && !list.length;
+  const bare = !dm && profile() === 'invitee' && !list.length;
   const inv = dm ? null : inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${dm ? 'Sam Example' : myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
   const worked = ja && inv?.by ? `It worked: ${ja.vaults.map((v) => v.name).join(', ')} opened in my browser${inv.invite ? ' (' + inv.invite + ')' : ''}. Thank you.` : '';
   const added = ja ? `<section class="added" role="status"><h2>${ja.vaults.map((v) => esc(v.name)).join(', ')} added</h2>
@@ -799,17 +804,17 @@ async function mePage(query) {
   const dmBar = dm ? `<section class="demo-member" aria-label="Demo"><p class="small"><strong>This is a demo of a member's You page.</strong> The person, the key and the vault are made up, and nothing is kept.
     ${dmToken ? '<a href="#/me?demo=member">Without one</a>' : '<a href="#/me?demo=member&amp;token=1">With an access token</a>'} · <a href="#/me">Back to your own You</a></p></section>` : '';
   const openBtn = (v) => dm ? '<a class="button small" href="#/today">Open</a>' : MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`;
-  return `<h1>You${dm ? ': Sam Example (demo)' : myName() ? ': ' + esc(myName()) : ''}</h1>
+  return `<h1>You${dm ? `: ${DEMO_MEMBER} (demo)` : myName() ? ': ' + esc(myName()) : ''}</h1>
   ${dmBar}
   ${added}
   ${dm ? '' : '<section id="pickup" class="pending" hidden aria-live="polite"></section>'}
-  ${nextPane()}
+  ${dm ? demoNextPane() : nextPane()}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${openBtn(v)}${CV_.whereHtml(CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
   ${hasToken ? '<p><a class="button quiet" href="#/create">Make a new vault</a></p>' : ''}
   <p id="v-status" class="muted" role="status"></p>
   <details class="you-more"><summary>More</summary>
-    ${designChooser()}
+    ${dm ? '' : designChooser()}
     ${dm ? '' : await personalSection(list, !!inv?.by || !!inv?.invite)}
     ${dm ? '' : `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>`}
     ${OPEN_LINK}
@@ -1731,7 +1736,7 @@ async function route() {
   OBS.setInvite(inviteContext()?.invite);
   OBS.record('view', { page: page || 'today' }); // the page's name only, never the id or the query
   MY_FP = await ME.thisBrowser().then((b) => b.fp || '', () => '');
-  if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
+  if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
   const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
@@ -1759,7 +1764,7 @@ document.addEventListener('submit', (e) => { if (e.target.id !== 'board-search')
 document.addEventListener('click', (e) => {
   const n = e.target.closest?.('[data-next-act]'); if (n) { onNextAct(n.dataset.nextAct); return; }
   const ans = e.target.closest?.('[data-answer-dec]'); if (ans) { askAnswer(ans.dataset.answerDec, ans.dataset.option, ''); return; }
-  const b = e.target.closest?.('button[id]'); if (b) FV.noteSeen(store(), VAULT_ID, 'clicked', b.id);
+  const b = e.target.closest?.('button[id]'); if (b && !document.querySelector('.demo-member')) FV.noteSeen(store(), VAULT_ID, 'clicked', b.id);
 });
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
 $('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
