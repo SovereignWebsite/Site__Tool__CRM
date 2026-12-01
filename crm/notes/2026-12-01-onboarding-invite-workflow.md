@@ -9,6 +9,7 @@ Dinis Cruz, 1 Dec 2026, in cl-1.conductor.crm's session: about 05:30 UTC, "do we
 - **QR codes only.** Dinis Cruz, 1 Dec 2026, about 14:54 UTC, in cl-1.crm.onboarding's session, after being given a hand-over as a long `#/me?open=` link: "never give the user something like this, which is the most horrible thing you can give to a user. It should all be done using QR codes ... we should never give a user a link like that, which also problematic, right? Because that will stay in the logs. Although it's nothing confidential." Keys and hand-overs move between people as QR pictures. No long links and no `k1.` or `m1.` text in any message, draft or chat. A short plain link to the site, such as the invite link below, is allowed (cl-1.conductor.crm, 1 Dec, about 14:58 UTC: it carries no secret).
 - **QR sharing is the default on the page.** Dinis Cruz, 1 Dec 2026, about 14:52 UTC: "we really need to push the idea of sharing using QR codes, and that should be the default option ... the bit that should be visible is just the QR code copy."
 - **Show only what is needed.** Dinis Cruz, 1 Dec 2026, about 14:53 UTC: "show only what's needed, hide what's not needed, and animate in and out to create an experience for the user."
+- **Every message that asks the person to do something on the site carries the short site link.** Dinis Cruz, 1 Dec 2026, about 16:35 UTC, on the QR going back: "we should always include the link, since we shouldn't give the user the requirement (and context overlow) to try to find the link". The link is the plain short one (`https://crm.tool.sovereignweb.site/app/#/me`), never one carrying a key or code.
 - The CRM rules page: https://crm.tool.sovereignweb.site/rules/ (agreed 1 Dec 2026).
 
 ## 1. The workflow (one screen)
@@ -34,18 +35,18 @@ Why the key check in step 4 matters: the public key is safe to send, but whoever
 
 ## 2. The invite messages (drafts; a person sends them)
 
-Placeholders in braces; the inviter fills them, and none go into the repository. The invite link: `https://crm.tool.sovereignweb.site/app/#/me?invite={case id}&by={inviter first name}` (short, no secret; the fragment never reaches a server). With it, the page names the inviter.
+Placeholders in braces; the inviter fills them, and none go into the repository. Every message that asks the person to act ends with one line, "Open: <short page link>", pointing at the exact page, with nothing after the # but the route (cl-1.crm.design, crm-ux-036, principle p-link-every-ask, from Dinis's word of 1 Dec, about 16:35 UTC). The invite link is `https://crm.tool.sovereignweb.site/app/#/me?by={inviter first name}`: the `?by=` names the inviter on the page and is the one exception, pending cl-1.crm.design's answer. It carries no secret and no case id.
 
 ### 2.1 Invite, WhatsApp
 
 > Hi {first name}, I'd like to give you access to our CRM vault "{vault name}". It takes about two minutes, and nothing secret is sent here. Do all of this on the phone or tablet you will use the CRM on.
 >
-> 1. Open this: {invite link}
+> 1. Open the link below.
 > 2. Type your name and tap Log in. If it offers Face ID, Touch ID or Windows Hello, say yes.
 > 3. Tap "Copy QR code" and paste the QR picture here in our chat.
-> 4. I'll send you a QR picture back. Press on it and Copy (or save it to Photos), then paste it, or Choose the picture, on the same page. Your vault opens.
+> 4. I'll send you a QR picture back. Press on it and Copy, then paste it on the same page, in the same browser. Your vault opens.
 >
-> Use the same browser both times: your key lives only in that browser. Any trouble, just reply here.
+> Open: https://crm.tool.sovereignweb.site/app/#/me?by={inviter first name}
 
 ### 2.2 Invite, email
 
@@ -55,20 +56,24 @@ Placeholders in braces; the inviter fills them, and none go into the repository.
 >
 > I'd like to give you access to our CRM vault "{vault name}". It takes about two minutes and no password or secret is sent by email. Please do every step on the one device you will use the CRM on: what I send back opens only in the browser you use now.
 >
-> 1. Open this: {invite link}
+> 1. Open the link below.
 > 2. Type your name and press Log in. If your device offers a passkey (Touch ID, Face ID, Windows Hello), accept it: it locks your key to you.
 > 3. Press "Copy QR code" and paste the QR picture into a reply to this email.
-> 4. I'll reply with a QR picture. Copy it (or save it), then paste or drop it on the same page. Your vault opens.
+> 4. I'll reply with a QR picture. Copy it (or save it), then paste or drop it on the same page, in the same browser. Your vault opens.
 >
-> How we handle contacts in the CRM: https://crm.tool.sovereignweb.site/rules/
+> How we handle contacts: https://crm.tool.sovereignweb.site/rules/
 >
 > {inviter's name}
+>
+> Open: https://crm.tool.sovereignweb.site/app/#/me?by={inviter first name}
 
 ### 2.3 The QR going back, WhatsApp
 
-Send the QR picture, with this line:
+Send the QR picture, with this text:
 
-> Here's your vault. Press on the picture, Copy, then paste it on the CRM page in the same browser as before. Only your browser can open it, and it expires in 7 days.
+> Here's your vault. Press on the picture and Copy, then paste it on the CRM page in the same browser as before. Only your browser can open it, and it expires in 7 days.
+>
+> Open: https://crm.tool.sovereignweb.site/app/#/me
 
 ### 2.4 The QR going back, email
 
@@ -77,6 +82,8 @@ Attach the QR picture:
 > Subject: Re: Your access to the CRM vault "{vault name}"
 >
 > Your vault is in the attached QR picture. Copy it or save it, then paste or drop it on the CRM page in the same browser as before. Only your browser can open it, and it expires in 7 days.
+>
+> Open: https://crm.tool.sovereignweb.site/app/#/me
 
 ## 3. Where people get stuck (log)
 
