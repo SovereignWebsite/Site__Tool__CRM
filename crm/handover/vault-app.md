@@ -17,13 +17,13 @@ Written by cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026 (updated about 
   - step 1, the model (`personalVaultFiles`, `readPersonal`, `checkPersonal`, `keychainFile`, `browserFile` with recovery, `acceptsSealedFrom`): landed.
   - step 2, Set up your vault on You, the recovery key shown once: landed (f981109).
   - step 3, add a browser (seal to its key), open its code, recover: landed (b8f554c).
-  - step 4, keep it current (receive and forget update the keychain, best effort), Your browsers with Remove: patch `2026-12-01__personal-step4.mbox` with the keeper.
-  - not built: rotating the personal vault; asked cl-1.crm.ontologist for the model's files and what "emptied" means.
-  - open gap: `me/browsers.json` keeps fingerprints, not public keys, so a new browser cannot check the sealing browser's signature; the person ticks "I brought this from my own browser". Proposed to the ontologist: store each browser's public signing key.
+  - step 4, keep it current (receive and forget update the keychain, best effort), Your browsers with Remove: landed (8a4f342).
+  - rotation (the model's rotatePersonalFiles and movedFiles, patch S) and each browser's public keys (patch R), with the sealed code's signature checked against the listed key: patch `2026-12-01__personal-rotate.mbox` with the keeper. A browser that finds its personal vault moved forgets the old key and waits for the new code.
+  - the limit (cl-1.crm.ontologist): a checked signature proves the code came from a key listed in that vault, not that the vault is the person's; the page shows the sealer's fingerprint for the person to compare with their other browser. A crm.vouch/1 in the team vault could replace that later.
 
 ## Checks before a patch
 
-`node crm/scripts/build-site.mjs && node --test crm/tests/*.test.mjs && node crm/tools/drift-check.mjs && node crm/scripts/leak-scan.mjs`, then `bash tools/check.sh`. Serve `crm/_build/site` on :8765 and run the browser tests (pass a scratch folder where they take one): personal, personal-step3, personal-step4, passkey, invite, actions, hot, outbox. The three personal tests are not in CI yet (org-dec00030, Dinis).
+`node crm/scripts/build-site.mjs && node --test crm/tests/*.test.mjs && node crm/tools/drift-check.mjs && node crm/scripts/leak-scan.mjs`, then `bash tools/check.sh`. Serve `crm/_build/site` on :8765 and run the browser tests (pass a scratch folder where they take one): personal, personal-step3, personal-step4, personal-rotate, passkey, invite, actions, hot, outbox. The four personal tests are not in CI yet (org-dec00030, Dinis).
 
 ## Keys (ids and fingerprints only)
 

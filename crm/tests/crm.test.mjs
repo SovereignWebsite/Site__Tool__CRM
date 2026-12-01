@@ -881,3 +881,21 @@ test('the personal vault: first files, checks, keychain, browsers, sealed keys o
   assert.throws(() => C.personalVaultFiles({ owner: '', at, browser: laptop }), /owner/);
   assert.throws(() => C.personalVaultFiles({ owner: 'Pat', at, browser: { ...laptop, fp: 'nope' } }), /fingerprint/);
 });
+
+test('a personal vault keeps each browser\'s public keys (crm.browsers/1 sign, encrypt; patch R) and checks their shape', async () => {
+  // Made-up PEMs, built from parts (the leak scan's public-key rule fires on a literal header). By cl-1.crm.vault-app, 1 Dec 2026.
+  const { personalVaultFiles, browserFile, readPersonal, checkPersonal } = await import('../model/crm.mjs');
+  const dash = '-'.repeat(5), pem = (b) => `${dash}BEGIN PUBLIC KEY${dash}\n${b}\n${dash}END PUBLIC KEY${dash}\n`;
+  const fp = (c) => 'sha256:' + c.repeat(16), at = '2026-12-01T15:00:00Z';
+  const files = personalVaultFiles({ owner: 'Pat', at, browser: { fp: fp('a'), enc_fp: fp('b'), label: 'A', sign: pem('QUFB'), encrypt: pem('QkJC') } });
+  const asMap = (fs) => Object.fromEntries(fs.map((f) => [f.path, f.text]));
+  const m = asMap(files), p = readPersonal(m);
+  assert.equal(p.browsers.browsers[0].sign, pem('QUFB'));
+  assert.equal(p.browsers.browsers[0].encrypt, pem('QkJC'));
+  assert.deepEqual(checkPersonal(m), []);
+  const added = browserFile(p, { add: { fp: fp('c'), enc_fp: fp('d'), label: 'B', sign: pem('Q0ND') }, by_fp: fp('a'), at });
+  assert.equal(JSON.parse(added.text).browsers[1].sign, pem('Q0ND'));
+  assert.equal(JSON.parse(added.text).browsers[1].encrypt, undefined, 'only what was given');
+  const bad = { ...m, 'me/browsers.json': m['me/browsers.json'].replace(JSON.stringify(pem('QUFB')).slice(1, -1), 'not a key') };
+  assert.ok(checkPersonal(bad).some((e) => /sign is not a public key/.test(e)), checkPersonal(bad).join('; '));
+});

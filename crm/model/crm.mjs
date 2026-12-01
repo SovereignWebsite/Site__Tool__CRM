@@ -338,6 +338,10 @@ export function readPersonal(files) {
   const get = (path) => { const t = files[path]; if (t == null) return null; try { return json(t); } catch { return { __bad: true }; } };
   return { manifest: get('manifest.json'), browsers: get('me/browsers.json'), keychain: get('keys/vaults.json'), tokens: get('keys/tokens.json'), settings: get('settings.json') };
 }
+// A browser's public keys, when listed (crm.browsers/1, patch R): SPKI PEM. That fp and enc_fp are their hashes is checked
+// where hashing is to hand (the site's me.js, asynchronously), before a sealed code is trusted.
+const SPKI_PEM = new RegExp('^-{5}BEGIN PUBLIC KEY-{5}\\s*[A-Za-z0-9+/=\\s]+-{5}END PUBLIC KEY-{5}\\s*$');
+const pubKeys = (x) => ({ ...(typeof x?.sign === 'string' ? { sign: x.sign } : {}), ...(typeof x?.encrypt === 'string' ? { encrypt: x.encrypt } : {}) });
 function browserProblems(b, i) {
   const e = [], who = `browser ${b?.label ? JSON.stringify(String(b.label).slice(0, 40)) : '#' + (i + 1)}`;
   if (!FP.test(b?.fp || '')) e.push(`${who}: fp is not a fingerprint`);
@@ -348,6 +352,7 @@ function browserProblems(b, i) {
   if (b?.passkey != null && typeof b.passkey !== 'boolean') e.push(`${who}: passkey is not true or false`);
   if (b?.revoked_at != null && !ISO.test(b.revoked_at)) e.push(`${who}: revoked_at is not an ISO time`);
   if (b?.recovered_at != null && !ISO.test(b.recovered_at)) e.push(`${who}: recovered_at is not an ISO time`);
+  for (const f of ['sign', 'encrypt']) if (b?.[f] != null && !SPKI_PEM.test(b[f])) e.push(`${who}: ${f} is not a public key (SPKI PEM)`);
   return e;
 }
 function vaultEntryProblems(x, i) {
@@ -399,7 +404,7 @@ export function personalVaultFiles({ owner, person = null, at, created_by = 'CRM
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   if (person != null && !PLAIN_ID.test(person)) throw new Error('person is not a plain id');
   const manifest = { schema: 'crm.personal/1', owner, ...(person ? { person } : {}), created_at: at, created_by };
-  const b = { fp: browser?.fp, enc_fp: browser?.enc_fp, label: String(browser?.label || '').trim().slice(0, 80), added_at: at, ...(browser?.passkey != null ? { passkey: !!browser.passkey } : {}) };
+  const b = { fp: browser?.fp, enc_fp: browser?.enc_fp, label: String(browser?.label || '').trim().slice(0, 80), added_at: at, ...(browser?.passkey != null ? { passkey: !!browser.passkey } : {}), ...pubKeys(browser) };
   const bad = browserProblems(b, 0); if (bad.length) throw new Error(bad.join('; '));
   const list = [];
   for (const x of vaults) {
@@ -440,7 +445,7 @@ export function browserFile(p, { add = null, revoke = null, by_fp, recovery = fa
   if (!recovery && !activeBrowsers(p).some((b) => b.fp === by_fp)) throw new Error('only a browser on this vault\'s list can change it');
   let list = (p.browsers?.browsers || []).map((b) => ({ ...b }));
   if (add) {
-    const b = { fp: add.fp, enc_fp: add.enc_fp, label: String(add.label || '').trim().slice(0, 80), added_at: at, ...(recovery ? { recovered_at: at } : { added_by_fp: by_fp }), ...(add.passkey != null ? { passkey: !!add.passkey } : {}) };
+    const b = { fp: add.fp, enc_fp: add.enc_fp, label: String(add.label || '').trim().slice(0, 80), added_at: at, ...(recovery ? { recovered_at: at } : { added_by_fp: by_fp }), ...(add.passkey != null ? { passkey: !!add.passkey } : {}), ...pubKeys(add) };
     const bad = browserProblems(b, 0); if (bad.length) throw new Error(bad.join('; '));
     const had = list.find((x) => x.fp === b.fp);
     if (had && !had.revoked_at) throw new Error('that browser is already on the list');

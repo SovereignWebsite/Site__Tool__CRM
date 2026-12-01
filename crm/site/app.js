@@ -5,7 +5,7 @@
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import { decisionFor, answerFiles, decisionGraph, decisionQueue, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
-import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile } from './crm.mjs';
+import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
@@ -20,6 +20,7 @@ let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAM
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
 let PV_NEW = null; // the personal vault just made: { id, key }, shown once on You, then dropped
+let PV_ROT = null, PV_NOTE = ''; // a rotation just done (new id, recovery key, codes, exposed), shown once; a note for the section
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const canEdit = () => MODE === 'demo' || !whyNotWritable(CRMV, CRM_MANIFEST);
 // Who is using this browser, for "by" on what they log: kept in this browser only (a convenience, not a record).
@@ -619,11 +620,16 @@ async function mePage() {
 }
 
 // Open a personal vault by its key and read it: { vault, p } (p is readPersonal). Refuses one whose files do not check.
-async function openPersonal(key) {
+async function openPersonal(key, { allowMoved = false } = {}) {
   if (!key) throw new Error('this browser does not hold a personal vault');
   const vault = await openVault(key), files = await readAll(vault), bad = checkPersonal(files);
   if (bad.length) throw new Error('that is not a personal vault, or its files do not check: ' + bad.slice(0, 3).join('; '));
-  return { vault, p: readPersonal(files) };
+  const p = readPersonal(files);
+  if (p.manifest?.moved_to && !allowMoved) {
+    if (ME.personalVault()?.id === idOf(key)) { await ME.dropMovedPersonal(); PV_NOTE = `Your personal vault was replaced by ${p.manifest.moved_to}. Paste the code your other browser made for this one under Already have a personal vault.`; route(); }
+    throw new Error(`that personal vault was replaced by ${p.manifest.moved_to}: open the new one with the code your other browser made for this one`);
+  }
+  return { vault, p };
 }
 // The access token for writing to the personal vault: the one it keeps, else the one kept in this browser.
 const pvToken = async (p) => { const t = p.tokens?.sg_send?.token || await ME.savedToken(); if (!t) throw new Error('an SG/Send access token is needed to write to your personal vault'); return t; };
@@ -644,17 +650,27 @@ async function syncPersonal({ add = [], remove = [], token = false } = {}) {
 
 // Your personal vault (org-task0036 step 2). Provisional until org-dec00010 and org-dec00011 are decided.
 async function personalSection() {
-  const pv = ME.personalVault(), made = PV_NEW; PV_NEW = null;
+  const pv = ME.personalVault(), made = PV_NEW, rot = PV_ROT, note = PV_NOTE; PV_NEW = null; PV_ROT = null; PV_NOTE = '';
+  const noteP = note ? `<p class="warn pv-note">${esc(note)}</p>` : '';
+  if (rot) return `<section class="pending" id="pv-rot"><h2>Your personal vault is replaced: ${esc(rot.id)}</h2>
+    <p>This is the new recovery key. The old one no longer opens your vaults' keys. This page will not show it again: copy it into your password manager now.</p>
+    <p><input id="pv-key" type="text" readonly value="${esc(rot.key)}" class="key" aria-label="New recovery key"> <button type="button" id="pv-copy" class="quiet">Copy</button></p>
+    ${rot.codes.map((c) => c.error ? `<p class="warn">${esc(c.label)}: ${esc(c.error)}</p>` : `<h3>For ${esc(c.label)}</h3><p class="small">Open this on that browser: You, Already have a personal vault, paste it. It works for 24 hours, only there.</p><img src="${ME.qrImage(c.qrText)}" alt="QR code of your new personal vault, sealed to ${esc(c.label)}" class="qr"><textarea rows="3" readonly spellcheck="false" aria-label="The sealed code for ${esc(c.label)}">${esc(c.qrText)}</textarea>`).join('')}
+    <p class="small"><strong>What replacing does not do.</strong> A vault keeps its history, so a lost browser that held the old key can still read the old copy. ${rot.exposed.team_vaults.length ? `These vaults stay open to it until their keepers rotate them: ${rot.exposed.team_vaults.map(esc).join(', ')}.` : 'No vault keys were in the old copy.'} ${rot.exposed.token ? 'Your SG/Send access token too, until it is replaced at the vault service.' : ''}</p>
+    <p><button type="button" id="pv-done">I have saved it</button></p>${provisional}</section>`;
   const provisional = '<p class="muted small provisional">Provisional: whether each person has one personal vault (org-dec00010) and how the recovery key is kept (org-dec00011) are still to be decided.</p>';
   if (made) return `<section class="pending" id="pv-new"><h2>Your personal vault is set up: ${esc(made.id)}</h2>
     <p>This is its recovery key. If you lose every browser on the list, it is the only way back to your vaults. This page will not show it again: copy it into your password manager now.</p>
     <p><input id="pv-key" type="text" readonly value="${esc(made.key)}" class="key" aria-label="Recovery key"> <button type="button" id="pv-copy" class="quiet">Copy</button></p>
     <p class="small">It holds ${made.vaults} vault key${made.vaults === 1 ? '' : 's'}, this browser and your settings${made.token ? ', and your access token' : ''}.</p>
     <p><button type="button" id="pv-done">I have saved it</button></p>${provisional}</section>`;
-  if (pv) return `<section class="personal" id="personal"><h2>Your personal vault</h2>
+  if (pv) return `<section class="personal" id="personal"><h2>Your personal vault</h2>${noteP}
     <p>Set up ${esc(String(pv.created_at || '').slice(0, 10))}: <code>${esc(pv.id)}</code>. It keeps your vault keys, your browsers and your settings, encrypted; only you hold its key.</p>
     <p><button type="button" id="pv-load">Bring my vaults from it</button> <span class="muted small">puts the vault keys it keeps into this browser</span></p>
     <details id="pv-browsers"><summary>Your browsers</summary><div id="pv-blist"><button type="button" id="pv-bshow" class="small">Show them</button></div></details>
+    <details id="pv-rotate"><summary>Replace this vault (a browser is lost)</summary>
+      <p class="small">First remove the lost browser under Your browsers. Replacing makes a new personal vault with your vault keys, settings and token, seals it to each browser still on your list, shows you a new recovery key once, and marks this one as moved. It asks for your passkey.</p>
+      <p><button type="button" id="pv-rotate-go">Replace my personal vault</button></p></details>
     <details id="pv-add"><summary>Add a browser</summary>
       <p class="small">On the new browser or device: open You, Log in, then Copy as text under 1. Paste it here. This browser seals your personal vault to it and adds it to your list.</p>
       <form id="pv-add-form" class="open" autocomplete="off"><label>The new browser's key <textarea id="pv-add-key" rows="2" spellcheck="false" required></textarea></label>
@@ -662,14 +678,15 @@ async function personalSection() {
       <div id="pv-add-out"></div></details>
     <p id="pv-status" class="muted" role="status"></p>${provisional}</section>`;
   const hasToken = await kept('token:sg-send').catch(() => false);
-  return `<section class="personal" id="personal"><h2>Set up your vault</h2>
+  return `<section class="personal" id="personal"><h2>Set up your vault</h2>${noteP}
     <p>One vault that is only yours. It keeps the keys to your vaults, the browsers you use and your settings, encrypted, so a new browser can get them back. You see its recovery key once.</p>
     <form id="pv-setup" class="open" autocomplete="off">
       ${hasToken ? '<p class="muted small">Your access token kept in this browser is used, and kept in the vault too.</p>' : '<label>SG/Send access token <input id="pv-token" type="password" spellcheck="false" required></label>'}
       <button type="submit">Set up your vault</button></form>
     <details id="pv-have"><summary>Already have a personal vault?</summary>
       <form id="pv-code-form" class="open" autocomplete="off"><label>From another of your browsers: paste what it gave you <textarea id="pv-code" rows="2" spellcheck="false" required></textarea></label>
-      <label class="check"><input id="pv-mine" type="checkbox" required> I brought this from my own browser</label><button type="submit">Open my personal vault</button></form>
+      <p id="pv-code-from" class="small" hidden></p>
+      <label class="check"><input id="pv-mine" type="checkbox" required> My other browser's You page shows this same key, and I brought this from it</label><button type="submit">Open my personal vault</button></form>
       <form id="pv-rec-form" class="open" autocomplete="off"><label>Lost every browser? Your recovery key <input id="pv-rec" type="password" spellcheck="false" required></label><button type="submit">Recover</button></form></details>
     <p id="pv-status" class="muted" role="status"></p>${provisional}</section>`;
 }
@@ -897,12 +914,28 @@ function wireActions() {
       <textarea rows="3" readonly spellcheck="false" aria-label="The sealed code as text">${esc(r.qrText)}</textarea>`;
     pvSt('');
   }); });
+  $('#pv-code')?.addEventListener('input', () => { const fp = ME.sealedFrom($('#pv-code').value), el = $('#pv-code-from'); if (!el) return; el.hidden = !fp; el.textContent = fp ? `Sealed by the browser with the key ${fp}. On that browser, You shows "This browser's key": check it is the same.` : ''; });
+  $('#pv-rotate-go')?.addEventListener('click', (ev) => pvBusy(ev.target, async () => {
+    await ME.unlock({ step: true });
+    pvSt('Opening your personal vault…');
+    const { vault, p } = await openPersonal(await ME.personalKey()), me = (await ME.thisBrowser()).fp, at = nowIso();
+    const others = (p.browsers?.browsers || []).filter((b) => !b.revoked_at && b.fp !== me);
+    if (!confirm(`Replace your personal vault? ${others.length ? `These browsers stay on the new list and get a code: ${others.map((b) => b.label).join(', ')}. Remove any lost one first.` : 'Only this browser is on the list.'}`)) { pvSt(''); return; }
+    const token = await pvToken(p), r = rotatePersonalFiles(p, { at, by_fp: me });
+    pvSt('Making the new vault…');
+    const { key } = await createCrmVault(token, r.files, { name: `${p.manifest.owner}'s personal vault`, description: 'A personal vault (crm.personal/1), made by the CRM tool site' });
+    const newId = await ME.adoptRotated(key, at), codes = [];
+    for (const b of r.seal_to) { const entry = (p.browsers?.browsers || []).find((x) => x.fp === b.fp); try { codes.push({ label: b.label, ...(await ME.sealPersonalToListed(entry)) }); } catch (e) { codes.push({ label: b.label, error: e.message }); } }
+    pvSt('Marking the old vault as moved…');
+    await writeFiles(vault, token, movedFiles(p, { to: newId, at, by_fp: me }));
+    PV_ROT = { id: newId, key, codes, exposed: r.exposed }; route();
+  }));
   $('#pv-code-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); pvBusy(ev.target.querySelector('button'), async () => {
     const o = await ME.openPersonalCode($('#pv-code').value);
     pvSt('Opening your personal vault…');
     const { p } = await openPersonal(o.key);
-    const r = await ME.adoptPersonal(o.key, p, { signer: o.signer, at: nowIso() });
-    $('#pv-code').value = ''; route(); pvSt(pvDone(r, 'Your personal vault is open here'));
+    const r = await ME.adoptPersonal(o.key, p, { signer: o.signer, envelope: o.envelope, at: nowIso() });
+    $('#pv-code').value = ''; route(); pvSt(pvDone(r, 'Your personal vault is open here') + (r.verified ? ' The code\'s signature checked against the browser listed in it.' : ''));
   }); });
   $('#pv-rec-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); pvBusy(ev.target.querySelector('button'), async () => {
     const key = $('#pv-rec').value.trim(); $('#pv-rec').value = '';
