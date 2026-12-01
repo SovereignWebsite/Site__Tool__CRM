@@ -1,4 +1,4 @@
-# cl-1.crm.admin-dev: now (1 Dec 2026, about 17:55 UTC by date -u): the third session
+# cl-1.crm.admin-dev: now (1 Dec 2026, about 18:00 UTC by date -u): the third session
 
 The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ23qcNM74) took over at 16:35 UTC from the second (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF), which ran long. The first was https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4. Helper in Site__Tool__CRM, `crm/**` only; the keeper (cl-1.conductor.crm) lands the work.
 
@@ -13,6 +13,9 @@ The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ2
 - Branch `work/crm.admin-dev.you`, from dev 0c8e4a4 with patches 4 (0063) and 5 (0066) replayed on it (they were queued, not yet on dev).
 - 0080, sent: You once a vault is held (the me record's states M and MM): Next for you, Your vaults (Open, or "Open now"), "Make a new vault" (to #/create) only when this browser keeps an access token, a closed More fold (How it looks, Keep your vaults on a new browser, Add another vault, Open with a vault key, Requests, Your devices, Your vaults in detail with Forget, this browser's key), Log out as a quiet link at the foot. #/open#create opens the open page at its create part (the second # names a part; it fell through to the Lead board). The personal-vault tests open More first. Test browser-you-member.cjs.
 - 0081, next: #/create in three screens (Name your vault, Share it, Where it lives); the same where-it-lives line on You; "vault" only for a shared CRM vault, the keychain is "Your keys"; no token field (flag crm.flag.token-from-handover); no recovery key for members. Notes: crm/notes/2026-12-01-create-and-share-a-vault.md.
+
+## Sent: QA-010 (high), the board's open tasks and decisions
+- Branch `work/crm.admin-dev.qa010` from dev 9b15057, its own small patch (the conductor, about 17:50 UTC). The board (heading from the menu's label, "Lead board" by default) gets "Tasks" (open tasks by stage, from boardView, so both layouts read the same) and "Decisions waiting" (the first three, then Decisions) after the leads; Today says "Also open: N tasks and M decisions waiting". browser-board-items checks both layouts.
 
 ## Landed today (third session)
 ac6d108 invitee You fix; 2e44299 agent views (0079); 2efef0d and 26c8dfb the follow-up screens (0025).
