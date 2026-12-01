@@ -13,10 +13,11 @@ export function kindsOf(records, max) {
 // opts: { llm, provider, getView, noModelHint, usage, speech, doc }
 //   llm: { ask, buildContext, ledger, formatCost, narrationText, localVoices }; usage: optional async () => text for a
 //   session total kept by the host (sg.llm.usage), shown instead of the panel's own.
-//   getTeam: optional async () => the team data (crm.admin.team/1) or null. When given, "Include the team" adds the team's
-//   roles to what is sent (ticked by itself for a question about who does what), and without a model the panel offers a
-//   labelled search of the roles instead (org-task0002).
-export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, getTeam = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
+//   sources: optional [{ def, load }]: the site's public data (def from llm.DATA_SOURCES: the team, the decisions, the
+//   repositories; load: async () => the file or null). Each gets a tickbox that adds its rows to what is sent, ticked by
+//   itself for a question in its words; without a model the panel offers a labelled search of the ticked ones instead.
+//   getTeam: the older form for the team alone (org-task0002), kept for callers that pass it.
+export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, sources = [], getTeam = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
   const { ask, buildContext, ledger, formatCost, narrationText, localVoices } = llm;
   const gateOf = (view) => (llm.confidentialGate ? llm.confidentialGate(view, provider) : { refuse: null, caution: null });
   const panel = doc.getElementById('ask'), toggle = doc.getElementById('ask-toggle');
@@ -44,35 +45,49 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const voicePick = el('select', { id: 'ask-voice', 'aria-label': 'Voice for reading aloud' });
   const voiceNote = el('p', { class: 'small muted', id: 'ask-voice-note' });
   const download = el('button', { type: 'button', class: 'quiet', hidden: true, id: 'ask-download', onclick: downloadModel }, 'Download the browser\'s model');
-  // The team (org-task0002): loaded once, on first open.
-  let team = null, teamTouched = false;
-  const teamBox = el('input', { type: 'checkbox', id: 'ask-team', onchange: () => { teamTouched = true; refresh(); } });
-  const teamLabel = el('span', { id: 'ask-team-label' }, 'Include the team');
-  const teamWrap = el('label', { class: 'small ask-team', hidden: true }, teamBox, ' ', teamLabel);
-  const withTeam = () => !!(team && teamBox.checked);
-  const canSearch = () => !state?.ok && withTeam();
-  async function loadTeam() {
-    if (!getTeam || team) return;
-    try { team = await getTeam(); } catch { team = null; }
-    const n = team?.agents?.length || 0;
-    if (!n) { team = null; return; }
-    teamWrap.hidden = false;
-    teamLabel.textContent = `Include the team's roles (${n} agents, from the site's public team data)`;
+  // The site's public data (org-task0002 for the team; then the decisions and the repositories): each loaded once, on first
+  // open, and shown as a tickbox only if it loads.
+  const list = [...(sources || [])];
+  if (getTeam && llm.dataSource && !list.some((s) => s.def?.id === 'team')) list.unshift({ def: llm.dataSource('team'), load: getTeam });
+  const srcs = list.filter((s) => s && s.def && typeof s.load === 'function').map((s) => {
+    const id = s.def.id === 'team' ? 'ask-team' : `ask-${s.def.id}`;
+    const src = { def: s.def, load: s.load, data: null, tried: false, touched: false };
+    src.box = el('input', { type: 'checkbox', id, onchange: () => { src.touched = true; refresh(); } });
+    src.labelEl = el('span', { id: `${id}-label` }, `Include ${s.def.noun}`);
+    src.wrap = el('label', { class: 'small ask-team ask-src', hidden: true }, src.box, ' ', src.labelEl);
+    return src;
+  });
+  const loaded = () => srcs.filter((s) => s.data);
+  const ticked = () => srcs.filter((s) => s.data && s.box.checked);
+  const canSearch = () => !state?.ok && ticked().length > 0;
+  async function loadSources() {
+    await Promise.all(srcs.filter((s) => !s.tried).map(async (s) => {
+      s.tried = true;
+      try { s.data = await s.load(); } catch { s.data = null; }
+      const n = s.data ? s.def.count(s.data) : 0;
+      if (!n) { s.data = null; return; }
+      s.wrap.hidden = false;
+      s.labelEl.textContent = s.def.label(n);
+    }));
     refresh();
   }
-  q.addEventListener('input', () => { if (team && !teamTouched) { const on = llm.isTeamQuestion(q.value); if (on !== teamBox.checked) { teamBox.checked = on; refresh(); } } });
+  q.addEventListener('input', () => {
+    let changed = false;
+    for (const s of loaded()) { if (s.touched) continue; const on = s.def.words.test(q.value); if (on !== s.box.checked) { s.box.checked = on; changed = true; } }
+    if (changed) refresh();
+  });
 
   panel.replaceChildren(
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
     who, status, download,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, teamWrap, el('div', { class: 'ask-buttons' }, go, stop)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, ...srcs.map((s) => s.wrap), el('div', { class: 'ask-buttons' }, go, stop)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
 
   function close() { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); }
-  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); refresh(); q.focus(); loadTeam(); }
+  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); refresh(); q.focus(); loadSources(); }
   toggle.addEventListener('click', () => (panel.hidden ? open() : close()));
 
   async function checkProvider() {
@@ -95,19 +110,21 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const page = getView() || { title: 'nothing open', records: [] };
     const key = `${page.title}|${page.vault}|${page.view || ''}`;
     if (key !== viewKey) { viewKey = key; history = []; answers.replaceChildren(); }
-    // The team's roles go after the page's own records, so the page is never crowded out by them.
-    const view = withTeam() ? { ...page, records: [...(page.records || []), ...llm.teamRecords(team)] } : page;
+    // The site's data goes after the page's own records, so the page is never crowded out by it.
+    const on = ticked();
+    const view = on.length ? { ...page, records: [...(page.records || []), ...on.flatMap((s) => s.def.records(s.data))] } : page;
     const c = buildContext(view);
-    sent.textContent = c.records ? `What is sent with your first question on this page: ${c.records} record${c.records === 1 ? '' : 's'} (${kindsOf(view.records, c.records)}; ${c.chars.toLocaleString('en-GB')} characters)${c.truncated ? `, ${c.of - c.records} left out for size` : ''}, from ${view.vault || 'this vault'}${withTeam() ? ' and the site\'s public team data' : ''}. Secrets and keys are replaced with [hidden].`
-      : team ? 'This page has no records to ask about. Tick "Include the team" to ask about the team.' : 'This page has no records to ask about.';
+    const extra = on.map((s) => s.def.short);
+    sent.textContent = c.records ? `What is sent with your first question on this page: ${c.records} record${c.records === 1 ? '' : 's'} (${kindsOf(view.records, c.records)}; ${c.chars.toLocaleString('en-GB')} characters)${c.truncated ? `, ${c.of - c.records} left out for size` : ''}, from ${view.vault || 'this vault'}${extra.length ? ` and the site's public ${extra.join(' and ')}` : ''}. Secrets and keys are replaced with [hidden].`
+      : loaded().length ? `This page has no records to ask about. Tick ${loaded().map((s) => s.def.noun).join(', ')} below to ask about ${loaded().length === 1 ? 'it' : 'them'}.` : 'This page has no records to ask about.';
     shown.textContent = c.text;
     const g = gateOf(page);
     blocked = !!g.refuse;
     gateLine.textContent = g.refuse || g.caution || '';
     gateLine.hidden = !gateLine.textContent;
-    q.disabled = (!c.records && !team) || blocked;
+    q.disabled = (!c.records && !loaded().length) || blocked;
     go.disabled = blocked || !(state?.ok || canSearch());
-    go.textContent = state?.ok || !team ? 'Ask' : 'Search the team';
+    go.textContent = state?.ok || !loaded().length ? 'Ask' : on.length === 1 ? `Search ${on[0].def.noun}` : on.length > 1 ? 'Search the site\'s data' : 'Search';
     return { view };
   }
 
@@ -135,9 +152,10 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const question = q.value.trim();
     if (!question || blocked) return;
     if (canSearch()) {
-      // No model: a plain search of the team's roles, labelled as such. Nothing is sent anywhere.
-      const r = llm.searchTeam(team, question);
-      answers.append(el('li', { class: 'ask-search' }, el('p', { class: 'ask-q' }, question), el('p', { class: 'ask-text' }, llm.teamSearchText(r)), el('p', { class: 'small muted ask-label' }, llm.TEAM_SEARCH_LABEL)));
+      // No model: a plain search of the ticked data, labelled as such. Nothing is sent anywhere.
+      const on = ticked();
+      const parts = on.map((s) => { const t = llm.dataSearchText(s.def, llm.searchData(s.def, s.data, question)); return on.length > 1 ? `${s.def.title}:\n${t}` : t; });
+      answers.append(el('li', { class: 'ask-search' }, el('p', { class: 'ask-q' }, question), el('p', { class: 'ask-text' }, parts.join('\n\n')), el('p', { class: 'small muted ask-label' }, llm.searchLabel(on.map((s) => s.def)))));
       q.value = '';
       return;
     }
