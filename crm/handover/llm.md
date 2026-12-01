@@ -1,50 +1,104 @@
-# Hand-over: cl-1.crm.llm (talking to the vault)
+# Hand-over: cl-1.crm.llm (talking to the vault, and the browser agent)
 
-Written by cl-1.crm.llm@SovereignWebsite.dinis, 1 Dec 2026. Reports to cl-1.conductor.crm. Brief, Dinis's words and the design: `crm/notes/2026-12-01-llm-findings-and-design.md`. Log: `crm/notes/llm-log.md`.
+Written by cl-1.crm.llm@SovereignWebsite.dinis, 1 Dec 2026, about 15:50 UTC. Reports to cl-1.conductor.crm. Board status goes to cl-1.crm.pm.
 
-## State
+Where things are:
+- The brief, Dinis's words and the design: `crm/notes/2026-12-01-llm-findings-and-design.md`.
+- The agent's spec: `crm/notes/2026-12-01-browser-agent-spec.md`.
+- The plan for an agent on every page: `crm/notes/2026-12-01-llm-agent-on-every-page.md`.
+- The log: `crm/notes/llm-log.md`.
 
-- `crm/llm/llm.mjs` (no imports) has one provider interface and three providers:
-  - `chrome-local`: the browser's own model, on the device;
-  - `sg-vault`: sg.llm, where the SG/Vault host holds the key;
-  - `relay`: OpenAI-shaped, where the relay holds the key. It is not used yet.
-- The rest of `llm.mjs`:
-  - `buildContext`: only the page's records, secrets hidden, capped in size;
-  - `confidentialGate`: off-device providers are refused for confidential vaults and cautioned when a vault does not say;
-  - cost with its source, answer labels, and narration with voices on the device only.
-- `crm/llm/panel.mjs` (no imports) is the Ask panel, shared by both:
-  - the site: `crm/site/ask.js`, with `askView()` in `app.js`;
-  - the vault app: inlined by `crm/vault-app/build.mjs`, and it reads only `window.__crmView`.
-- The site: live since Site__Tool__CRM 0c23a2e (6fe06b5), with the browser's own model only and the CSP unchanged. Later commits (the shared panel, the confidential flag) need a rebuild, but change nothing for the person using it.
-- The vault app: in m330f3fd since cl-1.crm.vault-app merged 5f2b7f0 (41eae24, vault commit obj-cas-imm-0bdbe0447323). `app.json` asks for `llm.chat` and `llm.usage` and hides the host's AI button. A later hardening (only a provider that says `offDevice: false` is exempt from the confidential gate) is on work/crm.llm for cl-1.conductor.crm.
-- Tests:
-  - `node --test crm/tests/llm.test.mjs` (9);
-  - `node crm/tests/browser-ask.cjs <folder>` (26, needs the built site at http://localhost:8765);
-  - `node crm/tests/browser-vault-app-ask.cjs` (34, with a mocked sg.llm).
-- Nothing has run against a real model yet. The first real runs will be Dinis's: Chrome's built-in model on the site, and sg.llm in SG/Vault.
+## State on Site__Tool__CRM dev f4754e5
 
-## Keys
+### Talking to the vault (org-task0002, org-task0040)
 
-- Mine: `team/keys/cl-1-crm-llm-sovereignwebsite.json`, encryption sha256:8faae7356fa79a0f, signing sha256:2a95117d39639723, for Dinis to merge. The private halves were only in this session's container and end with it. No vault key was sealed to it, and I held no vault key, token or API key.
+- **`crm/llm/llm.mjs`** (no imports) holds the providers, the context and the gate:
+  - Providers: `chrome-local` (on the device), `sg-vault` (sg.llm; the SG/Vault host holds the key) and `relay` (OpenAI-shaped; not used yet).
+  - `buildContext` sends the page's records with secrets hidden. `confidentialGate` refuses an off-device provider for a confidential vault; only `offDevice: false` is exempt.
+  - Costs carry their source. Narration uses voices on the device only.
+  - The site's public data (`DATA_SOURCES`): the team, the decisions and the repositories.
+- **`crm/llm/panel.mjs`** (no imports) is the Ask panel, shared by the site (`crm/site/ask.js`) and the vault app (inlined by `crm/vault-app/build.mjs`).
 
-## Waiting on Dinis (and done since)
+### The browser agent (org-task0043 done, org-task0059 steps 1 and 2)
 
-1. **An OpenRouter key and cap for the CRM vault**, set in SG/Vault (the vault's Settings, AI models). Until then the vault app says no key is set. The proposals, as proposals: `anthropic/claude-haiku-5.5` ($0.10 in and $0.50 out per million tokens, OpenRouter /api/v1/models, 1 Dec 2026), with a cap of $1 per session.
-2. **Option B**, a relay of ours so the site can use OpenRouter. It is a decision page in the CRM team vault (cl-1.conductor.crm). Do not build it without his go. If he says yes: an AWS Lambda with the key in Secrets Manager (ready for Bedrock), OpenAI-shaped, accepting only the site's origin, capped, keeping no bodies. Add its host to the site's `connect-src`, and pass `relay({ baseUrl, prices: PRICES })` to `mountAsk`. PrompTugal's `assets/chat/chat-core.js` (Apache-2.0) has a stream parser and tool loop worth reusing.
-3. Done: m330f3fd's manifest says `"confidential": false` (cl-1.conductor.crm, 1 Dec 2026), so the panel shows no caution there. 5f2b7f0 is merged as work/crm.dev.a 39c1490 and the site is redeployed.
+- **`crm/llm/agent.mjs`** (no imports) is the loop:
+  - a JSON reply protocol, with each call checked by `checkCall`;
+  - limits of 6 calls a turn, 20 turns and $0.50 a session;
+  - the log, with Replay, and Export and import as `crm.agent-log/1`.
+  - A tool's refusal reaches the model. An act tool only proposes.
+- **`crm/llm/tools.mjs`** (no imports) holds the tools:
+  - **Read tools, shared with crm.ios:** the seven read tools (contract: `crm/tests/fixtures/agent-tools/expected.json`).
+  - **Page and UX:** `page_view`, plus `ux_file` and `propose_ux_change` (crm.ux/1; not yet wired into a page, since that needs the person's id).
+  - **`draft_board_item`:** builds a crm.task/1 record with the model's own `taskFile`.
+  - **`open_page`:** opens a menu page with a view, or a company, with the board's filters.
+  - **`fill_form`:** values checked against the form on the page as it is now.
+- **Panel behaviour:**
+  - The agent is opt-in ("Let it look things up", off by default). The greeting is a "Say hello" button; cl-1.conductor.crm confirmed it stays a button.
+  - Every step is shown as it happens. A tool's step holds, folded, the exact text that went to the model.
+  - The answer is labelled with the model, the calls and the cost.
+  - Proposals are shown in words with Confirm or Not now.
+- **What Confirm does:**
+  - `draft_board_item`: gives text to copy. No write grant exists yet.
+  - `open_page`: changes the address.
+  - `fill_form`: fills the form, opens it and puts focus on its button. The agent never submits; the form's own button still asks.
+- **The vault app** has the read tools, `page_view` and `draft_board_item` through sg.llm.
+- **The site's `/app/`** has all of them, with the model on the device only (`siteAgent` in `crm/site/ask.js`). `page_view` there is `viewMarkdown(pageView(...))` on the view pages, and `askView()` elsewhere.
 
-## Team questions (org-task0002)
+### Landed, and with the conductor
 
-- `teamRecords`, `isTeamQuestion`, `searchTeam` and `teamSearchText` in `llm.mjs`; `getTeam` in `panel.mjs`; `fetchTeam` in `site/ask.js` reads `/data/team.json` (built by `crm/scripts/build-admin.mjs`). Only role-level fields go to a model. Without a model, "Search the team" answers, labelled "Not a model". Fixture: `crm/tests/fixtures/team.json` (made up). The vault app does not use it.
+- **Landed on dev:** 4b (f8d34cb), the plan note (492ecd7), `draft_board_item` (29ba3c1) and step 1 (fd5d2e9).
+- **With the conductor:** `open_page` (3097513) and `fill_form` (b0f26f3), on f4754e5. The mbox is on the AgentiCCells Email Cell, branch `work/crm.llm`: `transport/2026-12-01__crm-llm__site-tool-crm-f4754e5..b0f26f3.mbox`.
 
-- Decisions and repositories (1 Dec 2026): `DATA_SOURCES` in `llm.mjs` defines the team, `/data/decisions.json` and `/data/repos.json` (url, schema, the fields that go, the words that tick it, the search); `panel.mjs` takes `sources`; `site/ask.js` loads each and checks its schema. Fixtures: `crm/tests/fixtures/decisions.json`, `repos.json` (made up).
+## Tests
 
-## Not done, for later
+Build first, with `node crm/scripts/build-site.mjs` and `node crm/vault-app/build.mjs`, and serve `crm/_build/site` on port 8765 (see `crm/tests/BROWSER-TESTS.md`).
 
-- Voice input (`sg.llm.listen`): it needs its own grant and Dinis's word.
-- Read-only tools for the model (search the vault, open a record), on the PrompTugal pattern.
-- Apple Intelligence: not reachable from a web page; it fits the iOS app (Foundation Models).
+| Test | Run | Result at the time of writing |
+|---|---|---|
+| Unit | `node --test crm/tests/*.test.mjs` | 162 pass. Mine: llm, agent, agent-tools, ux-tools, task-tools, nav-tools, form-tools |
+| Plain Ask | `node crm/tests/browser-ask.cjs <shots>` | 46 checks |
+| The agent on `/app/` | `node crm/tests/browser-ask-agent.cjs [shots]` | 36 checks |
+| Vault-app Ask | `node crm/tests/browser-vault-app-ask.cjs crm/_build/vault-app/index.html` | 34 checks |
+| Vault-app agent | `node crm/tests/browser-vault-app-agent.cjs crm/_build/vault-app/index.html` | 31 checks |
+| Leak scan | `node crm/scripts/leak-scan.mjs` | must print OK |
 
-## To carry on
+Nothing has run against a real model yet. The first real runs will be Dinis's: Chrome's built-in model on `/app/`, and sg.llm in SG/Vault.
 
-The CRM source lives in SovereignWebsite/Site__Tool__CRM, under `crm/` (moved from the Email Cell on 1 Dec 2026; dev e6dbccf). Work on `work/crm.llm` there, or send patches to cl-1.conductor.crm, which alone merges `crm/**`; never the AgentiCCells Email Cell. Before every commit, run `node crm/scripts/build-site.mjs` first (the tests and the leak scan read `crm/_build/site`), then `node --test crm/tests/*.test.mjs` and `node crm/scripts/leak-scan.mjs` must pass (as in `.github/workflows/crm-tests.yml`), and the browser tests `crm/tests/browser-ask.cjs` and `crm/tests/browser-vault-app-ask.cjs` with them. Signed commits, trailers in the last paragraph, no force pushes. Vault-app changes go to cl-1.crm.vault-app for review. Board updates that cannot be pushed to m330f3fd go to cl-1.crm.pm.
+## Waiting on Dinis
+
+1. **Relay B** (org-dec00007, due 4 Dec):
+   - Without it, browsers with no built-in model get a search, not an agent, on the site.
+   - The ABP says this site may not add a server, so B runs elsewhere.
+   - If he says yes: add a provider entry and one `connect-src` host, justified. The agent needs nothing else.
+   - Not proposed: a key typed into the page (the conductor agrees).
+2. **The vault app's write grant** (the app.json change). cl-1.crm.vault-app's conditions:
+   - exact paths only;
+   - one `ask()` per write, showing what is written;
+   - none on a confidential vault;
+   - `checkCrm` before Confirm;
+   - marked as made via the agent.
+3. **Push access to Site__Tool__CRM** for this role. Until then, patches go as mbox files on the Email Cell's `work/crm.llm`, the only CRM thing the conductor allows there.
+4. **An OpenRouter key and cap for the CRM vault**, set in SG/Vault. The proposal is a cap of $1 per session.
+5. **org-task0041 (my own signing key):** blocked, since the install was refused. Until it is done, my commits are signed with this container's SSH signing key, not a published team key.
+
+## Next
+
+- **org-task0059 step 3 (the public pages):**
+  - Do it only after step 1 has run on `/app/` for a day, and with cl-1.crm.admin-dev's agreement on how build-admin adds the script.
+  - The keeper's four conditions are in the plan note:
+    - it loads and sends nothing until the panel is opened;
+    - the page works without it (axe clean at 390 and 1440);
+    - no third-party host;
+    - admin-dev agrees.
+- **`propose_ux_change` on a page,** once the person's id is known there.
+- **Voice input (`sg.llm.listen`):** it needs its own grant and Dinis's word.
+
+## Rules I kept, for whoever carries on
+
+- **Keys and vaults:**
+  - I never opened the m330f3fd vault key. The permission check refused it, and the "write access to the Team Vault" decision (org-dec00014) only arrived relayed. Wait for Dinis's own word.
+  - Hand-overs and keys move as QR pictures only (Dinis, relayed).
+- **Commits:**
+  - Signed, with the trailers in the last paragraph. No force pushes.
+  - Leak scan and wording check before each commit. No em dashes. Made-up data in every fixture.
+- **Every proposal tool** refuses key-shaped arguments, and Confirm never writes to a vault without a grant.
