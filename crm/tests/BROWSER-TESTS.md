@@ -24,6 +24,7 @@ Each of these passed with only the built site, on 1 Dec 2026 (Site__Tool__CRM 99
 | send | `node crm/tests/browser-send.cjs` (a temporary out-folder and the public key `crm/team/keys/crm-dev-a-agenticcells.json` by default; the inbox and the append are answered by the test) |
 | foryou | `node crm/tests/browser-foryou.cjs` (the test makes a throwaway agent with the site's own `generate()` and trusts it for that page only; `for/index.json` is answered by the test) |
 | report | `node crm/tests/browser-report.cjs` |
+| app-path | `node crm/tests/browser-app-path.cjs` (serves the app itself on port 8766 under /app/, with version.json only at the root, as deployed: catches a relative fetch that only fails live, as QA-007 did) |
 | board, observe, passkey, personal, personal-rotate, personal-step3, personal-step4 | `node crm/tests/browser-<name>.cjs` |
 | keys | `node crm/tests/browser-keys.cjs <folder for shots>` |
 | ask-agent | `node crm/tests/browser-ask-agent.cjs [folder for shots]` (the browser agent on /app/, with a scripted stand-in for the on-device model; added by cl-1.crm.llm) |
