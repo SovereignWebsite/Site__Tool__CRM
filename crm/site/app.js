@@ -19,6 +19,7 @@ import * as BI from './board-items.mjs'; // board items read the same under both
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
 import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Show it is you, Waiting, Ready (org-task0063)
+import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
 import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
 
 const $ = (s) => document.querySelector(s);
@@ -774,6 +775,7 @@ async function mePage() {
     : (JN.selfServe(inv) ? `<p class="warn">Not sent: the sign-up route is not open yet. Send your QR code to ${esc(inv.by || 'Dinis')} instead.</p>` : '') + stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || (JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? `<li class="muted">None yet: your vault arrives here once ${esc(inv.by || 'Dinis')} confirms it's you.</li>` : `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`)}</ul>
+  ${V && canEdit() && myPersonId() ? DV.devicesSection(V.people.find((p) => p.id === myPersonId()), MY_FP) : ''}
   ${bare ? '' : designChooser()}
   ${await personalSection(list, !!inv?.by || !!inv?.invite)}
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
@@ -1035,6 +1037,24 @@ function wireActions() {
       else { await copyPicture(img); joinSt(`Copied. Now paste it to ${by} on WhatsApp.`); await new Promise((ok) => setTimeout(ok, 1200)); }
       JN.setStep(store(), 'wait'); route();
     } catch (e) { if (e?.name !== 'AbortError') joinSt('Sharing did not work here. Save the picture and send it to ' + by + '.', true); }
+  });
+  // Your devices (org-task0066, devices.mjs): a device-key picture, read, checked here, then the usual confirm.
+  const devSt = (t, bad) => { const el = $('#dev-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
+  const devPicture = async (file) => {
+    if (!file) return; devSt('Reading the picture…');
+    let text; try { text = await qrFromPicture(file); } catch (e) { return devSt('No QR code found in that picture. Try a sharper picture.', true); }
+    const r = await DV.readDeviceKey(text); if (!r.ok) return devSt(r.why, true);
+    devSt(''); const el = $('#dev-add');
+    let files; try { files = DV.addDeviceFiles(V, myPersonId(), r, nowIso()); } catch (e) { return devSt(e.message, true); }
+    if (el) el.open = false; ask('Add this device?', () => files, DV.addDeviceSummary(r));
+  };
+  $('#dev-file')?.addEventListener('change', (ev) => devPicture(ev.target.files?.[0]));
+  const dd = $('#dev-drop');
+  if (dd) { dd.addEventListener('click', () => $('#dev-file')?.click()); dd.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#dev-file')?.click(); } });
+    dd.addEventListener('dragover', (e) => e.preventDefault()); dd.addEventListener('drop', (e) => { e.preventDefault(); devPicture(e.dataTransfer?.files?.[0]); }); }
+  $('#dev-paste')?.addEventListener('click', async () => {
+    try { for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith('image/')); if (t) return devPicture(await it.getType(t)); } devSt('There is no picture to paste. Copy the picture itself, then press Paste again.', true); }
+    catch { devSt('Pasting pictures does not work in this browser. Choose the picture instead.', true); }
   });
   $('#join-again')?.addEventListener('click', () => { JN.setStep(store(), 'show'); route(); });
   $('#join-sent-other')?.addEventListener('click', () => { JN.setStep(store(), 'wait'); route(); });
