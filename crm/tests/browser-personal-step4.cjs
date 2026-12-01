@@ -7,7 +7,7 @@
 //   node crm/tests/browser-personal-step4.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs');
+const { go, settle, textIs } = require('./lib/go.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -61,12 +61,12 @@ function fakeWebAuthn() {
   await go(p, BASE + '#/me'); await settle(p, '#personal', '[data-forgetv="locl0001"]', '#pv-browsers');
   p.once('dialog', (d) => { check(/also taken out of your personal vault/.test(d.message()), `forget: confirm says "${d.message()}"`); d.accept(); });
   await p.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); await p.click('[data-forgetv="locl0001"]');
-  await p.waitForFunction(() => /personal vault was not updated/.test(document.querySelector('#v-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
+  await textIs(p, '#v-status', /personal vault was not updated/, { timeout: 20000 });
   check(/^Your personal vault was not updated \(/.test(await text('#v-status')), `forget: status "${await text('#v-status')}"`);
   check(!(await p.$('[data-forgetv="locl0001"]')), 'forget: the vault is still listed here');
   // Your browsers, Show them
   await p.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); /* You keeps these under More once a vault is held (org-task0080) */ await p.click('#pv-fold > summary'); await p.click('#pv-browsers summary'); await p.click('#pv-bshow');
-  await p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
+  await textIs(p, '#pv-status', /^Not done: /, { timeout: 20000 });
   check(/^Not done: /.test(await text('#pv-status')), `Your browsers: status "${await text('#pv-status')}"`);
   const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, `page is ${sw} px wide`);
   await b.close();

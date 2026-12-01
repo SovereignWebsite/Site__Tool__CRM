@@ -9,7 +9,7 @@
 //   node crm/tests/browser-personal-rotate.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs');
+const { go, settle, textIs } = require('./lib/go.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -90,7 +90,7 @@ const vk = (fill, id) => ['sgit', 'private', 'vault', ''].join('_') + fill.repea
   await go(A.p, BASE + '#/me'); await settle(A.p, '#pv-fold', '#pv-rotate', '#pv-rotate-go');
   const a0 = A.st.prompts;
   await A.p.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); /* You keeps these under More once a vault is held (org-task0080) */ await A.p.click('#pv-fold > summary'); await A.p.click('#pv-rotate summary'); await A.p.click('#pv-rotate-go');
-  await A.p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
+  await textIs(A.p, '#pv-status', /^Not done: /, { timeout: 20000 });
   check(A.st.prompts - a0 === 1, `Replace: ${A.st.prompts - a0} passkey prompts, want 1 (a step)`);
   check(/^Not done: /.test(await text(A.p, '#pv-status')), `Replace: status "${await text(A.p, '#pv-status')}"`);
   for (const [n, x] of [['A', A], ['B', B]]) { const sw = await x.p.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, `${n}: page is ${sw} px wide`); }

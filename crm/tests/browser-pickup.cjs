@@ -7,6 +7,7 @@
 //   node crm/tests/browser-pickup.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { textIs } = require('./lib/go.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -41,7 +42,7 @@ function fakeWebAuthn() {
   const fy = await A.evaluate(async () => (await (await import('./me.js')).forYou()).items);
   check(Array.isArray(fy) && fy.length === 0, `For you should skip the hand-over: ${JSON.stringify(fy)}`);
   await A.click('#pickup-open');
-  await A.waitForFunction(() => /^Not opened: /.test(document.querySelector('#rc-status')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+  await textIs(A, '#rc-status', /^Not opened: /, { timeout: 15000 });
   check(/^Not opened: .*does not know/.test(await text('#rc-status')), `untrusted hand-over: "${await text('#rc-status')}"`);
   check(await A.evaluate(() => localStorage.getItem('crm.picked')) === null, 'a refused hand-over was marked opened');
   check(await A.$eval('#pickup-open', (x) => !x.disabled).catch(() => false), 'Open stays disabled after a refusal');

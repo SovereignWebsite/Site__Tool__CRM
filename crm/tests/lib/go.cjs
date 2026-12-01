@@ -29,4 +29,9 @@ async function settle(page, ...selectors) {
   await page.waitForTimeout(400);
   await all();
 }
-module.exports = { go, settle };
+// Wait until an element's text matches, by locator (no eval under the CSP). Returns whether it did; the caller checks.
+// By cl-1.crm.vault-app, 1 Dec 2026.
+async function textIs(page, selector, re, { timeout = 20000 } = {}) {
+  return page.locator(selector).filter({ hasText: re }).first().waitFor({ state: 'attached', timeout }).then(() => true, () => false);
+}
+module.exports = { go, settle, textIs };

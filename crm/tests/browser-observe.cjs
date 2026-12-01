@@ -17,12 +17,14 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
   const b = await chromium.launch();
   const obs = (p, fn, arg) => p.evaluate(async ([f, a]) => { const O = await import('./observe.js'); return O[f](a); }, [fn, arg]);
   // The first visit loads the page; later ones change the hash in it, as a person's clicks do.
+  // Poll a check with evaluate (sent over the debugger, so no eval in the page). A wait-for-function under CI's
+  // Playwright 1.49.1 polls with eval, which the site's CSP refuses (crm/tests/BROWSER-TESTS.md).
+  const until = async (p, fn, arg, ms = 10000) => { for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(100)) if (await p.evaluate(fn, arg).catch(() => false)) return true; return false; };
   const visit = async (p, hash) => {
     if (!p.url().startsWith(BASE)) { await go(p, BASE + hash); await p.evaluate(async () => { window.__obs = await import('./observe.js'); }); return; }
     const want = hash.slice(2).split(/[/?]/)[0] || 'today';
     await p.evaluate((h) => { location.hash = h; }, hash);
-    // a synchronous check (an async one returns a promise, which is always truthy)
-    await p.waitForFunction((w) => window.__obs.pending().some((e) => e.page === '/#/' + w), want, { timeout: 10000 });
+    if (!(await until(p, (w) => window.__obs.pending().some((e) => e.page === '/#/' + w), want))) throw new Error(`no event for ${hash}`);
   };
   const pagehide = (p) => p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })));
 
@@ -53,7 +55,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.waitForSelector('#rc-text', { state: 'visible', timeout: 10000 }).catch(() => {});
     if (!(await p.isVisible('#rc-text'))) await p.evaluate(() => { const d = document.querySelector('#rc-text')?.closest('details'); if (d) d.open = true; });
     await p.fill('#rc-text', 'not a code'); await p.click('#receive [type=submit]');
-    await p.waitForFunction(() => window.__obs.pending().some((e) => e.event === 'open-fail'), null, { timeout: 10000 }).catch(() => {});
+    await until(p, () => window.__obs.pending().some((e) => e.event === 'open-fail'));
     const steps = await obs(p, 'pending'), fp = await p.evaluate(async () => (await (await import('./me.js')).myKey()).fp);
     for (const n of ['login', 'key-shown', 'copy-qr', 'share-opened', 'paste', 'open-fail']) check(steps.some((e) => e.event === n), `no ${n} step: ${steps.map((e) => e.event).join(', ')}`);
     const fail = steps.find((e) => e.event === 'open-fail');

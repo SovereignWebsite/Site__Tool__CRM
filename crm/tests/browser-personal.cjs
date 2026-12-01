@@ -9,7 +9,7 @@
 //   node crm/tests/browser-personal.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
+const { go, settle, textIs } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
@@ -55,7 +55,7 @@ function fakeWebAuthn() {
 
   // the page's own button: the vault service is blocked here, so it must fail plainly and stay usable
   await p.click('#pv-setup [type=submit]');
-  await p.waitForFunction(() => /^Not set up: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
+  await textIs(p, '#pv-status', /^Not set up: /, { timeout: 20000 });
   check(/^Not set up: /.test(await text('#pv-status')), `failed create: status "${await text('#pv-status')}"`);
   check(await p.$eval('#pv-setup [type=submit]', (x) => !x.disabled).catch(() => false), 'failed create: the button stays disabled');
   check(!(await p.evaluate(() => localStorage.getItem('crm.personal'))), 'failed create: still marked as set up');
