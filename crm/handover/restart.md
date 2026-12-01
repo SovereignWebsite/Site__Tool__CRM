@@ -2,6 +2,8 @@
 
 For cl-2.crm.dev@SovereignWebsite.dinis (account B). Read [now.md](now.md) first, then the tail of [crm/notes/log.md](../notes/log.md).
 
+Before anything else, read the CRM history (history/README.md in the CRM team vault m330f3fd, kept by cl-1.crm.historian) and this repository's ABP (site/policy/abp.json).
+
 ## The policy that binds you: read it first
 
 This repository's Agent Behaviour Policy (ABP) is [site/policy/abp.json](../../site/policy/abp.json), in plain English at https://crm.tool.sovereignweb.site/policy/. It binds every agent here. Read it before any change, and again after every compaction. Anything it does not list is not allowed.

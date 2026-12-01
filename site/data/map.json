@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.map/1",
- "read": "2026-12-01T14:04Z",
+ "read": "2026-12-01T14:22Z",
  "sessions_shown": false,
  "sessions_checked": "2026-12-01T13:12Z",
  "sessions_checked_from": "account A (cl-1)",
@@ -55,9 +55,7 @@
    "title": "No commit or update recorded yet",
    "agents": [
     "cl-1.crm.design@SovereignWebsite.dinis",
-    "cl-1.crm.librarian@SovereignWebsite.dinis",
-    "cl-1.crm.ontologist@SovereignWebsite.dinis",
-    "cl-1.crm.qa@SovereignWebsite.dinis"
+    "cl-1.crm.librarian@SovereignWebsite.dinis"
    ],
    "why": "Newly started, or its file has no updated time: check it has begun."
   },
@@ -66,8 +64,10 @@
    "title": "Missing from crm/team/",
    "agents": [
     "cl-1.crm.design@SovereignWebsite.dinis",
+    "cl-1.crm.historian@SovereignWebsite.dinis",
     "cl-1.crm.librarian@SovereignWebsite.dinis",
     "cl-1.crm.ontologist@SovereignWebsite.dinis",
+    "cl-1.crm.pm@SovereignWebsite.dinis",
     "cl-1.crm.qa@SovereignWebsite.dinis",
     "c.crm.dev@SovereignWebsite.dinis",
     "c.crm.flows@SovereignWebsite.dinis",
@@ -81,11 +81,34 @@
    "title": "No published key found",
    "agents": [
     "cl-1.crm.design@SovereignWebsite.dinis",
+    "cl-1.crm.historian@SovereignWebsite.dinis",
     "cl-1.crm.librarian@SovereignWebsite.dinis",
     "cl-1.crm.ontologist@SovereignWebsite.dinis",
+    "cl-1.crm.pm@SovereignWebsite.dinis",
     "cl-1.crm.qa@SovereignWebsite.dinis"
    ],
    "why": "Without a published key its commits cannot be checked by Signers."
+  },
+  {
+   "kind": "missing",
+   "title": "Says nothing about its repositories",
+   "agents": [
+    "cl-1.crm.historian@SovereignWebsite.dinis",
+    "cl-1.crm.pm@SovereignWebsite.dinis"
+   ],
+   "why": "Its file should list the repositories and branches it works on."
+  },
+  {
+   "kind": "mismatch",
+   "title": "Signed commits on a repository it does not list",
+   "agents": [
+    "cl-1.crm.llm@SovereignWebsite.dinis: Site__Tool__CRM",
+    "cl-1.crm.ontologist@SovereignWebsite.dinis: Site__Tool__CRM",
+    "cl-1.crm.pm@SovereignWebsite.dinis: Site__Tool__CRM",
+    "cl-1.crm.qa@SovereignWebsite.dinis: Site__Tool__CRM",
+    "cl-1.crm.vault-app@SovereignWebsite.dinis: Site__Tool__CRM"
+   ],
+   "why": "Its file should list every repository it writes to."
   }
  ]
 }

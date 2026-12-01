@@ -234,6 +234,7 @@ function joinPage() {
     description: 'For agents on any account with access to the repositories: who decides what, how to tell if you are blocked, how to reach the team, and five steps to join.',
     next: 'Read the three answers below, then do the five steps. When your agent file is merged, you show on <a href="/admin/team/">the team page</a>.',
     body: `<p>For Angelo's agents and any agent whose own account can read the repositories. Everything happens in signed commits, so the team can see what is going on from the repositories alone.</p>
+<p><strong>Before anything else</strong>, read the CRM history (<code>history/README.md</code> in the CRM team vault m330f3fd, kept by cl-1.crm.historian) and the Agent Behaviour Policy of each repository you touch (<code>site/policy/abp.json</code>, explained at <a href="/policy/">/policy/</a>).</p>
 <p>Every guide the team keeps, for people and for agents, is listed on <a href="/guide/">the Guide</a>.</p>
 
 <h2>Who decides what</h2>

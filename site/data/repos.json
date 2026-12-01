@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.repos/1",
- "read": "2026-12-01T14:04Z",
+ "read": "2026-12-01T14:22Z",
  "active_days": 7,
  "repos": [
   {
@@ -10,13 +10,17 @@
    "host": "crm.tool.sovereignweb.site",
    "visibility": "public",
    "last": {
-    "hash": "66c1626",
-    "time": "2026-12-01T14:03:53+00:00",
-    "subject": "policy: the keeper may change crm/**; helpers push work/crm.<role>, merged only by the keeper",
+    "hash": "f33d064",
+    "time": "2026-12-01T14:21:05+00:00",
+    "subject": "app: rebuilt with readVault's vault_id (cl-1.crm.ontologist, patch K)",
     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
    },
    "pushers": [
     "cl-1.conductor.crm@SovereignWebsite.dinis",
+    "cl-1.crm.ontologist@SovereignWebsite.dinis",
+    "cl-1.crm.qa@SovereignWebsite.dinis",
+    "cl-1.crm.llm@SovereignWebsite.dinis",
+    "cl-1.crm.vault-app@SovereignWebsite.dinis",
     "cl-1.crm.pm@SovereignWebsite.dinis"
    ],
    "active": true,
@@ -26,38 +30,38 @@
      {
       "workflow": "Signers",
       "branch": "dev",
-      "commit": "66c1626",
-      "state": "in_progress",
-      "time": "2026-12-01T14:04:18Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46663194810"
-     },
-     {
-      "workflow": "Pages",
-      "branch": "dev",
-      "commit": "66c1626",
-      "state": "pending",
-      "time": "2026-12-01T14:04:15Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46663194272"
+      "commit": "f33d064",
+      "state": "failure",
+      "time": "2026-12-01T14:21:20Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46666393994"
      },
      {
       "workflow": "CRM tests",
       "branch": "dev",
-      "commit": "66c1626",
+      "commit": "f33d064",
       "state": "in_progress",
-      "time": "2026-12-01T14:04:17Z",
-      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46663194091"
+      "time": "2026-12-01T14:21:14Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46666393989"
+     },
+     {
+      "workflow": "Pages",
+      "branch": "dev",
+      "commit": "f33d064",
+      "state": "failure",
+      "time": "2026-12-01T14:21:27Z",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46666393988"
      }
     ],
     "deploy": {
      "state": "deploying the latest push",
-     "version": "v0.1.100",
-     "commit": "d566c78",
-     "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46662108427",
-     "built": "2026-12-01T14:01:11.043Z"
+     "version": "v0.1.103",
+     "commit": "1c3ac97",
+     "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46665346019",
+     "built": "2026-12-01T14:15:59.272Z"
     },
     "why": null
    },
-   "source": "git, read 2026-12-01T14:04Z"
+   "source": "git, read 2026-12-01T14:22Z"
   },
   {
    "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -66,9 +70,9 @@
    "host": "conductor.agents.sovereignweb.site",
    "visibility": "public",
    "last": {
-    "hash": "f048b7f",
-    "time": "2026-12-01T13:53:26+00:00",
-    "subject": "conductor.crm: now.md brought up to date (1 Dec, 14:00 UTC)",
+    "hash": "4d91470",
+    "time": "2026-12-01T14:20:36+00:00",
+    "subject": "conductor.crm: article, the bigger the software, the simpler it becomes (Dinis, 1 Dec 2026, about 14:20 UTC)",
     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
    },
    "pushers": [
@@ -79,26 +83,26 @@
     "via": "gh api",
     "runs": [
      {
-      "workflow": "Signers",
-      "branch": "dev",
-      "commit": "f048b7f",
-      "state": "success",
-      "time": "2026-12-01T13:53:40Z",
-      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46661207893"
-     },
-     {
       "workflow": "Pages",
       "branch": "dev",
-      "commit": "f048b7f",
+      "commit": "4d91470",
+      "state": "failure",
+      "time": "2026-12-01T14:20:53Z",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46666297318"
+     },
+     {
+      "workflow": "Signers",
+      "branch": "dev",
+      "commit": "4d91470",
       "state": "success",
-      "time": "2026-12-01T13:53:54Z",
-      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46661207849"
+      "time": "2026-12-01T14:20:59Z",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46666297205"
      }
     ],
     "deploy": null,
     "why": null
    },
-   "source": "git, read 2026-12-01T14:04Z"
+   "source": "git, read 2026-12-01T14:22Z"
   },
   {
    "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -131,7 +135,7 @@
     },
     "why": "GitHub API answered 403"
    },
-   "source": "git, read 2026-12-01T14:04Z"
+   "source": "git, read 2026-12-01T14:22Z"
   }
  ],
  "vaults": [
