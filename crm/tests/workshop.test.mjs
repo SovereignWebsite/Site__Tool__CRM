@@ -36,8 +36,8 @@ test('all four checks ticked reads Ready to move; Trying first', () => {
 
 test('the pages: index, experiment and frame, with their tags and no inline script', () => {
   const xs = [base({ id: 'a', name: 'A <b>', status: 'dropped', dropped_because: 'Too <slow>' }), base({ id: 'b', name: 'B', findings: [{ at: '2026-12-01T10:00Z', text: 'old' }, { at: '2026-12-01T12:00Z', text: 'new', walk: '/x/' }] })];
-  const out = workshopFiles(xs, { 'workshop.js': '//', 'a/piece.mjs': '//' }, page);
-  assert.deepEqual(Object.keys(out).sort(), ['workshop/a/frame.html', 'workshop/a/index.html', 'workshop/a/piece.mjs', 'workshop/b/frame.html', 'workshop/b/index.html', 'workshop/index.html', 'workshop/workshop.js']);
+  const out = workshopFiles(xs, { 'workshop.js': '//', 'a/piece.js': '//' }, page);
+  assert.deepEqual(Object.keys(out).sort(), ['workshop/a/frame.html', 'workshop/a/index.html', 'workshop/a/piece.js', 'workshop/b/frame.html', 'workshop/b/index.html', 'workshop/index.html', 'workshop/workshop.js']);
   const idx = out['workshop/index.html'];
   assert.match(idx, /<h1>Workshop<\/h1>/);
   assert.match(idx, /<legend>Show<\/legend>/);
@@ -65,7 +65,7 @@ test('the pages: index, experiment and frame, with their tags and no inline scri
 test('renderPages writes the workshop and its agent views from crm/workshop/', () => {
   const ws = readWorkshop(join(ROOT, 'crm/workshop'));
   assert.ok(ws.experiments.length >= 3);
-  for (const id of ['decisions', 'welcome-next', 'the-board']) assert.ok(ws.files[`${id}/piece.mjs`], `${id}/piece.mjs`);
+  for (const id of ['decisions', 'welcome-next', 'the-board']) assert.ok(ws.files[`${id}/piece.js`], `${id}/piece.js`);
   for (const f of ['workshop.js', 'frame.js', 'workshop.css', 'frame.css']) assert.ok(ws.files[f], f);
   const files = renderPages({ team: { agents: [] }, repos: { repos: [], vaults: [] }, decisions: { decisions: [] }, map: { cleanup: [] }, workshop: ws, at: '2026-12-01T10:00:00Z' });
   for (const id of ['decisions', 'welcome-next', 'the-board']) {

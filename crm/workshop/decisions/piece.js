@@ -1,9 +1,9 @@
 // Workshop piece: Decisions, with decisions made for you (org-task0061). cl-1.crm.design's prototype decided-for-you.html
 // (1 Dec 2026), its behaviour and words: Waiting for you (one way; not five agreeing) above Decided for you (pending,
 // in effect, reversed), "5 of 5 agreed" with each backer's reason, Reverse this with a confirm, Show the record. Made-up
-// data only (data.mjs); nothing is written anywhere. Every value is escaped; bar widths are set through the DOM, as the
+// data only (data.js); nothing is written anywhere. Every value is escaped; bar widths are set through the DOM, as the
 // site's CSP refuses style attributes. By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
-import { decisions, RULE, H } from './data.mjs';
+import { decisions, RULE, H } from './data.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

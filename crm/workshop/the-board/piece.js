@@ -4,7 +4,7 @@
 // next step and due, Overdue in words, days since the last contact as dot and words, owner, draft), the one-line answer
 // (open deals, how many look stuck), Move with a confirm in a sentence. Design The Day: the same rows as the table.
 // Owner filter and search. Nothing is written anywhere. By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
-import { STAGES, ROWS } from './data.mjs';
+import { STAGES, ROWS } from './data.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const DAY = 864e5;
