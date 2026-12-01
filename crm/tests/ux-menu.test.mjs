@@ -40,7 +40,9 @@ test('the menu rule: Today and You kept, unusable pages skipped, More in file or
   assert.deepEqual(m.items.map((x) => x.id), ['board', 'today', 'me'], 'people and calendar are not usable here; Today added at the end; You last');
   assert.deepEqual(m.more.map((x) => x.id), ['hot', 'import']);
   assert.deepEqual(FV.menuFor('member', { from: 'ux/p-0000aaaa.json', sections: 'board', more: { a: 1 } }, MEMBER).items.map((x) => x.id), ['today', 'me'], 'a broken file still gives Today and You');
-  assert.deepEqual(FV.menuFor('member', null, []).items.map((x) => x.id), ['me'], 'no file: navFor\'s menu, no Today added');
+  assert.deepEqual(FV.menuFor('member', null, []).items.map((x) => x.id), ['today', 'me'], 'no file: navFor\'s menu, Today first (org-task0085)');
+  assert.deepEqual(FV.navFor('member', NO_TODAY).items.map((x) => x.id), ['today', 'board', 'people', 'me'], 'Today for members: first when the vault has none');
+  assert.deepEqual(FV.menuFor('member', { from: 'built-in member', sections: ['board', 'people'], more: ['hot'] }, NO_TODAY).items.map((x) => x.id), ['today', 'board', 'people', 'me'], 'before the model adds it: Today first all the same');
   assert.deepEqual(FV.menuFor('invitee', ux, MEMBER), { items: [], more: [] }, 'no menu for an invitee until a vault is open');
   assert.equal(FV.menuFor('owner', ux, ALL).items[0].title, 'Lead board', 'the owner keeps the menu\'s own names');
   assert.deepEqual(FV.menuFor('owner', { from: 'ux/p.json', sections: ['board'], more: ['hot'] }, S(['today', 'board', 'hot'])).more.map((x) => x.id), ['hot', 'decisions', 'people'], 'an owner keeps Decisions and People under More');

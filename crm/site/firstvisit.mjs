@@ -64,7 +64,9 @@ export function navFor(profile, sections) {
   if (profile === 'invitee') return { items: [], more: [] };
   if (profile === 'owner') return { items: [...OWNER_NAV, you], more: [] };
   const all = sections || [];
-  return { items: [...all.filter((x) => !MORE_IDS.includes(x.id)), you], more: all.filter((x) => MORE_IDS.includes(x.id)) };
+  // Today for members (org-task0085, cl-1.crm.design via cl-1.crm.pm): first when the vault's menu has no today section.
+  const today = all.some((x) => x.id === 'today') ? [] : [{ id: 'today', title: 'Today' }];
+  return { items: [...today, ...all.filter((x) => !MORE_IDS.includes(x.id)), you], more: all.filter((x) => MORE_IDS.includes(x.id)) };
 }
 
 // The menu from a person's UX (org-task0044 slice 1, read only; cl-1.crm.design's rules, 1 Dec 2026). ux is the model's
@@ -81,9 +83,9 @@ export function menuFor(profile, ux, usable) {
   const list = (ids) => (Array.isArray(ids) ? ids : []).filter((id) => typeof id === 'string' && id !== 'me' && titles.has(id));
   const ids = [];
   for (const id of list(ux?.sections)) if (!ids.includes(id)) ids.push(id);
-  // Today is added only for a file: with none the menu stays navFor's, even for a vault with no today section (the
-  // conductor, 20:55 UTC, until cl-1.crm.design rules on it).
-  if (!ids.includes('today') && String(ux?.from || '').startsWith('ux/')) ids.push('today');
+  // Today: a file that leaves it out gets it at the end (rule 2); with no file a member gets it first, as navFor
+  // (org-task0085), and an owner's built-in already has it.
+  if (!ids.includes('today')) { if (String(ux?.from || '').startsWith('ux/')) ids.push('today'); else ids.unshift('today'); }
   const more = [];
   for (const id of list(ux?.more)) if (!ids.includes(id) && !more.includes(id)) more.push(id);
   // An owner never loses one of OWNER_NAV's pages: one a file leaves out goes under More (a vault's menu may not list it).
