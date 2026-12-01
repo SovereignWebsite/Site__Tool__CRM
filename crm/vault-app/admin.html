@@ -94,7 +94,7 @@ ul { padding-left: 20px; } li { margin: 4px 0; }
     var bytes = files.reduce(function (n, f) { return n + (f.size || 0); }, 0);
     var data = files.filter(function (f) { return DATA.test(f.path) && /\.(json|eml|sig)$/.test(f.path); });
     var dataDirs = dirs.filter(function (d) { return DATA.test(d.path + '/'); });
-    var openReqs = dataDirs.length + 1 + data.length;
+    var openReqs = (t.lists === 1 ? 1 : dataDirs.length + 1) + data.length; // one listing (a recursive host) or one per folder, then one read per data file
     var single = dirs.filter(function (d) { return d.kids === 1; });
     var tiny = files.filter(function (f) { return f.size != null && f.size < 1024; });
     var top = {};
@@ -109,7 +109,7 @@ ul { padding-left: 20px; } li { margin: 4px 0; }
     $('#lead').textContent = 'What this vault holds, what makes it slow to open, and what to do about it. Read-only: nothing here changes the vault.';
     var h = '<div class="tiles">' + tile(files.length, 'files') + tile(dirs.length, 'folders') + tile(kb(bytes), 'in all') +
       tile(openReqs, 'requests to open the CRM app (about)', openReqs > 150) + tile(single.length, 'folders with one item', single.length > 20) + tile(tiny.length, 'files under 1 KB', tiny.length > 150) + '</div>';
-    h += '<p class="muted">The CRM app lists each data folder and reads each data file one at a time through the host: about one request per folder and one per file. This page itself took ' + t.lists + ' listings.</p>';
+    h += '<p class="muted">The CRM app lists the vault, then reads each data file through the host one request at a time, so the number of small files is what makes it slow to open. This page took ' + t.lists + ' listing' + (t.lists === 1 ? '' : 's') + '.</p>';
     h += '<h2>By top-level folder</h2><div class="wrap"><table><tr><th>Folder</th><th class="n">Files</th><th class="n">Folders</th><th class="n">One-item folders</th><th class="n">Size</th></tr>' +
       Object.keys(top).sort().map(function (k) { var r = top[k]; return '<tr><td><code>' + esc(k) + '</code></td><td class="n">' + r.files + '</td><td class="n">' + r.dirs + '</td><td class="n">' + r.single + '</td><td class="n">' + kb(r.bytes) + '</td></tr>'; }).join('') + '</table></div>';
     var g = Object.keys(groups).sort(function (a, b) { return groups[b] - groups[a]; });
