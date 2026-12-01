@@ -158,5 +158,8 @@ test('a vault link holds no key', () => {
   assert.match(crm.checkVaultLink({ ...link, read_key: 'x' }).join(), /field read_key is not allowed/);
   assert.match(crm.checkVaultLink({ ...link, description: 'key ' + 'A1b2'.repeat(10) }).join(), /key-shaped: refused/);
   assert.match(crm.checkVaultLink({ ...link, pin: { mode: 'latest', commit: 'x' } }).join(), /pin is not/);
-  assert.match(crm.checkVaultLink({ ...link, ref_id: 'lk-x' }).join(), /ref_id is not/);
+  assert.deepEqual(crm.checkVaultLink({ ...link, pin: { mode: 'commit', commit: '01c960ab717c' }, public_id: 'pub-1' }), [], 'a commit pin and a public id');
+  assert.match(crm.checkVaultLink({ ...link, pin: { mode: 'commit' } }).join(), /pin is not/);
+  assert.deepEqual(crm.checkVaultLink({ vault_id: 'abcd1234', ref_id: 'lk-0123456789ab' }), [], 'only vault_id and ref_id are required');
+  assert.match(crm.checkVaultLink({ ...link, ref_id: '' }).join(), /ref_id is not an id/);
 });

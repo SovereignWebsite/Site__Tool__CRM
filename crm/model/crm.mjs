@@ -1552,22 +1552,30 @@ export function checkForYou(list) {
   return e;
 }
 
-// A linked vault (Vault of Vaults, cl-1.crm.vault-app, 1 Dec 2026): subvaults/<name>.link.json in a vault says another
-// vault is linked here read-only, e.g. the CRM's screens in their own vault. SG/Send's shape, named crm.vault-link/1 here:
-//   { vault_id, ref_id: 'lk-<12 hex>', label, pin: { mode: 'latest' }, description }
-// It never holds a key: the read key is kept by sgit under .vault/owner/ (ro-links.json), outside the records. Any other
-// field, or anything key-shaped in its text, is refused (cl-1.conductor.crm: "never holds anything but a read key", and
-// that key not even here).
-export const VAULT_LINK_PIN_MODES = ['latest'];
+// A linked vault (Vault of Vaults, cl-1.crm.vault-app, 1 Dec 2026): subvaults/<name>.link.json says another vault is linked
+// here read-only, e.g. the CRM's screens in their own vault. The format is SG/Vault's own sub-vault link, read by the vault
+// UI and the SG/App host (SGraph-AI__App__Send dev, library/guides/vault-html/SUB-VAULTS-AND-LINKS.md, section 1), named
+// crm.vault-link/1 here:
+//   { vault_id (the child's public id), ref_id (unique; by convention lk-<12 hex>, matching sgit's .vault/owner/ro-links.json
+//     record), label?, description?, public_id? (a published Public-Preview id), pin?: { mode: 'latest' } | { mode: 'commit',
+//     commit: <commit id> } }
+// It never holds a key: the read key is kept by sgit under .vault/owner/, outside the records. Any other field, or anything
+// key-shaped in its text, is refused. The length limits are the CRM's own; SG/Vault sets none. A commit pin is how a UI
+// release can be reviewed before a data vault takes it (vault-app). External-resource links (type, url) are not used here.
+export const VAULT_LINK_PIN_MODES = ['latest', 'commit'];
 export function checkVaultLink(x) {
   const e = [], at = `vault link ${x?.ref_id ?? '?'}:`;
   if (!x || typeof x !== 'object' || Array.isArray(x)) return [`${at} not an object`];
-  for (const k of Object.keys(x)) if (!['vault_id', 'ref_id', 'label', 'pin', 'description'].includes(k)) e.push(`${at} field ${k} is not allowed (a link holds no key)`);
+  for (const k of Object.keys(x)) if (!['vault_id', 'ref_id', 'label', 'pin', 'description', 'public_id'].includes(k)) e.push(`${at} field ${k} is not allowed (a link holds no key)`);
   if (!/^[a-z0-9]{4,32}$/.test(x.vault_id || '')) e.push(`${at} vault_id is not a vault id`);
-  if (!/^lk-[0-9a-f]{12}$/.test(x.ref_id || '')) e.push(`${at} ref_id is not lk-<12 hex>`);
-  if (typeof x.label !== 'string' || !x.label.trim() || x.label.length > 80) e.push(`${at} label is not text of 1 to 80`);
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(x.ref_id || '')) e.push(`${at} ref_id is not an id (by convention lk-<12 hex>)`);
+  if (x.label != null && (typeof x.label !== 'string' || !x.label.trim() || x.label.length > 80)) e.push(`${at} label is not text of 1 to 80`);
   if (x.description != null && (typeof x.description !== 'string' || x.description.length > 400)) e.push(`${at} description is not text of up to 400`);
-  if (!x.pin || typeof x.pin !== 'object' || Object.keys(x.pin).some((k) => k !== 'mode') || !VAULT_LINK_PIN_MODES.includes(x.pin.mode)) e.push(`${at} pin is not { mode: ${VAULT_LINK_PIN_MODES.join(' | ')} }`);
+  if (x.public_id != null && !/^[A-Za-z0-9_-]{1,64}$/.test(x.public_id)) e.push(`${at} public_id is not an id`);
+  if (x.pin != null) {
+    const p = x.pin, ok = p && typeof p === 'object' && (p.mode === 'latest' ? Object.keys(p).length === 1 : p.mode === 'commit' && Object.keys(p).length === 2 && /^[0-9a-f]{7,64}$/.test(p.commit || ''));
+    if (!ok) e.push(`${at} pin is not { mode: latest } or { mode: commit, commit: <commit id> }`);
+  }
   if (/sgit_|PRIVATE|[A-Za-z0-9_-]{32,}/.test(`${x.label ?? ''} ${x.description ?? ''}`)) e.push(`${at} its text holds something key-shaped: refused`);
   return e;
 }
