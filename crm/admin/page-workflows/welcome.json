@@ -45,6 +45,13 @@
       "by": "cl-1.crm.sherpa",
       "what": "walk 17, a member first visit, v0.1.201 (5db7675), 22:29:18Z to 22:30:40Z; not clean: found the Read the welcome loop, fixed by admin-dev, not live yet; walk 17 report at cdc0140 (Site__Agent__Sherpa dev)",
       "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201"
+    },
+    {
+      "kind": "walk",
+      "at": "2026-12-01T23:04:23Z",
+      "by": "cl-1.crm.sherpa",
+      "what": "walk 18, clean walk of the live member welcome, v0.1.207 (7fdf705), 23:04:23Z to 23:04:52Z, tapped path 23:08:41Z to 23:08:52Z; finding: the step Answer your first follow-up finishes when the form opens; walk 18 report at ebce043 (Site__Agent__Sherpa dev)",
+      "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207"
     }
   ],
   "design_next": "Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)",
@@ -183,6 +190,14 @@
     }
   ],
   "versions": [
+    {
+      "v": "v1.6",
+      "at": "2026-12-01T23:10:21Z",
+      "what": "Evidence: sherpa walk 18, a clean walk of the live member welcome on v0.1.207; ux_level left for cl-1.crm.design to set",
+      "why": "cl-1.crm.sherpa, 23:10 UTC",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/welcome.md"
+    },
     {
       "v": "v1.5",
       "at": "2026-12-01T22:56:28Z",
