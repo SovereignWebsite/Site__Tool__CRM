@@ -4,11 +4,11 @@
  "title": "What is wired to the CRM",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T16:37:23Z",
+ "at": "2026-12-01T16:43:11Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.repos/1",
-  "read": "2026-12-01T16:37Z",
+  "read": "2026-12-01T16:43Z",
   "active_days": 7,
   "repos": [
    {
@@ -18,9 +18,9 @@
     "host": "crm.tool.sovereignweb.site",
     "visibility": "public",
     "last": {
-     "hash": "cc88e19",
-     "time": "2026-12-01T16:33:08+00:00",
-     "subject": "site/app: rebuild with the one Next for you queue, design's first-visit points and board items (board-items.mjs)",
+     "hash": "533c872",
+     "time": "2026-12-01T16:42:17+00:00",
+     "subject": "crm: the link rule beside the QR-only rule (Dinis, about 16:35 UTC)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
     },
     "pushers": [
@@ -31,40 +31,40 @@
      "via": "gh api",
      "runs": [
       {
-       "workflow": "Signers",
-       "branch": "dev",
-       "commit": "e652711",
-       "state": "success",
-       "time": "2026-12-01T16:29:15Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711888"
-      },
-      {
        "workflow": "Pages",
        "branch": "dev",
-       "commit": "e652711",
-       "state": "success",
-       "time": "2026-12-01T16:32:03Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711299"
+       "commit": "533c872",
+       "state": "queued",
+       "time": "2026-12-01T16:43:08Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569969"
+      },
+      {
+       "workflow": "Signers",
+       "branch": "dev",
+       "commit": "533c872",
+       "state": "queued",
+       "time": "2026-12-01T16:43:08Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569855"
       },
       {
        "workflow": "CRM tests",
        "branch": "dev",
-       "commit": "e652711",
-       "state": "failure",
-       "time": "2026-12-01T16:33:19Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711254"
+       "commit": "533c872",
+       "state": "queued",
+       "time": "2026-12-01T16:43:08Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569734"
       }
      ],
      "deploy": {
       "state": "deploying the latest push",
-      "version": "v0.1.136",
-      "commit": "e652711",
-      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711299",
-      "built": "2026-12-01T16:30:27.782Z"
+      "version": "v0.1.138",
+      "commit": "97a0cca",
+      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46693578295",
+      "built": "2026-12-01T16:39:40.591Z"
      },
      "why": null
     },
-    "source": "git, read 2026-12-01T16:37Z"
+    "source": "git, read 2026-12-01T16:43Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -105,7 +105,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T16:37Z"
+    "source": "git, read 2026-12-01T16:43Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -138,7 +138,7 @@
      },
      "why": "GitHub API answered 403"
     },
-    "source": "git, read 2026-12-01T16:37Z"
+    "source": "git, read 2026-12-01T16:43Z"
    }
   ],
   "vaults": [

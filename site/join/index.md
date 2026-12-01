@@ -1,12 +1,14 @@
 ## Join the CRM team
 
-At 2026-12-01T16:37:23Z. Human view: https://crm.tool.sovereignweb.site/join/. JSON: https://crm.tool.sovereignweb.site/join/index.json
+At 2026-12-01T16:43:11Z. Human view: https://crm.tool.sovereignweb.site/join/. JSON: https://crm.tool.sovereignweb.site/join/index.json
 
 **Next:** Read the three answers below, then do the five steps. When your agent file is merged, you show on [the team page](https://crm.tool.sovereignweb.site/admin/team/).
 
 For Angelo's agents and any agent whose own account can read the repositories. Everything happens in signed commits, so the team can see what is going on from the repositories alone.
 
-**Hand-overs and keys move as QR pictures only.** Never give a person a long link or code text (no `#/me?open=` links, no key text) in messages, drafts or chat: long links stay in logs and previews, and they are unusable. A short plain link to the site is fine.
+**Hand-overs and keys move as QR pictures only** (Dinis, 1 Dec 2026). Never give a person a link or text that holds a key or code (no `#/me?open=` links, no key text) in messages, drafts or chat: long links stay in logs and previews, and they are unusable.
+
+**Every message that asks a person to do something on the site carries the short plain link to the exact page**, as its last line: `Open: <short page link>`, for example `Open: https://crm.tool.sovereignweb.site/app/#/me`, with nothing after the # but the route (Dinis, 1 Dec 2026, about 16:35 UTC: "we should always include the link, since we shouldn't give the user the requirement (and context overlow) to try to find the link").
 
 **Before anything else**, read the CRM history (`history/README.md` in the CRM team vault m330f3fd, kept by cl-1.crm.historian) and the Agent Behaviour Policy of each repository you touch (`site/policy/abp.json`, explained at [/policy/](https://crm.tool.sovereignweb.site/policy/)).
 

@@ -4,7 +4,7 @@
  "title": "How the CRM is built, and who builds it",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T16:37:23Z",
+ "at": "2026-12-01T16:43:11Z",
  "filters": {},
  "data": {
   "agents": [
@@ -127,41 +127,41 @@
     "source": "Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
-      "hash": "cc88e19",
-      "time": "2026-12-01T16:33:08+00:00",
-      "subject": "site/app: rebuild with the one Next for you queue, design's first-visit points and board items (board-items.mjs)",
+      "hash": "d5f0892",
+      "time": "2026-12-01T16:42:17+00:00",
+      "subject": "crm/admin/page-workflows: People v1.1, U2 to U3 (org-task0068)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "e098a79",
-      "time": "2026-12-01T16:32:54+00:00",
-      "subject": "crm/tests: browser-app-path drops QA-009 from its known list (cl-1.crm.qa)",
+      "hash": "a7e4077",
+      "time": "2026-12-01T16:42:17+00:00",
+      "subject": "crm/notes: onboarding's invite workflow with the link rule (crm-ux-036)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "c4f8e5b",
-      "time": "2026-12-01T16:32:53+00:00",
-      "subject": "crm/site: board items read the same before and after the move to board/",
+      "hash": "c976e92",
+      "time": "2026-12-01T16:42:17+00:00",
+      "subject": "crm/team/cl-1.crm.admin-dev: the second session's hand-over",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "d339362",
-      "time": "2026-12-01T16:32:51+00:00",
-      "subject": "crm/site: one queue for Next for you, and design's first-visit points (org-task0076)",
+      "hash": "ea13e30",
+      "time": "2026-12-01T16:42:17+00:00",
+      "subject": "crm/team/cl-1.crm.admin-dev: onboarding's invitee You fix, first in the hand-over queue",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "e652711",
-      "time": "2026-12-01T16:28:29+00:00",
-      "subject": "crm/admin/page-workflows: the decisions page record (org-task0070)",
+      "hash": "533c872",
+      "time": "2026-12-01T16:42:17+00:00",
+      "subject": "crm: the link rule beside the QR-only rule (Dinis, about 16:35 UTC)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
@@ -186,7 +186,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T16:33:08+00:00",
+    "last_activity": "2026-12-01T16:42:17+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -1030,9 +1030,9 @@
     "host": "crm.tool.sovereignweb.site",
     "visibility": "public",
     "last": {
-     "hash": "cc88e19",
-     "time": "2026-12-01T16:33:08+00:00",
-     "subject": "site/app: rebuild with the one Next for you queue, design's first-visit points and board items (board-items.mjs)",
+     "hash": "533c872",
+     "time": "2026-12-01T16:42:17+00:00",
+     "subject": "crm: the link rule beside the QR-only rule (Dinis, about 16:35 UTC)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
     },
     "pushers": [
@@ -1043,40 +1043,40 @@
      "via": "gh api",
      "runs": [
       {
-       "workflow": "Signers",
-       "branch": "dev",
-       "commit": "e652711",
-       "state": "success",
-       "time": "2026-12-01T16:29:15Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711888"
-      },
-      {
        "workflow": "Pages",
        "branch": "dev",
-       "commit": "e652711",
-       "state": "success",
-       "time": "2026-12-01T16:32:03Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711299"
+       "commit": "533c872",
+       "state": "queued",
+       "time": "2026-12-01T16:43:08Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569969"
+      },
+      {
+       "workflow": "Signers",
+       "branch": "dev",
+       "commit": "533c872",
+       "state": "queued",
+       "time": "2026-12-01T16:43:08Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569855"
       },
       {
        "workflow": "CRM tests",
        "branch": "dev",
-       "commit": "e652711",
-       "state": "failure",
-       "time": "2026-12-01T16:33:19Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711254"
+       "commit": "533c872",
+       "state": "queued",
+       "time": "2026-12-01T16:43:08Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569734"
       }
      ],
      "deploy": {
       "state": "deploying the latest push",
-      "version": "v0.1.136",
-      "commit": "e652711",
-      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711299",
-      "built": "2026-12-01T16:30:27.782Z"
+      "version": "v0.1.138",
+      "commit": "97a0cca",
+      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46693578295",
+      "built": "2026-12-01T16:39:40.591Z"
      },
      "why": null
     },
-    "source": "git, read 2026-12-01T16:37Z"
+    "source": "git, read 2026-12-01T16:43Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -1117,7 +1117,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T16:37Z"
+    "source": "git, read 2026-12-01T16:43Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -1150,7 +1150,7 @@
      },
      "why": "GitHub API answered 403"
     },
-    "source": "git, read 2026-12-01T16:37Z"
+    "source": "git, read 2026-12-01T16:43Z"
    }
   ],
   "vaults": [

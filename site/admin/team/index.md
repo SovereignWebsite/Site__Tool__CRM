@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T16:37:23Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T16:43:11Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -47,7 +47,7 @@ AgentWorks onStateWaitsLast change
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its…
 Working
 5 on Dinis3 on agents
-3 min ago
+0 min ago
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
@@ -55,7 +55,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [cc88e19](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/cc88e19) Site__Tool__CRM dev, 1 Dec 2026, 16:33 UTC: site/app: rebuild with the one Next for you queue, design's first-visit points and board items (board-items.mjs)
+- **Latest commit**: [d5f0892](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/d5f0892) Site__Tool__CRM dev, 1 Dec 2026, 16:42 UTC: crm/admin/page-workflows: People v1.1, U2 to U3 (org-task0068)
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -72,7 +72,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-57 min ago
+1 h ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -91,7 +91,7 @@ The CRM's dev for its admin, build and team section, and the guide for joining t
 The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or…
 Working
 2 on agents
-2 h ago
+3 h ago
 
 The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or email, a business contact, Dinis on his iPhone, an agent joining) and writes the guidance they need: start-here paths, hints, how-tos, empty states, error messages. Reports ranked fixes with screenshots and exact wording. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -378,7 +378,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 16:37 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 16:43 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 

@@ -1,12 +1,12 @@
 ## What is wired to the CRM
 
-Vault (none), at 2026-12-01T16:37:23Z. Human view: /admin/repos/
+Vault (none), at 2026-12-01T16:43:11Z. Human view: /admin/repos/
 
 ### repos (3)
 
 | repo | branch | purpose | host | visibility | last | pushers | active |
 |---|---|---|---|---|---|---|---|
-| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | {"hash":"cc88e19","time":"2026-12-01T16:33:08+00:00","subject":"site/app: rebuild with the one Next for you queue, design's first-visit points and board items ( | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | {"hash":"533c872","time":"2026-12-01T16:42:17+00:00","subject":"crm: the link rule beside the QR-only rule (Dinis, about 16:35 UTC)","agent":"cl-1.conductor.crm | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
 | SovereignWebsite/Site__Agent__Conductor | dev | conductor.crm's area: state, decisions, team | conductor.agents.sovereignweb.site | public | {"hash":"95e8533","time":"2026-12-01T16:31:45+00:00","subject":"cl-1.conductor.studio: padel plays v0.7 option noted","agent":null} | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
 | SovereignWebsite/Site__Agent__CRM | dev | account C's CRM agents and the explainers (crm.agents.sovereignweb.site) | crm.agents.sovereignweb.site | public | {"hash":"13378d4","time":"2026-12-01T11:09:14+00:00","subject":"c.crm.dev: conductor.c's new session","agent":"c.crm.dev@SovereignWebsite.dinis"} | ["c.crm.dev@SovereignWebsite.dinis","c.crm.studio@SovereignWebsite.dinis","c.crm.flows@SovereignWebsite.dinis","c.crm.fractal@SovereignWebsite.dinis"] | true |
 
@@ -26,7 +26,7 @@ The page's own words:
 
 **Next:** To work on one, clone it over https as [Join](https://crm.tool.sovereignweb.site/join/#clone) says; only cl-1.conductor.crm merges into Site__Tool__CRM dev and deploys the live site.
 
-Read 1 Dec 2026, 16:37 UTC. Active means a commit in the last 7 days. "Who pushes" is read from the `Agent:` trailers of the last 30 commits.
+Read 1 Dec 2026, 16:43 UTC. Active means a commit in the last 7 days. "Who pushes" is read from the `Agent:` trailers of the last 30 commits.
 
 ## Repositories
 
@@ -34,16 +34,16 @@ Read 1 Dec 2026, 16:37 UTC. Active means a commit in the last 7 days. "Who pushe
 
 the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys
 
-- **Last commit**: [cc88e19](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/cc88e19) 1 Dec 2026, 16:33 UTC: site/app: rebuild with the one Next for you queue, design's first-visit points and board items (board-items.mjs) (cl-1.conductor.crm)
+- **Last commit**: [533c872](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/533c872) 1 Dec 2026, 16:42 UTC: crm: the link rule beside the QR-only rule (Dinis, about 16:35 UTC) (cl-1.conductor.crm)
 - **Who pushes**: cl-1.conductor.crm
 - **Checks**:
-- Site: **deploying the latest push**, v0.1.136 `e652711`, built 1 Dec 2026, 16:30 UTC ([run](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711299))
-- [Signers](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711888) `e652711`: **success**, 1 Dec 2026, 16:29 UTC
-- [Pages](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711299) `e652711`: **success**, 1 Dec 2026, 16:32 UTC
-- [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46691711254) `e652711`: **failure**, 1 Dec 2026, 16:33 UTC
+- Site: **deploying the latest push**, v0.1.138 `97a0cca`, built 1 Dec 2026, 16:39 UTC ([run](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46693578295))
+- [Pages](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569969) `533c872`: **queued**, 1 Dec 2026, 16:43 UTC
+- [Signers](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569855) `533c872`: **queued**, 1 Dec 2026, 16:43 UTC
+- [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46694569734) `533c872`: **queued**, 1 Dec 2026, 16:43 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T16:37Z
+- **Source**: git, read 2026-12-01T16:43Z
 - **[Site__Agent__Conductor](https://github.com/SovereignWebsite/Site__Agent__Conductor/tree/dev)** `dev` active
 
 conductor.crm's area: state, decisions, team
@@ -55,7 +55,7 @@ conductor.crm's area: state, decisions, team
 - [Signers](https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46692280251) `95e8533`: **failure**, 1 Dec 2026, 16:32 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T16:37Z
+- **Source**: git, read 2026-12-01T16:43Z
 - **[Site__Agent__CRM](https://github.com/SovereignWebsite/Site__Agent__CRM/tree/dev)** `dev` active
 
 account C's CRM agents and the explainers (crm.agents.sovereignweb.site)
@@ -65,7 +65,7 @@ account C's CRM agents and the explainers (crm.agents.sovereignweb.site)
 - **Checks**:
 - Site: **live at the head of dev**, v0.1.107 `13378d4`, built 1 Dec 2026, 11:09 UTC ([run](https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46633658480))
 - Workflow runs not read (GitHub API answered 403)
-- **Source**: git, read 2026-12-01T16:37Z
+- **Source**: git, read 2026-12-01T16:43Z
 
 ## Vaults
 
