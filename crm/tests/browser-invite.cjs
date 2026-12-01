@@ -1,7 +1,8 @@
-// Browser check of the invitee path (cl-1.crm.sherpa recheck 01, org-task0033; org-task0026), at 390 and 320 px:
-// an invite link says who invited you and the three steps; after Log in, which WhatsApp chat to pick, the one-device
-// line, step 2 as "Open what comes back" with the other ways folded, the empty vaults line; a cut-short hand-over link
-// and a code for another browser each get their own plain message. No sideways scroll, no page error.
+// Browser check of the invitee path, at 390 and 320 px (cl-1.crm.sherpa recheck 01, org-task0033; org-task0026;
+// cl-1.crm.design's cold walk, org-task0032): an invite link says who invited you; no demo frame on You until you have a
+// vault of your own; one three-step stepper with the current step marked; "Make my key"; which WhatsApp chat to pick; one
+// same-device line; step 3 quiet until you send, then "Waiting for ..."; the other ways folded; the empty vaults line; a
+// cut-short hand-over link and a code for another browser each get their own plain message. No sideways scroll.
 //   node crm/tests/browser-invite.cjs   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
@@ -9,6 +10,7 @@ const BASE = 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
 const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+const step = async (p) => text(p, 'ol.stepper li[aria-current="step"]');
 
 (async () => {
   const b = await chromium.launch();
@@ -16,21 +18,33 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
     const ctx = await b.newContext({ viewport: { width, height: 800 } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(`${width}: page error ${e.message}`));
+    await p.addInitScript(() => { window.open = () => null; }); // the Send links open WhatsApp or mail: not in this test
     const wide = async (where) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width} ${where}: page is ${sw} px wide`); };
 
     await p.goto(BASE + '#/me?invite=demo-0001&by=Sam%20Organiser'); await p.waitForSelector('#li-name');
-    check(/^Sam Organiser invited you to the CRM team\. Three steps, all on this phone:/.test(await text(p, '.invited')), `${width} invite: no line on who invited you`);
-    check((await p.$$('.invited li')).length === 3, `${width} invite: not three steps`);
-    await wide('invite, logged out');
+    check(await text(p, 'h1') === 'Open the vault you were invited to', `${width} invite: heading "${await text(p, 'h1')}"`);
+    check(/^Sam Organiser invited you to the CRM team\./.test(await text(p, '.invited')), `${width} invite: no line on who invited you`);
+    check((await p.$$('ol.stepper li')).length === 3 && /^1 Make your key$/.test(await step(p)), `${width} invite: stepper at "${await step(p)}"`);
+    check(!(await p.isVisible('#banner')) && !(await p.isVisible('#vaulthead')) && !(await p.isVisible('#me')), `${width} invite: the demo frame or Set your name shows`);
+    check(await text(p, '#login [type=submit]') === 'Make my key', `${width} invite: the button says "${await text(p, '#login [type=submit]')}"`);
+    check(/so Sam Organiser knows who sent it/.test(await text(p, '#login label')), `${width} invite: the name field does not say why`);
+    await wide('invite, no key yet');
 
     await p.fill('#li-name', 'Pat Example'); await p.click('#login [type=submit]'); await p.waitForSelector('img.qr', { timeout: 30000 });
+    check(/^2 Send it to Sam Organiser$/.test(await step(p)), `${width} You: stepper at "${await step(p)}"`);
     check(await text(p, '.wa-note') === 'WhatsApp opens: choose Sam Organiser and press send.', `${width} You: WhatsApp note "${await text(p, '.wa-note')}"`);
-    check(/^Do this on the device you will use the CRM on/.test(await text(p, '.device-note')), `${width} You: no one-device line`);
-    check(await text(p, '.take h2') === '2. Open what comes back', `${width} You: step 2 heading "${await text(p, '.take h2')}"`);
-    check(/^Tap the link Sam Organiser sent you, on this phone\./.test(await text(p, '.take p')), `${width} You: step 2 does not lead with the link`);
-    check(await p.$eval('details.other-ways', (d) => !d.open).catch(() => false), `${width} You: the other ways are not folded`);
+    check((await p.$$('.device-note')).length === 1, `${width} You: not one same-device line`);
+    check(await text(p, '.take h2') === 'Step 3 of 3: open what comes back', `${width} You: step 3 heading "${await text(p, '.take h2')}"`);
+    check(/^When Sam Organiser sends your link back/.test(await text(p, '.sent-state')), `${width} You: step 3 before sending "${await text(p, '.sent-state')}"`);
+    check(await p.$eval('details.step3', (d) => !d.open).catch(() => false), `${width} You: step 3 is not quiet before sending`);
     check(/None yet: send your key \(1\), then open the link that comes back \(2\)\./.test(await text(p, 'main')), `${width} You: empty vaults line`);
-    await wide('You, logged in');
+    await wide('You, key made');
+
+    await p.click('.send-key a.button:not(.quiet)'); await p.waitForTimeout(800);
+    check(/^3 Open what comes back$/.test(await step(p)), `${width} after Send: stepper at "${await step(p)}"`);
+    check(/^Waiting for Sam Organiser\. This can take a few hours; you can close this page\.$/.test(await text(p, '.sent-state')), `${width} after Send: "${await text(p, '.sent-state')}"`);
+    check(await p.$eval('details.step3', (d) => d.open).catch(() => false), `${width} after Send: step 3 is not open`);
+    check(await p.$eval('details.other-ways', (d) => !d.open).catch(() => false), `${width} after Send: the other ways are not folded`);
 
     await p.goto(BASE + '#/today'); await p.waitForSelector('h1');
     await p.goto(BASE + '#/me?open=m1.0123456789ab'); await p.waitForSelector('#rc-status');

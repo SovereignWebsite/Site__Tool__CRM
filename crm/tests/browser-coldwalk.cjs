@@ -1,6 +1,6 @@
 // Browser check of the fixes from cl-1.crm.sherpa's cold walk 01 (org-task0020), in demo mode, at 390, 375 and 320 px:
 // no sideways scroll on Today, You and Open with a vault key; the invite button's label and wrapping; no copy failure
-// straight after Log in; the menu item and the line for invitees on Open with a vault key; the paste box's two messages.
+// straight after Log in; Open with a vault key off the menu, linked from You, with the line for invitees; the paste box.
 //   node crm/tests/browser-coldwalk.cjs <out-folder>   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
@@ -27,8 +27,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     if (OUT && width === 320) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, 'today-320.png') }); }
 
     const menu = await p.$$eval('header.bar nav a', (as) => as.map((a) => a.textContent.trim()));
-    check(menu.includes('Open with a vault key') && !menu.includes('Open your vault'), `${width} menu: ${menu.join(', ')}`);
-    check(menu.indexOf('Open with a vault key') === menu.indexOf('You') + 1, `${width} menu: Open with a vault key is not just below You`);
+    // Open with a vault key is a quiet link on You, not in the menu (org-task0038).
+    check(!menu.includes('Open with a vault key') && !menu.includes('Open your vault') && menu.includes('You'), `${width} menu: ${menu.join(', ')}`);
 
     await p.goto(BASE + '#/open'); await p.waitForSelector('h1');
     check((await p.textContent('h1')).trim() === 'Open with a vault key', `${width} open page title`);
@@ -40,10 +40,13 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.waitForSelector('img.qr', { timeout: 30000 }); await p.waitForTimeout(800);
     const status = ((await p.textContent('#copy-status').catch(() => '')) || '').trim();
     check(status === '', `${width} You: after Log in the copy status says "${status}"`);
-    check(/^Dinis sends back a link made for this browser\. Open it on this same phone\.$/.test(((await p.textContent('.next-step').catch(() => '')) || '').trim()), `${width} You: no line on what happens next`);
-    check(/^Do this on the device you will use the CRM on: what comes back opens only in this browser\.$/.test(((await p.textContent('.device-note').catch(() => '')) || '').trim()), `${width} You: no line on using one device`);
+    check(/^Do this on the device you will use the CRM on: Dinis sends back a link that opens only in this browser\.$/.test(((await p.textContent('.device-note').catch(() => '')) || '').trim()), `${width} You: the same-device line`);
+    check((await p.$$('.device-note')).length === 1, `${width} You: not exactly one same-device line`);
+    check(!!(await p.$('.open-link a[href="#/open"]')), `${width} You: no quiet link to Open with a vault key`);
     // A code sealed to another browser's key: a plain reason with both fingerprints (org-task0026).
     const other = JSON.stringify({ v: 1, kind: 'pki.sgit.ai/qr/sealed/v1', to: 'sha256:0123456789abcdef', code: 'm1.0123456789abcdef.AAAA.AAAA.AAAA' });
+    // Step 3 is folded until the key is sent (org-task0032): open it to paste.
+    if (!(await p.$eval('details.step3', (d) => d.open))) await p.click('details.step3 > summary');
     await p.fill('#rc-text', other); await p.click('#receive [type=submit]');
     await p.waitForFunction(() => /Not opened/.test(document.querySelector('#rc-status')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
     const why = ((await p.textContent('#rc-status')) || '').trim();

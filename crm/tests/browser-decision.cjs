@@ -43,11 +43,31 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(/Your note: only after the rotation/.test(summary), `${width} confirm: the note is not shown`);
     check(await p.$eval('#pending details.pending-files', (d) => !d.open).catch(() => false), `${width} confirm: the files are not folded`);
     check(!(await p.isVisible('#pending pre')), `${width} confirm: raw file text is visible`);
+    check(/Recorded as yours \(Owner A in the demo\)\./.test(summary), `${width} confirm: not "Recorded as yours (Owner A in the demo)"`);
     await wide('confirm');
     if (OUT && width === 320) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, 'confirm-320.png'), fullPage: true }); }
     await p.click('#w-go'); await p.waitForTimeout(800);
     await p.goto(BASE + `#/company/${org}`); await p.waitForSelector('.decision');
     check(/Decided:/.test(await p.textContent('.decision')), `${width} company: the answer is not shown after Write it`);
+    await ctx.close();
+  }
+  // A decision past its needed-by date (the demo's own is not, on the demo's clock): the demo bundle is served with its
+  // date moved earlier, and the decision, Today and the board each mark it overdue (org-task0038).
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 800 } });
+    const p = await ctx.newPage();
+    await p.route('**/demo/twin.json', async (r) => {
+      const res = await r.fetch(); const bundle = await res.json();
+      for (const k of Object.keys(bundle.files)) if (k.startsWith('crm/decisions/')) { const d = JSON.parse(bundle.files[k]); d.due = '2026-11-01'; bundle.files[k] = JSON.stringify(d); }
+      await r.fulfill({ response: res, body: JSON.stringify(bundle) });
+    });
+    await p.goto(BASE + '#/today'); await p.waitForSelector('.decisions-waiting');
+    check(/overdue/.test(await p.textContent('.decisions-waiting')), 'overdue: Today does not say overdue');
+    const href = await p.$eval('.decisions-waiting a', (a) => a.getAttribute('href'));
+    await p.goto(BASE + '#/board'); await p.waitForSelector('table.grid');
+    check(!!(await p.$('a.badge.q-overdue')), 'overdue: no overdue badge on the board');
+    await p.goto(BASE + href); await p.waitForSelector('.decision');
+    check(/^Overdue/.test(((await p.textContent('.decision .q-overdue').catch(() => '')) || '').trim()), 'overdue: the decision has no Overdue tag');
     await ctx.close();
   }
   await b.close();

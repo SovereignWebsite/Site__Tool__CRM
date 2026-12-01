@@ -264,7 +264,7 @@ function decisionPanel(c, d) {
   const ctx = (d.context || []).filter((x) => String(x).trim());
   return `<section class="decision${answered ? ' is-answered' : ''}" aria-label="The decision">
     <p class="d-question">${esc(d.question)}</p>
-    ${d.due && !answered ? `<p class="small ${Date.parse(d.due + 'T23:59:59Z') < NOW ? 'warn' : 'muted'}">Needed by ${esc(shortDay(d.due))}</p>` : ''}
+    ${d.due && !answered ? (Date.parse(d.due + 'T23:59:59Z') < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(shortDay(d.due))}</p>` : `<p class="small muted">Needed by ${esc(shortDay(d.due))}</p>`) : ''}
     ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>` : ''}
     <form id="decide" data-org="${esc(c.org)}" class="d-options" autocomplete="off">
       ${answered ? '' : `<label class="d-note">A note with your answer (optional; write it before you choose) <input id="d-note" maxlength="500" placeholder="for example: yes, but only after the rotation"></label>`}
@@ -529,14 +529,27 @@ function inviteContext() {
 const waLink = (num, text) => `https://wa.me/${num || ''}?text=${encodeURIComponent(text)}`;
 const mailLink = (to, subject, body) => `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
+// One three-step path, the same words on the home page and here (cl-1.crm.design, cold walk fix 4).
+const SENT_KEY = 'crm.key-sent';
+const keySent = () => { try { return localStorage.getItem(SENT_KEY) === '1'; } catch { return false; } };
+function stepper(now, by) {
+  const steps = ['Make your key', `Send it to ${esc(by)}`, 'Open what comes back'];
+  return `<ol class="stepper" aria-label="Three steps">${steps.map((t, i) => `<li class="${i + 1 === now ? 'now' : i + 1 < now ? 'done' : ''}"${i + 1 === now ? ' aria-current="step"' : ''}><span class="n">${i + 1}</span> ${t}</li>`).join('')}</ol>`;
+}
+const OPEN_LINK = '<p class="small open-link"><a href="#/open">Open with a vault key</a> <span class="muted">only if someone gave you a vault key directly; an invitee never needs it</span></p>';
+
 async function mePage() {
   const invited = inviteContext();
-  if (!(await ME.loggedIn())) return `<h1>Log in</h1>
-  ${invited?.by ? `<section class="invited" aria-label="Your invitation"><p><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all on this phone:</p>
-    <ol><li>type your name and Log in;</li><li>send your key to ${esc(invited.by)} on WhatsApp;</li><li>tap the link ${esc(invited.by)} sends back.</li></ol></section>` : ''}
-  <p>Logging in makes this browser's own key. Its private half never leaves this browser and cannot be copied out. If this device has a passkey (Touch ID, Face ID, Windows Hello), the page also makes one for this site and asks for it before it uses any vault key.</p>
-  <form id="login" class="open" autocomplete="off"><label>Your name <input id="li-name" value="${esc(myName())}" required></label><button type="submit">Log in</button> <span id="form-error" class="warn"></span></form>
-  <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>`;
+  const by0 = invited?.by || 'Dinis';
+  if (!(await ME.loggedIn())) return `<h1>Open the vault you were invited to</h1>
+  ${invited?.by ? `<p class="invited"><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all on this phone.</p>` : '<p>Three steps, all on the device you will use the CRM on.</p>'}
+  ${stepper(1, by0)}
+  <h2>Step 1 of 3: make your key</h2>
+  <p>Your key is this browser's own. Its private half never leaves this browser and cannot be copied out. If this device has a passkey (Touch ID, Face ID, Windows Hello), the page also makes one for this site and asks for it before it uses any vault key.</p>
+  <form id="login" class="open" autocomplete="off"><label>Your name (so ${esc(by0)} knows who sent it) <input id="li-name" value="${esc(myName())}" required></label><button type="submit">Make my key</button> <span id="form-error" class="warn"></span></form>
+  <p class="small">Nothing leaves this browser; there is no password.</p>
+  <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>
+  ${OPEN_LINK}`;
   const k = await ME.myKey(), list = await ME.vaults(), ja = JUST_ADDED; JUST_ADDED = null;
   const inv = inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
   const worked = ja && inv?.by ? `It worked: ${ja.vaults.map((v) => v.name).join(', ')} opened in my browser${inv.invite ? ' (' + inv.invite + ')' : ''}. Thank you.` : '';
@@ -547,19 +560,20 @@ async function mePage() {
     ${worked ? `<p class="small">Tell ${esc(inv.by)} it worked: <a href="${esc(waLink('', worked))}" target="_blank" rel="noopener noreferrer">on WhatsApp</a> · <a href="${esc(mailLink('', 'It worked', worked))}">by email</a></p>` : ''}</section>` : '';
   const handover = `<div class="handover">
     <section class="give">
-      <h2>1. Send this</h2>
+      <h2>Step 2 of 3: send your key to ${esc(inv?.by || 'Dinis')}</h2>
       <p>Send your key to ${esc(inv?.by || 'Dinis')} on WhatsApp or by email. It is public: only a sealed code made for this browser can open anything.</p>
-      <p class="small device-note"><strong>Do this on the device you will use the CRM on:</strong> what comes back opens only in this browser.</p>
       <img src="${k.qr}" alt="QR code of this browser's public key" class="qr">
       <p class="send-key"><a class="button" href="${esc(waLink(inv?.wa, keyMsg))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> <a class="button quiet" href="${esc(mailLink(inv?.mail, 'My CRM key' + (inv?.invite ? ' (' + inv.invite + ')' : ''), keyMsg))}">Send by email</a></p>
       ${inv?.wa ? '' : `<p class="small wa-note">WhatsApp opens: choose ${esc(inv?.by || 'Dinis')} and press send.</p>`}
-      <p class="small next-step">${esc(inv?.by || 'Dinis')} sends back a link made for this browser. Open it on this same phone.</p>
+      <p class="small device-note"><strong>Do this on the device you will use the CRM on:</strong> ${esc(inv?.by || 'Dinis')} sends back a link that opens only in this browser.</p>
       <p><button type="button" id="copyqr">Copy QR image</button> <button type="button" id="copykey" class="quiet">Copy as text</button></p>
       <p id="copy-status" class="muted small" role="status"></p>
       <textarea id="mykey" rows="2" readonly spellcheck="false" aria-label="Your public key as text">${esc(k.text)}</textarea>
     </section>
     <section class="take">
-      <h2>2. Open what comes back</h2>
+      <h2>Step 3 of 3: open what comes back</h2>
+      <p class="sent-state">${keySent() ? `Waiting for ${esc(inv?.by || 'Dinis')}. This can take a few hours; you can close this page.` : `When ${esc(inv?.by || 'Dinis')} sends your link back, tap it on this phone, or come back here and paste it.`}</p>
+      <details class="step3"${keySent() ? ' open' : ''}><summary>${keySent() ? 'Paste the link or code' : 'I already have it: paste the link or code'}</summary>
       <p>Tap the link ${esc(inv?.by || 'Dinis')} sent you, on this phone. It opens your vault here.</p>
       <p>If the link opened somewhere else (inside WhatsApp, for example), copy it and paste it here.</p>
       <form id="receive" class="open" autocomplete="off"><label class="small">Paste the link or code <textarea id="rc-text" rows="2" spellcheck="false"></textarea></label><button type="submit" class="small">Open it</button></form>
@@ -568,18 +582,20 @@ async function mePage() {
       <p><button type="button" id="pasteqr">Paste QR code</button> <label class="small">Choose the picture <input id="qrfile" type="file" accept="image/*,.zip,application/zip,.txt,text/plain" multiple></label></p>
       <p class="muted small">On an iPad or a phone, save the picture from WhatsApp to Photos, then Choose the picture.</p>
       </details>
+      </details>
       <p id="rc-status" class="muted" role="status"></p>
     </section>
   </div>`;
   return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
   ${added}
   <p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>
-  ${list.length ? '' : handover}
+  ${list.length ? '' : stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || '<li class="muted">None yet: send your key (1), then open the link that comes back (2).</li>'}</ul>
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
   ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
   <p id="v-status" class="muted" role="status"></p>
+  ${OPEN_LINK}
   <p><button type="button" id="logout" class="quiet small">Log out of this browser</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
 }
 
@@ -671,6 +687,7 @@ const EMPTY_CODE = 'Paste the code that came back first, or choose the QR pictur
 const NOT_A_CODE = 'That is not a vault code. Paste the whole message you got back, or save the QR picture to Photos and use Choose the picture.';
 
 function wireActions() {
+  document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
   $('#login')?.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = $('#li-name').value.trim(); if (!n) return; setMyName(n); showName(); $('#form-error').textContent = 'Making this browser\'s key (a few seconds)…'; try { await ME.logIn(n); await route(); } catch (e) { $('#form-error').textContent = 'Not logged in: ' + e.message; } });
   const copied = (t) => { const el = $('#copy-status'); if (el) el.textContent = t; };
   $('#copykey')?.addEventListener('click', async () => { $('#mykey').select(); try { await navigator.clipboard.writeText($('#mykey').value); copied('Key text copied: paste it into WhatsApp.'); } catch { copied('Select the text and copy it.'); } });
@@ -778,7 +795,7 @@ function wireActions() {
       return `<p><strong>You answered: ${esc(o?.label || option)}.</strong>${o?.then ? ` ${esc(o.then)}.` : ''}</p>`
         + (lead && to && to !== lead.stage ? `<p>The lead moves from ${esc(stageName(lead.stage))} to ${esc(stageName(to))}.</p>` : '')
         + `<p>${note ? `Your note: ${esc(note)}` : 'No note.'}</p>`
-        + `<p class="small muted">Recorded as by ${esc(by)}${MODE === 'demo' && !myName() ? ' (you, as Owner A in the demo)' : ''}.</p>`;
+        + `<p class="small muted">${MODE === 'demo' && !myName() ? 'Recorded as yours (Owner A in the demo).' : `Recorded by ${esc(by)}.`}</p>`;
     })()); });
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
@@ -861,14 +878,14 @@ function applyTheme(t) {
 
 // The menu follows the open vault (Dinis Cruz, 1 Dec 2026: "That level menu ... should be completely 100% controlled by
 // the current vault that we're in"): manifest.sections, read by sectionsFor (the model, shared with the vault app).
-// Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You, Open with a vault key and
-// Requests are always there.
+// Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You and Requests are always
+// there. Open with a vault key is a quiet link on You (cl-1.crm.onboarding: an invitee never needs it).
 const SITE_PAGES = { today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
 function drawMenu() {
   const nav = document.querySelector('header.bar nav'); if (!nav) return;
   const manifest = MODE === 'demo' ? null : CRM_MANIFEST;
   const items = sectionsFor(manifest).filter((x) => SITE_PAGES[x.id]).map((x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`);
-  const html = items.join('\n') + '\n<a href="#/me">You</a>\n<a href="#/open">Open with a vault key</a>\n<a href="send/">Requests</a>';
+  const html = items.join('\n') + '\n<a href="#/me">You</a>\n<a href="send/">Requests</a>';
   if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
 }
 
@@ -973,6 +990,7 @@ async function route() {
   const [, page, id] = path.split('/');
   const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
+  document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(); drawVaultHead(); drawTrail(stepTrail(page || 'today', id, query));
   if (page === 'open') wireOpen();
   wireActions();

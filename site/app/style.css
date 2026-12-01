@@ -477,3 +477,13 @@ a.badge.q-overdue { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
 .draft-meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
 .draft-meta dt { color: var(--muted); } .draft-meta dd { margin: 0; overflow-wrap: anywhere; }
 pre.draft-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+
+/* Setting up on You (cl-1.crm.design, cold walk fixes 3 to 6): no demo frame while you have no vault of your own,
+   one three-step stepper, the current step strong. */
+body.setup #banner, body.setup #vaulthead, body.setup #trail, body.setup #me { display: none !important; }
+ol.stepper { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 8px 0 16px; }
+ol.stepper li { color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+ol.stepper li .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid currentColor; font-size: 13px; font-weight: 700; }
+ol.stepper li.now { color: var(--fg); font-weight: 700; } ol.stepper li.now .n { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+ol.stepper li.done .n { background: var(--chip); }
+details.step3 > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
