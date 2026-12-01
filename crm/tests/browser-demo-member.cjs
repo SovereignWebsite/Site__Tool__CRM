@@ -64,6 +64,11 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(items.join(',') === 'Today,Lead board,Follow-ups,Contacts,People,Outbox,You', `${width} member: menu ${items.join(', ')}`);
     check(more.join(',') === 'Hot list,Import,Unlinked threads', `${width} member: More ${more.join(', ')}`);
     check(/You are seeing it as a member, Sam Example \(demo\)\. See it as the owner$/.test(await text('#banner')), `${width} member: the band reads "${await text('#banner')}"`);
+    // Walk 16: one queue (Today's Next for you is You's), no visitor box, no zero badge, the header names the demo member.
+    check(/^Next for you Read the welcome/.test(await text('.next-for-you')), `${width} member: Today's Next for you is "${(await text('.next-for-you')).slice(0, 80)}"`);
+    check(!(await p.$('section.welcome')), `${width} member: Today shows the visitor box`);
+    check(!(await p.$('.dash-you .count')) || await text('.dash-you .count') !== '0', `${width} member: a zero badge on Needs you`);
+    check(await text('#me') === 'You: Sam Example (demo)', `${width} member: the header reads "${await text('#me')}"`);
     await go(p, BASE + '#/me'); await settle(p, '.demo-member');
     check(await text('main h1') === 'You: Sam Example (demo)', `${width} member: You from the menu is not the demo member's ("${await text('main h1')}")`);
     await go(p, BASE + '#/board'); await p.locator('#banner a[href="#/today?demo=owner"]').waitFor({ state: 'visible' });
