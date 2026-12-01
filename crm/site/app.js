@@ -741,7 +741,7 @@ async function mePage(query) {
   // An invitee who holds no vault yet sees only the steps: How it looks and Requests wait until a vault is open
   // (cl-1.crm.onboarding, 1 Dec 2026, 16:37 UTC; sherpa walk 07; the me page record, once you-invitee).
   const bare = profile() === 'invitee' && !list.length;
-  const inv = inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
+  const inv = dm ? null : inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${dm ? 'Sam Example' : myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
   const worked = ja && inv?.by ? `It worked: ${ja.vaults.map((v) => v.name).join(', ')} opened in my browser${inv.invite ? ' (' + inv.invite + ')' : ''}. Thank you.` : '';
   const added = ja ? `<section class="added" role="status"><h2>${ja.vaults.map((v) => esc(v.name)).join(', ')} added</h2>
     <p>${ja.vaults.length > 1 ? 'They were' : 'It was'} sealed to this browser and signed by ${esc(ja.from)}. It is kept here, locked to this browser's key.${ja.token ? ' An access token came with it and is kept too.' : ''}</p>
@@ -763,8 +763,8 @@ async function mePage(query) {
     </section>
     <section class="take">
       <h2>Step 3 of 3: open what comes back</h2>
-      <p class="sent-state">${keySent() ? `Waiting for ${esc(inv?.by || 'Dinis')}. This can take a few hours; you can close this page.` : `When ${esc(inv?.by || 'Dinis')} sends your link back, tap it on this phone, or come back here and paste it.`}</p>
-      <details class="step3"${keySent() ? ' open' : ''}><summary>${keySent() ? 'Paste the link or code' : 'I already have it: paste the link or code'}</summary>
+      <p class="sent-state">${(!dm && keySent()) ? `Waiting for ${esc(inv?.by || 'Dinis')}. This can take a few hours; you can close this page.` : `When ${esc(inv?.by || 'Dinis')} sends your link back, tap it on this phone, or come back here and paste it.`}</p>
+      <details class="step3"${(!dm && keySent()) ? ' open' : ''}><summary>${(!dm && keySent()) ? 'Paste the link or code' : 'I already have it: paste the link or code'}</summary>
       <p>Tap the link ${esc(inv?.by || 'Dinis')} sent you, on this phone. It opens your vault here.</p>
       <form id="receive" class="open" autocomplete="off"><label class="small">Or paste it here <textarea id="rc-text" rows="2" spellcheck="false"></textarea></label><button type="submit" class="small">Open it</button></form>
       <details class="other-ways"><summary>Other ways: a QR picture or a zip</summary>
@@ -776,13 +776,13 @@ async function mePage(query) {
       <p id="rc-status" class="muted" role="status"></p>
     </section>
   </div>`;
-  const keyLine = `<p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>`;
+  const keyLine = dm ? `<p class="muted small">The demo member's key: <code>${esc(k.fp)}</code> (made up).</p>` : `<p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>`;
   if (!list.length) return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
   ${added}
   <section id="pickup" class="pending" hidden aria-live="polite"></section>
   ${keyLine}
   ${JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? JN.joinSection({ step: JN.readStep(store()), by: inv.by || 'Dinis', code: joinCode(k.fp) || '', qr: ME.qrImage(k.fp), now: Date.now() })
-    : (JN.selfServe(inv) ? `<p class="warn">Not sent: the sign-up route is not open yet. Send your QR code to ${esc(inv.by || 'Dinis')} instead.</p>` : '') + stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
+    : (JN.selfServe(inv) ? `<p class="warn">Not sent: the sign-up route is not open yet. Send your QR code to ${esc(inv.by || 'Dinis')} instead.</p>` : '') + stepper((!dm && keySent()) ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
   <ul class="list vaults">${JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? `<li class="muted">None yet: your vault arrives here once ${esc(inv.by || 'Dinis')} confirms it's you.</li>` : `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`}</ul>
   ${bare ? '' : designChooser()}
@@ -800,7 +800,7 @@ async function mePage(query) {
   return `<h1>You${dm ? ': Sam Example (demo)' : myName() ? ': ' + esc(myName()) : ''}</h1>
   ${dmBar}
   ${added}
-  <section id="pickup" class="pending" hidden aria-live="polite"></section>
+  ${dm ? '' : '<section id="pickup" class="pending" hidden aria-live="polite"></section>'}
   ${nextPane()}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${openBtn(v)}${CV_.whereHtml(CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
@@ -809,7 +809,7 @@ async function mePage(query) {
   <details class="you-more"><summary>More</summary>
     ${designChooser()}
     ${dm ? '' : await personalSection(list, !!inv?.by || !!inv?.invite)}
-    <details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>
+    ${dm ? '' : `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>`}
     ${OPEN_LINK}
     ${REQUESTS_LINK}
     ${!dm && V && canEdit() && myPersonId() ? DV.devicesSection(V.people.find((p) => p.id === myPersonId()), MY_FP) : ''}
@@ -1173,7 +1173,7 @@ function wireActions() {
   // Open button (the passkey is asked only on a press). TODO with cl-1.crm.admin-dev and cl-1.crm.design: go on to their
   // welcome page (#/welcome) once it exists; until then the vault is shown as added here, as for any code.
   clearInterval(PICKUP_TIMER);
-  if ($('#pickup')) {
+  if ($('#pickup') && !$('.demo-member')) { // never in the demo member's You: it would read this browser's real hand-over
     const check = async () => {
       if (!location.hash.startsWith('#/me') || !$('#pickup')) { clearInterval(PICKUP_TIMER); return; }
       const it = await ME.handoverWaiting(), box = $('#pickup'); if (!box) return;
