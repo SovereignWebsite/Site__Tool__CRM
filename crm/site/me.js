@@ -16,7 +16,14 @@ import { parseKeyCode, parseQrText, parseCode, keyCode } from './vendor/pki/v0.2
 
 const LABEL = () => 'CRM tool, ' + location.host;
 const PASSKEY = 'crm.passkey';          // the credential id (not a secret), in this browser only
-let unlocked = false;
+// When the passkey is asked for (org-task0035, Dinis Cruz, 1 Dec 2026: "we can't ask for the passkey on all loads"): once
+// per tab for reading (kept in sessionStorage, so a reload does not ask again; it ends with the tab), and afresh for the
+// sensitive steps (opening a vault marked confidential, taking in a sealed code, signing a key record, an approval or a
+// decision's answer), where a check in the last 5 minutes counts as fresh.
+const SESSION = 'crm.unlocked';
+const FRESH_MS = 5 * 60 * 1000;
+let verifiedAt = 0;
+const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} }, del: (k) => { try { sessionStorage.removeItem(k); } catch {} } };
 
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -38,18 +45,21 @@ async function makePasskey(name) {
   } });
   ls.set(PASSKEY, b64u(cred.rawId));
 }
-// Ask for the passkey once per tab, when there is one. Without a passkey on this device the browser key stands alone.
-export async function unlock() {
-  if (unlocked || !hasPasskey()) { unlocked = true; return true; }
+// Ask for the passkey when there is one: once per tab for reading, afresh ({ fresh: true }) for a sensitive step.
+// Without a passkey on this device the browser key stands alone.
+export async function unlock({ fresh = false } = {}) {
+  if (!hasPasskey()) return true;
+  if (!fresh && (verifiedAt || ss.get(SESSION))) return true;
+  if (fresh && verifiedAt && Date.now() - verifiedAt < FRESH_MS) return true;
   await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: unb64u(ls.get(PASSKEY)) }], userVerification: 'required', timeout: 60000 } });
-  unlocked = true; return true;
+  verifiedAt = Date.now(); ss.set(SESSION, '1'); return true;
 }
 
 export async function loggedIn() { return !!(await existingIdentity().catch(() => null)); }
 export async function logIn(name) {
   const id = await identity(LABEL());
   if (!hasPasskey() && await passkeyAvailable()) { try { await makePasskey(name); } catch (e) { /* refused or not possible: the browser key stands alone */ } }
-  unlocked = true;
+  verifiedAt = Date.now(); ss.set(SESSION, '1');
   return id;
 }
 export async function myKey() {
@@ -84,7 +94,7 @@ export function sealedTo(text) { try { const q = parseQrText(String(text).trim()
 export const otherBrowser = (to, mine) => `This code was made for another browser's key (${to}), not this browser's (${mine}). It opens only in the browser that sent that key: open it there, or send this browser's key and ask for a new code.`;
 
 export async function receive(text, nameOf) {
-  await unlock();
+  await unlock({ fresh: true });
   const id = await existingIdentity(); if (!id) throw new Error('log in first');
   // A code sealed to another browser's key cannot open here: say so, with both fingerprints, so the person knows to use
   // the browser that sent its key (cl-1.crm.onboarding and cl-1.crm.sherpa, walk 02; org-task0026).
@@ -105,7 +115,7 @@ export async function receive(text, nameOf) {
   return { from: r.from, note: r.msg?.text ? r.msg.text.replace(/(?:sgit_private_vault_)?[a-z0-9]{16,64}:[a-z0-9]{6,32}/g, '[vault key]') : '', added, token: !!r.grant?.token };
 }
 export async function savedToken() { const id = await existingIdentity(); if (!id) return ''; await unlock(); return (await recall(id, 'token:sg-send').catch(() => null)) || ''; }
-export async function logOut() { for (const v of await vaults()) await forget('vault:' + v.id); await forget('vaults'); await forget('token:sg-send'); ls.del(PASSKEY); unlocked = false; }
+export async function logOut() { for (const v of await vaults()) await forget('vault:' + v.id); await forget('vaults'); await forget('token:sg-send'); ls.del(PASSKEY); verifiedAt = 0; ss.del(SESSION); }
 
 // Verified keys: a contact's public key, read from the QR code or key text they sent, checked, and signed for by this
 // browser's own key (the record is crm.key/1, made by crm.mjs keyRecord). The page checks every key it shows.
@@ -122,7 +132,7 @@ export async function readTheirKey(text) {
 }
 // Sign a crm.key/1 record (without sig) with this browser's key: the person is asked for their passkey first.
 export async function signKeyRecord(record) {
-  await unlock();
+  await unlock({ fresh: true });
   const id = await existingIdentity(); if (!id) throw new Error('log in first, on the You page');
   if (record.verifier_fp !== id.bundle.signing_fingerprint) throw new Error('the record names another verifier');
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, canonicalBytes(record)));
@@ -146,7 +156,7 @@ export async function checkKeyRecord(rec) {
 import * as BATCH from './signoff.mjs';
 export async function approveDraft(draft, batchId) {
   const bad = BATCH.draftProblems(draft); if (bad.length) throw new Error(bad.join('; '));
-  await unlock();
+  await unlock({ fresh: true });
   const id = await existingIdentity(); if (!id) throw new Error('log in first, on the You page');
   const spki = Uint8Array.from(atob(String(id.bundle.sign).replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
   return BATCH.approve(id.sign, spki, draft, batchId);
@@ -201,7 +211,7 @@ async function sealTo(pem, text) {
 }
 // Answer one decision: { choice: { home: 'a', mark: 'a' } or {}, text: 'free text' }. Returns the signed request.
 export async function answerDecision(decision, { choice = {}, text = '' }, name = '') {
-  await unlock();
+  await unlock({ fresh: true });
   const id = await existingIdentity(); if (!id) throw new Error('log in first, on the You page');
   const cfg = await (await fetch('send/inbox.json', { cache: 'no-store' })).json();
   if (!cfg?.vault_id || !cfg.append_token || !cfg.recipient?.encrypt) throw new Error('the answer lane is not set up');
