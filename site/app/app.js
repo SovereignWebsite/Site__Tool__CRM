@@ -503,12 +503,16 @@ function todayPage(query = '') {
   const mineOnly = /(^|&)who=mine(&|$)/.test(query) && me();
   const d = theDay(CV(), NOW, mineOnly ? { owner: me() } : {}), why = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Coming up' };
   const parts = [[d.counts.overdue, 'overdue'], [d.counts['follow-up'], d.counts['follow-up'] === 1 ? 'follow-up' : 'follow-ups'], [d.counts.draft, d.counts.draft === 1 ? 'draft to review' : 'drafts to review'], [d.counts.soon, 'coming up']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
+  // The cards: only what is overdue or due in the next 7 days, at most 5, by due date; the rest is on the Board
+  // (cl-1.crm.design, 19:51 UTC: Today answers "what needs me today").
+  const dueAt = (c) => Date.parse(c.next_step_due || '') || Infinity;
+  const cards = d.cards.filter((c) => c.reasons.some((r) => r.why === 'overdue') || dueAt(c) - NOW < 7 * DAY).sort((x, y) => dueAt(x) - dueAt(y)).slice(0, 5);
+  const allLink = `<a href="#/board">All companies (${d.total}) on the Board</a>`;
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
   return `<h1>Today</h1>${nextPane()}
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
-  ${(() => { const l = FV.decisionsLine(profile(), openDecisions(), myPersonId()); return l ? `<p class="decisions-line"><strong>${l.n}</strong> ${esc(l.text.replace(/^\d+ /, ''))} <a href="${esc(l.href)}">Review</a></p>` : ''; })()}
   ${FU.taggedLine(V, myPersonId())}
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
@@ -516,8 +520,8 @@ function todayPage(query = '') {
   ${(() => { const t = openTasks().length, n = openDecisions().length; return t || n ? `<p class="today-items">Also open: ${[t ? `<a href="#/board#tasks">${t} ${t === 1 ? 'task' : 'tasks'}</a>` : '', n ? `<a href="#/decisions">${n} ${n === 1 ? 'decision waiting' : 'decisions waiting'}</a>` : ''].filter(Boolean).join(' and ')}.</p>` : ''; })()}
   ${switcher}
   <p class="stages">${d.stages.map((s) => `<a class="stage s-${esc(s.id)}" href="#/board?stage=${esc(s.id)}">${esc(s.name)} <strong>${s.count}</strong></a>`).join(' ')}</p>
-  ${d.cards.length ? '' : `<p class="muted">${mineOnly ? 'None of your companies needs anything today.' : 'Well done.'}</p>`}
-  <ul class="cards">${d.cards.map((c) => { const draft = c.reasons.some((r) => r.why === 'draft') && draftFor(c.org);
+  ${cards.length ? '' : `<p class="muted">Nothing due this week. ${allLink}</p>`}
+  <ul class="cards">${cards.map((c) => { const draft = c.reasons.some((r) => r.why === 'draft') && draftFor(c.org);
     return `<li class="card why-${esc(c.why)}">
     <p class="card-why"><span class="badge">${why[c.why]}</span> <span class="small">${esc(reasonText(c))}</span></p>
     <h2><a href="#/company/${esc(c.org)}">${esc(c.name)}</a></h2>
@@ -525,7 +529,8 @@ function todayPage(query = '') {
     <p class="small muted">${c.person ? `${esc(c.person.name)}${c.person.role ? ', ' + esc(c.person.role) : ''}${c.person.met ? ` (met: ${esc(c.person.met)})` : ''} · ` : ''}${esc(stageName(c.stage))} · ${esc(c.owner || 'no owner')}${c.last_contact ? ' · last contact ' + shortDay(c.last_contact.date) : ''}</p>
     ${c.next_step ? `<p>Next: ${esc(c.next_step)}${c.next_step_due && !c.overdue ? ` <span class="small muted">(due ${shortDay(c.next_step_due)})</span>` : ''}</p>` : ''}
     <p class="card-actions">${draft ? `<a class="button" href="${esc(sendLink(draft.person))}" title="Read the draft before it is sent">Review the draft</a> <a class="button quiet" href="#/company/${esc(c.org)}?log=1">Log an action</a>` : `<a class="button" href="#/company/${esc(c.org)}?log=1">Log the follow-up</a>`}</p>
-  </li>`; }).join('')}</ul>`;
+  </li>`; }).join('')}</ul>
+  ${cards.length ? `<p class="all-companies">${allLink}</p>` : ''}`;
 }
 
 // ===== The first visit (org-task0064; cl-1.crm.design's ledger crm-ux-030 to 035) =====
@@ -552,19 +557,22 @@ function oneQueue() {
   return AV.queueFor(V, { now: NOW, profile: profile(), pid: myPersonId(), me: me(), tasks: nextList(), bv: boardV() });
 }
 // In cl-1.crm.design's class contract (section.next-for-you, .lbl, .t, p.why, .you-primary).
-function nextHost() {
+// heading: false inside a section that has its own ("Your next step" on the welcome), so the label is not said twice
+// (cl-1.crm.design, walk 09).
+function nextHost({ heading = true } = {}) {
   const cur = QUEUE[0]; if (!cur) return '';
   const after = QUEUE.slice(1, 3);
-  return `<section class="next-for-you" aria-labelledby="h-next"><h2 id="h-next" class="lbl">Next for you</h2>
+  return `<${heading ? 'section' : 'div'} class="next-for-you"${heading ? ' aria-labelledby="h-next"><h2 id="h-next" class="lbl">Next for you</h2>' : '>'}
     <p class="t">${esc(cur.title)}</p>${cur.why ? `<p class="why">${esc(cur.why)}</p>` : ''}
     <p><button type="button" class="button you-primary" data-next-act="${esc(cur.id)}">${esc(cur.done_when?.kind === 'mark_done' ? 'Mark done' : cur.action?.label || 'Open')} <span aria-hidden="true">→</span></button></p>
-    ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((x) => `<li>${esc(x.title)}</li>`).join('')}</ul></div>` : ''}</section>`;
+    ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((x) => `<li>${esc(x.title)}</li>`).join('')}</ul></div>` : ''}</${heading ? 'section' : 'div'}>`;
 }
 function nextPane() { QUEUE = oneQueue(); return nextHost(); }
-// The demo member's Next for you: the demo bundle as a member named Sam Example (made up), no person id, so no tasks, and
-// no seen-state read or written: everything counts as unseen (cl-1.conductor.crm, 18:47 UTC).
+// The demo member's Next for you: one made-up item, the welcome (cl-1.crm.design, sherpa walk 12), for a member named Sam
+// Example (made up); no seen-state read or written (cl-1.conductor.crm, 18:47 UTC).
 const DEMO_MEMBER = 'Sam Example';
-function demoNextPane() { QUEUE = V ? AV.queueFor(V, { now: NOW, profile: 'member', pid: null, me: DEMO_MEMBER, tasks: [], bv: boardV() }) : []; return nextHost(); }
+const DEMO_MEMBER_NEXT = [{ id: 'demo:welcome', kind: 'demo', title: 'Read the welcome', why: 'Two minutes: who\'s here and what the team is doing', action: { label: 'Read the welcome', href: '#/welcome' }, done_when: { kind: 'visited' } }];
+function demoNextPane() { QUEUE = DEMO_MEMBER_NEXT; return nextHost(); }
 function onNextAct(id) {
   const it = QUEUE.find((x) => x.id === id); if (!it) return;
   if (it.kind === 'task') {
@@ -595,7 +603,7 @@ function welcomePage() {
   const owner = MODE === 'demo' ? '' : String(CRM_MANIFEST?.owner || '').trim();
   return `<header class="welcome-head"><h1>${who ? `Welcome, ${esc(who)}` : `Welcome to ${esc(name)}`}</h1>${who ? `<p class="owner-line">This is ${esc(name)}.</p>` : ''}${about ? `<p class="owner-line">${esc(about)}${owner ? `<small>${esc(owner)}, who runs this vault</small>` : ''}</p>` : ''}</header>
   <section aria-labelledby="h-step"><h2 id="h-step">Your next step</h2>
-    ${QUEUE.length ? nextHost() : `<p>Nothing needs you right now. <a href="${esc(homeRoute())}">Go to ${homeRoute() === '#/board' ? 'the lead board' : 'Today'}</a></p>`}
+    ${QUEUE.length ? nextHost({ heading: false }) : `<p>Nothing needs you right now. <a href="${esc(homeRoute())}">Go to ${homeRoute() === '#/board' ? 'the lead board' : 'Today'}</a></p>`}
   </section>
   <section aria-labelledby="h-stand"><h2 id="h-stand">Where you stand</h2><ul class="stand">
     <li>You can see ${CV().orgs.length} ${CV().orgs.length === 1 ? 'company' : 'companies'} and ${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}.</li>
@@ -805,13 +813,13 @@ async function mePage(query) {
     ${dmToken ? '<a href="#/me?demo=member">Without one</a>' : '<a href="#/me?demo=member&amp;token=1">With an access token</a>'} · <a href="#/me">Back to your own You</a></p></section>` : '';
   const openBtn = (v) => dm ? '<a class="button small" href="#/today">Open</a>' : MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`;
   return `<h1>You${dm ? `: ${DEMO_MEMBER} (demo)` : myName() ? ': ' + esc(myName()) : ''}</h1>
+  ${dm ? demoNextPane() : nextPane()}
   ${dmBar}
   ${added}
   ${dm ? '' : '<section id="pickup" class="pending" hidden aria-live="polite"></section>'}
-  ${dm ? demoNextPane() : nextPane()}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${openBtn(v)}${CV_.whereHtml(CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
-  ${hasToken ? '<p><a class="button quiet" href="#/create">Make a new vault</a></p>' : ''}
+  ${hasToken ? `<p><a class="button quiet" href="${dm ? '#/create?demo=member' : '#/create'}">Make a new vault</a></p>` : ''}
   <p id="v-status" class="muted" role="status"></p>
   <details class="you-more"><summary>More</summary>
     ${dm ? '' : designChooser()}
@@ -821,8 +829,11 @@ async function mePage(query) {
     ${REQUESTS_LINK}
     ${!dm && V && canEdit() && myPersonId() ? DV.devicesSection(V.people.find((p) => p.id === myPersonId()), MY_FP) : ''}
     <section aria-labelledby="h-vdetail"><h2 id="h-vdetail">Your vaults in detail</h2>
-    <ul class="list">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab"${dm ? ' disabled' : ''}>Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}"${dm ? ' disabled' : ''}>Forget</button></li>`).join('')}</ul></section>
-    ${keyLine}
+    <ul class="list">${list.map((v) => `<li><strong>${esc(v.name)}</strong>${CV_.whereHtml(CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }))} <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab"${dm ? ' disabled' : ''}>Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}"${dm ? ' disabled' : ''}>Forget</button></li>`).join('')}</ul>
+    <details class="record"><summary>Show the record</summary>
+      <ul class="list small">${list.map((v) => `<li>${esc(v.name)}: <code>${esc(v.id)}</code>, added ${esc(v.added)}</li>`).join('')}</ul>
+      ${keyLine}
+    </details></section>
   </details>
   <p class="you-foot">${dm ? '<a class="linkish small" href="#/me">Log out</a> <span class="muted small">(in the demo, back to your own You)</span>' : '<button type="button" id="logout" class="linkish small">Log out</button>'}</p>`;
 }
@@ -1020,7 +1031,7 @@ function askAnswer(org, option, note) {
 let CREATE = null;
 async function createPage(query) {
   const q = new URLSearchParams(query || ''), sid = q.get('share') || q.get('where');
-  if (!sid) return CV_.nameScreen({ hasToken: await kept('token:sg-send').catch(() => false), loggedIn: await ME.loggedIn(), noToken: NO_TOKEN });
+  if (!sid) return CV_.nameScreen({ demo: q.get('demo') === 'member', hasToken: await kept('token:sg-send').catch(() => false), loggedIn: await ME.loggedIn(), noToken: NO_TOKEN });
   const v = (await ME.vaults()).find((x) => x.id === sid);
   if (!v) return `<h1>Share it</h1><p>This browser does not hold that vault. <a href="#/me">Back to You</a></p>`;
   if (CREATE?.vault?.id !== sid) CREATE = { vault: { id: v.id, name: v.name, role: v.role }, added: [], codes: null };
@@ -1591,14 +1602,18 @@ const welcomeHidden = () => { try { return localStorage.getItem(WELCOME_KEY) ===
 
 // The dashboard at the top of Today: what needs you, the numbers, what changed, what has gone quiet.
 const WHY_TEXT = AV.WHY_TEXT;
+// Needs you lists only what Next for you and After that do not already show (cl-1.crm.design, walk 09: Today repeated
+// its items); todayPage draws Next for you first, so QUEUE is this page's.
 function dashboardPanel() {
   const d = dashboard(CV(), NOW, { me: me() }), s = d.stats;
+  const inNext = new Set(QUEUE.slice(0, 3).map((x) => x.id)), all = d.needsYou.length;
+  d.needsYou = d.needsYou.filter((r) => !inNext.has(`lead:${r.org}`));
   const tile = (n, label, href, cls = '') => `<li class="tile ${cls}${n ? '' : ' zero'}"><a href="${esc(href)}"><strong>${n}</strong><span>${esc(label)}</span></a></li>`;
   const when = (iso) => { const days = Math.floor((NOW - Date.parse(iso)) / DAY); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`; };
   return `<section class="dash" aria-label="Dashboard">
   <div class="dash-you">
     <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'} <span class="count">${d.needsYou.length}</span></h2>
-    ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">Nothing of yours needs anything now.</p>`}
+    ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : !d.needsYou.length && all ? '<p class="muted">Everything that needs you is in Next for you, above.</p>' : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">Nothing of yours needs anything now.</p>`}
   </div>
   <ul class="tiles" aria-label="This vault in numbers">
     ${tile(s.open, 'open leads', '#/board')}
