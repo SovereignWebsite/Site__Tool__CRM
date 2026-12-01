@@ -1,0 +1,22 @@
+/* The workshop (org-task0061), on the admin section's colours (/policy/policy.css, /admin/admin.css). */
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ws-show, .ws-width, .ws-as { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .8rem .6rem; margin: 0 0 .8rem; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
+.ws-show legend, .ws-width legend, .ws-as legend { font-weight: 600; padding: 0 .3rem; }
+.ws-show label, .ws-width label { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; }
+.ws-as > span { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+.ws-as select { min-height: 36px; font: inherit; }
+.ws-bar { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.ws-card h2 { display: inline; font-size: 1.15rem; margin: 0 .5rem 0 0; }
+.ws-chip { display: inline-block; font-size: .8rem; font-weight: 600; border-radius: 999px; padding: .05rem .6rem; border: 1px solid currentColor; }
+.ws-trying { color: #1d5a85; } .ws-ready { color: var(--accent); } .ws-moved { color: #5d5c57; } .ws-dropped { color: #9b2c1f; }
+@media (prefers-color-scheme: dark) { .ws-trying { color: #8cc4ec; } .ws-moved { color: #c3c1b9; } .ws-dropped { color: #f0a090; } }
+.ws-owner, .ws-out { font-size: .92rem; }
+.ws-try { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.ws-question { font-size: 1.1rem; color: var(--fg); }
+.ws-head { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
+.ws-stage { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: .5rem; margin: 0 0 1rem; }
+.ws-frame { display: block; max-width: none; height: 760px; border: 1px solid var(--line); background: #fff; }
+.ws-checks { list-style: none; padding: 0; }
+.ws-checks li { color: var(--fg); }
+.ws-off span[aria-hidden] { color: var(--muted); } .ws-on span[aria-hidden] { color: var(--accent); }
+.ws-learned time { font-weight: 600; }

@@ -1,0 +1,15 @@
+{
+ "schema": "crm.workshop.experiment/1",
+ "id": "the-board",
+ "name": "The Board, columns by stage",
+ "question": "Where is each deal, and what is stuck?",
+ "status": "trying",
+ "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+ "built_by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+ "started": "2026-12-01",
+ "refs": ["org-task0019"],
+ "findings": [],
+ "checklist": { "axe": false, "sherpa": false, "record": false, "agreed": false },
+ "moved_to": null,
+ "dropped_because": null
+}

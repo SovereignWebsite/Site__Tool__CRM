@@ -7,6 +7,7 @@ import { ARTICLES, DESIGN_ARTICLES_CSS } from './articles.mjs';
 import { teamModel, waitWho, waitWhat, ago, TEAM_CSS } from './team.mjs';
 import { views } from './views.mjs';
 import { recordPage, recordsIndex, recordsData, PAGES_CSS } from './page-records.mjs';
+import { workshopFiles, workshopData } from './workshop.mjs';
 
 const SITE = 'https://crm.tool.sovereignweb.site';
 const GH = 'https://github.com';
@@ -25,7 +26,7 @@ const repoUrl = (repo) => `${GH}/${repo.includes('/') ? repo : (repo === LEGACY 
 const SOURCE = `${GH}/SovereignWebsite/Site__Tool__CRM/tree/dev/crm`;
 const commitLink = (c) => `<a href="${esc(repoUrl(c.repo))}/commit/${esc(c.hash)}"><code>${esc(c.hash)}</code></a>`;
 
-export function page({ path, title, description, mark, h1, next, body, wide = false, css = null }) {
+export function page({ path, title, description, mark, h1, next, body, wide = false, css = null, script = null }) {
   const url = `${SITE}${path}`;
   const t = `${title}: CRM`;
   return `<!doctype html>
@@ -54,14 +55,14 @@ export function page({ path, title, description, mark, h1, next, body, wide = fa
 <link rel="alternate" type="application/json" href="${path}index.json" title="Agent view (JSON, crm.view/1)">
 <link rel="alternate" type="text/markdown" href="${path}index.md" title="Agent view (Markdown)">
 <link rel="stylesheet" href="/policy/policy.css">
-<link rel="stylesheet" href="/admin/admin.css">${css ? `\n<link rel="stylesheet" href="${css}">` : ''}
+<link rel="stylesheet" href="/admin/admin.css">${css ? `\n<link rel="stylesheet" href="${css}">` : ''}${script ? `\n<script defer src="${script}"></script>` : ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="name" href="/">CRM</a>
   <nav class="own" aria-label="Admin and build">
-    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/admin/pages/">Pages</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Build with us</a>
+    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/admin/pages/">Pages</a><a href="/workshop/">Workshop</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Build with us</a>
   </nav>
 </header>
 <main id="main"${wide ? ' class="wide"' : ''}>
@@ -430,6 +431,8 @@ export function renderPages(data) {
       ...Object.fromEntries(data.pageRecords.map(({ rec, md }) => [`admin/pages/${rec.page}/index.html`, page(recordPage(rec, md))])),
       'admin/pages.css': PAGES_CSS,
     } : {}),
+    // The workshop (org-task0061): /workshop/, /workshop/<id>/ and its frame, from crm/workshop/.
+    ...(data.workshop?.experiments?.length ? workshopFiles(data.workshop.experiments, data.workshop.files || {}, page) : {}),
   };
   // The agent view beside each page (views.mjs): for the pages drawn from data, the same objects they render from.
   const { team = {}, repos = {}, decisions = {}, map = {} } = data;
@@ -439,6 +442,7 @@ export function renderPages(data) {
     'admin/map': { ...map, agents: team.agents || [] },
     'admin/repos': repos,
     ...(data.pageRecords?.length ? { 'admin/pages': recordsData(data.pageRecords.map((x) => x.rec)), ...Object.fromEntries(data.pageRecords.map(({ rec }) => [`admin/pages/${rec.page}`, rec])) } : {}),
+    ...(data.workshop?.experiments?.length ? { workshop: workshopData(data.workshop.experiments), ...Object.fromEntries(data.workshop.experiments.map((x) => [`workshop/${x.id}`, x])) } : {}),
     articles: { articles: ARTICLES.map((a) => ({ slug: a.slug, title: a.title, author: a.author, date: a.date, summary: a.summary, human: `/articles/${a.slug}/`, json: `/articles/${a.slug}/index.json` })) },
   };
   const at = data.at || new Date().toISOString().replace(/\.\d+Z$/, 'Z');

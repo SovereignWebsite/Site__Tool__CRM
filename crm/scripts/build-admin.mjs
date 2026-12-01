@@ -1,6 +1,7 @@
 // Build the CRM site's admin and build section and the join guide as static files, from public sources only.
 // Writes <out>/data/{team,repos,decisions}.json and the pages admin/, admin/team/, admin/repos/, admin/how/, join/
-// (plain HTML, no page script, so the site's CSP needs nothing new). Copy <out>/ over Site__Tool__CRM site/ to deploy.
+// (plain HTML, no page script, so the site's CSP needs nothing new), and workshop/ from crm/workshop/ (one same-origin
+// script file, no inline script: org-task0061). Copy <out>/ over Site__Tool__CRM site/ to deploy.
 //
 //   node crm/scripts/build-admin.mjs [--out crm/site-admin] [--tool <Site__Tool__CRM clone, default this one>]
 //        [--conductor <Site__Agent__Conductor clone>] [--agents-crm <Site__Agent__CRM clone>]
@@ -26,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { renderPages } from '../admin/pages.mjs';
 import { guideViews } from '../admin/views.mjs';
 import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
+import { checkExperiment } from '../admin/workshop.mjs';
 import { localRefs } from '../admin/page-records.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -46,6 +48,21 @@ export const VAULTS = [
   { id: 'egw210lk', purpose: 'The demo CRM vault (synthetic)' },
   { id: 'zxehwe8t', purpose: 'The CRM Requests lane (people write requests to the keeper)' },
 ];
+
+// The workshop's source: { experiments, files }. Files are the .js, .mjs and .css at crm/workshop/ and in each experiment's
+// folder, copied as they are; an experiment.json that does not check stops the build.
+const WS_FILE = /^[a-z0-9][a-z0-9-]*\.(js|mjs|css)$/;
+export function readWorkshop(dir) {
+  if (!existsSync(dir)) return { experiments: [], files: {} };
+  const experiments = [], files = {};
+  for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (e.isFile() && WS_FILE.test(e.name)) files[e.name] = readFileSync(join(dir, e.name), 'utf8');
+    if (!e.isDirectory() || !existsSync(join(dir, e.name, 'experiment.json'))) continue;
+    experiments.push(checkExperiment(JSON.parse(readFileSync(join(dir, e.name, 'experiment.json'), 'utf8')), e.name));
+    for (const f of readdirSync(join(dir, e.name)).sort()) if (WS_FILE.test(f)) files[`${e.name}/${f}`] = readFileSync(join(dir, e.name, f), 'utf8');
+  }
+  return { experiments, files };
+}
 
 const git = (cwd, ...a) => { try { return execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } };
@@ -320,7 +337,9 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   // The page records (org-task0057): crm/admin/page-workflows/<page>.json with its <page>.md, from this checkout.
   const pwDir = join(ROOT, 'crm/admin/page-workflows');
   const pageRecords = existsSync(pwDir) ? readdirSync(pwDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ rec: readJson(join(pwDir, f)), md: existsSync(join(pwDir, f.replace(/\.json$/, '.md'))) ? readFileSync(join(pwDir, f.replace(/\.json$/, '.md')), 'utf8') : '' })).filter((x) => x.rec?.schema === 'crm.page-workflow/1').map((x) => ({ ...x, rec: localRefs(x.rec, (p) => existsSync(join(ROOT, p))) })) : [];
-  for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
+  // The workshop (org-task0061): crm/workshop/<id>/experiment.json beside the piece's code, and the workshop's own files.
+  const workshop = readWorkshop(join(ROOT, 'crm/workshop'));
+  for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, workshop, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither
   // (org-task0046). The librarian adds the rel=alternate links itself.
