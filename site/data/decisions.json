@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.decisions/1",
- "read": "2026-12-01T17:03Z",
+ "read": "2026-12-01T17:22Z",
  "about": "Open decisions by title, who decides and who waits. No contents.",
  "decisions": [
   {
