@@ -146,8 +146,40 @@ export async function receive(text, nameOf) {
   await saveVaults(list);
   return { from: r.from, note: r.msg?.text ? r.msg.text.replace(/(?:sgit_private_vault_)?[a-z0-9]{16,64}:[a-z0-9]{6,32}/g, '[vault key]') : '', added, token: !!r.grant?.token };
 }
+// The personal vault (org-task0036 step 2, to cl-1.crm.ontologist's spec 2026-12-01-org-task0036-personal-vault.md):
+// one vault that is only this person's, holding the browsers they use (me/browsers.json), the keys to the vaults this
+// browser holds (keys/vaults.json), the access token if there is one and their settings, so a new browser can get them
+// back. Its key is the recovery key: shown once, then kept here sealed to this browser's key like the others. Which
+// browser holds it is not a secret: crm.personal in localStorage holds only its id and when it was made.
+// PROVISIONAL until Dinis decides org-dec00010 (one personal vault per person) and org-dec00011 (the recovery key kept
+// by the person alone, or split).
+// `build` is the model's personalVaultFiles and `create` is vault.js's createCrmVault, passed in so the page decides
+// where the vault is made. Asks for the passkey (a step: it reads every key this browser holds).
+const PERSONAL = 'crm.personal';
+const ROLE = (r) => (r === 'personal' ? 'crm' : ['team', 'crm', 'twin'].includes(r) ? r : 'team');
+export function personalVault() { try { const p = JSON.parse(ls.get(PERSONAL) || 'null'); return p && /^[a-z0-9]{8}$/.test(p.id || '') ? p : null; } catch { return null; } }
+export async function setUpPersonalVault({ owner, token = '', at, build, create }) {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  if (personalVault()) throw new Error('this browser already has a personal vault');
+  await unlock({ step: true });
+  token = String(token || '').trim() || (await recall(id, 'token:sg-send').catch(() => null)) || '';
+  if (!token) throw new Error('an SG/Send access token is needed to make the vault');
+  const held = [];
+  for (const v of await vaults()) {
+    const key = await recall(id, 'vault:' + v.id).catch(() => null);
+    if (key && /^[a-z0-9]{8}$/.test(v.id)) held.push({ id: v.id, name: v.name, role: ROLE(v.role), key });
+  }
+  const files = build({ owner, at, created_by: 'CRM tool site, ' + location.host,
+    browser: { fp: id.bundle.signing_fingerprint, enc_fp: id.bundle.fingerprint, label: LABEL(), passkey: hasPasskey() },
+    vaults: held, token, settings: lastVault() ? { last_vault: lastVault() } : {} });
+  const { key } = await create(token, files, { name: `${owner}'s personal vault`, description: 'A personal vault (crm.personal/1), made by the CRM tool site' });
+  const vid = String(key).split(':').pop();
+  await keep(id, 'vault:personal', key);
+  ls.set(PERSONAL, JSON.stringify({ id: vid, created_at: at }));
+  return { id: vid, key, vaults: held.length, token: true };
+}
 export async function savedToken() { const id = await existingIdentity(); if (!id) return ''; await unlock(); return (await recall(id, 'token:sg-send').catch(() => null)) || ''; }
-export async function logOut() { for (const v of await vaults()) await forget('vault:' + v.id); await forget('vaults'); await forget('token:sg-send'); ls.del(PASSKEY); lock(); }
+export async function logOut() { for (const v of await vaults()) await forget('vault:' + v.id); await forget('vaults'); await forget('token:sg-send'); await forget('vault:personal'); ls.del(PERSONAL); ls.del(PASSKEY); lock(); }
 
 // Verified keys: a contact's public key, read from the QR code or key text they sent, checked, and signed for by this
 // browser's own key (the record is crm.key/1, made by crm.mjs keyRecord). The page checks every key it shows.
