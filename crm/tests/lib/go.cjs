@@ -16,9 +16,12 @@ async function go(page, url, { timeout = 15000 } = {}) {
 // renders otherwise). Elements inside a closed <details> count: they are attached, not visible. By cl-1.crm.vault-app,
 // 1 Dec 2026, beside cl-1.crm.qa's go().
 async function settle(page, ...selectors) {
-  const all = (ss) => ss.every((x) => document.querySelector(x));
-  await page.waitForFunction(all, selectors, { timeout: 15000 }).catch(() => {});
+  // Locators, not waitForFunction: CI's Playwright 1.49 polls a waitForFunction predicate with eval inside the page, which
+  // the site's CSP refuses, and the .catch() then hid it, so settle() did not wait at all there (browser-invite failed on
+  // 1.49.1 only). Locators are matched without eval. (cl-1.crm.qa)
+  const all = () => Promise.all(selectors.map((x) => page.locator(x).first().waitFor({ state: 'attached', timeout: 15000 }))).catch(() => {});
+  await all();
   await page.waitForTimeout(400);
-  await page.waitForFunction(all, selectors, { timeout: 15000 }).catch(() => {});
+  await all();
 }
 module.exports = { go, settle };
