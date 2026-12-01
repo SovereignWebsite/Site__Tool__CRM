@@ -41,7 +41,8 @@ const wIso = (t) => (ISO.test(t || '') ? isoSeconds(t) : '');
 const DAYISO = /^\d{4}-\d{2}-\d{2}$/;
 
 // Folders per person and per company (agreed with cl-1.conductor.crm, 1 Dec 2026). A person's record is people/<id>.json
-// or people/<id>/person.json; a company's is orgs/<id>.json or orgs/<id>/org.json. When both exist the folder wins
+// or people/<id>/person.json; a company's is orgs/<id>.json or orgs/<id>/org.json. New ones are flat; a folder only when
+// the item holds more than its record (Dinis, 1 Dec about 15:55 UTC; intoFolder). When both exist the folder wins
 // (crmWarnings says so). Nothing else under people/ or orgs/ is a record: <id>/notes/, files/ and inbox/ belong to that
 // person or company, and inbox/ has no schema yet. Returns { list, paths, both }.
 function readFolders(files, dir, leaf) {
@@ -770,8 +771,10 @@ const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 export const newId = (prefix, rand = () => crypto.getRandomValues(new Uint8Array(4))) =>
   prefix + '-' + Array.from(rand(), (b) => b.toString(16).padStart(2, '0')).join('');
 
-// Where a company's record lives: where it already is, else in its own folder.
-export const orgPath = (v, id) => v.org_paths?.get(id) || `orgs/${id}/org.json`;
+// Where a company's record lives: where it already is, else a flat file (Dinis Cruz, 1 Dec 2026, about 15:55 UTC, via
+// cl-1.crm.vault-app and cl-1.conductor.crm: "if a folder is only going to have one file, then it will be better to put
+// that in shared parent folder"). A folder only once the company holds more than its record: intoFolder moves it there.
+export const orgPath = (v, id) => v.org_paths?.get(id) || `orgs/${id}.json`;
 
 // A node that is another CRM (Dinis Cruz, 1 Dec 2026: "You have a CRM of CRMs, one node in the CRM could be another
 // complete different CRM"; agreed with cl-1.conductor.crm). On a company, optional: crm: { vault, name?, public_read? }.
@@ -840,8 +843,17 @@ export function companyFiles(v, { id, name, domain = '', kind = 'prospect', owne
 // their own. A synthetic person is made up, on the reserved example domains only.
 export const PERSON_TYPES = ['team', 'agent', 'synthetic'];
 const RESERVED = /@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.invalid$/i;
-// Where a person's record lives: where it already is, else in their own folder.
-export const personPath = (v, id) => v.person_paths?.get(id) || `people/${id}/person.json`;
+// Where a person's record lives: where it already is, else a flat file; a folder only once they hold more (intoFolder).
+export const personPath = (v, id) => v.person_paths?.get(id) || `people/${id}.json`;
+// The move that gives a flat company or person its own folder, for the writer that adds their first note, file or inbox
+// item, in the same commit: the record goes to <dir>/<id>/<leaf>.json and the flat file is removed. Already in a folder: none.
+export function intoFolder(v, kind, id) {
+  const [dir, leaf, list, paths] = kind === 'org' ? ['orgs', 'org', v.orgs, v.org_paths] : kind === 'person' ? ['people', 'person', v.people, v.person_paths] : [];
+  if (!dir) throw new Error('kind is org or person');
+  const rec = list.find((x) => x.id === id); if (!rec) throw new Error(`no ${kind} ${id} here`);
+  const now = paths?.get(id) || `${dir}/${id}.json`, to = `${dir}/${id}/${leaf}.json`;
+  return now === to ? { files: [], remove: [] } : { files: [{ path: to, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }], remove: [now] };
+}
 export function personFile(v, { id, name, email, org, role = '', met = '', type = '', twin = '', alias = '', by, at }) {
   alias = String(alias || '').trim().toLowerCase();
   if (alias && !ALIAS.test(alias)) throw new Error(`"${alias}" is not a mailbox name (role.team or name.human)`);
@@ -1717,7 +1729,15 @@ export function edgesOf(v, ref) {
 // Comments on a page are crm.comment/1 in a vault with on: { type: 'page', id: <page> }, so "any change here should go to
 // this flow". A vault cannot see the repository, so the id's shape is checked there and the drift check matches the files.
 const PAGE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions'];
+const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions', 'ux_level', 'evidence', 'components'];
+// How well a page serves people (cl-1.crm.design's levels, from Dinis, 1 Dec 2026 about 15:33 UTC; asked by
+// cl-1.conductor.crm): ux_level U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary. A level
+// moves only on evidence: [{ kind, at, by, what, ref? }], where kind is axe (WCAG 2.1 A and AA at 390 and 1440 px), walk (a
+// cold walk by the sherpa), use (used for real by a person), measure (page height, sideways scroll, ids in the text) or
+// review. The model checks the evidence a level needs: U2 and up an axe run; U4 and up two walks and one real use; U5
+// reusable components. components: [{ name, version }], the parts the page is built from.
+export const UX_LEVELS = [{ id: 'U0', name: 'Broken' }, { id: 'U1', name: 'Works' }, { id: 'U2', name: 'Clean' }, { id: 'U3', name: 'Answers its question' }, { id: 'U4', name: 'Proven' }, { id: 'U5', name: 'Exemplary' }];
+export const EVIDENCE_KINDS = ['axe', 'walk', 'use', 'measure', 'review'];
 export function checkPageWorkflow(pw) {
   const e = [], at = `page ${pw?.page ?? '?'}:`;
   if (!pw || pw.schema !== 'crm.page-workflow/1') return [`${at} schema is not crm.page-workflow/1`];
@@ -1750,6 +1770,25 @@ export function checkPageWorkflow(pw) {
     if (st?.mock != null && (typeof st.mock !== 'object' || Object.keys(st.mock).some((k) => !['phone', 'desktop'].includes(k) || typeof st.mock[k] !== 'string'))) e.push(`${w} mock is not { phone, desktop } paths`);
     if (st?.version != null && !seenV.has(st.version)) e.push(`${w} version ${st.version} is not in versions`);
   }
+  if (pw.ux_level != null && !UX_LEVELS.some((l) => l.id === pw.ux_level)) e.push(`${at} ux_level is not U0 to U5`);
+  const ev = pw.evidence == null ? [] : Array.isArray(pw.evidence) ? pw.evidence : (e.push(`${at} evidence is not a list`), []);
+  ev.forEach((x, n) => {
+    const w = `${at} evidence ${n}:`;
+    for (const k of Object.keys(x || {})) if (!['kind', 'at', 'by', 'what', 'ref'].includes(k)) e.push(`${w} field ${k} is not known`);
+    if (!EVIDENCE_KINDS.includes(x?.kind)) e.push(`${w} kind is not one of ${EVIDENCE_KINDS.join(', ')}`);
+    if (!DAYISH.test(x?.at || '')) e.push(`${w} at is not a day or an ISO time`);
+    for (const f of ['by', 'what']) if (!String(x?.[f] || '').trim()) e.push(`${w} no ${f}`);
+    if (x?.ref != null && !parseRef(x.ref)) e.push(`${w} ref is not a crm:, git: or gh: ref`);
+  });
+  const comps = pw.components == null ? [] : Array.isArray(pw.components) ? pw.components : (e.push(`${at} components is not a list`), []);
+  comps.forEach((c, n) => {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(c?.name || '')) e.push(`${at} component ${n}: name is not a plain lower-case id`);
+    if (typeof c?.version !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(c.version)) e.push(`${at} component ${c?.name ?? n}: version is not a version`);
+  });
+  const lvl = UX_LEVELS.findIndex((l) => l.id === pw.ux_level), has = (k) => ev.filter((x) => x?.kind === k).length;
+  if (lvl >= 2 && !has('axe')) e.push(`${at} ${pw.ux_level} needs an axe run in evidence`);
+  if (lvl >= 4 && (has('walk') < 2 || !has('use'))) e.push(`${at} ${pw.ux_level} needs two cold walks and one real use in evidence`);
+  if (lvl >= 5 && !comps.length) e.push(`${at} U5 needs its reusable components listed`);
   const tr = Array.isArray(pw.transitions) ? pw.transitions : (e.push(`${at} transitions is not a list`), []);
   tr.forEach((t, n) => {
     const w = `${at} transition ${n} (${t?.from} to ${t?.to}):`;
