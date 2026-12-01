@@ -408,7 +408,7 @@ function threadsView() {
 function decisionCard(d) {
   const opt = (id) => (d.options || []).find((o) => o.id === id);
   const ans = d.answer ? opt(d.answer.option) : null;
-  const overdue = !d.answer && d.due && d.due < new Date(NOW).toISOString().slice(0, 10);
+  const overdue = !d.answer && d.due && CRM.decisionDueAt(d) < NOW; // a due may be a day (until 23:59:59Z) or a time (D3, cl-1.crm.decisions)
   return h('div', { class: 'card decision' },
     h('h3', {}, unsecret(d.question || ''), ' ', d.answer ? h('span', { class: 'badge ok' }, 'answered') : h('span', { class: 'badge ' + (overdue ? 'bad' : 'warn') }, overdue ? 'overdue' : 'open')),
     h('p', { class: 'note' }, 'About ', toOrg(d.org), d.due ? ` · due ${d.due}` : '', d.asked_by ? ` · asked by ${d.asked_by}` : '', d.asked_at ? ` on ${day(d.asked_at)}` : ''),
