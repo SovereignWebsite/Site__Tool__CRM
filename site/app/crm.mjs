@@ -295,6 +295,7 @@ function recordWarnings(v) {
   }
   for (const p of v.people || []) if (p?.alias != null && !ALIAS.test(p.alias)) w.push(`person ${p.id}: alias is not a mailbox name (role.team or name.human)`);
   for (const o of v.orgs || []) if (o?.crm != null) w.push(...orgCrmWarnings(o, v));
+  w.push(...refsWarnings(v));
   // An agent's own record (cl-1.crm.ontologist for cl-1.crm.pm, 1 Dec 2026): person.agent, only with type 'agent'. The
   // agent's name is its identity; session is the current link only. Copied from the agent's own agent.json.
   for (const p of v.people || []) {
@@ -1582,4 +1583,82 @@ export function viewMarkdown(view) {
   const walk = (name, x) => { if (Array.isArray(x)) { if (x.every((r) => r && typeof r === 'object' && !Array.isArray(r))) lists.push([name, x]); } else if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) walk(name ? `${name} / ${k}` : k, y); };
   walk('', view.data);
   return `## ${view.title || view.page}\n\nVault ${view.vault || '(none)'}${view.confidential ? ' (confidential: redact before sending this anywhere)' : ''}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + cell(view.filters) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
+}
+
+// One id from a repository's objective to vault records and commits (org-task0045 part 3; Dinis Cruz, 1 Dec 2026: "every
+// single action ... registered in the flow ... objectives ... in our GitHub repos ... a unique ID for every one").
+//   crm:<vault>/<type>/<id>             a vault record, e.g. crm:m330f3fd/task/task0015
+//   git:<owner>/<repo>@<sha>            a commit (7 to 40 hex)
+//   gh:<owner>/<repo>/<path>#<anchor>   a repository objective, e.g. gh:SovereignWebsite/Site__Tool__CRM/docs/objectives.json#crm-public
+// Commits carry a `CRM-Item: <ref>` trailer (one or more). Tasks, initiatives, decisions and comments take an optional
+// refs: [<ref>] (additive). The objectives file is docs/objectives.json, crm.objectives/1, kept by each repository's keeper.
+export const REF_TYPES = ['org', 'lead', 'person', 'task', 'decision', 'initiative', 'comment', 'onboarding', 'action', 'link', 'key'];
+const REF_RE = {
+  crm: /^crm:([a-z0-9]{4,32})\/([a-z]+)\/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$/,
+  git: /^git:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)@([0-9a-f]{7,40})$/,
+  gh: /^gh:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_./-]+)#([A-Za-z0-9_.-]{1,80})$/,
+};
+export function parseRef(s) {
+  const t = String(s || '').trim();
+  let m;
+  if ((m = REF_RE.crm.exec(t)) && REF_TYPES.includes(m[2])) return { kind: 'crm', vault: m[1], type: m[2], id: m[3] };
+  if ((m = REF_RE.git.exec(t))) return { kind: 'git', owner: m[1], repo: m[2], sha: m[3] };
+  if ((m = REF_RE.gh.exec(t)) && !m[3].includes('..')) return { kind: 'gh', owner: m[1], repo: m[2], path: m[3], anchor: m[4] };
+  return null;
+}
+export const formatRef = (r) => r.kind === 'crm' ? `crm:${r.vault}/${r.type}/${r.id}` : r.kind === 'git' ? `git:${r.owner}/${r.repo}@${r.sha}` : r.kind === 'gh' ? `gh:${r.owner}/${r.repo}/${r.path}#${r.anchor}` : null;
+// The refs a commit message carries in CRM-Item trailers (the trailer block: the message's last paragraph).
+export function commitRefs(message) {
+  const paras = String(message || '').replace(/\r\n?/g, '\n').trim().split(/\n\s*\n/), last = paras.at(-1) || '';
+  return last.split('\n').map((l) => /^CRM-Item:\s*(\S+)\s*$/i.exec(l)?.[1]).filter(Boolean);
+}
+// Does this vault hold the record a crm: ref names? null when the ref is for another vault (or this vault's id is unknown).
+export function refExists(v, ref) {
+  const r = typeof ref === 'string' ? parseRef(ref) : ref;
+  if (!r || r.kind !== 'crm' || !v.vault_id || r.vault !== v.vault_id) return null;
+  const has = { org: () => v.orgs.some((o) => o.id === r.id), lead: () => v.leads.some((l) => l.org === r.id), person: () => v.people.some((p) => p.id === r.id),
+    task: () => (v.tasks || []).some((t) => t.id === r.id), decision: () => !!decisionFor(v, r.id), initiative: () => (v.initiatives || []).some((i) => i.id === r.id),
+    comment: () => (v.comments || []).some((c) => c.id === r.id), onboarding: () => (v.onboarding || []).some((o) => o.case === r.id),
+    action: () => (v.actions || []).some((a) => a.id === r.id), link: () => v.links.some((k) => k.thread === r.id), key: () => (v.keys || []).some((k) => k.person === r.id) };
+  return has[r.type]();
+}
+// The records' own refs field: warnings first (change process). Shapes, and crm: refs into this vault that name nothing.
+function refsWarnings(v) {
+  const w = [], kinds = [['task', v.tasks, (x) => x.id], ['initiative', v.initiatives, (x) => x.id], ['decision', v.decisions, (x) => x.task ?? x.org], ['comment', v.comments, (x) => x.id]];
+  for (const [kind, list, key] of kinds) for (const x of list || []) {
+    if (x?.refs == null) continue;
+    if (!Array.isArray(x.refs)) { w.push(`${kind} ${key(x)}: refs is not a list`); continue; }
+    for (const s of x.refs) { const r = parseRef(s); if (!r) w.push(`${kind} ${key(x)}: ${JSON.stringify(String(s).slice(0, 80))} is not a ref (crm:, git: or gh:)`); else if (refExists(v, r) === false) w.push(`${kind} ${key(x)}: ${s} names no record in this vault`); }
+  }
+  return w;
+}
+// Both ways: for every ref used, the records that cite it; for objectives, also the tasks under their initiatives.
+export function refIndex(v) {
+  const cites = new Map(), add = (ref, from) => (cites.get(ref) || cites.set(ref, []).get(ref)).push(from);
+  const me = (type, id) => (v.vault_id ? `crm:${v.vault_id}/${type}/${id}` : `${type}/${id}`);
+  for (const t of v.tasks || []) for (const r of t.refs || []) add(r, me('task', t.id));
+  for (const i of v.initiatives || []) for (const r of i.refs || []) add(r, me('initiative', i.id));
+  for (const d of v.decisions || []) for (const r of d.refs || []) add(r, me('decision', d.task ?? d.org));
+  for (const c of v.comments || []) for (const r of c.refs || []) add(r, me('comment', c.id));
+  // An objective (gh:) cited by an initiative reaches that initiative's tasks too.
+  for (const [ref, from] of cites) if (ref.startsWith('gh:')) for (const f of [...from]) { const m = /\/initiative\/(.+)$/.exec(f); if (m) for (const t of (v.tasks || []).filter((x) => x.initiative === m[1])) if (!from.includes(me('task', t.id))) from.push(me('task', t.id)); }
+  return Object.fromEntries([...cites.entries()].sort(([a], [b]) => a.localeCompare(b)));
+}
+// docs/objectives.json in a repository, crm.objectives/1: { schema, repo: '<owner>/<repo>', objectives: [{ id, title,
+// status: 'open' | 'done' | 'dropped', owner?, refs? }] }. Returns problems (an empty list when it is good).
+export function checkObjectives(doc) {
+  const e = [];
+  if (!doc || doc.schema !== 'crm.objectives/1') return ['objectives: not crm.objectives/1'];
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(doc.repo || '')) e.push('objectives: repo is not owner/repo');
+  if (!Array.isArray(doc.objectives)) return [...e, 'objectives: objectives is not a list'];
+  const ids = new Set();
+  for (const o of doc.objectives) {
+    const at = `objective ${o?.id ?? '?'}:`;
+    if (!/^[A-Za-z0-9_.-]{1,80}$/.test(o?.id || '')) e.push(`${at} id is not an anchor (letters, digits, - _ .)`);
+    if (ids.has(o?.id)) e.push(`${at} duplicate`); ids.add(o?.id);
+    if (!String(o?.title || '').trim()) e.push(`${at} no title`);
+    if (!['open', 'done', 'dropped'].includes(o?.status)) e.push(`${at} status is not open, done or dropped`);
+    for (const r of o?.refs || []) if (!parseRef(r)) e.push(`${at} ${String(r).slice(0, 80)} is not a ref`);
+  }
+  return e;
 }

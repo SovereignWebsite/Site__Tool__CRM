@@ -45,15 +45,24 @@ async function inPool(items, pool, fn) {
 // Every .json and .md file in the vault, as { 'path/in/vault': text }. Stops at `limit` files.
 // Fast (org-task0034, QA-005 by cl-1.crm.qa: reading one object at a time took 35 to 40 s for m330f3fd): the folders load a
 // level at a time and the files are read `pool` at a time. Where the pinned vault library (v0.2.3) offers it, each level's
-// trees and then all the file blobs are first fetched with its object store's batchLoad (50 objects a request), which fills
-// the library's in-memory cache of immutable objects, so loadSubTreeOnDemand and getFile are served from it. Without it,
+// trees and then all the file blobs are first fetched with its object store's batchLoad (50 objects a request, `batches` such
+// requests at a time), which fills the library's in-memory cache of immutable objects, so loadSubTreeOnDemand and getFile
+// are served from it. Without it,
 // the same reads go one object a request, pooled. The map's order is the depth-first walk's, as before.
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026.
-export async function readAll(vault, { limit = 20000, onProgress, pool = 12 } = {}) {
+const BATCH = 50; // the vault service's batch size, as the library chunks it
+export async function readAll(vault, { limit = 20000, onProgress, pool = 12, batches = 4 } = {}) {
   const dec = new TextDecoder();
   const store = vault._objectStore && typeof vault._objectStore.batchLoad === 'function' ? vault._objectStore : null;
   const node = (path) => { try { return typeof vault._findNode === 'function' ? vault._findNode(path) : null; } catch { return null; } };
-  const prefetch = async (ids) => { if (store && ids.length) { try { await store.batchLoad(ids); } catch { /* the reads below fetch them one by one */ } } };
+  // The library's batchLoad sends its 50-object chunks one after another, about 1.1 s each for m330f3fd (cl-1.crm.qa,
+  // 1 Dec: 11 to 12 s to open, 9 chunks); so the chunks go `batches` at a time here, each its own batchLoad call.
+  const prefetch = async (ids) => {
+    if (!store || !ids.length) return;
+    const unique = [...new Set(ids)], chunks = [];
+    for (let i = 0; i < unique.length; i += BATCH) chunks.push(unique.slice(i, i + BATCH));
+    await inPool(chunks, batches, async (c) => { try { await store.batchLoad(c); } catch { /* the reads below fetch them one by one */ } });
+  };
   const childPath = (path, name) => (path === '/' ? '' : path) + '/' + name;
   const folders = (path) => (vault.listFolder(path) || []).filter((e) => e.type === 'folder').map((e) => childPath(path, e.name));
   // 1. folders, a level at a time
