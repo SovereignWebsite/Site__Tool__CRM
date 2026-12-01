@@ -406,6 +406,8 @@ function todayPage(query = '') {
   const parts = [[d.counts.overdue, 'overdue'], [d.counts['follow-up'], d.counts['follow-up'] === 1 ? 'follow-up' : 'follow-ups'], [d.counts.draft, d.counts.draft === 1 ? 'draft to review' : 'drafts to review'], [d.counts.soon, 'coming up']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
   return `<h1>Today</h1>
+  ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
+    <p class="welcome-ways"><a class="button" href="#/me">Joining our team? Connect to one of our vaults</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
@@ -720,6 +722,7 @@ function wireActions() {
   $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); } });
   $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
+  $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return;
     ask('Record this decision?', () => answerFiles(V, ev.target.dataset.org, { option, note: $('#d-note').value, by: me() || 'unnamed', at: nowIso() })); });
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
@@ -824,6 +827,11 @@ function drawVaultHead() {
   el.innerHTML = `<p class="vh-name">${esc(name)}</p>${about ? `<p class="vh-about">${esc(about)}</p>` : ''}<p class="vh-meta">${MODE === 'demo' ? 'synthetic demo' : `vault ${esc(OPENED || '')}`}${owner ? ' · ' + esc(owner) : ''} · <a href="#/board">${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'}</a> · <a href="#/people">${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}</a>${SYNTHETIC && MODE !== 'demo' ? ' · marked synthetic' : ''} · <a href="#/me">switch vault</a></p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`;
   document.title = `${name} · CRM`;
 }
+
+// The welcome on the demo's Today (Dinis Cruz, 1 Dec 2026: walk a new user to "connect to one of our vaults" or "try a
+// demo vault"). Hidden for this browser once dismissed.
+const WELCOME_KEY = 'crm.welcome.hidden';
+const welcomeHidden = () => { try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch { return false; } };
 
 // The dashboard at the top of Today: what needs you, the numbers, what changed, what has gone quiet.
 const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Due soon', waiting: 'Waiting on you' };

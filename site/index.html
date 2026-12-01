@@ -64,6 +64,15 @@ code{font-size:.9em}main a,main code{overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="/app/brand/site-frame.css">
 <style id="home-css">
+.ways-in { margin: 2.5rem 0 1rem; display: block; background: none; color: inherit; }
+.ways-in h2 { font-size: clamp(1.5rem, 3.5vw, 2.1rem); margin: 0 0 1rem; }
+.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
+.path { border: 2px solid var(--line); border-radius: 16px; padding: 1.25rem 1.4rem; background: #fff; }
+.path-join { border-color: var(--accent); }
+main.home .path h3 { font-size: 1.6rem; line-height: 1.2; margin: .25rem 0 .9rem; }
+.path-tag { margin: 0; font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+.path-steps { margin: 0 0 .5rem; padding-left: 1.3rem; display: grid; gap: .55rem; }
+@media (prefers-color-scheme: dark) { .path { background: transparent; } }
 /* a.crm.design's home.css (home round 2), as published at design.agents.sovereignweb.site/designs/crm-tool/adopt/home.css */
 /* The CRM tool's home page (https://crm.tool.sovereignweb.site/), a.crm.design, 24 Nov 2026.
    For crm.dev.a: replace the contents of <style id="home-css"> with this file (it keeps every class name).
@@ -180,10 +189,38 @@ main.home { max-width: 72rem; }
 <div class="mark">SovereignWeb.site CRM</div>
 <h1>Many small CRMs, each in its own encrypted vault</h1>
 <p class="lede">Companies, people, every action taken with them, and what needs you today. It runs in your browser and opens your vault with your own keys: this site never sees your contacts.</p>
-<p class="cta"><a class="btn" href="/app/">Try the demo</a> <a class="btn quiet" href="/learn/videos/01-what-it-is/">Watch the 1-minute tour</a></p>
-<p class="small">No sign-up. The demo is made up, at reserved example domains; nothing you do there is written anywhere.</p>
+<p class="cta"><a class="btn" href="#start">Start here</a> <a class="btn quiet" href="/learn/videos/01-what-it-is/">Watch the 1-minute tour</a></p>
+<p class="small">No sign-up. Your contacts never reach this site.</p>
 </div>
 <figure class="hero-shot"><img src="/assets/home-today.jpg" alt="The CRM's Today page: one line per company, overdue first, each with its next step and one button" width="1800" height="1125"></figure>
+</section>
+
+<section class="ways-in" id="start" aria-labelledby="start-h">
+<h2 id="start-h">Start here: two ways in</h2>
+<div class="paths">
+<article class="path path-join">
+<p class="path-tag">Joining our team?</p>
+<h3>Connect to one of our vaults</h3>
+<ol class="path-steps">
+<li><strong>Open the CRM and log in</strong> with your name. Your browser makes its own key; nothing leaves it.</li>
+<li><strong>Send your key</strong> to the person who invited you, with the WhatsApp or email button. It is public and safe to send.</li>
+<li><strong>Open what comes back.</strong> Tap the link or paste the code you get, and the vault opens in your browser.</li>
+</ol>
+<p class="cta"><a class="btn" href="/app/#/me">Connect to a vault</a></p>
+<p class="small">A vault with real contacts follows our <a href="/rules/">operating rules</a>: business contacts only, removal on request, named key holders.</p>
+</article>
+<article class="path path-demo">
+<p class="path-tag">Just looking?</p>
+<h3>Try the demo vault</h3>
+<ul class="path-steps">
+<li>A whole CRM with made-up companies and people, at reserved example domains.</li>
+<li>See Today, the board, a decision with its buttons, and Ask, the panel that answers questions about the page.</li>
+<li>Nothing you do is written anywhere: close the tab and it is gone.</li>
+</ul>
+<p class="cta"><a class="btn quiet" href="/app/#/today">Try the demo</a></p>
+<p class="small">Five themes, including Night, in the top bar.</p>
+</article>
+</div>
 </section>
 
 <section class="yours">
