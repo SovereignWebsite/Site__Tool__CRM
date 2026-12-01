@@ -21,6 +21,7 @@ The second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A
 - **QR-only You** (qr-only-you.mbox, AgentiCCells__Cell__Email work/crm.admin-dev): held for org-dec00048. Its words only with cl-1.crm.design.
 
 ## Next, in order
+0. Small, first: on You, hide section.how-it-looks (design chooser, Theme, Requests) for the invitee profile until a vault is open (cl-1.crm.onboarding, 16:37 UTC; sherpa walk 07 on v0.1.136; the you-invitee record already says so). In mePage, designChooser() and REQUESTS_LINK are drawn for a logged-in invitee: gate them on profile() !== 'invitee' or on a vault being held.
 1. org-task0025, the lead follow-up screens (PM, 16:20 UTC; the model side is done: comments, initiatives, claims, tags, flows).
 2. org-task0063 self-serve join screens, with cl-1.crm.onboarding and cl-1.crm.vault-app; demo only until Dinis decides the sign-up inbox. ME.sendJoin and the pickup section are on dev (vault-app).
 3. U3's device-key QR reader (org-task0066). 4. org-task0057 /admin/pages/<page>/ (build-admin does not read crm/admin/page-workflows/ yet; design's nine records and you-invitee are there). 5. org-task0061 /workshop/.
