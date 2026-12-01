@@ -120,9 +120,9 @@ export function randomPassphrase(n = 24) {
 
 // Make a new CRM vault on the vault service, with the person's access token, and write its first
 // files in one commit. Returns { vault, key }: the key is shown to the person once, to keep.
-export async function createCrmVault(token, files, { name = 'CRM' } = {}) {
+export async function createCrmVault(token, files, { name = 'CRM', description = 'A CRM vault, made by the CRM tool site' } = {}) {
   const { SGSend, SGVault } = lib();
-  const vault = await SGVault.create(new SGSend({ endpoint: ENDPOINT, token }), randomPassphrase(), { name, description: 'A CRM vault, made by the CRM tool site' });
+  const vault = await SGVault.create(new SGSend({ endpoint: ENDPOINT, token }), randomPassphrase(), { name, description });
   await writeFiles(vault, token, files);
   return { vault, key: 'sgit_private_' + 'vault_' + vault.getVaultKey() };
 }

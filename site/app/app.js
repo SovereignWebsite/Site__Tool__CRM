@@ -5,6 +5,7 @@
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import { decisionFor, answerFiles, decisionGraph, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { personalVaultFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
@@ -18,6 +19,7 @@ const day = (iso) => (iso ? iso.slice(0, 10) : '–');
 let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
+let PV_NEW = null; // the personal vault just made: { id, key }, shown once on You, then dropped
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const canEdit = () => MODE === 'demo' || !whyNotWritable(CRMV, CRM_MANIFEST);
 // Who is using this browser, for "by" on what they log: kept in this browser only (a convenience, not a record).
@@ -592,11 +594,32 @@ async function mePage() {
   ${list.length ? '' : stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || '<li class="muted">None yet: send your key (1), then open the link that comes back (2).</li>'}</ul>
+  ${await personalSection()}
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
   ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
   <p id="v-status" class="muted" role="status"></p>
   ${OPEN_LINK}
   <p><button type="button" id="logout" class="quiet small">Log out of this browser</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
+}
+
+// Your personal vault (org-task0036 step 2). Provisional until org-dec00010 and org-dec00011 are decided.
+async function personalSection() {
+  const pv = ME.personalVault(), made = PV_NEW; PV_NEW = null;
+  const provisional = '<p class="muted small provisional">Provisional: whether each person has one personal vault (org-dec00010) and how the recovery key is kept (org-dec00011) are still to be decided.</p>';
+  if (made) return `<section class="pending" id="pv-new"><h2>Your personal vault is set up: ${esc(made.id)}</h2>
+    <p>This is its recovery key. If you lose every browser on the list, it is the only way back to your vaults. This page will not show it again: copy it into your password manager now.</p>
+    <p><input id="pv-key" type="text" readonly value="${esc(made.key)}" class="key" aria-label="Recovery key"> <button type="button" id="pv-copy" class="quiet">Copy</button></p>
+    <p class="small">It holds ${made.vaults} vault key${made.vaults === 1 ? '' : 's'}, this browser and your settings${made.token ? ', and your access token' : ''}.</p>
+    <p><button type="button" id="pv-done">I have saved it</button></p>${provisional}</section>`;
+  if (pv) return `<section class="personal" id="personal"><h2>Your personal vault</h2>
+    <p>Set up ${esc(String(pv.created_at || '').slice(0, 10))}: <code>${esc(pv.id)}</code>. It keeps your vault keys, your browsers and your settings, encrypted; only you hold its key.</p>${provisional}</section>`;
+  const hasToken = await kept('token:sg-send').catch(() => false);
+  return `<section class="personal" id="personal"><h2>Set up your vault</h2>
+    <p>One vault that is only yours. It keeps the keys to your vaults, the browsers you use and your settings, encrypted, so a new browser can get them back. You see its recovery key once.</p>
+    <form id="pv-setup" class="open" autocomplete="off">
+      ${hasToken ? '<p class="muted small">Your access token kept in this browser is used, and kept in the vault too.</p>' : '<label>SG/Send access token <input id="pv-token" type="password" spellcheck="false" required></label>'}
+      <button type="submit">Set up your vault</button></form>
+    <p id="pv-status" class="muted" role="status"></p>${provisional}</section>`;
 }
 
 function importPage() {
@@ -773,6 +796,19 @@ function wireActions() {
     const text = prompt(`What does ${p.name} (synthetic) reply? One line, it is logged as a simulated reply.`, 'Thanks, interested: can we talk next week?'); if (!text) return;
     ask(`Log a simulated reply from ${p.name}?`, () => actionFile(V, { id: newId('a'), org: p.org, person: p.id, kind: 'email', direction: 'in', at: nowIso().slice(0, 10), by: me(), summary: 'Simulated reply: ' + text, logged_at: nowIso(), simulated: true })); });
   for (const b of document.querySelectorAll('[data-forgetv]')) b.addEventListener('click', async () => { if (confirm('Forget this vault in this browser? The vault itself is not touched.')) { await ME.forgetVault(b.dataset.forgetv); route(); } });
+  $('#pv-setup')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const st = (t, bad) => { const el = $('#pv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
+    const token = ($('#pv-token')?.value || '').trim(); if ($('#pv-token')) $('#pv-token').value = '';
+    const btn = ev.target.querySelector('button'); btn.disabled = true;
+    try {
+      st('Making your vault…');
+      const r = await ME.setUpPersonalVault({ owner: myName() || 'me', token, at: nowIso(), build: personalVaultFiles, create: createCrmVault });
+      PV_NEW = r; route();
+    } catch (e) { btn.disabled = false; st('Not set up: ' + e.message, true); }
+  });
+  $('#pv-copy')?.addEventListener('click', () => { $('#pv-key').select(); navigator.clipboard?.writeText($('#pv-key').value).catch(() => {}); });
+  $('#pv-done')?.addEventListener('click', () => route());
   $('#logout')?.addEventListener('click', async () => { if (confirm('Log out of this browser? The vault keys kept here are removed.')) { await ME.logOut(); await loadDemo(); location.hash = '#/me'; route(); } });
   $('#i-file')?.addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (f) $('#i-text').value = await f.text(); });
   $('#import')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); ask('Import these?', () => {
