@@ -504,7 +504,7 @@ function todayPage(query = '') {
   const d = theDay(CV(), NOW, mineOnly ? { owner: me() } : {}), why = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Coming up' };
   const parts = [[d.counts.overdue, 'overdue'], [d.counts['follow-up'], d.counts['follow-up'] === 1 ? 'follow-up' : 'follow-ups'], [d.counts.draft, d.counts.draft === 1 ? 'draft to review' : 'drafts to review'], [d.counts.soon, 'coming up']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
-  return `${nextPane()}<h1>Today</h1>
+  return `<h1>Today</h1>${nextPane()}
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
@@ -1706,6 +1706,16 @@ async function agentView(page, query, kind) {
 }
 const agentViewLinks = (page) => ((VIEW_PAGES.includes(page) || AGENT_ONLY(page)) && !NO_HUMAN_PAGE.includes(page) ? `<p class="agent-view-links muted small">For agents: this page as <a href="#/${page}?view=agent">JSON</a> or <a href="#/${page}?view=md">Markdown</a>.</p>` : '');
 
+// The pages a route can name; anything else is "That page is not here", never a silent Lead board.
+const KNOWN_PAGES = ['', 'today', 'open', 'welcome', 'decisions', 'company', 'decision', 'task', 'create', 'initiatives', 'initiative', 'draft', 'threads', 'import', 'me', 'follow-ups', 'contacts', 'people', 'hot', 'outbox', 'for', 'board'];
+const knownPage = (page) => KNOWN_PAGES.includes(page || '') || AV.AGENT_PAGES.includes(page) || NO_HUMAN_PAGE.includes(page);
+const notHerePage = (path) => { const shown = path.length > 40 ? path.slice(0, 39) + '…' : path;
+  return `<h1>That page is not here</h1>
+  <p>There is no page at <code class="not-here">#${esc(shown)}</code>. It may have moved, or the link may be cut short.</p>
+  <p><a class="button you-primary" href="#/today">Today</a> <a href="#/me">You</a></p>`; };
+// Each move to another page starts at its top, with the focus on its heading (for a screen reader); a redraw of the same
+// page (after Write it, a filter) keeps where you were.
+let LAST_PATH = null;
 async function route() {
   // A second # in the route names a part of the page (#/open#create): the page is what comes before it.
   const [path0, query] = (location.hash.slice(1) || '/today').split('?');
@@ -1723,16 +1733,18 @@ async function route() {
   MY_FP = await ME.thisBrowser().then((b) => b.fp || '', () => '');
   if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
-  $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + agentViewLinks(page || 'today');
+  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
+  $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
-  drawMenu(); drawVaultHead(); const trail = stepTrail(page || 'today', id, query); drawTrail(FV.isTopPage(page) ? [] : trail); // recorded on top pages, drawn below them
+  drawMenu(); drawVaultHead(); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
   if (page === 'open') wireOpen();
   wireActions();
+  const moved = LAST_PATH !== null && LAST_PATH !== path; LAST_PATH = path;
   if (PENDING) $('#pending')?.scrollIntoView();
   else if (part && document.getElementById(`${part}-head`)) document.getElementById(`${part}-head`).scrollIntoView();
   else if (page === 'company' && /(^|&)log=1/.test(query || '')) { $('#log-action')?.scrollIntoView(); $('#a-sum')?.focus(); }
+  else if (moved) { window.scrollTo(0, 0); const h = $('#main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
   document.body.classList.remove('menu-open');
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);
   ASK?.refresh();
