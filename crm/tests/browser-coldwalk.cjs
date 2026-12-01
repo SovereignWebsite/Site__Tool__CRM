@@ -1,5 +1,5 @@
 // Browser check of the fixes from cl-1.crm.sherpa's cold walk 01 (org-task0020), in demo mode, at 390, 375 and 320 px:
-// no sideways scroll on Today, You and Open with a vault key; the invite button's label and wrapping; no copy failure
+// no sideways scroll on Today, You and Open with a vault key (and, at 320 px with a wider font, on every page); the invite button's label and wrapping; no copy failure
 // straight after Log in; Open with a vault key off the menu, linked from You, with the line for invitees; the paste box.
 //   node crm/tests/browser-coldwalk.cjs <out-folder>   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
@@ -58,6 +58,25 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(/^Paste the link Dinis sent you first\.$/.test(((await p.textContent('#rc-status')) || '').trim()), `${width} paste box: empty input message`);
     await p.fill('#rc-text', 'hello, here is the thing'); await p.click('#receive [type=submit]');
     check(/^That is not a link or code from Dinis\. Copy the whole link from their message and paste it again\.$/.test(((await p.textContent('#rc-status')) || '').trim()), `${width} paste box: not-a-code message`);
+    await ctx.close();
+  }
+  // The same at 320 px with a wider font, as on CI's runner, where the page falls back to DejaVu Sans: a label that cannot
+  // wrap shows up only there (the footer's report button made every page 328 px wide, 1 Dec 2026). bypassCSP lets the
+  // test add the font rule; the page's own CSP is unchanged.
+  {
+    const ctx = await b.newContext({ viewport: { width: 320, height: 800 }, bypassCSP: true });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(`wide font: page error ${e.message}`));
+    await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html body, html body * { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.head.append(s); }));
+    for (const h of ['#/today', '#/open', '#/me', '#/board', '#/hot', '#/follow-ups', '#/contacts', '#/people', '#/outbox', '#/threads', '#/company/o01', '#/for', '#/import', '?design=board#/board']) {
+      await p.goto(BASE + h); await p.waitForSelector('h1'); await p.waitForTimeout(300);
+      const sw = await p.evaluate(() => document.documentElement.scrollWidth);
+      check(sw <= 320, `320 wide font ${h}: page is ${sw} px wide`);
+    }
+    await p.goto(BASE + '#/me'); await p.waitForSelector('#li-name'); await p.fill('#li-name', 'Sam Sample'); await p.click('#login [type=submit]');
+    await p.waitForSelector('img.qr', { timeout: 30000 }); await p.waitForTimeout(500);
+    const sw = await p.evaluate(() => document.documentElement.scrollWidth);
+    check(sw <= 320, `320 wide font You, logged in: page is ${sw} px wide`);
     await ctx.close();
   }
   await b.close();
