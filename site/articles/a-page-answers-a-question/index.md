@@ -1,6 +1,6 @@
 ## A page answers a question
 
-At 2026-12-01T20:12:32Z. Human view: https://crm.tool.sovereignweb.site/articles/a-page-answers-a-question/. JSON: https://crm.tool.sovereignweb.site/articles/a-page-answers-a-question/index.json
+At 2026-12-01T20:25:05Z. Human view: https://crm.tool.sovereignweb.site/articles/a-page-answers-a-question/. JSON: https://crm.tool.sovereignweb.site/articles/a-page-answers-a-question/index.json
 
 **Next:** Before you design a page, write down the question it answers; then check its first screen answers it.
 

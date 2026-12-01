@@ -4,11 +4,11 @@
  "title": "Every agent, and what it is wired to",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:12:32Z",
+ "at": "2026-12-01T20:25:05Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.map/1",
-  "read": "2026-12-01T20:12Z",
+  "read": "2026-12-01T20:25Z",
   "sessions_shown": false,
   "sessions_checked": "2026-12-01T13:12Z",
   "sessions_checked_from": "account A (cl-1)",
@@ -231,41 +231,41 @@
     "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
-      "hash": "09cf1e5",
-      "time": "2026-12-01T20:11:35+00:00",
-      "subject": "crm/admin: /admin/pages/ lowest UX level first, with a counts line and a bar by level",
+      "hash": "875fd6a",
+      "time": "2026-12-01T20:20:55+00:00",
+      "subject": "site/app: rebuild with the Board theme's accent at #a8401c (org-task0084)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "24d9105",
-      "time": "2026-12-01T20:11:35+00:00",
-      "subject": "crm/team/cl-1.crm.admin-dev: now, from the fifth session (20:05 UTC)",
+      "hash": "5823112",
+      "time": "2026-12-01T20:20:46+00:00",
+      "subject": "crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "faedd34",
-      "time": "2026-12-01T20:11:35+00:00",
-      "subject": "crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)",
+      "hash": "d17482e",
+      "time": "2026-12-01T20:20:46+00:00",
+      "subject": "crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "e7f715b",
-      "time": "2026-12-01T20:11:01+00:00",
-      "subject": "site/admin, site/workshop: regenerated (org-task0080, the workshop's back link)",
+      "hash": "4c2f899",
+      "time": "2026-12-01T20:17:15+00:00",
+      "subject": "site/app: rebuild with the agent's UX tool on crm.ux/1 (cl-1.crm.llm)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "a9c84a0",
-      "time": "2026-12-01T20:09:01+00:00",
-      "subject": "site/app: rebuild with the member's path: Next for you first on You, Show the record, #/create switched off in the demo member, Today's 5 cards (org-task0080)",
+      "hash": "6b10d39",
+      "time": "2026-12-01T20:17:02+00:00",
+      "subject": "crm/llm: propose_ux_change follows the model's crm.ux/1 (uxProposal)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
@@ -290,7 +290,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T20:11:35+00:00",
+    "last_activity": "2026-12-01T20:20:55+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -341,6 +341,22 @@
     "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
     "commits": [
      {
+      "hash": "234a663",
+      "time": "2026-12-01T20:16:38+00:00",
+      "subject": "crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.pages-counts"
+     },
+     {
+      "hash": "6453a61",
+      "time": "2026-12-01T20:14:59+00:00",
+      "subject": "crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084)",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.contrast"
+     },
+     {
       "hash": "35481a1",
       "time": "2026-12-01T20:07:14+00:00",
       "subject": "crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)",
@@ -363,22 +379,6 @@
       "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "work/crm.admin-dev.pages-counts"
-     },
-     {
-      "hash": "f700d53",
-      "time": "2026-12-01T19:59:39+00:00",
-      "subject": "crm/site: the member's path, from sherpa walks 09 and 12 (org-task0080)",
-      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "work/crm.admin-dev.member-path"
-     },
-     {
-      "hash": "0dfba44",
-      "time": "2026-12-01T19:59:39+00:00",
-      "subject": "crm/site: Today shows at most 5 companies, then All companies on the Board (org-task0080)",
-      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "work/crm.admin-dev.member-path"
      }
     ],
     "wired": [
@@ -395,7 +395,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T20:07:14+00:00",
+    "last_activity": "2026-12-01T20:16:38+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -403,6 +403,7 @@
     ],
     "session_branch": "work/crm.admin-dev",
     "pushed": [
+     "Site__Tool__CRM@work/crm.admin-dev.contrast",
      "Site__Tool__CRM@work/crm.admin-dev.handover4",
      "Site__Tool__CRM@work/crm.admin-dev.handover5",
      "Site__Tool__CRM@work/crm.admin-dev.member-path",

@@ -1,6 +1,6 @@
 ## A design is not a theme
 
-At 2026-12-01T20:12:32Z. Human view: https://crm.tool.sovereignweb.site/articles/a-design-is-not-a-theme/. JSON: https://crm.tool.sovereignweb.site/articles/a-design-is-not-a-theme/index.json
+At 2026-12-01T20:25:05Z. Human view: https://crm.tool.sovereignweb.site/articles/a-design-is-not-a-theme/. JSON: https://crm.tool.sovereignweb.site/articles/a-design-is-not-a-theme/index.json
 
 **Next:** When you add a look to the CRM, decide first whether it is a design (a new point of view) or a theme (new colours and type).
 

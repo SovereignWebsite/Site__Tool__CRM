@@ -2,12 +2,15 @@
    names for colours (--paper, --ink, --vault, ...), mapped here onto the app's theme tokens, so every theme applies.
    The site's own fonts: no third-party requests. */
 .ws-piece { max-width: none; margin: 0; padding: 0; }
-.ws-tokens { --paper: var(--bg); --raise: var(--bg); --sunk: var(--chip); --ink: var(--fg); --vault: var(--accent); --vault-ink: var(--bg);
+.ws-tokens { --paper: var(--bg); --sunk: var(--chip); --ink: var(--fg); --vault: var(--accent); --vault-ink: var(--bg);
   --vault-soft: color-mix(in srgb, var(--accent) 14%, var(--bg)); --signal: var(--warn); --signal-soft: color-mix(in srgb, var(--warn) 12%, var(--bg));
-  --brass: #7d5300; --brass-soft: color-mix(in srgb, #7d5300 14%, var(--bg)); --slate: var(--muted); --slate-soft: var(--chip);
-  --band: #f3d36b; --band-ink: #1b1c1a; --focus: #1a73c8; --r: 10px;
+  --slate: var(--muted); --slate-soft: var(--chip); --r: 10px;
   --display: var(--serif, Georgia, serif); --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-html[data-theme="night"] .ws-tokens, html[data-theme="map"] .ws-tokens { --brass: #e7b84a; --brass-soft: color-mix(in srgb, #e7b84a 16%, var(--bg)); --band: #e7c24f; --focus: #6fb0ff; }
+/* --raise, --brass, --brass-soft, --band, --band-ink and --focus are the app's own, set per theme in style.css (cl-1.crm.design,
+   20:02 UTC: a token per theme, so a new theme does not break them). */
+/* The app's Map theme colours every button's text with the page background (style.css); in the pieces each button keeps
+   the colour its piece gives it, through --btn-fg (cl-1.crm.design: Decisions' chips were #0f2233 on #173149 in Map). */
+html[data-theme] .ws-tokens button:not(.quiet):not(.mode) { color: var(--btn-fg, var(--ink)); }
 .ws-tokens *, .ws-tokens *::before, .ws-tokens *::after { box-sizing: border-box; }
 .ws-tokens :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ws-band { background: var(--band); color: var(--band-ink); font-size: 13px; padding: 8px 16px; margin: 0; }

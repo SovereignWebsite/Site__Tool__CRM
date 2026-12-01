@@ -85,3 +85,5 @@
 /* The paste box is a button here (the prototype's label with role=button). */
 .ws-wn .pastebox { width: 100%; font: inherit; font-weight: 600; }
 .ws-wn .arrive h1.big { margin: 0; }
+/* Each button's text colour, kept under the app's Map theme (frame.css, --btn-fg). */
+.ws-wn .btn, .ws-wn .pastebox { --btn-fg: var(--vault); } .ws-wn .btn.primary { --btn-fg: var(--vault-ink); }

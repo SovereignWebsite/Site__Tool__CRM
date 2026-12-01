@@ -4,7 +4,7 @@
  "title": "How the CRM is built, and who builds it",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:12:32Z",
+ "at": "2026-12-01T20:25:05Z",
  "filters": {},
  "data": {
   "agents": [
@@ -127,41 +127,41 @@
     "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
-      "hash": "09cf1e5",
-      "time": "2026-12-01T20:11:35+00:00",
-      "subject": "crm/admin: /admin/pages/ lowest UX level first, with a counts line and a bar by level",
+      "hash": "875fd6a",
+      "time": "2026-12-01T20:20:55+00:00",
+      "subject": "site/app: rebuild with the Board theme's accent at #a8401c (org-task0084)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "24d9105",
-      "time": "2026-12-01T20:11:35+00:00",
-      "subject": "crm/team/cl-1.crm.admin-dev: now, from the fifth session (20:05 UTC)",
+      "hash": "5823112",
+      "time": "2026-12-01T20:20:46+00:00",
+      "subject": "crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "faedd34",
-      "time": "2026-12-01T20:11:35+00:00",
-      "subject": "crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)",
+      "hash": "d17482e",
+      "time": "2026-12-01T20:20:46+00:00",
+      "subject": "crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "e7f715b",
-      "time": "2026-12-01T20:11:01+00:00",
-      "subject": "site/admin, site/workshop: regenerated (org-task0080, the workshop's back link)",
+      "hash": "4c2f899",
+      "time": "2026-12-01T20:17:15+00:00",
+      "subject": "site/app: rebuild with the agent's UX tool on crm.ux/1 (cl-1.crm.llm)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "a9c84a0",
-      "time": "2026-12-01T20:09:01+00:00",
-      "subject": "site/app: rebuild with the member's path: Next for you first on You, Show the record, #/create switched off in the demo member, Today's 5 cards (org-task0080)",
+      "hash": "6b10d39",
+      "time": "2026-12-01T20:17:02+00:00",
+      "subject": "crm/llm: propose_ux_change follows the model's crm.ux/1 (uxProposal)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
@@ -186,7 +186,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T20:11:35+00:00",
+    "last_activity": "2026-12-01T20:20:55+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -237,6 +237,22 @@
     "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
     "commits": [
      {
+      "hash": "234a663",
+      "time": "2026-12-01T20:16:38+00:00",
+      "subject": "crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.pages-counts"
+     },
+     {
+      "hash": "6453a61",
+      "time": "2026-12-01T20:14:59+00:00",
+      "subject": "crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084)",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.contrast"
+     },
+     {
       "hash": "35481a1",
       "time": "2026-12-01T20:07:14+00:00",
       "subject": "crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)",
@@ -259,22 +275,6 @@
       "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "work/crm.admin-dev.pages-counts"
-     },
-     {
-      "hash": "f700d53",
-      "time": "2026-12-01T19:59:39+00:00",
-      "subject": "crm/site: the member's path, from sherpa walks 09 and 12 (org-task0080)",
-      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "work/crm.admin-dev.member-path"
-     },
-     {
-      "hash": "0dfba44",
-      "time": "2026-12-01T19:59:39+00:00",
-      "subject": "crm/site: Today shows at most 5 companies, then All companies on the Board (org-task0080)",
-      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "work/crm.admin-dev.member-path"
      }
     ],
     "wired": [
@@ -291,7 +291,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T20:07:14+00:00",
+    "last_activity": "2026-12-01T20:16:38+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -299,6 +299,7 @@
     ],
     "session_branch": "work/crm.admin-dev",
     "pushed": [
+     "Site__Tool__CRM@work/crm.admin-dev.contrast",
      "Site__Tool__CRM@work/crm.admin-dev.handover4",
      "Site__Tool__CRM@work/crm.admin-dev.handover5",
      "Site__Tool__CRM@work/crm.admin-dev.member-path",
@@ -1080,9 +1081,9 @@
     "host": "crm.tool.sovereignweb.site",
     "visibility": "public",
     "last": {
-     "hash": "faedd34",
-     "time": "2026-12-01T20:11:35+00:00",
-     "subject": "crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)",
+     "hash": "875fd6a",
+     "time": "2026-12-01T20:20:55+00:00",
+     "subject": "site/app: rebuild with the Board theme's accent at #a8401c (org-task0084)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
     },
     "pushers": [
@@ -1093,40 +1094,74 @@
      "via": "gh api",
      "runs": [
       {
-       "workflow": "CRM tests",
-       "branch": "dev",
-       "commit": "faedd34",
-       "state": "pending",
-       "time": "2026-12-01T20:12:28Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46735059707"
-      },
-      {
        "workflow": "Pages",
        "branch": "dev",
-       "commit": "faedd34",
-       "state": "pending",
-       "time": "2026-12-01T20:12:28Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46735059692"
+       "commit": "4c2f899",
+       "state": "success",
+       "time": "2026-12-01T20:22:43Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46736580697"
       },
       {
        "workflow": "Signers",
        "branch": "dev",
-       "commit": "faedd34",
-       "state": "in_progress",
-       "time": "2026-12-01T20:12:30Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46735059651"
+       "commit": "4c2f899",
+       "state": "success",
+       "time": "2026-12-01T20:20:33Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46736580664"
+      },
+      {
+       "workflow": "CRM tests",
+       "branch": "dev",
+       "commit": "4c2f899",
+       "state": "success",
+       "time": "2026-12-01T20:22:57Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46736580536"
       }
      ],
      "deploy": {
       "state": "deploying the latest push",
-      "version": "v0.1.174",
-      "commit": "a9c84a0",
-      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46734573898",
-      "built": "2026-12-01T20:10:13.178Z"
+      "version": "v0.1.177",
+      "commit": "4c2f899",
+      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46736580697",
+      "built": "2026-12-01T20:20:51.002Z"
      },
      "why": null
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
+   },
+   {
+    "repo": "SovereignWebsite/Site__Tool__CRM",
+    "branch": "work/crm.admin-dev.contrast",
+    "purpose": "CRM work branch",
+    "visibility": "public",
+    "last": {
+     "hash": "6453a61",
+     "time": "2026-12-01T20:14:59+00:00",
+     "subject": "crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084)",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis"
+    },
+    "ahead": 1,
+    "ahead_of": "dev",
+    "pushers": [
+     "cl-1.crm.admin-dev@SovereignWebsite.dinis"
+    ],
+    "active": true,
+    "ci": {
+     "via": "gh api",
+     "runs": [
+      {
+       "workflow": "CRM tests",
+       "branch": "work/crm.admin-dev.contrast",
+       "commit": "6453a61",
+       "state": "success",
+       "time": "2026-12-01T20:17:54Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46735549926"
+      }
+     ],
+     "deploy": null,
+     "why": null
+    },
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -1148,7 +1183,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -1174,15 +1209,15 @@
        "workflow": "CRM tests",
        "branch": "work/crm.admin-dev.handover5",
        "commit": "35481a1",
-       "state": "in_progress",
-       "time": "2026-12-01T20:07:22Z",
+       "state": "success",
+       "time": "2026-12-01T20:13:34Z",
        "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46734083556"
       }
      ],
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -1216,7 +1251,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -1224,12 +1259,12 @@
     "purpose": "CRM work branch",
     "visibility": "public",
     "last": {
-     "hash": "84d8e8b",
-     "time": "2026-12-01T20:03:55+00:00",
-     "subject": "crm/admin: /admin/pages/ lowest UX level first, with a counts line and a bar by level",
+     "hash": "234a663",
+     "time": "2026-12-01T20:16:38+00:00",
+     "subject": "crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis"
     },
-    "ahead": 1,
+    "ahead": 2,
     "ahead_of": "dev",
     "pushers": [
      "cl-1.crm.admin-dev@SovereignWebsite.dinis"
@@ -1241,16 +1276,16 @@
       {
        "workflow": "CRM tests",
        "branch": "work/crm.admin-dev.pages-counts",
-       "commit": "84d8e8b",
+       "commit": "234a663",
        "state": "success",
-       "time": "2026-12-01T20:07:15Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46733447353"
+       "time": "2026-12-01T20:19:49Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46735875990"
       }
      ],
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -1272,7 +1307,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -1294,7 +1329,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -1328,7 +1363,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -1362,7 +1397,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -1403,7 +1438,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -1425,25 +1460,8 @@
     ],
     "active": true,
     "ci": {
-     "via": "public GitHub API",
-     "runs": [
-      {
-       "workflow": "Pages",
-       "branch": "dev",
-       "commit": "43d5823",
-       "state": "success",
-       "time": "2026-12-01T18:17:11Z",
-       "url": "https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46712452352"
-      },
-      {
-       "workflow": "Signers",
-       "branch": "dev",
-       "commit": "43d5823",
-       "state": "success",
-       "time": "2026-12-01T18:14:51Z",
-       "url": "https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46712452337"
-      }
-     ],
+     "via": null,
+     "runs": [],
      "deploy": {
       "state": "live at the head of dev",
       "version": "v0.1.108",
@@ -1451,9 +1469,9 @@
       "run": "https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46712452352",
       "built": "2026-12-01T18:15:00.839Z"
      },
-     "why": null
+     "why": "GitHub API answered 403"
     },
-    "source": "git, read 2026-12-01T20:12Z"
+    "source": "git, read 2026-12-01T20:25Z"
    }
   ],
   "vaults": [
