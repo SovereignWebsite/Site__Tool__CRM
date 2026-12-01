@@ -91,6 +91,8 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
     if (twinKey) await keep(id, 'vault:twin', twinKey); else await forget('vault:twin');
     if (token) await keep(id, 'token:sg-send', token); else await forget('token:sg-send');
   }
+  // A vault marked confidential asks for the passkey afresh (org-task0035); others were unlocked once for the tab.
+  if (m.crmManifest?.confidential === true) await ME.unlock({ fresh: true });
   CRMV = crmVault; CRM_MANIFEST = m.crmManifest; TOKEN = token || ''; PENDING = null;
   const synthetic = !!(v.manifest?.synthetic || m.crmManifest?.synthetic);
   FILES = m.files;
@@ -989,7 +991,7 @@ $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggl
 $('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
 loadDemo().then(async () => {
   addEventListener('hashchange', route);
-  // Reopen the vault this browser last had open (asking for the passkey if there is one); the demo stays one press away.
+  // Reopen the vault this browser last had open (asking for the passkey once per tab, not on every load); the demo stays one press away.
   const last = ME.lastVault();
   if (last && await ME.loggedIn()) {
     const v = (await ME.vaults()).find((x) => x.id === last);
