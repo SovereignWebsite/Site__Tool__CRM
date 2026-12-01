@@ -26,7 +26,7 @@
         "phone": "",
         "desktop": ""
       },
-      "version": "6"
+      "version": "7"
     },
     {
       "id": "role",
@@ -35,7 +35,7 @@
         "phone": "",
         "desktop": ""
       },
-      "version": "6"
+      "version": "7"
     },
     {
       "id": "theme",
@@ -44,7 +44,7 @@
         "phone": "",
         "desktop": ""
       },
-      "version": "6"
+      "version": "7"
     },
     {
       "id": "entry",
@@ -53,7 +53,7 @@
         "phone": "",
         "desktop": ""
       },
-      "version": "6"
+      "version": "7"
     },
     {
       "id": "agent",
@@ -105,6 +105,14 @@
   ],
   "versions": [
     {
+      "v": "7",
+      "at": "2026-12-01T18:03:53Z",
+      "what": "After its first cold walk: the stale iPad line fixed (G40); role pages lead with what is still open; each line leads with the guidance and ends with its id; a line on who the guide is for; G126. 126 entries",
+      "why": "cl-1.crm.sherpa's walk 11 and cl-1.crm.design's call on ids",
+      "by": "cl-1.crm.librarian",
+      "ref": "git:SovereignWebsite/Site__Agent__Librarian@c3a80e3"
+    },
+    {
       "v": "6",
       "at": "2026-12-01T17:52:03Z",
       "what": "125 entries (sherpa walks 05 to 09, Dinis's principles G120 and G121 with their principle ids); role pages fold what works; a stray quote in a link fixed",
@@ -154,7 +162,7 @@
     }
   ],
   "name": "Guide",
-  "ux_level": 2,
+  "ux_level": 3,
   "evidence": [
     {
       "kind": "axe",
@@ -167,7 +175,20 @@
       "at": "2026-12-01T17:56:04Z",
       "by": "cl-1.crm.librarian",
       "what": "Page height on the live site: the start page 3,095 px at 390 and 2,182 at 1440; the longest, for-dev, 5,079 at 390 and 3,310 at 1440 (was one page of 40,268 px on a phone). Visible text: guide ids (G..) on the start page 4, used as join keys; agent names 6 mentions of 4 agents (cl-1.crm.sherpa and a.crm.design in evidence lines; cl-1.conductor.crm and cl-1.crm.librarian twice each, in the about line and the footer credit); a first count of 3 missed two name forms, corrected 18:01Z; no vault ids, keys or decision ids."
+    },
+    {
+      "kind": "walk",
+      "at": "2026-12-01T18:00:04Z",
+      "by": "cl-1.crm.sherpa",
+      "what": "Walk 11: answers its question on the first screen; 18 linked pages, all link back, no dead end; recheck 18:12:11Z on v0.1.156 confirms fix 1",
+      "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-11-guide-v0.1.153"
+    },
+    {
+      "kind": "review",
+      "at": "2026-12-01T18:12:43Z",
+      "by": "cl-1.crm.design",
+      "what": "Moved to U3 after walk 11 and the recheck on v0.1.156 (035ea8e)"
     }
   ],
-  "next": "A cold walk of the start page and a role page on a phone (cl-1.crm.sherpa); then cl-1.crm.design rates U3 if the walk is clean"
+  "next": "U4: a second clean cold walk and real use (a new agent finds its role's lessons)"
 }
