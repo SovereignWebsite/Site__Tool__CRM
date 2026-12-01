@@ -38,6 +38,7 @@ Each of these passed with only the built site, on 1 Dec 2026 (Site__Tool__CRM 99
 | demo-member | `node crm/tests/browser-demo-member.cjs` (the member's You in the demo, #/me?demo=member, cold: one made-up shared vault, More closed, no Your keys, the token toggle, nothing kept; added by cl-1.crm.admin-dev) |
 | routes | `node crm/tests/browser-routes.cjs` (moving between pages, at 390 and 1440: the h1 first on Today, an unknown route says That page is not here with Today and You, each move starts at the top with the focus on the h1, a filter keeps its place; added by cl-1.crm.admin-dev) |
 | agent-view | `node crm/tests/browser-agent-view.cjs` (each page's ?view=agent and ?view=md, org-task0046; the answer first, Welcome and You, and the demo's static agent/<page>.json and .md, org-task0079; added by cl-1.crm.admin-dev) |
+| workshop | `NODE_PATH=<folder with @axe-core/playwright@4.10.1>/node_modules:<playwright's node_modules> node crm/tests/browser-workshop.cjs` (the workshop, org-task0061, at 390 and 1440: builds the admin pages itself with build-admin --offline, the app under /app/, served on 8767; the index's Show filter, the control bar driving the frame, the frame refusing values outside its lists, each piece under both designs and a dark theme, Move on The Board and Reverse this on Decisions, axe on all of it; added by cl-1.crm.admin-dev) |
 | vault-app-agent, vault-app-ask | `node crm/tests/browser-<name>.cjs crm/_build/vault-app/index.html <folder for shots>` |
 
 Adding these to CI is a change to `.github/`, which needs the owner's yes.
