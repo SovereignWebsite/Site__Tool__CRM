@@ -37,8 +37,9 @@
  },
  "guide": {
   "route": "/guide/",
+  "name": "Guide",
   "question": "Where do I start, and what should I avoid in my role?",
-  "ux_level": null
+  "ux_level": 3
  },
  "home": {
   "route": "/",
