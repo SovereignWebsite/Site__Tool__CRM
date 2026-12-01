@@ -718,6 +718,9 @@ async function mePage() {
   ${OPEN_LINK}${invited ? '' : designChooser() + REQUESTS_LINK}`;
   const k = await ME.myKey(), list = await ME.vaults(), ja = JUST_ADDED; JUST_ADDED = null;
   OBS.setBrowser(k.fp);
+  // An invitee who holds no vault yet sees only the steps: How it looks and Requests wait until a vault is open
+  // (cl-1.crm.onboarding, 1 Dec 2026, 16:37 UTC; sherpa walk 07; the you-invitee page record).
+  const bare = profile() === 'invitee' && !list.length;
   const inv = inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
   const worked = ja && inv?.by ? `It worked: ${ja.vaults.map((v) => v.name).join(', ')} opened in my browser${inv.invite ? ' (' + inv.invite + ')' : ''}. Thank you.` : '';
   const added = ja ? `<section class="added" role="status"><h2>${ja.vaults.map((v) => esc(v.name)).join(', ')} added</h2>
@@ -760,13 +763,13 @@ async function mePage() {
   ${list.length ? '' : stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`}</ul>
-  ${designChooser()}
+  ${bare ? '' : designChooser()}
   ${await personalSection(list, !!inv?.by || !!inv?.invite)}
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
   ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
   <p id="v-status" class="muted" role="status"></p>
   ${OPEN_LINK}
-  ${REQUESTS_LINK}
+  ${bare ? '' : REQUESTS_LINK}
   <p><button type="button" id="logout" class="quiet small">Log out of this browser</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
 }
 
