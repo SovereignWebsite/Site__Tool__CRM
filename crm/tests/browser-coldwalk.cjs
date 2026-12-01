@@ -55,9 +55,9 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     if (OUT && width === 320) await p.screenshot({ path: path.join(OUT, 'you-320.png'), fullPage: true });
 
     await p.fill('#rc-text', ''); await p.click('#receive [type=submit]');
-    check(/^Paste the code that came back first/.test(((await p.textContent('#rc-status')) || '').trim()), `${width} paste box: empty input message`);
+    check(/^Paste the link Dinis sent you first\.$/.test(((await p.textContent('#rc-status')) || '').trim()), `${width} paste box: empty input message`);
     await p.fill('#rc-text', 'hello, here is the thing'); await p.click('#receive [type=submit]');
-    check(/^That is not a vault code\./.test(((await p.textContent('#rc-status')) || '').trim()), `${width} paste box: not-a-code message`);
+    check(/^That is not a link or code from Dinis\. Copy the whole link from their message and paste it again\.$/.test(((await p.textContent('#rc-status')) || '').trim()), `${width} paste box: not-a-code message`);
     await ctx.close();
   }
   await b.close();

@@ -31,8 +31,10 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
     const from = await p.$eval(`li.bcard[data-org="${org}"]`, (li) => li.closest('section.col').getAttribute('aria-labelledby'));
     const to = await sel.$$eval('option', (os) => os.find((o) => !o.selected).value);
     await sel.selectOption(to); await p.waitForSelector('#pending');
-    const summary = await text(p, '#pending .pending-summary');
-    check(/^You are moving .+ from .+ to .+\./.test(summary), `${width} Move: confirm is not a sentence: "${summary}"`);
+    const title = await text(p, '#pending h2'), summary = await text(p, '#pending .pending-summary');
+    check(/^Move .+ from .+ to .+\?$/.test(title), `${width} Move: the question is "${title}"`);
+    check(/^(Owner stays .+\.|It has no owner, so you become its owner \(.+\)\.)$/.test(summary), `${width} Move: the owner line is "${summary}"`);
+    check(await text(p, '#pending details.pending-files > summary') === 'Show the file', `${width} Move: the file is not under "Show the file"`);
     check(await p.$eval('#pending details.pending-files', (d) => !d.open).catch(() => false), `${width} Move: the file is not folded`);
     check(!(await p.isVisible('#pending pre')), `${width} Move: raw file text is visible`);
     await wide('Move confirm');

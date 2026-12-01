@@ -594,8 +594,7 @@ async function mePage() {
       <p class="sent-state">${keySent() ? `Waiting for ${esc(inv?.by || 'Dinis')}. This can take a few hours; you can close this page.` : `When ${esc(inv?.by || 'Dinis')} sends your link back, tap it on this phone, or come back here and paste it.`}</p>
       <details class="step3"${keySent() ? ' open' : ''}><summary>${keySent() ? 'Paste the link or code' : 'I already have it: paste the link or code'}</summary>
       <p>Tap the link ${esc(inv?.by || 'Dinis')} sent you, on this phone. It opens your vault here.</p>
-      <p>If the link opened somewhere else (inside WhatsApp, for example), copy it and paste it here.</p>
-      <form id="receive" class="open" autocomplete="off"><label class="small">Paste the link or code <textarea id="rc-text" rows="2" spellcheck="false"></textarea></label><button type="submit" class="small">Open it</button></form>
+      <form id="receive" class="open" autocomplete="off"><label class="small">Or paste it here <textarea id="rc-text" rows="2" spellcheck="false"></textarea></label><button type="submit" class="small">Open it</button></form>
       <details class="other-ways"><summary>Other ways: a QR picture or a zip</summary>
       <div id="drop" class="drop" tabindex="0" role="button" aria-label="Drop or tap to choose the QR picture you were sent, or several, or a zip">Drop or tap to choose the QR picture<br><span class="small muted">several pictures or a zip for more than one vault</span></div>
       <p><button type="button" id="pasteqr">Paste QR code</button> <label class="small">Choose the picture <input id="qrfile" type="file" accept="image/*,.zip,application/zip,.txt,text/plain" multiple></label></p>
@@ -610,7 +609,7 @@ async function mePage() {
   <p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>
   ${list.length ? '' : stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
-  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || '<li class="muted">None yet: send your key (1), then open the link that comes back (2).</li>'}</ul>
+  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`}</ul>
   ${await personalSection()}
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
   ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
@@ -759,8 +758,10 @@ async function qrFromPicture(file) {
   return t;
 }
 
-const EMPTY_CODE = 'Paste the code that came back first, or choose the QR picture.';
-const NOT_A_CODE = 'That is not a vault code. Paste the whole message you got back, or save the QR picture to Photos and use Choose the picture.';
+// The paste box's messages lead with the link, as the person was sent one (cl-1.crm.sherpa walk 03; cl-1.crm.design's words).
+const inviter = () => inviteContext()?.by || 'Dinis';
+const EMPTY_CODE = () => `Paste the link ${inviter()} sent you first.`;
+const NOT_A_CODE = () => `That is not a link or code from ${inviter()}. Copy the whole link from their message and paste it again.`;
 
 function wireActions() {
   document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
@@ -794,7 +795,7 @@ function wireActions() {
   const fromLink = new URLSearchParams((location.hash.split('?')[1]) || '').get('open');
   if (fromLink && location.hash.startsWith('#/me') && $('#rc-status')) { history.replaceState(null, '', '#/me');
     // A link cut short (by WhatsApp, or half-copied) is not a code: say so plainly (cl-1.crm.sherpa, recheck 01).
-    if (!ME.sealedTo(fromLink.slice(0, 20000))) { const by = inviteContext()?.by || 'Dinis'; say(`This link did not open a vault: it may have been cut short. Ask ${by} to send it again, or paste the whole message ${by} sent into step 2.`); }
+    if (!ME.sealedTo(fromLink.slice(0, 20000))) { const by = inviteContext()?.by || 'Dinis'; say(`This link did not open a vault: it may have been cut short. Ask ${by} for a new link (step 3).`); }
     else openCode(fromLink.slice(0, 20000)); }
   // Files dropped, chosen or pasted: QR pictures, key texts (.txt) and zips of either, read in the order given.
   const fromFiles = async (files) => { const st = $('#rc-status'), items = [];
@@ -815,7 +816,7 @@ function wireActions() {
   // small Paste bubble first. Where the API is missing or refused, the keyboard paste below still works.
   // Clipboard text goes to the parser only if it looks like a code (as for the keyboard paste); other text is never shown.
   const looksLikeCode = (t) => /pki\.sgit\.ai|m1\./.test(t || '');
-  const notCode = () => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = NOT_A_CODE; };
+  const notCode = () => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = NOT_A_CODE(); };
   $('#pasteqr')?.addEventListener('click', async () => { const st = $('#rc-status'); st.className = 'muted'; st.textContent = 'Tap Paste when it appears.';
     try {
       if (navigator.clipboard?.read) { const files = [];
@@ -828,8 +829,8 @@ function wireActions() {
     } catch (e) { st.className = 'warn'; st.textContent = 'This browser did not let the page read the clipboard: press and hold in the box below and choose Paste, or choose the picture.'; } });
   // The paste box: an empty box and text that is not a code each get their own plain message (cl-1.crm.sherpa, cold walk 01).
   $('#receive')?.addEventListener('submit', (ev) => { ev.preventDefault(); const t = $('#rc-text').value.trim();
-    if (!t) return say(EMPTY_CODE);
-    if (!looksLikeCode(t)) return say(NOT_A_CODE);
+    if (!t) return say(EMPTY_CODE());
+    if (!looksLikeCode(t)) return say(NOT_A_CODE());
     openCode(t); });
   $('#qrfile')?.addEventListener('change', (ev) => { const f = [...ev.target.files]; if (f.length) fromFiles(f); ev.target.value = ''; });
   const drop = $('#drop');
@@ -1093,12 +1094,11 @@ function wireBoard() {
     const org = e.target.dataset.move, to = e.target.value, r = leadBoard(V, NOW).find((x) => x.org === org);
     if (!r || to === r.stage) return;
     const owner = r.owner || me();
-    // The confirm says the move as a sentence, with the file folded (as for decisions: raw JSON stops a reader).
-    const summary = `<p>You are moving <strong>${esc(r.name)}</strong> from ${esc(stageName(r.stage))} to <strong>${esc(stageName(to))}</strong>.</p>`
-      + (r.owner ? `<p>Its owner stays ${esc(r.owner)}.</p>` : `<p>It has no owner, so you become its owner (${esc(owner)}).</p>`)
-      + (r.next_step ? `<p>Its next step stays: ${esc(r.next_step)}${r.next_step_due ? `, due ${esc(r.next_step_due)}` : ''}.</p>` : '');
-    ask(`Move ${r.name} to ${stageName(to)}?`,
-      () => leadEditFile(V, org, { stage: to, owner, next_step: r.next_step || '', next_step_due: r.next_step_due || '', at: nowIso() }), summary);
+    // The confirm is one sentence, the file under "Show the file" (cl-1.conductor.crm: "Move Example Bank from Talking to
+    // Proposal? Owner stays Owner C.").
+    ask(`Move ${r.name} from ${stageName(r.stage)} to ${stageName(to)}?`,
+      () => leadEditFile(V, org, { stage: to, owner, next_step: r.next_step || '', next_step_due: r.next_step_due || '', at: nowIso() }),
+      `<p>${r.owner ? `Owner stays ${esc(r.owner)}.` : `It has no owner, so you become its owner (${esc(owner)}).`}</p>`);
   });
   for (const a of document.querySelectorAll('[data-design-switch]')) a.addEventListener('click', () => setDesign(a.dataset.designSwitch));
   for (const i of document.querySelectorAll('.designs input[name=design]')) i.addEventListener('change', (e) => setDesign(e.target.value));

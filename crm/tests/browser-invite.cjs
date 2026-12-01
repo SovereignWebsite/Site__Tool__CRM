@@ -37,7 +37,10 @@ const step = async (p) => text(p, 'ol.stepper li[aria-current="step"]');
     check(await text(p, '.take h2') === 'Step 3 of 3: open what comes back', `${width} You: step 3 heading "${await text(p, '.take h2')}"`);
     check(/^When Sam Organiser sends your link back/.test(await text(p, '.sent-state')), `${width} You: step 3 before sending "${await text(p, '.sent-state')}"`);
     check(await p.$eval('details.step3', (d) => !d.open).catch(() => false), `${width} You: step 3 is not quiet before sending`);
-    check(/None yet: send your key \(1\), then open the link that comes back \(2\)\./.test(await text(p, 'main')), `${width} You: empty vaults line`);
+    check(/None yet: send your key \(step 2\), then open the link Sam Organiser sends back \(step 3\)\./.test(await text(p, 'main')), `${width} You: empty vaults line`);
+    // "Paste the link or code" once (the fold), the box says "Or paste it here" (walk 03, crm-ux-026).
+    check((await text(p, 'main')).split('aste the link or code').length - 1 === 1, `${width} You: "paste the link or code" is not said once`);
+    check(/^Or paste it here/.test(await text(p, '#receive label')), `${width} You: the box label is "${await text(p, '#receive label')}"`);
     await wide('You, key made');
 
     await p.click('.send-key a.button:not(.quiet)'); await p.waitForTimeout(800);
@@ -49,7 +52,7 @@ const step = async (p) => text(p, 'ol.stepper li[aria-current="step"]');
     await p.goto(BASE + '#/today'); await p.waitForSelector('h1');
     await p.goto(BASE + '#/me?open=m1.0123456789ab'); await p.waitForSelector('#rc-status');
     await p.waitForFunction(() => (document.querySelector('#rc-status')?.textContent || '').length > 0, null, { timeout: 10000 }).catch(() => {});
-    check(/^This link did not open a vault: it may have been cut short\. Ask Sam Organiser to send it again/.test(await text(p, '#rc-status')), `${width} cut-short link: "${await text(p, '#rc-status')}"`);
+    check(/^This link did not open a vault: it may have been cut short\. Ask Sam Organiser for a new link \(step 3\)\.$/.test(await text(p, '#rc-status')), `${width} cut-short link: "${await text(p, '#rc-status')}"`);
 
     const other = JSON.stringify({ v: 1, kind: 'pki.sgit.ai/qr/sealed/v1', to: 'sha256:0123456789abcdef', code: 'm1.0123456789abcdef.AAAA.AAAA.AAAA' });
     await p.goto(BASE + '#/today'); await p.waitForSelector('h1');
