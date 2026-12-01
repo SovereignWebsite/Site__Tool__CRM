@@ -18,6 +18,7 @@ import { boardMigration, boardLayout, TASK_STAGES } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
+import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -255,8 +256,10 @@ function companyPage(id) {
     <dt>Owner</dt><dd>${esc(c.owner || '–')}</dd>
     <dt>Next step</dt><dd>${esc(c.next_step || '–')} ${c.next_step_due ? `<span class="${c.overdue ? 'warn' : 'muted'}">(${c.overdue ? 'overdue, ' : 'due '}${c.next_step_due})</span>` : ''}</dd>
     <dt>Draft</dt><dd>${draftBadge(c.draft, c.org)}</dd>
+    ${FU.leadInitiatives(V, c.org, { canEdit: canEdit() })}
   </dl>
   ${editLeadForm(c)}
+  ${FU.commentsSection(V, 'lead', c.org, { canEdit: canEdit() })}
   <h2>Activity</h2>${logActionForm(c)}
   <ul class="list timeline">${timeline(V, c.org).map((e) => `<li><span class="when">${day(e.at)}</span> <span class="badge">${esc(e.kind)}</span> ${e.direction === 'out' ? 'we reached out' : e.direction === 'in' ? '<strong>they replied</strong>' : 'note'}${e.person ? ' · ' + esc(who(e.person)) : ''} · ${esc(e.summary)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="muted small">(${esc(e.by)})</span>` : ''}</li>`).join('') || '<li class="muted">Nothing logged yet.</li>'}</ul>
   <h2>People</h2>${addPersonForm(c.org)}
@@ -325,10 +328,13 @@ function taskPage(id) {
   const t = allTasks().find((x) => x.id === id), back = trailBack();
   if (!t) return `<p>No such task. <a href="#/today">Back to Today</a></p>`;
   const d = decisionFor(V, id);
+  const ini = t.initiative ? (V.initiatives || []).find((i) => i.id === t.initiative) : null, own = (V.tasks || []).some((x) => x.id === id);
   return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
   <h1>${esc(t.title || id)}</h1>
-  <dl class="facts"><dt>Stage</dt><dd>${esc(taskStage(t.stage))}${t.waiting_on ? `: on ${esc(t.waiting_on)}` : ''}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')}</dd>${t.next_step ? `<dt>Next</dt><dd>${esc(t.next_step)}${t.next_step_due ? ` <span class="small muted">(due ${esc(shortDay(t.next_step_due))})</span>` : ''}</dd>` : ''}</dl>
+  <dl class="facts"><dt>Stage</dt><dd>${esc(taskStage(t.stage))}${t.waiting_on ? `: on ${esc(t.waiting_on)}` : ''}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')} ${FU.takenLine(t)}</dd>${t.next_step ? `<dt>Next</dt><dd>${esc(t.next_step)}${t.next_step_due ? ` <span class="small muted">(due ${esc(shortDay(t.next_step_due))})</span>` : ''}</dd>` : ''}${ini ? `<dt>Initiative</dt><dd><a href="#/initiative/${esc(ini.id)}">${esc(ini.title)}</a></dd>` : ''}</dl>
+  ${FU.claimPanel(V, t, myPersonId(), { canEdit: canEdit() })}
   ${d ? `<p><a class="button" href="#/decision/${esc(id)}">${d.answer ? 'See the decision' : 'Answer its decision'}</a></p>` : ''}
+  ${own ? FU.commentsSection(V, 'task', id, { canEdit: canEdit() }) : ''}
   <details class="record"><summary>Show the record</summary><p class="small mono">${esc(id)}${(t.refs || []).length ? ` · refs ${t.refs.map(esc).join(', ')}` : ''}</p></details>`;
 }
 function decisionPage(id) {
@@ -496,6 +502,7 @@ function todayPage(query = '') {
     <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
   ${(() => { const l = FV.decisionsLine(profile(), openDecisions(), myPersonId()); return l ? `<p class="decisions-line"><strong>${l.n}</strong> ${esc(l.text.replace(/^\d+ /, ''))} <a href="${esc(l.href)}">Review</a></p>` : ''; })()}
+  ${FU.taggedLine(V, myPersonId())}
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
@@ -958,6 +965,37 @@ function askAnswer(org, option, note) {
       + `<p class="small muted">${MODE === 'demo' && !myName() ? 'Recorded as yours (Owner A in the demo).' : `Recorded by ${esc(by)}.`}</p>`;
   })());
 }
+// The follow-up screens' forms (org-task0025, followup.mjs). Each prepares files for the panel; only "Write it" writes.
+function wireFollowUp() {
+  const form = $('#c-form');
+  // Errors go beside the form that made them (a page can hold several forms).
+  const prep = (el, title, make, summary) => { let files; try { files = make(); } catch (e) { const w = el?.querySelector?.('.warn'); if (w) w.textContent = e.message; else alert(e.message); return; } ask(title, () => files, summary ? summary(files) : null); };
+  const ticked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value);
+  const showKind = () => { const k = $('#c-kind')?.value; if (!k) return; $('#c-call').hidden = k !== 'call'; $('#c-book').hidden = k !== 'book'; };
+  const setReply = (cid, open, as) => {
+    const parent = (V.comments || []).find((c) => c.id === cid); if (!form || !parent) return;
+    $('#c-reply').value = cid;
+    const r = $('#c-replying'); r.hidden = false; r.textContent = `Replying to ${parent.by}: ${String(parent.text).split('\n')[0].slice(0, 80)}`;
+    const opts = [['comment', 'Reply'], ...(open ? [['resolved', 'Mark resolved']] : []), ...(open === 'call' ? [['book', 'Book the call']] : [])];
+    $('#c-kind').innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    $('#c-kind').value = as || 'comment'; $('#c-cancel-reply').hidden = false; showKind();
+    $('#c-add').open = true; $('#c-text').focus();
+  };
+  $('#c-kind')?.addEventListener('change', showKind);
+  for (const b of document.querySelectorAll('[data-c-reply]')) b.addEventListener('click', () => setReply(b.dataset.cReply, b.dataset.cOpen, b.dataset.cAs));
+  $('#c-cancel-reply')?.addEventListener('click', () => route());
+  form?.addEventListener('submit', (ev) => {
+    ev.preventDefault(); if (!me()) return askName();
+    const pid = myPersonId(), alias = (V.people || []).find((p) => p.id === pid)?.alias || '';
+    const f = { type: form.dataset.onType, id: form.dataset.onId, kind: $('#c-kind').value, text: $('#c-text').value, reply_to: $('#c-reply').value, tagged: ticked('c-tag'), with: ticked('c-with'), slot: $('#c-slot').value, booked: $('#c-booked').value };
+    prep(form, f.kind === 'resolved' ? 'Mark it resolved?' : f.kind === 'book' ? 'Book the call?' : 'Add this comment?', () => FU.commentFormFiles(V, f, { newId, by: me(), by_id: pid || '', at: nowIso(), from: alias, base: location.href.split('#')[0] }), (files) => FU.commentSummary(V, files));
+  });
+  $('#ini-join')?.addEventListener('submit', (ev) => { ev.preventDefault(); prep(ev.target, 'Join this initiative?', () => FU.joinFiles(V, ev.target.dataset.org, $('#ini-pick').value, nowIso()), (f) => FU.initiativeSummary(V, f, 'join')); });
+  for (const b of document.querySelectorAll('[data-ini-leave]')) b.addEventListener('click', () => prep(null, 'Leave this initiative?', () => FU.leaveFiles(V, b.dataset.org, b.dataset.iniLeave, nowIso()), (f) => FU.initiativeSummary(V, f, 'leave')));
+  $('#ini-new')?.addEventListener('submit', (ev) => { ev.preventDefault(); prep(ev.target, 'Start this initiative?', () => FU.newInitiativeFiles(V, { title: $('#ini-title').value, about: $('#ini-about').value, owner: $('#ini-owner').value, newId, at: nowIso() }), (f) => FU.initiativeSummary(V, f, 'new')); });
+  $('#ini-stage')?.addEventListener('submit', (ev) => { ev.preventDefault(); prep(ev.target, 'Change its stage?', () => FU.initiativeStageFiles(V, ev.target.dataset.ini, $('#ini-stage-pick').value, nowIso()), (f) => FU.initiativeSummary(V, f, 'stage')); });
+  $('#task-claim')?.addEventListener('click', (ev) => prep(null, 'Take this task?', () => FU.claimFiles(V, ev.target.dataset.task, myPersonId(), nowIso()), (f) => FU.claimSummary(V, f)));
+}
 function wireActions() {
   if ($('.give img.qr')) OBS.record('key-shown', { page: 'me' });
   document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { OBS.record('share-opened', { page: 'me' }); try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
@@ -1173,6 +1211,7 @@ function wireActions() {
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return; askAnswer(ev.target.dataset.org, option, ($('#d-note')?.value || '').trim()); });
+  wireFollowUp();
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();
@@ -1218,12 +1257,13 @@ function wireActions() {
 // Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
 // contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
 const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
-const PAGE_TITLES = { decisions: 'Decisions', welcome: 'Welcome', for: 'For you', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
+const PAGE_TITLES = { decisions: 'Decisions', welcome: 'Welcome', for: 'For you', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', initiatives: 'Initiatives', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
 function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
 function pageTitle(page, id, query) {
   if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
   if (page === 'decision') { const d = decisionFor(V, id); return d ? `Decision: ${d.task ? allTasks().find((t) => t.id === d.task)?.title || dTitle(d) : dTitle(d)}` : 'Decision'; }
   if (page === 'task') return allTasks().find((t) => t.id === id)?.title || 'Task';
+  if (page === 'initiative') return (V?.initiatives || []).find((i) => i.id === id)?.title || 'Initiative';
   if (page === 'board' && query) { const f = boardQuery(); const parts = Object.entries(f).map(([k, v]) => filterValue(k, v)); return parts.length ? `Lead board: ${parts.join(', ')}` : 'Lead board'; }
   return PAGE_TITLES[page] || 'Today';
 }
@@ -1506,7 +1546,7 @@ async function route() {
   MY_FP = await ME.thisBrowser().then((b) => b.fp || '', () => '');
   if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + agentViewLinks(page || 'today');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');

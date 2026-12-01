@@ -8,6 +8,7 @@
 import { decisionQueue, decisionFor, dashboard, pageView, viewActions, viewMarkdown, boardLayout, boardMigration, readVault } from './crm.mjs';
 import * as BI from './board-items.mjs';
 import * as FV from './firstvisit.mjs';
+import * as FU from './followup.mjs';
 
 export const SITE = 'https://crm.tool.sovereignweb.site/app/';
 export const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Due soon', waiting: 'Waiting on you' };
@@ -21,8 +22,8 @@ const shortDay = (iso, now) => { const t = Date.parse(String(iso).length === 10 
 const dueLabel = (due, now) => (String(due).length > 10 ? `${shortDay(due, now)}, ${String(due).slice(11, 16)} UTC` : shortDay(due, now));
 export const draftOf = (v, orgId) => (v.drafts || []).find((x) => x.status === 'draft' && (x.org ?? (v.people || []).find((p) => p.id === x.person)?.org) === orgId) || null;
 
-// The one queue behind Next for you: the decisions waiting for this reader, their tasks that can finish, then what needs
-// them. app.js draws it on Today and the welcome; the agent view lists the same items.
+// The one queue behind Next for you: the decisions waiting for this reader, the open blockers and calls that tag them,
+// their tasks that can finish, then what needs them. app.js draws it on Today and the welcome; the agent view lists the same items.
 // opts: now; profile ('owner', 'member', 'invitee'); pid (the reader's person id or null); me (their name); tasks (the
 // reader's open tasks, already filtered by what this browser has seen); bv (the vault with board items as tasks, if read).
 export function queueFor(v, { now, profile = 'owner', pid = null, me = '', tasks = [], bv = null } = {}) {
@@ -32,9 +33,12 @@ export function queueFor(v, { now, profile = 'owner', pid = null, me = '', tasks
   const titled = (d) => (d && !d.title ? { ...d, title: decisionFor(board, d.id ?? d.task ?? d.org)?.title } : d);
   const needs = profile === 'owner' || pid ? dashboard(BI.companiesOnly(v, { boardLayout }), now, { me }).needsYou : [];
   const due = (x) => (x.d.due ? `${x.overdue ? 'Overdue, needed by' : 'Needed by'} ${dueLabel(x.d.due, now)}.` : '');
-  return FV.oneQueue({ decisions: decisions.map((x) => ({ ...x, d: titled(x.d) })), tasks, needs }, {
+  const q = FV.oneQueue({ decisions: decisions.map((x) => ({ ...x, d: titled(x.d) })), tasks, needs }, {
     href: { decision: (id) => BI.decisionHome(v, id, decisionFor), draft: (r) => { const d = draftOf(v, r.org); return d ? `#/draft/${encodeURIComponent(d.person)}` : `#/company/${r.org}`; } },
     whyText: WHY_TEXT, dueText: due });
+  // Open blockers and calls that tag the reader come after the decisions and before the tasks (org-task0025, cl-1.crm.design).
+  const n = q.filter((x) => x.kind === 'decision').length;
+  return [...q.slice(0, n), ...FU.taggedQueue(v, pid), ...q.slice(n)];
 }
 
 // The answer in one line, for this vault now: from the one queue for the pages below, else the model's summary line.
