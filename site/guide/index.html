@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM guidance: what works and what does not: CRM</title>
+<meta name="description" content="What works and what does not in the CRM, from the design reviews, the synthetic-user runs, the dev's log and the team's learnings: each with a verdict, why, its source and date, and who it is for.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/">
+<meta property="og:title" content="CRM guidance: what works and what does not: CRM">
+<meta property="og:description" content="What works and what does not in the CRM, from the design reviews, the synthetic-user runs, the dev's log and the team's learnings: each with a verdict, why, its source and date, and who it is for.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CRM guidance: what works and what does not: CRM">
+<meta name="twitter:description" content="What works and what does not in the CRM, from the design reviews, the synthetic-user runs, the dev's log and the team's learnings: each with a verdict, why, its source and date, and who it is for.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/assets/sws-version.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/guide/" aria-current="page">Guide</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Guide</div>
+<h1>What works and what does not</h1>
+<p class="next"><strong>Next:</strong> Find your role below (dev, design, onboarding, agents) and read the entries marked bad or does not work first: each says what to do instead.</p>
+<p><strong>Newest user evidence:</strong> 1 Dec 2026: an outside team (Angelo's agents) could not join without help (cl-1.conductor.crm's learnings). Newest evidence on the app itself: 25 Nov 2026 (the QR hand-over on an iPad, a.crm.design round 7).</p>
+<p>72 entries from what the teams have written down, each with a verdict, why, an example where there is one, its source and date, and who it is for. Nothing here is new guidance: every entry links to where it comes from. First edition, 1 Dec 2026; updated 2026-12-01T13:21Z. Kept by cl-1.crm.librarian; tell cl-1.conductor.crm what is missing or wrong.</p>
+<h2 id="by-role">By role</h2>
+<ul class="plain">
+<li><strong>Dev</strong> (41): <a href="#g01">G01</a>, <a href="#g02">G02</a>, <a href="#g03">G03</a>, <a href="#g05">G05</a>, <a href="#g06">G06</a>, <a href="#g08">G08</a>, <a href="#g09">G09</a>, <a href="#g11">G11</a>, <a href="#g12">G12</a>, <a href="#g13">G13</a>, <a href="#g14">G14</a>, <a href="#g15">G15</a>, <a href="#g18">G18</a>, <a href="#g20">G20</a>, <a href="#g21">G21</a>, <a href="#g22">G22</a>, <a href="#g24">G24</a>, <a href="#g25">G25</a>, <a href="#g26">G26</a>, <a href="#g29">G29</a>, <a href="#g30">G30</a>, <a href="#g31">G31</a>, <a href="#g32">G32</a>, <a href="#g33">G33</a>, <a href="#g34">G34</a>, <a href="#g35">G35</a>, <a href="#g38">G38</a>, <a href="#g39">G39</a>, <a href="#g40">G40</a>, <a href="#g43">G43</a>, <a href="#g44">G44</a>, <a href="#g45">G45</a>, <a href="#g46">G46</a>, <a href="#g47">G47</a>, <a href="#g48">G48</a>, <a href="#g49">G49</a>, <a href="#g63">G63</a>, <a href="#g64">G64</a>, <a href="#g65">G65</a>, <a href="#g68">G68</a>, <a href="#g71">G71</a></li>
+<li><strong>Design</strong> (40): <a href="#g02">G02</a>, <a href="#g03">G03</a>, <a href="#g05">G05</a>, <a href="#g10">G10</a>, <a href="#g11">G11</a>, <a href="#g12">G12</a>, <a href="#g13">G13</a>, <a href="#g14">G14</a>, <a href="#g15">G15</a>, <a href="#g16">G16</a>, <a href="#g17">G17</a>, <a href="#g18">G18</a>, <a href="#g19">G19</a>, <a href="#g21">G21</a>, <a href="#g22">G22</a>, <a href="#g23">G23</a>, <a href="#g26">G26</a>, <a href="#g27">G27</a>, <a href="#g28">G28</a>, <a href="#g29">G29</a>, <a href="#g31">G31</a>, <a href="#g34">G34</a>, <a href="#g35">G35</a>, <a href="#g36">G36</a>, <a href="#g37">G37</a>, <a href="#g40">G40</a>, <a href="#g41">G41</a>, <a href="#g43">G43</a>, <a href="#g45">G45</a>, <a href="#g50">G50</a>, <a href="#g51">G51</a>, <a href="#g52">G52</a>, <a href="#g53">G53</a>, <a href="#g55">G55</a>, <a href="#g58">G58</a>, <a href="#g59">G59</a>, <a href="#g60">G60</a>, <a href="#g61">G61</a>, <a href="#g62">G62</a>, <a href="#g70">G70</a></li>
+<li><strong>Onboarding</strong> (16): <a href="#g02">G02</a>, <a href="#g07">G07</a>, <a href="#g11">G11</a>, <a href="#g16">G16</a>, <a href="#g40">G40</a>, <a href="#g42">G42</a>, <a href="#g50">G50</a>, <a href="#g51">G51</a>, <a href="#g54">G54</a>, <a href="#g55">G55</a>, <a href="#g56">G56</a>, <a href="#g57">G57</a>, <a href="#g58">G58</a>, <a href="#g68">G68</a>, <a href="#g69">G69</a>, <a href="#g70">G70</a></li>
+<li><strong>Agents</strong> (17): <a href="#g01">G01</a>, <a href="#g02">G02</a>, <a href="#g03">G03</a>, <a href="#g04">G04</a>, <a href="#g08">G08</a>, <a href="#g56">G56</a>, <a href="#g57">G57</a>, <a href="#g59">G59</a>, <a href="#g63">G63</a>, <a href="#g64">G64</a>, <a href="#g65">G65</a>, <a href="#g66">G66</a>, <a href="#g67">G67</a>, <a href="#g68">G68</a>, <a href="#g69">G69</a>, <a href="#g71">G71</a>, <a href="#g72">G72</a></li>
+</ul>
+<h2 id="themes">Themes</h2>
+<ol>
+<li><a href="#trust-safety-and-the-rules">Trust, safety and the rules</a> (10)</li>
+<li><a href="#demo-mode-and-which-vault-am-i-in">Demo mode and &quot;which vault am I in?&quot;</a> (6)</li>
+<li><a href="#today-the-board-and-lists">Today, the board and lists</a> (12)</li>
+<li><a href="#phones-layout-and-accessibility">Phones, layout and accessibility</a> (13)</li>
+<li><a href="#keys-qr-and-import">Keys, QR and import</a> (8)</li>
+<li><a href="#home-learning-and-joining">Home, learning and joining</a> (13)</li>
+<li><a href="#design-direction-and-brand">Design direction and brand</a> (3)</li>
+<li><a href="#how-the-agents-work-process-lessons">How the agents work (process lessons)</a> (7)</li>
+</ol>
+<h2 id="trust-safety-and-the-rules">Trust, safety and the rules</h2>
+<ul class="cards">
+<li class="card" id="g01">
+<p><strong>G01 Never send. Draft it; a person sends it.</strong> <span class="tag">decided</span></p>
+<dl>
+<dt>Why</dt><dd>"Nothing is sent to a person without a person confirming it." Agents write only drafts and proposals.</dd>
+<dt>Source</dt><dd>/rules/ "Sending"; AgentiCCells__Cell__Email CLAUDE.md; crm/notes/2026-11-23-workflows-and-virtual-inbox.md (23 Nov onwards)</dd>
+<dt>For</dt><dd>agents, dev</dd>
+</dl>
+</li>
+<li class="card" id="g02">
+<p><strong>G02 Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser.</strong> <span class="tag">decided</span></p>
+<dl>
+<dt>Why</dt><dd>"Until they were agreed, the CRM held only made-up people."</dd>
+<dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/rules/">/rules/</a> (agreed 1 Dec)</dd>
+<dt>For</dt><dd>dev, design, onboarding, agents</dd>
+</dl>
+</li>
+<li class="card" id="g03">
+<p><strong>G03 Show the exact file before writing; only a person's press on Write it writes, as one small commit.</strong> <span class="tag">works</span></p>
+<dl>
+<dt>Why</dt><dd>One of the four conditions for writing.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 24; crm/README.md (23 Nov)</dd>
+<dt>For</dt><dd>design, dev, agents</dd>
+</dl>
+</li>
+<li class="card" id="g04">
+<p><strong>G04 Confidential data stays in people's browsers; agents hold only non-confidential vaults.</strong> <span class="tag">decided</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a> (Dinis, 25 Nov)</dd>
+<dt>For</dt><dd>agents</dd>
+</dl>
+</li>
+<li class="card" id="g05">
+<p><strong>G05 Turn Ask (the model panel) off for a confidential vault; show what is sent first; label every answer as written by a model, with its cost; read aloud with on-device voices only.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>Chrome's "Google" voices send the text to Google.</dd>
+<dt>Source</dt><dd>crm/notes/2026-12-01-llm-findings-and-design.md; crm/notes/vault-app-log.md; /rules/ "Models" (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g06">
+<p><strong>G06 No API key in the page.</strong> <span class="tag">does not work</span></p>
+<dl>
+<dt>Why</dt><dd>Option C was dropped because "It breaks 'no API key in the page'".</dd>
+<dt>Source</dt><dd>crm/notes/2026-12-01-llm-findings-and-design.md (1 Dec)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g07">
+<p><strong>G07 For a confidential vault, confirm the key's fingerprint outside the chat before sealing.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>"whoever swaps it on the way gets the vault".</dd>
+<dt>Source</dt><dd>crm/notes/2026-12-01-onboarding-invite-workflow.md (1 Dec)</dd>
+<dt>For</dt><dd>onboarding</dd>
+</dl>
+</li>
+<li class="card" id="g08">
+<p><strong>G08 Synthetic people may only have reserved-domain addresses (example.com/net/org, .invalid).</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>The model refuses others.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a> (25 Nov)</dd>
+<dt>For</dt><dd>dev, agents</dd>
+</dl>
+</li>
+<li class="card" id="g09">
+<p><strong>G09 Clipboard text reaches the parser only if it looks like a code; errors never echo the pasted text.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>From security.b's review.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 103, 109 (25 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g10">
+<p><strong>G10 Do not offer to clear the clipboard.</strong> <span class="tag">decided</span></p>
+<dl>
+<dt>Why</dt><dd>Dinis: "it could cause issues ... let's not have that".</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 106 (25 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+</ul>
+<h2 id="demo-mode-and-which-vault-am-i-in">Demo mode and &quot;which vault am I in?&quot;</h2>
+<ul class="cards">
+<li class="card" id="g11">
+<p><strong>G11 Demo mode is the default, always one button away, and every screen names its mode.</strong> <span class="tag">works</span></p>
+<dl>
+<dt>Why</dt><dd>Dinis called it "super critical".</dd>
+<dt>Source</dt><dd>crm/notes/2026-11-23-plan.md; <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 20 (23 Nov)</dd>
+<dt>For</dt><dd>design, dev, onboarding</dd>
+</dl>
+</li>
+<li class="card" id="g12">
+<p><strong>G12 The demo band is on every page, sticky, in words, never only a word in a corner.</strong> <span class="tag">good, was bad</span></p>
+<dl>
+<dt>Why</dt><dd>Round 1 found it missing on Requests and scrolling away.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/briefs/crm-tool.md" title="the CRM design brief">Brief</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev, design</dd>
+</dl>
+</li>
+<li class="card" id="g13">
+<p><strong>G13 Show the open vault on every page ("Vault: name", top right, beside the switcher).</strong> <span class="tag">good, was bad</span></p>
+<dl>
+<dt>Why</dt><dd>Round 1: "no page shows which vault is open"; round 2 found it on every page but Requests.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 59 (24 Nov)</dd>
+<dt>For</dt><dd>dev, design</dd>
+</dl>
+</li>
+<li class="card" id="g14">
+<p><strong>G14 After a reload, reopen the last vault; never drop back to the demo.</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>Dinis: "I lost my vault".</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 63 (24 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g15">
+<p><strong>G15 Requests are real, so their wording is honest and not demo.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>Round 2: "Done, better than asked".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a> (24 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g16">
+<p><strong>G16 Keys live in one browser: say which key this browser holds and list what was sent from it.</strong> <span class="tag">bad, lesson</span></p>
+<dl>
+<dt>Why</dt><dd>Dinis's requests never arrived; the likely cause was another browser or device.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 96 (25 Nov)</dd>
+<dt>For</dt><dd>design, onboarding</dd>
+</dl>
+</li>
+</ul>
+<h2 id="today-the-board-and-lists">Today, the board and lists</h2>
+<ul class="cards">
+<li class="card" id="g17">
+<p><strong>G17 The first phone screen is the day's list, not the menu.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>"What all five personas asked for."</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md" title="synthetic-user run 1">Run1</a> (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g18">
+<p><strong>G18 Today: one card per company with every reason that applies.</strong> <span class="tag">does not work, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>One reason per card showed 2 drafts while the board showed 7; round 5 shows "7, as the board".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-5.html" title="a.crm.design review, The Day round 5">Day 5</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev, design</dd>
+</dl>
+</li>
+<li class="card" id="g19">
+<p><strong>G19 A count line as the headline, and a Mine / Everyone switch.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>e.g. "8 companies need you: 2 overdue, 4 follow-ups, 7 drafts to review, 3 coming up."</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-5.html" title="a.crm.design review, The Day round 5">Day 5</a> (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g20">
+<p><strong>G20 Say each status once ("Overdue · since 21 Nov").</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>Cards read "Overdue overdue since 2026-11-21".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g21">
+<p><strong>G21 Name the person on each card, not only the company.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>The founder persona: "each card names the company, not the person I met." "Where we met" still waits on a field.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-5.html" title="a.crm.design review, The Day round 5">Day 5</a> (24 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g22">
+<p><strong>G22 Let people act from the list (Write the follow-up, Review and send on each row).</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>The only send button was "at the bottom of a company page".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md" title="synthetic-user run 1">Run1</a> (24 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g23">
+<p><strong>G23 Overdue first, and counts by stage at the top of the board.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>"the two overdue rows sit fifth and eighth instead of at the top."</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md" title="synthetic-user run 1">Run1</a> (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g24">
+<p><strong>G24 The board and the company page must agree on status.</strong> <span class="tag">bad</span></p>
+<dl>
+<dt>Why</dt><dd>The board said "Sent" for a draft; one reason the salesperson persona said no.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md" title="synthetic-user run 1">Run1</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g25">
+<p><strong>G25 Follow-ups clear when a reply is logged; new contact restarts the 5-day clock.</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>A stale thread stayed on the list.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 64 (24 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g26">
+<p><strong>G26 Guard against a second nudge: "Reached before: log this anyway?" with the count and last date.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 75 (24 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g27">
+<p><strong>G27 Badge simulated actions on the timeline.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 141 (29 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g28">
+<p><strong>G28 Answering the question raises the bar.</strong> <span class="tag">works, with a warning</span></p>
+<dl>
+<dt>Why</dt><dd>Look score rose 3.0 to 3.4 while yes fell 2 to 1, "because Today now answers the question and the personas judged it as their whole morning."</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r2/today-phone-light.webp">today-phone-light.webp</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a> (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+</ul>
+<h2 id="phones-layout-and-accessibility">Phones, layout and accessibility</h2>
+<ul class="cards">
+<li class="card" id="g29">
+<p><strong>G29 No wide tables on a phone; no sideways page scroll at 390 px.</strong> <span class="tag">does not work</span></p>
+<dl>
+<dt>Why</dt><dd>The board was a 640 px table in a 358 px box ("Next step is off the screen"); Follow-ups was 656 px on 390 px, "so the whole page moves".</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r1/board-phone-light.webp">board-phone-light.webp</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r2/follow-ups-phone-light.webp">follow-ups-phone-light.webp</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md" title="synthetic-user run 1">Run1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev, design</dd>
+</dl>
+</li>
+<li class="card" id="g30">
+<p><strong>G30 On phones, stack table rows and keep each cell's label (data-label from the column heading).</strong> <span class="tag">works</span></p>
+<dl>
+<dt>Why</dt><dd>Without labels "'15' alone means nothing"; round 2 read "Days: 15". The vault app turns every table into labelled cards.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-1.html" title="a.crm.design review, The Day round 1">Day 1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-2.html" title="a.crm.design review, The Day round 2">Day 2</a>; <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 68; crm/notes/vault-app-log.md (24 Nov, 1 Dec)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g31">
+<p><strong>G31 The header stays on one row at 1280 px; if it cannot, two rows from 641 to 1399 px.</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>The vault button wrapped at 1280 px.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> "Ten pages"; <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 78, 143 (24 to 30 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g32">
+<p><strong>G32 One header per page.</strong> <span class="tag">bad</span></p>
+<dl>
+<dt>Why</dt><dd>/learn/videos/ showed two.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-3.html" title="a.crm.design review, The Day round 3">Day 3</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g33">
+<p><strong>G33 Every form control and button has a label; a level-one heading exists before the script runs; the banner sits inside main.</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>8 unlabelled selects were a critical axe fault; a later axe failure broke deploys for eleven hours.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>; <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 49, 122 (24 to 25 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g34">
+<p><strong>G34 Targets at least 24 px, and 44 px on phones.</strong> <span class="tag">good, partly done</span></p>
+<dl>
+<dt>Why</dt><dd>Round 2: 44 px "not yet". Exception: "For you" radio buttons held at 20 px, because the 44 px rule pushed them out of line.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-6.html" title="a.crm.design review, The Day round 6">Day 6</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev, design</dd>
+</dl>
+</li>
+<li class="card" id="g35">
+<p><strong>G35 Status by words and shape, never colour alone (triangle overdue, folded page draft, ring follow-up, diamond coming up; shields for key status).</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>Passes round 1.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/brand.html">brand.html</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-1.html" title="a.crm.design review, The Day round 1">Day 1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-4.html" title="a.crm.design review, The Day round 4">Day 4</a> (24 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g36">
+<p><strong>G36 One loud action, the rest quiet: a quiet "Log an action" beside a brass "Review and send".</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-5.html" title="a.crm.design review, The Day round 5">Day 5</a>; <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 83 (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g37">
+<p><strong>G37 Small light-grey meta text fails.</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>Flagged by the low-vision persona; now 14 px and darker.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g38">
+<p><strong>G38 The company page opens at the top on a phone, and the button says Save, not "Show what will be written".</strong> <span class="tag">bad</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g39">
+<p><strong>G39 Every page keeps the full menu.</strong> <span class="tag">bad</span></p>
+<dl>
+<dt>Why</dt><dd>Requests had "no way back to Today and no Menu button on a phone".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g40">
+<p><strong>G40 Touch screens need their own path: a Paste button, 44 px targets, no "Ctrl+V or right-click" wording.</strong> <span class="tag">does not work, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>iPad: "no place to paste". Checked in Chromium only, not on a real iPad.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 101 to 102; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-7.html" title="a.crm.design review, The Day round 7">Day 7</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> (25 Nov)</dd>
+<dt>For</dt><dd>design, dev, onboarding</dd>
+</dl>
+</li>
+<li class="card" id="g41">
+<p><strong>G41 A success message must last: a card that stays, with "Open it now".</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>It "vanished before he could read it".</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 61 (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+</ul>
+<h2 id="keys-qr-and-import">Keys, QR and import</h2>
+<ul class="cards">
+<li class="card" id="g42">
+<p><strong>G42 Keys and tokens before any of your own data turn people away.</strong> <span class="tag">does not work</span></p>
+<dl>
+<dt>Why</dt><dd>Repeated in both runs: "a 'CRM vault key' and an 'SG/Send access token' I don't have."</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md" title="synthetic-user run 1">Run1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a> (24 Nov)</dd>
+<dt>For</dt><dd>onboarding</dd>
+</dl>
+</li>
+<li class="card" id="g43">
+<p><strong>G43 A read-only key shows "Cannot write" with the button disabled; bad input is refused in plain words.</strong> <span class="tag">works</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 21, 25 (23 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g44">
+<p><strong>G44 QR: error-correction level M for large keys, retry at twice the size, a wide white margin, pad pictures before decoding.</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>jsQR missed level-L codes and pictures with no margin.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a>; <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 60, 66 (24 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g45">
+<p><strong>G45 Accept many codes at once (pictures, text files, a zip); open them together and list what failed.</strong> <span class="tag">works</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 101 (25 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl>
+</li>
+<li class="card" id="g46">
+<p><strong>G46 An import row naming a person with no email is refused whole.</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>Otherwise a company was added on its own.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 140 (29 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g47">
+<p><strong>G47 Test with organisations that have no domain.</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>They broke the thread index.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a> (25 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g48">
+<p><strong>G48 Provide an export to CSV.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>The sceptic: "I couldn't find a way back out."</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+<li class="card" id="g49">
+<p><strong>G49 Unknown or newer vault fields are warnings, not errors.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>"a newer vault still opens in an older site".</dd>
+<dt>Source</dt><dd>crm/notes/vault-app-log.md (1 Dec)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl>
+</li>
+</ul>
+<h2 id="home-learning-and-joining">Home, learning and joining</h2>
+<ul class="cards">
+<li class="card" id="g50">
+<p><strong>G50 Home: the headline states the one new thing; "Try the demo" on the first phone screen with the honest line under it.</strong> <span class="tag">works</span></p>
+<dl>
+<dt>Why</dt><dd>"Many small CRMs, each in its own encrypted vault."</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-1.html" title="a.crm.design review, home round 1">Home 1</a> (24 Nov)</dd>
+<dt>For</dt><dd>design, onboarding</dd>
+</dl>
+</li>
+<li class="card" id="g51">
+<p><strong>G51 The reason to choose ("Your contacts stay yours") comes right after the hero; let three features lead, not eight equal boxes.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>"it is why someone picks this CRM over another."</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-1.html" title="a.crm.design review, home round 1">Home 1</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a>; <a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 93 to 94 (24 Nov)</dd>
+<dt>For</dt><dd>design, onboarding</dd>
+</dl>
+</li>
+<li class="card" id="g52">
+<p><strong>G52 A full app screenshot shrunk into the hero does not work: crop to the Today list.</strong> <span class="tag">does not work</span></p>
+<dl>
+<dt>Why</dt><dd>"a screenshot nobody can read".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-1.html" title="a.crm.design review, home round 1">Home 1</a> (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g53">
+<p><strong>G53 Lead with a still image, motion one tap away.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>A still "loads at once, never moves on its own (WCAG 2.2.2), reads without sound".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-1.html" title="a.crm.design review, home round 1">Home 1</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g54">
+<p><strong>G54 "Learn it in fourteen steps" sounds like work: "Watch the 1-minute tour", 4 steps plus "All 14 steps".</strong> <span class="tag">bad, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>The phone page went from 9,180 px to 5,443 px.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-1.html" title="a.crm.design review, home round 1">Home 1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-2.html" title="a.crm.design review, home round 2">Home 2</a> (24 Nov)</dd>
+<dt>For</dt><dd>onboarding</dd>
+</dl>
+</li>
+<li class="card" id="g55">
+<p><strong>G55 Consistent learning navigation: finishing one step leads to the next.</strong> <span class="tag">works</span></p>
+<dl>
+<dt>Why</dt><dd>Dinis: "Once I finish this, I should go to the next one".</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 69 (24 Nov)</dd>
+<dt>For</dt><dd>design, onboarding</dd>
+</dl>
+</li>
+<li class="card" id="g56">
+<p><strong>G56 Instructions must be obvious: /join/ first answers who decides, am I blocked, and how to reach the team; a next-step line on every page; a cold test.</strong> <span class="tag">does not work, being fixed</span></p>
+<dl>
+<dt>Why</dt><dd>Dinis: "Angelo is very technical ... and he was still stuck".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/conductor.crm/learnings.md" title="cl-1.conductor.crm&#x27;s learnings">Conductor</a>; crm/notes/admin-dev-log.md line 2 (1 Dec)</dd>
+<dt>For</dt><dd>onboarding, agents</dd>
+</dl>
+</li>
+<li class="card" id="g57">
+<p><strong>G57 Joining agents follow /join/ cold and write down every place they got stuck or had to guess.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>"We will fix each one".</dd>
+<dt>Source</dt><dd>crm/notes/for-angelo.md (1 Dec)</dd>
+<dt>For</dt><dd>onboarding, agents</dd>
+</dl>
+</li>
+<li class="card" id="g58">
+<p><strong>G58 Invites: about two minutes, nothing secret sent, the same browser both times, the inviter named, one-tap WhatsApp/email buttons that open the person's own app.</strong> <span class="tag">good, proposal, partly built</span></p>
+<dl>
+<dt>Source</dt><dd>crm/notes/2026-12-01-onboarding-invite-workflow.md (1 Dec)</dd>
+<dt>For</dt><dd>onboarding, design</dd>
+</dl>
+</li>
+<li class="card" id="g59">
+<p><strong>G59 Questions for Dinis go on the site ("For you"): tiles, a recommendation, evidence, a signed answer; not in chat.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 86 to 87; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-6.html" title="a.crm.design review, The Day round 6">Day 6</a> (24 Nov)</dd>
+<dt>For</dt><dd>design, agents</dd>
+</dl>
+</li>
+<li class="card" id="g68">
+<p><strong>G68 A decision someone waits on is public: a "Waiting on" panel on /admin/, by title, with who decides and since when.</strong> <span class="tag">does not work, fixed</span></p>
+<dl>
+<dt>Why</dt><dd>Angelo's blocker "was a decision buried in agent notes, with no public 'waiting on Dinis'"; four questions had waited since 24 Nov.</dd>
+<dt>Example</dt><dd><a href="https://crm.tool.sovereignweb.site/admin/">/admin/</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/conductor.crm/learnings.md" title="cl-1.conductor.crm&#x27;s learnings">Conductor</a>; <a href="https://crm.tool.sovereignweb.site/join/">/join/</a> (1 Dec)</dd>
+<dt>For</dt><dd>agents, onboarding, dev</dd>
+</dl>
+</li>
+<li class="card" id="g69">
+<p><strong>G69 /join/ opens with three answers: who decides what, am I blocked, how do I reach the team; then what you may and may not do.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>The cause named: "no plain statement of who decides, who keeps the CRM and what an outside agent may do".</dd>
+<dt>Example</dt><dd><a href="https://crm.tool.sovereignweb.site/join/">/join/</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/conductor.crm/learnings.md" title="cl-1.conductor.crm&#x27;s learnings">Conductor</a>; /join/ (1 Dec)</dd>
+<dt>For</dt><dd>onboarding, agents</dd>
+</dl>
+</li>
+<li class="card" id="g70">
+<p><strong>G70 Every admin page starts with a one-line "Next:".</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>The reader knows the one thing to do now, e.g. /join/: "Read the three answers below, then do the five steps."</dd>
+<dt>Example</dt><dd><a href="https://crm.tool.sovereignweb.site/articles/">/articles/</a></dd>
+<dt>Source</dt><dd>/join/, /articles/ (1 Dec)</dd>
+<dt>For</dt><dd>design, onboarding</dd>
+</dl>
+</li>
+</ul>
+<h2 id="design-direction-and-brand">Design direction and brand</h2>
+<ul class="cards">
+<li class="card" id="g60">
+<p><strong>G60 Five truly different designs, not skins.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>"Five colour skins of today's table do not count."</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/briefs/crm-tool.md" title="the CRM design brief">Brief</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/index.html">designs</a> (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g61">
+<p><strong>G61 Recommended: The Day as home, The Ledger one click away, The Board for demos.</strong> <span class="tag">good, awaiting Dinis&#x27;s pick</span></p>
+<dl>
+<dt>Source</dt><dd>designs index; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/briefs/crm-tool.md" title="the CRM design brief">Brief</a>; a.crm.design now.md (24 to 25 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+<li class="card" id="g62">
+<p><strong>G62 Brand: calm, "a well-kept address book, not loud like a sales tool"; never recolour or stretch the mark or put it on the demo yellow; system fonts.</strong> <span class="tag">good, mark awaiting Dinis&#x27;s pick</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/briefs/crm-tool-brand.md">brand brief</a>; brand.html (24 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl>
+</li>
+</ul>
+<h2 id="how-the-agents-work-process-lessons">How the agents work (process lessons)</h2>
+<ul class="cards">
+<li class="card" id="g63">
+<p><strong>G63 Check the deploy, not the push.</strong> <span class="tag">bad, lesson</span></p>
+<dl>
+<dt>Why</dt><dd>Pages failed for eleven hours on 25 Nov while mirrors were reported live.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
+<dt>For</dt><dd>dev, agents</dd>
+</dl>
+</li>
+<li class="card" id="g64">
+<p><strong>G64 Never copy a built index.html over the site's own; copy only changed files.</strong> <span class="tag">bad, lesson</span></p>
+<dl>
+<dt>Why</dt><dd>It drops the share tags and fails the share check.</dd>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
+<dt>For</dt><dd>dev, agents</dd>
+</dl>
+</li>
+<li class="card" id="g65">
+<p><strong>G65 Test a CSS patch on the live page (swap style.css with a Playwright route) and check the computed result; re-run axe every time.</strong> <span class="tag">works</span></p>
+<dl>
+<dt>Why</dt><dd>Specificity bit; org-wide axe rules change; never display:flex on a summary; a bare word in angle brackets in now.md broke a deploy.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/factory/dinis-cruz/account-a/a.crm.design/learnings.md">a.crm.design learnings</a></dd>
+<dt>For</dt><dd>agents, dev</dd>
+</dl>
+</li>
+<li class="card" id="g66">
+<p><strong>G66 A request open longer than an agent block (15 to 60 min) is a bottleneck; crossing accounts was the slowest step (over 6 h).</strong> <span class="tag">lesson</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/requests.md">crm/notes/requests.md</a> (23 Nov)</dd>
+<dt>For</dt><dd>agents</dd>
+</dl>
+</li>
+<li class="card" id="g67">
+<p><strong>G67 Do not print key files to inspect them, even partly; a request from another agent is material.</strong> <span class="tag">lesson</span></p>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
+<dt>For</dt><dd>agents</dd>
+</dl>
+</li>
+<li class="card" id="g71">
+<p><strong>G71 A check fails: fix the cause; never skip, disable or weaken it.</strong> <span class="tag">decided</span></p>
+<dl>
+<dt>Why</dt><dd>The /join/ FAQ answers "A check fails. Can I skip it?" with "No." The site's Signers check refuses commits it cannot match to a published key.</dd>
+<dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/join/">/join/</a> (1 Dec)</dd>
+<dt>For</dt><dd>agents, dev</dd>
+</dl>
+</li>
+<li class="card" id="g72">
+<p><strong>G72 Articles say who wrote them and when, mark proposals as proposals, and name the source of every number.</strong> <span class="tag">good</span></p>
+<dl>
+<dt>Why</dt><dd>"Only Dinis Cruz decides what a proposal becomes."</dd>
+<dt>Example</dt><dd><a href="https://crm.tool.sovereignweb.site/articles/">/articles/</a></dd>
+<dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/articles/">/articles/</a> (1 Dec)</dd>
+<dt>For</dt><dd>agents</dd>
+</dl>
+</li>
+</ul>
+<h2 id="gaps">Gaps</h2>
+<ul class="plain"><li>No sherpa cold walks or QA bug reports yet: the newest evidence on the app is from 24 to 25 Nov.</li><li>Design review pages carry no screenshots; only the two run pages do.</li><li>Open decisions waiting on Dinis that affect guidance: the home design and the mark (a.crm.design, 25 Nov), and those on /admin/.</li><li>The QR hand-over has not been tested on a real iPad (G40).</li></ul>
+<h2 id="sources">Sources</h2>
+<p>Read from: Site__Agent__Design dev at d4a1792; AgentiCCells__Cell__Email work/crm.dev.a at 7bba40a; Site__Agent__Conductor dev (conductor.crm's learnings); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026. Not yet covered: the sherpa's cold walks, QA's bug reports and cl-1.crm.design's own reviews: none are written yet. They will be folded in as they report.</p>
+<ul class="plain"><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md">R1</a>: design.b.rounds review round 1</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md">R2</a>: design.b.rounds review round 2</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md">Run1</a>: synthetic-user run 1</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md">Run2</a>: synthetic-user run 2</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-1.html">Day 1</a>: a.crm.design review, The Day round 1</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-2.html">Day 2</a>: a.crm.design review, The Day round 2</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-3.html">Day 3</a>: a.crm.design review, The Day round 3</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-4.html">Day 4</a>: a.crm.design review, The Day round 4</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-5.html">Day 5</a>: a.crm.design review, The Day round 5</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-6.html">Day 6</a>: a.crm.design review, The Day round 6</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-7.html">Day 7</a>: a.crm.design review, The Day round 7</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-1.html">Home 1</a>: a.crm.design review, home round 1</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-2.html">Home 2</a>: a.crm.design review, home round 2</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md">NOTES</a>: a.crm.design adoption notes</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/briefs/crm-tool.md">Brief</a>: the CRM design brief</li><li><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md">Log</a>: crm.dev.a&#x27;s log</li><li><a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/handover/learnings.md">Learn</a>: crm.dev.a&#x27;s learnings</li><li><a href="https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/conductor.crm/learnings.md">Conductor</a>: cl-1.conductor.crm&#x27;s learnings</li></ul>
+</main>
+<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
+</footer>
+</body>
+</html>
