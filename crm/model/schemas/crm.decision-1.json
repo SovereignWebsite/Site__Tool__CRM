@@ -218,7 +218,7 @@
         "at",
         "ref"
       ],
-      "description": "the decider called this a priority in his own words; decisionQueue ranks it first",
+      "description": "the decider said, in his own words, that this decision is urgent or comes first; decisionQueue ranks it first. The words must be about this decision's order: a quote about its subject, a bug report or general urgency is not a priority. When in doubt, leave it unset and ask the decider. Never inferred.",
       "properties": {
         "by": {
           "type": "string",

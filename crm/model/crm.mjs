@@ -1394,6 +1394,10 @@ export function priorityProblems(pr) {
   if (!(SESSION_LINK.test(pr.ref || '') || parseRef(pr.ref))) e.push('ref is not a session link or a crm:, git:, gh: or vault: ref');
   return e;
 }
+// What counts as a priority (cl-1.crm.decisions, 1 Dec 2026, on org-dec00045 and 00046): the words must say that this
+// decision is urgent or comes first. A quote about the decision's subject, a bug report, or general urgency ("we really
+// need to streamline this") is not a priority, and setting one from it is inference. No field can check meaning, so this
+// is the writer's rule: when in doubt, leave it unset and ask the decider.
 export function priorityFile(v, key, { by, words, at, ref, clear = false }) {
   const d = decisionFor(v, key);
   if (!d) throw new Error(`no decision for ${key}`);
