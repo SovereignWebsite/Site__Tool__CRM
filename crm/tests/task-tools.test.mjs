@@ -85,3 +85,9 @@ test('through the agent: the proposal reaches the panel, nothing is written; a k
   assert.equal(V.tasks.length, 3, 'nothing was added to the vault');
   assert.deepEqual(makeTaskTools({ v: V, crm: {} }), [], 'no tool without the model\'s taskFile');
 });
+
+test('the proposed path follows the vault\'s layout: crm/tasks/ by default, board/tasks/ under board/1', () => {
+  // cl-1.crm.ontologist's one switch (d8a1150): the model's taskPath decides, so the agent never writes its own path.
+  assert.equal(proposeTask({ ...V, manifest: {} }, { title: 'Layout probe' }, opts).proposal.path, 'crm/tasks/org-task0013.json');
+  assert.equal(proposeTask({ ...V, manifest: { layout: CRM.BOARD_LAYOUT } }, { title: 'Layout probe' }, opts).proposal.path, 'board/tasks/org-task0013.json');
+});
