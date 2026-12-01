@@ -61,3 +61,12 @@ test('an agent view leads with the page\'s line and lists what can be done there
   assert.match(crm.viewMarkdown(view), /1 decision waits; 1 needs an answer now\. Next: Keep contacts in your own browser\.[\s\S]*Actions: Answer a decision \(its decider; writes crm\/decisions\/<id>\.json \(answer\), via answerFiles\)/);
   for (const p of crm.VIEW_PAGES) { const x = crm.pageView(v, p, { now: Date.parse(AT) }); assert.ok(x.summary.line, p); assert.ok(Array.isArray(x.actions), p); }
 });
+
+test('the Markdown view has no JSON in a cell: objects become text, lists of objects their own table', () => {
+  const md = crm.viewMarkdown({ page: 'x', title: 'X', vault: null, at: AT, filters: {}, data: [
+    { id: 'r1', d: { title: 'Keep contacts', due: '2026-12-02', options: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }] }, tags: ['a', 'b'], reasons: [{ kind: 'overdue', days: 2 }] },
+  ], links: { human: '#/x' } });
+  assert.doesNotMatch(md, /[{}"]/, md);
+  assert.match(md, /\| r1 \| title: Keep contacts; due: 2026-12-02; options: id: yes; label: Yes, id: no; label: No \| a, b \| 1 \(see x \/ reasons\) \|/);
+  assert.match(md, /### x \/ reasons \(1\)\n\n\| of \| kind \| days \|\n\|---\|---\|---\|\n\| r1 \| overdue \| 2 \|/);
+});

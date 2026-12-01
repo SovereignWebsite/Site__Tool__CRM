@@ -2284,16 +2284,31 @@ export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who
 export function viewMarkdown(view) {
   const lead = view.summary ? `${view.summary.line}.${view.summary.next ? ` Next: ${view.summary.next.label}.` : ''}\n\n` : '';
   const acts = (view.actions || []).length ? `Actions: ${view.actions.map((a) => `${a.label} (${a.who}; writes ${a.writes}, via ${a.via})`).join('; ')}.\n\n` : '';
-  const cell = (x) => (x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x)).replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 160);
+  // No JSON in a cell (cl-1.crm.sherpa's walk 07, via cl-1.crm.admin-dev (3)): an object becomes "key: value; key: value",
+  // a list of values "a, b", and a list of objects its own sub-table below, each row keeping the id of the row it came from.
+  const isRows = (x) => Array.isArray(x) && x.length > 0 && x.every((r) => r && typeof r === 'object' && !Array.isArray(r));
+  const text = (x, depth = 0) => x == null ? '' : Array.isArray(x) ? x.map((y) => text(y, depth + 1)).join(', ')
+    : typeof x === 'object' ? (depth > 2 ? '…' : Object.entries(x).filter(([, y]) => y != null && y !== '').map(([k, y]) => `${k}: ${text(y, depth + 1)}`).join('; ')) : String(x);
+  const clean = (s) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 160);
+  const lists = [];
   const table = (title, rows) => {
     if (!rows.length) return `### ${title}\n\nNone.\n`;
     const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))].slice(0, 8);
-    return `### ${title} (${rows.length})\n\n| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n${rows.map((r) => `| ${cols.map((c) => cell(r[c])).join(' | ')} |`).join('\n')}\n`;
+    const subs = [];
+    const cell = (r, c) => {
+      const x = r[c];
+      if (!isRows(x)) return clean(text(x));
+      const of = r.id ?? r.org ?? r.case ?? r.task ?? null;
+      subs.push(...x.map((y) => (of != null ? { of, ...y } : y)).map((y) => [`${title} / ${c}`, y]));
+      return `${x.length} (see ${title} / ${c})`;
+    };
+    const out = `### ${title} (${rows.length})\n\n| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n${rows.map((r) => `| ${cols.map((c) => cell(r, c)).join(' | ')} |`).join('\n')}\n`;
+    const grouped = new Map(); for (const [n, y] of subs) grouped.set(n, [...(grouped.get(n) || []), y]);
+    return out + [...grouped].map(([n, ys]) => '\n' + table(n, ys)).join('');
   };
-  const lists = [];
   const walk = (name, x) => { if (Array.isArray(x)) { if (x.every((r) => r && typeof r === 'object' && !Array.isArray(r))) lists.push([name, x]); } else if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) walk(name ? `${name} / ${k}` : k, y); };
   walk('', view.data);
-  return `## ${view.title || view.page}\n\nVault ${view.vault || '(none)'}${view.confidential ? ' (confidential: redact before sending this anywhere)' : ''}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + cell(view.filters) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lead + acts + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
+  return `## ${view.title || view.page}\n\nVault ${view.vault || '(none)'}${view.confidential ? ' (confidential: redact before sending this anywhere)' : ''}, at ${view.at}.${Object.keys(view.filters || {}).length ? ' Filters: ' + clean(text(view.filters)) + '.' : ''} Human view: ${view.links?.human || ''}\n\n` + lead + acts + lists.map(([n, r]) => table(n || view.page, r)).join('\n');
 }
 
 // One id from a repository's objective to vault records and commits (org-task0045 part 3; Dinis Cruz, 1 Dec 2026: "every
