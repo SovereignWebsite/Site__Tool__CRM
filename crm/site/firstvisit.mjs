@@ -67,6 +67,57 @@ export function navFor(profile, sections) {
   return { items: [...all.filter((x) => !MORE_IDS.includes(x.id)), you], more: all.filter((x) => MORE_IDS.includes(x.id)) };
 }
 
+// The menu from a person's UX (org-task0044 slice 1, read only; cl-1.crm.design's rules, 1 Dec 2026). ux is the model's
+// uxFor(V, person, { profile }) or null; usable is the menu sections this site has a page for, [{ id, title }].
+// Every id is checked against usable before use, so a UX file can name only pages that exist here: (1) the invitee has no
+// menu until a vault is open; (2) Today and You are never hidden: Today is added at the end when missing, You always last;
+// (3) a page the person cannot use is skipped, never a dead link; More keeps the file's order and repeats nothing above it.
+// menuFor -> { items: [{ id, title }], more: [{ id, title }] }
+export function menuFor(profile, ux, usable) {
+  if (profile === 'invitee') return { items: [], more: [] };
+  const titles = new Map((usable || []).filter((x) => x && typeof x.id === 'string').map((x) => [x.id, x.title || x.id]));
+  // The owner can always use OWNER_NAV's four pages, whatever the manifest lists (as navFor), under the menu's own names.
+  if (profile === 'owner') for (const x of OWNER_NAV) titles.set(x.id, x.title);
+  const list = (ids) => (Array.isArray(ids) ? ids : []).filter((id) => typeof id === 'string' && id !== 'me' && titles.has(id));
+  const ids = [];
+  for (const id of list(ux?.sections)) if (!ids.includes(id)) ids.push(id);
+  if (!ids.includes('today')) ids.push('today');
+  const more = [];
+  for (const id of list(ux?.more)) if (!ids.includes(id) && !more.includes(id)) more.push(id);
+  const item = (id) => ({ id, title: titles.get(id) || (id === 'today' ? 'Today' : id) });
+  return { items: [...ids.map(item), { id: 'me', title: 'You' }], more: more.map(item) };
+}
+// The home a later open goes to: the UX's home if the person can use it, else the profile's default (rule 3).
+export function homeFor(ux, items, fallback) {
+  const ok = new Set((items || []).map((x) => x.id));
+  return typeof ux?.home === 'string' && ok.has(ux.home) ? ux.home : fallback;
+}
+// The menu's markup. hrefs maps an id to its page; esc escapes text for HTML. More (cl-1.crm.design's spec): a native
+// details/summary at the end of the menu, which is also the phone drawer; open, with aria-current="page" on the link,
+// when the current page is under it; absent when more is empty.
+export function menuHtml(menu, { hrefs, esc, current = null }) {
+  const link = (x) => `<a href="${esc(hrefs[x.id])}"${x.id === current ? ' aria-current="page"' : ''}>${esc(x.title)}</a>`;
+  const ok = (x) => typeof hrefs[x.id] === 'string';
+  const items = menu.items.filter(ok), more = menu.more.filter(ok), open = more.some((x) => x.id === current);
+  return items.map(link).join('\n') + (more.length ? `\n<details class="nav-more"${open ? ' open' : ''}><summary>More</summary>${more.map(link).join('')}</details>` : '');
+}
+// The design and theme a UX asks for, each only if it is on the model's list (designs, themes); null means the browser's
+// own choice, so an unknown value never breaks the page.
+export function lookFor(ux, { designs = [], themes = [] } = {}) {
+  const pick = (x, list) => (typeof x === 'string' && list.includes(x) ? x : null);
+  return { design: pick(ux?.design, designs), theme: pick(ux?.theme, themes) };
+}
+// The one read-only line on You (rule 4): "How it looks for you: <design>, <theme>. <why>" from a file, or "Built-in for
+// members" (owners, invitees) with none. Plain text; the caller escapes it. labels maps a design or theme to its name.
+export function uxLine(ux, profile, { designs = [], themes = [], labels = {} } = {}) {
+  const who = { owner: 'owners', invitee: 'invitees', member: 'members', power: 'members' }[profile] || 'members';
+  if (!ux || !String(ux.from || '').startsWith('ux/')) return `Built-in for ${who}`;
+  const look = lookFor(ux, { designs, themes }), name = (x) => labels[x] || (x ? x[0].toUpperCase() + x.slice(1) : '');
+  const parts = [look.design, look.theme].filter(Boolean).map(name);
+  const why = typeof ux.why === 'string' && ux.why.trim() && ux.why.length <= 200 ? ` ${ux.why.trim().replace(/[\u0000-\u001f]/g, ' ')}` : '';
+  return `How it looks for you: ${parts.length ? parts.join(', ') : 'your browser\'s own'}.${why}`;
+}
+
 // Pages at the top of the menu have no trail of where you have been (crm-ux-034).
 export const TOP_PAGES = new Set(['today', 'decisions', 'board', 'people', 'welcome', 'me', 'hot', 'follow-ups', 'contacts', 'outbox', 'import', 'threads', 'for', 'open']);
 export const isTopPage = (page) => TOP_PAGES.has(page || 'today');
