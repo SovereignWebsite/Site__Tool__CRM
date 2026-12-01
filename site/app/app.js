@@ -205,7 +205,7 @@ function board() {
   <div class="scroll"><table class="grid">
   <thead><tr><th>Company</th><th>Stage</th><th>Owner</th><th>Draft</th><th>Last contact</th><th>Next step</th></tr></thead>
   <tbody>${shown.length ? shown.map((r) => `<tr>
-    <td><a href="#/company/${esc(r.org)}">${esc(r.name)}</a><div class="muted small">${link({ kind: r.kind }, esc(r.kind))} · <a href="#/company/${esc(r.org)}">${r.people} ${r.people === 1 ? 'person' : 'people'}</a> · ${r.threads} ${r.threads === 1 ? 'thread' : 'threads'}</div></td>
+    <td><a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${(() => { const x = openDecisions().find((y) => y.org === r.org); return x ? ` <a class="badge q-wait${x.overdue ? ' q-overdue' : ''}" href="#/company/${esc(r.org)}">${x.overdue ? 'Question for you, overdue' : 'Question for you'}</a>` : ''; })()}<div class="muted small">${link({ kind: r.kind }, esc(r.kind))} · <a href="#/company/${esc(r.org)}">${r.people} ${r.people === 1 ? 'person' : 'people'}</a> · ${r.threads} ${r.threads === 1 ? 'thread' : 'threads'}</div></td>
     <td>${link({ stage: r.stage }, esc(stageName(r.stage)), `stage s-${esc(r.stage)}`)}</td>
     <td>${r.owner ? link({ owner: r.owner }, esc(r.owner)) : link({ owner: '-' }, '–')}</td>
     <td>${r.draft.state === 'draft' ? draftBadge(r.draft, r.org) : link({ draft: r.draft.state }, { sent: 'Sent', none: 'No draft' }[r.draft.state] || esc(r.draft.state), `badge d-${esc(r.draft.state)}`)}</td>
@@ -264,8 +264,8 @@ function decisionPanel(c, d) {
     ${d.due && !answered ? `<p class="small ${Date.parse(d.due + 'T23:59:59Z') < NOW ? 'warn' : 'muted'}">Needed by ${esc(shortDay(d.due))}</p>` : ''}
     ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>` : ''}
     <form id="decide" data-org="${esc(c.org)}" class="d-options" autocomplete="off">
+      ${answered ? '' : `<label class="d-note">A note with your answer (optional; write it before you choose) <input id="d-note" maxlength="500" placeholder="for example: yes, but only after the rotation"></label>`}
       ${(d.options || []).map((o, i) => `<button type="submit" name="option" value="${esc(o.id)}" class="d-opt d-opt-${i === 0 ? 'first' : i === 1 ? 'second' : 'other'}${o.id === d.recommendation ? ' recommended' : ''}${answered && answered.id === o.id ? ' chosen' : ''}"><span class="d-label">${esc(o.label)}</span>${o.then ? `<span class="d-then">${esc(o.then)}</span>` : ''}${o.id === d.recommendation ? '<span class="d-rec">recommended</span>' : ''}</button>`).join('')}
-      <label class="d-note">A note with your answer (optional) <input id="d-note" maxlength="500" placeholder="for example: yes, but only after the rotation"></label>
     </form>
     ${d.why ? `<h2>Why the recommendation</h2><p>${esc(d.why)}</p>` : ''}
     ${ctx.length ? `<h2>What you need to know</h2><ul class="list">${ctx.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -401,6 +401,15 @@ function linkButton(thread, org, person) {
 // "21 Nov" for a yyyy-mm-dd or ISO date; the year only when it is not this year.
 const shortDay = (iso) => { const t = Date.parse(String(iso).length === 10 ? iso + 'T12:00:00Z' : iso); if (!t) return String(iso); const d = new Date(t), y = new Date(NOW).getUTCFullYear(); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getUTCFullYear() !== y ? { year: 'numeric' } : {}), timeZone: 'UTC' }); };
 const reasonText = (r) => r.detail.replace(/\d{4}-\d{2}-\d{2}/, (m) => shortDay(m));
+// Decisions still waiting for an answer, overdue first, so Today and the board can show them (cl-1.crm.sherpa, walk 02:
+// a reader told "answer a decision" could not find one).
+function openDecisions() {
+  return V.orgs.map((o) => ({ org: o.id, name: o.name, d: decisionFor(V, o.id) })).filter((x) => x.d && !x.d.answer)
+    .map((x) => ({ ...x, overdue: !!(x.d.due && Date.parse(x.d.due + 'T23:59:59Z') < NOW) }))
+    .sort((a, b) => (b.overdue - a.overdue) || String(a.d.due || '9').localeCompare(String(b.d.due || '9')));
+}
+const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(shortDay(x.d.due))}</span>` : '');
+
 function todayPage(query = '') {
   const mineOnly = /(^|&)who=mine(&|$)/.test(query) && me();
   const d = theDay(V, NOW, mineOnly ? { owner: me() } : {}), why = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Coming up' };
@@ -410,6 +419,7 @@ function todayPage(query = '') {
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Invited to a team? Connect here</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
+  ${(() => { const q = openDecisions(); return q.length ? `<section class="decisions-waiting" aria-label="Decisions waiting"><h2>Decisions waiting: ${q.length}</h2><ul class="list">${q.map((x) => `<li><a href="#/company/${esc(x.org)}">${esc(x.d.question || x.name)}</a> <span class="muted small">${esc(x.name)}</span> ${dueText(x)}</li>`).join('')}</ul></section>` : ''; })()}
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
@@ -442,6 +452,16 @@ function pendingPanel() {
   const blocked = MODE === 'vault' ? whyNotWritable(CRMV, CRM_MANIFEST) : null;
   const one = (f) => `<p><code>${esc(f.path)}</code>${f.text == null ? ' <span class="warn">removed (the vault keeps it in its history)</span>' : ''}</p>${f.text == null ? '' : `<pre>${esc(f.text)}</pre>`}`;
   const files = (PENDING.note ? `<p>${esc(PENDING.note)}</p>` : '') + (PENDING.files.length > 5 ? `<details><summary>Show all ${PENDING.files.length} files</summary>${PENDING.files.map(one).join('')}</details>` : PENDING.files.map(one).join(''));
+  // A plain summary first, with the files folded, where the change has one (cl-1.crm.sherpa, walk 02: a reader who
+  // sees raw JSON freezes).
+  if (PENDING.summary) return `<section class="pending" id="pending"><h2>${esc(PENDING.title)}</h2>
+  <div class="pending-summary">${PENDING.summary}</div>
+  <p class="small muted">It will be written to ${where}.</p>
+  <details class="pending-files"><summary>Show the ${PENDING.files.length === 1 ? 'file' : `${PENDING.files.length} files`}</summary>${files}</details>
+  ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
+  ${MODE === 'vault' && !blocked && !TOKEN ? '<label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>' : ''}
+  <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
+  <p id="w-status" class="muted" role="status"></p></section>`;
   return `<section class="pending" id="pending"><h2>${esc(PENDING.title)}</h2>
   <p>${PENDING.files.length === 1 ? 'This file' : `These ${PENDING.files.length} files`} will be written to ${where}:</p>${files}
   ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
@@ -450,8 +470,8 @@ function pendingPanel() {
   <p id="w-status" class="muted" role="status"></p></section>`;
 }
 
-function ask(title, make) {
-  try { const r = make(); PENDING = Array.isArray(r) ? { title, files: r } : { title, files: r.files, note: r.note }; if (!PENDING.files.length) throw new Error(PENDING.note || 'nothing to write'); }
+function ask(title, make, summary = null) {
+  try { const r = make(); PENDING = Array.isArray(r) ? { title, files: r, summary } : { title, files: r.files, note: r.note, summary }; if (!PENDING.files.length) throw new Error(PENDING.note || 'nothing to write'); }
   catch (e) { const el = $('#form-error'); if (el) el.textContent = e.message; else alert(e.message); return; }
   route();
 }
@@ -523,6 +543,7 @@ async function mePage() {
     <section class="give">
       <h2>1. Send this</h2>
       <p>Send your key to ${esc(inv?.by || 'Dinis')} on WhatsApp or by email. It is public: only a sealed code made for this browser can open anything.</p>
+      <p class="small device-note"><strong>Do this on the device you will use the CRM on:</strong> what comes back opens only in this browser.</p>
       <img src="${k.qr}" alt="QR code of this browser's public key" class="qr">
       <p class="send-key"><a class="button" href="${esc(waLink(inv?.wa, keyMsg))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> <a class="button quiet" href="${esc(mailLink(inv?.mail, 'My CRM key' + (inv?.invite ? ' (' + inv.invite + ')' : ''), keyMsg))}">Send by email</a></p>
       <p class="small next-step">${esc(inv?.by || 'Dinis')} sends back a link made for this browser. Open it on this same phone.</p>
@@ -652,12 +673,13 @@ function wireActions() {
     st.className = 'muted';
     for (const [i, it] of items.entries()) {
       st.textContent = items.length > 1 ? `Opening ${i + 1} of ${items.length}…` : 'Opening…';
-      if (it.error) { failed.push(`${it.label}: ${it.error}`); continue; }
+      const why = (m) => (items.length > 1 ? `${it.label}: ${m}` : m); // one code: the reason alone, no "the text:" in front
+      if (it.error) { failed.push(why(it.error)); continue; }
       try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name);
-        if (!r.added.length) { failed.push(`${it.label}: from ${r.from}, but there was no vault key in it`); continue; }
+        if (!r.added.length) { failed.push(why(`from ${r.from}, but there was no vault key in it`)); continue; }
         for (const v of r.added) if (!all.some((x) => x.id === v.id)) all.push(v);
         if (!froms.includes(r.from)) froms.push(r.from); token = token || r.token; note = note || r.note;
-      } catch (e) { failed.push(`${it.label}: ${e.message}`); } }
+      } catch (e) { failed.push(why(e.message)); } }
     if (!all.length) { st.className = 'warn'; st.textContent = 'Not opened: ' + (failed.join('; ') || 'nothing to open'); return; }
     JUST_ADDED = { vaults: all, from: froms.join(', '), note, token, failed }; route(); };
   const openCode = (text) => openCodes([{ label: 'the text', text }]);
@@ -734,7 +756,17 @@ function wireActions() {
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return;
-    ask('Record this decision?', () => answerFiles(V, ev.target.dataset.org, { option, note: $('#d-note').value, by: me() || 'unnamed', at: nowIso() })); });
+    const org = ev.target.dataset.org, note = ($('#d-note')?.value || '').trim(), by = me() || 'unnamed';
+    const d = decisionFor(V, org), o = (d?.options || []).find((x) => x.id === option), lead = V.leads.find((l) => l.org === org);
+    let files = null, err = null;
+    try { files = answerFiles(V, org, { option, note, by, at: nowIso() }); } catch (e) { err = e; }
+    ask('Record this decision?', () => { if (err) throw err; return files; }, (() => {
+      const to = files && files.find((f) => f.path.startsWith('crm/leads/'))?.record?.stage;
+      return `<p><strong>You answered: ${esc(o?.label || option)}.</strong>${o?.then ? ` ${esc(o.then)}.` : ''}</p>`
+        + (lead && to && to !== lead.stage ? `<p>The lead moves from ${esc(stageName(lead.stage))} to ${esc(stageName(to))}.</p>` : '')
+        + `<p>${note ? `Your note: ${esc(note)}` : 'No note.'}</p>`
+        + `<p class="small muted">Recorded as by ${esc(by)}${MODE === 'demo' && !myName() ? ' (you, as Owner A in the demo)' : ''}.</p>`;
+    })()); });
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();

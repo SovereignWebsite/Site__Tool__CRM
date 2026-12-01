@@ -465,3 +465,10 @@ h2.d-details { margin-top: 28px; color: var(--muted); }
 
 /* The invite button on Today wraps on a phone instead of widening the page (cl-1.crm.sherpa, cold walk 01). */
 .welcome-ways a.button { white-space: normal; max-width: 100%; }
+
+/* Decisions waiting (cl-1.crm.sherpa, walk 02): on Today, and as a badge on the board row. */
+.decisions-waiting { border: 2px solid var(--accent); border-radius: 10px; padding: 8px 14px; margin: 12px 0; }
+.decisions-waiting h2 { margin: 4px 0; font-size: 1.05rem; }
+a.badge.q-wait { background: var(--accent); color: var(--bg); text-decoration: none; }
+a.badge.q-overdue { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
+.pending-summary p { margin: 6px 0; }

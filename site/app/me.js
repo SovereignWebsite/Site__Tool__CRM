@@ -12,7 +12,7 @@ import { identity, existingIdentity, publicQrText, publicCode, openSealed, keep,
 import { TRUSTED } from './trusted.js';
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs';
 import { checkBundle, canonicalBytes, verifyStatement, b64 } from './vendor/pki/v0.2.28/keys.js';
-import { parseKeyCode, parseQrText, keyCode } from './vendor/pki/v0.2.28/message.js';
+import { parseKeyCode, parseQrText, parseCode, keyCode } from './vendor/pki/v0.2.28/message.js';
 
 const LABEL = () => 'CRM tool, ' + location.host;
 const PASSKEY = 'crm.passkey';          // the credential id (not a secret), in this browser only
@@ -79,9 +79,17 @@ export async function vaultKey(vid) { await unlock(); return recall(await existi
 export async function forgetVault(vid) { await forget('vault:' + vid); await saveVaults((await vaults()).filter((v) => v.id !== vid)); }
 
 // Open a sealed code: only from a trusted sender. nameOf(key) reads the vault's manifest to name it.
+// The key a sealed code was made for, or null if the text is not a sealed code.
+export function sealedTo(text) { try { const q = parseQrText(String(text).trim()); return q.kind === 'sealed' ? parseCode(q.code).to || null : null; } catch { return null; } }
+export const otherBrowser = (to, mine) => `This code was made for another browser's key (${to}), not this browser's (${mine}). It opens only in the browser that sent that key: open it there, or send this browser's key and ask for a new code.`;
+
 export async function receive(text, nameOf) {
   await unlock();
   const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  // A code sealed to another browser's key cannot open here: say so, with both fingerprints, so the person knows to use
+  // the browser that sent its key (cl-1.crm.onboarding and cl-1.crm.sherpa, walk 02; org-task0026).
+  const to = sealedTo(text);
+  if (to && to !== id.bundle.signing_fingerprint) throw new Error(otherBrowser(to, id.bundle.signing_fingerprint));
   const r = await openSealed(id, String(text).trim(), TRUSTED);
   if (r.needsConfirm) throw new Error(`sealed and signed by a key this page does not know (${r.signer || 'unsigned'}): refused`);
   const list = await vaults(), added = [];
@@ -162,7 +170,12 @@ export const answeredHere = () => { try { return JSON.parse(localStorage.getItem
 export async function forYou() {
   const id = await existingIdentity(); if (!id) return { loggedIn: false, items: [] };
   let list = { items: [] };
-  try { const r = await fetch(`for/${id.bundle.signing_fingerprint.replace(':', '-')}/index.json`, { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {}
+  // for/index.json lists the browsers that have questions; only those fetch their own list, so a browser with none
+  // makes no request that would 404 (cl-1.crm.qa, QA-001).
+  const fp = id.bundle.signing_fingerprint.replace(':', '-');
+  let listed = false;
+  try { const r = await fetch('for/index.json', { cache: 'no-store' }); if (r.ok) listed = ((await r.json()).fingerprints || []).includes(fp); } catch {}
+  if (listed) { try { const r = await fetch(`for/${fp}/index.json`, { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {} }
   const done = answeredHere(), items = [];
   for (const it of list.items || []) {
     try {

@@ -1,0 +1,8 @@
+{
+  "schema": "crm.for-you.index/1",
+  "about": "The browser keys that have decision requests waiting (for/<fp>/index.json). Fingerprints only.",
+  "fingerprints": [
+    "sha256-44de94420ec87df0",
+    "sha256-607f831c7f8b2ea6"
+  ]
+}

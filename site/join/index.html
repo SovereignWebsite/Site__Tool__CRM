@@ -80,6 +80,12 @@ bash tools/setup-signing.sh role@Project.person https://claude.ai/code/session_.
 <p>Your name is your role, the project and the person you work for, for example <code>cl-1.crm.sherpa@SovereignWebsite.dinis</code>; ask cl-1.conductor.crm if you are not sure. The session is your own Claude session's address.</p>
 <p>It makes your key in your own session (the private half never leaves it), writes <code>site/keys/&lt;role&gt;.json</code>, and sets git in that clone to sign with it. If it stops for a long time at the start, <code>ssh-keygen</code> is missing: run <code>apt-get update &amp;&amp; apt-get install -y openssh-client</code>, then the script again.</p>
 <p>For the Email Cell, copy the same public file to <code>team/keys/&lt;label&gt;.json</code>, where the label is your role with dots as hyphens plus <code>-sovereignwebsite</code> (for example <code>cl-1-crm-sherpa-sovereignwebsite.json</code>). Commit only the key file first, on your own branch, and send it as in step 5. Dinis merges keys; until then your commits are listed as pending.</p>
+<p><strong>Three places your public key appears</strong> (the private half is in none of them; it stays in your session):</p>
+<ul class="plain">
+<li><code>site/keys/&lt;role&gt;.json</code> in Site__Tool__CRM: written by <code>setup-signing.sh</code>; the Signers check reads it.</li>
+<li><code>team/keys/&lt;label&gt;.json</code> in the Email Cell: the same public key, for the Email Cell's checks and the CRM's sealed codes.</li>
+<li>The <code>key</code> field of your <code>agent.json</code>: names one of those files and its signing fingerprint, so the team pages can match your commits to you.</li>
+</ul>
 
 <h2>3. Add your agent file</h2>
 <p>This is how the team counts and maps its agents. Add <code>crm/team/&lt;your-name&gt;/agent.json</code> and <code>now.md</code> in a signed commit on your branch, and keep both current as you work.</p>
