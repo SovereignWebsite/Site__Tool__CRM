@@ -53,14 +53,18 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     check(/^Next for you Offer Example Security \(demo\) a four-week pilot\?/.test(nfy), `${width} Next for you: the decision is not first: ${nfy.slice(0, 160)}`);
     check(/After that Rotate the key of the vault \(demo\)\? Look at the lead board \(demo\)/.test(nfy), `${width} Next for you: "After that" is not the queue: ${nfy.slice(0, 260)}`);
     check(!/cannot finish/.test(nfy), `${width} Next for you: shows a task with no done_when`);
-    const top = await p.evaluate(() => { const n = document.querySelector('.next-for-you'), l = document.querySelector('.decisions-line'); return !!(n && l && (n.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)); });
-    check(top, `${width} Next for you: not above the decisions line`);
+    // No decisions line: the decision is in Next for you (cl-1.crm.design, walk 09); Needs you does not repeat the queue.
+    check(!(await p.$('.decisions-line')), `${width} Today: still has the decisions line`);
+    const shown = await p.$$eval('.next-for-you .t, .next-for-you .nfy-after li', (els) => els.map((e) => e.textContent.trim()));
+    const needs = await p.$$eval('.dash-you .need li', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+    check(!needs.some((n) => shown.some((t) => t.includes(n.split(' · ')[0].replace(/^\S+ /, '')) && t.startsWith(n.split(' · ')[0].replace(/^\S+ /, '')))), `${width} Today: Needs you repeats Next for you: ${needs.join(' | ')}`);
     await wide('Today');
     if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, `today-${width}.png`) }); }
     // The welcome shows the same queue: never "Nothing needs you right now" while Today has something.
     await p.goto(BASE + '#/welcome'); await p.waitForSelector('.welcome-head h1');
     const wq = await deepText(p, 'main');
-    check(/Your next step Next for you Offer Example Security \(demo\) a four-week pilot\?/.test(wq) && !/Nothing needs you/.test(wq), `${width} welcome: not the same queue: ${wq.slice(0, 200)}`);
+    check(/Your next step Offer Example Security \(demo\) a four-week pilot\?/.test(wq) && !/Next for you/.test(wq) && !/Nothing needs you/.test(wq), // one heading, not two (walk 09)
+      `${width} welcome: not the same queue: ${wq.slice(0, 200)}`);
     check((await p.textContent('.welcome-head h1')).trim() === 'Welcome to the demo', `${width} welcome: "${(await p.textContent('.welcome-head h1')).trim()}"`);
     if (OUT) await p.screenshot({ path: path.join(OUT, `welcome-${width}.png`), fullPage: true });
 

@@ -20,12 +20,13 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     p.on('pageerror', (e) => errors.push(`${width}: page error ${e.message}`));
     const wide = async (where) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width} ${where}: page is ${sw} px wide`); };
 
-    // Today never lists decisions (org-task0064): the owner gets one line linking to the Decisions page.
+    // Today never lists decisions (org-task0064), and has no decisions line (cl-1.crm.design, walk 09): the waiting
+    // decision is the first item of Next for you, with Decide.
     await go(p, BASE + '#/today');
     check(!(await p.$('.decisions-waiting')), `${width} Today: still lists decisions`);
-    const line = ((await p.textContent('.decisions-line').catch(() => '')) || '').trim();
-    check(/^1 decision waits for you\. Review$/.test(line), `${width} Today: the decisions line says "${line}"`);
-    check(!!(await p.$('.decisions-line a[href="#/decisions"]')), `${width} Today: Review does not link to #/decisions`);
+    check(!(await p.$('.decisions-line')), `${width} Today: still has the decisions line`);
+    const act = ((await p.textContent('.next-for-you [data-next-act]').catch(() => '')) || '').trim();
+    check(/^Decide/.test(act), `${width} Today: Next for you does not start with Decide ("${act}")`);
     await wide('Today');
     await go(p, BASE + '#/decisions');
     const waiting = await p.$('.decisions-waiting');

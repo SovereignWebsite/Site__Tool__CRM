@@ -42,7 +42,16 @@ export function whereItLives(v, shared = [], { inKeys = false } = {}) {
 export const whereHtml = (w, vid = '') => `<p class="where where-${w.tone}">${esc(w.text)}${w.tone === 'warn' && vid ? ` <a class="button small" href="#/create?share=${esc(vid)}">Share it</a>` : ''}</p>`;
 
 // Screen 1. hasToken: this browser keeps an access token from its hand-over.
-export function nameScreen({ hasToken, loggedIn, noToken }) {
+// demo: from the demo member's You (#/create?demo=member) the form is shown, switched off, and says nothing is made
+// (cl-1.crm.design, walk 12). Not for the app's own demo mode: that is also where a real person makes their first vault.
+export function nameScreen({ hasToken, loggedIn, noToken, demo = false }) {
+  if (demo) return `<h1>Name your vault</h1>
+  <p class="small muted">Step 1 of 3. A vault is where your team keeps its companies and contacts, shared with the people you choose.</p>
+  <p class="warn" id="cv-demo">In the demo nothing is made.</p>
+  <form id="cv-form" class="open" autocomplete="off" aria-describedby="cv-demo"><fieldset disabled>
+    <label>Its name <input id="cv-name" maxlength="60" placeholder="for example: Our leads"></label>
+    <p><button type="submit" class="big you-primary" id="cv-make">Make it</button></p>
+  </fieldset></form>`;
   if (!loggedIn) return `<h1>Make a vault</h1><p>First make your key on <a href="#/me">You</a>; the vault is kept locked to it.</p>`;
   if (!hasToken) return `<h1>Make a vault</h1><p class="warn">${esc(noToken)}</p><p><a href="#/me">Back to You</a></p>`;
   return `<h1>Name your vault</h1>
