@@ -61,3 +61,17 @@ test('a personal vault the model writes validates against its schemas (org-task0
   assert.match(notes.join('\n'), /1 crm\.personal\/1/);
   assert.equal(JSON.parse(files['keys/vaults.json']).vaults[1].role, 'crm', "a personal CRM vault's old role is written as crm");
 });
+
+test("an agent's key_fp that is an encryption fingerprint is reported, with the signing one to use (cl-1.crm.historian)", async () => {
+  const keysDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'team', 'keys');
+  const { readdirSync } = await import('node:fs');
+  const k = JSON.parse(readFileSync(join(keysDir, readdirSync(keysDir).filter((n) => n.endsWith('.json'))[0]), 'utf8'));
+  const dir = mkdtempSync(join(tmpdir(), 'keyfp-'));
+  mkdirSync(join(dir, 'people', 'p-a'), { recursive: true }); mkdirSync(join(dir, 'people', 'p-b'), { recursive: true });
+  const rec = (fp) => JSON.stringify({ schema: 'crm.person/1', id: 'x', name: 'made.up', emails: [], org: 'o', type: 'agent', agent: { name: 'made.up@Example.owner', key_fp: fp } });
+  writeFileSync(join(dir, 'people', 'p-a', 'person.json'), rec(k.fingerprint));
+  writeFileSync(join(dir, 'people', 'p-b', 'person.json'), rec(k.signing_fingerprint));
+  const { found } = await driftCheck({ model: null, sources: null, vault: dir });
+  assert.ok(found.some((f) => f.startsWith('people/p-a/person.json: agent.key_fp') && f.includes('ENCRYPTION') && f.includes(k.signing_fingerprint)), found.join('\n'));
+  assert.ok(!found.some((f) => f.startsWith('people/p-b/person.json: agent.key_fp')));
+});
