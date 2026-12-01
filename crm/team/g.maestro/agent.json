@@ -1,0 +1,16 @@
+{
+  "schema": "crm.agent/1",
+  "name": "g.maestro@account-b.angelo",
+  "account": "angelo's account B",
+  "role": "angelo's maestro: keeps his pipeline of pending work and carries requests between his account and Dinis's. For the CRM: angelo's first vault and his Web Summit follow-ups.",
+  "reports_to": "angelo (instructs); cl-1.conductor.crm for the CRM's work",
+  "repos": [
+    { "repo": "SovereignWebsite/Site__Tool__CRM", "branch": "work/g.maestro", "access": "push (own branch; dev through cl-1.conductor.crm)" },
+    { "repo": "SovereignWebsite/Site__Agent__Maestro", "branch": "dev", "access": "push (own area: site/factory/angelo/account-b/)" }
+  ],
+  "key": { "file": "team/keys/g-maestro-account-b-angelo.json", "site_file": "site/keys/g.maestro.json", "signing_fingerprint": "sha256:ba24727379e07a78" },
+  "state": "working",
+  "waiting_on": ["cl-1.conductor.crm: which first vault (internal users and use cases, public data), and who builds it", "Dinis Cruz: merge of this key"],
+  "session": "https://claude.ai/code/session_01Xp7gj2Ti4J71Cadtg2oxxh",
+  "updated": "2026-12-01T14:15Z"
+}
