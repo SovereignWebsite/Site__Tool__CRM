@@ -1,6 +1,6 @@
 ## Decisions
 
-Vault (none), at 2026-12-01T23:11:51Z. Human view: /admin/pages/decisions/
+Vault (none), at 2026-12-01T23:14:15Z. Human view: /admin/pages/decisions/
 
 ### states (1)
 

@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T23:11:51Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T23:14:15Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -94,7 +94,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [ef53ec8](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/ef53ec8) Site__Tool__CRM dev, 1 Dec 2026, 23:10 UTC: crm/admin/page-workflows: welcome v1.6, sherpa walk 18 (a clean walk of the live member welcome)
+- **Latest commit**: [231ea40](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/231ea40) Site__Tool__CRM dev, 1 Dec 2026, 23:13 UTC: crm/admin/page-workflows: welcome v1.6 with design's ruling, the member profile at U3, and design's axe entry
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -417,7 +417,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 23:11 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 23:14 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 

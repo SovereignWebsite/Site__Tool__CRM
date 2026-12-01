@@ -4,11 +4,11 @@
  "title": "What is wired to the CRM",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T23:11:51Z",
+ "at": "2026-12-01T23:14:15Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.repos/1",
-  "read": "2026-12-01T23:11Z",
+  "read": "2026-12-01T23:14Z",
   "active_days": 7,
   "repos": [
    {
@@ -18,9 +18,9 @@
     "host": "crm.tool.sovereignweb.site",
     "visibility": "public",
     "last": {
-     "hash": "ef53ec8",
-     "time": "2026-12-01T23:10:53+00:00",
-     "subject": "crm/admin/page-workflows: welcome v1.6, sherpa walk 18 (a clean walk of the live member welcome)",
+     "hash": "231ea40",
+     "time": "2026-12-01T23:13:17+00:00",
+     "subject": "crm/admin/page-workflows: welcome v1.6 with design's ruling, the member profile at U3, and design's axe entry",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
     },
     "pushers": [
@@ -31,28 +31,28 @@
      "via": "gh api",
      "runs": [
       {
-       "workflow": "Pages",
-       "branch": "dev",
-       "commit": "99eeeed",
-       "state": "pending",
-       "time": "2026-12-01T23:10:13Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46767135838"
-      },
-      {
        "workflow": "CRM tests",
        "branch": "dev",
-       "commit": "99eeeed",
-       "state": "queued",
-       "time": "2026-12-01T23:10:27Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46767135666"
+       "commit": "779ebd5",
+       "state": "in_progress",
+       "time": "2026-12-01T23:13:18Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46767577280"
       },
       {
        "workflow": "Signers",
        "branch": "dev",
-       "commit": "99eeeed",
+       "commit": "779ebd5",
        "state": "success",
-       "time": "2026-12-01T23:10:56Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46767135636"
+       "time": "2026-12-01T23:13:23Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46767576175"
+      },
+      {
+       "workflow": "Pages",
+       "branch": "dev",
+       "commit": "779ebd5",
+       "state": "pending",
+       "time": "2026-12-01T23:12:54Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46767576043"
       }
      ],
      "deploy": {
@@ -64,7 +64,7 @@
      },
      "why": null
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -86,7 +86,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -108,7 +108,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -130,7 +130,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -152,7 +152,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -174,7 +174,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -196,7 +196,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -218,7 +218,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -240,7 +240,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -260,21 +260,9 @@
     ],
     "active": true,
     "ci": {
-     "via": "gh api",
-     "runs": [
-      {
-       "workflow": "CRM tests",
-       "branch": "work/crm.admin-dev.member-menu2",
-       "commit": "2882fb1",
-       "state": "failure",
-       "time": "2026-12-01T22:13:53Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46757464496"
-      }
-     ],
-     "deploy": null,
-     "why": null
+     "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -296,7 +284,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -318,7 +306,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -338,21 +326,9 @@
     ],
     "active": true,
     "ci": {
-     "via": "gh api",
-     "runs": [
-      {
-       "workflow": "CRM tests",
-       "branch": "work/crm.admin-dev.now6b",
-       "commit": "c3ff2c9",
-       "state": "success",
-       "time": "2026-12-01T22:26:08Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46759156433"
-      }
-     ],
-     "deploy": null,
-     "why": null
+     "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -378,15 +354,15 @@
        "workflow": "CRM tests",
        "branch": "work/crm.admin-dev.now6c",
        "commit": "b30b676",
-       "state": "in_progress",
-       "time": "2026-12-01T23:04:34Z",
+       "state": "success",
+       "time": "2026-12-01T23:11:57Z",
        "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46766167831"
       }
      ],
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -408,7 +384,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -430,7 +406,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -452,7 +428,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -474,7 +450,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -496,7 +472,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -518,7 +494,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -540,7 +516,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -562,7 +538,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -584,7 +560,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -618,7 +594,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -652,7 +628,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -674,7 +650,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -696,7 +672,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -737,7 +713,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -770,7 +746,7 @@
      },
      "why": "GitHub API answered 403"
     },
-    "source": "git, read 2026-12-01T23:11Z"
+    "source": "git, read 2026-12-01T23:14Z"
    }
   ],
   "vaults": [

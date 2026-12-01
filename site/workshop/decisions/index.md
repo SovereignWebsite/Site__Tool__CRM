@@ -1,6 +1,6 @@
 ## Decisions, with decisions made for you
 
-Vault (none), at 2026-12-01T23:11:51Z. Human view: /workshop/decisions/
+Vault (none), at 2026-12-01T23:14:15Z. Human view: /workshop/decisions/
 
 ### findings
 

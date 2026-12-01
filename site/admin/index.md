@@ -1,6 +1,6 @@
 ## How the CRM is built, and who builds it
 
-Vault (none), at 2026-12-01T23:11:51Z. Human view: /admin/
+Vault (none), at 2026-12-01T23:14:15Z. Human view: /admin/
 
 ### agents (18)
 
@@ -68,7 +68,7 @@ Vault (none), at 2026-12-01T23:11:51Z. Human view: /admin/
 
 | repo | branch | purpose | host | visibility | last | pushers | active |
 |---|---|---|---|---|---|---|---|
-| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: ef53ec8; time: 2026-12-01T23:10:53+00:00; subject: crm/admin/page-workflows: welcome v1.6, sherpa walk 18 (a clean walk of the live member welcome); agent | cl-1.conductor.crm@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: 231ea40; time: 2026-12-01T23:13:17+00:00; subject: crm/admin/page-workflows: welcome v1.6 with design's ruling, the member profile at U3, and design's axe | cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.contacts-line | CRM work branch |  | public | hash: 8bd69d5; time: 2026-12-01T21:48:14+00:00; subject: crm/site: Contacts says in one line what it is, beside People; agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.contrast | CRM work branch |  | public | hash: 6453a61; time: 2026-12-01T20:14:59+00:00; subject: crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084); agent:  | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.decisions-walk14 | CRM work branch |  | public | hash: 8af6840; time: 2026-12-01T21:08:29+00:00; subject: crm/workshop/decisions: walk 14, Review and answer goes to the first waiting decision; the team credit  | cl-1.crm.admin-dev | true |
@@ -128,7 +128,7 @@ The page's own words:
 
 **Next:** 7 decisions are waiting on Dinis (below). New to the team? Start at [Join the CRM team](https://crm.tool.sovereignweb.site/join/).
 
-Read 1 Dec 2026, 23:11 UTC. 18 agents on 2 accounts; 29 of 29 repository branches had a commit in the last 7 days.
+Read 1 Dec 2026, 23:14 UTC. 18 agents on 2 accounts; 29 of 29 repository branches had a commit in the last 7 days.
 
 ## Waiting on
 

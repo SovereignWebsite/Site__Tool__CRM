@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T23:11Z",
- "from": "Site__Tool__CRM ef53ec8",
+ "read": "2026-12-01T23:14Z",
+ "from": "Site__Tool__CRM 231ea40",
  "sessions_shown": false,
  "agents": [
   {
@@ -123,6 +123,22 @@
    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
+     "hash": "231ea40",
+     "time": "2026-12-01T23:13:17+00:00",
+     "subject": "crm/admin/page-workflows: welcome v1.6 with design's ruling, the member profile at U3, and design's axe entry",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "779ebd5",
+     "time": "2026-12-01T23:11:58+00:00",
+     "subject": "site/admin: regenerated (welcome v1.6)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
      "hash": "ef53ec8",
      "time": "2026-12-01T23:10:53+00:00",
      "subject": "crm/admin/page-workflows: welcome v1.6, sherpa walk 18 (a clean walk of the live member welcome)",
@@ -142,22 +158,6 @@
      "hash": "22089c8",
      "time": "2026-12-01T23:05:28+00:00",
      "subject": "crm/team/cl-1.crm.admin-dev: now, after walk 17 (23:04 UTC)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "1ec54b9",
-     "time": "2026-12-01T22:59:56+00:00",
-     "subject": "site/admin: regenerated (welcome v1.5, walk 17 and the member's menu)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "7fdf705",
-     "time": "2026-12-01T22:58:40+00:00",
-     "subject": "crm/admin/page-workflows: welcome v1.5, the member profile after the partial graduation, with sherpa walks 14, 15 and 17",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T23:10:53+00:00",
+   "last_activity": "2026-12-01T23:13:17+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
