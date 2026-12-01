@@ -73,6 +73,7 @@ export function readVault(files) {
     actions: under(files, 'crm/actions/'),
     keys: under(files, 'crm/keys/'),
     onboarding: under(files, 'crm/onboarding/'),
+    decisions: under(files, 'crm/decisions/'),
   };
 }
 
@@ -190,6 +191,7 @@ export function checkCrm(v) {
       else if (p.org !== k.org) errors.push(`link ${k.thread}: person ${k.person} is not at ${k.org}`);
     }
   }
+  for (const d of v.decisions || []) errors.push(...checkDecision(v, d));
   return errors;
 }
 
@@ -775,4 +777,50 @@ export function filterBoard(rows, f = {}, now = Date.now(), soon = 7) {
     && (!f.draft || r.draft.state === f.draft) && (!f.waiting || !!r.waiting)
     && (!f.due || (f.due === 'overdue' ? r.overdue : f.due === 'soon' ? !!(r.next_step_due && !r.overdue && Date.parse(r.next_step_due + 'T23:59:59Z') - now < soon * DAY) : true))
     && (!q || [r.name, r.domain, r.owner, r.next_step, r.kind].some((x) => String(x || '').toLowerCase().includes(q))));
+}
+
+
+// Decisions (Dinis Cruz, 1 Dec 2026: "if this is a yes or no decision, I should have a big yes and a big no decision
+// there ... and also I should have all the context that I need and the graph that I need in order to make this
+// decision"). crm/decisions/<org>.json, crm.decision/1, beside the company (the board item) it belongs to:
+//   { schema, org, question, options: [{ id, label, then }], recommendation (an option id), why, context: [lines],
+//     blocks: [person ids waiting on it], asked_by, asked_at, due (yyyy-mm-dd), answer?: { option, note, by, at } }
+// Answering writes the answer into the record and moves the board item to the last open-ended stage ('won', Done).
+const DECISION_ID = /^[a-z0-9-]{1,32}$/;
+export const decisionFor = (v, org) => (v.decisions || []).find((d) => d.org === org) || null;
+export function checkDecision(v, d) {
+  const e = [], where = `decision ${d?.org || '?'}`;
+  if (!d || d.schema !== 'crm.decision/1') return [`${where}: not crm.decision/1`];
+  if (!v.orgs.some((o) => o.id === d.org)) e.push(`${where}: no such company`);
+  if (!String(d.question || '').trim()) e.push(`${where}: no question`);
+  if (!Array.isArray(d.options) || d.options.length < 2 || d.options.length > 6) e.push(`${where}: needs 2 to 6 options`);
+  else for (const o of d.options) if (!o || !DECISION_ID.test(o.id || '') || !String(o.label || '').trim()) e.push(`${where}: an option needs an id and a label`);
+  const ids = (d.options || []).map((o) => o?.id);
+  if (new Set(ids).size !== ids.length) e.push(`${where}: repeated option id`);
+  if (d.recommendation != null && !ids.includes(d.recommendation)) e.push(`${where}: the recommendation is not an option`);
+  if (d.context != null && !Array.isArray(d.context)) e.push(`${where}: context must be a list`);
+  if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
+  if (d.due != null && !DAYISO.test(d.due)) e.push(`${where}: due must be yyyy-mm-dd`);
+  if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
+  return e;
+}
+export function answerFiles(v, org, { option, note = '', by, at }) {
+  const d = decisionFor(v, org);
+  if (!d) throw new Error(`no decision for ${org}`);
+  const opt = (d.options || []).find((o) => o.id === option);
+  if (!opt) throw new Error(`unknown option ${option}`);
+  if (!by) throw new Error('an answer needs who gave it');
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  const rec = { ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at } };
+  const done = v.stages.some((s) => s.id === 'won') ? 'won' : v.stages[v.stages.length - 1].id;
+  const lead = leadEditFile(v, org, { stage: done, owner: (v.leads.find((l) => l.org === org) || {}).owner || by, next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), at });
+  return [{ path: `crm/decisions/${org}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...lead];
+}
+// The decision's graph: the decision in the middle, the people it blocks and its owner around it.
+export function decisionGraph(v, org) {
+  const d = decisionFor(v, org); if (!d) return null;
+  const lead = v.leads.find((l) => l.org === org) || {};
+  const person = (id) => { const p = v.people.find((x) => x.id === id); return p ? { id, name: p.name, type: p.type || 'contact' } : { id, name: id, type: 'unknown' }; };
+  return { center: { id: org, name: (v.orgs.find((o) => o.id === org) || {}).name || org, answered: !!d.answer },
+    owner: lead.owner || null, blocks: (d.blocks || []).map(person) };
 }

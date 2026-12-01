@@ -4,7 +4,7 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { decisionFor, answerFiles, decisionGraph, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
@@ -216,9 +216,10 @@ function companyPage(id) {
   const c = company(V, id, NOW);
   if (!c) return `<p>No such company. <a href="#/board">Back to the board</a></p>`;
   const who = (pid) => V.people.find((p) => p.id === pid)?.name || '';
-  const back = trailBack();
+  const back = trailBack(), dec = decisionFor(V, c.org);
   return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
   <h1>${esc(c.name)}</h1>
+  ${dec ? decisionPanel(c, dec) : ''}
   <p class="muted">${esc(c.domain)} · ${esc(c.kind)}</p>
   <dl class="facts">
     <dt>Stage</dt><dd><span class="stage s-${esc(c.stage)}">${esc(stageName(c.stage))}</span></dd>
@@ -235,6 +236,40 @@ function companyPage(id) {
   <ul class="list">${c.threads.map((t) => `<li id="t-${esc(t.id)}"><strong>${esc(t.subject)}</strong> <span class="muted">${day(t.last_date)} · ${t.direction === 'outbound' ? 'we wrote last' : 'they wrote last'} · ${esc(who(t.person))} · ${t.linked ? 'linked' : 'matched by address'}</span> ${linkButton(t.id, t.linked ? null : c.org, t.person)}</li>`).join('') || '<li class="muted">None</li>'}</ul>
   <h2>Drafts</h2>${writeEmailForm(c)}${outbox(V, c.org).length ? `<p><a href="#/outbox">${outbox(V, c.org).length} in the Outbox →</a></p>` : ''}
   <ul class="list">${c.drafts.map((d) => `<li><strong>${esc(d.subject)}</strong> <span class="muted">to ${esc((d.to || []).join(', '))} · ${esc(d.status)}</span>${d.status === 'draft' ? ` <a href="${esc(sendLink(d.person))}">Review and send (demo) →</a>` : ''}</li>`).join('') || '<li class="muted">None</li>'}</ul>`;
+}
+
+
+// A decision's page (Dinis Cruz, 1 Dec 2026): the question, a big button per option, the recommendation, the context and
+// the graph of who waits on it. Pressing a button prepares the answer; "Write it" in the panel above records it.
+function decisionGraphSvg(g) {
+  if (!g) return '';
+  const nodes = [...(g.owner ? [{ name: g.owner, type: 'owner' }] : []), ...g.blocks.map((b) => ({ ...b, type: b.type || 'contact' }))];
+  const W = 640, H = Math.max(220, 120 + nodes.length * 18), cx = W / 2, cy = H / 2, r = Math.min(cx, cy) - 40;
+  const pos = nodes.map((n, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(1, nodes.length); return { ...n, x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; });
+  const label = (t) => esc(String(t).length > 22 ? String(t).slice(0, 21) + '…' : t);
+  return `<figure class="dgraph"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Who this decision involves: ${esc(nodes.map((n) => n.name).join(', ') || 'nobody listed')}">
+    ${pos.map((n) => `<line class="edge ${n.type === 'owner' ? 'e-owner' : 'e-block'}" x1="${cx}" y1="${cy}" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}"/>`).join('')}
+    <circle class="n-center${g.center.answered ? ' answered' : ''}" cx="${cx}" cy="${cy}" r="34"/><text class="t-center" x="${cx}" y="${cy + 4}" text-anchor="middle">${g.center.answered ? 'decided' : 'decide'}</text>
+    ${pos.map((n) => `<circle class="node n-${esc(n.type)}" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="9"/><text class="t-node" x="${n.x.toFixed(1)}" y="${(n.y + (n.y < cy ? -14 : 24)).toFixed(1)}" text-anchor="middle">${label(n.name)}</text>`).join('')}
+  </svg><figcaption class="small muted">${g.owner ? `Owner: ${esc(g.owner)}. ` : ''}${g.blocks.length ? `Waiting on it: ${g.blocks.map((b) => esc(b.name)).join(', ')}.` : 'Nobody listed as waiting on it.'}</figcaption></figure>`;
+}
+function decisionPanel(c, d) {
+  const opt = (id) => (d.options || []).find((o) => o.id === id);
+  const answered = d.answer && opt(d.answer.option);
+  const ctx = (d.context || []).filter((x) => String(x).trim());
+  return `<section class="decision${answered ? ' is-answered' : ''}" aria-label="The decision">
+    <p class="d-question">${esc(d.question)}</p>
+    ${d.due && !answered ? `<p class="small ${Date.parse(d.due + 'T23:59:59Z') < NOW ? 'warn' : 'muted'}">Needed by ${esc(shortDay(d.due))}</p>` : ''}
+    ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>` : ''}
+    <form id="decide" data-org="${esc(c.org)}" class="d-options" autocomplete="off">
+      ${(d.options || []).map((o, i) => `<button type="submit" name="option" value="${esc(o.id)}" class="d-opt d-opt-${i === 0 ? 'first' : i === 1 ? 'second' : 'other'}${o.id === d.recommendation ? ' recommended' : ''}${answered && answered.id === o.id ? ' chosen' : ''}"><span class="d-label">${esc(o.label)}</span>${o.then ? `<span class="d-then">${esc(o.then)}</span>` : ''}${o.id === d.recommendation ? '<span class="d-rec">recommended</span>' : ''}</button>`).join('')}
+      <label class="d-note">A note with your answer (optional) <input id="d-note" maxlength="500" placeholder="for example: yes, but only after the rotation"></label>
+    </form>
+    ${d.why ? `<h2>Why the recommendation</h2><p>${esc(d.why)}</p>` : ''}
+    ${ctx.length ? `<h2>What you need to know</h2><ul class="list">${ctx.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <h2>Who it involves</h2>${decisionGraphSvg(decisionGraph(V, c.org))}
+  </section>
+  <h2 class="d-details">The record</h2>`;
 }
 
 // The hot list (Dinis Cruz, 26 Nov 2026): the site owners he is working with now, each one's stage and his next step.
@@ -656,6 +691,8 @@ function wireActions() {
   $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); } });
   $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
+  $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return;
+    ask('Record this decision?', () => answerFiles(V, ev.target.dataset.org, { option, note: $('#d-note').value, by: me() || 'unnamed', at: nowIso() })); });
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();

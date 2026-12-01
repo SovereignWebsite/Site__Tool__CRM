@@ -417,3 +417,28 @@ html[data-theme="night"] { color-scheme: dark; --bg: #121513; --fg: #e9ece6; --m
 @media (max-width: 640px) { .theme-pick span { display: none; } .bars a { grid-template-columns: 6.5rem 1fr 2rem; } .tile strong { font-size: 26px; } }
 .vaulthead .vh-about { margin: 4px auto 0; max-width: 1100px; font-size: 17px; color: var(--fg); }
 .vaulthead .vh-warn { margin: 6px auto 0; max-width: 1100px; font-size: 14px; color: var(--warn); }
+
+/* Decisions (1 Dec 2026): a big button per option, the recommendation marked, the context and the graph. */
+.decision { border: 2px solid var(--accent); border-radius: 14px; padding: 16px 18px; margin: 8px 0 20px; background: var(--raise); }
+.decision.is-answered { border-color: var(--line); }
+.d-question { font-family: var(--serif); font-size: clamp(22px, 3.4vw, 30px); line-height: 1.2; margin: 0 0 6px; font-weight: 700; }
+.d-answer { font-size: 18px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
+.d-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 14px 0 6px; }
+.d-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 96px; padding: 14px 16px; font-size: 22px; font-weight: 800; text-align: left; border-radius: 12px; border: 3px solid var(--accent); background: transparent; color: var(--fg); justify-self: stretch; }
+.d-opt-first { background: var(--accent); color: var(--bg); }
+.d-opt-second { border-color: var(--warn); color: var(--warn); }
+.d-opt:hover { filter: brightness(1.08); }
+.d-opt .d-then { font-size: 14px; font-weight: 500; opacity: .9; }
+.d-opt .d-rec { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 8px; border-radius: 999px; background: var(--brass-soft); color: var(--brass); }
+.d-opt.chosen { outline: 4px solid var(--focus); outline-offset: 2px; }
+.d-note { grid-column: 1 / -1; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.d-note input { font: inherit; font-size: 15px; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.dgraph { margin: 6px 0; } .dgraph svg { width: 100%; max-width: 640px; height: auto; display: block; }
+.dgraph .edge { stroke: var(--line); stroke-width: 2; } .dgraph .e-owner { stroke: var(--accent); stroke-dasharray: 5 4; }
+.dgraph .n-center { fill: var(--accent); } .dgraph .n-center.answered { fill: var(--muted); }
+.dgraph .t-center { fill: var(--bg); font: 700 13px system-ui, sans-serif; }
+.dgraph .node { fill: var(--raise); stroke: var(--accent); stroke-width: 2.5; } .dgraph .n-owner { fill: var(--accent); }
+.dgraph .n-agent { stroke: var(--sky); } .dgraph .n-team { stroke: var(--brass); }
+.dgraph .t-node { fill: var(--fg); font: 12px system-ui, sans-serif; }
+h2.d-details { margin-top: 28px; color: var(--muted); }
+.d-opt, .d-opt .d-label, .d-opt .d-then { white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
