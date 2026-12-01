@@ -6,6 +6,36 @@
  "name": "People",
  "question": "Who do we know, and who needs us next?",
  "answer": "Your 22 contacts are on Contacts.",
+ "menu": {
+  "items": [
+   {
+    "id": "decisions",
+    "title": "Decisions",
+    "route": "#/decisions"
+   },
+   {
+    "id": "today",
+    "title": "Today",
+    "route": "#/today"
+   },
+   {
+    "id": "board",
+    "title": "Lead board",
+    "route": "#/board"
+   },
+   {
+    "id": "people",
+    "title": "People",
+    "route": "#/people"
+   },
+   {
+    "id": "me",
+    "title": "You",
+    "route": "#/me"
+   }
+  ],
+  "more": []
+ },
  "next": [
   {
    "title": "Open Contacts",

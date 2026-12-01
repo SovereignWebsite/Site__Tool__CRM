@@ -6,6 +6,36 @@
  "name": "Today",
  "question": "What should I do first today?",
  "answer": "1 decision waits for you; 4 items need Owner A; next: Offer Example Security (demo) a four-week pilot?",
+ "menu": {
+  "items": [
+   {
+    "id": "decisions",
+    "title": "Decisions",
+    "route": "#/decisions"
+   },
+   {
+    "id": "today",
+    "title": "Today",
+    "route": "#/today"
+   },
+   {
+    "id": "board",
+    "title": "Lead board",
+    "route": "#/board"
+   },
+   {
+    "id": "people",
+    "title": "People",
+    "route": "#/people"
+   },
+   {
+    "id": "me",
+    "title": "You",
+    "route": "#/me"
+   }
+  ],
+  "more": []
+ },
  "next": [
   {
    "title": "Offer Example Security (demo) a four-week pilot?",

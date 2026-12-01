@@ -6,6 +6,36 @@
  "name": "Follow-ups",
  "question": "What do I owe whom, and by when?",
  "answer": "4 threads waiting on a reply for 5 days or more.",
+ "menu": {
+  "items": [
+   {
+    "id": "decisions",
+    "title": "Decisions",
+    "route": "#/decisions"
+   },
+   {
+    "id": "today",
+    "title": "Today",
+    "route": "#/today"
+   },
+   {
+    "id": "board",
+    "title": "Lead board",
+    "route": "#/board"
+   },
+   {
+    "id": "people",
+    "title": "People",
+    "route": "#/people"
+   },
+   {
+    "id": "me",
+    "title": "You",
+    "route": "#/me"
+   }
+  ],
+  "more": []
+ },
  "next": [
   {
    "title": "Follow up with Example Data Lab (demo): Draft agreement",

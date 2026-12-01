@@ -13,7 +13,7 @@ import * as ME from './me.js';
 import * as OBS from './observe.js'; // the observability lane (crm.event/1): on in demo, off for real users (see observe.js)
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
-import { pageView, viewMarkdown, VIEW_PAGES } from './crm.mjs';
+import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
 import { boardMigration, boardLayout, TASK_STAGES, joinCode } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
@@ -540,7 +540,8 @@ const store = () => { try { return localStorage; } catch { return null; } };
 // it, never by the name typed in this browser (cl-1.crm.design, 1 Dec 2026).
 let MY_FP = '';
 const profile = () => FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext(), fp: MY_FP, v: V });
-const homeRoute = () => DESIGNS.find((d) => d.id === design())?.home || '#/today';
+// The person's UX home if their menu has it (org-task0044, design's rule 3), else the design's home.
+const homeRoute = () => { const h = FV.homeFor(myUx(), menuNow().items, null); return (h && FV.MENU_HREFS[h]) || DESIGNS.find((d) => d.id === design())?.home || '#/today'; };
 // The reader's person id in this vault: the person whose key is this browser's; in the demo only, by name (Owner A).
 const myPersonId = () => { const byKey = FV.personByKey(V, MY_FP); if (byKey || MODE !== 'demo') return byKey; const n = me().trim().toLowerCase(); return n ? (V?.people || []).find((p) => String(p.name || '').trim().toLowerCase() === n)?.id || null : null; };
 let SEEN_VAULT_CREATED = false; // whether this browser holds a personal vault, for done_when vault_created (refreshed in route)
@@ -1496,6 +1497,7 @@ function setDesign(id) { try { localStorage.setItem(DESIGN_KEY, id); } catch {} 
 // The design chooser, for the You page ("How it looks"): one card per design, each with its north.
 function designChooser() {
   return `<section class="how-it-looks" aria-labelledby="h-design"><h2 id="h-design">How it looks</h2>
+  <p class="muted small ux-line">${esc(uxLineNow())}</p>
   <fieldset class="designs"><legend>Design: what comes first</legend>${DESIGNS.map((d) => `<label class="design-card${design() === d.id ? ' on' : ''}"><input type="radio" name="design" value="${esc(d.id)}"${design() === d.id ? ' checked' : ''}> <b>${esc(d.name)}</b><span>${esc(d.north)}</span></label>`).join('')}</fieldset>
   <p class="theme-pick"><label for="theme">Theme</label> <select id="theme">${THEMES.map((t) => `<option value="${t}"${savedTheme() === t ? ' selected' : ''}>${esc(THEME_NAMES[t])}</option>`).join('')}</select></p></section>`;
 }
@@ -1578,14 +1580,30 @@ function wireBoard() {
 // the current vault that we're in"): manifest.sections, read by sectionsFor (the model, shared with the vault app).
 // Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You and Requests are always
 // there. Open with a vault key is a quiet link on You (cl-1.crm.onboarding: an invitee never needs it).
-const SITE_PAGES = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
-function drawMenu() {
+const SITE_PAGES = FV.MENU_HREFS;
+// A person's CRM UX, read only (org-task0044 slice 1; the conductor's yes, 20:38 UTC, and cl-1.crm.design's rules): the
+// model's uxFor for the person this browser's key names, with the role's profile. No file: the built-in profile, which is
+// today's menu. Nothing is written here (uxProposal is slice 2). Every value is checked against the model's lists, and
+// the menu ids against the pages this site has (FV.menuFor); text is escaped where it is drawn.
+function myUx() { if (!V) return null; try { return uxFor(V, myPersonId(), { profile: profile() }); } catch { return null; } }
+const menuNow = () => FV.myMenu(profile(), myUx(), sectionsFor(MODE === 'demo' ? null : CRM_MANIFEST));
+// Design and theme: a choice made in this browser (or ?design=) comes first; then the person's UX, if it names one on
+// the model's lists that the app has; else the app's own (The Day, Auto: the browser's light or dark).
+const kept_ = (k, list) => { try { const t = localStorage.getItem(k); return list.includes(t) ? t : null; } catch { return null; } };
+function applyUxLook() {
+  const look = FV.lookFor(myUx(), { designs: UX_DESIGNS.filter((x) => DESIGNS.some((d) => d.id === x)), themes: UX_THEMES.filter((x) => THEMES.includes(x)) });
+  const q = new URLSearchParams(location.search).get('design');
+  if (!DESIGNS.some((d) => d.id === q) && !kept_(DESIGN_KEY, DESIGNS.map((d) => d.id))) applyDesign(look.design || 'day');
+  if (!kept_(THEME_KEY, THEMES)) applyTheme(look.theme || 'auto');
+}
+const uxLineNow = () => FV.uxLine(myUx(), profile(), { designs: UX_DESIGNS, themes: UX_THEMES, labels: { ...Object.fromEntries(DESIGNS.map((d) => [d.id, d.name])), auto: 'Auto' } });
+function drawMenu(page = null) {
   const nav = document.querySelector('header.bar nav'); if (!nav) return;
-  const manifest = MODE === 'demo' ? null : CRM_MANIFEST;
   // By profile (org-task0064, crm-ux-035): an owner sees Decisions, Today, Board, People; a member the vault's sections;
   // both then You. Requests is on You.
-  const nav2 = FV.navFor(profile(), sectionsFor(manifest).filter((x) => SITE_PAGES[x.id])), link = (x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`;
-  const html = nav2.items.map(link).join('\n') + (nav2.more.length ? `\n<details class="nav-more"><summary>More</summary>${nav2.more.map(link).join('')}</details>` : '');
+  // From the person's UX (org-task0044): FV.menuFor's rules, FV.menuHtml's markup (More open, with aria-current, when
+  // the page is under it). With no UX file this is navFor's menu.
+  const html = FV.menuHtml(menuNow(), { hrefs: SITE_PAGES, esc, current: page || 'today' });
   if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
 }
 
@@ -1720,7 +1738,7 @@ const AGENT_ONLY = (page) => AV.AGENT_PAGES.includes(page) && !VIEW_PAGES.includ
 async function agentView(page, query, kind) {
   const filters = Object.fromEntries([...new URLSearchParams(query || '')].filter(([k]) => k !== 'view'));
   const base = location.href.split('#')[0];
-  const doc = AV.agentDoc(V, page, { now: NOW, profile: profile(), pid: myPersonId(), me: me(), tasks: nextList(), bv: boardV(), records: await records(), base, who: page === 'waiting' ? viewWho() : null, filters });
+  const doc = AV.agentDoc(V, page, { now: NOW, profile: profile(), pid: myPersonId(), me: me(), tasks: nextList(), bv: boardV(), records: await records(), base, who: page === 'waiting' ? viewWho() : null, filters, menu: FV.menuDoc(menuNow()) });
   const text = kind === 'agent' ? JSON.stringify(doc, null, 1) : AV.agentMarkdown(doc);
   const q = (k) => `#/${page}?${new URLSearchParams({ ...filters, view: k })}`;
   const human = NO_HUMAN_PAGE.includes(page) ? '' : `<a href="${esc(doc.links?.human || '#/' + page)}">the page</a>, `;
@@ -1746,10 +1764,11 @@ async function route() {
   const [path0, query] = (location.hash.slice(1) || '/today').split('?');
   const [path, part] = path0.split('#');
   const [, page, id] = path.split('/');
+  applyUxLook(); // the person's design and theme, unless this browser chose one (org-task0044)
   const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
   if (V && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
     $('#main').innerHTML = await agentView(page, query, viewKind); $('#main').classList.remove('has-nfy');
-    drawMenu(); drawVaultHead(); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
+    drawMenu(page); drawVaultHead(); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page}`);
     return;
   }
@@ -1762,7 +1781,7 @@ async function route() {
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
-  drawMenu(); drawVaultHead(); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
+  drawMenu(page); drawVaultHead(); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
   if (page === 'open') wireOpen();
   wireActions();
   const moved = LAST_PATH !== null && LAST_PATH !== path; LAST_PATH = path;

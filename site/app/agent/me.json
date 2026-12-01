@@ -6,6 +6,36 @@
  "name": "You",
  "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
  "answer": "Three steps on this device: make your key, send it to the person who invited you, open what comes back.",
+ "menu": {
+  "items": [
+   {
+    "id": "decisions",
+    "title": "Decisions",
+    "route": "#/decisions"
+   },
+   {
+    "id": "today",
+    "title": "Today",
+    "route": "#/today"
+   },
+   {
+    "id": "board",
+    "title": "Lead board",
+    "route": "#/board"
+   },
+   {
+    "id": "people",
+    "title": "People",
+    "route": "#/people"
+   },
+   {
+    "id": "me",
+    "title": "You",
+    "route": "#/me"
+   }
+  ],
+  "more": []
+ },
  "next": [
   {
    "title": "Make my key",

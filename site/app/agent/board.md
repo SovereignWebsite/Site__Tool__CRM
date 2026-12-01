@@ -6,6 +6,8 @@ Question this page answers: Where is each lead, and what moves it on?
 
 Page: #/board
 
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me)
+
 ## Next
 
 1. Example Ventures (demo): Answer questions on the proposal: Overdue, was due 21 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o06?log=1

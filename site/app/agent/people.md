@@ -6,6 +6,8 @@ Question this page answers: Who do we know, and who needs us next?
 
 Page: #/people
 
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me)
+
 ## Next
 
 1. Open Contacts: Everyone you are in touch with is there. Open: https://crm.tool.sovereignweb.site/app/#/contacts

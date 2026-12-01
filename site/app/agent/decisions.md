@@ -6,6 +6,8 @@ Question this page answers: What is waiting for me to decide, and what was decid
 
 Page: #/decisions
 
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me)
+
 ## Next
 
 1. Offer Example Security (demo) a four-week pilot?: They asked twice, the right person is now known, and a pilot costs us little. Needed by 25 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o03

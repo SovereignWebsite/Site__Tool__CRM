@@ -6,6 +6,8 @@ Question this page answers: How do I get into the team's CRM from this device, s
 
 Page: #/me
 
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me)
+
 ## Next
 
 1. Make my key: Your key is this browser's own; its private half never leaves it. Open: https://crm.tool.sovereignweb.site/app/#/me

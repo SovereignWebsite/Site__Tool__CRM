@@ -6,6 +6,8 @@ Question this page answers: What do I owe whom, and by when?
 
 Page: #/follow-ups
 
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me)
+
 ## Next
 
 1. Follow up with Example Data Lab (demo): Draft agreement: No reply for 15 days, since 8 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o07
