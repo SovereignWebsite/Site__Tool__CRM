@@ -36,7 +36,7 @@ export function render(main, { design }) {
   // What needs you next, under the heading (sherpa walk 13): the companies with a question for you.
   function needsLine(list) {
     const q = list.filter((r) => r.question);
-    return `<p class="ws-needs">${q.length ? `Needs you: ${esc(q[0].name)} (a question)${q.length > 1 ? ` and ${q.length - 1} more` : ''}` : 'Nothing needs you'}</p>`;
+    return `<p class="ws-needs">${q.length ? `Needs you: ${esc(q[0].name)}, a question${q.length > 1 ? `, and ${q.length - 1} more` : ''}` : 'Nothing needs you'}</p>`;
   }
   function card(r) {
     const d = quiet(r);
