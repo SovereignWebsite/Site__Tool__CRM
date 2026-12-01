@@ -589,3 +589,6 @@ details.step3 > summary { cursor: pointer; font-weight: 600; min-height: 44px; d
 .foot-vault { margin: 0 0 6px; }
 .foot-vault:empty { display: none; }
 .how-it-looks .theme-pick { margin-top: 10px; }
+/* The agent view of a page (org-task0046): its JSON or Markdown, wrapped, as wide as the screen. */
+pre.agent-view { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--chip); max-width: 100%; box-sizing: border-box; }
+.agent-view-links { margin-top: 32px; }

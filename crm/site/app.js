@@ -1386,15 +1386,45 @@ function draftPage(person) {
   ${o ? `<p><a class="button" href="#/company/${esc(o.id)}">Back to ${esc(o.name)}</a></p>` : ''}`;
 }
 
+// The agent view of a page (org-task0046 with cl-1.crm.ontologist's pageView, org-task0045; Dinis Cruz, 1 Dec 2026: "every
+// page on the CRM should have both a human and an agent view"): #/<page>?view=agent is crm.view/1 as JSON, ?view=md the
+// same as Markdown. The page's other query keys are its filters. Waiting, Flows and Tasks have no human page yet, so they
+// open as Markdown. Shown in the page only: nothing is sent anywhere.
+const NO_HUMAN_PAGE = ['waiting', 'flows', 'tasks'];
+// Who Waiting is for. waits (whose onboarding cases wait on them) is set only when the person's role in this vault is one
+// of the model's WAITS values, never guessed from a first name (cl-1.crm.ontologist, 1 Dec 2026; it becomes decider later).
+function viewWho() {
+  const name = me(), p = (V.people || []).find((x) => x.name === name), role = String(p?.role || '').trim().toLowerCase();
+  return { name, ...(p ? { person: p.id } : {}), ...(WAITS.includes(role) ? { waits: role } : {}) };
+}
+function agentView(page, query, kind) {
+  const filters = Object.fromEntries([...new URLSearchParams(query || '')].filter(([k]) => k !== 'view'));
+  const view = pageView(V, page, { now: NOW, filters, me: me(), who: page === 'waiting' ? viewWho() : null });
+  const text = kind === 'agent' ? JSON.stringify(view, null, 1) : viewMarkdown(view);
+  const q = (k) => `#/${page}?${new URLSearchParams({ ...filters, view: k })}`;
+  const human = NO_HUMAN_PAGE.includes(page) ? '' : `<a href="${esc(view.links.human)}">the page</a>, `;
+  return `<h1>${esc(view.title)}: agent view</h1>
+  <p class="muted small">The same data as ${human ? 'the page' : 'this section'}, for agents: ${human}<a href="${esc(q('agent'))}"${kind === 'agent' ? ' aria-current="page"' : ''}>JSON</a> (crm.view/1) or <a href="${esc(q('md'))}"${kind === 'md' ? ' aria-current="page"' : ''}>Markdown</a>.${view.confidential ? ' <strong class="warn">This vault is confidential: redact before you send this anywhere.</strong>' : ''}</p>
+  <pre class="agent-view" tabindex="0" aria-label="${esc(view.title)} as ${kind === 'agent' ? 'JSON' : 'Markdown'}">${esc(text)}</pre>`;
+}
+const agentViewLinks = (page) => (VIEW_PAGES.includes(page) && !NO_HUMAN_PAGE.includes(page) ? `<p class="agent-view-links muted small">For agents: this page as <a href="#/${page}?view=agent">JSON</a> or <a href="#/${page}?view=md">Markdown</a>.</p>` : '');
+
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
+  const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
+  if (V && ['agent', 'md'].includes(viewKind) && VIEW_PAGES.includes(page)) {
+    $('#main').innerHTML = agentView(page, query, viewKind); $('#main').classList.remove('has-nfy');
+    drawMenu(); drawVaultHead(); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
+    for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page}`);
+    return;
+  }
   OBS.setInvite(inviteContext()?.invite);
   OBS.record('view', { page: page || 'today' }); // the page's name only, never the id or the query
   if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
   const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
-  $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
+  $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + agentViewLinks(page || 'today');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(); drawVaultHead(); const trail = stepTrail(page || 'today', id, query); drawTrail(FV.isTopPage(page) ? [] : trail); // recorded on top pages, drawn below them
