@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.view-1.json",
+  "title": "crm.view/1",
+  "description": "The agent view of a page: the same data the human page draws, from the same model function, with where it came from. Built by pageView; Markdown by viewMarkdown. Never stored in a vault.",
+  "x-crm": {
+    "path": "#/<page>?view=agent (JSON) or ?view=md (Markdown); not a vault file",
+    "status": "current (org-task0045)",
+    "model": "Site__Tool__CRM crm/model/crm.mjs pageView, viewMarkdown, waitingOn, VIEW_PAGES, VIEW_EXEMPT",
+    "read_as_same": [],
+    "key": "page"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "page",
+    "at",
+    "data",
+    "flows",
+    "links"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.view/1"
+    },
+    "page": {
+      "type": "string"
+    },
+    "vault": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "filters": {
+      "type": "object"
+    },
+    "data": {
+      "description": "the page's model output as is"
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "crm.flow/1 ids the page shows"
+    },
+    "links": {
+      "type": "object",
+      "required": [
+        "human"
+      ],
+      "properties": {
+        "human": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
