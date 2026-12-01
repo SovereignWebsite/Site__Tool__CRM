@@ -42,7 +42,7 @@ test('boardMigration is a dry run: one file per item, stages mapped, comments an
   assert.equal(JSON.stringify(files), before, 'nothing in the input changed');
   assert.deepEqual(Object.keys(r.write).sort(), ['board/decisions/org-dec00001.json', 'board/decisions/org-dec00002.json', 'board/tasks/org-task0001.json', 'crm/comments/c-1.json', 'manifest.json', 'orgs/org-team01.json', 'people/p-owner.json']);
   const t = JSON.parse(r.write['board/tasks/org-task0001.json']);
-  assert.deepEqual([t.title, t.stage, t.waiting_on, t.owner_id, t.refs[0]], ['draw the welcome page', 'waiting', 'Dinis', 'p-owner', 'crm:abcd1234/decision/org-dec00001']);
+  assert.deepEqual([t.title, t.stage, t.waiting_on, t.owner_id, t.refs[0]], ['draw the welcome page', 'waiting', 'Owner', 'p-owner', 'crm:abcd1234/decision/org-dec00001']);
   const d1 = JSON.parse(r.write['board/decisions/org-dec00001.json']), d2 = JSON.parse(r.write['board/decisions/org-dec00002.json']);
   assert.deepEqual([d1.id, d1.org, d1.title, d1.decider, d1.due], ['org-dec00001', undefined, 'keep contacts in the browser', 'p-owner', '2026-12-04']);
   assert.equal(d2.parked_at, '2026-12-01T12:00:00Z');
@@ -56,7 +56,7 @@ test('boardMigration is a dry run: one file per item, stages mapped, comments an
   assert.deepEqual(crm.decisionQueue(a, Date.parse(AT)).map((x) => x.id), crm.decisionQueue(b, Date.parse(AT)).map((x) => x.id));
   const who = { name: 'Owner A', person: 'p-owner' };
   assert.deepEqual(crm.waitingOn(a, who).flows.decision.map((x) => x.id), ['org-dec00001']);
-  assert.deepEqual(crm.waitingOn(a, { name: 'Dinis' }).flows.task.map((x) => x.id), ['org-task0001']);
+  assert.deepEqual(crm.waitingOn(a, { name: 'Owner A' }).flows.task.map((x) => x.id), ['org-task0001']);
   assert.ok(crm.boardLayout(a));
   assert.throws(() => crm.boardMigration(files, {}), /needs the time/);
 });
@@ -75,4 +75,15 @@ test('a new decision goes where the layout says: crm/decisions/ without it, boar
   assert.equal(crm.decisionPath(nv, 'dec00052'), 'board/decisions/dec00052.json');
   assert.equal(crm.decisionPath(nv, 'org-dec00001'), 'crm/decisions/org-dec00001.json', 'until the migration moves it');
   assert.equal(crm.closeDecisionFiles(v, 'org-dec00001', { reason: 'withdrawn', by: 'Owner A', at: AT })[0].path, 'crm/decisions/org-dec00001.json');
+});
+
+test('taskFromBoardItem and boardMigration say the same of a board item (cl-1.crm.admin-dev)', () => {
+  const files = old();
+  files['crm/stages.json'] = j({ schema: 'crm.stages/1', stages: ['New', 'Contacted', 'Talking', 'Proposal', 'Won', 'Parked'].map((n) => ({ id: n.toLowerCase(), name: n })) });
+  for (const stage of ['new', 'contacted', 'talking', 'proposal', 'won', 'parked']) {
+    files['crm/leads/org-task0001.json'] = j({ ...JSON.parse(old()['crm/leads/org-task0001.json']), stage });
+    const v = crm.readVault(files), one = crm.taskFromBoardItem(v, 'org-task0001', { at: AT }).files[0].record;
+    const all = JSON.parse(crm.boardMigration(files, { at: AT }).write['board/tasks/org-task0001.json']);
+    assert.deepEqual([one.id, one.title, one.stage, one.waiting_on], [all.id, all.title, all.stage, all.waiting_on], stage);
+  }
 });

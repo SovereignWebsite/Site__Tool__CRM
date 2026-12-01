@@ -1688,6 +1688,14 @@ function answerTaskFiles(v, d, { option, note, by, at, source }) {
 // Moving one board item held as a company plus a lead into a task. A stage named "Waiting on X" becomes 'waiting' with
 // waiting_on X; other stage names map by name. Returns { files, remove }: the task (and its decision, now about the
 // task) to write, and the company and lead paths to delete, in one commit. The person running it checks the list first.
+// What a board item says as a task: its title without "Task:", its task stage and who it waits on. One rule for
+// taskFromBoardItem and boardMigration (cl-1.crm.admin-dev found them apart, 1 Dec 2026): a stage named "Waiting on X"
+// is waiting on X; else the lead's stage id by BOARD_STAGE_MAP (talking is working); else a task stage of that name.
+function boardTaskFields(v, o, l) {
+  const name = (v.stages.find((s) => s.id === l.stage)?.name || '').trim(), wait = /^waiting on\s+(.+)$/i.exec(name);
+  const stage = wait ? 'waiting' : BOARD_STAGE_MAP[l.stage] || TASK_STAGES.find((s) => s.name.toLowerCase() === name.toLowerCase())?.id || null;
+  return { title: String(o.name || '').replace(/^task:\s*/i, '').trim() || o.id, stage, waiting_on: wait ? wait[1].trim() : stage === 'waiting' ? 'Dinis' : '' };
+}
 // The id is kept by default (org-task0001 stays org-task0001), as boardMigration keeps it (cl-1.conductor.crm, 1 Dec 2026):
 // board ids are quoted across repositories. The task goes where the vault's layout says (taskPath): crm/tasks/, or board/tasks/.
 export function taskFromBoardItem(v, orgId, { at, id = orgId } = {}) {
@@ -1696,15 +1704,13 @@ export function taskFromBoardItem(v, orgId, { at, id = orgId } = {}) {
   const l = v.leads.find((x) => x.org === orgId) || {};
   if (v.people.some((p) => p.org === orgId) || (v.actions || []).some((a) => a.org === orgId) || v.links.some((k) => k.org === orgId))
     throw new Error(`${orgId} has people, actions or links: it is a company, not a task`);
-  const name = (v.stages.find((s) => s.id === l.stage)?.name || l.stage || '').trim(), wait = /^waiting on\s+(.+)$/i.exec(name);
-  const stage = wait ? 'waiting' : TASK_STAGES.find((s) => s.id === name.toLowerCase() || s.name.toLowerCase() === name.toLowerCase())?.id
-    || ({ won: 'done', new: 'asked' })[l.stage] || null;
-  if (!stage) throw new Error(`${orgId}: stage ${l.stage} (${name}) has no task stage`);
+  const { title, stage, waiting_on } = boardTaskFields(v, o, l);
+  if (!stage) throw new Error(`${orgId}: stage ${l.stage ?? 'missing'} has no task stage`);
   const tv = { ...v, tasks: [...(v.tasks || []).filter((t) => t.id !== id)] };
-  const files = taskFile(tv, { id, title: o.name, stage, owner: l.owner || o.added_by || '', waiting_on: wait ? wait[1] : '', next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: id !== orgId ? orgId : '', refs: Array.isArray(l.refs) ? l.refs : undefined });
+  const files = taskFile(tv, { id, title, stage, owner: l.owner || o.added_by || '', waiting_on, next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: id !== orgId ? orgId : '', refs: Array.isArray(l.refs) ? l.refs : undefined });
   files[0].record.created_at = o.added_at || at; files[0].text = JSON.stringify(files[0].record, null, 2) + '\n';
   const d = decisionFor(v, orgId), remove = [orgPath(v, orgId), `crm/leads/${orgId}.json`];
-  if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: `crm/decisions/${id}.json`, record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(`crm/decisions/${orgId}.json`); }
+  if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: decisionPath(v, id), record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(v.board_paths?.decisions.get(orgId) || `crm/decisions/${orgId}.json`); }
   return { files, remove };
 }
 
@@ -1732,10 +1738,10 @@ export function boardMigration(files, { at } = {}) {
   const put = (path, rec) => { out[path] = JSON.stringify(rec, null, 2) + '\n'; };
   const strip = (name, word) => String(name || '').replace(new RegExp(`^${word}:\\s*`, 'i'), '').trim();
   for (const o of v.orgs.filter((x) => taskIds.has(x.id)).sort((a, b) => a.id.localeCompare(b.id))) {
-    const l = leadOf(o.id) || {}, stage = BOARD_STAGE_MAP[l.stage] || 'asked';
-    if (!BOARD_STAGE_MAP[l.stage]) problems.push(`${o.id}: lead stage ${l.stage ?? 'missing'} has no task stage; written as asked`);
-    const t = fixRefs({ schema: 'crm.task/1', id: o.id, title: strip(o.name, 'Task') || o.id, stage, owner: l.owner || o.added_by || 'unknown',
-      ...(l.owner_id ? { owner_id: l.owner_id } : {}), ...(stage === 'waiting' ? { waiting_on: 'Dinis' } : {}),
+    const l = leadOf(o.id) || {}, f = boardTaskFields(v, o, l), stage = f.stage || 'asked';
+    if (!f.stage) problems.push(`${o.id}: lead stage ${l.stage ?? 'missing'} has no task stage; written as asked`);
+    const t = fixRefs({ schema: 'crm.task/1', id: o.id, title: f.title, stage, owner: l.owner || o.added_by || 'unknown',
+      ...(l.owner_id ? { owner_id: l.owner_id } : {}), ...(f.waiting_on ? { waiting_on: f.waiting_on } : {}),
       ...(l.next_step ? { next_step: l.next_step } : {}), ...(l.next_step_due ? { next_step_due: l.next_step_due } : {}),
       ...(Array.isArray(l.initiatives) && l.initiatives.length === 1 ? { initiative: l.initiatives[0] } : {}),
       ...(l.refs?.length ? { refs: l.refs } : {}), created_at: o.added_at || at, updated_at: l.updated_at || o.added_at || at });
