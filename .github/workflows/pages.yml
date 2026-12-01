@@ -61,7 +61,7 @@ jobs:
         # only: nothing is committed. Proposed by cl-1.crm.admin-dev, 1 Dec 2026.
         env:
           GH_TOKEN: ${{ github.token }}
-          EMAIL_CELL_COMMIT: 8c146cba68b4243cc0df0b9e89628979613cef56
+          EMAIL_CELL_COMMIT: 35e8ac786409d1835f0a6fd0c17f9007a4a366d2
         run: |
           w="$RUNNER_TEMP/admin"; mkdir -p "$w"
           git clone -q --filter=blob:none https://github.com/AgentiCCells/AgentiCCells__Cell__Email.git "$w/cell"

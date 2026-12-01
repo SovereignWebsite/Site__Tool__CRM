@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T13:46Z",
- "from": "AgentiCCells__Cell__Email f84f2a9",
+ "read": "2026-12-01T13:48Z",
+ "from": "AgentiCCells__Cell__Email 63ebef2",
  "sessions_shown": false,
  "agents": [
   {
@@ -127,6 +127,30 @@
    "source": "Site__Agent__Conductor 2ec5107 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
+     "hash": "92c2de7",
+     "time": "2026-12-01T13:47:06+00:00",
+     "subject": "app: For you without 404s, same-browser warning and plain sealed-to-another-key error, decisions on Today and the board, plain confirm, two ways in under the headline (cl-1.crm.admin-dev: org-task0022, 0024, 0026)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "8c146cb",
+     "time": "2026-12-01T13:46:25+00:00",
+     "subject": "crm/site-admin: regenerated",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
+     "hash": "f84f2a9",
+     "time": "2026-12-01T13:46:07+00:00",
+     "subject": "Merge work/crm.admin-dev 97afa23 (org-task0022, 0024, 0026, menus)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
      "hash": "78cb489",
      "time": "2026-12-01T13:45:15+00:00",
      "subject": "guide: 92 entries, the ledger's walk items mapped (cl-1.crm.librarian, b340a5a)",
@@ -138,30 +162,6 @@
      "hash": "2b5d690",
      "time": "2026-12-01T13:43:55+00:00",
      "subject": "guide: 91 entries from the sherpa's recheck (cl-1.crm.librarian); deploy pinned at 55206c3 (drift check)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "39a338f",
-     "time": "2026-12-01T13:41:21+00:00",
-     "subject": "app: answering a decision moves only to the stage marked done (cl-1.crm.ontologist, org-task0015); deploy pinned at bf2a599",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "bf2a599",
-     "time": "2026-12-01T13:40:39+00:00",
-     "subject": "crm/site-admin: regenerated",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.dev.a"
-    },
-    {
-     "hash": "5c07a5a",
-     "time": "2026-12-01T13:38:44+00:00",
-     "subject": "guide: latest notes from Dinis near the top (cl-1.crm.librarian, 4c699c4)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -186,7 +186,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T13:45:15+00:00",
+   "last_activity": "2026-12-01T13:47:06+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -243,7 +243,7 @@
      "subject": "crm: QA-001 For you index (org-task0022), one-device line and sealed-to-another-key message (org-task0026), sherpa walk 02 fixes (org-task0024), menu labels",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "adc0ee0",
@@ -251,7 +251,7 @@
      "subject": "Merge work/crm.dev.a into work/crm.admin-dev",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "b1ef417",
@@ -259,7 +259,7 @@
      "subject": "wip: org-task0022, 0026, 0024 and menu labels (before merging work/crm.dev.a)",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "ddf6ab9",
@@ -267,7 +267,7 @@
      "subject": "Merge work/crm.dev.a into work/crm.admin-dev",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "f096bf6",
@@ -300,7 +300,6 @@
    ],
    "session_branch": "work/crm.admin-dev",
    "pushed": [
-    "AgentiCCells__Cell__Email@work/crm.admin-dev",
     "AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "name_check": {
