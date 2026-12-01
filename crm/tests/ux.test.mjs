@@ -70,7 +70,8 @@ test('uxProposal: an agent proposes only the agreed fields; the person who confi
 // cl-1.crm.design, 1 Dec 2026, 20:39 UTC (via admin-dev (5)): with no file, reading crm.ux/1 changes nobody's menu.
 test("with no file, uxFor gives the same menu as the app's navFor, for every built-in profile and menu", () => {
   const menus = [undefined, [{ id: 'today' }, { id: 'board' }, { id: 'people' }, { id: 'decisions' }],
-    [{ id: 'today' }, { id: 'hot' }, { id: 'board' }, { id: 'import' }, { id: 'threads' }, { id: 'people' }]];
+    [{ id: 'today' }, { id: 'hot' }, { id: 'board' }, { id: 'import' }, { id: 'threads' }, { id: 'people' }],
+    [{ id: 'board' }, { id: 'people' }, { id: 'hot' }]]; // no today (org-task0085: Today first for a member)
   for (const sections of menus) for (const profile of ['owner', 'member', 'invitee']) {
     const v = crm.readVault({ ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', ...(sections ? { sections } : {}) }) });
     const u = crm.uxFor(v, 'p-0000bbbb', { profile }), n = navFor(profile, crm.sectionsFor(v.manifest));
@@ -98,4 +99,17 @@ test("an owner's file keeps the four owner pages: listed ones shown even if the 
   assert.deepEqual(b.sections, ['decisions', 'today']); assert.equal(b.home, 'decisions');
   const m = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000bbbb.json': j({ ...invitee, profile: 'member', sections: ['today', 'decisions'] }) }), 'p-0000bbbb');
   assert.deepEqual(m.sections, ['today'], "a member's file still only narrows the vault's menu");
+});
+
+// org-task0085 (cl-1.crm.admin-dev (6), 1 Dec 2026, 21:21 UTC): Today for members.
+test('Today is always there: first for a member with no file when the menu lacks it, last when a file leaves it out', () => {
+  const files = { ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: [{ id: 'board' }, { id: 'people' }, { id: 'hot' }] }) };
+  const m = crm.uxFor(crm.readVault(files), 'p-0000bbbb');
+  assert.deepEqual(m.sections, ['today', 'board', 'people']); assert.deepEqual(m.more, ['hot']);
+  assert.equal(crm.uxFor(crm.readVault(files), 'p-0000bbbb', { profile: 'power' }).sections[0], 'today');
+  const f = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000bbbb.json': j({ ...invitee, profile: 'member', sections: ['people', 'board'] }) }), 'p-0000bbbb');
+  assert.deepEqual(f.sections, ['people', 'board', 'today']); assert.ok(!f.more.includes('today'));
+  const listed = crm.uxFor(crm.readVault({ ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: [{ id: 'board' }, { id: 'today' }] }) }), 'p-0000bbbb');
+  assert.deepEqual(listed.sections, ['board', 'today'], 'a vault that lists today keeps its place');
+  assert.deepEqual(crm.uxFor(crm.readVault(files), 'p-0000bbbb', { profile: 'invitee' }).sections, [], 'an invitee has no menu yet');
 });
