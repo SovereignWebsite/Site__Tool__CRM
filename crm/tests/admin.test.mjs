@@ -81,3 +81,30 @@ test('cloneState says in step, ahead (not pushed), behind or diverged against th
     assert.equal(cloneState(dir, d, b).state, 'diverged');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('every admin page has an agent view beside it: crm.view/1 JSON and Markdown, linked from the page (org-task0046)', async () => {
+  const { htmlToMd } = await import('../admin/views.mjs');
+  const schema = JSON.parse((await import('node:fs')).readFileSync(new URL('../model/schemas/crm.view-1.json', import.meta.url), 'utf8'));
+  const team = { read: '2026-12-01T10:00Z', agents: [{ ...agentCard({ agent: 'a.test@Example.dinis', role: 'tester <b>bold</b>', account: 'cl-1' }, 'test'), pushed: [], last_activity: null, name_check: { ok: true, notes: [] } }] };
+  const repos = { read: '2026-12-01T10:00Z', active_days: 7, repos: [], vaults: [{ id: 'egw210lk', purpose: 'demo' }] };
+  const files = renderPages({ team, repos, decisions: { decisions: [] }, map: { read: '2026-12-01T10:00Z', idle_days: 2, old_days: 5, cleanup: [] }, at: '2026-12-01T10:00:00Z' });
+  const pages = Object.keys(files).filter((p) => p.endsWith('/index.html'));
+  assert.ok(pages.length >= 10);
+  for (const p of pages) {
+    const base = p.replace(/index\.html$/, '');
+    const v = JSON.parse(files[`${base}index.json`]);
+    for (const k of schema.required) assert.ok(k in v, `${base}: ${k} missing`);
+    assert.equal(v.schema, 'crm.view/1'); assert.equal(v.vault, null); assert.equal(v.confidential, false);
+    assert.match(v.at, new RegExp(schema.properties.at.pattern));
+    assert.equal(v.links.human, `/${base}`);
+    assert.ok(files[`${base}index.md`].startsWith(`## ${v.title}`), `${base}: Markdown heading`);
+    assert.ok(files[p].includes(`<link rel="alternate" type="application/json" href="/${base}index.json"`), `${base}: no rel=alternate JSON`);
+    assert.ok(files[p].includes(`href="/${base}index.md"`), `${base}: no Markdown link`);
+  }
+  // Pages drawn from data carry the same objects the page renders from.
+  assert.deepEqual(JSON.parse(files['admin/repos/index.json']).data, repos);
+  assert.deepEqual(JSON.parse(files['admin/team/index.json']).data.agents, team.agents);
+  // Markdown never carries raw HTML from the data: < is escaped outside code.
+  for (const [p, t] of Object.entries(files)) if (p.endsWith('.md')) assert.ok(!/(^|[^\\`])<b>/.test(t), `${p} has raw HTML`);
+  assert.equal(htmlToMd('<h2>A</h2><ul><li><a href="/join/">Join</a></li><li><code>x</code></li></ul>'), '## A\n\n- [Join](https://crm.tool.sovereignweb.site/join/)\n- `x`\n');
+});

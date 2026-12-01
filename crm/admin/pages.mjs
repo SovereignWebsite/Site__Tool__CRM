@@ -5,6 +5,7 @@
 
 import { ARTICLES, DESIGN_ARTICLES_CSS } from './articles.mjs';
 import { teamModel, waitWho, waitWhat, ago, TEAM_CSS } from './team.mjs';
+import { views } from './views.mjs';
 
 const SITE = 'https://crm.tool.sovereignweb.site';
 const GH = 'https://github.com';
@@ -49,6 +50,8 @@ export function page({ path, title, description, mark, h1, next, body, wide = fa
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${SITE}/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="${url}">
+<link rel="alternate" type="application/json" href="${path}index.json" title="Agent view (JSON, crm.view/1)">
+<link rel="alternate" type="text/markdown" href="${path}index.md" title="Agent view (Markdown)">
 <link rel="stylesheet" href="/policy/policy.css">
 <link rel="stylesheet" href="/admin/admin.css">${css ? `\n<link rel="stylesheet" href="${css}">` : ''}
 </head>
@@ -66,7 +69,8 @@ export function page({ path, title, description, mark, h1, next, body, wide = fa
 <p class="next"><strong>Next:</strong> ${next}</p>
 ${body}
 </main>
-<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (Site__Tool__CRM, branch dev) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p></footer>
+<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (Site__Tool__CRM, branch dev) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p>
+<p class="agent-view">For agents: this page as <a href="${path}index.json">JSON</a> (crm.view/1) or <a href="${path}index.md">Markdown</a>.</p></footer>
 </body>
 </html>
 `;
@@ -403,7 +407,7 @@ function articlePage(a) {
 }
 
 export function renderPages(data) {
-  return {
+  const pages = {
     'admin/map/index.html': mapPage(data),
     'articles/index.html': articlesIndex(),
     ...Object.fromEntries(ARTICLES.map((a) => [`articles/${a.slug}/index.html`, articlePage(a)])),
@@ -416,4 +420,15 @@ export function renderPages(data) {
     'admin/team.css': TEAM_CSS,
     'articles/design-articles.css': DESIGN_ARTICLES_CSS,
   };
+  // The agent view beside each page (views.mjs): for the pages drawn from data, the same objects they render from.
+  const { team = {}, repos = {}, decisions = {}, map = {} } = data;
+  const dataFor = {
+    admin: { agents: team.agents || [], repos: repos.repos || [], vaults: repos.vaults || [], decisions: decisions.decisions || [] },
+    'admin/team': { read: team.read || null, agents: team.agents || [] },
+    'admin/map': { ...map, agents: team.agents || [] },
+    'admin/repos': repos,
+    articles: { articles: ARTICLES.map((a) => ({ slug: a.slug, title: a.title, author: a.author, date: a.date, summary: a.summary, human: `/articles/${a.slug}/`, json: `/articles/${a.slug}/index.json` })) },
+  };
+  const at = data.at || new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  return { ...pages, ...views(pages, dataFor, at) };
 }
