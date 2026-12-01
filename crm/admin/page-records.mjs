@@ -20,8 +20,16 @@ const levelText = (n) => { const l = levelOf(n); return l ? `${l.label} ${l.name
 // Where a page's route opens: the app's hash routes under /app/, the site's own paths as they are.
 export const routeHref = (route) => (String(route || '').startsWith('#/') ? `${SITE}/app/${route}` : `${SITE}${route || '/'}`);
 // A ref as a link where it can be one (gh: to GitHub, git: to the commit); others as text.
+// The CRM moved from AgentiCCells__Cell__Email (crm/) to Site__Tool__CRM on 1 Dec 2026: a ref to the old place points here
+// when the file is here (localRefs, at build), and is plain text otherwise, never a link that 404s.
+export const LEGACY = 'gh:AgentiCCells/AgentiCCells__Cell__Email/';
+export function localRefs(rec, exists) {
+  const fix = (x) => (x?.ref && x.ref.startsWith(LEGACY) ? { ...x, ref: exists(x.ref.slice(LEGACY.length).split('#')[0]) ? 'gh:SovereignWebsite/Site__Tool__CRM/' + x.ref.slice(LEGACY.length) : 'legacy:' + x.ref.slice(LEGACY.length) } : x);
+  return { ...rec, versions: (rec.versions || []).map(fix), evidence: (rec.evidence || []).map(fix) };
+}
 function refLink(ref) {
   const r = String(ref || ''); let m;
+  if (r.startsWith(LEGACY) || r.startsWith('legacy:')) return `<code>${esc(r.replace(/^legacy:/, ''))}</code> <span class="pr-muted">(in the legacy Email Cell, not here)</span>`;
   if ((m = r.match(/^gh:([^/]+)\/([^/]+)\/([^#]+?)(?:#(.+))?$/))) return `<a href="${GH}/${esc(m[1])}/${esc(m[2])}/tree/dev/${esc(m[3])}${m[4] ? '#' + esc(m[4]) : ''}">${esc(m[3].split('/').pop())}</a>`;
   if ((m = r.match(/^git:([^/]+)\/([^@]+)@([0-9a-f]{7,40})$/))) return `<a href="${GH}/${esc(m[1])}/${esc(m[2])}/commit/${esc(m[3])}"><code>${esc(m[3].slice(0, 7))}</code></a>`;
   return r ? `<code>${esc(r)}</code>` : '';

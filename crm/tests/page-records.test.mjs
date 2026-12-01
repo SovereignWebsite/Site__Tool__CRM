@@ -40,3 +40,14 @@ test('routes open in the app or on the site; refs become links', () => {
   assert.match(p.body, /<a href="https:\/\/github.com\/SovereignWebsite\/Site__Agent__Sherpa\/tree\/dev\/site\/walks\/w1">w1<\/a>/);
   assert.match(p.body, /No mock-up yet\./);
 });
+
+test('a ref to the legacy Email Cell links here when the file is here, and is plain text otherwise', () => {
+  const rec = { page: 'x', name: 'X', route: '#/x', question: 'Q?', states: [], transitions: [], evidence: [{ kind: 'note', at: '2026-12-01T15:00:00Z', by: 'a@b', what: 'w', ref: 'gh:AgentiCCells/AgentiCCells__Cell__Email/crm/notes/gone.md' }],
+    versions: [{ v: 'v1', at: '2026-12-01T15:00:00Z', what: 'First', by: 'a@b', ref: 'gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/me.md' }] };
+  const fixed = PR.localRefs(rec, (p) => p === 'crm/admin/page-workflows/me.md');
+  assert.equal(fixed.versions[0].ref, 'gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md');
+  const body = PR.recordPage(fixed, '').body;
+  assert.match(body, /href="https:\/\/github.com\/SovereignWebsite\/Site__Tool__CRM\/tree\/dev\/crm\/admin\/page-workflows\/me.md"/);
+  assert.doesNotMatch(body, /AgentiCCells__Cell__Email\/tree/);
+  assert.match(body, /<code>crm\/notes\/gone\.md<\/code> <span class="pr-muted">\(in the legacy Email Cell, not here\)<\/span>/);
+});
