@@ -503,6 +503,11 @@ function todayPage(query = '') {
   const mineOnly = /(^|&)who=mine(&|$)/.test(query) && me();
   const d = theDay(CV(), NOW, mineOnly ? { owner: me() } : {}), why = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Coming up' };
   const parts = [[d.counts.overdue, 'overdue'], [d.counts['follow-up'], d.counts['follow-up'] === 1 ? 'follow-up' : 'follow-ups'], [d.counts.draft, d.counts.draft === 1 ? 'draft to review' : 'drafts to review'], [d.counts.soon, 'coming up']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
+  // The cards: only what is overdue or due in the next 7 days, at most 5, by due date; the rest is on the Board
+  // (cl-1.crm.design, 19:51 UTC: Today answers "what needs me today").
+  const dueAt = (c) => Date.parse(c.next_step_due || '') || Infinity;
+  const cards = d.cards.filter((c) => c.reasons.some((r) => r.why === 'overdue') || dueAt(c) - NOW < 7 * DAY).sort((x, y) => dueAt(x) - dueAt(y)).slice(0, 5);
+  const allLink = `<a href="#/board">All companies (${d.total}) on the Board</a>`;
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
   return `<h1>Today</h1>${nextPane()}
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
@@ -515,8 +520,8 @@ function todayPage(query = '') {
   ${(() => { const t = openTasks().length, n = openDecisions().length; return t || n ? `<p class="today-items">Also open: ${[t ? `<a href="#/board#tasks">${t} ${t === 1 ? 'task' : 'tasks'}</a>` : '', n ? `<a href="#/decisions">${n} ${n === 1 ? 'decision waiting' : 'decisions waiting'}</a>` : ''].filter(Boolean).join(' and ')}.</p>` : ''; })()}
   ${switcher}
   <p class="stages">${d.stages.map((s) => `<a class="stage s-${esc(s.id)}" href="#/board?stage=${esc(s.id)}">${esc(s.name)} <strong>${s.count}</strong></a>`).join(' ')}</p>
-  ${d.cards.length ? '' : `<p class="muted">${mineOnly ? 'None of your companies needs anything today.' : 'Well done.'}</p>`}
-  <ul class="cards">${d.cards.map((c) => { const draft = c.reasons.some((r) => r.why === 'draft') && draftFor(c.org);
+  ${cards.length ? '' : `<p class="muted">Nothing due this week. ${allLink}</p>`}
+  <ul class="cards">${cards.map((c) => { const draft = c.reasons.some((r) => r.why === 'draft') && draftFor(c.org);
     return `<li class="card why-${esc(c.why)}">
     <p class="card-why"><span class="badge">${why[c.why]}</span> <span class="small">${esc(reasonText(c))}</span></p>
     <h2><a href="#/company/${esc(c.org)}">${esc(c.name)}</a></h2>
@@ -524,7 +529,8 @@ function todayPage(query = '') {
     <p class="small muted">${c.person ? `${esc(c.person.name)}${c.person.role ? ', ' + esc(c.person.role) : ''}${c.person.met ? ` (met: ${esc(c.person.met)})` : ''} · ` : ''}${esc(stageName(c.stage))} · ${esc(c.owner || 'no owner')}${c.last_contact ? ' · last contact ' + shortDay(c.last_contact.date) : ''}</p>
     ${c.next_step ? `<p>Next: ${esc(c.next_step)}${c.next_step_due && !c.overdue ? ` <span class="small muted">(due ${shortDay(c.next_step_due)})</span>` : ''}</p>` : ''}
     <p class="card-actions">${draft ? `<a class="button" href="${esc(sendLink(draft.person))}" title="Read the draft before it is sent">Review the draft</a> <a class="button quiet" href="#/company/${esc(c.org)}?log=1">Log an action</a>` : `<a class="button" href="#/company/${esc(c.org)}?log=1">Log the follow-up</a>`}</p>
-  </li>`; }).join('')}</ul>`;
+  </li>`; }).join('')}</ul>
+  ${cards.length ? `<p class="all-companies">${allLink}</p>` : ''}`;
 }
 
 // ===== The first visit (org-task0064; cl-1.crm.design's ledger crm-ux-030 to 035) =====
