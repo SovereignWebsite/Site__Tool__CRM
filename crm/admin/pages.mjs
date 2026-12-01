@@ -57,7 +57,7 @@ export function page({ path, title, description, mark, h1, next, body, wide = fa
 <header class="top">
   <a class="name" href="/">CRM</a>
   <nav class="own" aria-label="Admin and build">
-    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Join</a>
+    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Build with us</a>
   </nav>
 </header>
 <main id="main"${wide ? ' class="wide"' : ''}>

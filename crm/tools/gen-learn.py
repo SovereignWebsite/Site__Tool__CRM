@@ -64,7 +64,7 @@ head_end = howto.index('</head>')
 body_start = howto.index('<body>') + len('<body>')
 top_end = howto.index('<main id="main">')
 frame_head, frame_top = howto[:head_end], howto[body_start:top_end]
-OWN_NAV = '<nav class="own" aria-label="This site">\n    <a href="/app/">Open the CRM</a>\n    <a href="/learn/">Learn</a>\n    <a href="/how-to/">How to</a>\n    <a href="/#start">Joining the team?</a>\n  </nav>'
+OWN_NAV = '<nav class="own" aria-label="This site">\n    <a href="/app/">Open the CRM</a>\n    <a href="/learn/">Learn</a>\n    <a href="/how-to/">How to</a>\n    <a href="/#start">Invited to a vault?</a>\n  </nav>'
 frame_top = re.sub(r'<nav class="own" aria-label="This site">.*?</nav>', OWN_NAV, frame_top, flags=re.S)
 foot = howto[howto.index('<footer>'):howto.index('</main>')]
 
