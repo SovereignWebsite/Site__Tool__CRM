@@ -1,0 +1,14 @@
+{
+ "schema": "crm.workshop.experiment/1",
+ "id": "welcome-next",
+ "name": "Welcome and Next for you",
+ "question": "Does a newcomer see one next step, what comes after it, and where to find the rest?",
+ "status": "trying",
+ "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+ "built_by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+ "started": "2026-12-01",
+ "findings": [],
+ "checklist": { "axe": false, "sherpa": false, "record": false, "agreed": false },
+ "moved_to": null,
+ "dropped_because": null
+}
