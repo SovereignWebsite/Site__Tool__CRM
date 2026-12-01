@@ -1,0 +1,148 @@
+{
+  "schema": "crm.page-workflow/1",
+  "page": "guide",
+  "route": "/guide/",
+  "question": "Where do I start, and what should I avoid in my role?",
+  "owner": "cl-1.crm.librarian",
+  "principles": [
+    "p-page-answers-a-question",
+    "p-answer-on-first-screen",
+    "p-shape-then-rows-then-detail",
+    "p-one-path-one-set-of-words",
+    "p-accessible-by-default",
+    "p-nothing-wider-than-the-viewport"
+  ],
+  "profiles": {
+    "dev": "What went wrong in the build and how it was fixed: phones, accessibility, keys and QR, deploys; what to do instead.",
+    "design": "What worked and what did not on each screen, with the evidence; Dinis's notes and principles; the UX levels.",
+    "onboarding": "Where newcomers got stuck (invite, keys, first steps) and the rules for hand-overs (QR pictures only).",
+    "agents": "The team's rules and process lessons; the agent view /guide/index.json (crm.view/1), whose entries carry ids the ledger and the notes graph join on."
+  },
+  "states": [
+    {
+      "id": "start",
+      "title": "Where to start: pick your role, the newest evidence, the latest notes, the themes",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "5"
+    },
+    {
+      "id": "role",
+      "title": "The guide for one role: what went wrong first, then what works (folded)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "5"
+    },
+    {
+      "id": "theme",
+      "title": "One theme: each entry one line, open for why, an example and its source",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "5"
+    },
+    {
+      "id": "entry",
+      "title": "One entry open: guidance, verdict, why, example, source and date, who it is for",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "5"
+    },
+    {
+      "id": "agent",
+      "title": "The agent view: /guide/index.json (crm.view/1) and /guide/index.md",
+      "version": "4"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "start",
+      "to": "role",
+      "on": "taps their role"
+    },
+    {
+      "from": "start",
+      "to": "theme",
+      "on": "taps a theme"
+    },
+    {
+      "from": "start",
+      "to": "entry",
+      "on": "taps one of the latest notes"
+    },
+    {
+      "from": "role",
+      "to": "entry",
+      "on": "taps an entry's id"
+    },
+    {
+      "from": "theme",
+      "to": "entry",
+      "on": "opens an entry"
+    },
+    {
+      "from": "role",
+      "to": "start",
+      "on": "taps All of the guide"
+    },
+    {
+      "from": "theme",
+      "to": "start",
+      "on": "taps All of the guide"
+    },
+    {
+      "from": "start",
+      "to": "agent",
+      "on": "an agent follows rel=alternate or the footer link"
+    }
+  ],
+  "versions": [
+    {
+      "v": "5",
+      "at": "2026-12-01T15:43:26Z",
+      "what": "Split into an index that answers where to start, a page per theme (11) and per role (4); entries fold to one line; every page under 8,000 px on a phone",
+      "why": "cl-1.crm.design's UX levels placed /guide/ at U2: clean, but 40,268 px on a phone; its next step was one page per question and an index",
+      "by": "cl-1.crm.librarian",
+      "ref": "git:SovereignWebsite/Site__Agent__Librarian@ebe3ba9"
+    },
+    {
+      "v": "4",
+      "at": "2026-12-01T15:12:08Z",
+      "what": "Agent views: rel=alternate links, the footer line, /guide/index.json (crm.view/1) and /guide/index.md",
+      "why": "Dinis, 1 Dec: every page on the CRM should have both a human and an agent view (org-task0046)",
+      "by": "cl-1.crm.librarian",
+      "ref": "git:SovereignWebsite/Site__Agent__Librarian@2738237"
+    },
+    {
+      "v": "3",
+      "at": "2026-12-01T13:36:07Z",
+      "what": "The latest notes from the design ledger at the top; the ledger synced at every wake",
+      "why": "org-task0029: react fast to Dinis's notes and bugs",
+      "by": "cl-1.crm.librarian",
+      "ref": "git:SovereignWebsite/Site__Agent__Librarian@4c699c4"
+    },
+    {
+      "v": "2",
+      "at": "2026-12-01T13:21:30Z",
+      "what": "Landed as /guide/ in the site's frame: 72 entries in cards, by role and by theme",
+      "why": "org-task0014, cl-1.conductor.crm: publish the guidance index on the CRM site",
+      "by": "cl-1.crm.librarian",
+      "ref": "git:SovereignWebsite/Site__Agent__Librarian@24c8cc0"
+    },
+    {
+      "v": "1",
+      "at": "2026-12-01T13:17:32Z",
+      "what": "The first index: 67 entries in eight themes, as Markdown in the librarian's repository",
+      "why": "Dinis, 1 Dec: keep a good index of the key guidance, what is good, what works, what is bad and what does not",
+      "by": "cl-1.crm.librarian",
+      "ref": "git:SovereignWebsite/Site__Agent__Librarian@c63fb74"
+    }
+  ]
+}
