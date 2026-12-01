@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T19:35Z",
- "from": "Site__Tool__CRM bedc9ec",
+ "read": "2026-12-01T19:50Z",
+ "from": "Site__Tool__CRM bc45b8e",
  "sessions_shown": false,
  "agents": [
   {
@@ -63,7 +63,7 @@
    "role": "Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.",
    "state": "active",
    "reports_to": "Dinis Cruz",
-   "updated": "2026-12-01T13:40Z",
+   "updated": "2026-12-01T19:50Z",
    "waiting_on": [
     {
      "what": "five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/)",
@@ -120,44 +120,44 @@
      "branch": "dev"
     }
    ],
-   "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "12bea32",
-     "time": "2026-12-01T19:34:26+00:00",
-     "subject": "crm/admin/page-workflows: design_next on me (v1.6) and welcome (v1.3), from cl-1.crm.design",
+     "hash": "53e30aa",
+     "time": "2026-12-01T19:48:33+00:00",
+     "subject": "conductor.crm: agent.json lists admin-dev (4) and (5)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Agent__Conductor",
+     "branch": "dev"
+    },
+    {
+     "hash": "fbdf4f0",
+     "time": "2026-12-01T19:45:38+00:00",
+     "subject": "crm/workshop: the three pieces from cl-1.crm.design's prototypes, on made-up data (org-task0061)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "bedc9ec",
-     "time": "2026-12-01T19:34:26+00:00",
-     "subject": "crm/admin/page-workflows/guide: versions as v1 to v7",
+     "hash": "bc45b8e",
+     "time": "2026-12-01T19:45:38+00:00",
+     "subject": "crm/workshop: pieces as .js, a labelled footer in the frame, no fade on the pane (org-task0061)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "a3a7571",
-     "time": "2026-12-01T19:30:55+00:00",
-     "subject": "site/app: rebuild with crm.ux/1 in the model (ontologist AM, org-task0044)",
+     "hash": "5b02e57",
+     "time": "2026-12-01T19:45:37+00:00",
+     "subject": "crm/admin: the workshop, /workshop/ and /workshop/<id>/ with a live frame (org-task0061)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "9f64664",
-     "time": "2026-12-01T19:30:42+00:00",
-     "subject": "crm/model: a person's CRM UX (crm.ux/1): narrows the vault's menu, never widens it",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "d3c1a29",
-     "time": "2026-12-01T19:28:38+00:00",
-     "subject": "crm/team/cl-1.crm.admin-dev: hand-over from the fourth session",
+     "hash": "76c39c3",
+     "time": "2026-12-01T19:35:31+00:00",
+     "subject": "site/admin: regenerated, with design_next on me and welcome and the guide's versions as v1 to v7",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T19:34:26+00:00",
+   "last_activity": "2026-12-01T19:50Z",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -233,6 +233,30 @@
    "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
    "commits": [
     {
+     "hash": "a5ffae4",
+     "time": "2026-12-01T19:42:51+00:00",
+     "subject": "crm/workshop: pieces as .js, a labelled footer in the frame, no fade on the pane (org-task0061)",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "work/crm.admin-dev.workshop1"
+    },
+    {
+     "hash": "8216082",
+     "time": "2026-12-01T19:37:06+00:00",
+     "subject": "crm/admin: the workshop, /workshop/ and /workshop/<id>/ with a live frame (org-task0061)",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "work/crm.admin-dev.workshop1"
+    },
+    {
+     "hash": "0f71584",
+     "time": "2026-12-01T19:37:06+00:00",
+     "subject": "crm/workshop: the three pieces from cl-1.crm.design's prototypes, on made-up data (org-task0061)",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "work/crm.admin-dev.workshop1"
+    },
+    {
      "hash": "1be5645",
      "time": "2026-12-01T19:22:39+00:00",
      "subject": "crm/team/cl-1.crm.admin-dev: hand-over from the fourth session",
@@ -247,30 +271,6 @@
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "work/crm.admin-dev.pages2"
-    },
-    {
-     "hash": "d46f2a9",
-     "time": "2026-12-01T19:12:49+00:00",
-     "subject": "crm/admin: a page record's ref to the legacy Email Cell links here, or is plain text",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "work/crm.admin-dev.pages2"
-    },
-    {
-     "hash": "77dd16f",
-     "time": "2026-12-01T19:06:32+00:00",
-     "subject": "crm/admin: the page records as pages, /admin/pages/ and /admin/pages/<page>/ (org-task0057, 0067)",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "work/crm.admin-dev.pages2"
-    },
-    {
-     "hash": "98bd275",
-     "time": "2026-12-01T18:53:03+00:00",
-     "subject": "crm/site: sherpa walk 08: Follow-ups and Lead board next steps, records with every key, QR picture on You",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "work/crm.admin-dev.walk08"
     }
    ],
    "wired": [
@@ -287,7 +287,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T19:22:39+00:00",
+   "last_activity": "2026-12-01T19:42:51+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -297,7 +297,8 @@
    "pushed": [
     "Site__Tool__CRM@work/crm.admin-dev.handover4",
     "Site__Tool__CRM@work/crm.admin-dev.pages2",
-    "Site__Tool__CRM@work/crm.admin-dev.walk08"
+    "Site__Tool__CRM@work/crm.admin-dev.walk08",
+    "Site__Tool__CRM@work/crm.admin-dev.workshop1"
    ],
    "name_check": {
     "ok": true,
@@ -315,7 +316,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -347,7 +348,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -373,7 +374,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -489,7 +490,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -521,7 +522,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -547,7 +548,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {

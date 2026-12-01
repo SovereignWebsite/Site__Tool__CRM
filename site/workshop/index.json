@@ -1,0 +1,126 @@
+{
+ "schema": "crm.view/1",
+ "page": "workshop",
+ "title": "Workshop",
+ "vault": null,
+ "confidential": false,
+ "at": "2026-12-01T19:50:02Z",
+ "filters": {},
+ "data": {
+  "experiments": [
+   {
+    "schema": "crm.workshop.experiment/1",
+    "id": "decisions",
+    "name": "Decisions, with decisions made for you",
+    "question": "Can you see which decisions are waiting for you, which were decided for you, and reverse one?",
+    "status": "trying",
+    "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+    "built_by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+    "started": "2026-12-01",
+    "findings": [],
+    "checklist": {
+     "axe": false,
+     "sherpa": false,
+     "record": false,
+     "agreed": false
+    },
+    "moved_to": null,
+    "dropped_because": null,
+    "css": "piece.css",
+    "from": "cl-1.crm.design prototype decided-for-you.html (work/crm.design.workshop-prototypes 272a814)",
+    "reads_as": "trying",
+    "human": "/workshop/decisions/"
+   },
+   {
+    "schema": "crm.workshop.experiment/1",
+    "id": "the-board",
+    "name": "The Board, columns by stage",
+    "question": "Where is each deal, and what is stuck?",
+    "status": "trying",
+    "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+    "built_by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+    "started": "2026-12-01",
+    "refs": [
+     "org-task0019"
+    ],
+    "findings": [],
+    "checklist": {
+     "axe": false,
+     "sherpa": false,
+     "record": false,
+     "agreed": false
+    },
+    "moved_to": null,
+    "dropped_because": null,
+    "from": "cl-1.crm.design the-board/ (work/crm.design.workshop-prototypes 272a814), as in the app's style.css",
+    "reads_as": "trying",
+    "human": "/workshop/the-board/"
+   },
+   {
+    "schema": "crm.workshop.experiment/1",
+    "id": "welcome-next",
+    "name": "Welcome and Next for you",
+    "question": "Does a newcomer see one next step, what comes after it, and where to find the rest?",
+    "status": "trying",
+    "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+    "built_by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+    "started": "2026-12-01",
+    "findings": [],
+    "checklist": {
+     "axe": false,
+     "sherpa": false,
+     "record": false,
+     "agreed": false
+    },
+    "moved_to": null,
+    "dropped_because": null,
+    "css": "piece.css",
+    "from": "cl-1.crm.design prototype welcome-next.html (work/crm.design.workshop-prototypes 272a814)",
+    "reads_as": "trying",
+    "human": "/workshop/welcome-next/"
+   }
+  ],
+  "statuses": [
+   {
+    "id": "trying",
+    "name": "Trying"
+   },
+   {
+    "id": "ready",
+    "name": "Ready to move"
+   },
+   {
+    "id": "moved",
+    "name": "Moved"
+   },
+   {
+    "id": "dropped",
+    "name": "Dropped"
+   }
+  ],
+  "checks": [
+   {
+    "id": "axe",
+    "name": "Axe clean at 390 and 1440"
+   },
+   {
+    "id": "sherpa",
+    "name": "Walked cold by the sherpa"
+   },
+   {
+    "id": "record",
+    "name": "Page record written (crm/admin/page-workflows)"
+   },
+   {
+    "id": "agreed",
+    "name": "Owner and conductor agree"
+   }
+  ]
+ },
+ "flows": [],
+ "links": {
+  "human": "/workshop/",
+  "json": "/workshop/index.json",
+  "md": "/workshop/index.md"
+ }
+}

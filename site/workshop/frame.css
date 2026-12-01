@@ -1,0 +1,21 @@
+/* The workshop frame (org-task0061): the app's style.css first, then this. The pieces keep cl-1.crm.design's prototype
+   names for colours (--paper, --ink, --vault, ...), mapped here onto the app's theme tokens, so every theme applies.
+   The site's own fonts: no third-party requests. */
+.ws-piece { max-width: none; margin: 0; padding: 0; }
+.ws-tokens { --paper: var(--bg); --raise: var(--bg); --sunk: var(--chip); --ink: var(--fg); --vault: var(--accent); --vault-ink: var(--bg);
+  --vault-soft: color-mix(in srgb, var(--accent) 14%, var(--bg)); --signal: var(--warn); --signal-soft: color-mix(in srgb, var(--warn) 12%, var(--bg));
+  --brass: #7d5300; --brass-soft: color-mix(in srgb, #7d5300 14%, var(--bg)); --slate: var(--muted); --slate-soft: var(--chip);
+  --band: #f3d36b; --band-ink: #1b1c1a; --focus: #1a73c8; --r: 10px;
+  --display: var(--serif, Georgia, serif); --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+html[data-theme="night"] .ws-tokens, html[data-theme="map"] .ws-tokens { --brass: #e7b84a; --brass-soft: color-mix(in srgb, #e7b84a 16%, var(--bg)); --band: #e7c24f; --focus: #6fb0ff; }
+.ws-tokens *, .ws-tokens *::before, .ws-tokens *::after { box-sizing: border-box; }
+.ws-tokens :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ws-band { background: var(--band); color: var(--band-ink); font-size: 13px; padding: 8px 16px; margin: 0; }
+.ws-board { padding: 0 0 24px; }
+.ws-board > :not(.ws-band) { margin-left: 16px; margin-right: 16px; }
+.ws-board .ws-band { margin-bottom: 12px; }
+.ws-confirm { border: 1px solid var(--warn); border-radius: 8px; padding: 8px; display: grid; gap: 6px; justify-items: start; }
+.ws-confirm p { margin: 0; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ws-frame-foot { padding: 8px 16px 24px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+.ws-frame-foot p { margin: 0; }

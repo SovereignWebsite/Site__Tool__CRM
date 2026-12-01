@@ -1,0 +1,36 @@
+{
+ "schema": "crm.view/1",
+ "page": "workshop/decisions",
+ "title": "Decisions, with decisions made for you",
+ "vault": null,
+ "confidential": false,
+ "at": "2026-12-01T19:50:02Z",
+ "filters": {},
+ "data": {
+  "schema": "crm.workshop.experiment/1",
+  "id": "decisions",
+  "name": "Decisions, with decisions made for you",
+  "question": "Can you see which decisions are waiting for you, which were decided for you, and reverse one?",
+  "status": "trying",
+  "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+  "built_by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+  "started": "2026-12-01",
+  "findings": [],
+  "checklist": {
+   "axe": false,
+   "sherpa": false,
+   "record": false,
+   "agreed": false
+  },
+  "moved_to": null,
+  "dropped_because": null,
+  "css": "piece.css",
+  "from": "cl-1.crm.design prototype decided-for-you.html (work/crm.design.workshop-prototypes 272a814)"
+ },
+ "flows": [],
+ "links": {
+  "human": "/workshop/decisions/",
+  "json": "/workshop/decisions/index.json",
+  "md": "/workshop/decisions/index.md"
+ }
+}
