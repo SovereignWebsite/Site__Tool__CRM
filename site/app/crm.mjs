@@ -2,7 +2,7 @@
 // what the lead board, a company's page and follow-ups show. Runs the same in Node and in the browser:
 // no imports, input is a map of vault paths to file text.
 // Layout read (shared demo twin, agreed with mail.dev.a@AgentiCCells.dinis, 23 Nov 2026):
-//   orgs/<id>.json demo.org/1, people/<id>.json demo.person/1, drafts/<person>.json,
+//   orgs/<id>.json demo.org/1, people/<id>.json or people/<id>/person.json demo.person/1, drafts/<person>.json,
 //   mail/ the Email Cell's twin format v1 (threads/, raw/messages/ or clean/messages/)
 // Layout owned (a proposal until checked against the team CRM's shapes):
 //   crm/stages.json             crm.stages/1   the pipeline's stages in order
@@ -27,15 +27,34 @@ const under = (files, prefix) => Object.keys(files).filter((p) => p.startsWith(p
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const DAYISO = /^\d{4}-\d{2}-\d{2}$/;
 
+// People (per-person folders, agreed with cl-1.conductor.crm, 1 Dec 2026): a person's record is people/<id>.json or
+// people/<id>/person.json; when both exist the folder wins (crmWarnings says so). Nothing else under people/ is a person:
+// people/<id>/notes/, files/ and inbox/ are theirs, and inbox/ has no schema yet. Returns { people, paths, both }.
+function readPeople(files) {
+  const byId = new Map(), both = [];
+  for (const p of Object.keys(files).sort()) {
+    const m = /^people\/([^/]+)\.json$/.exec(p) || /^people\/([^/]+)\/person\.json$/.exec(p);
+    if (!m) continue;
+    const folder = p.endsWith('/person.json'), had = byId.get(m[1]);
+    if (had) { both.push(m[1]); if (!folder) continue; }
+    byId.set(m[1], { path: p, record: json(files[p]) });
+  }
+  const list = [...byId.values()];
+  return { people: list.map((x) => x.record), paths: new Map(list.map((x) => [x.record.id ?? '', x.path])), both: both.sort() };
+}
+
 // Read a vault (paths to text, or to parsed objects) into records.
 export function readVault(files) {
   const messages = new Map();
+  const ppl = readPeople(files);
   for (const m of [...under(files, 'mail/raw/messages/'), ...under(files, 'mail/clean/messages/')]) if (!messages.has(m.id)) messages.set(m.id, m);
   return {
     manifest: files['manifest.json'] ? json(files['manifest.json']) : null,
     mailbox: files['mail/mailbox.json'] ? json(files['mail/mailbox.json']) : null,
     orgs: under(files, 'orgs/'),
-    people: under(files, 'people/'),
+    people: ppl.people,
+    person_paths: ppl.paths,
+    people_in_both: ppl.both,
     // drafts/: the twin's own drafts (any shape but v:1), the outbox drafts (v:1, the signed-batch format agreed with
     // mail.dev.a and a.mail.conductor, 24 Nov 2026) and their sign-offs (drafts/<id>.approved.json); sent/: what the cell sent.
     drafts: Object.keys(files).filter((p) => p.startsWith('drafts/') && p.endsWith('.json') && !p.endsWith('.approved.json')).sort().map((p) => json(files[p])).filter((d) => d.v !== 1),
@@ -51,6 +70,11 @@ export function readVault(files) {
     keys: under(files, 'crm/keys/'),
     onboarding: under(files, 'crm/onboarding/'),
   };
+}
+
+// Things worth fixing that must not stop a vault opening (checkCrm's errors do stop it).
+export function crmWarnings(v) {
+  return (v.people_in_both || []).map((id) => `person ${id}: both people/${id}.json and people/${id}/person.json exist; the folder's is used`);
 }
 
 // Check the crm/ records and their references to orgs, people and threads.
@@ -303,6 +327,8 @@ export function companyFiles(v, { id, name, domain = '', kind = 'prospect', owne
 // their own. A synthetic person is made up, on the reserved example domains only.
 export const PERSON_TYPES = ['team', 'agent', 'synthetic'];
 const RESERVED = /@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.invalid$/i;
+// Where a person's record lives: where it already is, else in their own folder.
+export const personPath = (v, id) => v.person_paths?.get(id) || `people/${id}/person.json`;
 export function personFile(v, { id, name, email, org, role = '', met = '', type = '', twin = '', by, at }) {
   name = String(name || '').trim(); email = String(email || '').trim().toLowerCase(); type = String(type || '').trim().toLowerCase(); twin = String(twin || '').trim().toLowerCase();
   if (!name) throw new Error('a person needs a name');
@@ -315,7 +341,7 @@ export function personFile(v, { id, name, email, org, role = '', met = '', type 
   if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
   const first = name.split(/\s+/)[0];
   const person = { schema: 'crm.person/1', id, name, first, emails: email ? [email] : [], org, ...(type ? { type } : {}), ...(twin ? { twin } : {}), ...(role ? { role: String(role).trim() } : {}), ...(String(met || '').trim() ? { met: String(met).trim().slice(0, 120) } : {}), added_by: by, added_at: at };
-  return [{ path: `people/${id}.json`, record: person, text: JSON.stringify(person, null, 2) + '\n' }];
+  return [{ path: personPath(v, id), record: person, text: JSON.stringify(person, null, 2) + '\n' }];
 }
 
 // A new CRM vault's first files: its manifest (which marks it as a CRM vault the page may write to)
