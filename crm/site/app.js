@@ -279,7 +279,7 @@ function decisionPanel(key, d) {
       <p id="d-error" class="warn" role="alert"></p>
     </form>`}
     ${d.why ? `<h2>Why the recommendation</h2><p>${esc(d.why)}</p>` : ''}
-    ${ctx.length ? `<h2>What you need to know</h2><ul class="list">${ctx.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${d.checked_at ? `<p class="small muted">Facts last checked ${esc(shortDay(d.checked_at))}.</p>` : ''}` : ''}
+    ${ctx.length ? `<h2>What you need to know</h2><ul class="list">${ctx.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${d.checked_on ? `<p class="small muted">Facts last checked ${esc(shortDay(d.checked_on))}.</p>` : ''}` : ''}
     <h2>Who it involves</h2>${decisionGraphSvg(decisionGraph(V, key))}
   </section>
   <h2 class="d-details">The record</h2>`;

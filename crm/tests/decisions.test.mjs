@@ -12,11 +12,11 @@ const vault = (...parts) => crm.readVault(Object.assign({ 'manifest.json': j({ s
 
 test('the five optional fields are checked, and older records stay valid', () => {
   assert.deepEqual(crm.checkCrm(vault(org('d1'), dec('d1'))), []);
-  const good = vault(org('d1'), dec('d1', { if_you_wait: 'the lane stays exposed', one_way: true, checked_at: '2026-12-01' }));
+  const good = vault(org('d1'), dec('d1', { if_you_wait: 'the lane stays exposed', one_way: true, checked_on: '2026-12-01' }));
   assert.deepEqual(crm.checkCrm(good), []);
-  const bad = vault(org('d1'), dec('d1', { one_way: 'yes', checked_at: '1 Dec', if_you_wait: 3 }));
+  const bad = vault(org('d1'), dec('d1', { one_way: 'yes', checked_on: '1 Dec', if_you_wait: 3 }));
   const e = crm.checkCrm(bad).join(' | ');
-  assert.match(e, /one_way must be true or false/); assert.match(e, /checked_at must be yyyy-mm-dd/); assert.match(e, /if_you_wait must be text/);
+  assert.match(e, /one_way must be true or false/); assert.match(e, /checked_on must be yyyy-mm-dd/); assert.match(e, /if_you_wait must be text/);
 });
 
 test('closing is never an answer: merged, stale or withdrawn, with who and when', () => {
@@ -40,9 +40,10 @@ test('closing is never an answer: merged, stale or withdrawn, with who and when'
 
 test("an answer given outside the page carries the decider's own words and where", () => {
   const v = vault(org('d1'), dec('d1'));
-  const [f] = crm.answerFiles(v, 'd1', { option: 'yes', by: 'Owner A', at: AT, source: { words: 'yes, rotate it', session: 'https://example.invalid/session_x', event: 'e1' } });
-  assert.deepEqual(f.record.answer.source, { words: 'yes, rotate it', session: 'https://example.invalid/session_x', event: 'e1' });
-  assert.throws(() => crm.answerFiles(v, 'd1', { option: 'yes', by: 'Owner A', at: AT, source: { session: 's' } }), /words and the session/);
+  const [f] = crm.answerFiles(v, 'd1', { option: 'yes', by: 'Owner A', at: AT, source: { words: 'yes, rotate it', session: 'https://claude.ai/code/session_0example', event: 'e1' } });
+  assert.deepEqual(f.record.answer.source, { words: 'yes, rotate it', session: 'https://claude.ai/code/session_0example', event: 'e1' });
+  assert.throws(() => crm.answerFiles(v, 'd1', { option: 'yes', by: 'Owner A', at: AT, source: { words: 'yes', session: 'my session' } }), /session link/);
+  assert.throws(() => crm.answerFiles(v, 'd1', { option: 'yes', by: 'Owner A', at: AT, source: { session: 'https://claude.ai/code/session_0example' } }), /words and a session link/);
   const [g] = crm.answerFiles(v, 'd1', { option: 'no', by: 'Owner A', at: AT });
   assert.equal(g.record.answer.source, undefined);
 });

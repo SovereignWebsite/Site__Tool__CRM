@@ -1255,11 +1255,11 @@ export function checkDecision(v, d) {
   if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
   if (d.due != null && !DAYISO.test(d.due)) e.push(`${where}: due must be yyyy-mm-dd`);
   if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
-  if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !String(d.answer.source.session || '').trim())) e.push(`${where}: an answer's source needs the words and the session`);
+  if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !SESSION_LINK.test(d.answer.source.session || ''))) e.push(`${where}: an answer's source needs the words and a session link`);
   // cl-1.crm.decisions, 1 Dec 2026 (proposal 1): optional fields, so every older record stays valid.
   if (d.if_you_wait != null && typeof d.if_you_wait !== 'string') e.push(`${where}: if_you_wait must be text`);
   if (d.one_way != null && typeof d.one_way !== 'boolean') e.push(`${where}: one_way must be true or false`);
-  if (d.checked_at != null && !DAYISO.test(d.checked_at)) e.push(`${where}: checked_at must be yyyy-mm-dd`);
+  if (d.checked_on != null && !DAYISO.test(d.checked_on)) e.push(`${where}: checked_on must be yyyy-mm-dd`);
   if (d.closed != null) {
     const c = d.closed;
     if (d.answer != null) e.push(`${where}: answered and closed; a decision is one or the other`);
@@ -1272,10 +1272,12 @@ export function checkDecision(v, d) {
 // An answer is { option, note?, by, at, source? }. source is only for an answer given outside the page: the decider's own
 // words, verbatim, with the session (and event) they were given in, so anyone can check them there. No agent answers for
 // the decider (cl-1.crm.decisions, 1 Dec 2026).
+// A session link, as person.agent.session (cl-1.crm.ontologist, 1 Dec 2026), so the words can be checked where they were given.
+const SESSION_LINK = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
 const answerSource = (source) => {
   if (source == null) return {};
   const words = String(source.words || '').trim(), session = String(source.session || '').trim();
-  if (!words || !session) throw new Error("an answer's source needs the words and the session");
+  if (!words || !SESSION_LINK.test(session)) throw new Error("an answer's source needs the words and a session link (https://claude.ai/code/session_...)");
   return { source: { words, session, ...(source.event ? { event: String(source.event) } : {}) } };
 };
 const answerRecord = (d, { option, note, by, at, source }) =>
