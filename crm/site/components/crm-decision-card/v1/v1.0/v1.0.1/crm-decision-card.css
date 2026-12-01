@@ -1,0 +1,30 @@
+/* crm-decision-card 1.0.1: tokens only (--bg, --fg, --muted, --line, --accent, --warn, --chip). */
+:host { display: block; }
+.card { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); }
+:host([data-state="pending"]) .card { border-left-color: var(--warn); }
+:host([data-state="effect"]) .card { border-left-color: var(--accent); }
+:host([data-state="answered"]) .card { border-left-color: var(--fg); }
+.top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: normal; }
+:host([data-kind="delegated"]) .pill { border: 1.5px dashed var(--muted); }
+:host([data-kind="answered"]) .pill { background: var(--fg); color: var(--bg); }
+:host([data-kind="oneway"]) .pill, :host([data-kind="split"]) .pill { background: var(--chip); color: var(--warn); }
+.state { font-size: 13px; font-weight: 600; color: var(--muted); }
+.q { margin: 0; font-size: 19px; line-height: 1.3; }
+.outcome, .why, .meta { margin: 0; }
+.meta { font-size: 13px; color: var(--muted); }
+:host([data-state="reversed"]) .outcome { text-decoration: line-through; color: var(--muted); }
+.backers { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.backers li { display: grid; gap: 2px; padding: 6px 10px; border-radius: 8px; background: var(--chip); }
+.backers .who { font-weight: 600; } .backers .v-disagree .who { color: var(--warn); } .backers .v-none { opacity: .75; }
+.opts, .foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.foot { padding-top: 6px; border-top: 1px solid var(--line); }
+button { font: inherit; font-weight: 600; min-height: 44px; padding: 10px 16px; border-radius: 8px; cursor: pointer; }
+.primary { border: 0; background: var(--accent); color: var(--bg); }
+.secondary { border: 1.5px solid var(--fg); background: transparent; color: var(--fg); }
+.link { border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0 4px; min-height: 32px; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+summary { cursor: pointer; color: var(--accent); }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; overflow-wrap: anywhere; color: var(--muted); }
+[hidden] { display: none !important; }
+.card > p:empty, .foot > span:empty { display: none; }

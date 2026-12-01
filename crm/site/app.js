@@ -17,7 +17,7 @@ import { pageView, viewMarkdown, VIEW_PAGES } from './crm.mjs';
 import * as FV from './firstvisit.mjs';
 // cl-1.crm.design's components (org-task0071, coding.sgit.ai's contract): each defines its custom element.
 import './components/crm-next-for-you/v1/v1.0/v1.0.0/crm-next-for-you.js';
-import './components/crm-decision-card/v1/v1.0/v1.0.0/crm-decision-card.js';
+import './components/crm-decision-card/v1/v1.0/v1.0.1/crm-decision-card.js';
 import './components/crm-about-page/v1/v1.0/v1.0.0/crm-about-page.js'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 
 const $ = (s) => document.querySelector(s);
@@ -569,7 +569,7 @@ function decisionsPage() {
 function fillDecisionCards() {
   for (const el of document.querySelectorAll('crm-decision-card[data-dkey]')) {
     const d = decisionFor(V, el.dataset.dkey); if (!d) continue;
-    el.now = NOW;
+    el.now = NOW; el.stripIds = FV.stripIds; // crm-decision-card 1.0.1 reads crm.decision/1's answer and task ids itself
     el.decision = { ...d, org: el.dataset.dkey, title: FV.plainTitle(d), answer: d.answer ? d.answer.option : undefined };
   }
 }
