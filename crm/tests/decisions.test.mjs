@@ -85,3 +85,17 @@ test('a person blocked twice counts once; a closed decision waits on nobody', ()
   const shut = vault(org('b'), dec('b', { decider: 'p-dec', closed: { reason: 'stale', by: 'Owner B', at: AT } }), { 'people/p-dec/person.json': j({ schema: 'crm.person/1', id: 'p-dec', name: 'Decider Example', added_by: 'Owner A', added_at: AT }) });
   assert.equal(crm.waitingOn(shut, { person: "p-dec", name: "Decider Example" }).counts.decision, 0);
 });
+
+test('due may carry a time: among hard deadlines the earliest comes first, before who is blocked or recommended (patch D3)', () => {
+  const v = vault(
+    org('day'), dec('day', { due: '2026-12-02', if_you_wait: 'x', blocks: ['p1'], recommendation: 'yes' }),
+    org('hour'), dec('hour', { due: '2026-12-02T01:51:00Z', if_you_wait: 'y', blocks: ['p1'] }),
+    org('bad'), dec('bad', { due: '2 Dec' }),
+  );
+  assert.match(crm.checkCrm(v).join(' '), /decision bad: due must be yyyy-mm-dd or an ISO time/);
+  const q = crm.decisionQueue(v, NOW).filter((r) => r.id !== 'bad');
+  assert.deepEqual(q.map((r) => r.id), ['hour', 'day']);
+  assert.equal(crm.decisionDueAt({ due: '2026-12-02' }), Date.parse('2026-12-02T23:59:59Z'));
+  assert.equal(crm.decisionDueAt({ due: '2026-12-02T01:51:00Z' }), Date.parse('2026-12-02T01:51:00Z'));
+  assert.equal(crm.decisionDueAt({}), null);
+});

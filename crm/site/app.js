@@ -4,7 +4,7 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { decisionFor, answerFiles, decisionGraph, decisionQueue, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
@@ -270,7 +270,7 @@ function decisionPanel(key, d) {
   return `<section class="decision${answered ? ' is-answered' : ''}${closed ? ' is-closed' : ''}" aria-label="The decision">
     ${d.one_way ? '<p class="d-oneway"><span class="badge">One way</span> It cannot be undone: only your own answer counts.</p>' : ''}
     <p class="d-question">${esc(d.question)}</p>
-    ${d.due && !answered && !closed ? (Date.parse(d.due + 'T23:59:59Z') < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(shortDay(d.due))}</p>` : `<p class="small muted">Needed by ${esc(shortDay(d.due))}</p>`) : ''}
+    ${d.due && !answered && !closed ? (decisionDueAt(d) < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(dueLabel(d.due))}</p>` : `<p class="small muted">Needed by ${esc(dueLabel(d.due))}</p>`) : ''}
     ${d.if_you_wait && !answered && !closed ? `<p class="d-wait"><strong>If you wait:</strong> ${esc(d.if_you_wait)}</p>` : ''}
     ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>${d.answer.source ? `<blockquote class="d-source">${esc(d.answer.source.words)}<footer class="small muted">Given in ${esc(d.answer.source.session)}${d.answer.source.event ? `, event ${esc(d.answer.source.event)}` : ''}</footer></blockquote>` : ''}` : ''}
     ${closed ? `<p class="d-answer">${esc(CLOSED[d.closed.reason] || 'Closed')}${d.closed.into ? `: see <a href="${esc(decisionHref(d.closed.into))}">${esc(into?.question || d.closed.into)}</a>` : ''}${d.closed.note ? ` · ${esc(d.closed.note)}` : ''} <span class="small muted">by ${esc(d.closed.by)}, ${esc(shortDay(d.closed.at))}. Not an answer.</span></p>` : ''}
@@ -430,7 +430,9 @@ const reasonText = (r) => r.detail.replace(/\d{4}-\d{2}-\d{2}/, (m) => shortDay(
 // (decisionQueue: proposal 2 of cl-1.crm.decisions, 1 Dec 2026), so Today and pm/status.md agree. Was overdue first,
 // then by date, companies only (cl-1.crm.sherpa, walk 02: a reader told "answer a decision" could not find one).
 function openDecisions() { return decisionQueue(V, NOW).map((x) => ({ ...x, org: x.id })); }
-const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(shortDay(x.d.due))}</span>` : '');
+// A due with a known hour shows it: "2 Dec, 01:51 UTC"; a day shows the day (patch D3).
+const dueLabel = (due) => (String(due).length > 10 ? `${shortDay(due)}, ${String(due).slice(11, 16)} UTC` : shortDay(due));
+const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(dueLabel(x.d.due))}</span>` : '');
 
 function todayPage(query = '') {
   const mineOnly = /(^|&)who=mine(&|$)/.test(query) && me();

@@ -79,7 +79,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.route('**/demo/twin.json', async (r) => {
       const res = await r.fetch(); const bundle = await res.json(), f = bundle.files, at = '2026-11-20T12:00:00Z';
       const k = Object.keys(f).find((x) => x.startsWith('crm/decisions/')), d = JSON.parse(f[k]);
-      f[k] = JSON.stringify({ ...d, one_way: true, if_you_wait: 'the pilot offer lapses (made up for the demo)', checked_on: '2026-11-20' });
+      f[k] = JSON.stringify({ ...d, one_way: true, if_you_wait: 'the pilot offer lapses (made up for the demo)', checked_on: '2026-11-20', due: '2099-12-02T01:51:00Z' });
       f['crm/tasks/task0901.json'] = JSON.stringify({ schema: 'crm.task/1', id: 'task0901', title: 'Pick the glossary words (demo)', stage: 'waiting', owner: 'Owner B', created_at: at, updated_at: at, synthetic: true });
       f['crm/decisions/task0901.json'] = JSON.stringify({ schema: 'crm.decision/1', synthetic: true, task: 'task0901', question: 'Parked or Paused (demo)?', options: [{ id: 'parked', label: 'Parked' }, { id: 'paused', label: 'Paused' }], asked_by: 'Owner B', asked_at: at });
       f['crm/tasks/task0902.json'] = JSON.stringify({ schema: 'crm.task/1', id: 'task0902', title: 'An older question (demo)', stage: 'waiting', owner: 'Owner B', created_at: at, updated_at: at, synthetic: true });
@@ -106,6 +106,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const text = await p.textContent('.decision');
     check(/One way/.test(text) && /If you wait: the pilot offer lapses/.test(text), 'company decision: no one-way mark or "If you wait"');
     check(/Facts last checked/.test(text), 'company decision: checked_on not shown');
+    check(/Needed by 2 Dec 2099, 01:51 UTC/.test(text), 'company decision: a due with a time does not show its hour');
     const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, `task decision: page is ${sw} px wide`);
     await ctx.close();
   }

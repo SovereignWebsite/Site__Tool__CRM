@@ -1274,7 +1274,7 @@ export function checkDecision(v, d) {
   if (d.recommendation != null && !ids.includes(d.recommendation)) e.push(`${where}: the recommendation is not an option`);
   if (d.context != null && !Array.isArray(d.context)) e.push(`${where}: context must be a list`);
   if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
-  if (d.due != null && !DAYISO.test(d.due)) e.push(`${where}: due must be yyyy-mm-dd`);
+  if (d.due != null && decisionDueAt(d) == null) e.push(`${where}: due must be yyyy-mm-dd or an ISO time`);
   if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
   if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !SESSION_LINK.test(d.answer.source.session || ''))) e.push(`${where}: an answer's source needs the words and a session link`);
   // cl-1.crm.decisions, 1 Dec 2026 (proposal 1): optional fields, so every older record stays valid.
@@ -1345,7 +1345,7 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
 // What the decider answers first (cl-1.crm.decisions, 1 Dec 2026, proposal 2), from the record's own fields only:
 //   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked (each counted once);
 //   tier week:  due within 7 days, or one blocked;   tier later: nothing waits (stale after 7 days asked).
-// Inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait), then more blocked, then those with a
+// Inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait; among them the earliest first), then more blocked, then those with a
 // recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
 // decisions about a company and about a task alike.
 export const DECISION_TIERS = ['now', 'week', 'later'];
@@ -1361,11 +1361,15 @@ export function decisionBlocks(v, key) {
   const items = [...new Set([...v.leads.filter((l) => (l.refs || []).some(cite)).map((l) => `lead/${l.org}`), ...(v.tasks || []).filter((t) => (t.refs || []).some(cite)).map((t) => `task/${t.id}`)])].filter((x) => x !== own).sort();
   return { own, items, people: [...new Set(d.blocks || [])].sort() };
 }
+// When a decision is due, in ms: a day (yyyy-mm-dd) means the end of that day, UTC; an ISO time means that moment, for a
+// deadline with a known hour (cl-1.crm.decisions, 1 Dec 2026, patch D3: hand-overs that stop opening at 01:51 UTC must
+// outrank decisions due at the end of the same day). null when there is no due or it is neither form.
+export const decisionDueAt = (d) => (d?.due == null ? null : DAYISO.test(d.due) ? Date.parse(d.due + 'T23:59:59Z') : ISO.test(d.due) ? Date.parse(d.due) : null);
 export function decisionQueue(v, now = Date.now()) {
   const DAYMS = 86400000, end = (day) => Date.parse(day + 'T23:59:59Z'), today = end(new Date(now).toISOString().slice(0, 10));
   const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : (v.orgs || []).find((o) => o.id === d.org)?.name) || decisionKey(d);
   const rows = (v.decisions || []).filter((d) => d && decisionKey(d) && d.answer == null && d.closed == null).map((d) => {
-    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, db = decisionBlocks(v, decisionKey(d)), blocked = db.items.length + db.people.length, waits = !!String(d.if_you_wait || '').trim();
+    const due = decisionDueAt(d), db = decisionBlocks(v, decisionKey(d)), blocked = db.items.length + db.people.length, waits = !!String(d.if_you_wait || '').trim();
     const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
     const asked = Date.parse(d.asked_at || '') || null;
     return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked,
@@ -1373,7 +1377,7 @@ export function decisionQueue(v, now = Date.now()) {
       stale: tier === 'later' && asked != null && now - asked > 7 * DAYMS, due, asked };
   });
   const by = (f) => (a, b) => f(a) - f(b), last = (x) => (x == null ? Infinity : x);
-  const order = [by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => -r.blocked),
+  const order = [by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => (r.hard ? r.due : 0)), by((r) => -r.blocked),
     by((r) => (r.d.recommendation ? 0 : 1)), by((r) => last(r.due)), by((r) => last(r.asked))];
   return rows.sort((a, b) => { for (const f of order) { const x = f(a, b); if (x) return x; } return a.id.localeCompare(b.id); })
     .map(({ due, asked, ...r }) => r);
