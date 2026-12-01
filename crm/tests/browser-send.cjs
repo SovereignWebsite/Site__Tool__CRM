@@ -1,8 +1,12 @@
 // Browser check of the Requests page with no network: log in on You, send a request, catch the append, and save the
 // sealed request for the keeper key to open (sgit pki decrypt) and check (the signature against the bundle in it).
-//   node crm/tests/browser-send.cjs <out-folder> crm/team/keys/<keeper public key>.json   (built site at :8765)   By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
-const { chromium } = require('playwright'); const fs = require('fs'); const { webcrypto: C } = require('crypto');
-const S = process.argv[2], pub = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+//   node crm/tests/browser-send.cjs [out-folder] [crm/team/keys/<keeper public key>.json]   (built site at :8765)
+// Runs in CI with no arguments (org-task0065, cl-1.crm.qa): the out-folder defaults to a new temporary folder and the key
+// to crm/team/keys/crm-dev-a-agenticcells.json (public only). Exit 1 unless the request was sent, sealed, with no errors.
+// By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
+const { chromium } = require('playwright'); const fs = require('fs'); const os = require('os'); const path = require('path');
+const S = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'crm-send-'));
+const pub = JSON.parse(fs.readFileSync(process.argv[3] || 'crm/team/keys/crm-dev-a-agenticcells.json', 'utf8'));
 (async () => {
   const inbox = { agent: 'crm.dev.a@AgentiCCells.dinis (TEST)', endpoint: 'https://dev.send.sgraph.ai', vault_id: 'testtest', append_token: 'test-append-token', recipient: { fingerprint: pub.fingerprint, encrypt: pub.encrypt } };
   const b = await chromium.launch(); const ctx = await b.newContext(); const errs = []; let posted = null;
@@ -13,7 +17,15 @@ const S = process.argv[2], pub = JSON.parse(fs.readFileSync(process.argv[3], 'ut
   await p.goto('http://localhost:8765/#/me'); await p.waitForSelector('#login'); await p.fill('#li-name', 'Test Person'); await p.click('#login button[type=submit]'); await p.waitForSelector('#mykey', { timeout: 60000 });
   await p.goto('http://localhost:8765/send/'); await p.waitForSelector('#form:not([hidden])'); console.log('after login:', await p.textContent('#who'));
   await p.selectOption('#kind', 'feature'); await p.fill('#text', 'Test request: a vault switcher in the top bar.'); await p.click('#send');
-  await p.waitForFunction(() => /Sent|Not sent/.test(document.querySelector('#status').textContent)); console.log('status:', await p.textContent('#status'));
-  fs.writeFileSync(S + '/req.enc', Buffer.from(posted.payload, 'base64').toString()); console.log('token sent:', posted.append_token);
+  await p.waitForFunction(() => /Sent|Not sent/.test(document.querySelector('#status').textContent)); const status = await p.textContent('#status'); console.log('status:', status);
+  if (!/^Sent/.test(status.trim())) errs.push('status is not Sent');
+  if (posted) { fs.writeFileSync(path.join(S, 'req.enc'), Buffer.from(posted.payload, 'base64').toString()); console.log('token sent:', posted.append_token, '| sealed request saved in', S); }
   console.log('errors:', errs); await b.close();
+  const sealed = posted && typeof posted.payload === 'string' && !/vault switcher/.test(Buffer.from(posted.payload, 'base64').toString());
+  const fail = [];
+  if (!posted) fail.push('nothing was appended'); else if (posted.append_token !== 'test-append-token') fail.push('the append token was not the inbox one');
+  if (!sealed) fail.push('the request was not sealed (its text is readable)');
+  if (errs.length) fail.push('page errors: ' + errs.join(' | '));
+  if (fail.length) { console.log('FAILED', fail.join('; ')); process.exit(1); }
+  console.log('browser-send: ok');
 })().catch((e) => { console.log('FAILED', e.message); process.exit(1); });

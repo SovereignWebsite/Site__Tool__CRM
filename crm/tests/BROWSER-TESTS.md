@@ -1,0 +1,46 @@
+# How each browser test runs
+
+Every `crm/tests/browser-*.cjs` test, and the way it is meant to run (org-task0065, cl-1.crm.qa, 1 Dec 2026). The `*.test.mjs` files run with `node --test crm/tests/*.test.mjs`.
+
+Before any browser test: build the site, serve it on port 8765, and use the Playwright Chromium already in the container.
+
+```
+node crm/scripts/build-site.mjs
+(cd crm/_build/site && python3 -m http.server 8765 >/dev/null 2>&1 &)
+```
+
+The vault-app tests take the built vault app instead: `node crm/vault-app/build.mjs`, then pass `crm/_build/vault-app/index.html`.
+
+## In CI (`.github/workflows/crm-tests.yml`)
+
+hot, actions, outbox, ask, coldwalk, invite, drafts, decision, foryou-index, vault-app. The demo only; no network beyond the local site.
+
+## Run anywhere, no fixtures needed (not in CI yet)
+
+Each of these passed with only the built site, on 1 Dec 2026 (Site__Tool__CRM 9995dae):
+
+| Test | Run |
+|---|---|
+| send | `node crm/tests/browser-send.cjs` (a temporary out-folder and the public key `crm/team/keys/crm-dev-a-agenticcells.json` by default; the inbox and the append are answered by the test) |
+| foryou | `node crm/tests/browser-foryou.cjs` (the test makes a throwaway agent with the site's own `generate()` and trusts it for that page only; `for/index.json` is answered by the test) |
+| report | `node crm/tests/browser-report.cjs` |
+| board, observe, passkey, personal, personal-rotate, personal-step3, personal-step4 | `node crm/tests/browser-<name>.cjs` |
+| keys | `node crm/tests/browser-keys.cjs <folder for shots>` |
+| vault-app-agent, vault-app-ask | `node crm/tests/browser-<name>.cjs crm/_build/vault-app/index.html <folder for shots>` |
+
+Adding these to CI is a change to `.github/`, which needs the owner's yes.
+
+## Local only
+
+These need real keys, a test vault or the vault service, so they never run in CI. Each says what it needs at the top. The four marked * also print `NOT RUN (local only): needs ...` and exit 2 when something is missing, so a missing fixture is never mistaken for a pass or a bug.
+
+| Test | Needs |
+|---|---|
+| add * | a folder to write the new test vault's key to; a session whose HTTPS proxy reaches dev.send.sgraph.ai and injects the vault service credential |
+| import * | `<folder>/.testcrm-vault` (a TEST vault of made-up data, written to), `crm/site/template.csv`, network to dev.send.sgraph.ai |
+| handover * | `<folder>/.testcrm-vault` and `<folder>/.sign.pkcs8` (a key on the trusted list), network to dev.send.sgraph.ai |
+| link * | `<folder>` with `.crm-read`, `.crm-vault`, `.twin-read` and a `crm-vault/` clone of a SYNTHETIC vault, the sgit CLI, network to dev.send.sgraph.ai |
+| vault | `<folder>` with `.crm-read` and `.twin-read` (from its header; not changed here) |
+| zip | `<folder>` with `.testcrm-vault`, `.crm-vault` and `.sign.pkcs8` (from its header; not changed here) |
+
+Keys for these live outside the repository, are never printed, and are only ever for vaults of made-up data.

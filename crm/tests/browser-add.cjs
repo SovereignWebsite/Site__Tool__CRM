@@ -2,8 +2,11 @@
 // the real vault service with made-up data only. It creates a NEW test vault each run and saves its
 // key to <folder>/.testcrm-vault (mode 600); nothing is printed. Needs the built site at http://localhost:8765.
 //   node crm/tests/browser-add.cjs <folder>     By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
+// Runs: LOCAL ONLY, not in CI (org-task0065, cl-1.crm.qa). Needs a folder to write the new test vault's key to, and a session whose HTTPS proxy reaches dev.send.sgraph.ai and injects the vault service credential (the page sends a placeholder token).
+// Without them it prints NOT RUN and what is missing, and exits 2 (not 0: a skipped check is not a pass).
 const { chromium } = require('playwright'); const fs = require('fs');
 const S = process.argv[2];
+{ const miss = []; const need = (ok, what) => (ok || miss.push(what), true); need(S && fs.existsSync(S), 'a folder argument that exists') && need(process.env.HTTPS_PROXY, 'HTTPS_PROXY set (the proxy that injects the vault service credential)'); if (miss.length) { console.log('NOT RUN (local only): needs ' + miss.join('; ')); process.exit(2); } }
 (async () => {
   const b = await chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } });
   const p = await (await b.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 })).newPage(); const errs = [], hosts = new Set();

@@ -1,7 +1,10 @@
 // Browser check of the two-halves You page: log in (the QR copied by itself), seal a TEST vault key to it as a QR
 // picture (crm/tools/seal-for.mjs --qr), drop the picture, and open the vault; the chip then names it.
 //   node crm/tests/browser-handover.cjs <folder with .testcrm-vault and .sign.pkcs8>   (built site at :8765)   By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
+// Runs: LOCAL ONLY, not in CI (org-task0065, cl-1.crm.qa). Needs <folder>/.testcrm-vault and <folder>/.sign.pkcs8 (an agent key on the trusted list), and network to dev.send.sgraph.ai to open the vault.
+// Without them it prints NOT RUN and what is missing, and exits 2 (not 0: a skipped check is not a pass).
 const { chromium } = require('playwright'); const fs = require('fs'); const { execFileSync } = require('child_process'); const S = process.argv[2];
+{ const miss = []; const need = (ok, what) => (ok || miss.push(what), true); need(S && fs.existsSync(S + '/.testcrm-vault'), '<folder>/.testcrm-vault') && need(S && fs.existsSync(S + '/.sign.pkcs8'), '<folder>/.sign.pkcs8 (a key on the trusted list)') && need(process.env.HTTPS_PROXY, 'HTTPS_PROXY set (network to dev.send.sgraph.ai)'); if (miss.length) { console.log('NOT RUN (local only): needs ' + miss.join('; ')); process.exit(2); } }
 (async () => {
   const b = await chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } });
   const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 2 }); await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8765' });

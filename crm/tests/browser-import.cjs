@@ -1,6 +1,9 @@
 // Browser check of the CSV import: in the demo, and as one real write to a TEST vault of made-up data.
 //   node crm/tests/browser-import.cjs <folder holding .testcrm-vault> crm/site/template.csv  (built site at :8765)   By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
+// Runs: LOCAL ONLY, not in CI (org-task0065, cl-1.crm.qa). Needs <folder>/.testcrm-vault (a TEST vault of made-up data, written to) and the CSV path, and network to dev.send.sgraph.ai.
+// Without them it prints NOT RUN and what is missing, and exits 2 (not 0: a skipped check is not a pass).
 const { chromium } = require('playwright'); const fs = require('fs'); const S = process.argv[2];
+{ const miss = []; const need = (ok, what) => (ok || miss.push(what), true); need(S && fs.existsSync(S + '/.testcrm-vault'), '<folder>/.testcrm-vault') && need(process.argv[3] && fs.existsSync(process.argv[3]), 'the CSV path (crm/site/template.csv)') && need(process.env.HTTPS_PROXY, 'HTTPS_PROXY set (network to dev.send.sgraph.ai)'); if (miss.length) { console.log('NOT RUN (local only): needs ' + miss.join('; ')); process.exit(2); } }
 (async () => {
   const b = await chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } });
   const p = await (await b.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 })).newPage(); const errs = [];

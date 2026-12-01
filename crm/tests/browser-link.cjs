@@ -3,9 +3,12 @@
 // Keys are read at run time from files outside the repository and never printed:
 //   node crm/tests/browser-link.cjs <folder holding .crm-read, .crm-vault, .twin-read and a crm-vault/ clone>
 // Needs the built site served at http://localhost:8765. By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
+// Runs: LOCAL ONLY, not in CI (org-task0065, cl-1.crm.qa). Needs <folder>/.crm-read, .crm-vault, .twin-read and a crm-vault/ clone of a SYNTHETIC CRM vault, the sgit CLI, and network to dev.send.sgraph.ai.
+// Without them it prints NOT RUN and what is missing, and exits 2 (not 0: a skipped check is not a pass).
 const { chromium } = require('playwright');
 const fs = require('fs'), { execSync } = require('child_process');
 const S = process.argv[2], R = (f) => fs.readFileSync(S + '/' + f, 'utf8').trim();
+{ const miss = []; const need = (ok, what) => (ok || miss.push(what), true); need(S && ['.crm-read', '.crm-vault', '.twin-read', 'crm-vault'].every((f) => fs.existsSync(S + '/' + f)), '<folder> with .crm-read, .crm-vault, .twin-read and crm-vault/') && need(process.env.HTTPS_PROXY, 'HTTPS_PROXY set (network to dev.send.sgraph.ai)'); if (miss.length) { console.log('NOT RUN (local only): needs ' + miss.join('; ')); process.exit(2); } }
 const pulled = () => { execSync('sgit-ai pull', { cwd: S + '/crm-vault', stdio: 'ignore' }); return fs.existsSync(S + '/crm-vault/crm/links/t-004.json'); };
 (async () => {
   const b = await chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } });
