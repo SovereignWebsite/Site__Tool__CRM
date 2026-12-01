@@ -278,3 +278,90 @@ export function makeTaskTools({ v, crm, owner = '', by = '', hide = (x) => Strin
       return { proposal: { ...r.proposal, words: hide(r.proposal.words) } };
     } }];
 }
+
+// ---------- open_page (org-task0059: "drive the UI through tools", Dinis's memo of 1 Dec, item 6) ----------
+// The agent proposes a page to open; the page opens only when the person presses Confirm. pages: [{ id, title }] the agent
+// may open (the menu's sections); filterKeys: { board: ['stage', ...] } the filters a page takes; v: the open vault, for a
+// company's page and stage names. Returns { proposal: { kind: 'open', hash, words } } or { error }.
+export function proposePage(args, { pages = [], filterKeys = {}, v = null } = {}) {
+  const a = args || {}, page = String(a.page ?? '').trim().replace(/^#?\/?/, '');
+  const company = String(a.company ?? '').trim();
+  if (page === 'company' || (!page && company)) {
+    if (!company) return { error: 'say which company' };
+    const orgs = v?.orgs || [], q = fold(company);
+    const hits = orgs.filter((o) => o.id === company || fold(o.name) === q);
+    const near = hits.length ? hits : orgs.filter((o) => fold(o.name).includes(q));
+    if (near.length !== 1) return { error: near.length ? `"${company}" matches ${near.length} companies; give its id` : `no company "${company}" here` };
+    return { proposal: { kind: 'open', hash: `#/company/${encodeURIComponent(near[0].id)}`, words: `Open the page of ${near[0].name}.` } };
+  }
+  const p = pages.find((x) => x.id === page || fold(x.title) === fold(page));
+  if (!p) return { error: `no page "${page}"; the pages are: ${pages.map((x) => x.id).join(', ')}` };
+  const keys = filterKeys[p.id] || [], f = {};
+  for (const part of String(a.filters ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    const m = part.match(/^([a-z_]+)\s*[=:]\s*(.+)$/i);
+    if (!m) return { error: `filters: write them as name=value (got "${part}")` };
+    const k = m[1].toLowerCase();
+    if (!keys.includes(k)) return { error: keys.length ? `${p.title} takes the filters ${keys.join(', ')}, not ${k}` : `${p.title} takes no filters` };
+    let val = m[2].trim();
+    if (k === 'stage') { const s = (v?.stages || []).find((x) => x.id === val || fold(x.name) === fold(val)); if (!s) return { error: `no stage "${val}" here` }; val = s.id; }
+    f[k] = val;
+  }
+  const qs = new URLSearchParams(f).toString();
+  const said = Object.entries(f).map(([k, x]) => `${k} ${k === 'stage' ? (v?.stages || []).find((s) => s.id === x)?.name || x : x}`);
+  return { proposal: { kind: 'open', hash: `#/${p.id}${qs ? '?' + qs : ''}`, words: `Open ${p.title}${said.length ? `, showing only ${said.join(' and ')}` : ''}.` } };
+}
+export function makeNavTools({ pages = [], filterKeys = {}, getVault = () => null }) {
+  if (!pages.length) return [];
+  return [{ name: 'open_page', kind: 'act', about: 'propose opening a page of the CRM for the person (they confirm or not); a company\'s page with page "company" and the company',
+    args: { page: { type: 'string', required: true, about: `one of: ${pages.map((x) => x.id).join(', ')}, or company` }, company: { type: 'string', about: 'a company name or id, for page company' },
+      filters: { type: 'string', about: Object.entries(filterKeys).map(([k, ks]) => `${k} takes ${ks.join(', ')}`).join('; ') + ' (name=value, comma-separated)' } },
+    run: async (args) => { const r = proposePage(args, { pages, filterKeys, v: getVault() }); return r.error ? `Not proposed: ${r.error}.` : r; } }];
+}
+
+// ---------- fill_form (org-task0059: "drive the UI through tools") ----------
+// The agent proposes values for one of the page's own forms; on Confirm the page fills the form in, and the person reads it
+// and presses the form's own button. Nothing is submitted, sent or written by the agent. forms: { id: { title, fields:
+// { name: label } } }, what the model is told. present(id): null when that form is not on the page now, else { fields:
+// { name: { kind: 'text'|'date'|'select', options?: [{ value, label }], max? } } }, read from the form itself.
+export function proposeForm(args, { forms = {}, present = () => null } = {}) {
+  const a = args || {}, id = String(a.form ?? '').trim();
+  const def = forms[id];
+  if (!def) return { error: `no form "${id}"; the forms are: ${Object.keys(forms).join(', ')}` };
+  const here = present(id);
+  if (!here) return { error: `the form "${def.title}" is not on this page; open the page it is on first` };
+  const given = a.fields && typeof a.fields === 'object' && !Array.isArray(a.fields) ? a.fields : null;
+  if (!given || !Object.keys(given).length) return { error: 'give fields as an object of name: value' };
+  const values = {}, lines = [];
+  for (const [k, raw] of Object.entries(given)) {
+    const f = here.fields[k], label = def.fields[k];
+    if (!f || !label) return { error: `"${def.title}" has no field "${k}"; its fields are: ${Object.keys(def.fields).join(', ')}` };
+    const val = String(raw ?? '').trim();
+    if (f.kind === 'select') {
+      const opts = f.options || [];
+      // By value or label; else a label that holds the words, if only one does.
+      let o = opts.find((x) => x.value === val || fold(x.label) === fold(val));
+      if (!o && val) { const near = opts.filter((x) => fold(x.label).includes(fold(val))); if (near.length === 1) o = near[0]; }
+      if (!o) return { error: `${label}: "${val}" is not a choice; the choices are: ${opts.map((x) => x.label).join('; ')}` };
+      values[k] = o.value; lines.push(`- ${label}: ${o.label}`);
+    } else if (f.kind === 'date') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return { error: `${label} must be yyyy-mm-dd` };
+      values[k] = val; lines.push(`- ${label}: ${val}`);
+    } else {
+      if (f.max && val.length > f.max) return { error: `${label} is longer than ${f.max} characters` };
+      values[k] = val; lines.push(`- ${label}: ${val.includes('\n') ? '\n' + val.split('\n').map((x) => '    ' + x).join('\n') : val}`);
+    }
+  }
+  return { proposal: { kind: 'fill', form: id, values, words: `Fill in "${def.title}" on this page:\n${lines.join('\n')}\nYou then read it and press the form's own button. Nothing is sent or written by this.` } };
+}
+export function makeFormTools({ forms = {}, present = () => null, hide = (x) => String(x ?? '') }) {
+  if (!Object.keys(forms).length) return [];
+  return [{ name: 'fill_form', kind: 'act', about: 'propose values for one of the page\'s own forms; on confirm the page fills it in and the person presses its button (nothing is submitted by this)',
+    args: { form: { type: 'string', required: true, about: Object.entries(forms).map(([id, f]) => `${id} (${f.title}: ${Object.keys(f.fields).join(', ')})`).join('; ') },
+      fields: { type: 'object', required: true, about: 'field name: value, as text; a choice by its label' } },
+    run: async (args) => {
+      // A key-shaped string never goes into a form.
+      if (Object.values(args?.fields || {}).some((x) => typeof x === 'string' && hide(x) !== x)) return 'Not proposed: it holds something that looks like a key or a secret; leave that out.';
+      const r = proposeForm(args, { forms, present });
+      return r.error ? `Not proposed: ${r.error}.` : { proposal: { ...r.proposal, words: hide(r.proposal.words) } };
+    } }];
+}

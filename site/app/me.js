@@ -402,7 +402,7 @@ export async function sendJoin({ by, name }) {
   if ((await fingerprintOf(cfg.recipient.encrypt).catch(() => '')) !== JOIN_TO_FP) throw new Error("the sign-up lane's key is not the onboarding agent's: refused");
   const b = id.bundle;
   for (const [k, f] of [['encrypt', 'fingerprint'], ['sign', 'signing_fingerprint']]) if ((await fingerprintOf(b[k]).catch(() => '')) !== b[f]) throw new Error("this browser's key does not match its fingerprint");
-  let site_version = 'dev'; try { const v = (await (await fetch('version.json', { cache: 'no-store' })).json()).commit; if (/^[A-Za-z0-9._-]{1,32}$/.test(v || '')) site_version = v; } catch {}
+  let site_version = 'dev'; try { const v = (await (await fetch('/version.json', { cache: 'no-store' })).json()).commit; if (/^[A-Za-z0-9._-]{1,32}$/.test(v || '')) site_version = v; } catch {}
   const entry = { kind: 'crm.join/1', at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), by: String(by || '').trim(), name: String(name || '').trim(), bundle: { v: 1, encrypt: b.encrypt, sign: b.sign, label: String(b.label || '').slice(0, 80), fingerprint: b.fingerprint, signing_fingerprint: b.signing_fingerprint }, site_version };
   const bad = checkJoin(entry); if (bad.length) throw new Error(bad.join('; '));
   const entry_json = JSON.stringify(entry);
