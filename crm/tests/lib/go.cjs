@@ -8,7 +8,12 @@ async function go(page, url, { timeout = 15000 } = {}) {
   if (page.url() === url) await page.reload(); else await page.goto(url);
   // A locator, not waitForFunction: Playwright 1.49 (CI's) polls a waitForFunction predicate with eval inside the page,
   // which the site's CSP (script-src 'self') refuses; locators are matched without eval.
-  const ok = await page.locator('main h1:not([data-qa-stale])').first().waitFor({ state: 'attached', timeout }).then(() => true, () => false);
+  // On a fresh page the heading can be index.html's static placeholder (<h1>Today</h1><p class="muted">Loading…</p>),
+  // there before app.js has run: wait for the placeholder to go too (browser-agent-view's "390 today: no link to its
+  // agent view", reproduced 1 of 3 with app.js held back 800 ms; cl-1.crm.qa, 1 Dec 2026).
+  const fresh = page.locator('main h1:not([data-qa-stale])').first().waitFor({ state: 'attached', timeout });
+  const booted = page.locator('main#main > h1 + p.muted:text-is("Loading…")').first().waitFor({ state: 'detached', timeout });
+  const ok = await Promise.all([fresh, booted]).then(() => true, () => false);
   if (!ok) throw new Error(`${url}: the page did not render (heading still "${((await page.textContent('main h1').catch(() => '')) || '').trim()}")`);
 }
 // After go(): wait until every element a check needs is on the page, then let the last render settle and look again (a
