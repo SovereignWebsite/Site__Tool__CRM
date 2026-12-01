@@ -1,36 +1,38 @@
-// The self-serve join's screens (crm/site/join.mjs, org-task0063): the step kept in this browser, what Send my key says,
-// and the words of S, F, W and R. By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
+// crm.join/1 (self-serve join) and crm.for-you/1 with hand-overs (cl-1.crm.ontologist for cl-1.crm.vault-app, 1 Dec 2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as JN from '../site/join.mjs';
+import * as crm from '../model/crm.mjs';
 
-const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+const pem = (b) => ['-----BEGIN', ' PUBLIC KEY-----\n', b, '\n-----END', ' PUBLIC KEY-----\n'].join('');
+const join = () => ({ kind: 'crm.join/1', at: '2026-12-01T15:30:00Z', by: 'Dinis', name: 'Pat Example (made up)', site_version: 'v0.1.110',
+  bundle: { v: 1, encrypt: pem('QUJD'), sign: pem('REVG'), label: 'Pat, iPad', fingerprint: 'sha256:' + 'a'.repeat(16), signing_fingerprint: 'sha256:a1b2c3d4e5f60718' } });
 
-test('the step: send first, kept, cleared; only to=onboarding takes the route', () => {
-  const s = mem();
-  assert.equal(JN.readStep(s).step, 'send');
-  JN.setStep(s, 'show', '2026-12-01T17:00:00Z'); assert.deepEqual(JN.readStep(s), { step: 'show', at: '2026-12-01T17:00:00Z' });
-  s.setItem('crm.join.step', '{"step":"nonsense"}'); assert.equal(JN.readStep(s).step, 'send');
-  JN.setStep(s, 'wait'); JN.clearStep(s); assert.equal(JN.readStep(s).step, 'send');
-  assert.equal(JN.readStep(null).step, 'send');
-  assert.equal(JN.selfServe({ to: 'onboarding' }), true); assert.equal(JN.selfServe({ by: 'Dinis' }), false); assert.equal(JN.selfServe(null), false);
+test('a join entry is the keys, the typed name and who invited, nothing else', () => {
+  assert.deepEqual(crm.checkJoin(join()), []);
+  const bad = (f, re) => { const x = join(); f(x); assert.match(crm.checkJoin(x).join('\n'), re); };
+  bad((x) => { x.email = 'pat@example.com'; }, /field email is not allowed/);
+  bad((x) => { x.name = '<script>'; }, /name is not plain text/);
+  bad((x) => { x.name = 'x'.repeat(81); }, /name is not plain text of 1 to 80/);
+  bad((x) => { x.by = ''; }, /by is not plain text/);
+  bad((x) => { x.bundle.sign = x.bundle.sign.replace(/PUBLIC/g, 'PRIVATE'); }, /bundle.sign is not a public key[\s\S]*private part/);
+  bad((x) => { x.bundle.extra = 1; }, /bundle field extra is not allowed/);
+  bad((x) => { x.kind = 'crm.join/2'; }, /kind is not crm.join\/1/);
 });
 
-test('Send my key says what happened in plain words', () => {
-  assert.deepEqual(JN.sendResult({ sent: true }), { ok: true, text: 'Sent' });
-  assert.equal(JN.sendResult({ sent: false, why: 'the sign-up lane is not set up yet' }, 'Sam').manual, true);
-  assert.match(JN.sendResult({ sent: false, why: 'the sign-up lane is not set up yet' }, 'Sam').text, /Send your QR code to Sam instead\./);
-  assert.equal(JN.sendResult(new Error('offline')).text, 'Your key did not send. Check your connection and press Send my key again.');
-  assert.equal(JN.sendResult({ sent: false, why: 'sent less than a minute ago: wait a moment' }).text, 'Not sent: sent less than a minute ago: wait a moment.');
+test('the code to send Dinis is the signing fingerprint in four groups, and matches however it is typed', () => {
+  assert.equal(crm.joinCode('sha256:a1b2c3d4e5f60718'), 'A1B2 C3D4 E5F6 0718');
+  assert.equal(crm.joinCode('nope'), null);
+  assert.ok(crm.joinMatches(join(), 'A1B2 C3D4 E5F6 0718'));
+  assert.ok(crm.joinMatches(join(), 'a1b2-c3d4-e5f6-0718'));
+  assert.ok(!crm.joinMatches(join(), 'A1B2 C3D4 E5F6 0719'));
 });
 
-test('S, F, W and R, in the record\'s words; names are escaped', () => {
-  assert.match(JN.joinSection({ step: { step: 'send' }, by: 'Sam' }), /id="join-send">Send my key<\/button>.*Sam's onboarding assistant, sealed so only it can read it/s);
-  const f = JN.joinSection({ step: { step: 'show' }, by: 'Sam', code: '95DC 5729 1C18 3F80', qr: 'data:image/gif;base64,R0lG' });
-  assert.match(f, /Show Sam it is you/); assert.match(f, /Share this with Sam/); assert.match(f, /read this out: <strong class="mono join-code">95DC 5729 1C18 3F80/);
-  const now = Date.parse('2026-12-02T18:00:00Z');
-  assert.doesNotMatch(JN.joinSection({ step: { step: 'wait', at: '2026-12-02T17:00:00Z' }, by: 'Sam', now }), /Still waiting/);
-  assert.match(JN.joinSection({ step: { step: 'wait', at: '2026-12-01T17:00:00Z' }, by: 'Sam', now }), /Still waiting\. Send Sam the picture again/);
-  assert.match(JN.readyHtml('Sam'), /Sam confirmed it's you\..*Open your vault/s);
-  assert.doesNotMatch(JN.joinSection({ step: { step: 'send' }, by: '<b>x</b>' }), /<b>x/);
+test('For you lists decision requests and hand-overs, by kind, sealed only', () => {
+  const list = { schema: 'crm.for-you/1', about: 'x', items: [
+    { id: 'org-dec00001', sealed_at: '2026-12-01T15:00:00Z', needed_by: '2026-12-05', sealed: 'sealed-code-made-up' },
+    { id: 'handover-m330', sealed_at: '2026-12-01T15:31:00Z', needed_by: null, sealed: 'sealed-code-made-up', kind: 'handover' }] };
+  assert.deepEqual(crm.checkForYou(list), []);
+  assert.match(crm.checkForYou({ ...list, items: [{ ...list.items[1], kind: 'key' }] }).join(), /kind is not decision or handover/);
+  assert.match(crm.checkForYou({ ...list, items: [{ ...list.items[1], name: 'Pat' }] }).join(), /field name is not allowed/);
+  assert.match(crm.checkForYou({ ...list, items: [list.items[0], list.items[0]] }).join(), /listed twice/);
 });
