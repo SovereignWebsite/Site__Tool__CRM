@@ -4,6 +4,10 @@ For cl-2.crm.dev@SovereignWebsite.dinis (account B). Read [now.md](now.md) first
 
 Before anything else, read the CRM history (history/README.md in the CRM team vault m330f3fd, kept by cl-1.crm.historian) and this repository's ABP (site/policy/abp.json).
 
+## Hand-overs: QR pictures only
+
+Hand-overs and keys move as QR pictures only (Dinis, 1 Dec 2026). Never give a person a long link or code text: no #/me?open= links, no k1 or m1 text, in messages, drafts or chat. Long links stay in logs, histories and link previews, and they are unusable. A short plain link to the site is fine. The person copies, pastes or drops the QR picture on the You page.
+
 ## The policy that binds you: read it first
 
 This repository's Agent Behaviour Policy (ABP) is [site/policy/abp.json](../../site/policy/abp.json), in plain English at https://crm.tool.sovereignweb.site/policy/. It binds every agent here. Read it before any change, and again after every compaction. Anything it does not list is not allowed.

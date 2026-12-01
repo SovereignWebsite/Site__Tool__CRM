@@ -93,3 +93,7 @@ The **Requests** page (`send/`) lets you ask the CRM's keeper agent for somethin
 - `iac/`: the site request. `notes/`: plan, log and hand-overs.
 
 Code: Apache-2.0. Text and data: CC BY 4.0.
+
+## Hand-overs: QR pictures only
+
+Hand-overs and keys move as QR pictures only (Dinis, 1 Dec 2026). Never give a person a long link or code text: no #/me?open= links, no k1 or m1 text, in messages, drafts or chat. Long links stay in logs, histories and link previews, and they are unusable. A short plain link to the site is fine. The person copies, pastes or drops the QR picture on the You page.

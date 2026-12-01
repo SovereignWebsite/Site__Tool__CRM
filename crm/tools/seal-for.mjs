@@ -3,9 +3,9 @@
 // site's "You" page opens. Run by the agent that holds the vault key; the key goes only inside the sealed message.
 //   node crm/tools/seal-for.mjs --to <file with the person's key QR text or k1 code> --vault-key-file <file>
 //        --sign-key <file: this agent's ECDSA P-256 signing key, PKCS8 DER> --from-bundle crm/team/keys/<agent>.json
-//        --for "<who it is for>" --vault-name "<name>" [--out <file>] [--qr <file.png>] [--link]
-// --link also prints a link that opens the hand-over on the You page in one tap (the code rides in the fragment, which never
-// reaches a server; the page checks its signature as usual and then clears it from the address). cl-1.conductor.crm, 1 Dec 2026.
+//        --for "<who it is for>" --vault-name "<name>" [--out <file>] [--qr <file.png>]
+// Give the person the QR picture (--qr), never a link or the code text: Dinis, 1 Dec 2026, "It should all be done using QR
+// codes" (the --link option is removed).
 // Prints the QR text to stdout (it is sealed: safe to paste), never the vault key. Uses the Email Cell's vendored
 // pki.sgit.ai library (v0.2.28, unedited). By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -41,4 +41,4 @@ if (opt('qr')) {
   writeFileSync(opt('qr'), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]));
 }
 console.log(out);
-if (args.includes('--link')) console.log('https://crm.tool.sovereignweb.site/app/#/me?open=' + encodeURIComponent(out));
+if (args.includes('--link')) { console.error('--link is removed: hand-overs go as QR pictures only (use --qr).'); process.exit(2); }
