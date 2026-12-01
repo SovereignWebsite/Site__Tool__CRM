@@ -120,7 +120,7 @@ async function axe(page, label) {
       // The Board: columns under The Board, the table under The Day; Move asks first, in a sentence.
       await p.goto(`${ORIGIN}/workshop/the-board/frame.html?design=board`);
       check(await seen(p.locator('.columns .col')), `${w} the-board: no columns under The Board`);
-      check(((await p.textContent('.ws-needs')) || '').trim() === 'Needs you: Oakmere Studio (demo) (a question) and 1 more', `${w} the-board: the Needs you line reads "${await p.textContent('.ws-needs')}"`);
+      check(((await p.textContent('.ws-needs')) || '').trim() === 'Needs you: Oakmere Studio (demo), a question, and 1 more', `${w} the-board: the Needs you line reads "${await p.textContent('.ws-needs')}"`);
       await p.selectOption('select[data-move="d01"]', 'talking');
       check(await seen(p.locator('.ws-confirm p', { hasText: 'Move Harbour Lantern Ltd (demo) to Talking? You become its owner.' })), `${w} the-board: Move did not ask first`);
       await p.click('[data-yes]');
