@@ -20,7 +20,7 @@ const schemas = Object.fromEntries(readdirSync(SCHEMAS).filter((n) => n.endsWith
 const KNOWN_OUTSIDE = ['crm.agent/1', 'crm.admin.team/1', 'crm.vault-app.demo/1', 'crm.proposal/1', 'demo.twin/1'];
 const known = new Set([...Object.keys(schemas), ...Object.values(schemas).flatMap((s) => s['x-crm'].read_as_same), ...KNOWN_OUTSIDE]);
 
-export async function driftCheck({ model = join(ROOT, 'crm', 'model', 'crm.mjs'), sources = ROOT, gmail = null, ios = null, vault = null, keys = [] } = {}) {
+export async function driftCheck({ model = join(ROOT, 'crm', 'model', 'crm.mjs'), sources = ROOT, gmail = null, ios = null, vault = null, keys = [], vault_id = null, git = null } = {}) {
 const drift = [], notes = [], found = [];
 
 // ---------- 1. model ----------
@@ -58,6 +58,8 @@ if (model) {
   }
   // Agent views (org-task0045 part 2): every menu section has a view, or is listed in VIEW_EXEMPT with its reason.
   if (m.VIEW_PAGES && m.SECTIONS) for (const sct of m.SECTIONS) if (!m.VIEW_PAGES.includes(sct.id) && !(m.VIEW_EXEMPT && sct.id in m.VIEW_EXEMPT)) drift.push(`page ${sct.id}: no agent view (add it to VIEW_PAGES, or to VIEW_EXEMPT with a reason)`);
+  // Ids (org-task0045 part 3): a repository's docs/objectives.json must check out.
+  if (m.checkObjectives && sources) { const p = join(sources, 'docs', 'objectives.json'); if (existsSync(p)) { let doc = null; try { doc = JSON.parse(readFileSync(p, 'utf8')); } catch { drift.push('docs/objectives.json is not JSON'); } if (doc) for (const e of m.checkObjectives(doc)) drift.push(`docs/objectives.json: ${e}`); } }
   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);
   if (m.TASK_STAGES) same('task stages (TASK_STAGES)', m.TASK_STAGES.map((s) => s.id), P('crm.task/1').stage.enum);
@@ -125,6 +127,18 @@ if (vault) {
     for (const e of validate(s, rec)) found.push(`${p} (${rule[1]}): ${e}`);
   }
   notes.push(`vault ${vault}: ${Object.entries(counts).map(([k, n]) => `${n} ${k}`).join(', ') || 'no records'}`);
+  // CRM-Item trailers (org-task0045 part 3): with --git <repository> and --vault-id, every trailer that names this vault
+  // must name a record it holds. Reported, like the other vault findings.
+  if (git && vault_id) {
+    const C = await import(pathToFileURL(model || join(ROOT, 'crm', 'model', 'crm.mjs')).href);
+    const vfiles = Object.fromEntries(files.map((p) => [p, readFileSync(join(vault, p), 'utf8')]));
+    const v = C.readVault(vfiles, { vault_id });
+    const log = (await import('node:child_process')).execFileSync('git', ['-C', git, 'log', '--format=%H%x00%B%x01'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    let n = 0;
+    for (const entry of log.split('\x01')) { const [sha, body] = entry.trim().split('\x00'); if (!sha) continue;
+      for (const ref of C.commitRefs(body)) { n++; const r = C.parseRef(ref); if (!r) found.push(`commit ${sha.slice(0, 7)}: CRM-Item ${ref} is not a ref`); else if (C.refExists(v, r) === false) found.push(`commit ${sha.slice(0, 7)}: CRM-Item ${ref} names no record in ${vault_id}`); } }
+    notes.push(`${n} CRM-Item trailer(s) in ${git}`);
+  }
   // An agent's key_fp must be its SIGNING fingerprint (cl-1.crm.historian, 1 Dec 2026: an encryption fingerprint is an easy
   // mistake). Checked against the published bundles: crm/team/keys/*.json, plus any keys files passed (--keys, a JSON with
   // keys: [...] such as SovereignWebsite__IaC team/keys.json). A fingerprint found in none of them is not flagged.
@@ -146,7 +160,7 @@ return { drift, notes, found };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
-  const { drift, notes, found } = await driftCheck({ model: arg('--model'), sources: arg('--sources'), gmail: arg('--gmail') ?? null, ios: arg('--ios') ?? null, vault: arg('--vault') ?? null, keys: process.argv.flatMap((x, i, all) => (x === '--keys' && all[i + 1] ? [all[i + 1]] : [])) });
+  const { drift, notes, found } = await driftCheck({ model: arg('--model'), sources: arg('--sources'), gmail: arg('--gmail') ?? null, ios: arg('--ios') ?? null, vault: arg('--vault') ?? null, keys: process.argv.flatMap((x, i, all) => (x === '--keys' && all[i + 1] ? [all[i + 1]] : [])), vault_id: arg('--vault-id') ?? null, git: arg('--git') ?? null });
   for (const n of notes) console.log(`note: ${n}`);
   for (const f of found) console.log(`vault: ${f}`);
   for (const d of drift) console.log(`DRIFT: ${d}`);

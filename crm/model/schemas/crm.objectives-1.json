@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.objectives-1.json",
+  "title": "crm.objectives/1",
+  "description": "A repository's objectives, each with a unique id that vault records and commits can cite as gh:<owner>/<repo>/docs/objectives.json#<id>. Kept by the repository's keeper.",
+  "x-crm": {
+    "path": "docs/objectives.json (in a repository, not a vault)",
+    "status": "current (org-task0045)",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkObjectives, parseRef, refIndex",
+    "read_as_same": [],
+    "key": "objectives[].id"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "repo",
+    "objectives"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.objectives/1"
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "objectives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "open",
+              "done",
+              "dropped"
+            ]
+          },
+          "owner": {
+            "type": "string"
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(crm:[a-z0-9]{4,32}/[a-z]+/[A-Za-z0-9][A-Za-z0-9_-]{0,63}|git:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{7,40}|gh:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+#[A-Za-z0-9_.-]{1,80})$"
+            },
+            "description": "ids of what this record serves or came from: crm:<vault>/<type>/<id>, git:<owner>/<repo>@<sha>, gh:<owner>/<repo>/<path>#<anchor> (org-task0045)"
+          }
+        }
+      }
+    }
+  }
+}
