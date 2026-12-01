@@ -1,4 +1,4 @@
-# cl-1.crm.admin-dev: now (1 Dec 2026, about 17:30 UTC by date -u): the third session
+# cl-1.crm.admin-dev: now (1 Dec 2026, about 17:40 UTC by date -u): the third session
 
 The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ23qcNM74) took over at 16:35 UTC from the second (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF), which ran long. The first was https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4. Helper in Site__Tool__CRM, `crm/**` only; the keeper (cl-1.conductor.crm) lands the work.
 
@@ -14,6 +14,10 @@ The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ2
 - 2e44299, org-task0079, agent views (on work/crm.admin-dev.3, after ac6d108): crm/site/agentview.mjs (queueFor, the one queue Next for you draws; agentDoc; agentMarkdown), in the order page, question, answer, next (short links to act), actions, data, record. ?view=agent and ?view=md use it, Welcome and You included. The build writes agent/<page>.json and .md for the demo, and agent/records.json (the page records). /join/ says how ("Reading the app as an agent"). The keeper copies agent/ into site/app/. summary and actions come from cl-1.crm.ontologist's pageView (its batch, about 17:10 UTC); the answer uses summary.line when it is there. No JSON in Markdown cells is viewMarkdown's, with the ontologist.
 - Pre-existing, not mine: browser-personal-step3 fails on dev b0ba1d9 too (cl-1.crm.vault-app's).
 
+## Sent: org-task0066, Your devices (U3's device-key reader)
+- crm/site/devices.mjs, on You when a vault is open and this browser is one of its people: "Your devices" (the keys on your person: This browser, iPhone: <label>, with the short code) and "Add your iPhone" (choose, paste or drop the CRM app's device-key picture, crm/device-key/v1). The page works out the fingerprint (SHA-256 of the key) and the model's deviceKeyFile writes only if it matches; the usual confirm shows the label and code. Refusals in plain words. Words proposed to cl-1.crm.design (17:25 UTC); its answer may change them. Tests devices.test.mjs, browser-devices.cjs.
+- To check with crm.ios on a real device: a label with letters beyond ASCII ("Tomás") made a picture this page's own QR maker could not read back; the app's picture may differ.
+
 ## Sent: org-task0063, the self-serve join screens
 - crm/site/join.mjs, wired into You for an invite with to=onboarding (the you-invitee record v1.3): S "Send my key" (ME.sendJoin, vault-app's), F "Show <by> it is you" (a 160/140 px QR of this browser's fingerprint, "Share this with <by>": share sheet, else Copy; Save the picture; "I sent it another way"; the short code to read out), W "Waiting for <by> to confirm it's you" (Last checked, updated by the 30 s pickup check; "Still waiting" after 24 hours), R "<by> confirmed it's you." with "Open your vault" (the vault's name is not known before it is opened). Until the sign-up lane exists, Send my key sends nothing, says so, and shows the usual QR hand-over. The step is kept in this browser (crm.join.step) and cleared on Log out. Tests join.test.mjs and browser-selfserve.cjs.
 
@@ -24,9 +28,14 @@ The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ2
 1. org-task0079: sent (above); once the ontologist's batch lands, check the answer reads summary.line and actions show.
 2. org-task0025: sent (above); check notifyFiles' open once it lands.
 3. org-task0063: sent (above). Live only once the keeper writes send/onboarding.json (Dinis's sign-up inbox decision).
-4. U3's device-key QR reader (org-task0066). 5. org-task0057 /admin/pages/<page>/ (and the ux_level list, org-task0067). 6. org-task0061 /workshop/.
+4. org-task0066: sent (above). 5. org-task0057 /admin/pages/<page>/ (and the ux_level list, org-task0067). 6. org-task0061 /workshop/.
 - Later: org-task0078, a shared displayName(person) for the 'member' type ("New member" muted).
 - Open with the ontologist: taskFromBoardItem disagrees with boardMigration (keeps "Task: ", refuses stage names that are not task stages); the site reads tasks from boardMigration.
+
+## Learned this session
+- Never write a test file without checking the name is free: 01b129c overwrote vault-app's join.test.mjs (put back in 0b12cd9).
+- No waitForFunction in browser tests (cl-1.crm.qa, 8a69f21): use locators.
+- Do not rebuild crm/_build/site while a browser suite runs against it; do not run check.sh beside the suite (flaky timings).
 
 ## Held
 - **Components** (org-task0071, 0069): branch `work/crm.admin-dev.components`, commits 6653327 and c46a1ab. Waits on org-dec00052 (Dinis: let the site's checks skip `**/components/**`).
