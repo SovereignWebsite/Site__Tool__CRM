@@ -1,0 +1,203 @@
+{
+ "schema": "crm.agent-tools.expected/1",
+ "now": "2026-12-01T12:00:00Z",
+ "rules": "Short plain text; at most 40 rows, then \"and N more.\"; at most 4,000 characters, cut at a whole row; secret-shaped text as [hidden] (llm.mjs unsecret).",
+ "calls": [
+  {
+   "vault": "vault-o03.json",
+   "tool": "crm_summary",
+   "args": {},
+   "text": "This CRM vault holds made-up data only. 1 company and 2 people. Leads by stage: 1 New. 1 decision waits for an answer. Today is 2026-12-01."
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "board",
+   "args": {
+    "stage": ""
+   },
+   "text": "Example Security (demo): New; owner Owner B; next step: Find the right person; due 2026-12-03"
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "board",
+   "args": {
+    "stage": "Moon"
+   },
+   "text": "There is no stage called Moon. The stages are: New, Contacted, Talking, Proposal, Done, Parked."
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "board",
+   "args": {
+    "stage": "Proposal"
+   },
+   "text": "No company is at that stage."
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "company",
+   "args": {
+    "name_or_id": "example security"
+   },
+   "text": "Example Security (demo) (id o03)\nkind: prospect\ndomain: security.example.net\nlead: Example Security (demo): New; owner Owner B; next step: Find the right person; due 2026-12-03\nperson: Hugo Brandt, CTO\nperson: Inês Costa, CISO\ndecision: Offer Example Security (demo) a four-week pilot? (waiting for an answer)"
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "company",
+   "args": {
+    "name_or_id": "nobody"
+   },
+   "text": "No company matches nobody."
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "decisions",
+   "args": {
+    "open_only": true
+   },
+   "text": "o03: Offer Example Security (demo) a four-week pilot? [Yes, offer the pilot / No / Ask again in January] recommended: Yes, offer the pilot; due 2026-11-25"
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "decisions",
+   "args": {
+    "open_only": false
+   },
+   "text": "o03: Offer Example Security (demo) a four-week pilot? [Yes, offer the pilot / No / Ask again in January] recommended: Yes, offer the pilot; due 2026-11-25"
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "decision",
+   "args": {
+    "id": "o03"
+   },
+   "text": "Offer Example Security (demo) a four-week pilot? (about Example Security (demo))\noption: Yes, offer the pilot, then Owner B sends the pilot terms this week\noption: No, then park the lead and say why\noption: Ask again in January, then the lead waits\nwhy: They asked twice, the right person is now known, and a pilot costs us little.\ncontext: Two replies in November, both asking about a trial (made up for the demo).\ncontext: No contract or price agreed; a pilot is free for four weeks.\ncontext: Owner B has room this week; nobody else is waiting on Owner B.\nwaiting on it: Hugo Brandt, Inês Costa\nasked by Owner B\nNot answered yet."
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "decision",
+   "args": {
+    "id": "nothing like it"
+   },
+   "text": "No decision matches nothing like it."
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "find_person",
+   "args": {
+    "name": "inês"
+   },
+   "text": "Inês Costa, CISO at Example Security (demo); met at Web Summit 2026"
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "find_person",
+   "args": {
+    "name": "ines"
+   },
+   "text": "Inês Costa, CISO at Example Security (demo); met at Web Summit 2026"
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "find_person",
+   "args": {
+    "name": "zoe"
+   },
+   "text": "Nobody called zoe."
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "due",
+   "args": {
+    "days": 2
+   },
+   "text": "Example Security (demo): New; owner Owner B; next step: Find the right person; due 2026-12-03"
+  },
+  {
+   "vault": "vault-o03.json",
+   "tool": "due",
+   "args": {
+    "days": 1
+   },
+   "text": "Nothing is due in the next 1 day."
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "crm_summary",
+   "args": {},
+   "text": "Example Many (made up) holds made-up data only. Made up for the shared agent-tools tests. 45 companies and 2 people. Leads by stage: 43 New, 1 Talking, 1 Done. No decision waits for an answer. 1 next step is overdue. Today is 2026-12-01."
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "board",
+   "args": {
+    "stage": ""
+   },
+   "text": "Example Many 03: New; owner Owner A; next step: Use the code [hidden] to log in; due 2026-12-02\nExample Many 04: New; owner Owner A; next step: Say hello; due 2026-12-14\nExample Many 05: New; owner Owner A; next step: Say hello; due 2026-12-15\nExample Many 06: New; owner Owner A; next step: Say hello; due 2026-12-16\nExample Many 07: New; owner Owner A; next step: Say hello; due 2026-12-17\nExample Many 08: New; owner Owner A; next step: Say hello; due 2026-12-18\nExample Many 09: New; owner Owner A; next step: Say hello; due 2026-12-19\nExample Many 10: New; owner Owner A; next step: Say hello; due 2026-12-20\nExample Many 11: New; owner Owner A; next step: Say hello; due 2026-12-21\nExample Many 12: New; owner Owner A; next step: Say hello; due 2026-12-22\nExample Many 13: New; owner Owner A; next step: Say hello; due 2026-12-23\nExample Many 14: New; owner Owner A; next step: Say hello; due 2026-12-24\nExample Many 15: New; owner Owner A; next step: Say hello; due 2026-12-10\nExample Many 16: New; owner Owner A; next step: Say hello; due 2026-12-11\nExample Many 17: New; owner Owner A; next step: Say hello; due 2026-12-12\nExample Many 18: New; owner Owner A; next step: Say hello; due 2026-12-13\nExample Many 19: New; owner Owner A; next step: Say hello; due 2026-12-14\nExample Many 20: New; owner Owner A; next step: Say hello; due 2026-12-15\nExample Many 21: New; owner Owner A; next step: Say hello; due 2026-12-16\nExample Many 22: New; owner Owner A; next step: Say hello; due 2026-12-17\nExample Many 23: New; owner Owner A; next step: Say hello; due 2026-12-18\nExample Many 24: New; owner Owner A; next step: Say hello; due 2026-12-19\nExample Many 25: New; owner Owner A; next step: Say hello; due 2026-12-20\nExample Many 26: New; owner Owner A; next step: Say hello; due 2026-12-21\nExample Many 27: New; owner Owner A; next step: Say hello; due 2026-12-22\nExample Many 28: New; owner Owner A; next step: Say hello; due 2026-12-23\nExample Many 29: New; owner Owner A; next step: Say hello; due 2026-12-24\nExample Many 30: New; owner Owner A; next step: Say hello; due 2026-12-10\nExample Many 31: New; owner Owner A; next step: Say hello; due 2026-12-11\nExample Many 32: New; owner Owner A; next step: Say hello; due 2026-12-12\nExample Many 33: New; owner Owner A; next step: Say hello; due 2026-12-13\nExample Many 34: New; owner Owner A; next step: Say hello; due 2026-12-14\nExample Many 35: New; owner Owner A; next step: Say hello; due 2026-12-15\nExample Many 36: New; owner Owner A; next step: Say hello; due 2026-12-16\nExample Many 37: New; owner Owner A; next step: Say hello; due 2026-12-17\nExample Many 38: New; owner Owner A; next step: Say hello; due 2026-12-18\nExample Many 39: New; owner Owner A; next step: Say hello; due 2026-12-19\nExample Many 40: New; owner Owner A; next step: Say hello; due 2026-12-20\nExample Many 41: New; owner Owner A; next step: Say hello; due 2026-12-21\nExample Many 42: New; owner Owner A; next step: Say hello; due 2026-12-22\nand 5 more."
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "board",
+   "args": {
+    "stage": "talking"
+   },
+   "text": "Example Many 01: Talking; owner Owner A; next step: Send the deck; due 2026-11-28 (overdue)"
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "company",
+   "args": {
+    "name_or_id": "m03"
+   },
+   "text": "Example Many 03 (id m03)\nkind: prospect\ndomain: many03.example.org\nlead: Example Many 03: New; owner Owner A; next step: Use the code [hidden] to log in; due 2026-12-02"
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "decisions",
+   "args": {
+    "open_only": true
+   },
+   "text": "No decision waits for an answer."
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "decisions",
+   "args": {
+    "open_only": false
+   },
+   "text": "m02: Close Example Many 02? [Yes / No] recommended: Yes; due 2026-11-25; answered Yes by Owner A"
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "decision",
+   "args": {
+    "id": "m02"
+   },
+   "text": "Close Example Many 02? (about Example Many 02)\noption: Yes\noption: No\nasked by Owner A\nAnswered Yes by Owner A on 2026-11-24: done."
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "find_person",
+   "args": {
+    "name": "ana"
+   },
+   "text": "Ana Example, CEO at Example Many 01\nAna Other at Example Many 02"
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "due",
+   "args": {
+    "days": 1
+   },
+   "text": "Example Many 01: Talking; owner Owner A; next step: Send the deck; due 2026-11-28 (overdue)\nExample Many 03: New; owner Owner A; next step: Use the code [hidden] to log in; due 2026-12-02"
+  },
+  {
+   "vault": "vault-many.json",
+   "tool": "due",
+   "args": {
+    "days": 0
+   },
+   "text": "Example Many 01: Talking; owner Owner A; next step: Send the deck; due 2026-11-28 (overdue)"
+  }
+ ]
+}

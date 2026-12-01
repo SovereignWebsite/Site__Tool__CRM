@@ -1,0 +1,15 @@
+{
+ "schema": "crm.agent-tools.vault/1",
+ "synthetic": true,
+ "about": "Made up: the demo's company o03 (Example Security), its two people, lead and decision; the stage 'won' is named Done and marked done. Shared with crm.ios.",
+ "now": "2026-12-01T12:00:00Z",
+ "files": {
+  "manifest.json": "{\"schema\": \"crm.vault/1\", \"synthetic\": true}",
+  "crm/stages.json": "{\"schema\": \"crm.stages/1\", \"synthetic\": true, \"stages\": [{\"id\": \"new\", \"name\": \"New\"}, {\"id\": \"contacted\", \"name\": \"Contacted\"}, {\"id\": \"talking\", \"name\": \"Talking\"}, {\"id\": \"proposal\", \"name\": \"Proposal\"}, {\"id\": \"won\", \"name\": \"Done\", \"done\": true}, {\"id\": \"parked\", \"name\": \"Parked\"}]}",
+  "orgs/o03.json": "{\n  \"schema\": \"demo.org/1\",\n  \"synthetic\": true,\n  \"id\": \"o03\",\n  \"name\": \"Example Security (demo)\",\n  \"domain\": \"security.example.net\",\n  \"kind\": \"prospect\"\n}\n",
+  "people/p03.json": "{\n  \"schema\": \"demo.person/1\",\n  \"synthetic\": true,\n  \"id\": \"p03\",\n  \"name\": \"Hugo Brandt\",\n  \"first\": \"Hugo\",\n  \"emails\": [\n    \"hugo.brandt@security.example.net\"\n  ],\n  \"org\": \"o03\",\n  \"role\": \"CTO\",\n  \"kind\": \"prospect\"\n}\n",
+  "people/p11.json": "{\n  \"schema\": \"demo.person/1\",\n  \"synthetic\": true,\n  \"id\": \"p11\",\n  \"name\": \"Inês Costa\",\n  \"first\": \"Inês\",\n  \"emails\": [\n    \"ines.costa@security.example.net\"\n  ],\n  \"org\": \"o03\",\n  \"role\": \"CISO\",\n  \"kind\": \"prospect\",\n  \"met\": \"Web Summit 2026\"\n}\n",
+  "crm/leads/o03.json": "{\n  \"schema\": \"crm.lead/1\",\n  \"synthetic\": true,\n  \"org\": \"o03\",\n  \"stage\": \"new\",\n  \"owner\": \"Owner B\",\n  \"next_step\": \"Find the right person\",\n  \"next_step_due\": \"2026-12-03\",\n  \"updated_at\": \"2026-11-15T12:00:00Z\"\n}\n",
+  "crm/decisions/o03.json": "{\n  \"schema\": \"crm.decision/1\",\n  \"synthetic\": true,\n  \"org\": \"o03\",\n  \"question\": \"Offer Example Security (demo) a four-week pilot?\",\n  \"options\": [\n    {\n      \"id\": \"yes\",\n      \"label\": \"Yes, offer the pilot\",\n      \"then\": \"Owner B sends the pilot terms this week\"\n    },\n    {\n      \"id\": \"no\",\n      \"label\": \"No\",\n      \"then\": \"park the lead and say why\"\n    },\n    {\n      \"id\": \"later\",\n      \"label\": \"Ask again in January\",\n      \"then\": \"the lead waits\"\n    }\n  ],\n  \"recommendation\": \"yes\",\n  \"why\": \"They asked twice, the right person is now known, and a pilot costs us little.\",\n  \"context\": [\n    \"Two replies in November, both asking about a trial (made up for the demo).\",\n    \"No contract or price agreed; a pilot is free for four weeks.\",\n    \"Owner B has room this week; nobody else is waiting on Owner B.\"\n  ],\n  \"blocks\": [\n    \"p03\",\n    \"p11\"\n  ],\n  \"asked_by\": \"Owner B\",\n  \"asked_at\": \"2026-11-21T12:00:00Z\",\n  \"due\": \"2026-11-25\"\n}\n"
+ }
+}
