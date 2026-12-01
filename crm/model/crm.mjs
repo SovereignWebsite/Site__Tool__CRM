@@ -1400,7 +1400,8 @@ export function decisionQueue(v, now = Date.now()) {
     const due = decisionDueAt(d), db = decisionBlocks(v, decisionKey(d)), blocked = db.items.length + db.people.length, waits = !!String(d.if_you_wait || '').trim();
     const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
     const asked = Date.parse(d.asked_at || '') || null;
-    return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked,
+    const challenges = openChallenges(v, 'decision', decisionKey(d)).length;
+    return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked, challenges, challenge_label: challengeLabel(challenges),
       hard: due != null && waits && due <= today + DAYMS, overdue: due != null && due < now,
       stale: tier === 'later' && asked != null && now - asked > 7 * DAYMS, due, asked };
   });
@@ -1688,7 +1689,13 @@ export function pageWorkflowFile(pw) {
 // on.type is lead (id: the company id; a comment on a company is on its lead), task, initiative or decision (its key).
 // A comment is never edited: a reply, a resolution and a booked call are new comments. kind: comment; blocker (open until
 // a 'resolved' reply); call (asks for a call: call.with, call.slots?; a reply carrying call.booked books it); resolved.
-export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved'];
+export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved', 'challenge'];
+// A challenge (Dinis Cruz, 1 Dec 2026: "we might have made a design decision that they can challenge"; and "what they might
+// describe a bug might be a feature"; cl-1.conductor.crm chose it first from the IssuesFS note): a comment of kind
+// 'challenge' on a decision (answered or not), a task or a page. It never changes what it challenges. It stays open until
+// a reply of kind 'resolved' closes it, as a blocker does. The decision's page shows "1 open challenge"; an answered
+// decision with an open challenge is listed by challengedDecisions for the decider, who may ask it again or not.
+export const CHALLENGE_TARGETS = ['decision', 'task', 'page'];
 export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page'];
 export const INITIATIVE_STAGES = [{ id: 'open', name: 'Open' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' }];
 const targetExists = (v, on) => on?.type === 'lead' ? v.orgs.some((o) => o.id === on.id)
@@ -1711,7 +1718,9 @@ export function checkComment(v, c) {
   const parent = c.reply_to != null ? (v.comments || []).find((x) => x.id === c.reply_to) : null;
   if (c.reply_to != null && !parent) e.push(`${at} no comment ${c.reply_to} to reply to`);
   if (parent && (parent.on?.type !== c.on?.type || parent.on?.id !== c.on?.id)) e.push(`${at} replies to a comment on something else`);
-  if (c.kind === 'resolved' && (!parent || !['blocker', 'call'].includes(parent.kind))) e.push(`${at} resolved must reply to a blocker or a call`);
+  if (c.kind === 'resolved' && (!parent || !['blocker', 'call', 'challenge'].includes(parent.kind))) e.push(`${at} resolved must reply to a blocker, a call or a challenge`);
+  if (c.kind === 'challenge' && !CHALLENGE_TARGETS.includes(c.on?.type)) e.push(`${at} a challenge is on a ${CHALLENGE_TARGETS.join(', ')} only`);
+  if (c.kind === 'challenge' && c.reply_to != null) e.push(`${at} a challenge starts its own thread (no reply_to)`);
   if (c.kind === 'call' && !(Array.isArray(c.call?.with) && c.call.with.length)) e.push(`${at} a call needs call.with`);
   if (c.call != null) {
     e.push(...taggedErrors(v, c.call.with, `${at} call.with:`).map((x) => x.replace(' tagged ', ' ')));
@@ -1741,6 +1750,19 @@ export function commentsOn(v, type, id) {
 export function openBlockers(v, type, id) {
   const cs = commentsOn(v, type, id);
   return cs.filter((c) => c.kind === 'blocker' && !cs.some((r) => r.reply_to === c.id && r.kind === 'resolved'));
+}
+export function openChallenges(v, type, id) {
+  const cs = commentsOn(v, type, id);
+  return cs.filter((c) => c.kind === 'challenge' && !cs.some((r) => r.reply_to === c.id && r.kind === 'resolved'));
+}
+export const challengeLabel = (n) => (n > 0 ? `${n} open challenge${n === 1 ? '' : 's'}` : '');
+// Decisions already answered or closed that have an open challenge, oldest challenge first: for the decider to look at.
+export function challengedDecisions(v) {
+  return (v.decisions || []).filter((d) => d && (d.answer != null || d.closed != null)).map((d) => {
+    const open = openChallenges(v, 'decision', decisionKey(d));
+    return { id: decisionKey(d), title: d.title || d.question, state: d.answer != null ? 'answered' : 'closed', open: open.length, label: challengeLabel(open.length),
+      challenges: open.map((c) => ({ id: c.id, by: c.by, at: c.at, text: c.text.slice(0, 200) })).sort((a, b) => a.at.localeCompare(b.at)) };
+  }).filter((r) => r.open > 0).sort((a, b) => a.challenges[0].at.localeCompare(b.challenges[0].at));
 }
 export function openCalls(v, type, id) {
   const cs = commentsOn(v, type, id);
@@ -1795,7 +1817,7 @@ export function claimTaskFile(v, taskId, { person, at }) {
 export function taggedIn(v, person) {
   const has = (r) => Array.isArray(r.tagged) && r.tagged.includes(person);
   return [
-    ...(v.comments || []).filter((c) => has(c) || c.call?.with?.includes(person)).map((c) => ({ type: 'comment', id: c.id, on: c.on, kind: c.kind, by: c.by, at: c.at, text: c.text.slice(0, 200), open: c.kind === 'blocker' ? openBlockers(v, c.on.type, c.on.id).some((x) => x.id === c.id) : c.kind === 'call' ? openCalls(v, c.on.type, c.on.id).some((x) => x.id === c.id) : false })),
+    ...(v.comments || []).filter((c) => has(c) || c.call?.with?.includes(person)).map((c) => ({ type: 'comment', id: c.id, on: c.on, kind: c.kind, by: c.by, at: c.at, text: c.text.slice(0, 200), open: c.kind === 'blocker' ? openBlockers(v, c.on.type, c.on.id).some((x) => x.id === c.id) : c.kind === 'challenge' ? openChallenges(v, c.on.type, c.on.id).some((x) => x.id === c.id) : c.kind === 'call' ? openCalls(v, c.on.type, c.on.id).some((x) => x.id === c.id) : false })),
     ...(v.tasks || []).filter(has).map((t) => ({ type: 'task', id: t.id, title: t.title, stage: t.stage, at: t.updated_at, open: !TASK_DONE.has(t.stage) })),
     ...(v.initiatives || []).filter(has).map((i) => ({ type: 'initiative', id: i.id, title: i.title, stage: i.stage, at: i.updated_at, open: i.stage === 'open' })),
   ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -1839,6 +1861,8 @@ export const FLOWS = [
     transitions: [{ from: null, to: 'open', via: 'initiativeFile', by: 'anyone' }, { from: '*', to: '*', via: 'initiativeFile', by: 'the owner' }] },
   { schema: 'crm.flow/1', id: 'blocker', record: 'crm.comment/1', field: 'kind blocker, and its replies', states: [{ id: 'open', name: 'Blocked' }, { id: 'resolved', name: 'Resolved', terminal: true }], free: false,
     transitions: [{ from: null, to: 'open', via: 'commentFile (kind blocker)', by: 'anyone' }, { from: 'open', to: 'resolved', via: 'commentFile (kind resolved, reply_to)', by: 'anyone' }] },
+  { schema: 'crm.flow/1', id: 'challenge', record: 'crm.comment/1', field: 'kind challenge, and its replies (on a decision, task or page; never changes it)', states: [{ id: 'open', name: 'Challenged' }, { id: 'resolved', name: 'Resolved', terminal: true }], free: false,
+    transitions: [{ from: null, to: 'open', via: 'commentFile (kind challenge)', by: 'anyone' }, { from: 'open', to: 'resolved', via: 'commentFile (kind resolved, reply_to)', by: 'anyone' }] },
   { schema: 'crm.flow/1', id: 'call', record: 'crm.comment/1', field: 'kind call, and its replies', states: [{ id: 'asked', name: 'Call asked' }, { id: 'booked', name: 'Booked', terminal: true }, { id: 'resolved', name: 'Resolved', terminal: true }], free: false,
     transitions: [{ from: null, to: 'asked', via: 'commentFile (kind call)', by: 'anyone' }, { from: 'asked', to: 'booked', via: 'commentFile (a reply with call.booked)', by: 'anyone' }, { from: 'asked', to: 'resolved', via: 'commentFile (kind resolved)', by: 'anyone' }] },
   { schema: 'crm.flow/1', id: 'draft', record: 'drafts/<id>.json (v: 1)', field: 'derived: approval and send', states: [{ id: 'draft', name: 'Draft' }, { id: 'approved', name: 'Approved' }, { id: 'sent', name: 'Sent', terminal: true }], free: false,
@@ -1864,6 +1888,7 @@ export function flowCounts(v) {
     invite: count(MEMBER_STAGES.map((s) => s.id), (v.onboarding || []).filter((o) => o.track === 'member').map((o) => o.stage)),
     initiative: count(INITIATIVE_STAGES.map((s) => s.id), (v.initiatives || []).map((i) => i.stage)),
     blocker: count(['open', 'resolved'], cs.filter((c) => c.kind === 'blocker').map((c) => (open(c) ? 'open' : 'resolved'))),
+    challenge: count(['open', 'resolved'], cs.filter((c) => c.kind === 'challenge').map((c) => (open(c) ? 'open' : 'resolved'))),
     call: count(['asked', 'booked', 'resolved'], cs.filter((c) => c.kind === 'call').map((c) => (open(c) ? 'asked' : cs.some((r) => r.reply_to === c.id && r.call?.booked) ? 'booked' : 'resolved'))),
     draft: count(['draft', 'approved', 'sent'], ob.map((x) => x.state)),
     agent: count(['active', 'ended'], v.people.filter((p) => p.type === 'agent' && p.agent).map((p) => p.agent.status || 'active')),

@@ -1,0 +1,48 @@
+// A challenge: a comment that disputes a decision, task or page without changing it (cl-1.crm.ontologist, 1 Dec 2026).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as crm from '../model/crm.mjs';
+
+const j = (x) => JSON.stringify(x), AT = '2026-12-01T15:30:00Z';
+const vaultFiles = () => ({
+  'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A' }),
+  'orgs/o-1/org.json': j({ schema: 'crm.org/1', id: 'o-1', name: 'Example team', kind: 'community' }),
+  'crm/decisions/o-1.json': j({ schema: 'crm.decision/1', org: 'o-1', title: 'Keep contacts in your own browser', question: 'Keep contacts in the browser?',
+    options: [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], answer: { option: 'y', by: 'Owner A', at: '2026-12-01T12:00:00Z' } }),
+});
+const C = (id, extra) => j({ schema: 'crm.comment/1', id, on: { type: 'decision', id: 'o-1' }, kind: 'challenge', text: 'A phone loses its data more often than a laptop.', by: 'Pat Example', at: AT, ...extra });
+
+test('a challenge on an answered decision is open until resolved, and never changes the decision', () => {
+  const files = vaultFiles();
+  const before = files['crm/decisions/o-1.json'];
+  files['crm/comments/c-1.json'] = C('c-1');
+  let v = crm.readVault(files);
+  assert.deepEqual(crm.checkCrm(v), []);
+  assert.equal(crm.openChallenges(v, 'decision', 'o-1').length, 1);
+  const [row] = crm.challengedDecisions(v);
+  assert.equal(row.label, '1 open challenge');
+  assert.equal(row.state, 'answered');
+  assert.equal(files['crm/decisions/o-1.json'], before);
+  assert.equal(crm.flowCounts(v).challenge.open, 1);
+  files['crm/comments/c-2.json'] = j({ schema: 'crm.comment/1', id: 'c-2', on: { type: 'decision', id: 'o-1' }, kind: 'resolved', reply_to: 'c-1', text: 'Kept as answered; phones get a backup prompt.', by: 'Owner A', at: '2026-12-01T15:40:00Z' });
+  v = crm.readVault(files);
+  assert.deepEqual(crm.checkCrm(v), []);
+  assert.deepEqual(crm.challengedDecisions(v), []);
+  assert.equal(crm.flowCounts(v).challenge.resolved, 1);
+});
+
+test('an open decision shows its challenges in the queue; a challenge is only on a decision, task or page', () => {
+  const files = vaultFiles();
+  files['crm/decisions/o-1.json'] = j({ ...JSON.parse(files['crm/decisions/o-1.json']), answer: undefined });
+  files['crm/comments/c-1.json'] = C('c-1');
+  files['crm/comments/c-3.json'] = C('c-3', { at: '2026-12-01T15:31:00Z' });
+  const q = crm.decisionQueue(crm.readVault(files), Date.parse(AT));
+  assert.equal(q[0].challenges, 2);
+  assert.equal(q[0].challenge_label, '2 open challenges');
+  files['crm/comments/c-4.json'] = j({ schema: 'crm.comment/1', id: 'c-4', on: { type: 'lead', id: 'o-1' }, kind: 'challenge', text: 'x', by: 'Pat', at: AT });
+  files['crm/comments/c-5.json'] = C('c-5', { reply_to: 'c-1' });
+  const e = crm.checkCrm(crm.readVault(files)).join('\n');
+  assert.match(e, /c-4: a challenge is on a decision, task, page only/);
+  assert.match(e, /c-5: a challenge starts its own thread/);
+  assert.equal(crm.challengeLabel(0), '');
+});

@@ -1,0 +1,32 @@
+{
+  "schema": "crm.flow/1",
+  "id": "challenge",
+  "record": "crm.comment/1",
+  "field": "kind challenge, and its replies (on a decision, task or page; never changes it)",
+  "states": [
+    {
+      "id": "open",
+      "name": "Challenged"
+    },
+    {
+      "id": "resolved",
+      "name": "Resolved",
+      "terminal": true
+    }
+  ],
+  "free": false,
+  "transitions": [
+    {
+      "from": null,
+      "to": "open",
+      "via": "commentFile (kind challenge)",
+      "by": "anyone"
+    },
+    {
+      "from": "open",
+      "to": "resolved",
+      "via": "commentFile (kind resolved, reply_to)",
+      "by": "anyone"
+    }
+  ]
+}

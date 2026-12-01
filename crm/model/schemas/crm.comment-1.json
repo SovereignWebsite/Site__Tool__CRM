@@ -55,7 +55,8 @@
         "comment",
         "blocker",
         "call",
-        "resolved"
+        "resolved",
+        "challenge"
       ]
     },
     "text": {
