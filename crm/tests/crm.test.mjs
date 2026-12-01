@@ -804,12 +804,13 @@ test('readAll batch-prefetches trees and blobs where the vault library offers ba
     subtrees[`tree-${i}`] = { [`${id}.json`]: `blob-${i}`, 'notes.md': `blob-n${i}`, 'photo.png': `blob-p${i}` };
   }
   const cache = new Set(), batches = [];
+  let atOnce = 0, maxAtOnce = 0;
   let singleLoads = 0;
   const loadObj = async (id) => { if (!cache.has(id)) { singleLoads++; cache.add(id); } };
   const find = (path) => path === '/' ? nodes['/'] : nodes['/'].children[path.slice(1)];
   const fake = {
     _findNode: find,
-    _objectStore: { batchLoad: async (ids) => { batches.push(ids.length); for (const id of ids) cache.add(id); return new Map(); } },
+    _objectStore: { batchLoad: async (ids) => { batches.push(ids.length); atOnce++; maxAtOnce = Math.max(maxAtOnce, atOnce); await new Promise((r) => setTimeout(r, 5)); atOnce--; for (const id of ids) cache.add(id); return new Map(); } },
     needsLoading: (p) => { const n = find(p); return !!n && n._loaded === false && !!n._tree_id; },
     loadSubTreeOnDemand: async (p) => { const n = find(p); await loadObj(n._tree_id); for (const [name, blob] of Object.entries(subtrees[n._tree_id])) n.children[name] = { type: 'file', blob_id: blob, size: 10 }; n._loaded = true; delete n._tree_id; },
     listFolder: (p) => Object.entries(find(p).children).map(([name, c]) => ({ name, type: c.type })),
@@ -818,7 +819,8 @@ test('readAll batch-prefetches trees and blobs where the vault library offers ba
   const out = await readAll(fake, { pool: 8 });
   assert.equal(Object.keys(out).length, 120, 'the .json and .md files, not the .png');
   assert.deepEqual(Object.keys(out).slice(0, 2), ['org-0/org-0.json', 'org-0/notes.md'], 'depth-first order');
-  assert.deepEqual(batches, [60, 120], 'one batch for the 60 trees, one for the 120 blobs (the library chunks at 50)');
+  assert.deepEqual(batches, [50, 10, 50, 50, 20], 'the 60 trees, then the 120 blobs, in chunks of 50 (org-task0034, chunks in parallel)');
+  assert.ok(maxAtOnce > 1 && maxAtOnce <= 4, `chunks go up to 4 at a time, saw ${maxAtOnce}`);
   assert.equal(singleLoads, 0, 'every tree and blob came from the prefetch');
   assert.equal(JSON.parse(out['org-59/org-59.json']).blob, 'blob-59');
 });
