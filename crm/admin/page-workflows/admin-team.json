@@ -1,0 +1,46 @@
+{
+  "schema": "crm.page-workflow/1",
+  "page": "admin-team",
+  "route": "/admin/team/",
+  "name": "The team",
+  "question": "Who is on what, and who is stuck?",
+  "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+  "principles": [
+    "p-bigger-is-simpler",
+    "p-human-and-agent-view"
+  ],
+  "profiles": {},
+  "states": [
+    {
+      "id": "A",
+      "title": "As live today",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    }
+  ],
+  "transitions": [],
+  "ux_level": 2,
+  "evidence": [
+    {
+      "kind": "axe",
+      "at": "2026-12-01",
+      "by": "cl-1.crm.design",
+      "what": "Redesign live: 2,177 px at 1440 (was 10,442), 6,104 on a phone; axe clean"
+    }
+  ],
+  "next": "A cold walk on a phone; the stuck agents above the fold",
+  "components": [],
+  "versions": [
+    {
+      "v": "v1",
+      "at": "2026-12-01T15:48:54Z",
+      "what": "First record: question, level and evidence from the 1 Dec measures and the sherpa walk 05",
+      "why": "org-task0070; Dinis 1 Dec, about 15:33 UTC: each page has a unique id and a permanent record",
+      "by": "cl-1.crm.design@SovereignWebsite.dinis",
+      "ref": "vault:m330f3fd/memos/2026-12-01-ux-levels.md"
+    }
+  ]
+}

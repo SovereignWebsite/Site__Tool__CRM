@@ -1,0 +1,52 @@
+{
+  "schema": "crm.page-workflow/1",
+  "page": "follow-ups",
+  "route": "#/follow-ups",
+  "name": "Follow-ups",
+  "question": "What do I owe whom, and by when?",
+  "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+  "principles": [
+    "p-bigger-is-simpler"
+  ],
+  "profiles": {},
+  "states": [
+    {
+      "id": "A",
+      "title": "As live today",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    }
+  ],
+  "transitions": [],
+  "ux_level": 2,
+  "evidence": [
+    {
+      "kind": "axe",
+      "at": "2026-12-01",
+      "by": "cl-1.crm.design",
+      "what": "axe clean; 1,653 px"
+    },
+    {
+      "kind": "walk",
+      "at": "2026-12-01T15:41:27Z",
+      "by": "cl-1.crm.sherpa",
+      "what": "Walk 05: answers it with no ids, but the first row sits at the foot of the first phone screen; breadcrumb does not match the menu",
+      "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122"
+    }
+  ],
+  "next": "A one-line intro to lift the first row; a breadcrumb that matches the menu",
+  "components": [],
+  "versions": [
+    {
+      "v": "v1",
+      "at": "2026-12-01T15:48:54Z",
+      "what": "First record: question, level and evidence from the 1 Dec measures and the sherpa walk 05",
+      "why": "org-task0070; Dinis 1 Dec, about 15:33 UTC: each page has a unique id and a permanent record",
+      "by": "cl-1.crm.design@SovereignWebsite.dinis",
+      "ref": "vault:m330f3fd/memos/2026-12-01-ux-levels.md"
+    }
+  ]
+}

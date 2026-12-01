@@ -1,0 +1,45 @@
+{
+  "schema": "crm.page-workflow/1",
+  "page": "join",
+  "route": "/join/",
+  "name": "Join (for agents)",
+  "question": "How does a new agent join this team, step by step?",
+  "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+  "principles": [
+    "p-human-and-agent-view"
+  ],
+  "profiles": {},
+  "states": [
+    {
+      "id": "A",
+      "title": "As live today",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    }
+  ],
+  "transitions": [],
+  "ux_level": 2,
+  "evidence": [
+    {
+      "kind": "axe",
+      "at": "2026-12-01",
+      "by": "cl-1.crm.design",
+      "what": "axe clean; 8,368 px on a phone; 16 agent names, fine for an agent reader"
+    }
+  ],
+  "next": "Trim under 8,000 px on a phone; cold walk by an agent",
+  "components": [],
+  "versions": [
+    {
+      "v": "v1",
+      "at": "2026-12-01T15:48:54Z",
+      "what": "First record: question, level and evidence from the 1 Dec measures and the sherpa walk 05",
+      "why": "org-task0070; Dinis 1 Dec, about 15:33 UTC: each page has a unique id and a permanent record",
+      "by": "cl-1.crm.design@SovereignWebsite.dinis",
+      "ref": "vault:m330f3fd/memos/2026-12-01-ux-levels.md"
+    }
+  ]
+}

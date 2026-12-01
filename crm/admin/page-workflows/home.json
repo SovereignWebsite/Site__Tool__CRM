@@ -1,0 +1,46 @@
+{
+  "schema": "crm.page-workflow/1",
+  "page": "home",
+  "route": "/",
+  "name": "Home",
+  "question": "What is this, and how do I get in?",
+  "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+  "principles": [
+    "p-bigger-is-simpler",
+    "p-one-primary-action-per-step"
+  ],
+  "profiles": {},
+  "states": [
+    {
+      "id": "A",
+      "title": "As live today",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    }
+  ],
+  "transitions": [],
+  "ux_level": 2,
+  "evidence": [
+    {
+      "kind": "axe",
+      "at": "2026-12-01",
+      "by": "cl-1.crm.design",
+      "what": "axe clean; 6,797 px on a phone; no ids (crm-pages v1 measure, v0.1.121)"
+    }
+  ],
+  "next": "Write the record (this); then a cold walk at 390 px",
+  "components": [],
+  "versions": [
+    {
+      "v": "v1",
+      "at": "2026-12-01T15:48:54Z",
+      "what": "First record: question, level and evidence from the 1 Dec measures and the sherpa walk 05",
+      "why": "org-task0070; Dinis 1 Dec, about 15:33 UTC: each page has a unique id and a permanent record",
+      "by": "cl-1.crm.design@SovereignWebsite.dinis",
+      "ref": "vault:m330f3fd/memos/2026-12-01-ux-levels.md"
+    }
+  ]
+}
