@@ -44,6 +44,7 @@
     <a href="#/open">Open your vault</a>
     <a href="send/">Requests</a>
   </nav>
+  <button type="button" id="ask-toggle" class="quiet small" aria-controls="ask" aria-expanded="false">Ask</button>
   <button type="button" id="me" class="quiet small">Set your name</button>
   <label class="theme-pick" for="theme"><span>Theme</span> <select id="theme">
     <option value="auto">Auto (Day or Night)</option>
@@ -59,6 +60,7 @@
 <section id="vaulthead" class="vaulthead" aria-label="The open vault" hidden></section>
 <nav id="trail" class="trail" aria-label="Where you have been" hidden></nav>
 <main id="main"><h1>Today</h1><p class="muted">Loading…</p></main>
+<aside id="ask" class="ask" aria-label="Ask a model about this page" hidden></aside>
 <footer class="foot">CRM tool site, work in progress by cl-1.conductor.crm@SovereignWebsite.dinis. It talks only to the vault service (dev.send.sgraph.ai); vault keys never leave this browser.</footer>
 <script defer src="vendor/jsqr/1.4.0/jsQR.js"></script>
 <script defer src="vendor/sg-vault/v0.2.3/sg-send/sg-send-crypto.js"></script>

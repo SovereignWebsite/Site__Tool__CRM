@@ -10,6 +10,7 @@ import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createC
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
 import * as ME from './me.js';
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
+import { mountAsk } from './ask.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -827,6 +828,39 @@ function dashboardPanel() {
   </section>`;
 }
 
+// What the Ask panel may give a model: the records the current page shows, from the demo or a vault opened here, and
+// nothing else (cl-1.crm.llm, 1 Dec 2026). Only fields the page itself shows; secrets are hidden again in llm.mjs.
+function askView() {
+  const [path, query] = (location.hash.slice(1) || '/today').split('?');
+  const [, page, id] = path.split('/');
+  const vault = MODE === 'demo' ? 'the demo (made-up records)' : `${VAULT_NAME}${SYNTHETIC ? ' (synthetic)' : ''}`;
+  const name = (pid) => V.people.find((p) => p.id === pid)?.name || '';
+  const rec = (kind, data) => ({ kind, data });
+  if (!V) return { title: 'nothing open', vault, records: [] };
+  if (page === 'company') {
+    const c = company(V, id, NOW);
+    if (!c) return { title: 'No such company', vault, records: [] };
+    const dec = decisionFor(V, c.org);
+    return { title: c.name, vault, records: [
+      rec('company', { name: c.name, domain: c.domain, kind: c.kind, stage: stageName(c.stage), owner: c.owner || '', next_step: c.next_step || '', next_step_due: c.next_step_due || '', overdue: !!c.overdue, draft: c.draft }),
+      ...(dec ? [rec('decision', dec)] : []),
+      ...timeline(V, c.org).map((e) => rec('activity', { at: e.at, kind: e.kind, direction: e.direction, person: e.person ? name(e.person) : '', summary: e.summary, by: e.by || '', simulated: !!e.simulated })),
+      ...c.contacts.map((p) => rec('person', { name: p.name, role: p.role || '', email: (p.emails || [])[0] || '', met: p.met || '' })),
+      ...c.threads.map((t) => rec('mail thread', { subject: t.subject, last: t.last_date, who_wrote_last: t.direction === 'outbound' ? 'we did' : 'they did', person: name(t.person) })),
+      ...c.drafts.map((d) => rec('draft', { subject: d.subject, to: d.to || [], status: d.status })),
+    ] };
+  }
+  if (page === 'follow-ups') return { title: 'Follow-ups', vault, records: followUps(V, NOW).map((f) => rec('follow-up', f)) };
+  if (page === 'contacts') return { title: 'Contacts', vault, records: contacts(V).map((p) => rec('contact', { name: p.name, company: p.org_name, role: p.role || '', email: p.email, threads: p.threads, last_contact: p.last_contact || '' })) };
+  if (page === 'today' || !page) {
+    const d = dashboard(V, NOW, { me: me() });
+    return { title: 'Today', vault, records: [rec('numbers', d.stats), ...d.needsYou.map((r) => rec('needs you', r)), ...d.recent.map((e) => rec('what changed', e)), ...d.stale.map((r) => rec('gone quiet', r))] };
+  }
+  if (page === 'board') return { title: 'Lead board', vault, records: filterBoard(leadBoard(V, NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
+  return { title: page || 'page', vault, records: [] };
+}
+const ASK = mountAsk({ getView: askView });
+
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
@@ -839,6 +873,7 @@ async function route() {
   else if (page === 'company' && /(^|&)log=1/.test(query || '')) { $('#log-action')?.scrollIntoView(); $('#a-sum')?.focus(); }
   document.body.classList.remove('menu-open');
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);
+  ASK?.refresh();
 }
 
 $('#me')?.addEventListener('click', askName); showName();
