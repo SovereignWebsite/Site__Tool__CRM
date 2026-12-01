@@ -1,6 +1,6 @@
 ## CRM flows as deterministic GitHub workflows
 
-At 2026-12-01T16:04:40Z. Human view: https://crm.tool.sovereignweb.site/articles/crm-flows-as-github-workflows/. JSON: https://crm.tool.sovereignweb.site/articles/crm-flows-as-github-workflows/index.json
+At 2026-12-01T16:19:15Z. Human view: https://crm.tool.sovereignweb.site/articles/crm-flows-as-github-workflows/. JSON: https://crm.tool.sovereignweb.site/articles/crm-flows-as-github-workflows/index.json
 
 **Next:** Read the map, then the design for holding a vault key. The first step proposed is at the end; Dinis decides it.
 

@@ -4,11 +4,11 @@
  "title": "Every agent, and what it is wired to",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T16:04:40Z",
+ "at": "2026-12-01T16:19:15Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.map/1",
-  "read": "2026-12-01T16:04Z",
+  "read": "2026-12-01T16:19Z",
   "sessions_shown": false,
   "sessions_checked": "2026-12-01T13:12Z",
   "sessions_checked_from": "account A (cl-1)",
@@ -231,41 +231,41 @@
     "source": "Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
-      "hash": "4629aea",
-      "time": "2026-12-01T16:01:10+00:00",
-      "subject": "site/app: rebuild with the first-visit follow-up, People's empty state and one name for the invitee door",
+      "hash": "a59db50",
+      "time": "2026-12-01T16:15:26+00:00",
+      "subject": "site/app: rebuild (vault-link in SG/Vault format; Requests reads answers/index.json first)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "d087a00",
-      "time": "2026-12-01T16:01:02+00:00",
-      "subject": "crm/site: People sends the reader to Contacts when it has no one (org-task0068)",
+      "hash": "95f5458",
+      "time": "2026-12-01T16:15:10+00:00",
+      "subject": "site: every Open my invitation goes to /app/#/me; Have an invitation? (design, 16:06 UTC)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "0400195",
-      "time": "2026-12-01T16:01:02+00:00",
-      "subject": "crm/tests: browser-app-path, the app under /app/ as deployed (cl-1.crm.qa, QA-007)",
+      "hash": "8ce3257",
+      "time": "2026-12-01T16:14:55+00:00",
+      "subject": "crm/admin/page-workflows: design's page records (org-task0070)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "9257715",
-      "time": "2026-12-01T16:01:02+00:00",
-      "subject": "site and crm/site: one name for the invitee door, Open my invitation (design, 15:58 UTC)",
+      "hash": "e7fa7bd",
+      "time": "2026-12-01T16:14:41+00:00",
+      "subject": "crm/model: crm.vault-link/1 is SG/Vault's own sub-vault link, in full",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "0132e8d",
-      "time": "2026-12-01T15:58:22+00:00",
-      "subject": "crm/site: the first visit, design's follow-up (org-task0064)",
+      "hash": "76c7f11",
+      "time": "2026-12-01T16:14:41+00:00",
+      "subject": "crm/site: Requests fetches answers only for a browser listed in answers/index.json (QA-009)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
@@ -290,7 +290,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T16:01:10+00:00",
+    "last_activity": "2026-12-01T16:15:26+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [

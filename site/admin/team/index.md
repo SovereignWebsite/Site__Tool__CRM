@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T16:04:40Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T16:19:15Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -47,7 +47,7 @@ AgentWorks onStateWaitsLast change
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its…
 Working
 5 on Dinis3 on agents
-2 min ago
+3 min ago
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
@@ -55,7 +55,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [4629aea](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/4629aea) Site__Tool__CRM dev, 1 Dec 2026, 16:01 UTC: site/app: rebuild with the first-visit follow-up, People's empty state and one name for the invitee door
+- **Latest commit**: [a59db50](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/a59db50) Site__Tool__CRM dev, 1 Dec 2026, 16:15 UTC: site/app: rebuild (vault-link in SG/Vault format; Requests reads answers/index.json first)
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -72,7 +72,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-24 min ago
+39 min ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -109,7 +109,7 @@ The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by Wh
 Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and…
 Working
 1 on Dinis
-4 h ago
+5 h ago
 
 Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and Gmail coordination.
 
@@ -126,7 +126,7 @@ Lead of the account C CRM cell (see ../README.md): board, hourly wake, both webs
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about…
 Waiting
 1 on Dinis
-2 h ago
+3 h ago
 
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about the page, hear the answer), its provider interface (the browser's own model, sg.llm in the vault app, a relay later) and its rules (only what the page shows, no key in the page, labelled answers, cost shown, confidential vaults off).
 
@@ -378,7 +378,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 47004c1 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 16:04 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 16:19 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 
@@ -393,7 +393,7 @@ Read 1 Dec 2026, 16:04 UTC from each agent's own `agent.json` and the `Agent:` t
 - 24 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
 - 14 hpaste the Our work and Team contacts QRs (in cl-1.maestro's session) on the You page; iPad hand-overs (expire 2 Dec about 01:51 UTC); the five…cl-1.conductor.crm
 - 12 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
-- 2 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm
+- 3 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm
 - no dateorg-dec00048 (QR-only rule and the site's own text), for qr-only-youcl-1.crm.admin-dev
 - no dateoption B, a relay of ours so the CRM site can use OpenRouter (a decision page in the CRM team vault)cl-1.crm.llm
 - no datethe first people to invite and which vault each joins; whether the join page lives at /join/ for invitees, and one video or two; whether Send on…cl-1.crm.onboarding
