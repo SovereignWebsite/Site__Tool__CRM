@@ -33,6 +33,11 @@ export function render(main, { design }) {
     return `<div class="board-tools"><p class="board-search"><label for="bq">Search the board</label> <input id="bq" type="search" value="${esc(q)}" placeholder="Search company, owner, next step"></p>
     <p class="filters">Owner: ${btn('', 'all')} ${owners.map((o) => btn(o, o)).join(' ')}${rows.some((r) => !r.owner) ? ' ' + btn('-', 'no owner') : ''}</p></div>`;
   }
+  // What needs you next, under the heading (sherpa walk 13): the companies with a question for you.
+  function needsLine(list) {
+    const q = list.filter((r) => r.question);
+    return `<p class="ws-needs">${q.length ? `Needs you: ${esc(q[0].name)} (a question)${q.length > 1 ? ` and ${q.length - 1} more` : ''}` : 'Nothing needs you'}</p>`;
+  }
   function card(r) {
     const d = quiet(r);
     const ask = confirm?.org === r.org ? `<div class="ws-confirm" role="group" aria-label="Confirm the move"><p>Move ${esc(r.name)} to ${esc(stageName(confirm.to))}?${r.owner ? '' : ' You become its owner.'}</p><button type="button" data-yes>Move it</button> <button type="button" class="quiet" data-no>Keep it here</button></div>` : '';
@@ -45,7 +50,7 @@ export function render(main, { design }) {
   }
   function columns(list) {
     const open = list.filter(isOpen).length, stuck = list.filter((r) => isOpen(r) && (overdue(r) || (quiet(r) ?? 0) > 14)).length;
-    return `<div class="board-head"><h1>Lead board</h1>
+    return `<div class="board-head"><h1>Lead board</h1>${needsLine(list)}
     <p class="board-answer"><b>${open}</b> open ${open === 1 ? 'deal' : 'deals'}; <b>${stuck}</b> ${stuck === 1 ? 'looks' : 'look'} stuck (overdue, or quiet for more than two weeks).</p></div>
     ${tools()}
     <div class="columns" tabindex="0" role="region" aria-label="Stages, side by side">${STAGES.map((s) => {
@@ -56,7 +61,7 @@ export function render(main, { design }) {
     }).join('')}</div>`;
   }
   function table(list) {
-    return `<h1>Lead board</h1>${tools()}
+    return `<h1>Lead board</h1>${needsLine(list)}${tools()}
     <div class="scroll" tabindex="0" role="region" aria-label="The lead board as a table"><table class="grid"><thead><tr><th>Company</th><th>Stage</th><th>Owner</th><th>Last contact</th><th>Next step</th></tr></thead>
     <tbody>${list.length ? list.map((r) => `<tr><td>${esc(r.name)} ${qBadge(r)}</td><td><span class="stage s-${esc(r.stage)}">${esc(stageName(r.stage))}</span></td><td>${esc(r.owner || '–')}</td><td>${r.last == null ? '–' : day(r.last)} <span class="muted small">${r.last == null ? '' : r.last_dir === 'outbound' ? 'we wrote' : 'they wrote'}</span></td><td>${esc(r.next_step || '–')}<div class="small">${r.due == null ? '' : `<span class="${overdue(r) ? 'warn' : 'muted'}">${overdue(r) ? 'overdue, ' : 'due '}${day(r.due)}</span>`}</div></td></tr>`).join('')
       : '<tr><td colspan="5" class="muted">Nothing matches.</td></tr>'}</tbody></table></div>`;

@@ -1,6 +1,6 @@
 ## Decisions, with decisions made for you
 
-Vault (none), at 2026-12-01T20:25:05Z. Human view: /workshop/decisions/
+Vault (none), at 2026-12-01T20:38:00Z. Human view: /workshop/decisions/
 
 ### findings
 
@@ -16,11 +16,13 @@ Can you see which decisions are waiting for you, which were decided for you, and
 
 Trying Owner: cl-1.crm.design [All experiments](https://crm.tool.sovereignweb.site/workshop/)
 
-Width 390 820 1440
+Width Fit 390 820 1440
 Try it as:
 Design The DayThe Board
 Theme AutoDayBoardLedgerMapNight
 Light or dark LightDark
+
+Wider than your screen: scroll sideways to see it all.
 
 ## What we learned
 

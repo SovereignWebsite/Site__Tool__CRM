@@ -14,8 +14,14 @@
 .ws-try { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .ws-question { font-size: 1.1rem; color: var(--fg); }
 .ws-head { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
-.ws-stage { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: .5rem; margin: 0 0 1rem; }
-.ws-frame { display: block; max-width: none; height: 760px; border: 1px solid var(--line); background: #fff; }
+/* The stage runs the page's full width (less the 16 px gutter); the text keeps its column (sherpa walk 13). */
+main.wide { max-width: none; padding-left: 16px; padding-right: 16px; }
+main.wide > :not(.ws-stage) { max-width: 44rem; margin-left: auto; margin-right: auto; }
+main.wide > h1, main.wide > .mark { margin-left: auto; margin-right: auto; }
+.ws-stage { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: .5rem; margin: 0 0 1rem; box-sizing: border-box; }
+.ws-wider { color: var(--fg); font-weight: 600; }
+.ws-note { font-size: .92rem; }
+.ws-frame { display: block; width: 100%; max-width: none; height: 760px; box-sizing: border-box; border: 1px solid var(--line); background: #fff; }
 .ws-checks { list-style: none; padding: 0; }
 .ws-checks li { color: var(--fg); }
 .ws-off span[aria-hidden] { color: var(--muted); } .ws-on span[aria-hidden] { color: var(--accent); }

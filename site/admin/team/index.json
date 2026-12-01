@@ -4,10 +4,10 @@
  "title": "The CRM team",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:25:05Z",
+ "at": "2026-12-01T20:38:00Z",
  "filters": {},
  "data": {
-  "read": "2026-12-01T20:25Z",
+  "read": "2026-12-01T20:38Z",
   "agents": [
    {
     "name": "a.crm.studio@SovereignWebsite.dinis",
@@ -128,41 +128,41 @@
     "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
-      "hash": "875fd6a",
-      "time": "2026-12-01T20:20:55+00:00",
-      "subject": "site/app: rebuild with the Board theme's accent at #a8401c (org-task0084)",
+      "hash": "8d6744c",
+      "time": "2026-12-01T20:37:01+00:00",
+      "subject": "site/app: rebuild with sherpa walk 13's two #/create demo guards (org-task0061, org-task0080)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "5823112",
-      "time": "2026-12-01T20:20:46+00:00",
-      "subject": "crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1",
+      "hash": "49dac37",
+      "time": "2026-12-01T20:31:16+00:00",
+      "subject": "crm/workshop: sherpa walk 13 on /workshop/, and two #/create demo guards (org-task0061, org-task0080)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "d17482e",
-      "time": "2026-12-01T20:20:46+00:00",
-      "subject": "crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084)",
+      "hash": "8b69c29",
+      "time": "2026-12-01T20:26:30+00:00",
+      "subject": "site/app: rebuild with UX proposals in design's words (cl-1.crm.llm)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "4c2f899",
-      "time": "2026-12-01T20:17:15+00:00",
-      "subject": "site/app: rebuild with the agent's UX tool on crm.ux/1 (cl-1.crm.llm)",
+      "hash": "a1862a7",
+      "time": "2026-12-01T20:26:22+00:00",
+      "subject": "crm/llm: UX proposals name features in design's words, \"Adds: Ask. Hides: Import.\"",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "6b10d39",
-      "time": "2026-12-01T20:17:02+00:00",
-      "subject": "crm/llm: propose_ux_change follows the model's crm.ux/1 (uxProposal)",
+      "hash": "758f8fa",
+      "time": "2026-12-01T20:25:11+00:00",
+      "subject": "site/admin, site/workshop: regenerated with the contrast fixes (org-task0084) and the dark bar on /admin/pages/",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
@@ -187,7 +187,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T20:20:55+00:00",
+    "last_activity": "2026-12-01T20:37:01+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -238,6 +238,30 @@
     "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
     "commits": [
      {
+      "hash": "ae61f4b",
+      "time": "2026-12-01T20:30:46+00:00",
+      "subject": "crm/workshop: sherpa walk 13 on /workshop/, and two #/create demo guards (org-task0061, org-task0080)",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.walk13b"
+     },
+     {
+      "hash": "85c3bcd",
+      "time": "2026-12-01T20:28:20+00:00",
+      "subject": "crm/workshop: sherpa walk 13 on /workshop/, and two #/create demo guards (org-task0061, org-task0080)",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.walk13"
+     },
+     {
+      "hash": "1d3c709",
+      "time": "2026-12-01T20:19:37+00:00",
+      "subject": "crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084)",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.walk13"
+     },
+     {
       "hash": "234a663",
       "time": "2026-12-01T20:16:38+00:00",
       "subject": "crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1",
@@ -252,30 +276,6 @@
       "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "work/crm.admin-dev.contrast"
-     },
-     {
-      "hash": "35481a1",
-      "time": "2026-12-01T20:07:14+00:00",
-      "subject": "crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)",
-      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "work/crm.admin-dev.handover5"
-     },
-     {
-      "hash": "778db4c",
-      "time": "2026-12-01T20:05:46+00:00",
-      "subject": "crm/team/cl-1.crm.admin-dev: now, from the fifth session (20:05 UTC)",
-      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "work/crm.admin-dev.handover5"
-     },
-     {
-      "hash": "84d8e8b",
-      "time": "2026-12-01T20:03:55+00:00",
-      "subject": "crm/admin: /admin/pages/ lowest UX level first, with a counts line and a bar by level",
-      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "work/crm.admin-dev.pages-counts"
      }
     ],
     "wired": [
@@ -292,7 +292,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T20:16:38+00:00",
+    "last_activity": "2026-12-01T20:30:46+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -307,6 +307,8 @@
      "Site__Tool__CRM@work/crm.admin-dev.pages-counts",
      "Site__Tool__CRM@work/crm.admin-dev.pages2",
      "Site__Tool__CRM@work/crm.admin-dev.walk08",
+     "Site__Tool__CRM@work/crm.admin-dev.walk13",
+     "Site__Tool__CRM@work/crm.admin-dev.walk13b",
      "Site__Tool__CRM@work/crm.admin-dev.workshop-nit",
      "Site__Tool__CRM@work/crm.admin-dev.workshop1"
     ],

@@ -1,6 +1,6 @@
 ## The Board, columns by stage
 
-Vault (none), at 2026-12-01T20:25:05Z. Human view: /workshop/the-board/
+Vault (none), at 2026-12-01T20:38:00Z. Human view: /workshop/the-board/
 
 ### findings
 
@@ -16,11 +16,13 @@ Where is each deal, what is stuck, and what needs you next?
 
 Trying Owner: cl-1.crm.design [All experiments](https://crm.tool.sovereignweb.site/workshop/)
 
-Width 390 820 1440
+Width Fit 390 820 1440
 Try it as:
 Design The DayThe Board
 Theme AutoDayBoardLedgerMapNight
 Light or dark LightDark
+
+Wider than your screen: scroll sideways to see it all.
 
 ## What we learned
 

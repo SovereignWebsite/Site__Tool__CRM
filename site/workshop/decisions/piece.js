@@ -3,7 +3,7 @@
 // in effect, reversed), "5 of 5 agreed" with each backer's reason, Reverse this with a confirm, Show the record. Made-up
 // data only (data.js); nothing is written anywhere. Every value is escaped; bar widths are set through the DOM, as the
 // site's CSP refuses style attributes. By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
-import { decisions, RULE, H } from './data.js';
+import { decisions, RULE } from './data.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -16,7 +16,7 @@ const agreeing = (d) => d.backings.filter((b) => b.verdict === 'agree' || b.verd
 
 function chipList(d) {
   return `<ul class="backers" aria-label="The backings">${d.backings.map((b, i) => { const v = V[b.verdict];
-    return `<li><button class="chip ${v[0]}" type="button" aria-expanded="false" aria-controls="w-${esc(d.id)}" data-why="${i}" title="${esc(v[2])}"><span class="v" aria-hidden="true">${v[1]}</span><span class="role">${esc(b.role)}</span> ${esc(b.by)}${b.alt ? ' <span class="alt">(in place of ' + esc(b.alt.for) + ')</span>' : ''}${b.verdict === 'noanswer' ? ' <span class="alt">no answer in 24 h</span>' : ''}</button></li>`; }).join('')}</ul>
+    return `<li><button class="chip ${v[0]}" type="button" aria-expanded="false" aria-controls="w-${esc(d.id)}" data-why="${i}" title="${esc(v[2])}"><span class="v" aria-hidden="true">${v[1]}</span><span class="role">${esc(b.role)}</span>${b.alt ? ' <span class="alt">(a stand-in)</span>' : ''}${b.verdict === 'noanswer' ? ' <span class="alt">no answer in 24 h</span>' : ''}</button></li>`; }).join('')}</ul>
     <div class="why-one" id="w-${esc(d.id)}" hidden></div>`;
 }
 function chips(d) {
@@ -55,8 +55,8 @@ function delegatedCard(d) {
     <p class="meta">Decided for you by your decisions agent, ${d.backings.length} of ${d.backings.length} agreed. Chose the recommended option on ${fmt(d.at)}, under ${esc(RULE)}.</p>
     ${chips(d)}
     <p class="why"><b>Why:</b> ${esc(d.why)}</p>
-    <details><summary>Evidence (${d.evidence.length})</summary><ul>${d.evidence.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></details>
-    <details><summary>Show the record</summary><p class="mono">${esc(d.id)} · decided by cl-1.crm.decisions under rule r-001 (reversible decisions, recommended option only) · backers ${esc(d.backings.map((b) => b.by).join(', '))} · crm/decisions/${esc(d.id)}.json · delegated.option = "${esc(d.option)}" · at ${iso(d.at)} · effective_at ${iso(d.effective)} · under r-001 · 5 backings, each with ref, key_fp and sig${d.reversed ? ' · reversed by you' : ''} (made up)</p></details>
+    <details><summary>Why (${d.evidence.length})</summary><ul>${d.evidence.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></details>
+    <details><summary>Show the record</summary><p class="mono">${esc(d.id)} · decided by cl-1.crm.decisions under rule r-001 (reversible decisions, recommended option only) · backers ${esc(d.backings.map((b) => `${b.role} ${b.by}${b.alt ? ` (in place of ${b.alt.for})` : ''}`).join(', '))} · crm/decisions/${esc(d.id)}.json · delegated.option = "${esc(d.option)}" · at ${iso(d.at)} · effective_at ${iso(d.effective)} · under r-001 · 5 backings, each with ref, key_fp and sig${d.reversed ? ' · reversed by you' : ''} (made up)</p></details>
     <div class="foot" data-foot>${s === 'reversed' ? '<span class="meta">Reversed. To bring it back, answer it again from Waiting for you.</span>' : `<button class="act" type="button" data-reverse>Reverse this</button><span class="meta undo"><b>Reversing:</b> ${esc(d.undo)}. ${s === 'pending' ? 'It has not taken effect, so it is simply cancelled.' : 'A new decision undoes it, linked to this one.'}</span>`}</div>
   </article>`;
 }
@@ -68,7 +68,7 @@ export function render(main) {
   root.className = 'ws-dec ws-tokens';
   root.innerHTML = `<p class="ws-band">Synthetic demo: every decision here is made up. Nothing is written anywhere; reversing or answering changes this page only.</p>
 <div class="wrap">
-  <header><h1>Decisions</h1><p class="lead">What only you can decide, and what was decided for you under your delegation rule. Anything decided for you can be reversed.</p></header>
+  <header><h1>Decisions</h1><p class="lead">What only you can decide, and what was decided for you under the rule that let it decide for you. Anything decided for you can be reversed.</p></header>
   <p class="today" data-today></p>
   <section class="group" aria-labelledby="h-wait"><h2 id="h-wait">Waiting for you <b data-n-wait></b></h2><div data-wait class="group"></div></section>
   <section class="group" aria-labelledby="h-for"><h2 id="h-for">Decided for you <b data-n-for></b></h2><div data-for class="group"></div></section>
@@ -85,8 +85,9 @@ export function render(main) {
     const open = wait.filter((d) => !d.answer).length;
     $('[data-n-wait]').textContent = open;
     $('[data-n-for]').textContent = dele.length;
-    const recent = dele.filter((d) => Date.now() - d.at < 36 * H && !d.reversed).length;
-    $('[data-today]').innerHTML = `<span class="lbl">Today</span><span>${open} ${open === 1 ? 'decision waits' : 'decisions wait'} for you; ${recent} decided for you since yesterday.</span><button type="button" class="link" data-review>Review</button>`;
+    // The same set as the section's count (sherpa walk 13: Today said 2 while the section showed 3).
+    const reversed = dele.filter((d) => d.reversed).length;
+    $('[data-today]').innerHTML = `<span class="lbl">Today</span><span>${open} ${open === 1 ? 'decision waits' : 'decisions wait'} for you; ${dele.length} decided for you${reversed ? `, ${reversed} of them reversed` : ''}.</span><button type="button" class="link" data-review>Review and answer</button>`;
   }
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-review]')) { const h = $('#h-for'); h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); return; }
@@ -97,7 +98,7 @@ export function render(main) {
       el.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-expanded', 'false'));
       if (open) { box.hidden = true; return; }
       chip.setAttribute('aria-expanded', 'true'); box.hidden = false;
-      box.innerHTML = `<span class="who">${esc(b.role)}: ${esc(b.by)}${b.alt ? ', in place of ' + esc(b.alt.for) + ' (' + esc(b.alt.why) + ')' : ''} · ${esc(V[b.verdict][2])}</span><span>${esc(b.reason)}</span><span class="who">${b.verdict === 'noanswer' ? 'No signed backing: counts as not agreeing.' : 'Signed backing file, key sha256:… (demo)'}</span>`;
+      box.innerHTML = `<span class="who">${esc(b.role)}${b.alt ? ', a stand-in (' + esc(b.alt.why) + ')' : ''} · ${esc(V[b.verdict][2])}</span><span>${esc(b.reason)}</span><span class="who">${b.verdict === 'noanswer' ? 'No signed backing: counts as not agreeing.' : 'Signed backing file, key sha256:… (demo)'}</span>`;
       return;
     }
     if (e.target.closest('[data-answer]')) { d.answer = e.target.closest('[data-answer]').dataset.answer; draw(); card(d.id)?.querySelector('h3')?.focus(); return; }

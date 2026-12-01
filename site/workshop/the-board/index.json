@@ -4,7 +4,7 @@
  "title": "The Board, columns by stage",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:25:05Z",
+ "at": "2026-12-01T20:38:00Z",
  "filters": {},
  "data": {
   "schema": "crm.workshop.experiment/1",
@@ -27,7 +27,8 @@
   },
   "moved_to": null,
   "dropped_because": null,
-  "from": "cl-1.crm.design the-board/ (work/crm.design.workshop-prototypes 272a814), as in the app's style.css"
+  "from": "cl-1.crm.design the-board/ (work/crm.design.workshop-prototypes 272a814), as in the app's style.css",
+  "design": "board"
  },
  "flows": [],
  "links": {

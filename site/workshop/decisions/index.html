@@ -43,14 +43,15 @@
 <p class="ws-question">Can you see which decisions are waiting for you, which were decided for you, and reverse one?</p>
 <p class="ws-head"><span class="ws-chip ws-trying">Trying</span> <span>Owner: cl-1.crm.design</span> <a href="/workshop/">All experiments</a></p>
 <div class="ws-bar" data-frame="ws-frame">
-<fieldset class="ws-width"><legend>Width</legend><label><input type="radio" name="width" value="390" checked> 390</label><label><input type="radio" name="width" value="820"> 820</label><label><input type="radio" name="width" value="1440"> 1440</label></fieldset>
+<fieldset class="ws-width"><legend>Width</legend><label><input type="radio" name="width" value="fit" checked> Fit</label><label><input type="radio" name="width" value="390"> 390</label><label><input type="radio" name="width" value="820"> 820</label><label><input type="radio" name="width" value="1440"> 1440</label></fieldset>
 <fieldset class="ws-as"><legend>Try it as:</legend>
 <span><label for="design">Design</label> <select id="design" name="design"><option value="day" selected>The Day</option><option value="board">The Board</option></select></span>
 <span><label for="theme">Theme</label> <select id="theme" name="theme"><option value="auto" selected>Auto</option><option value="day">Day</option><option value="board">Board</option><option value="ledger">Ledger</option><option value="map">Map</option><option value="night">Night</option></select></span>
 <span><label for="mode">Light or dark</label> <select id="mode" name="mode"><option value="light" selected>Light</option><option value="dark">Dark</option></select></span>
 </fieldset>
 </div>
-<div class="ws-stage" tabindex="0" role="region" aria-label="The live experiment (scrolls sideways when wider than the page)"><iframe id="ws-frame" class="ws-frame" src="/workshop/decisions/frame.html?design=day&amp;theme=auto&amp;mode=light" title="Live experiment: Decisions, with decisions made for you" width="390" height="760"></iframe></div>
+<p class="ws-wider" id="ws-wider" hidden>Wider than your screen: scroll sideways to see it all.</p>
+<div class="ws-stage" tabindex="0" role="region" aria-label="The live experiment" aria-describedby="ws-wider"><iframe id="ws-frame" class="ws-frame" src="/workshop/decisions/frame.html?design=day&amp;theme=auto&amp;mode=light" title="Live experiment: Decisions, with decisions made for you" height="760"></iframe></div>
 <h2>What we learned</h2>
 <p>Nothing yet: the sherpa has not walked it.</p>
 <h2>Ready to move</h2>

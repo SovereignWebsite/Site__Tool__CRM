@@ -1,6 +1,6 @@
 ## Welcome and Next for you
 
-Vault (none), at 2026-12-01T20:25:05Z. Human view: /workshop/welcome-next/
+Vault (none), at 2026-12-01T20:38:00Z. Human view: /workshop/welcome-next/
 
 ### findings
 
@@ -14,13 +14,17 @@ The page's own words:
 
 Does a newcomer see one next step, what comes after it, and where to find the rest?
 
+Prototype by cl-1.crm.design with cl-1.crm.onboarding (content, crm.welcome/1) for cl-1.crm.sherpa to walk. Messages to one person come sealed to their browser key from their own vault or the "For you" lane, never from the shared team vault.
+
 Trying Owner: cl-1.crm.design [All experiments](https://crm.tool.sovereignweb.site/workshop/)
 
-Width 390 820 1440
+Width Fit 390 820 1440
 Try it as:
 Design The DayThe Board
 Theme AutoDayBoardLedgerMapNight
 Light or dark LightDark
+
+Wider than your screen: scroll sideways to see it all.
 
 ## What we learned
 

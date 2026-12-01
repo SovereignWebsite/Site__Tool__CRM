@@ -4,7 +4,7 @@
  "title": "Workshop",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:25:05Z",
+ "at": "2026-12-01T20:38:00Z",
  "filters": {},
  "data": {
   "experiments": [
@@ -53,6 +53,7 @@
     "moved_to": null,
     "dropped_because": null,
     "from": "cl-1.crm.design the-board/ (work/crm.design.workshop-prototypes 272a814), as in the app's style.css",
+    "design": "board",
     "reads_as": "trying",
     "human": "/workshop/the-board/"
    },
@@ -76,6 +77,7 @@
     "dropped_because": null,
     "css": "piece.css",
     "from": "cl-1.crm.design prototype welcome-next.html (work/crm.design.workshop-prototypes 272a814)",
+    "note": "Prototype by cl-1.crm.design with cl-1.crm.onboarding (content, crm.welcome/1) for cl-1.crm.sherpa to walk. Messages to one person come sealed to their browser key from their own vault or the \"For you\" lane, never from the shared team vault.",
     "reads_as": "trying",
     "human": "/workshop/welcome-next/"
    }
