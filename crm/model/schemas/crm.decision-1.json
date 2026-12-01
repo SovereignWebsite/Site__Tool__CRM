@@ -208,6 +208,35 @@
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$",
       "description": "parked (paused, not closed), on an open decision only"
+    },
+    "priority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "words",
+        "at",
+        "ref"
+      ],
+      "description": "the decider called this a priority in his own words; decisionQueue ranks it first",
+      "properties": {
+        "by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "words": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "at": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "oneOf": [

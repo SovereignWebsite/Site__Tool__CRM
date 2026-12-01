@@ -1361,6 +1361,7 @@ export function checkDecision(v, d) {
   if (d.due != null && decisionDueAt(d) == null) e.push(`${where}: due must be yyyy-mm-dd or an ISO time`);
   if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
   if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !SESSION_LINK.test(d.answer.source.session || ''))) e.push(`${where}: an answer's source needs the words and a session link`);
+  if (d.priority != null) e.push(...priorityProblems(d.priority).map((m) => `${where}: priority ${m}`));
   // cl-1.crm.decisions, 1 Dec 2026 (proposal 1): optional fields, so every older record stays valid.
   if (d.if_you_wait != null && typeof d.if_you_wait !== 'string') e.push(`${where}: if_you_wait must be text`);
   if (d.one_way != null && typeof d.one_way !== 'boolean') e.push(`${where}: one_way must be true or false`);
@@ -1379,6 +1380,35 @@ export function checkDecision(v, d) {
 // the decider (cl-1.crm.decisions, 1 Dec 2026).
 // A session link, as person.agent.session (cl-1.crm.ontologist, 1 Dec 2026), so the words can be checked where they were given.
 const SESSION_LINK = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
+// Dinis's priority (cl-1.crm.pm, agreed by cl-1.conductor.crm, 1 Dec 2026 about 17:00 UTC; cl-1.crm.decisions' proposal
+// 3: "a 'Dinis's priority' field rather than be bent quietly"): a decision the decider called a priority in his own words
+// goes to the top of decisionQueue, without a false due date. priority: { by, words, at, ref }: who said it (the
+// decider), the words quoted, when, and where (a session link or a crm:, git:, gh: or vault: ref). Never inferred.
+export function priorityProblems(pr) {
+  if (!pr || typeof pr !== 'object' || Array.isArray(pr)) return ['is not { by, words, at, ref }'];
+  const e = [];
+  for (const k of Object.keys(pr)) if (!['by', 'words', 'at', 'ref'].includes(k)) e.push(`field ${k} is not allowed`);
+  if (!String(pr.by || '').trim()) e.push('needs by (the decider, in his own words)');
+  if (!String(pr.words || '').trim() || String(pr.words).length > 500) e.push('needs the words quoted (up to 500 characters)');
+  if (!ISO.test(pr.at || '')) e.push('at is not an ISO time');
+  if (!(SESSION_LINK.test(pr.ref || '') || parseRef(pr.ref))) e.push('ref is not a session link or a crm:, git:, gh: or vault: ref');
+  return e;
+}
+export function priorityFile(v, key, { by, words, at, ref, clear = false }) {
+  const d = decisionFor(v, key);
+  if (!d) throw new Error(`no decision for ${key}`);
+  if (d.answer || d.closed) throw new Error(`${key} is no longer open`);
+  let rec;
+  if (clear) { const { priority: _, ...rest } = d; rec = rest; }
+  else {
+    const pr = { by: String(by || '').trim(), words: String(words || '').trim(), at: wIso(at) || at, ref: String(ref || '').trim() };
+    const e = priorityProblems(pr); if (e.length) throw new Error(`priority ${e.join('; ')}`);
+    const decider = d.decider ? v.people.find((p) => p.id === d.decider) : null;
+    if (decider?.name && ![decider.name, decider.name.split(/\s+/)[0]].map((x) => x.toLowerCase()).includes(pr.by.toLowerCase())) throw new Error(`priority is set from the decider's own words: ${decider.name}, not ${pr.by}`);
+    rec = { ...d, priority: pr };
+  }
+  return [{ path: decisionPath(v, key), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
+}
 const answerSource = (source) => {
   if (source == null) return {};
   const words = String(source.words || '').trim(), session = String(source.session || '').trim();
@@ -1430,7 +1460,8 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
 //   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked (each counted once);
 //   tier week:  due within 7 days, or one blocked;   tier later: nothing waits (stale after 7 days asked).
 // Inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait; among them the earliest first), then more blocked, then those with a
-// recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
+// recommendation (one press), then the earliest due, then the oldest asked. Above all of it: a decision the decider
+// called a priority in his own words (priority). Open means neither answered nor closed;
 // decisions about a company and about a task alike.
 export const DECISION_TIERS = ['now', 'week', 'later'];
 // What a decision holds up (cl-1.crm.pm via cl-1.crm.decisions, 1 Dec 2026): its own board item (the company or task it
@@ -1457,12 +1488,12 @@ export function decisionQueue(v, now = Date.now()) {
     const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
     const asked = Date.parse(d.asked_at || '') || null;
     const challenges = openChallenges(v, 'decision', decisionKey(d)).length;
-    return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked, challenges, challenge_label: challengeLabel(challenges),
+    return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked, priority: !!d.priority, challenges, challenge_label: challengeLabel(challenges),
       hard: due != null && waits && due <= today + DAYMS, overdue: due != null && due < now,
       stale: tier === 'later' && asked != null && now - asked > 7 * DAYMS, due, asked };
   });
   const by = (f) => (a, b) => f(a) - f(b), last = (x) => (x == null ? Infinity : x);
-  const order = [by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => (r.hard ? r.due : 0)), by((r) => -r.blocked),
+  const order = [by((r) => (r.priority ? 0 : 1)), by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => (r.hard ? r.due : 0)), by((r) => -r.blocked),
     by((r) => (r.d.recommendation ? 0 : 1)), by((r) => last(r.due)), by((r) => last(r.asked))];
   return rows.sort((a, b) => { for (const f of order) { const x = f(a, b); if (x) return x; } return a.id.localeCompare(b.id); })
     .map(({ due, asked, ...r }) => r);

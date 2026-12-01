@@ -70,3 +70,23 @@ test('the Markdown view has no JSON in a cell: objects become text, lists of obj
   assert.match(md, /\| r1 \| title: Keep contacts; due: 2026-12-02; options: id: yes; label: Yes, id: no; label: No \| a, b \| 1 \(see x \/ reasons\) \|/);
   assert.match(md, /### x \/ reasons \(1\)\n\n\| of \| kind \| days \|\n\|---\|---\|---\|\n\| r1 \| overdue \| 2 \|/);
 });
+
+test("Dinis's priority puts a decision first, only from his own words, quoted and sourced", () => {
+  const files = vaultFiles();
+  files['people/p-dec.json'] = j({ schema: 'crm.person/1', id: 'p-dec', name: 'Dee Example', org: 'o-1', type: 'team' });
+  const open = (org, extra) => j({ schema: 'crm.decision/1', org, question: `Q ${org}?`, options: [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], decider: 'p-dec', ...extra });
+  files['orgs/o-2.json'] = j({ schema: 'crm.org/1', id: 'o-2', name: 'Two', kind: 'other' });
+  files['crm/decisions/o-1.json'] = open('o-1', { due: '2026-12-01', if_you_wait: 'it slips' });
+  files['crm/decisions/o-2.json'] = open('o-2');
+  let v = crm.readVault(files);
+  assert.deepEqual(crm.decisionQueue(v, Date.parse(AT)).map((r) => r.id), ['o-1', 'o-2']);
+  const pr = { by: 'Dee', words: 'This is now our top priority.', at: AT, ref: 'https://claude.ai/code/session_0123456789' };
+  const [f] = crm.priorityFile(v, 'o-2', pr);
+  files[f.path] = f.text; v = crm.readVault(files);
+  assert.deepEqual(crm.checkCrm(v), []);
+  assert.deepEqual(crm.decisionQueue(v, Date.parse(AT)).map((r) => r.id), ['o-2', 'o-1'], 'the priority goes first, with no due date');
+  assert.throws(() => crm.priorityFile(v, 'o-1', { ...pr, by: 'Pat' }), /decider's own words: Dee Example, not Pat/);
+  assert.throws(() => crm.priorityFile(v, 'o-1', { ...pr, words: '' }), /needs the words quoted/);
+  assert.throws(() => crm.priorityFile(v, 'o-1', { ...pr, ref: 'he said so' }), /ref is not a session link/);
+  assert.equal(crm.priorityFile(v, 'o-2', { clear: true })[0].record.priority, undefined);
+});
