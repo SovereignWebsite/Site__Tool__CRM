@@ -45,6 +45,9 @@ const ID_WORDS = [
 export function stripIds(text) {
   let s = String(text || '');
   for (const [re, to] of ID_WORDS) s = s.replace(re, to);
+  // Two replaced words in a row read badly ("an agent asks an agent"): keep only the first (cl-1.crm.design).
+  const WORDS = '(a task|a decision|an invitation|a person|a company|the vault|an agent)';
+  s = s.replace(new RegExp(`${WORDS}((?:\\s+\\S+){0,1}\\s+)${WORDS}`, 'g'), (m, a, mid) => `${a}${mid.replace(/\s+$/, '')}`.replace(/\s+(to|for|of|and|asks|with)$/, ''));
   return s.replace(/\(\s*[,;]?\s*\)/g, '').replace(/\s+([,.;:?!])/g, '$1').replace(/([,;:])(?=[,;:.?!])/g, '').replace(/\s{2,}/g, ' ').trim();
 }
 export const plainTitle = (d) => String(d?.title || '').trim() || stripIds(d?.question) || 'A decision';
@@ -53,7 +56,8 @@ export const plainTitle = (d) => String(d?.title || '').trim() || stripIds(d?.qu
 // (manifest.sections, through the model's sectionsFor), with Import, Unlinked threads and Hot list under More, then You.
 // Invitee: no menu until a vault is open. Ask is a button and the theme lives on You, for every profile.
 // navFor -> { items: [{ id, title }], more: [{ id, title }] }
-export const OWNER_NAV = [{ id: 'decisions', title: 'Decisions' }, { id: 'today', title: 'Today' }, { id: 'board', title: 'Board' }, { id: 'people', title: 'People' }];
+// "Lead board", the page's own name, in the menu too (cl-1.crm.design, org-task0076: one name in both places).
+export const OWNER_NAV = [{ id: 'decisions', title: 'Decisions' }, { id: 'today', title: 'Today' }, { id: 'board', title: 'Lead board' }, { id: 'people', title: 'People' }];
 export const MORE_IDS = ['import', 'threads', 'hot'];
 export function navFor(profile, sections) {
   const you = { id: 'me', title: 'You' };
@@ -126,4 +130,21 @@ export function noteSeen(storage, vaultId, kind, value) {
   const s = readSeen(storage, vaultId); if (s[kind].has(value)) return;
   s[kind].add(value);
   try { storage.setItem(seenKey(vaultId), JSON.stringify({ clicked: [...s.clicked], visited: [...s.visited] })); } catch {}
+}
+
+// One queue for "Next for you", on Today and the welcome alike (org-task0076; cl-1.crm.design: the page and the pane
+// must never disagree): the decisions waiting for this person first, then their tasks that can finish, then what needs
+// them (overdue, then due soon, as the dashboard orders it). Each item is in crm-next-for-you's shape:
+//   { id, title, why, action: { label, href }, done_when: { kind } }.
+// decisions: decisionQueue rows already filtered for the profile; tasks: nextItems(); needs: dashboard().needsYou.
+export function oneQueue({ decisions = [], tasks = [], needs = [] } = {}, { href = {}, whyText = {}, dueText = () => '' } = {}) {
+  const dec = decisions.map((x) => ({ id: `decision:${x.id}`, kind: 'decision', title: plainTitle(x.d), why: [x.d.why ? String(x.d.why) : '', dueText(x)].filter(Boolean).join(' ') || 'Only you can decide this.',
+    action: { label: 'Decide', href: href.decision ? href.decision(x.id) : `#/decision/${x.id}` }, done_when: { kind: 'answered' } }));
+  const tsk = tasks.map((t) => ({ id: t.id, kind: 'task', title: t.title, why: t.next_step || '', action: itemAction(t).kind === 'go' ? { label: itemAction(t).label, href: itemAction(t).href } : { label: itemAction(t).label }, done_when: t.done_when, task: t }));
+  const nd = needs.map((r) => {
+    const w = (r.why || [])[0], draft = w === 'draft';
+    return { id: `lead:${r.org}`, kind: 'lead', title: r.next_step ? `${r.name}: ${r.next_step}` : r.name, why: whyText[w] || '',
+      action: draft && href.draft ? { label: 'Review the draft', href: href.draft(r) } : { label: 'Log the follow-up', href: `#/company/${r.org}?log=1` }, done_when: { kind: 'state' } };
+  });
+  return [...dec, ...tsk, ...nd];
 }
