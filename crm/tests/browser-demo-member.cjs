@@ -70,10 +70,17 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(!(await p.$('.dash-you .count')) || await text('.dash-you .count') !== '0', `${width} member: a zero badge on Needs you`);
     check(await text('#me') === 'You: Sam Example (demo)', `${width} member: the header reads "${await text('#me')}"`);
     // Walk 17: Read the welcome finishes once the welcome is opened, so Today and the welcome never send the member round.
+    // Today before the welcome: After that lists the next two steps; Needs you shows Sam's draft lead, not the queued one.
+    check(/After that ?Look at the Lead board ?Answer your first follow-up/.test(await text('.next-for-you')), `${width} member: After that is "${await text('.next-for-you .nfy-after')}"`);
+    check(/Example Bank \(demo\)/.test(await text('.dash-you')) && !/Example Ventures \(demo\)/.test(await text('.dash-you')), `${width} member: Needs you is "${(await text('.dash-you')).slice(0, 160)}"`);
     await p.click('.next-for-you [data-next-act="demo:welcome"]'); await p.locator('main h1', { hasText: 'Welcome' }).waitFor();
-    check(!/Read the welcome/.test(await text('main')), `${width} member: the welcome still offers Read the welcome`);
+    // The member's welcome (design after walk 17), and the step done on opening it.
+    check(await text('main h1') === 'Welcome to Example team vault (demo), Sam', `${width} member: the welcome's h1 is "${await text('main h1')}"`);
+    check(!/Read the welcome/.test(await text('main')) && /Your next step Look at the Lead board/.test(await text('main')), `${width} member: the welcome's next step is wrong: ${(await text('main')).slice(0, 200)}`);
     await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
-    check(!/Read the welcome/.test(await text('main')), `${width} member: Today still says Read the welcome after the welcome was opened`);
+    check(!/Read the welcome/.test(await text('main')) && /^Next for you Look at the Lead board/.test(await text('.next-for-you')), `${width} member: Today did not move on after the welcome`);
+    // The role decides routes too: #/hot by address is not here for a member.
+    await go(p, BASE + '#/hot'); check(await text('main h1') === 'That page is not here', `${width} member: #/hot shows "${await text('main h1')}"`);
     await go(p, BASE + '#/me'); await settle(p, '.demo-member');
     check(await text('main h1') === 'You: Sam Example (demo)', `${width} member: You from the menu is not the demo member's ("${await text('main h1')}")`);
     await go(p, BASE + '#/board'); await p.locator('#banner a[href="#/today?demo=owner"]').waitFor({ state: 'visible' });
