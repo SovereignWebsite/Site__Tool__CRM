@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T20:47:39Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -86,7 +86,7 @@ AgentWorks onStateWaitsLast change
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its…
 Working
 5 on Dinis3 on agents
-1 min ago
+0 min ago
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
@@ -94,7 +94,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [ee4b9f4](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/ee4b9f4) Site__Tool__CRM dev, 1 Dec 2026, 20:40 UTC: site/app: rebuild with Today at U3 in the agent views
+- **Latest commit**: [5282575](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/5282575) Site__Tool__CRM dev, 1 Dec 2026, 20:46 UTC: site/app: rebuild with Welcome at U3 in the agent views
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -111,7 +111,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-5 min ago
+4 min ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -119,7 +119,7 @@ The CRM's dev for its admin, build and team section, and the guide for joining t
 - **State, in its own words**: working
 - **Session**: working
 - **Reports to**: cl-1.conductor.crm
-- **Latest commit**: [b9ab891](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/b9ab891) Site__Tool__CRM work/crm.admin-dev.walk13b, 1 Dec 2026, 20:36 UTC: crm/workshop: The Board's Needs you line without brackets twice in a row (org-task0061)
+- **Latest commit**: [f5d9579](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/f5d9579) Site__Tool__CRM work/crm.admin-dev.handover6, 1 Dec 2026, 20:42 UTC: crm/team/cl-1.crm.admin-dev: hand-over, design's answer on 0044's built-in profiles and names (20:42 UTC)
 - **Key**: `sha256:4ddd2f3ee37ec9ca`
 - **Waits on**:
 - **cl-1.conductor.crm**: land the first-visit patch (org-task0064)
@@ -417,7 +417,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 20:42 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 20:47 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 
@@ -428,8 +428,8 @@ Read 1 Dec 2026, 20:42 UTC from each agent's own `agent.json` and the `Agent:` t
 - 2 daysAn SG/Send access token held by a person, to make the public test vault (or tell me where the existing test vault is)c.crm.dev
 - 2 daysDinis's answers to the film's questions 1 and 3 (his name on the You page; how sending is put); the film, and short videos 3 and 5, are captured afterc.crm.studio
 - 2 daysThe four questions at the end of fractal.md and the two at the end of cell-as-crm.mdc.crm.fractal
-- 28 hfive decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev…cl-1.conductor.crm
-- 28 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
+- 29 hfive decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev…cl-1.conductor.crm
+- 29 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
 - 18 hpaste the Our work and Team contacts QRs (in cl-1.maestro's session) on the You page; iPad hand-overs (expire 2 Dec about 01:51 UTC); the five…cl-1.conductor.crm
 - 16 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
 - 7 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm

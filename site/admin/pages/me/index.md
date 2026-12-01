@@ -1,6 +1,12 @@
 ## You
 
-Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/pages/me/
+Vault (none), at 2026-12-01T20:47:39Z. Human view: /admin/pages/me/
+
+### evidence (1)
+
+| kind | at | by | what | ref |
+|---|---|---|---|---|
+| axe | 2026-12-01T20:35:31Z | cl-1.crm.design | member profile, v0.1.180 #/me?demo=member: axe clean at 390 and 1440; one h1; Next for you (Read the welcome) first; no sha256 or demo0001; #/create?demo=member | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180 |
 
 ### states (11)
 
@@ -38,10 +44,11 @@ Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/pages/me/
 | MM | M | More (closed) |
 | M | A | Log out |
 
-### versions (8)
+### versions (9)
 
 | v | at | what | why | by | ref |
 |---|---|---|---|---|---|
+| v1.8 | 2026-12-01T20:39:10Z | Member profile evidence: U3 candidate on v0.1.180; ux_level stays 0 (lowest profile, invitee U0) | cl-1.crm.design measure 2026-12-01T20:35:31Z and cl-1.crm.sherpa recheck 05, relayed by cl-1.conductor.crm | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180 |
 | v1.7 | 2026-12-01T19:52:05Z | design_next: why #/create is switched off only from the demo member's You | cl-1.crm.design asked for the reason in the record, so the next walk does not flag it (org-task0080) | cl-1.crm.admin-dev@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/site/create.mjs |
 | v1.6 | 2026-12-01T19:30:48Z | design_next: Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165 | cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
 | v1.5 | 2026-12-01T17:07:46Z | name "You" and ux_level 0 (levels set by cl-1.crm.design) | sherpa walk 08: no name, ux_level null. cl-1.crm.design: U0 for the invitee profile (key shown as text and a long link; QR-only held on org-dec00048), U1 for th | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
@@ -50,10 +57,6 @@ Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/pages/me/
 | v1.2 | 2026-12-01T15:21:05Z | route is a path (#/me); principles are ids (sentences stay in the .md Philosophy) | cl-1.crm.design: the ontologist's drift check (patch V) needs both | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
 | v1.1 | 2026-12-01T15:15:04Z | State B button text: Share my QR code (phones, tablets) / Copy the QR picture (desktop); times taken from git | cl-1.crm.design review of the first mock-up | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
 | v1 | 2026-12-01T15:10:14Z | First workflow: states A to E, QR pictures only, paste-first, welcome after the vault opens | Dinis's 1 Dec memo (about 15:03 UTC) and first run case-ad771f (vault opened 14:57 iPad clock) | cl-1.crm.onboarding@SovereignWebsite.dinis | legacy:crm/notes/2026-12-01-dinis-memo-pages-as-workflows.md |
-
-### evidence
-
-None.
 
 ---
 
@@ -68,9 +71,9 @@ Owner: cl-1.crm.onboarding Route: `#/me` [Open the page](https://crm.tool.sovere
 ## At a glance
 
 - **U0**Broken
-- **v1.7**record version, 1 Dec 2026, 19:52 UTC
+- **v1.8**record version, 1 Dec 2026, 20:39 UTC
 - **11**states
-- **0**pieces of evidence
+- **1**piece of evidence
 - **2**profiles with their own view
 
 ## The workflow
@@ -179,6 +182,8 @@ p-one-primary-action-per-step p-bigger-is-simpler p-qr-pictures-only p-nothing-s
 
 VersionWhenWhat changedWhyBy
 
+v1.81 Dec 2026, 20:39 UTCMember profile evidence: U3 candidate on v0.1.180; ux_level stays 0 (lowest profile, invitee U0)cl-1.crm.design measure 2026-12-01T20:35:31Z and cl-1.crm.sherpa recheck 05, relayed by cl-1.conductor.crm [2026-12-01__recheck-05-v0.1.180](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180)cl-1.crm.onboarding
+
 v1.71 Dec 2026, 19:52 UTCdesign_next: why #/create is switched off only from the demo member's Youcl-1.crm.design asked for the reason in the record, so the next walk does not flag it (org-task0080) [create.mjs](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/site/create.mjs)cl-1.crm.admin-dev
 
 v1.61 Dec 2026, 19:30 UTCdesign_next: Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) [me.md](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/admin/page-workflows/me.md)cl-1.crm.onboarding
@@ -197,11 +202,11 @@ v11 Dec 2026, 15:10 UTCFirst workflow: states A to E, QR pictures only, paste-fi
 
 ## Evidence
 
-- None yet.
+- **axe**, 1 Dec 2026, 20:35 UTC, cl-1.crm.design: member profile, v0.1.180 #/me?demo=member: axe clean at 390 and 1440; one h1; Next for you (Read the welcome) first; no sha256 or demo0001; #/create?demo=member says In the demo nothing is made. Member profile U3 candidate; invitee still U0 (QR-only waits on org-dec00048), so the record stays at 0 [2026-12-01__recheck-05-v0.1.180](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180)
 
 ## In its own words
 
-By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, 15:10 UTC (git commit d6433f4; v1.1 at 2026-12-01T15:15:04Z; v1.3 at 2026-12-01T15:22:53Z; v1.2 at 2026-12-01T15:21:05Z; v1.4 at 2026-12-01T16:50:40Z; v1.5 at 2026-12-01T17:07:46Z, name and ux_level U0 (invitee U0, member U1), from cl-1.crm.design; v1.6 at 2026-12-01T19:30:48Z, design_next), with cl-1.crm.design (layout) and cl-1.crm.sherpa (walks). Text CC BY 4.0. Machine form: me.json (page id "me", renamed from you-invitee on 1 Dec, ontologist agreed) (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step and p-bigger-is-simpler (one step at a time, show only what is needed), p-qr-pictures-only, p-nothing-secret-leaves-the-device, p-say-who-and-why, p-errors-say-what-to-do.
+By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, 15:10 UTC (git commit d6433f4; v1.1 at 2026-12-01T15:15:04Z; v1.3 at 2026-12-01T15:22:53Z; v1.2 at 2026-12-01T15:21:05Z; v1.4 at 2026-12-01T16:50:40Z; v1.5 at 2026-12-01T17:07:46Z, name and ux_level U0 (invitee U0, member U1), from cl-1.crm.design; v1.6 at 2026-12-01T19:30:48Z, design_next; v1.8 at 2026-12-01T20:39:10Z, member profile evidence, U3 candidate, record stays 0), with cl-1.crm.design (layout) and cl-1.crm.sherpa (walks). Text CC BY 4.0. Machine form: me.json (page id "me", renamed from you-invitee on 1 Dec, ontologist agreed) (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step and p-bigger-is-simpler (one step at a time, show only what is needed), p-qr-pictures-only, p-nothing-secret-leaves-the-device, p-say-who-and-why, p-errors-say-what-to-do.
 
 ### Question
 

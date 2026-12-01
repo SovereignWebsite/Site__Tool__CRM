@@ -4,10 +4,10 @@
  "title": "Every page and the question it answers",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:42:12Z",
+ "at": "2026-12-01T20:47:39Z",
  "filters": {},
  "data": {
-  "counts": "13 pages: 1 at U0, 9 at U2, 3 at U3",
+  "counts": "13 pages: 1 at U0, 8 at U2, 4 at U3",
   "pages": [
    {
     "page": "me",
@@ -16,7 +16,7 @@
     "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
     "ux_level": 0,
     "level": "U0 Broken",
-    "version": "v1.7",
+    "version": "v1.8",
     "design_next": "Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/create?demo=member, switched off with \"In the demo nothing is made.\"; the app's own demo mode keeps #/create working on purpose, because that is also where a real person makes their first vault (cl-1.crm.design, 19:51 UTC: accepted).",
     "human": "/admin/pages/me/"
    },
@@ -109,17 +109,6 @@
     "human": "/admin/pages/admin-team/"
    },
    {
-    "page": "welcome",
-    "name": "Welcome",
-    "route": "#/welcome",
-    "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
-    "ux_level": 2,
-    "level": "U2 Clean",
-    "version": "v1.3",
-    "design_next": "Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)",
-    "human": "/admin/pages/welcome/"
-   },
-   {
     "page": "guide",
     "name": "Guide",
     "route": "/guide/",
@@ -151,6 +140,17 @@
     "version": "v1.2",
     "design_next": "U4: a second clean walk plus real use by a member (not the demo). Company cards: only overdue or due in 7 days, at most 5, then All companies (N) on the Board (0080).",
     "human": "/admin/pages/today/"
+   },
+   {
+    "page": "welcome",
+    "name": "Welcome",
+    "route": "#/welcome",
+    "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
+    "ux_level": 3,
+    "level": "U3 Answers its question",
+    "version": "v1.4",
+    "design_next": "Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)",
+    "human": "/admin/pages/welcome/"
    }
   ]
  },

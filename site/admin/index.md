@@ -1,6 +1,6 @@
 ## How the CRM is built, and who builds it
 
-Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/
+Vault (none), at 2026-12-01T20:47:39Z. Human view: /admin/
 
 ### agents (18)
 
@@ -64,14 +64,15 @@ Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/
 | Facts for the CTO's open points (vault service, who holds the team vault's key, member removal, rotation, recovery) and the demo twins branch | cl-2.crm.dev (keeper of the CRM app, account B; facts through c.maestro), via c.crm.dev | 2026-11-29T11:17Z |
 | Review of film/treatment.md, and where the studio's film process is written | c.crm.dev and c.maestro | 2026-11-29T12:09Z |
 
-### repos (14)
+### repos (15)
 
 | repo | branch | purpose | host | visibility | last | pushers | active |
 |---|---|---|---|---|---|---|---|
-| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: ee4b9f4; time: 2026-12-01T20:40:16+00:00; subject: site/app: rebuild with Today at U3 in the agent views; agent: cl-1.conductor.crm@SovereignWebsite.dinis | cl-1.conductor.crm@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: 5282575; time: 2026-12-01T20:46:49+00:00; subject: site/app: rebuild with Welcome at U3 in the agent views; agent: cl-1.conductor.crm@SovereignWebsite.din | cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.contrast | CRM work branch |  | public | hash: 6453a61; time: 2026-12-01T20:14:59+00:00; subject: crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084); agent:  | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover4 | CRM work branch |  | public | hash: 1be5645; time: 2026-12-01T19:22:39+00:00; subject: crm/team/cl-1.crm.admin-dev: hand-over from the fourth session; agent: cl-1.crm.admin-dev@SovereignWebs | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover5 | CRM work branch |  | public | hash: 35481a1; time: 2026-12-01T20:07:14+00:00; subject: crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-e | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover6 | CRM work branch |  | public | hash: f5d9579; time: 2026-12-01T20:42:13+00:00; subject: crm/team/cl-1.crm.admin-dev: hand-over, design's answer on 0044's built-in profiles and names (20:42 UT | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.member-path | CRM work branch |  | public | hash: 0dfba44; time: 2026-12-01T19:59:39+00:00; subject: crm/site: Today shows at most 5 companies, then All companies on the Board (org-task0080); agent: cl-1. | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.pages-counts | CRM work branch |  | public | hash: 234a663; time: 2026-12-01T20:16:38+00:00; subject: crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1; agent: cl-1.crm | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.pages2 | CRM work branch |  | public | hash: 6474344; time: 2026-12-01T19:14:19+00:00; subject: crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast); agent: cl-1.crm.admin-dev@So | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
@@ -113,7 +114,7 @@ The page's own words:
 
 **Next:** 7 decisions are waiting on Dinis (below). New to the team? Start at [Join the CRM team](https://crm.tool.sovereignweb.site/join/).
 
-Read 1 Dec 2026, 20:42 UTC. 18 agents on 2 accounts; 14 of 14 repository branches had a commit in the last 7 days.
+Read 1 Dec 2026, 20:47 UTC. 18 agents on 2 accounts; 15 of 15 repository branches had a commit in the last 7 days.
 
 ## Waiting on
 

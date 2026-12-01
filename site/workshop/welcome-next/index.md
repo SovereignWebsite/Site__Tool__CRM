@@ -1,6 +1,6 @@
 ## Welcome and Next for you
 
-Vault (none), at 2026-12-01T20:42:12Z. Human view: /workshop/welcome-next/
+Vault (none), at 2026-12-01T20:47:39Z. Human view: /workshop/welcome-next/
 
 ### findings
 

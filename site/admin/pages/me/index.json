@@ -4,7 +4,7 @@
  "title": "You",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:42:12Z",
+ "at": "2026-12-01T20:47:39Z",
  "filters": {},
  "data": {
   "schema": "crm.page-workflow/1",
@@ -12,6 +12,15 @@
   "name": "You",
   "route": "#/me",
   "ux_level": 0,
+  "evidence": [
+   {
+    "kind": "axe",
+    "at": "2026-12-01T20:35:31Z",
+    "by": "cl-1.crm.design",
+    "what": "member profile, v0.1.180 #/me?demo=member: axe clean at 390 and 1440; one h1; Next for you (Read the welcome) first; no sha256 or demo0001; #/create?demo=member says In the demo nothing is made. Member profile U3 candidate; invitee still U0 (QR-only waits on org-dec00048), so the record stays at 0",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180"
+   }
+  ],
   "design_next": "Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/create?demo=member, switched off with \"In the demo nothing is made.\"; the app's own demo mode keeps #/create working on purpose, because that is also where a real person makes their first vault (cl-1.crm.design, 19:51 UTC: accepted).",
   "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
   "owner": "cl-1.crm.onboarding@SovereignWebsite.dinis",
@@ -207,6 +216,14 @@
   ],
   "versions": [
    {
+    "v": "v1.8",
+    "at": "2026-12-01T20:39:10Z",
+    "what": "Member profile evidence: U3 candidate on v0.1.180; ux_level stays 0 (lowest profile, invitee U0)",
+    "why": "cl-1.crm.design measure 2026-12-01T20:35:31Z and cl-1.crm.sherpa recheck 05, relayed by cl-1.conductor.crm",
+    "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180"
+   },
+   {
     "v": "v1.7",
     "at": "2026-12-01T19:52:05Z",
     "what": "design_next: why #/create is switched off only from the demo member's You",
@@ -270,8 +287,7 @@
     "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
     "ref": "legacy:crm/notes/2026-12-01-dinis-memo-pages-as-workflows.md"
    }
-  ],
-  "evidence": []
+  ]
  },
  "flows": [],
  "links": {

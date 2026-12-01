@@ -1,11 +1,12 @@
 ## Welcome
 
-Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/pages/welcome/
+Vault (none), at 2026-12-01T20:47:39Z. Human view: /admin/pages/welcome/
 
-### evidence (2)
+### evidence (3)
 
 | kind | at | by | what | ref |
 |---|---|---|---|---|
+| axe | 2026-12-01T20:35:31Z | cl-1.crm.design | v0.1.180: axe clean at 390 and 1440; one h1 (Welcome to the demo); a single Your next step; no ids | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180 |
 | axe | 2026-12-01T17:24:36Z | cl-1.crm.design | axe-core 4.10.3 (wcag2a, wcag2aa): 0 violations at 390 and 1440; one h1; no ids in the visible text; no sideways scroll; v0.1.147 (8a69f21), #/welcome as a demo |  |
 | walk | 2026-12-01T15:50:08Z | cl-1.crm.sherpa | walk 06, first visit, v0.1.125 | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125 |
 
@@ -36,10 +37,11 @@ Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/pages/welcome/
 | W1 | YOU | You (your other vaults) |
 | W2 | YOU | You (your other vaults) |
 
-### versions (4)
+### versions (5)
 
 | v | at | what | why | by | ref |
 |---|---|---|---|---|---|
+| v1.4 | 2026-12-01T20:39:10Z | ux_level 3 (was 2): one h1, a single Your next step, no ids, axe clean at 390 and 1440 on v0.1.180 | cl-1.crm.design measure 2026-12-01T20:35:31Z and cl-1.crm.sherpa recheck 05, relayed by cl-1.conductor.crm | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180 |
 | v1.3 | 2026-12-01T19:30:48Z | design_next: Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU) | cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/welcome.md |
 | v1.2 | 2026-12-01T17:07:46Z | name "Welcome" and ux_level 2 (levels set by cl-1.crm.design) | sherpa walk 08: no name, ux_level null. cl-1.crm.design: U2; evidence: axe run 2026-12-01T17:24:36Z on v0.1.147 (0 violations at 390 and 1440) and sherpa walk 0 | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125 |
 | v1.1 | 2026-12-01T16:26:57Z | Hand-offs to other pages are states here (IN, DEMO, HOME, YOU), so transitions name only this page's states | cl-1.conductor.crm: drift-check, transitions may only name states on this page (6 findings) | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/welcome.md |
@@ -57,10 +59,10 @@ Owner: cl-1.crm.onboarding Route: `#/welcome` [Open the page](https://crm.tool.s
 
 ## At a glance
 
-- **U2**Clean
-- **v1.3**record version, 1 Dec 2026, 19:30 UTC
+- **U3**Answers its question
+- **v1.4**record version, 1 Dec 2026, 20:39 UTC
 - **8**states
-- **2**pieces of evidence
+- **3**pieces of evidence
 - **3**profiles with their own view
 
 ## The workflow
@@ -144,6 +146,8 @@ p-one-primary-action-per-step p-bigger-is-simpler p-say-who-and-why p-nothing-se
 
 VersionWhenWhat changedWhyBy
 
+v1.41 Dec 2026, 20:39 UTCux_level 3 (was 2): one h1, a single Your next step, no ids, axe clean at 390 and 1440 on v0.1.180cl-1.crm.design measure 2026-12-01T20:35:31Z and cl-1.crm.sherpa recheck 05, relayed by cl-1.conductor.crm [2026-12-01__recheck-05-v0.1.180](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180)cl-1.crm.onboarding
+
 v1.31 Dec 2026, 19:30 UTCdesign_next: Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) [welcome.md](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/admin/page-workflows/welcome.md)cl-1.crm.onboarding
 
 v1.21 Dec 2026, 17:07 UTCname "Welcome" and ux_level 2 (levels set by cl-1.crm.design)sherpa walk 08: no name, ux_level null. cl-1.crm.design: U2; evidence: axe run 2026-12-01T17:24:36Z on v0.1.147 (0 violations at 390 and 1440) and sherpa walk 06 (15:50:08Z). Next: read from the same queue as Today (org-task0076) [2026-12-01__walk-06-first-visit-v0.1.125](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125)cl-1.crm.onboarding
@@ -154,12 +158,13 @@ v11 Dec 2026, 16:25 UTCFirst record of the live welcome (CRM v0.1.134): states W
 
 ## Evidence
 
+- **axe**, 1 Dec 2026, 20:35 UTC, cl-1.crm.design: v0.1.180: axe clean at 390 and 1440; one h1 (Welcome to the demo); a single Your next step; no ids [2026-12-01__recheck-05-v0.1.180](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180)
 - **axe**, 1 Dec 2026, 17:24 UTC, cl-1.crm.design: axe-core 4.10.3 (wcag2a, wcag2aa): 0 violations at 390 and 1440; one h1; no ids in the visible text; no sideways scroll; v0.1.147 (8a69f21), #/welcome as a demo visitor
 - **walk**, 1 Dec 2026, 15:50 UTC, cl-1.crm.sherpa: walk 06, first visit, v0.1.125 [2026-12-01__walk-06-first-visit-v0.1.125](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125)
 
 ## In its own words
 
-By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, v1 at 2026-12-01T16:25:43Z, v1.1 at 2026-12-01T16:26:57Z, v1.2 at 2026-12-01T17:07:46Z (name, ux_level U2 from cl-1.crm.design; evidence: cl-1.crm.design axe run 2026-12-01T17:24:36Z on v0.1.147, 0 violations at 390 and 1440, and sherpa walk 06), v1.3 at 2026-12-01T19:30:48Z (design_next), from the live page (CRM v0.1.134, app.js welcomePage and firstvisit.mjs) and Dinis's memo. Text CC BY 4.0. Machine form: welcome.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step, p-bigger-is-simpler, p-say-who-and-why, p-nothing-secret-leaves-the-device.
+By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, v1 at 2026-12-01T16:25:43Z, v1.1 at 2026-12-01T16:26:57Z, v1.2 at 2026-12-01T17:07:46Z (name, ux_level U2 from cl-1.crm.design; evidence: cl-1.crm.design axe run 2026-12-01T17:24:36Z on v0.1.147, 0 violations at 390 and 1440, and sherpa walk 06), v1.3 at 2026-12-01T19:30:48Z (design_next), v1.4 at 2026-12-01T20:39:10Z (ux_level 3, axe 20:35:31Z on v0.1.180, sherpa recheck 05), from the live page (CRM v0.1.134, app.js welcomePage and firstvisit.mjs) and Dinis's memo. Text CC BY 4.0. Machine form: welcome.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step, p-bigger-is-simpler, p-say-who-and-why, p-nothing-secret-leaves-the-device.
 
 ### Question
 

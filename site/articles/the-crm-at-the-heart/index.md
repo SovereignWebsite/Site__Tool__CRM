@@ -1,6 +1,6 @@
 ## The CRM at the heart of everything we do
 
-At 2026-12-01T20:42:12Z. Human view: https://crm.tool.sovereignweb.site/articles/the-crm-at-the-heart/. JSON: https://crm.tool.sovereignweb.site/articles/the-crm-at-the-heart/index.json
+At 2026-12-01T20:47:39Z. Human view: https://crm.tool.sovereignweb.site/articles/the-crm-at-the-heart/. JSON: https://crm.tool.sovereignweb.site/articles/the-crm-at-the-heart/index.json
 
 **Next:** See who is working on what in [Team](https://crm.tool.sovereignweb.site/admin/team/), and the decisions waiting for Dinis on [Admin](https://crm.tool.sovereignweb.site/admin/#waiting).
 

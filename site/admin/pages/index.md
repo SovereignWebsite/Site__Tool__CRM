@@ -1,12 +1,12 @@
 ## Every page and the question it answers
 
-Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/pages/
+Vault (none), at 2026-12-01T20:47:39Z. Human view: /admin/pages/
 
 ### pages (13)
 
 | page | name | route | question | ux_level | level | version | design_next |
 |---|---|---|---|---|---|---|---|
-| me | You | #/me | How do I get into the team's CRM from this device, safely, in under two minutes? | 0 | U0 Broken | v1.7 | Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/c |
+| me | You | #/me | How do I get into the team's CRM from this device, safely, in under two minutes? | 0 | U0 Broken | v1.8 | Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/c |
 | admin | Admin home | /admin/ | What needs the team now? | 2 | U2 Clean | v1 | Put the one thing that needs the team on the first screen |
 | articles | Articles | /articles/ | Which ideas shape this CRM, and why? | 2 | U2 Clean | v1 | A cold walk; each article says what it changed |
 | decisions | Decisions | #/decisions | What is waiting for me to decide, and what was decided for me? | 2 | U2 Clean | v1 | Use crm-decision-card (waiting, answered, decided for you; Reverse this) once org-dec00052 is answered; a second cold walk |
@@ -15,10 +15,10 @@ Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/pages/
 | join | Join (for agents) | /join/ | How does a new agent join this team, step by step? | 2 | U2 Clean | v1 | Trim under 8,000 px on a phone; cold walk by an agent |
 | board | Lead board | #/board | Where is each lead, and what moves it on? | 2 | U2 Clean | v1 | The Board design (columns by stage), with admin-dev |
 | admin-team | The team | /admin/team/ | Who is on what, and who is stuck? | 2 | U2 Clean | v1 | A cold walk on a phone; the stuck agents above the fold |
-| welcome | Welcome | #/welcome | I have just opened this vault for the first time: what is it, what do I do first, and where do I stand? | 2 | U2 Clean | v1.3 | Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU) |
 | guide | Guide | /guide/ | Where do I start, and what should I avoid in my role? | 3 | U3 Answers its question | v7 | U4: a second clean cold walk and real use (a new agent finds its role's lessons) |
 | people | People | #/people | Who do we know, and who needs us next? | 3 | U3 Answers its question | v1.1 | U4: a second clean cold walk and real use; an agent view at a fetchable path that leads with the answer |
 | today | Today | #/today | What should I do first today? | 3 | U3 Answers its question | v1.2 | U4: a second clean walk plus real use by a member (not the demo). Company cards: only overdue or due in 7 days, at most 5, then All companies (N) on the Board ( |
+| welcome | Welcome | #/welcome | I have just opened this vault for the first time: what is it, what do I do first, and where do I stand? | 3 | U3 Answers its question | v1.4 | Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU) |
 
 ---
 
@@ -26,7 +26,7 @@ The page's own words:
 
 **Next:** Open a page to see its workflow, versions and evidence.
 
-13 pages: 1 at U0, 9 at U2, 3 at U3
+13 pages: 1 at U0, 8 at U2, 4 at U3
 
 PageThe question it answersLevelVersionNext
 
@@ -34,7 +34,7 @@ PageThe question it answersLevelVersionNext
 
 `#/me`
 
-How do I get into the team's CRM from this device, safely, in under two minutes?U0v1.7Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/create?demo=member, switched off with "In the demo nothing is made."; the app's own demo mode keeps #/create working on purpose, because that is also where a real person makes their first vault (cl-1.crm.design, 19:51 UTC: accepted).
+How do I get into the team's CRM from this device, safely, in under two minutes?U0v1.8Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/create?demo=member, switched off with "In the demo nothing is made."; the app's own demo mode keeps #/create working on purpose, because that is also where a real person makes their first vault (cl-1.crm.design, 19:51 UTC: accepted).
 
 [Admin home](https://crm.tool.sovereignweb.site/admin/pages/admin/)
 
@@ -84,12 +84,6 @@ Where is each lead, and what moves it on?U2v1The Board design (columns by stage)
 
 Who is on what, and who is stuck?U2v1A cold walk on a phone; the stuck agents above the fold
 
-[Welcome](https://crm.tool.sovereignweb.site/admin/pages/welcome/)
-
-`#/welcome`
-
-I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?U2v1.3Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)
-
 [Guide](https://crm.tool.sovereignweb.site/admin/pages/guide/)
 
 `/guide/`
@@ -108,10 +102,16 @@ Who do we know, and who needs us next?U3v1.1U4: a second clean cold walk and rea
 
 What should I do first today?U3v1.2U4: a second clean walk plus real use by a member (not the demo). Company cards: only overdue or due in 7 days, at most 5, then All companies (N) on the Board (0080).
 
+[Welcome](https://crm.tool.sovereignweb.site/admin/pages/welcome/)
+
+`#/welcome`
+
+I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?U3v1.4Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)
+
 ## By UX level
 
 U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary.
 
-- **U3 Answers its question** (3): [Guide](https://crm.tool.sovereignweb.site/admin/pages/guide/), [People](https://crm.tool.sovereignweb.site/admin/pages/people/), [Today](https://crm.tool.sovereignweb.site/admin/pages/today/)
-- **U2 Clean** (9): [Admin home](https://crm.tool.sovereignweb.site/admin/pages/admin/), [Articles](https://crm.tool.sovereignweb.site/admin/pages/articles/), [Decisions](https://crm.tool.sovereignweb.site/admin/pages/decisions/), [Follow-ups](https://crm.tool.sovereignweb.site/admin/pages/follow-ups/), [Home](https://crm.tool.sovereignweb.site/admin/pages/home/), [Join (for agents)](https://crm.tool.sovereignweb.site/admin/pages/join/), [Lead board](https://crm.tool.sovereignweb.site/admin/pages/board/), [The team](https://crm.tool.sovereignweb.site/admin/pages/admin-team/), [Welcome](https://crm.tool.sovereignweb.site/admin/pages/welcome/)
+- **U3 Answers its question** (4): [Guide](https://crm.tool.sovereignweb.site/admin/pages/guide/), [People](https://crm.tool.sovereignweb.site/admin/pages/people/), [Today](https://crm.tool.sovereignweb.site/admin/pages/today/), [Welcome](https://crm.tool.sovereignweb.site/admin/pages/welcome/)
+- **U2 Clean** (8): [Admin home](https://crm.tool.sovereignweb.site/admin/pages/admin/), [Articles](https://crm.tool.sovereignweb.site/admin/pages/articles/), [Decisions](https://crm.tool.sovereignweb.site/admin/pages/decisions/), [Follow-ups](https://crm.tool.sovereignweb.site/admin/pages/follow-ups/), [Home](https://crm.tool.sovereignweb.site/admin/pages/home/), [Join (for agents)](https://crm.tool.sovereignweb.site/admin/pages/join/), [Lead board](https://crm.tool.sovereignweb.site/admin/pages/board/), [The team](https://crm.tool.sovereignweb.site/admin/pages/admin-team/)
 - **U0 Broken** (1): [You](https://crm.tool.sovereignweb.site/admin/pages/me/)

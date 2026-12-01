@@ -1,6 +1,6 @@
 ## Use the screen you have
 
-At 2026-12-01T20:42:12Z. Human view: https://crm.tool.sovereignweb.site/articles/use-the-screen-you-have/. JSON: https://crm.tool.sovereignweb.site/articles/use-the-screen-you-have/index.json
+At 2026-12-01T20:47:39Z. Human view: https://crm.tool.sovereignweb.site/articles/use-the-screen-you-have/. JSON: https://crm.tool.sovereignweb.site/articles/use-the-screen-you-have/index.json
 
 **Next:** Before you ship a working page, look at it at 1440 px and at 390 px: is the width used, and does the answer show on the first screen?
 

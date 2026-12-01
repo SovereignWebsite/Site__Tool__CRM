@@ -1,15 +1,16 @@
 ## What is wired to the CRM
 
-Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/repos/
+Vault (none), at 2026-12-01T20:47:39Z. Human view: /admin/repos/
 
-### repos (14)
+### repos (15)
 
 | repo | branch | purpose | host | visibility | last | pushers | active |
 |---|---|---|---|---|---|---|---|
-| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: ee4b9f4; time: 2026-12-01T20:40:16+00:00; subject: site/app: rebuild with Today at U3 in the agent views; agent: cl-1.conductor.crm@SovereignWebsite.dinis | cl-1.conductor.crm@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: 5282575; time: 2026-12-01T20:46:49+00:00; subject: site/app: rebuild with Welcome at U3 in the agent views; agent: cl-1.conductor.crm@SovereignWebsite.din | cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.contrast | CRM work branch |  | public | hash: 6453a61; time: 2026-12-01T20:14:59+00:00; subject: crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084); agent:  | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover4 | CRM work branch |  | public | hash: 1be5645; time: 2026-12-01T19:22:39+00:00; subject: crm/team/cl-1.crm.admin-dev: hand-over from the fourth session; agent: cl-1.crm.admin-dev@SovereignWebs | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover5 | CRM work branch |  | public | hash: 35481a1; time: 2026-12-01T20:07:14+00:00; subject: crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-e | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover6 | CRM work branch |  | public | hash: f5d9579; time: 2026-12-01T20:42:13+00:00; subject: crm/team/cl-1.crm.admin-dev: hand-over, design's answer on 0044's built-in profiles and names (20:42 UT | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.member-path | CRM work branch |  | public | hash: 0dfba44; time: 2026-12-01T19:59:39+00:00; subject: crm/site: Today shows at most 5 companies, then All companies on the Board (org-task0080); agent: cl-1. | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.pages-counts | CRM work branch |  | public | hash: 234a663; time: 2026-12-01T20:16:38+00:00; subject: crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1; agent: cl-1.crm | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.pages2 | CRM work branch |  | public | hash: 6474344; time: 2026-12-01T19:14:19+00:00; subject: crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast); agent: cl-1.crm.admin-dev@So | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
@@ -37,7 +38,7 @@ The page's own words:
 
 **Next:** To work on one, clone it over https as [Join](https://crm.tool.sovereignweb.site/join/#clone) says; only cl-1.conductor.crm merges into Site__Tool__CRM dev and deploys the live site.
 
-Read 1 Dec 2026, 20:42 UTC. Active means a commit in the last 7 days. "Who pushes" is read from the `Agent:` trailers of the last 30 commits.
+Read 1 Dec 2026, 20:47 UTC. Active means a commit in the last 7 days. "Who pushes" is read from the `Agent:` trailers of the last 30 commits.
 
 ## Repositories
 
@@ -45,16 +46,16 @@ Read 1 Dec 2026, 20:42 UTC. Active means a commit in the last 7 days. "Who pushe
 
 the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys
 
-- **Last commit**: [ee4b9f4](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/ee4b9f4) 1 Dec 2026, 20:40 UTC: site/app: rebuild with Today at U3 in the agent views (cl-1.conductor.crm)
+- **Last commit**: [5282575](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/5282575) 1 Dec 2026, 20:46 UTC: site/app: rebuild with Welcome at U3 in the agent views (cl-1.conductor.crm)
 - **Who pushes**: cl-1.conductor.crm
 - **Checks**:
-- Site: **deploying the latest push**, v0.1.182 `ce447dd`, built 1 Dec 2026, 20:40 UTC ([run](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46740120179))
-- [Pages](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46740649313) `ee4b9f4`: **pending**, 1 Dec 2026, 20:42 UTC
-- [Signers](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46740649295) `ee4b9f4`: **in_progress**, 1 Dec 2026, 20:42 UTC
-- [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46740649170) `ee4b9f4`: **pending**, 1 Dec 2026, 20:42 UTC
+- Site: **deploying the latest push**, v0.1.184 `ec66896`, built 1 Dec 2026, 20:45 UTC ([run](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46740841692))
+- [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46741261721) `6e0afd9`: **in_progress**, 1 Dec 2026, 20:45 UTC
+- [Pages](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46741261706) `6e0afd9`: **in_progress**, 1 Dec 2026, 20:46 UTC
+- [Signers](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46741261698) `6e0afd9`: **success**, 1 Dec 2026, 20:45 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.contrast)** `work/crm.admin-dev.contrast` active
 
 CRM work branch
@@ -66,7 +67,7 @@ CRM work branch
 - [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46735549926) `6453a61`: **success**, 1 Dec 2026, 20:17 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.handover4)** `work/crm.admin-dev.handover4` active
 
 CRM work branch
@@ -75,7 +76,7 @@ CRM work branch
 - **Ahead**: 1 commit not yet on dev
 - **Who pushes**: cl-1.crm.admin-dev
 - **Checks**: no workflow runs on this branch
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.handover5)** `work/crm.admin-dev.handover5` active
 
 CRM work branch
@@ -83,11 +84,20 @@ CRM work branch
 - **Last commit**: [35481a1](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/35481a1) 1 Dec 2026, 20:07 UTC: crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string) (cl-1.crm.admin-dev)
 - **Ahead**: 2 commits not yet on dev
 - **Who pushes**: cl-1.crm.admin-dev
+- **Checks**: no workflow runs on this branch
+- **Source**: git, read 2026-12-01T20:47Z
+- **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.handover6)** `work/crm.admin-dev.handover6` active
+
+CRM work branch
+
+- **Last commit**: [f5d9579](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/f5d9579) 1 Dec 2026, 20:42 UTC: crm/team/cl-1.crm.admin-dev: hand-over, design's answer on 0044's built-in profiles and names (20:42 UTC) (cl-1.crm.admin-dev)
+- **Ahead**: 2 commits not yet on dev
+- **Who pushes**: cl-1.crm.admin-dev
 - **Checks**:
-- [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46734083556) `35481a1`: **success**, 1 Dec 2026, 20:13 UTC
+- [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46740854062) `f5d9579`: **success**, 1 Dec 2026, 20:46 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.member-path)** `work/crm.admin-dev.member-path` active
 
 CRM work branch
@@ -96,7 +106,7 @@ CRM work branch
 - **Ahead**: 2 commits not yet on dev
 - **Who pushes**: cl-1.crm.admin-dev
 - **Checks**: no workflow runs on this branch
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.pages-counts)** `work/crm.admin-dev.pages-counts` active
 
 CRM work branch
@@ -108,7 +118,7 @@ CRM work branch
 - [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46735875990) `234a663`: **success**, 1 Dec 2026, 20:19 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.pages2)** `work/crm.admin-dev.pages2` active
 
 CRM work branch
@@ -117,7 +127,7 @@ CRM work branch
 - **Ahead**: 3 commits not yet on dev
 - **Who pushes**: cl-1.crm.admin-dev
 - **Checks**: no workflow runs on this branch
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.walk08)** `work/crm.admin-dev.walk08` active
 
 CRM work branch
@@ -126,7 +136,7 @@ CRM work branch
 - **Ahead**: 1 commit not yet on dev
 - **Who pushes**: cl-1.crm.admin-dev
 - **Checks**: no workflow runs on this branch
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.walk13)** `work/crm.admin-dev.walk13` active
 
 CRM work branch
@@ -138,7 +148,7 @@ CRM work branch
 - [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46738140744) `85c3bcd`: **success**, 1 Dec 2026, 20:34 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.walk13b)** `work/crm.admin-dev.walk13b` active
 
 CRM work branch
@@ -150,7 +160,7 @@ CRM work branch
 - [CRM tests](https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46739628911) `b9ab891`: **success**, 1 Dec 2026, 20:39 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.workshop-nit)** `work/crm.admin-dev.workshop-nit` active
 
 CRM work branch
@@ -159,7 +169,7 @@ CRM work branch
 - **Ahead**: 1 commit not yet on dev
 - **Who pushes**: cl-1.crm.admin-dev
 - **Checks**: no workflow runs on this branch
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Tool__CRM](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.admin-dev.workshop1)** `work/crm.admin-dev.workshop1` active
 
 CRM work branch
@@ -168,7 +178,7 @@ CRM work branch
 - **Ahead**: 4 commits not yet on dev
 - **Who pushes**: cl-1.crm.admin-dev
 - **Checks**: no workflow runs on this branch
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Agent__Conductor](https://github.com/SovereignWebsite/Site__Agent__Conductor/tree/dev)** `dev` active
 
 conductor.crm's area: state, decisions, team
@@ -180,7 +190,7 @@ conductor.crm's area: state, decisions, team
 - [Signers](https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46730535477) `53e30aa`: **success**, 1 Dec 2026, 19:48 UTC
 
 Runs read with gh api.
-- **Source**: git, read 2026-12-01T20:42Z
+- **Source**: git, read 2026-12-01T20:47Z
 - **[Site__Agent__CRM](https://github.com/SovereignWebsite/Site__Agent__CRM/tree/dev)** `dev` active
 
 account C's CRM agents and the explainers (crm.agents.sovereignweb.site)
@@ -189,11 +199,8 @@ account C's CRM agents and the explainers (crm.agents.sovereignweb.site)
 - **Who pushes**: c.crm.dev, c.crm.studio, c.crm.flows, c.crm.fractal
 - **Checks**:
 - Site: **live at the head of dev**, v0.1.108 `43d5823`, built 1 Dec 2026, 18:15 UTC ([run](https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46712452352))
-- [Pages](https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46712452352) `43d5823`: **success**, 1 Dec 2026, 18:17 UTC
-- [Signers](https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46712452337) `43d5823`: **success**, 1 Dec 2026, 18:14 UTC
-
-Runs read with public GitHub API.
-- **Source**: git, read 2026-12-01T20:42Z
+- Workflow runs not read (GitHub API answered 403)
+- **Source**: git, read 2026-12-01T20:47Z
 
 ## Vaults
 
