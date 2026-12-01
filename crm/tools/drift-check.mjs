@@ -183,7 +183,7 @@ const RULES = [
   [/^me\/browsers\.json$/, 'crm.browsers/1'], [/^keys\/vaults\.json$/, 'crm.keychain/1'], [/^keys\/tokens\.json$/, 'crm.tokens/1'], [/^settings\.json$/, 'crm.settings/1'],
   [/^manifest\.json$/, 'crm.vault/1'], [/^orgs\/[^/]+\.json$|^orgs\/[^/]+\/org\.json$/, 'crm.org/1'], [/^people\/[^/]+\.json$|^people\/[^/]+\/person\.json$/, 'crm.person/1'],
   [/^crm\/stages\.json$/, 'crm.stages/1'], [/^crm\/leads\/[^/]+\.json$/, 'crm.lead/1'], [/^crm\/links\/[^/]+\.json$/, 'crm.link/1'], [/^crm\/actions\/[^/]+\.json$/, 'crm.action/1'],
-  [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'],
+  [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'], [/^board\/tasks\/[^/]+\.json$/, 'crm.task/1'], [/^board\/decisions\/[^/]+\.json$/, 'crm.decision/1'],
 [/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'],
 ];
 // Files in a vault that are not records, so never reported as unknown: drafts (outbox v:1, the Email Cell's format),
@@ -204,7 +204,7 @@ if (vault) {
     if (rule[1] === 'crm.vault/1' && schemas[rec.schema]?.['x-crm']?.path === 'manifest.json') rule = [rule[0], rec.schema];
     const s = schemas[rule[1]]; counts[rule[1]] = (counts[rule[1]] || 0) + 1;
     // A record's key is its file name.
-    const key = { 'crm.org/1': rec.id, 'crm.person/1': rec.id, 'crm.lead/1': rec.org, 'crm.link/1': rec.thread, 'crm.action/1': rec.id, 'crm.key/1': rec.person, 'crm.onboarding/1': rec.case, 'crm.decision/1': rec.task ?? rec.org, 'crm.task/1': rec.id, 'crm.comment/1': rec.id, 'crm.vouch/1': String(rec.fp || '').replace(/^sha256:/, ''), 'crm.initiative/1': rec.id }[rule[1]];
+    const key = { 'crm.org/1': rec.id, 'crm.person/1': rec.id, 'crm.lead/1': rec.org, 'crm.link/1': rec.thread, 'crm.action/1': rec.id, 'crm.key/1': rec.person, 'crm.onboarding/1': rec.case, 'crm.decision/1': rec.id ?? rec.task ?? rec.org, 'crm.task/1': rec.id, 'crm.comment/1': rec.id, 'crm.vouch/1': String(rec.fp || '').replace(/^sha256:/, ''), 'crm.initiative/1': rec.id }[rule[1]];
     const stem = p.replace(/\/(org|person)\.json$/, '').split('/').pop().replace(/\.json$/, '');
     if (key !== undefined && key !== stem) found.push(`${p}: key ${key} is not its file name`);
     for (const e of validate(s, rec)) found.push(`${p} (${rule[1]}): ${e}`);
@@ -212,6 +212,8 @@ if (vault) {
     // as an estimate. A warning: it names the file, the field and the time.
     for (const [f, t] of timesIn(rec)) if (Date.parse(t) > Date.now() + 120e3) ahead.push(`${p}: ${f} ${t} is ahead of the clock`);
   }
+  // A vault that has moved its board items (manifest layout board/1) keeps none under orgs/ or crm/leads/.
+  try { if (JSON.parse(readFileSync(join(vault, 'manifest.json'), 'utf8')).layout === 'board/1') for (const p of files) if (/^(orgs\/|crm\/leads\/)org-(task|dec)/.test(p)) found.push(`${p}: a board item not moved (the manifest says layout board/1)`); } catch {}
   if (ahead.length) notes.push(...ahead.map((x) => `warning: ${x}`));
   if (unknown.length) notes.push(...unknown.map((x) => `warning: ${x} matches no schema (a gap in the ontology, or a writer's drift)`));
   notes.push(`vault ${vault}: ${Object.entries(counts).map(([k, n]) => `${n} ${k}`).join(', ') || 'no records'}`);

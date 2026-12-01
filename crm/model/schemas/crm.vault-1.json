@@ -108,6 +108,10 @@
           "type": "string"
         }
       }
+    },
+    "layout": {
+      "const": "board/1",
+      "description": "board items are one file each, in board/tasks/ and board/decisions/ (set by the board migration)"
     }
   }
 }

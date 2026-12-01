@@ -4,11 +4,11 @@
   "title": "crm.decision/1",
   "description": "A decision. A question with 2 to 6 options, about one company (org) or, with patch B, one task (task). Optional since 1 Dec 2026 (cl-1.crm.decisions, proposal 1): if_you_wait, one_way, checked_on, answer.source, closed.",
   "x-crm": {
-    "path": "crm/decisions/<org-or-task-id>.json",
+    "path": "board/decisions/<id>.json (a vault with manifest layout board/1), or crm/decisions/<org>.json | <task>.json",
     "status": "current",
     "model": "Site__Tool__CRM crm/model/crm.mjs checkDecision, answerFiles, closeDecisionFiles, decisionQueue, decisionBlocks, DECISION_CLOSE_REASONS",
     "read_as_same": [],
-    "key": "the file name"
+    "key": "id, else task, else org (the file name)"
   },
   "type": "object",
   "required": [
@@ -19,6 +19,11 @@
   "properties": {
     "schema": {
       "const": "crm.decision/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+      "description": "a decision on its own (a board decision), its file name"
     },
     "org": {
       "type": "string",
@@ -198,28 +203,28 @@
           "maxLength": 500
         }
       }
+    },
+    "parked_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$",
+      "description": "parked (paused, not closed), on an open decision only"
     }
   },
   "oneOf": [
     {
       "required": [
+        "id"
+      ]
+    },
+    {
+      "required": [
         "org"
-      ],
-      "not": {
-        "required": [
-          "task"
-        ]
-      }
+      ]
     },
     {
       "required": [
         "task"
-      ],
-      "not": {
-        "required": [
-          "org"
-        ]
-      }
+      ]
     }
   ],
   "not": {

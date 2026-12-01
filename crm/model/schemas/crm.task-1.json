@@ -4,7 +4,7 @@
   "title": "crm.task/1",
   "description": "A task. A piece of the team's work: not a company, not a lead. waiting_on is a display name, with stage waiting.",
   "x-crm": {
-    "path": "crm/tasks/<id>.json",
+    "path": "board/tasks/<id>.json (a vault with manifest layout board/1), or crm/tasks/<id>.json",
     "status": "current (org-task0015; initiative, owner_id, scheduled_for, tagged, history from org-task0025)",
     "model": "Site__Tool__CRM crm/model/crm.mjs checkTask, taskFile, TASK_STAGES (patch B)",
     "read_as_same": [],

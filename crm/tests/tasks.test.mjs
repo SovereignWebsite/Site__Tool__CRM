@@ -46,10 +46,13 @@ test('a company with people is not turned into a task', () => {
   assert.throws(() => crm.taskFromBoardItem(teamVault(), 'o-0a0b0c0d', { at: AT }), /it is a company, not a task/);
 });
 
-test('a decision is about a company or a task, not both', () => {
+test('a decision is on its own (id), or about a company or a task: exactly one', () => {
   const v = teamVault();
   const d = { schema: 'crm.decision/1', org: 'o-0a0b0c0d', task: 'x', question: 'q', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] };
-  assert.match(crm.checkDecision(v, d).join(), /not both/);
+  assert.match(crm.checkDecision(v, d).join(), /needs exactly one of id \(a decision on its own\), org or task/);
+  assert.match(crm.checkDecision(v, { ...d, org: undefined, task: undefined }).join(), /needs exactly one of/);
+  assert.deepEqual(crm.checkDecision(v, { ...d, org: undefined, task: undefined, id: 'dec00051' }), []);
+  assert.match(crm.checkDecision(v, { ...d, org: undefined, task: undefined, id: 'dec00051', parked_at: 'soon' }).join(), /parked_at is an ISO time/);
 });
 
 test('only one stage may be marked done', () => {

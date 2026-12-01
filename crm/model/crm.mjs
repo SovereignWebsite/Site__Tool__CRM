@@ -32,6 +32,15 @@ export const STAGES = [
 ];
 
 const json = (t) => (typeof t === 'string' ? JSON.parse(t) : t);
+// Where each task and decision file is: { tasks: Map(id, path), decisions: Map(key, path) }. The key is the file name.
+function boardPaths(files) {
+  const out = { tasks: new Map(), decisions: new Map() };
+  for (const p of Object.keys(files).sort()) {
+    const m = /^(?:crm|board)\/(tasks|decisions)\/([^/]+)\.json$/.exec(p);
+    if (m) out[m[1]].set(m[2], p);
+  }
+  return out;
+}
 const under = (files, prefix) => Object.keys(files).filter((p) => p.startsWith(prefix) && p.endsWith('.json')).sort().map((p) => json(files[p]));
 // ISO times (org-task0021, cl-1.crm.ontologist): read with or without fractional seconds; written without them.
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
@@ -198,8 +207,11 @@ export function readVault(files, { vault_id = null } = {}) {
     keys: under(files, 'crm/keys/'),
     onboarding: under(files, 'crm/onboarding/'),
     mailboxes: readMail(files),
-    decisions: under(files, 'crm/decisions/'),
-    tasks: under(files, 'crm/tasks/'),
+    // Board items, one file each (cl-1.conductor.crm, 1 Dec 2026; the board-items note): board/tasks/ and board/decisions/,
+    // read beside the older crm/tasks/ and crm/decisions/ until every vault has moved; boardPaths says where each is.
+    decisions: [...under(files, 'crm/decisions/'), ...under(files, 'board/decisions/')],
+    tasks: [...under(files, 'crm/tasks/'), ...under(files, 'board/tasks/')],
+    board_paths: boardPaths(files),
     vouches: under(files, 'crm/trust/'),
     initiatives: under(files, 'crm/initiatives/'),
     comments: under(files, 'crm/comments/'),
@@ -300,13 +312,13 @@ function recordWarnings(v) {
   for (const o of v.orgs || []) if (o?.crm != null) w.push(...orgCrmWarnings(o, v));
   w.push(...refsWarnings(v));
   const ppl = new Set(v.people.map((p) => p.id));
-  for (const d of v.decisions || []) if (d?.decider != null && !ppl.has(d.decider)) w.push(`decision ${d.task ?? d.org}: decider ${d.decider} is no person here`);
+  for (const d of v.decisions || []) if (d?.decider != null && !ppl.has(d.decider)) w.push(`decision ${decisionKey(d)}: decider ${d.decider} is no person here`);
   if (v.manifest?.trust_root?.person != null && !ppl.has(v.manifest.trust_root.person)) w.push(`manifest: trust_root.person ${v.manifest.trust_root.person} is no person here`);
   // A decision's title (cl-1.crm.design's crm-ux-032, org-task0064, via cl-1.conductor.crm, 1 Dec 2026): a short line in
   // plain words saying what changes for a person, with no ids in it. A warning now; required (an error) one version later.
   for (const d of v.decisions || []) {
     if (d?.answer || d?.closed) continue;
-    for (const m of decisionTitleProblems(d?.title)) w.push(`decision ${d?.task ?? d?.org}: ${m}`);
+    for (const m of decisionTitleProblems(d?.title)) w.push(`decision ${decisionKey(d)}: ${m}`);
   }
   // A person's devices (cl-1.crm.design and crm.ios, 1 Dec 2026): keys: [{ fp, kind: browser | ios, label, added_at }], so
   // a device can be matched to the person (and to a UX file). Public fingerprints only.
@@ -1276,7 +1288,13 @@ export function filterBoard(rows, f = {}, now = Date.now(), soon = 7) {
 // (cl-1.crm.ontologist, 1 Dec 2026: a task held as a company plus a lead made answering mark a deal 'won').
 // Answering a task's decision moves the task to 'done'; answering a company's moves its lead to 'won', as before.
 const DECISION_ID = /^[a-z0-9-]{1,32}$/;
-const decisionKey = (d) => d?.task ?? d?.org;
+const decisionKey = (d) => d?.id ?? d?.task ?? d?.org;
+// The one switch (cl-1.conductor.crm): a vault whose manifest says layout 'board/1' has moved its board items, so new tasks
+// and decisions go to board/; any other vault keeps crm/tasks/ and crm/decisions/. A record already stored stays where it is.
+export const BOARD_LAYOUT = 'board/1';
+export const boardLayout = (v) => v?.manifest?.layout === BOARD_LAYOUT;
+export const taskPath = (v, id) => v.board_paths?.tasks.get(id) || `${boardLayout(v) ? 'board' : 'crm'}/tasks/${id}.json`;
+export const decisionPath = (v, key) => v.board_paths?.decisions.get(key) || `${boardLayout(v) ? 'board' : 'crm'}/decisions/${key}.json`;
 export const decisionFor = (v, id) => (v.decisions || []).find((d) => decisionKey(d) === id) || null;
 // What a decision's title must not hold: the ids people do not read (company and case ids, task ids, vault ids, keys'
 // fingerprints, agent names, refs, email addresses). DECISION_TITLE_MAX is a ceiling; aim for about 70 characters.
@@ -1303,10 +1321,12 @@ export function decisionTitleProblems(title) {
 export function checkDecision(v, d) {
   const e = [], where = `decision ${decisionKey(d) || '?'}`;
   if (!d || d.schema !== 'crm.decision/1') return [`${where}: not crm.decision/1`];
-  if (d.org != null && d.task != null) e.push(`${where}: about a company or a task, not both`);
+  if ([d.id, d.org, d.task].filter((x) => x != null).length !== 1) e.push(`${where}: needs exactly one of id (a decision on its own), org or task`);
+  else if (d.id != null) { if (!PLAIN_ID.test(d.id)) e.push(`${where}: id is not a plain id`); }
   else if (d.task != null) { if (!(v.tasks || []).some((t) => t.id === d.task)) e.push(`${where}: no such task`); }
   else if (!v.orgs.some((o) => o.id === d.org)) e.push(`${where}: no such company`);
   if (!String(d.question || '').trim()) e.push(`${where}: no question`);
+  if (d.parked_at != null && (!ISO.test(d.parked_at) || d.answer || d.closed)) e.push(`${where}: parked_at is an ISO time, on an open decision only`);
   if (!Array.isArray(d.options) || d.options.length < 2 || d.options.length > 6) e.push(`${where}: needs 2 to 6 options`);
   else for (const o of d.options) if (!o || !DECISION_ID.test(o.id || '') || !String(o.label || '').trim()) e.push(`${where}: an option needs an id and a label`);
   const ids = (d.options || []).map((o) => o?.id);
@@ -1356,8 +1376,8 @@ export function answerFiles(v, org, { option, note = '', by, at, source }) {
   // The lead moves only to the stage the vault marks done (crm.stages/1 { id, name, done: true }); with none marked, the
   // answer is recorded and the lead stays where it is. A decision is not a deal won (cl-1.conductor.crm, 1 Dec 2026).
   const done = v.stages.find((s) => s.done === true)?.id;
-  const lead = done ? leadEditFile(v, org, { stage: done, owner: (v.leads.find((l) => l.org === org) || {}).owner || by, next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), at }) : [];
-  return [{ path: `crm/decisions/${org}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...lead];
+  const lead = done && d.org != null && v.leads.some((l) => l.org === org) ? leadEditFile(v, org, { stage: done, owner: (v.leads.find((l) => l.org === org) || {}).owner || by, next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), at }) : [];
+  return [{ path: decisionPath(v, org), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...lead];
 }
 // Closing a decision without an answer (cl-1.crm.decisions, 1 Dec 2026): stale (nothing waits on it any more), merged
 // (into another decision, named) or withdrawn (by its asker). Never an answer, so it never reads as the decider's word.
@@ -1380,7 +1400,7 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
   if (!by) throw new Error('closing needs who did it');
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const rec = { ...d, closed: { reason, ...(reason === 'merged' ? { into } : {}), by, at, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}) } };
-  return [{ path: `crm/decisions/${decisionKey(d)}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
+  return [{ path: decisionPath(v, decisionKey(d)), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
 }
 // What the decider answers first (cl-1.crm.decisions, 1 Dec 2026, proposal 2), from the record's own fields only:
 //   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked (each counted once);
@@ -1396,7 +1416,7 @@ export const DECISION_TIERS = ['now', 'week', 'later'];
 export function decisionBlocks(v, key) {
   const d = decisionFor(v, key);
   if (!d) return { own: null, items: [], people: [] };
-  const own = d.task ? `task/${d.task}` : `lead/${d.org}`;
+  const own = d.task ? `task/${d.task}` : d.org != null ? `lead/${d.org}` : null;
   const cite = (r) => { const x = parseRef(r); return x?.kind === 'crm' && x.type === 'decision' && x.id === key && (!v.vault_id || x.vault === v.vault_id); };
   const items = [...new Set([...v.leads.filter((l) => (l.refs || []).some(cite)).map((l) => `lead/${l.org}`), ...(v.tasks || []).filter((t) => (t.refs || []).some(cite)).map((t) => `task/${t.id}`)])].filter((x) => x !== own).sort();
   return { own, items, people: [...new Set(d.blocks || [])].sort() };
@@ -1407,7 +1427,7 @@ export function decisionBlocks(v, key) {
 export const decisionDueAt = (d) => (d?.due == null ? null : DAYISO.test(d.due) ? Date.parse(d.due + 'T23:59:59Z') : ISO.test(d.due) ? Date.parse(d.due) : null);
 export function decisionQueue(v, now = Date.now()) {
   const DAYMS = 86400000, end = (day) => Date.parse(day + 'T23:59:59Z'), today = end(new Date(now).toISOString().slice(0, 10));
-  const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : (v.orgs || []).find((o) => o.id === d.org)?.name) || decisionKey(d);
+  const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : d.org != null ? (v.orgs || []).find((o) => o.id === d.org)?.name : d.title || d.question) || decisionKey(d);
   const rows = (v.decisions || []).filter((d) => d && decisionKey(d) && d.answer == null && d.closed == null).map((d) => {
     const due = decisionDueAt(d), db = decisionBlocks(v, decisionKey(d)), blocked = db.items.length + db.people.length, waits = !!String(d.if_you_wait || '').trim();
     const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
@@ -1593,7 +1613,7 @@ export function taskFile(v, { id, title, stage = 'asked', owner, about = null, w
     created_at: old?.created_at || at, updated_at: at, ...(was || old?.was ? { was: was || old.was } : {}), history };
   const errors = checkTask(v, t);
   if (errors.length) throw new Error(errors.join('; '));
-  return [{ path: `crm/tasks/${id}.json`, record: t, text: JSON.stringify(t, null, 2) + '\n' }];
+  return [{ path: taskPath(v, id), record: t, text: JSON.stringify(t, null, 2) + '\n' }];
 }
 // The task board: open tasks first, in stage order, overdue first within a stage.
 export function taskBoard(v, now) {
@@ -1611,7 +1631,7 @@ function answerTaskFiles(v, d, { option, note, by, at, source }) {
   at = isoSeconds(at);
   const rec = answerRecord(d, { option, note, by, at, source });
   const task = taskFile(v, { ...t, by, stage: 'done', next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), next_step_due: '', at });
-  return [{ path: `crm/decisions/${d.task}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...task];
+  return [{ path: decisionPath(v, d.task), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...task];
 }
 // Moving one board item held as a company plus a lead into a task. A stage named "Waiting on X" becomes 'waiting' with
 // waiting_on X; other stage names map by name. Returns { files, remove }: the task (and its decision, now about the
@@ -1632,6 +1652,85 @@ export function taskFromBoardItem(v, orgId, { at, id = String(orgId).replace(/^o
   const d = decisionFor(v, orgId), remove = [orgPath(v, orgId), `crm/leads/${orgId}.json`];
   if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: `crm/decisions/${id}.json`, record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(`crm/decisions/${orgId}.json`); }
   return { files, remove };
+}
+
+// Board items, one file each (Dinis Cruz, 1 Dec 2026, about 15:50 and 15:55 UTC: "a big folder ... should be refactored
+// into a smaller number of folders" and "if a folder is only going to have one file, then it will be better to put that in
+// shared parent folder"; the board-items note, agreed by cl-1.conductor.crm). The migration, as a pure dry run: it writes
+// nothing, and says what it would write, remove and change, item by item. Applied in one sgit commit by the holder of the
+// vault's write token, once Dinis says yes.
+//   - org-task*: orgs/<id> and crm/leads/<id> become board/tasks/<id>.json (crm.task/1). Ids are kept.
+//   - org-dec*: orgs/<id>, crm/leads/<id> and crm/decisions/<id> become board/decisions/<id>.json (crm.decision/1, key id);
+//     the lead gives decider and due where missing, and parked_at when it is parked.
+//   - a decision about a task (org: an org-task id) becomes { task } beside it.
+//   - real companies and people in a one-file folder become flat files.
+//   - comments on a moved item, and crm: refs to one, follow it; the manifest gets layout board/1.
+export const BOARD_STAGE_MAP = { new: 'asked', contacted: 'accepted', talking: 'working', proposal: 'waiting', won: 'done', parked: 'parked' };
+export function boardMigration(files, { at } = {}) {
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const v = readVault(files), out = {}, remove = new Set(), lines = [], problems = [];
+  const leadOf = (id) => v.leads.find((l) => l.org === id) || null, orgPathOf = (id) => v.org_paths?.get(id) || orgPath(v, id);
+  const isTask = (id) => /^org-task/.test(id), isDec = (id) => /^org-dec/.test(id);
+  const taskIds = new Set(v.orgs.filter((o) => isTask(o.id)).map((o) => o.id)), decIds = new Set(v.orgs.filter((o) => isDec(o.id)).map((o) => o.id));
+  const fixRef = (r) => { const x = parseRef(r); if (!x || x.kind !== 'crm' || !['lead', 'org'].includes(x.type)) return r;
+    return taskIds.has(x.id) ? formatRef({ ...x, type: 'task' }) : decIds.has(x.id) ? formatRef({ ...x, type: 'decision' }) : r; };
+  const fixRefs = (rec) => (Array.isArray(rec.refs) ? { ...rec, refs: rec.refs.map(fixRef) } : rec);
+  const put = (path, rec) => { out[path] = JSON.stringify(rec, null, 2) + '\n'; };
+  const strip = (name, word) => String(name || '').replace(new RegExp(`^${word}:\\s*`, 'i'), '').trim();
+  for (const o of v.orgs.filter((x) => taskIds.has(x.id)).sort((a, b) => a.id.localeCompare(b.id))) {
+    const l = leadOf(o.id) || {}, stage = BOARD_STAGE_MAP[l.stage] || 'asked';
+    if (!BOARD_STAGE_MAP[l.stage]) problems.push(`${o.id}: lead stage ${l.stage ?? 'missing'} has no task stage; written as asked`);
+    const t = fixRefs({ schema: 'crm.task/1', id: o.id, title: strip(o.name, 'Task') || o.id, stage, owner: l.owner || o.added_by || 'unknown',
+      ...(l.owner_id ? { owner_id: l.owner_id } : {}), ...(stage === 'waiting' ? { waiting_on: 'Dinis' } : {}),
+      ...(l.next_step ? { next_step: l.next_step } : {}), ...(l.next_step_due ? { next_step_due: l.next_step_due } : {}),
+      ...(Array.isArray(l.initiatives) && l.initiatives.length === 1 ? { initiative: l.initiatives[0] } : {}),
+      ...(l.refs?.length ? { refs: l.refs } : {}), created_at: o.added_at || at, updated_at: l.updated_at || o.added_at || at });
+    if (Array.isArray(l.initiatives) && l.initiatives.length > 1) problems.push(`${o.id}: serves ${l.initiatives.length} initiatives; a task holds one, so the first is kept`);
+    put(`board/tasks/${o.id}.json`, t);
+    const from = [orgPathOf(o.id), ...(l.org ? [`crm/leads/${o.id}.json`] : [])];
+    from.forEach((x) => remove.add(x));
+    const d = decisionFor(v, o.id);
+    if (d) { const { org: _, ...rest } = d, nd = fixRefs({ ...rest, task: o.id }); put(`board/decisions/${o.id}.json`, nd); remove.add(v.board_paths.decisions.get(o.id)); from.push(v.board_paths.decisions.get(o.id)); }
+    lines.push(`task ${o.id}: ${from.join(' + ')} -> board/tasks/${o.id}.json${d ? ` (and its decision -> board/decisions/${o.id}.json)` : ''}; stage ${l.stage ?? '-'} -> ${stage}`);
+  }
+  for (const o of v.orgs.filter((x) => decIds.has(x.id)).sort((a, b) => a.id.localeCompare(b.id))) {
+    const l = leadOf(o.id) || {}, d = decisionFor(v, o.id);
+    if (!d) { problems.push(`${o.id}: a decision item with no decision record; left where it is`); lines.push(`decision ${o.id}: left (no decision record)`); continue; }
+    const { org: _, ...rest } = d, open = !d.answer && !d.closed;
+    const nd = fixRefs({ ...rest, id: o.id, ...(d.title ? {} : { title: strip(o.name, 'Decision') }),
+      ...(d.decider == null && l.owner_id ? { decider: l.owner_id } : {}), ...(d.due == null && l.next_step_due ? { due: l.next_step_due } : {}),
+      ...(open && l.stage === 'parked' ? { parked_at: wIso(l.updated_at) || at } : {}) });
+    if (l.stage === 'won' && open) problems.push(`${o.id}: its board item is done but the decision has no answer and is not closed; moved as open`);
+    put(`board/decisions/${o.id}.json`, nd);
+    const from = [orgPathOf(o.id), ...(l.org ? [`crm/leads/${o.id}.json`] : []), v.board_paths.decisions.get(o.id)];
+    from.forEach((x) => remove.add(x));
+    lines.push(`decision ${o.id}: ${from.join(' + ')} -> board/decisions/${o.id}.json; ${d.answer ? 'answered' : d.closed ? 'closed' : nd.parked_at ? 'parked' : 'open'}${nd.decider && d.decider == null ? `, decider ${nd.decider} from the lead` : ''}`);
+  }
+  // Real companies and people: a one-file folder becomes a flat file.
+  const all = Object.keys(files);
+  for (const [dir, leaf, list, paths] of [['orgs', 'org', v.orgs.filter((o) => !taskIds.has(o.id) && !decIds.has(o.id)), v.org_paths], ['people', 'person', v.people, v.person_paths]]) {
+    for (const x of list) {
+      const now = paths?.get(x.id); if (!now || now !== `${dir}/${x.id}/${leaf}.json`) continue;
+      if (all.some((p) => p.startsWith(`${dir}/${x.id}/`) && p !== now)) continue;
+      out[`${dir}/${x.id}.json`] = files[now]; remove.add(now);
+      lines.push(`${leaf} ${x.id}: ${now} -> ${dir}/${x.id}.json (a folder with one file)`);
+    }
+  }
+  // Records that point at moved items follow them.
+  for (const [path, rec] of [...(v.comments || []).map((c) => [`crm/comments/${c.id}.json`, c]), ...(v.initiatives || []).map((x) => [`crm/initiatives/${x.id}.json`, x]),
+    ...v.leads.filter((l) => !taskIds.has(l.org) && !decIds.has(l.org)).map((l) => [`crm/leads/${l.org}.json`, l]),
+    ...(v.tasks || []).map((t) => [v.board_paths.tasks.get(t.id), t]), ...(v.decisions || []).filter((d) => !taskIds.has(d.org) && !decIds.has(d.org)).map((d) => [v.board_paths.decisions.get(decisionKey(d)), d])]) {
+    if (!path || !files[path]) continue;
+    let next = fixRefs(rec);
+    if (rec.on?.type === 'lead' && taskIds.has(rec.on.id)) next = { ...next, on: { type: 'task', id: rec.on.id } };
+    if (rec.on?.type === 'lead' && decIds.has(rec.on.id)) next = { ...next, on: { type: 'decision', id: rec.on.id } };
+    if (JSON.stringify(next) !== JSON.stringify(rec)) { put(path, next); lines.push(`${path}: points at a moved item; ${rec.on?.type === 'lead' && next.on?.type !== 'lead' ? `on lead -> ${next.on.type}` : 'refs follow it'}`); }
+  }
+  put('manifest.json', { ...v.manifest, layout: BOARD_LAYOUT });
+  lines.push(`manifest.json: layout ${BOARD_LAYOUT}`);
+  const after = { ...files }; for (const r of remove) delete after[r]; Object.assign(after, out);
+  const count = (fs) => { const ps = Object.keys(fs), dirs = new Set(); for (const p of ps) { const parts = p.split('/'); for (let k = 1; k < parts.length; k++) dirs.add(parts.slice(0, k).join('/')); } return { files: ps.length, folders: dirs.size, org_folders: [...dirs].filter((d) => /^orgs\/[^/]+$/.test(d)).length }; };
+  return { write: out, remove: [...remove].sort(), lines, problems, before: count(files), after: count(after), files: after };
 }
 
 // Typed edges with their inverses (the IssuesFS note, via cl-1.crm.librarian: "An edge is a typed verb stored on both
@@ -2034,7 +2133,7 @@ export function waitingOn(v, who = {}) {
   const leadIds = new Set(lead.map((l) => l.id));
   const task = (v.tasks || []).filter((t) => t.stage === 'waiting' && named('waiting on ' + (t.waiting_on || ''))).map((t) => ({ id: t.id, name: t.title, owner: t.owner, due: t.next_step_due || null }));
   const taskIds = new Set(task.map((t) => t.id));
-  const decision = (v.decisions || []).filter((d) => !d.answer && !d.closed && ((who.person && d.decider === who.person) || leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: d.task ?? d.org, name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
+  const decision = (v.decisions || []).filter((d) => !d.answer && !d.closed && ((who.person && d.decider === who.person) || leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: decisionKey(d), name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
   const onboarding = who.waits ? (v.onboarding || []).filter((o) => o.waits === who.waits && !['paused', 'opened'].includes(o.stage)).map((o) => ({ id: o.case, name: o.case, stage: o.stage, track: o.track || 'site', since: o.since })) : [];
   const tagged = (c) => who.person && ((c.tagged || []).includes(who.person) || (c.call?.with || []).includes(who.person));
   const blocker = who.person ? (v.comments || []).filter((c) => c.kind === 'blocker' && tagged(c) && openBlockers(v, c.on.type, c.on.id).some((x) => x.id === c.id)).map((c) => ({ id: c.id, name: c.text.slice(0, 120), on: c.on, by: c.by, at: c.at })) : [];
@@ -2145,7 +2244,7 @@ export function refIndex(v) {
   for (const l of v.leads || []) for (const r of l.refs || []) add(r, me('lead', l.org));
   for (const t of v.tasks || []) for (const r of t.refs || []) add(r, me('task', t.id));
   for (const i of v.initiatives || []) for (const r of i.refs || []) add(r, me('initiative', i.id));
-  for (const d of v.decisions || []) for (const r of d.refs || []) add(r, me('decision', d.task ?? d.org));
+  for (const d of v.decisions || []) for (const r of d.refs || []) add(r, me('decision', decisionKey(d)));
   for (const c of v.comments || []) for (const r of c.refs || []) add(r, me('comment', c.id));
   // An objective (gh:) cited by an initiative reaches that initiative's tasks too.
   for (const [ref, from] of cites) if (ref.startsWith('gh:')) for (const f of [...from]) { const m = /\/initiative\/(.+)$/.exec(f); if (m) for (const t of (v.tasks || []).filter((x) => x.initiative === m[1])) if (!from.includes(me('task', t.id))) from.push(me('task', t.id)); }
