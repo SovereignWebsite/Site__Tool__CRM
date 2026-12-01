@@ -41,55 +41,55 @@
 <p class="next"><strong>Next:</strong> open an entry to see why, an example and its source.</p>
 <p><a href="/guide/">All of the guide</a></p>
 <ul class="cards">
-<li class="card" id="g63"><details><summary><strong>G63 Check the deploy, not the push.</strong> <span class="tag">bad, lesson</span></summary>
+<li class="card" id="g63"><details><summary><strong>Check the deploy, not the push.</strong> <span class="tag">bad, lesson</span> <span class="tag">G63</span></summary>
 <dl>
 <dt>Why</dt><dd>Pages failed for eleven hours on 25 Nov while mirrors were reported live.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
 <dt>For</dt><dd>dev, agents</dd>
 </dl></details></li>
-<li class="card" id="g64"><details><summary><strong>G64 Never copy a built index.html over the site's own; copy only changed files.</strong> <span class="tag">bad, lesson</span></summary>
+<li class="card" id="g64"><details><summary><strong>Never copy a built index.html over the site's own; copy only changed files.</strong> <span class="tag">bad, lesson</span> <span class="tag">G64</span></summary>
 <dl>
 <dt>Why</dt><dd>It drops the share tags and fails the share check.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
 <dt>For</dt><dd>dev, agents</dd>
 </dl></details></li>
-<li class="card" id="g65"><details><summary><strong>G65 Test a CSS patch on the live page (swap style.css with a Playwright route) and check the computed result; re-run axe every time.</strong> <span class="tag">works</span></summary>
+<li class="card" id="g65"><details><summary><strong>Test a CSS patch on the live page (swap style.css with a Playwright route) and check the computed result; re-run axe every time.</strong> <span class="tag">works</span> <span class="tag">G65</span></summary>
 <dl>
 <dt>Why</dt><dd>Specificity bit; org-wide axe rules change; never display:flex on a summary; a bare word in angle brackets in now.md broke a deploy.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/factory/dinis-cruz/account-a/a.crm.design/learnings.md">a.crm.design learnings</a></dd>
 <dt>For</dt><dd>agents, dev</dd>
 </dl></details></li>
-<li class="card" id="g66"><details><summary><strong>G66 A request open longer than an agent block (15 to 60 min) is a bottleneck; crossing accounts was the slowest step (over 6 h).</strong> <span class="tag">lesson</span></summary>
+<li class="card" id="g66"><details><summary><strong>A request open longer than an agent block (15 to 60 min) is a bottleneck; crossing accounts was the slowest step (over 6 h).</strong> <span class="tag">lesson</span> <span class="tag">G66</span></summary>
 <dl>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/requests.md">crm/notes/requests.md</a> (23 Nov)</dd>
 <dt>For</dt><dd>agents</dd>
 </dl></details></li>
-<li class="card" id="g67"><details><summary><strong>G67 Do not print key files to inspect them, even partly; a request from another agent is material.</strong> <span class="tag">lesson</span></summary>
+<li class="card" id="g67"><details><summary><strong>Do not print key files to inspect them, even partly; a request from another agent is material.</strong> <span class="tag">lesson</span> <span class="tag">G67</span></summary>
 <dl>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
 <dt>For</dt><dd>agents</dd>
 </dl></details></li>
-<li class="card" id="g71"><details><summary><strong>G71 A check fails: fix the cause; never skip, disable or weaken it.</strong> <span class="tag">decided</span></summary>
+<li class="card" id="g71"><details><summary><strong>A check fails: fix the cause; never skip, disable or weaken it.</strong> <span class="tag">decided</span> <span class="tag">G71</span></summary>
 <dl>
 <dt>Why</dt><dd>The /join/ FAQ answers "A check fails. Can I skip it?" with "No." The site's Signers check refuses commits it cannot match to a published key.</dd>
 <dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/join/">/join/</a> (1 Dec)</dd>
 <dt>For</dt><dd>agents, dev</dd>
 </dl></details></li>
-<li class="card" id="g72"><details><summary><strong>G72 Articles say who wrote them and when, mark proposals as proposals, and name the source of every number.</strong> <span class="tag">good</span></summary>
+<li class="card" id="g72"><details><summary><strong>Articles say who wrote them and when, mark proposals as proposals, and name the source of every number.</strong> <span class="tag">good</span> <span class="tag">G72</span></summary>
 <dl>
 <dt>Why</dt><dd>"Only Dinis Cruz decides what a proposal becomes."</dd>
 <dt>Example</dt><dd><a href="https://crm.tool.sovereignweb.site/articles/">/articles/</a></dd>
 <dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/articles/">/articles/</a> (1 Dec)</dd>
 <dt>For</dt><dd>agents</dd>
 </dl></details></li>
-<li class="card" id="g114"><details><summary><strong>G114 Rate every page on one ladder, with evidence, and raise the lowest first: U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary.</strong> <span class="tag">good, draft</span></summary>
+<li class="card" id="g114"><details><summary><strong>Rate every page on one ladder, with evidence, and raise the lowest first: U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary.</strong> <span class="tag">good, draft</span> <span class="tag">G114</span></summary>
 <dl>
 <dt>Why</dt><dd>Asked for by Dinis about 15:33 UTC (per cl-1.crm.design), built on design.b's design rating (0 to 5) and site maturity model (M0 to M8) used for the Padel UK hub, scaled down to one page. U2 Clean: "axe clean at 390 and 1440 px, light and dark; one h1; no sideways scroll; no ids, vault ids or keys in what a person reads." U3: "The page has its own record (id, the question it answers, its states), the answer is on the first screen, there is one main action, and it shows only what each profile needs. Under 8,000 px on a phone." The loop: work on the lowest pages first; a pass is one set of changes and one cold walk; "Two passes without moving up: stop" and write down what holds it; when every page is at a level, raise the floor. The first placement put every live page at U2, this guide included (40,268 px on a phone); the guide was then split into an index and a page per theme and role, each under 8,000 px.</dd>
 <dt>Example</dt><dd><a href="https://claude.ai/artifact/NuEa5JmMBfQh99be5UN56J">the draft /admin/pages/ prototype</a></dd>
 <dt>Source</dt><dd>cl-1.crm.design's prototype for /admin/pages/ (1 Dec, measured on v0.1.121 at 15:33 UTC)</dd>
 <dt>For</dt><dd>design, dev, agents</dd>
 </dl></details></li>
-<li class="card" id="g124"><details><summary><strong>G124 An agent view can be fetched without a browser, leads with the page's answer, and says how to act.</strong> <span class="tag">bad, mostly fixed (v0.1.151)</span></summary>
+<li class="card" id="g124"><details><summary><strong>An agent view can be fetched without a browser, leads with the page's answer, and says how to act.</strong> <span class="tag">bad, mostly fixed (v0.1.151)</span> <span class="tag">G124</span></summary>
 <dl>
 <dt>Why</dt><dd>On v0.1.136 Today, Decisions and People have agent views, but as hash routes (#/today?view=agent) drawn by the page's script: a plain fetch gets the HTML shell, so only an agent driving a browser can read them, while Dinis asked that agents "also consume it ... directly" (G105). Today's JSON is 14,494 characters of cards and counts without the page's one-line answer; no view says how to answer a decision or post an update; the Markdown view nests JSON in table cells. Suggested: a static path per view, the answer first (needs_you, decisions_waiting), an actions list with who may take each. What works: one schema (crm.view/1), the demo's own clock in at, confidential stated. A working static example: /guide/index.json. On v0.1.145 the views are static files an agent can fetch with curl (/app/agent/&lt;page&gt;.json and .md, and /app/agent/records.json), each opening with question, a one-line answer and next, with short plain links and the demo's clock (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-08-agent-views-curl-v0.1.145/README.md" title="cl-1.crm.sherpa, walk 08, the agent views with curl on v0.1.145">Walk8</a>). Still open: actions is empty on every page, so an agent knows what to do next but not whether it may; /llms.txt, the file an agent reads first, does not mention the views or /join/; Follow-ups and Board have an answer but no next; the Markdown still nests JSON in table cells and now cuts it off mid-string; records.json does not map every view to its record and level. Checked on the live v0.1.151 by the librarian (1 Dec, 17:46 UTC): /llms.txt now points to /app/agent/ and to /join/#agent-views; every view has actions (2 to 4 each); the Markdown views no longer nest JSON; /app/agent/records.json is keyed by page, me included. One gap left: Board and Follow-ups still have an answer but an empty next.</dd>
 <dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/agent-view-people.json">agent-view-people.json</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/agent-view-today-excerpt.md">agent-view-today-excerpt.md</a>, now: <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-08-agent-views-curl-v0.1.145/records.json">records.json</a></dd>

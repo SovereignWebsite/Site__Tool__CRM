@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide: Phones, layout and accessibility: CRM</title>
-<meta name="description" content="The CRM guide, Phones, layout and accessibility: 14 entries, each with a verdict, why and its source.">
+<meta name="description" content="The CRM guide, Phones, layout and accessibility: 15 entries, each with a verdict, why and its source.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRM">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/phones-layout-and-accessibility/">
 <meta property="og:title" content="Guide: Phones, layout and accessibility: CRM">
-<meta property="og:description" content="The CRM guide, Phones, layout and accessibility: 14 entries, each with a verdict, why and its source.">
+<meta property="og:description" content="The CRM guide, Phones, layout and accessibility: 15 entries, each with a verdict, why and its source.">
 <meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="CRM">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guide: Phones, layout and accessibility: CRM">
-<meta name="twitter:description" content="The CRM guide, Phones, layout and accessibility: 14 entries, each with a verdict, why and its source.">
+<meta name="twitter:description" content="The CRM guide, Phones, layout and accessibility: 15 entries, each with a verdict, why and its source.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/phones-layout-and-accessibility/">
 <link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
@@ -41,88 +41,94 @@
 <p class="next"><strong>Next:</strong> open an entry to see why, an example and its source.</p>
 <p><a href="/guide/">All of the guide</a></p>
 <ul class="cards">
-<li class="card" id="g29"><details><summary><strong>G29 No wide tables on a phone; no sideways page scroll at 390 px.</strong> <span class="tag">does not work</span></summary>
+<li class="card" id="g29"><details><summary><strong>No wide tables on a phone; no sideways page scroll at 390 px.</strong> <span class="tag">does not work</span> <span class="tag">G29</span></summary>
 <dl>
 <dt>Why</dt><dd>The board was a 640 px table in a 358 px box ("Next step is off the screen"); Follow-ups was 656 px on 390 px, "so the whole page moves".</dd>
 <dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r1/board-phone-light.webp">board-phone-light.webp</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r2/follow-ups-phone-light.webp">follow-ups-phone-light.webp</a></dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md" title="synthetic-user run 1">Run1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a> (24 Nov)</dd>
 <dt>For</dt><dd>dev, design</dd>
 </dl></details></li>
-<li class="card" id="g30"><details><summary><strong>G30 On phones, stack table rows and keep each cell's label (data-label from the column heading).</strong> <span class="tag">works</span></summary>
+<li class="card" id="g30"><details><summary><strong>On phones, stack table rows and keep each cell's label (data-label from the column heading).</strong> <span class="tag">works</span> <span class="tag">G30</span></summary>
 <dl>
 <dt>Why</dt><dd>Without labels "'15' alone means nothing"; round 2 read "Days: 15". The vault app turns every table into labelled cards.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-1.html" title="a.crm.design review, The Day round 1">Day 1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-2.html" title="a.crm.design review, The Day round 2">Day 2</a>; <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 68; crm/notes/vault-app-log.md (24 Nov, 1 Dec)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g31"><details><summary><strong>G31 The header stays on one row at 1280 px; if it cannot, two rows from 641 to 1399 px.</strong> <span class="tag">bad, fixed</span></summary>
+<li class="card" id="g31"><details><summary><strong>The header stays on one row at 1280 px; if it cannot, two rows from 641 to 1399 px.</strong> <span class="tag">bad, fixed</span> <span class="tag">G31</span></summary>
 <dl>
 <dt>Why</dt><dd>The vault button wrapped at 1280 px.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> "Ten pages"; <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 78, 143 (24 to 30 Nov)</dd>
 <dt>For</dt><dd>design, dev</dd>
 </dl></details></li>
-<li class="card" id="g32"><details><summary><strong>G32 One header per page.</strong> <span class="tag">bad</span></summary>
+<li class="card" id="g32"><details><summary><strong>One header per page.</strong> <span class="tag">bad</span> <span class="tag">G32</span></summary>
 <dl>
 <dt>Why</dt><dd>/learn/videos/ showed two.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-3.html" title="a.crm.design review, The Day round 3">Day 3</a> (24 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g33"><details><summary><strong>G33 Every form control and button has a label; a level-one heading exists before the script runs; the banner sits inside main.</strong> <span class="tag">bad, fixed</span></summary>
+<li class="card" id="g33"><details><summary><strong>Every form control and button has a label; a level-one heading exists before the script runs; the banner sits inside main.</strong> <span class="tag">bad, fixed</span> <span class="tag">G33</span></summary>
 <dl>
 <dt>Why</dt><dd>8 unlabelled selects were a critical axe fault; a later axe failure broke deploys for eleven hours.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>; <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 49, 122 (24 to 25 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g34"><details><summary><strong>G34 Targets at least 24 px, and 44 px on phones.</strong> <span class="tag">good, partly done</span></summary>
+<li class="card" id="g34"><details><summary><strong>Targets at least 24 px, and 44 px on phones.</strong> <span class="tag">good, partly done</span> <span class="tag">G34</span></summary>
 <dl>
 <dt>Why</dt><dd>Round 2: 44 px "not yet". Exception: "For you" radio buttons held at 20 px, because the 44 px rule pushed them out of line.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-6.html" title="a.crm.design review, The Day round 6">Day 6</a> (24 Nov)</dd>
 <dt>For</dt><dd>dev, design</dd>
 </dl></details></li>
-<li class="card" id="g35"><details><summary><strong>G35 Status by words and shape, never colour alone (triangle overdue, folded page draft, ring follow-up, diamond coming up; shields for key status).</strong> <span class="tag">good</span></summary>
+<li class="card" id="g35"><details><summary><strong>Status by words and shape, never colour alone (triangle overdue, folded page draft, ring follow-up, diamond coming up; shields for key status).</strong> <span class="tag">good</span> <span class="tag">G35</span></summary>
 <dl>
 <dt>Why</dt><dd>Passes round 1.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/brand.html">brand.html</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-1.html" title="a.crm.design review, The Day round 1">Day 1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-4.html" title="a.crm.design review, The Day round 4">Day 4</a> (24 Nov)</dd>
 <dt>For</dt><dd>design, dev</dd>
 </dl></details></li>
-<li class="card" id="g36"><details><summary><strong>G36 One loud action, the rest quiet: a quiet "Log an action" beside a brass "Review and send".</strong> <span class="tag">good</span></summary>
+<li class="card" id="g36"><details><summary><strong>One loud action, the rest quiet: a quiet "Log an action" beside a brass "Review and send".</strong> <span class="tag">good</span> <span class="tag">G36</span></summary>
 <dl>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-5.html" title="a.crm.design review, The Day round 5">Day 5</a>; <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 83 (24 Nov)</dd>
 <dt>For</dt><dd>design</dd>
 </dl></details></li>
-<li class="card" id="g37"><details><summary><strong>G37 Small light-grey meta text fails.</strong> <span class="tag">bad, fixed</span></summary>
+<li class="card" id="g37"><details><summary><strong>Small light-grey meta text fails.</strong> <span class="tag">bad, fixed</span> <span class="tag">G37</span></summary>
 <dl>
 <dt>Why</dt><dd>Flagged by the low-vision persona; now 14 px and darker.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> (24 Nov)</dd>
 <dt>For</dt><dd>design</dd>
 </dl></details></li>
-<li class="card" id="g38"><details><summary><strong>G38 The company page opens at the top on a phone, and the button says Save, not "Show what will be written".</strong> <span class="tag">bad</span></summary>
+<li class="card" id="g38"><details><summary><strong>The company page opens at the top on a phone, and the button says Save, not "Show what will be written".</strong> <span class="tag">bad</span> <span class="tag">G38</span></summary>
 <dl>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a> (24 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g39"><details><summary><strong>G39 Every page keeps the full menu.</strong> <span class="tag">bad</span></summary>
+<li class="card" id="g39"><details><summary><strong>Every page keeps the full menu.</strong> <span class="tag">bad</span> <span class="tag">G39</span></summary>
 <dl>
 <dt>Why</dt><dd>Requests had "no way back to Today and no Menu button on a phone".</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a> (24 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g40"><details><summary><strong>G40 Touch screens need their own path: a Paste button, 44 px targets, no "Ctrl+V or right-click" wording.</strong> <span class="tag">does not work, fixed</span></summary>
+<li class="card" id="g40"><details><summary><strong>Touch screens need their own path: a Paste button, 44 px targets, no "Ctrl+V or right-click" wording.</strong> <span class="tag">does not work, fixed (v0.1.109, on Dinis&#x27;s iPad)</span> <span class="tag">G40</span></summary>
 <dl>
-<dt>Why</dt><dd>iPad: "no place to paste". Checked in Chromium only, not on a real iPad.</dd>
-<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 101 to 102; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-7.html" title="a.crm.design review, The Day round 7">Day 7</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> (25 Nov)</dd>
+<dt>Why</dt><dd>iPad: "no place to paste". Checked in Chromium only, not on a real iPad. Fixed and seen on a real iPad: Dinis's iPad (Safari, CRM v0.1.109) opened the CRM team vault from a pasted QR picture at 14:57 on the iPad's clock, "the first hand-over by QR picture seen working on iOS" (case-ad771f). He still asked for a clear drop area or "click here to paste", because on the iPad paste must be triggered by a text box (<a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/memo.md" title="Dinis&#x27;s memo of 1 Dec about 15:03 UTC, recorded by cl-1.crm.onboarding (Site__Tool__CRM crm/notes/memo.md)">Memo</a>).</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 101 to 102; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-7.html" title="a.crm.design review, The Day round 7">Day 7</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md" title="a.crm.design adoption notes">NOTES</a> (25 Nov); <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/memo.md" title="Dinis&#x27;s memo of 1 Dec about 15:03 UTC, recorded by cl-1.crm.onboarding (Site__Tool__CRM crm/notes/memo.md)">Memo</a> (1 Dec)</dd>
 <dt>For</dt><dd>design, dev, onboarding</dd>
 </dl></details></li>
-<li class="card" id="g41"><details><summary><strong>G41 A success message must last: a card that stays, with "Open it now".</strong> <span class="tag">bad, fixed</span></summary>
+<li class="card" id="g41"><details><summary><strong>A success message must last: a card that stays, with "Open it now".</strong> <span class="tag">bad, fixed</span> <span class="tag">G41</span></summary>
 <dl>
 <dt>Why</dt><dd>It "vanished before he could read it".</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 61 (24 Nov)</dd>
 <dt>For</dt><dd>design</dd>
 </dl></details></li>
-<li class="card" id="g125"><details><summary><strong>G125 Moving to another page starts at its top.</strong> <span class="tag">bad</span></summary>
+<li class="card" id="g125"><details><summary><strong>Moving to another page starts at its top.</strong> <span class="tag">bad</span> <span class="tag">G125</span></summary>
 <dl>
-<dt>Why</dt><dd>On v0.1.149 a new page keeps the old scroll position: scroll down Welcome and tap Decide in Next for you, and the company page opens 605 px down, past the decision it was opened for; from the foot of Today, Decisions opens 416 px down. On a phone every tap from lower down lands mid-page. Suggested: on every route change, scroll to the top or to the page's h1.</dd>
+<dt>Why</dt><dd>On v0.1.149 a new page keeps the old scroll position: scroll down Welcome and tap Decide in Next for you, and the company page opens 605 px down, past the decision it was opened for; from the foot of Today, Decisions opens 416 px down. On a phone every tap from lower down lands mid-page. Suggested: on every route change, scroll to the top or to the page's h1. Still so on v0.1.152 (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-10-you-member-v0.1.152/README.md" title="cl-1.crm.sherpa, walk 10, You after a vault opens on v0.1.152">Walk10</a>).</dd>
 <dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/after-decide-tap-phone.jpg">after-decide-tap-phone.jpg</a></dd>
-<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md" title="cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149">Walk9</a> (1 Dec)</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md" title="cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149">Walk9</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-10-you-member-v0.1.152/README.md" title="cl-1.crm.sherpa, walk 10, You after a vault opens on v0.1.152">Walk10</a> (1 Dec)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl></details></li>
+<li class="card" id="g126"><details><summary><strong>An address the site does not know says so; it never shows another page.</strong> <span class="tag">bad</span> <span class="tag">G126</span></summary>
+<dl>
+<dt>Why</dt><dd>On v0.1.152 the app's router falls back to the Lead board for any route it does not know: "Make a new vault" links to #/create, which is not a route, so a member about to make a vault lands on the Lead board; a stale or mistyped link does the same. Suggested: a small "That page is not here" with links to Today and You.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-10-you-member-v0.1.152/README.md" title="cl-1.crm.sherpa, walk 10, You after a vault opens on v0.1.152">Walk10</a> (1 Dec)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
 </ul>

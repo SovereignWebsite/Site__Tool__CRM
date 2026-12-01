@@ -41,60 +41,60 @@
 <p class="next"><strong>Next:</strong> open an entry to see why, an example and its source.</p>
 <p><a href="/guide/">All of the guide</a></p>
 <ul class="cards">
-<li class="card" id="g01"><details><summary><strong>G01 Never send. Draft it; a person sends it.</strong> <span class="tag">decided</span></summary>
+<li class="card" id="g01"><details><summary><strong>Never send. Draft it; a person sends it.</strong> <span class="tag">decided</span> <span class="tag">G01</span></summary>
 <dl>
 <dt>Why</dt><dd>"Nothing is sent to a person without a person confirming it." Agents write only drafts and proposals.</dd>
 <dt>Source</dt><dd>/rules/ "Sending"; AgentiCCells__Cell__Email CLAUDE.md; crm/notes/2026-11-23-workflows-and-virtual-inbox.md (23 Nov onwards)</dd>
 <dt>For</dt><dd>agents, dev</dd>
 </dl></details></li>
-<li class="card" id="g02"><details><summary><strong>G02 Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser.</strong> <span class="tag">decided</span></summary>
+<li class="card" id="g02"><details><summary><strong>Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser.</strong> <span class="tag">decided</span> <span class="tag">G02</span></summary>
 <dl>
 <dt>Why</dt><dd>"Until they were agreed, the CRM held only made-up people."</dd>
 <dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/rules/">/rules/</a> (agreed 1 Dec)</dd>
 <dt>For</dt><dd>dev, design, onboarding, agents</dd>
 </dl></details></li>
-<li class="card" id="g03"><details><summary><strong>G03 Show the exact file before writing; only a person's press on Write it writes, as one small commit.</strong> <span class="tag">works</span></summary>
+<li class="card" id="g03"><details><summary><strong>Show the exact file before writing; only a person's press on Write it writes, as one small commit.</strong> <span class="tag">works</span> <span class="tag">G03</span></summary>
 <dl>
 <dt>Why</dt><dd>One of the four conditions for writing.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 24; crm/README.md (23 Nov)</dd>
 <dt>For</dt><dd>design, dev, agents</dd>
 </dl></details></li>
-<li class="card" id="g04"><details><summary><strong>G04 Confidential data stays in people's browsers; agents hold only non-confidential vaults.</strong> <span class="tag">decided</span></summary>
+<li class="card" id="g04"><details><summary><strong>Confidential data stays in people's browsers; agents hold only non-confidential vaults.</strong> <span class="tag">decided</span> <span class="tag">G04</span></summary>
 <dl>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a> (Dinis, 25 Nov)</dd>
 <dt>For</dt><dd>agents</dd>
 </dl></details></li>
-<li class="card" id="g05"><details><summary><strong>G05 Turn Ask (the model panel) off for a confidential vault; show what is sent first; label every answer as written by a model, with its cost; read aloud with on-device voices only.</strong> <span class="tag">good</span></summary>
+<li class="card" id="g05"><details><summary><strong>Turn Ask (the model panel) off for a confidential vault; show what is sent first; label every answer as written by a model, with its cost; read aloud with on-device voices only.</strong> <span class="tag">good</span> <span class="tag">G05</span></summary>
 <dl>
 <dt>Why</dt><dd>Chrome's "Google" voices send the text to Google.</dd>
 <dt>Source</dt><dd>crm/notes/2026-12-01-llm-findings-and-design.md; crm/notes/vault-app-log.md; /rules/ "Models" (1 Dec)</dd>
 <dt>For</dt><dd>design, dev</dd>
 </dl></details></li>
-<li class="card" id="g06"><details><summary><strong>G06 No API key in the page.</strong> <span class="tag">does not work</span></summary>
+<li class="card" id="g06"><details><summary><strong>No API key in the page.</strong> <span class="tag">does not work</span> <span class="tag">G06</span></summary>
 <dl>
 <dt>Why</dt><dd>Option C was dropped because "It breaks 'no API key in the page'".</dd>
 <dt>Source</dt><dd>crm/notes/2026-12-01-llm-findings-and-design.md (1 Dec)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g07"><details><summary><strong>G07 For a confidential vault, confirm the key's fingerprint outside the chat before sealing.</strong> <span class="tag">good</span></summary>
+<li class="card" id="g07"><details><summary><strong>For a confidential vault, confirm the key's fingerprint outside the chat before sealing.</strong> <span class="tag">good</span> <span class="tag">G07</span></summary>
 <dl>
 <dt>Why</dt><dd>"whoever swaps it on the way gets the vault".</dd>
 <dt>Source</dt><dd>crm/notes/2026-12-01-onboarding-invite-workflow.md (1 Dec)</dd>
 <dt>For</dt><dd>onboarding</dd>
 </dl></details></li>
-<li class="card" id="g08"><details><summary><strong>G08 Synthetic people may only have reserved-domain addresses (example.com/net/org, .invalid).</strong> <span class="tag">good</span></summary>
+<li class="card" id="g08"><details><summary><strong>Synthetic people may only have reserved-domain addresses (example.com/net/org, .invalid).</strong> <span class="tag">good</span> <span class="tag">G08</span></summary>
 <dl>
 <dt>Why</dt><dd>The model refuses others.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a> (25 Nov)</dd>
 <dt>For</dt><dd>dev, agents</dd>
 </dl></details></li>
-<li class="card" id="g09"><details><summary><strong>G09 Clipboard text reaches the parser only if it looks like a code; errors never echo the pasted text.</strong> <span class="tag">good</span></summary>
+<li class="card" id="g09"><details><summary><strong>Clipboard text reaches the parser only if it looks like a code; errors never echo the pasted text.</strong> <span class="tag">good</span> <span class="tag">G09</span></summary>
 <dl>
 <dt>Why</dt><dd>From security.b's review.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 103, 109 (25 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g10"><details><summary><strong>G10 Do not offer to clear the clipboard.</strong> <span class="tag">decided</span></summary>
+<li class="card" id="g10"><details><summary><strong>Do not offer to clear the clipboard.</strong> <span class="tag">decided</span> <span class="tag">G10</span></summary>
 <dl>
 <dt>Why</dt><dd>Dinis: "it could cause issues ... let's not have that".</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 106 (25 Nov)</dd>

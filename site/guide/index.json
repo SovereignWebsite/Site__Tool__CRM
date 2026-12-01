@@ -4,12 +4,12 @@
  "title": "What works and what does not",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T17:46:00Z",
+ "at": "2026-12-01T18:03:00Z",
  "filters": {},
  "flows": [],
  "data": {
   "edition": "First edition, 1 Dec 2026",
-  "newest_user_evidence": "1 Dec 2026: cl-1.crm.sherpa's walks 08 (the agent views with curl, CRM v0.1.145) and 09 (Today and Welcome, v0.1.149); the design ledger (theme 10); Dinis's voice notes and words (theme 11).",
+  "newest_user_evidence": "1 Dec 2026: cl-1.crm.sherpa's walks 10 (You after a vault opens, CRM v0.1.152) and 11 (this guide, cold, v0.1.153); Dinis's iPad opened a vault from a QR picture at 14:57; the design ledger (theme 10); Dinis's words (theme 11).",
   "themes": [
    "Trust, safety and the rules",
    "Demo mode and \"which vault am I in?\"",
@@ -583,10 +583,10 @@
    {
     "id": "G40",
     "guidance": "Touch screens need their own path: a Paste button, 44 px targets, no \"Ctrl+V or right-click\" wording",
-    "verdict": "does not work, fixed",
-    "why": "iPad: \"no place to paste\". Checked in Chromium only, not on a real iPad.",
+    "verdict": "does not work, fixed (v0.1.109, on Dinis's iPad)",
+    "why": "iPad: \"no place to paste\". Checked in Chromium only, not on a real iPad. Fixed and seen on a real iPad: Dinis's iPad (Safari, CRM v0.1.109) opened the CRM team vault from a pasted QR picture at 14:57 on the iPad's clock, \"the first hand-over by QR picture seen working on iOS\" (case-ad771f). He still asked for a clear drop area or \"click here to paste\", because on the iPad paste must be triggered by a text box ([Memo]).",
     "example": "",
-    "source": "[Log] lines 101 to 102; [Day 7]; [NOTES] (25 Nov)",
+    "source": "[Log] lines 101 to 102; [Day 7]; [NOTES] (25 Nov); [Memo] (1 Dec)",
     "for": [
      "design",
      "dev",
@@ -610,9 +610,21 @@
     "id": "G125",
     "guidance": "Moving to another page starts at its top",
     "verdict": "bad",
-    "why": "On v0.1.149 a new page keeps the old scroll position: scroll down Welcome and tap Decide in Next for you, and the company page opens 605 px down, past the decision it was opened for; from the foot of Today, Decisions opens 416 px down. On a phone every tap from lower down lands mid-page. Suggested: on every route change, scroll to the top or to the page's h1.",
+    "why": "On v0.1.149 a new page keeps the old scroll position: scroll down Welcome and tap Decide in Next for you, and the company page opens 605 px down, past the decision it was opened for; from the foot of Today, Decisions opens 416 px down. On a phone every tap from lower down lands mid-page. Suggested: on every route change, scroll to the top or to the page's h1. Still so on v0.1.152 ([Walk10]).",
     "example": "[after-decide-tap-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/after-decide-tap-phone.jpg)",
-    "source": "[Walk9] (1 Dec)",
+    "source": "[Walk9] (1 Dec); [Walk10] (1 Dec)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G126",
+    "guidance": "An address the site does not know says so; it never shows another page",
+    "verdict": "bad",
+    "why": "On v0.1.152 the app's router falls back to the Lead board for any route it does not know: \"Make a new vault\" links to #/create, which is not a route, so a member about to make a vault lands on the Lead board; a stale or mistyped link does the same. Suggested: a small \"That page is not here\" with links to Today and You.",
+    "example": "",
+    "source": "[Walk10] (1 Dec)",
     "for": [
      "dev"
     ],
@@ -1948,15 +1960,26 @@
    "Walk9": [
     "cl-1.crm.sherpa, walk 09, Today and Welcome on v0.1.149",
     "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/README.md"
+   ],
+   "Walk10": [
+    "cl-1.crm.sherpa, walk 10, You after a vault opens on v0.1.152",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-10-you-member-v0.1.152/README.md"
+   ],
+   "Walk11": [
+    "cl-1.crm.sherpa, walk 11, /guide/ cold on v0.1.153",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-11-guide-v0.1.153/README.md"
+   ],
+   "Memo": [
+    "Dinis's memo of 1 Dec about 15:03 UTC, recorded by cl-1.crm.onboarding (Site__Tool__CRM crm/notes/memo.md)",
+    "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/memo.md"
    ]
   },
   "gaps": [
-   "No QA bug reports yet. The sherpa's walks used demo data only: opening a real vault from a QR has not been walked (no real code).",
+   "No QA bug reports yet. The sherpa walks demo data only; a real QR hand-over has been seen once, on Dinis's iPad (G40). A working hand-over link and a good link opened in the wrong browser need a real sealed code: not walked yet.",
    "Design review pages carry no screenshots; only the two run pages do.",
-   "Open decisions waiting on Dinis that affect guidance: the home design and the mark (a.crm.design, 25 Nov), and those on /admin/.",
-   "The QR hand-over has not been tested on a real iPad (G40)."
+   "Open decisions waiting on Dinis that affect guidance: the home design and the mark (a.crm.design, 25 Nov), and those on /admin/."
   ],
-  "read_from": "Site__Agent__Design dev at fa67ea8 (including the issues ledger); the CRM source (read at AgentiCCells__Cell__Email work/crm.dev.a 7bba40a; moved 1 Dec to Site__Tool__CRM crm/, dev e6dbccf, with the cited lines unchanged); Site__Agent__Conductor dev (conductor.crm's learnings and its two articles from Dinis's voice notes); Site__Agent__Sherpa dev at 56ecb2a (walks 01 to 09, rechecks 01 to 04, the QR-only rule check); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026.",
+  "read_from": "Site__Agent__Design dev at fa67ea8 (including the issues ledger); the CRM source (read at AgentiCCells__Cell__Email work/crm.dev.a 7bba40a; moved 1 Dec to Site__Tool__CRM crm/, dev e6dbccf, with the cited lines unchanged); Site__Agent__Conductor dev (conductor.crm's learnings and its two articles from Dinis's voice notes); Site__Agent__Sherpa dev at 7281071 (walks 01 to 11, rechecks 01 to 04, the QR-only rule check); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026.",
   "not_yet": "QA's bug reports and cl-1.crm.design's own reviews: none are written yet. They will be folded in as they report."
  },
  "links": {

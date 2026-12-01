@@ -41,47 +41,47 @@
 <p class="next"><strong>Next:</strong> open an entry to see why, an example and its source.</p>
 <p><a href="/guide/">All of the guide</a></p>
 <ul class="cards">
-<li class="card" id="g42"><details><summary><strong>G42 Keys and tokens before any of your own data turn people away.</strong> <span class="tag">does not work</span></summary>
+<li class="card" id="g42"><details><summary><strong>Keys and tokens before any of your own data turn people away.</strong> <span class="tag">does not work</span> <span class="tag">G42</span></summary>
 <dl>
 <dt>Why</dt><dd>Repeated in both runs: "a 'CRM vault key' and an 'SG/Send access token' I don't have."</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md" title="synthetic-user run 1">Run1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a> (24 Nov)</dd>
 <dt>For</dt><dd>onboarding</dd>
 </dl></details></li>
-<li class="card" id="g43"><details><summary><strong>G43 A read-only key shows "Cannot write" with the button disabled; bad input is refused in plain words.</strong> <span class="tag">works</span></summary>
+<li class="card" id="g43"><details><summary><strong>A read-only key shows "Cannot write" with the button disabled; bad input is refused in plain words.</strong> <span class="tag">works</span> <span class="tag">G43</span></summary>
 <dl>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 21, 25 (23 Nov)</dd>
 <dt>For</dt><dd>design, dev</dd>
 </dl></details></li>
-<li class="card" id="g44"><details><summary><strong>G44 QR: error-correction level M for large keys, retry at twice the size, a wide white margin, pad pictures before decoding.</strong> <span class="tag">bad, fixed</span></summary>
+<li class="card" id="g44"><details><summary><strong>QR: error-correction level M for large keys, retry at twice the size, a wide white margin, pad pictures before decoding.</strong> <span class="tag">bad, fixed</span> <span class="tag">G44</span></summary>
 <dl>
 <dt>Why</dt><dd>jsQR missed level-L codes and pictures with no margin.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a>; <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 60, 66 (24 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g45"><details><summary><strong>G45 Accept many codes at once (pictures, text files, a zip); open them together and list what failed.</strong> <span class="tag">works</span></summary>
+<li class="card" id="g45"><details><summary><strong>Accept many codes at once (pictures, text files, a zip); open them together and list what failed.</strong> <span class="tag">works</span> <span class="tag">G45</span></summary>
 <dl>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 101 (25 Nov)</dd>
 <dt>For</dt><dd>design, dev</dd>
 </dl></details></li>
-<li class="card" id="g46"><details><summary><strong>G46 An import row naming a person with no email is refused whole.</strong> <span class="tag">bad, fixed</span></summary>
+<li class="card" id="g46"><details><summary><strong>An import row naming a person with no email is refused whole.</strong> <span class="tag">bad, fixed</span> <span class="tag">G46</span></summary>
 <dl>
 <dt>Why</dt><dd>Otherwise a company was added on its own.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 140 (29 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g47"><details><summary><strong>G47 Test with organisations that have no domain.</strong> <span class="tag">bad, fixed</span></summary>
+<li class="card" id="g47"><details><summary><strong>Test with organisations that have no domain.</strong> <span class="tag">bad, fixed</span> <span class="tag">G47</span></summary>
 <dl>
 <dt>Why</dt><dd>They broke the thread index.</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a> (25 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g48"><details><summary><strong>G48 Provide an export to CSV.</strong> <span class="tag">good</span></summary>
+<li class="card" id="g48"><details><summary><strong>Provide an export to CSV.</strong> <span class="tag">good</span> <span class="tag">G48</span></summary>
 <dl>
 <dt>Why</dt><dd>The sceptic: "I couldn't find a way back out."</dd>
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md" title="synthetic-user run 2">Run2</a> (24 Nov)</dd>
 <dt>For</dt><dd>dev</dd>
 </dl></details></li>
-<li class="card" id="g49"><details><summary><strong>G49 Unknown or newer vault fields are warnings, not errors.</strong> <span class="tag">good</span></summary>
+<li class="card" id="g49"><details><summary><strong>Unknown or newer vault fields are warnings, not errors.</strong> <span class="tag">good</span> <span class="tag">G49</span></summary>
 <dl>
 <dt>Why</dt><dd>"a newer vault still opens in an older site".</dd>
 <dt>Source</dt><dd>crm/notes/vault-app-log.md (1 Dec)</dd>

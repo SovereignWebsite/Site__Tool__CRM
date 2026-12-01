@@ -38,46 +38,49 @@
 <main id="main">
 <div class="mark">Guide</div>
 <h1>The guide for agents</h1>
-<p class="next"><strong>Next:</strong> start with what went wrong; each entry opens on its theme page with why, an example and its source.</p>
+<p class="next"><strong>Next:</strong> start with what is still open; each entry opens on its theme page with why, an example and its source.</p>
 <p><a href="/guide/">All of the guide</a></p>
-<h2 id="wrong">What went wrong (6)</h2>
+<h2 id="open">Still open (3)</h2>
 <ul class="plain">
-<li><a href="/guide/home-learning-and-joining/#g56">G56</a> Instructions must be obvious: /join/ first answers who decides, am I blocked, and how to reach the team; a next-step line on every page; a cold test <span class="tag">does not work, being fixed</span></li>
-<li><a href="/guide/how-the-agents-work/#g63">G63</a> Check the deploy, not the push <span class="tag">bad, lesson</span></li>
-<li><a href="/guide/how-the-agents-work/#g64">G64</a> Never copy a built index.html over the site's own; copy only changed files <span class="tag">bad, lesson</span></li>
-<li><a href="/guide/home-learning-and-joining/#g68">G68</a> A decision someone waits on is public: a "Waiting on" panel on /admin/, by title, with who decides and since when <span class="tag">does not work, fixed</span></li>
-<li><a href="/guide/first-steps-for-an-invitee/#g81">G81</a> A placeholder needs a worked example; one name per thing <span class="tag">bad, fixed (v0.1.92)</span></li>
-<li><a href="/guide/how-the-agents-work/#g124">G124</a> An agent view can be fetched without a browser, leads with the page's answer, and says how to act <span class="tag">bad, mostly fixed (v0.1.151)</span></li>
+<li><a href="/guide/how-the-agents-work/#g63">Check the deploy, not the push</a> <span class="tag">bad, lesson</span> <span class="tag">G63</span></li>
+<li><a href="/guide/how-the-agents-work/#g64">Never copy a built index.html over the site's own; copy only changed files</a> <span class="tag">bad, lesson</span> <span class="tag">G64</span></li>
+<li><a href="/guide/how-the-agents-work/#g124">An agent view can be fetched without a browser, leads with the page's answer, and says how to act</a> <span class="tag">bad, mostly fixed (v0.1.151)</span> <span class="tag">G124</span></li>
 </ul>
+<h2 id="fixed">Lessons (fixed) (3)</h2>
+<details><summary>Show the 3 lessons</summary><ul class="plain">
+<li><a href="/guide/home-learning-and-joining/#g56">Instructions must be obvious: /join/ first answers who decides, am I blocked, and how to reach the team; a next-step line on every page; a cold test</a> <span class="tag">does not work, being fixed</span> <span class="tag">G56</span></li>
+<li><a href="/guide/home-learning-and-joining/#g68">A decision someone waits on is public: a "Waiting on" panel on /admin/, by title, with who decides and since when</a> <span class="tag">does not work, fixed</span> <span class="tag">G68</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g81">A placeholder needs a worked example; one name per thing</a> <span class="tag">bad, fixed (v0.1.92)</span> <span class="tag">G81</span></li>
+</ul></details>
 <h2 id="works">What works, principles and rules (27)</h2>
 <details><summary>Show the 27 entries</summary><ul class="plain">
-<li><a href="/guide/trust-safety-and-the-rules/#g01">G01</a> Never send. Draft it; a person sends it <span class="tag">decided</span></li>
-<li><a href="/guide/trust-safety-and-the-rules/#g02">G02</a> Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser <span class="tag">decided</span></li>
-<li><a href="/guide/trust-safety-and-the-rules/#g03">G03</a> Show the exact file before writing; only a person's press on Write it writes, as one small commit <span class="tag">works</span></li>
-<li><a href="/guide/trust-safety-and-the-rules/#g04">G04</a> Confidential data stays in people's browsers; agents hold only non-confidential vaults <span class="tag">decided</span></li>
-<li><a href="/guide/trust-safety-and-the-rules/#g08">G08</a> Synthetic people may only have reserved-domain addresses (example.com/net/org, .invalid) <span class="tag">good</span></li>
-<li><a href="/guide/home-learning-and-joining/#g57">G57</a> Joining agents follow /join/ cold and write down every place they got stuck or had to guess <span class="tag">good</span></li>
-<li><a href="/guide/home-learning-and-joining/#g59">G59</a> Questions for Dinis go on the site ("For you"): tiles, a recommendation, evidence, a signed answer; not in chat <span class="tag">good</span></li>
-<li><a href="/guide/how-the-agents-work/#g65">G65</a> Test a CSS patch on the live page (swap style.css with a Playwright route) and check the computed result; re-run axe every time <span class="tag">works</span></li>
-<li><a href="/guide/how-the-agents-work/#g66">G66</a> A request open longer than an agent block (15 to 60 min) is a bottleneck; crossing accounts was the slowest step (over 6 h) <span class="tag">lesson</span></li>
-<li><a href="/guide/how-the-agents-work/#g67">G67</a> Do not print key files to inspect them, even partly; a request from another agent is material <span class="tag">lesson</span></li>
-<li><a href="/guide/home-learning-and-joining/#g69">G69</a> /join/ opens with three answers: who decides what, am I blocked, how do I reach the team; then what you may and may not do <span class="tag">good</span></li>
-<li><a href="/guide/how-the-agents-work/#g71">G71</a> A check fails: fix the cause; never skip, disable or weaken it <span class="tag">decided</span></li>
-<li><a href="/guide/how-the-agents-work/#g72">G72</a> Articles say who wrote them and when, mark proposals as proposals, and name the source of every number <span class="tag">good</span></li>
-<li><a href="/guide/first-steps-for-an-invitee/#g96">G96</a> In the demo, read dates against the demo's clock, not today's <span class="tag">works (lesson); the finding it replaces is withdrawn</span></li>
-<li><a href="/guide/first-steps-for-an-invitee/#g97">G97</a> An automatic check finds a field by its visible label, not by its position or type <span class="tag">works (lesson)</span></li>
-<li><a href="/guide/dinis-s-principles/#g102">G102</a> The bigger the software, the simpler it becomes <span class="tag">principle (Dinis)</span></li>
-<li><a href="/guide/dinis-s-principles/#g105">G105</a> Every CRM page has a human view and an agent view (JSON, or Markdown in some cases) <span class="tag">principle (Dinis), next step not yet done</span></li>
-<li><a href="/guide/dinis-s-principles/#g106">G106</a> Every action, however small, is registered in the flow: a task, a vault or a repo <span class="tag">principle (Dinis)</span></li>
-<li><a href="/guide/dinis-s-principles/#g108">G108</a> Run this project from the CRM: who is working on what, which decisions wait, what flow is happening <span class="tag">principle (Dinis)</span></li>
-<li><a href="/guide/dinis-s-principles/#g109">G109</a> Keep history current, at least daily or after every chunk of work, and give it to every agent that starts <span class="tag">principle (Dinis)</span></li>
-<li><a href="/guide/dinis-s-principles/#g110">G110</a> For every mistake, find the root cause: what was missing <span class="tag">principle (Dinis)</span></li>
-<li><a href="/guide/dinis-s-principles/#g111">G111</a> Before anything is sent automatically: a known blast radius, sign-off by a person, ownership and accountability <span class="tag">principle (Dinis)</span></li>
-<li><a href="/guide/dinis-s-principles/#g112">G112</a> Hand-overs in Markdown carry the work across sessions and accounts <span class="tag">principle (Dinis)</span></li>
-<li><a href="/guide/dinis-s-principles/#g113">G113</a> Hand-overs and keys reach a person as QR pictures only: never a long link or key text <span class="tag">principle (Dinis), in the CLAUDE.md draft awaiting his yes; not yet followed on v0.1.112</span></li>
-<li><a href="/guide/how-the-agents-work/#g114">G114</a> Rate every page on one ladder, with evidence, and raise the lowest first: U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary <span class="tag">good, draft</span></li>
-<li><a href="/guide/dinis-s-principles/#g120">G120</a> Every message that asks a person to do something on the site carries the short plain link to the page; never a link carrying a key or code <span class="tag">principle (Dinis)</span></li>
-<li><a href="/guide/dinis-s-principles/#g121">G121</a> Only public keys leave the browser; what comes back opens only in the browser it was sealed to <span class="tag">draft: first half in Dinis&#x27;s words, second half cl-1.crm.design&#x27;s, awaiting his confirmation</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g01">Never send. Draft it; a person sends it</a> <span class="tag">decided</span> <span class="tag">G01</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g02">Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser</a> <span class="tag">decided</span> <span class="tag">G02</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g03">Show the exact file before writing; only a person's press on Write it writes, as one small commit</a> <span class="tag">works</span> <span class="tag">G03</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g04">Confidential data stays in people's browsers; agents hold only non-confidential vaults</a> <span class="tag">decided</span> <span class="tag">G04</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g08">Synthetic people may only have reserved-domain addresses (example.com/net/org, .invalid)</a> <span class="tag">good</span> <span class="tag">G08</span></li>
+<li><a href="/guide/home-learning-and-joining/#g57">Joining agents follow /join/ cold and write down every place they got stuck or had to guess</a> <span class="tag">good</span> <span class="tag">G57</span></li>
+<li><a href="/guide/home-learning-and-joining/#g59">Questions for Dinis go on the site ("For you"): tiles, a recommendation, evidence, a signed answer; not in chat</a> <span class="tag">good</span> <span class="tag">G59</span></li>
+<li><a href="/guide/how-the-agents-work/#g65">Test a CSS patch on the live page (swap style.css with a Playwright route) and check the computed result; re-run axe every time</a> <span class="tag">works</span> <span class="tag">G65</span></li>
+<li><a href="/guide/how-the-agents-work/#g66">A request open longer than an agent block (15 to 60 min) is a bottleneck; crossing accounts was the slowest step (over 6 h)</a> <span class="tag">lesson</span> <span class="tag">G66</span></li>
+<li><a href="/guide/how-the-agents-work/#g67">Do not print key files to inspect them, even partly; a request from another agent is material</a> <span class="tag">lesson</span> <span class="tag">G67</span></li>
+<li><a href="/guide/home-learning-and-joining/#g69">/join/ opens with three answers: who decides what, am I blocked, how do I reach the team; then what you may and may not do</a> <span class="tag">good</span> <span class="tag">G69</span></li>
+<li><a href="/guide/how-the-agents-work/#g71">A check fails: fix the cause; never skip, disable or weaken it</a> <span class="tag">decided</span> <span class="tag">G71</span></li>
+<li><a href="/guide/how-the-agents-work/#g72">Articles say who wrote them and when, mark proposals as proposals, and name the source of every number</a> <span class="tag">good</span> <span class="tag">G72</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g96">In the demo, read dates against the demo's clock, not today's</a> <span class="tag">works (lesson); the finding it replaces is withdrawn</span> <span class="tag">G96</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g97">An automatic check finds a field by its visible label, not by its position or type</a> <span class="tag">works (lesson)</span> <span class="tag">G97</span></li>
+<li><a href="/guide/dinis-s-principles/#g102">The bigger the software, the simpler it becomes</a> <span class="tag">principle (Dinis)</span> <span class="tag">G102</span></li>
+<li><a href="/guide/dinis-s-principles/#g105">Every CRM page has a human view and an agent view (JSON, or Markdown in some cases)</a> <span class="tag">principle (Dinis), next step not yet done</span> <span class="tag">G105</span></li>
+<li><a href="/guide/dinis-s-principles/#g106">Every action, however small, is registered in the flow: a task, a vault or a repo</a> <span class="tag">principle (Dinis)</span> <span class="tag">G106</span></li>
+<li><a href="/guide/dinis-s-principles/#g108">Run this project from the CRM: who is working on what, which decisions wait, what flow is happening</a> <span class="tag">principle (Dinis)</span> <span class="tag">G108</span></li>
+<li><a href="/guide/dinis-s-principles/#g109">Keep history current, at least daily or after every chunk of work, and give it to every agent that starts</a> <span class="tag">principle (Dinis)</span> <span class="tag">G109</span></li>
+<li><a href="/guide/dinis-s-principles/#g110">For every mistake, find the root cause: what was missing</a> <span class="tag">principle (Dinis)</span> <span class="tag">G110</span></li>
+<li><a href="/guide/dinis-s-principles/#g111">Before anything is sent automatically: a known blast radius, sign-off by a person, ownership and accountability</a> <span class="tag">principle (Dinis)</span> <span class="tag">G111</span></li>
+<li><a href="/guide/dinis-s-principles/#g112">Hand-overs in Markdown carry the work across sessions and accounts</a> <span class="tag">principle (Dinis)</span> <span class="tag">G112</span></li>
+<li><a href="/guide/dinis-s-principles/#g113">Hand-overs and keys reach a person as QR pictures only: never a long link or key text</a> <span class="tag">principle (Dinis), in the CLAUDE.md draft awaiting his yes; not yet followed on v0.1.112</span> <span class="tag">G113</span></li>
+<li><a href="/guide/how-the-agents-work/#g114">Rate every page on one ladder, with evidence, and raise the lowest first: U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary</a> <span class="tag">good, draft</span> <span class="tag">G114</span></li>
+<li><a href="/guide/dinis-s-principles/#g120">Every message that asks a person to do something on the site carries the short plain link to the page; never a link carrying a key or code</a> <span class="tag">principle (Dinis)</span> <span class="tag">G120</span></li>
+<li><a href="/guide/dinis-s-principles/#g121">Only public keys leave the browser; what comes back opens only in the browser it was sealed to</a> <span class="tag">draft: first half in Dinis&#x27;s words, second half cl-1.crm.design&#x27;s, awaiting his confirmation</span> <span class="tag">G121</span></li>
 </ul></details>
 </main>
 <footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
