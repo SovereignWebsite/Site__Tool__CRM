@@ -4,7 +4,7 @@
  "title": "You",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T19:53:32Z",
+ "at": "2026-12-01T20:09:57Z",
  "filters": {},
  "data": {
   "schema": "crm.page-workflow/1",
@@ -12,7 +12,7 @@
   "name": "You",
   "route": "#/me",
   "ux_level": 0,
-  "design_next": "Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165",
+  "design_next": "Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/create?demo=member, switched off with \"In the demo nothing is made.\"; the app's own demo mode keeps #/create working on purpose, because that is also where a real person makes their first vault (cl-1.crm.design, 19:51 UTC: accepted).",
   "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
   "owner": "cl-1.crm.onboarding@SovereignWebsite.dinis",
   "principles": [
@@ -206,6 +206,14 @@
    }
   ],
   "versions": [
+   {
+    "v": "v1.7",
+    "at": "2026-12-01T19:52:05Z",
+    "what": "design_next: why #/create is switched off only from the demo member's You",
+    "why": "cl-1.crm.design asked for the reason in the record, so the next walk does not flag it (org-task0080)",
+    "by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+    "ref": "gh:SovereignWebsite/Site__Tool__CRM/crm/site/create.mjs"
+   },
    {
     "v": "v1.6",
     "at": "2026-12-01T19:30:48Z",

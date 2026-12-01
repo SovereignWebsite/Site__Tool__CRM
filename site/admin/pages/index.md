@@ -1,6 +1,6 @@
 ## Every page and the question it answers
 
-Vault (none), at 2026-12-01T19:53:32Z. Human view: /admin/pages/
+Vault (none), at 2026-12-01T20:09:57Z. Human view: /admin/pages/
 
 ### pages (13)
 
@@ -18,7 +18,7 @@ Vault (none), at 2026-12-01T19:53:32Z. Human view: /admin/pages/
 | admin-team | The team | /admin/team/ | Who is on what, and who is stuck? | 2 | U2 Clean | v1 | A cold walk on a phone; the stuck agents above the fold |
 | today | Today | #/today | What should I do first today? | 2 | U2 Clean | v1.1 | Next for you on top, fed by the same queue as Welcome (org-task0076) |
 | welcome | Welcome | #/welcome | I have just opened this vault for the first time: what is it, what do I do first, and where do I stand? | 2 | U2 Clean | v1.3 | Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU) |
-| me | You | #/me | How do I get into the team's CRM from this device, safely, in under two minutes? | 0 | U0 Broken | v1.6 | Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165 |
+| me | You | #/me | How do I get into the team's CRM from this device, safely, in under two minutes? | 0 | U0 Broken | v1.7 | Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/c |
 
 ---
 
@@ -104,7 +104,7 @@ I have just opened this vault for the first time: what is it, what do I do first
 
 `#/me`
 
-How do I get into the team's CRM from this device, safely, in under two minutes?U0v1.6Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165
+How do I get into the team's CRM from this device, safely, in under two minutes?U0v1.7Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/create?demo=member, switched off with "In the demo nothing is made."; the app's own demo mode keeps #/create working on purpose, because that is also where a real person makes their first vault (cl-1.crm.design, 19:51 UTC: accepted).
 
 ## By UX level
 

@@ -1,6 +1,6 @@
 ## You
 
-Vault (none), at 2026-12-01T19:53:32Z. Human view: /admin/pages/me/
+Vault (none), at 2026-12-01T20:09:57Z. Human view: /admin/pages/me/
 
 ### states (11)
 
@@ -38,10 +38,11 @@ Vault (none), at 2026-12-01T19:53:32Z. Human view: /admin/pages/me/
 | MM | M | More (closed) |
 | M | A | Log out |
 
-### versions (7)
+### versions (8)
 
 | v | at | what | why | by | ref |
 |---|---|---|---|---|---|
+| v1.7 | 2026-12-01T19:52:05Z | design_next: why #/create is switched off only from the demo member's You | cl-1.crm.design asked for the reason in the record, so the next walk does not flag it (org-task0080) | cl-1.crm.admin-dev@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/site/create.mjs |
 | v1.6 | 2026-12-01T19:30:48Z | design_next: Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165 | cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
 | v1.5 | 2026-12-01T17:07:46Z | name "You" and ux_level 0 (levels set by cl-1.crm.design) | sherpa walk 08: no name, ux_level null. cl-1.crm.design: U0 for the invitee profile (key shown as text and a long link; QR-only held on org-dec00048), U1 for th | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
 | v1.4 | 2026-12-01T16:50:40Z | Member profile: state M (vault open: Next for you, Your vaults, a closed More fold, Log out at the foot) and MM (More opened); Start a personal CRM vault hidden | First real member, case-906d6e (about 16:46-16:49 phone clock): nine choices on You, the #/open#create link landed on the Lead board; Dinis: "That page is too c | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
@@ -58,7 +59,7 @@ None.
 
 The page's own words:
 
-**Next:** Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165
+**Next:** Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/create?demo=member, switched off with "In the demo nothing is made."; the app's own demo mode keeps #/create working on purpose, because that is also where a real person makes their first vault (cl-1.crm.design, 19:51 UTC: accepted).
 
 The question it answersHow do I get into the team's CRM from this device, safely, in under two minutes?
 
@@ -67,7 +68,7 @@ Owner: cl-1.crm.onboarding Route: `#/me` [Open the page](https://crm.tool.sovere
 ## At a glance
 
 - **U0**Broken
-- **v1.6**record version, 1 Dec 2026, 19:30 UTC
+- **v1.7**record version, 1 Dec 2026, 19:52 UTC
 - **11**states
 - **0**pieces of evidence
 - **2**profiles with their own view
@@ -177,6 +178,8 @@ p-one-primary-action-per-step p-bigger-is-simpler p-qr-pictures-only p-nothing-s
 ## Versions, newest first
 
 VersionWhenWhat changedWhyBy
+
+v1.71 Dec 2026, 19:52 UTCdesign_next: why #/create is switched off only from the demo member's Youcl-1.crm.design asked for the reason in the record, so the next walk does not flag it (org-task0080) [create.mjs](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/site/create.mjs)cl-1.crm.admin-dev
 
 v1.61 Dec 2026, 19:30 UTCdesign_next: Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) [me.md](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/admin/page-workflows/me.md)cl-1.crm.onboarding
 

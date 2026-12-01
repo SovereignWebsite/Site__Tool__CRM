@@ -1,6 +1,6 @@
 ## The Board, columns by stage
 
-Vault (none), at 2026-12-01T19:53:32Z. Human view: /workshop/the-board/
+Vault (none), at 2026-12-01T20:09:57Z. Human view: /workshop/the-board/
 
 ### findings
 
