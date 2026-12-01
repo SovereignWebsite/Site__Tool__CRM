@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T19:25Z",
- "from": "Site__Tool__CRM e3c59c7",
+ "read": "2026-12-01T19:35Z",
+ "from": "Site__Tool__CRM bedc9ec",
  "sessions_shown": false,
  "agents": [
   {
@@ -123,41 +123,41 @@
    "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "09ced9d",
-     "time": "2026-12-01T19:19:49+00:00",
-     "subject": "crm/admin: a page record's ref to the legacy Email Cell links here, or is plain text",
+     "hash": "12bea32",
+     "time": "2026-12-01T19:34:26+00:00",
+     "subject": "crm/admin/page-workflows: design_next on me (v1.6) and welcome (v1.3), from cl-1.crm.design",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "e3c59c7",
-     "time": "2026-12-01T19:19:49+00:00",
-     "subject": "crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast)",
+     "hash": "bedc9ec",
+     "time": "2026-12-01T19:34:26+00:00",
+     "subject": "crm/admin/page-workflows/guide: versions as v1 to v7",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "a4bfc07",
-     "time": "2026-12-01T19:19:48+00:00",
-     "subject": "crm/admin: the page records as pages, /admin/pages/ and /admin/pages/<page>/ (org-task0057, 0067)",
+     "hash": "a3a7571",
+     "time": "2026-12-01T19:30:55+00:00",
+     "subject": "site/app: rebuild with crm.ux/1 in the model (ontologist AM, org-task0044)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "bb64493",
-     "time": "2026-12-01T19:17:58+00:00",
-     "subject": "site/app: rebuild with a shared vault's picture carrying only the sealer's signing key, so it fits QR level M (org-task0081)",
+     "hash": "9f64664",
+     "time": "2026-12-01T19:30:42+00:00",
+     "subject": "crm/model: a person's CRM UX (crm.ux/1): narrows the vault's menu, never widens it",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "3e8f5c7",
-     "time": "2026-12-01T19:13:44+00:00",
-     "subject": "crm/site: a shared vault's picture carries only the sealer's signing key, so it fits QR level M (org-task0081)",
+     "hash": "d3c1a29",
+     "time": "2026-12-01T19:28:38+00:00",
+     "subject": "crm/team/cl-1.crm.admin-dev: hand-over from the fourth session",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T19:19:49+00:00",
+   "last_activity": "2026-12-01T19:34:26+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -233,6 +233,14 @@
    "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
    "commits": [
     {
+     "hash": "1be5645",
+     "time": "2026-12-01T19:22:39+00:00",
+     "subject": "crm/team/cl-1.crm.admin-dev: hand-over from the fourth session",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "work/crm.admin-dev.handover4"
+    },
+    {
      "hash": "6474344",
      "time": "2026-12-01T19:14:19+00:00",
      "subject": "crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast)",
@@ -279,7 +287,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T19:14:19+00:00",
+   "last_activity": "2026-12-01T19:22:39+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -287,6 +295,7 @@
    ],
    "session_branch": "work/crm.admin-dev",
    "pushed": [
+    "Site__Tool__CRM@work/crm.admin-dev.handover4",
     "Site__Tool__CRM@work/crm.admin-dev.pages2",
     "Site__Tool__CRM@work/crm.admin-dev.walk08"
    ],

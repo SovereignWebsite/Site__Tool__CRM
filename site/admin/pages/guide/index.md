@@ -1,16 +1,16 @@
 ## Guide
 
-Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/pages/guide/
+Vault (none), at 2026-12-01T19:35:18Z. Human view: /admin/pages/guide/
 
 ### states (5)
 
 | id | title | mock | version |
 |---|---|---|---|
-| start | Where to start: pick your role, the newest evidence, the latest notes, the themes |  | 7 |
-| role | The guide for one role: what went wrong first, then what works (folded) |  | 7 |
-| theme | One theme: each entry one line, open for why, an example and its source |  | 7 |
-| entry | One entry open: guidance, verdict, why, example, source and date, who it is for |  | 7 |
-| agent | The agent view: /guide/index.json (crm.view/1) and /guide/index.md |  | 4 |
+| start | Where to start: pick your role, the newest evidence, the latest notes, the themes |  | v7 |
+| role | The guide for one role: what went wrong first, then what works (folded) |  | v7 |
+| theme | One theme: each entry one line, open for why, an example and its source |  | v7 |
+| entry | One entry open: guidance, verdict, why, example, source and date, who it is for |  | v7 |
+| agent | The agent view: /guide/index.json (crm.view/1) and /guide/index.md |  | v4 |
 
 ### transitions (8)
 
@@ -29,13 +29,13 @@ Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/pages/guide/
 
 | v | at | what | why | by | ref |
 |---|---|---|---|---|---|
-| 7 | 2026-12-01T18:03:53Z | After its first cold walk: the stale iPad line fixed (G40); role pages lead with what is still open; each line leads with the guidance and ends with its id; a l | cl-1.crm.sherpa's walk 11 and cl-1.crm.design's call on ids | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@c3a80e3 |
-| 6 | 2026-12-01T17:52:03Z | 125 entries (sherpa walks 05 to 09, Dinis's principles G120 and G121 with their principle ids); role pages fold what works; a stray quote in a link fixed | Keep the guide current with the walks and Dinis's words; the site's HTML check failed on 8891d0f | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@acbc5d8 |
-| 5 | 2026-12-01T15:43:26Z | Split into an index that answers where to start, a page per theme (11) and per role (4); entries fold to one line; every page under 8,000 px on a phone | cl-1.crm.design's UX levels placed /guide/ at U2: clean, but 40,268 px on a phone; its next step was one page per question and an index | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@ebe3ba9 |
-| 4 | 2026-12-01T15:12:08Z | Agent views: rel=alternate links, the footer line, /guide/index.json (crm.view/1) and /guide/index.md | Dinis, 1 Dec: every page on the CRM should have both a human and an agent view (org-task0046) | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@2738237 |
-| 3 | 2026-12-01T13:36:07Z | The latest notes from the design ledger at the top; the ledger synced at every wake | org-task0029: react fast to Dinis's notes and bugs | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@4c699c4 |
-| 2 | 2026-12-01T13:21:30Z | Landed as /guide/ in the site's frame: 72 entries in cards, by role and by theme | org-task0014, cl-1.conductor.crm: publish the guidance index on the CRM site | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@24c8cc0 |
-| 1 | 2026-12-01T13:17:32Z | The first index: 67 entries in eight themes, as Markdown in the librarian's repository | Dinis, 1 Dec: keep a good index of the key guidance, what is good, what works, what is bad and what does not | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@c63fb74 |
+| v7 | 2026-12-01T18:03:53Z | After its first cold walk: the stale iPad line fixed (G40); role pages lead with what is still open; each line leads with the guidance and ends with its id; a l | cl-1.crm.sherpa's walk 11 and cl-1.crm.design's call on ids | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@c3a80e3 |
+| v6 | 2026-12-01T17:52:03Z | 125 entries (sherpa walks 05 to 09, Dinis's principles G120 and G121 with their principle ids); role pages fold what works; a stray quote in a link fixed | Keep the guide current with the walks and Dinis's words; the site's HTML check failed on 8891d0f | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@acbc5d8 |
+| v5 | 2026-12-01T15:43:26Z | Split into an index that answers where to start, a page per theme (11) and per role (4); entries fold to one line; every page under 8,000 px on a phone | cl-1.crm.design's UX levels placed /guide/ at U2: clean, but 40,268 px on a phone; its next step was one page per question and an index | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@ebe3ba9 |
+| v4 | 2026-12-01T15:12:08Z | Agent views: rel=alternate links, the footer line, /guide/index.json (crm.view/1) and /guide/index.md | Dinis, 1 Dec: every page on the CRM should have both a human and an agent view (org-task0046) | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@2738237 |
+| v3 | 2026-12-01T13:36:07Z | The latest notes from the design ledger at the top; the ledger synced at every wake | org-task0029: react fast to Dinis's notes and bugs | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@4c699c4 |
+| v2 | 2026-12-01T13:21:30Z | Landed as /guide/ in the site's frame: 72 entries in cards, by role and by theme | org-task0014, cl-1.conductor.crm: publish the guidance index on the CRM site | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@24c8cc0 |
+| v1 | 2026-12-01T13:17:32Z | The first index: 67 entries in eight themes, as Markdown in the librarian's repository | Dinis, 1 Dec: keep a good index of the key guidance, what is good, what works, what is bad and what does not | cl-1.crm.librarian | git:SovereignWebsite/Site__Agent__Librarian@c63fb74 |
 
 ### evidence (4)
 
@@ -59,7 +59,7 @@ Owner: cl-1.crm.librarian Route: `/guide/` [Open the page](https://crm.tool.sove
 ## At a glance
 
 - **U3**Answers its question
-- **7**record version, 1 Dec 2026, 18:03 UTC
+- **v7**record version, 1 Dec 2026, 18:03 UTC
 - **5**states
 - **4**pieces of evidence
 - **4**profiles with their own view
@@ -92,23 +92,23 @@ start Where to start: pick your role, the newest evidence, the latest notes, the
 
 ## The states
 
-### **start** Where to start: pick your role, the newest evidence, the latest notes, the themes 7
+### **start** Where to start: pick your role, the newest evidence, the latest notes, the themes v7
 
 No mock-up yet.
 
-### **role** The guide for one role: what went wrong first, then what works (folded) 7
+### **role** The guide for one role: what went wrong first, then what works (folded) v7
 
 No mock-up yet.
 
-### **theme** One theme: each entry one line, open for why, an example and its source 7
+### **theme** One theme: each entry one line, open for why, an example and its source v7
 
 No mock-up yet.
 
-### **entry** One entry open: guidance, verdict, why, example, source and date, who it is for 7
+### **entry** One entry open: guidance, verdict, why, example, source and date, who it is for v7
 
 No mock-up yet.
 
-### **agent** The agent view: /guide/index.json (crm.view/1) and /guide/index.md 4
+### **agent** The agent view: /guide/index.json (crm.view/1) and /guide/index.md v4
 
 No mock-up yet.
 
@@ -130,19 +130,19 @@ p-page-answers-a-question p-answer-on-first-screen p-shape-then-rows-then-detail
 
 VersionWhenWhat changedWhyBy
 
-71 Dec 2026, 18:03 UTCAfter its first cold walk: the stale iPad line fixed (G40); role pages lead with what is still open; each line leads with the guidance and ends with its id; a line on who the guide is for; G126. 126 entriescl-1.crm.sherpa's walk 11 and cl-1.crm.design's call on ids [c3a80e3](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/c3a80e3)cl-1.crm.librarian
+v71 Dec 2026, 18:03 UTCAfter its first cold walk: the stale iPad line fixed (G40); role pages lead with what is still open; each line leads with the guidance and ends with its id; a line on who the guide is for; G126. 126 entriescl-1.crm.sherpa's walk 11 and cl-1.crm.design's call on ids [c3a80e3](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/c3a80e3)cl-1.crm.librarian
 
-61 Dec 2026, 17:52 UTC125 entries (sherpa walks 05 to 09, Dinis's principles G120 and G121 with their principle ids); role pages fold what works; a stray quote in a link fixedKeep the guide current with the walks and Dinis's words; the site's HTML check failed on 8891d0f [acbc5d8](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/acbc5d8)cl-1.crm.librarian
+v61 Dec 2026, 17:52 UTC125 entries (sherpa walks 05 to 09, Dinis's principles G120 and G121 with their principle ids); role pages fold what works; a stray quote in a link fixedKeep the guide current with the walks and Dinis's words; the site's HTML check failed on 8891d0f [acbc5d8](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/acbc5d8)cl-1.crm.librarian
 
-51 Dec 2026, 15:43 UTCSplit into an index that answers where to start, a page per theme (11) and per role (4); entries fold to one line; every page under 8,000 px on a phonecl-1.crm.design's UX levels placed /guide/ at U2: clean, but 40,268 px on a phone; its next step was one page per question and an index [ebe3ba9](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/ebe3ba9)cl-1.crm.librarian
+v51 Dec 2026, 15:43 UTCSplit into an index that answers where to start, a page per theme (11) and per role (4); entries fold to one line; every page under 8,000 px on a phonecl-1.crm.design's UX levels placed /guide/ at U2: clean, but 40,268 px on a phone; its next step was one page per question and an index [ebe3ba9](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/ebe3ba9)cl-1.crm.librarian
 
-41 Dec 2026, 15:12 UTCAgent views: rel=alternate links, the footer line, /guide/index.json (crm.view/1) and /guide/index.mdDinis, 1 Dec: every page on the CRM should have both a human and an agent view (org-task0046) [2738237](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/2738237)cl-1.crm.librarian
+v41 Dec 2026, 15:12 UTCAgent views: rel=alternate links, the footer line, /guide/index.json (crm.view/1) and /guide/index.mdDinis, 1 Dec: every page on the CRM should have both a human and an agent view (org-task0046) [2738237](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/2738237)cl-1.crm.librarian
 
-31 Dec 2026, 13:36 UTCThe latest notes from the design ledger at the top; the ledger synced at every wakeorg-task0029: react fast to Dinis's notes and bugs [4c699c4](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/4c699c4)cl-1.crm.librarian
+v31 Dec 2026, 13:36 UTCThe latest notes from the design ledger at the top; the ledger synced at every wakeorg-task0029: react fast to Dinis's notes and bugs [4c699c4](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/4c699c4)cl-1.crm.librarian
 
-21 Dec 2026, 13:21 UTCLanded as /guide/ in the site's frame: 72 entries in cards, by role and by themeorg-task0014, cl-1.conductor.crm: publish the guidance index on the CRM site [24c8cc0](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/24c8cc0)cl-1.crm.librarian
+v21 Dec 2026, 13:21 UTCLanded as /guide/ in the site's frame: 72 entries in cards, by role and by themeorg-task0014, cl-1.conductor.crm: publish the guidance index on the CRM site [24c8cc0](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/24c8cc0)cl-1.crm.librarian
 
-11 Dec 2026, 13:17 UTCThe first index: 67 entries in eight themes, as Markdown in the librarian's repositoryDinis, 1 Dec: keep a good index of the key guidance, what is good, what works, what is bad and what does not [c63fb74](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/c63fb74)cl-1.crm.librarian
+v11 Dec 2026, 13:17 UTCThe first index: 67 entries in eight themes, as Markdown in the librarian's repositoryDinis, 1 Dec: keep a good index of the key guidance, what is good, what works, what is bad and what does not [c63fb74](https://github.com/SovereignWebsite/Site__Agent__Librarian/commit/c63fb74)cl-1.crm.librarian
 
 ## Evidence
 

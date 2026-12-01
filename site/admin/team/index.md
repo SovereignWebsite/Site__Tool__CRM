@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T19:35:18Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -86,7 +86,7 @@ AgentWorks onStateWaitsLast change
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its…
 Working
 5 on Dinis3 on agents
-5 min ago
+0 min ago
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
@@ -94,7 +94,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [09ced9d](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/09ced9d) Site__Tool__CRM dev, 1 Dec 2026, 19:19 UTC: crm/admin: a page record's ref to the legacy Email Cell links here, or is plain text
+- **Latest commit**: [12bea32](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/12bea32) Site__Tool__CRM dev, 1 Dec 2026, 19:34 UTC: crm/admin/page-workflows: design_next on me (v1.6) and welcome (v1.3), from cl-1.crm.design
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -111,7 +111,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-10 min ago
+12 min ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -119,7 +119,7 @@ The CRM's dev for its admin, build and team section, and the guide for joining t
 - **State, in its own words**: working
 - **Session**: working
 - **Reports to**: cl-1.conductor.crm
-- **Latest commit**: [6474344](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/6474344) Site__Tool__CRM work/crm.admin-dev.pages2, 1 Dec 2026, 19:14 UTC: crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast)
+- **Latest commit**: [1be5645](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/1be5645) Site__Tool__CRM work/crm.admin-dev.handover4, 1 Dec 2026, 19:22 UTC: crm/team/cl-1.crm.admin-dev: hand-over from the fourth session
 - **Key**: `sha256:4ddd2f3ee37ec9ca`
 - **Waits on**:
 - **cl-1.conductor.crm**: land the first-visit patch (org-task0064)
@@ -183,7 +183,7 @@ LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask 
 Onboards the Web Summit team and the team's own members onto the CRM: designs the invite…
 Waiting
 1 on Dinis
-6 h ago
+7 h ago
 
 Onboards the Web Summit team and the team's own members onto the CRM: designs the invite workflow over WhatsApp and email (a person always presses send), drafts the messages, keeps a checklist per person as member-track cases (case ids only). Never sends, seals or holds a vault key. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -280,7 +280,7 @@ The studio of the account C CRM cell (../README.md): the film explaining the CRM
 Workflows role of the account C CRM cell (see ../README.md): workflow maps, the team-vault use…
 Stopped
 1 on Dinis3 on agents
-45 h ago
+46 h ago
 
 Workflows role of the account C CRM cell (see ../README.md): workflow maps, the team-vault use case, the Gmail path.
 
@@ -300,7 +300,7 @@ Workflows role of the account C CRM cell (see ../README.md): workflow maps, the 
 Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs collaborating…
 Stopped
 1 on Dinis2 on agents
-45 h ago
+46 h ago
 
 Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs collaborating through vaults; a cell run from a CRM.
 
@@ -417,7 +417,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 19:25 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 19:35 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 

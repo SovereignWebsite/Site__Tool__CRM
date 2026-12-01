@@ -4,7 +4,7 @@
  "title": "Welcome",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T19:25:57Z",
+ "at": "2026-12-01T19:35:18Z",
  "filters": {},
  "data": {
   "schema": "crm.page-workflow/1",
@@ -27,6 +27,7 @@
     "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
    }
   ],
+  "design_next": "Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)",
   "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
   "owner": "cl-1.crm.onboarding@SovereignWebsite.dinis",
   "principles": [
@@ -162,6 +163,14 @@
    }
   ],
   "versions": [
+   {
+    "v": "v1.3",
+    "at": "2026-12-01T19:30:48Z",
+    "what": "design_next: Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)",
+    "why": "cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next)",
+    "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+    "ref": "gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/welcome.md"
+   },
    {
     "v": "v1.2",
     "at": "2026-12-01T17:07:46Z",

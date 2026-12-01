@@ -4,7 +4,7 @@
  "title": "Every page and the question it answers",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T19:25:57Z",
+ "at": "2026-12-01T19:35:18Z",
  "filters": {},
  "data": {
   "pages": [
@@ -59,7 +59,7 @@
     "question": "Where do I start, and what should I avoid in my role?",
     "ux_level": 3,
     "level": "U3 Answers its question",
-    "version": "7",
+    "version": "v7",
     "design_next": "U4: a second clean cold walk and real use (a new agent finds its role's lessons)",
     "human": "/admin/pages/guide/"
    },
@@ -136,8 +136,8 @@
     "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
     "ux_level": 2,
     "level": "U2 Clean",
-    "version": "v1.2",
-    "design_next": null,
+    "version": "v1.3",
+    "design_next": "Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)",
     "human": "/admin/pages/welcome/"
    },
    {
@@ -147,8 +147,8 @@
     "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
     "ux_level": 0,
     "level": "U0 Broken",
-    "version": "v1.5",
-    "design_next": null,
+    "version": "v1.6",
+    "design_next": "Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165",
     "human": "/admin/pages/me/"
    }
   ]

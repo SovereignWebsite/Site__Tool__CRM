@@ -1,6 +1,6 @@
 ## You
 
-Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/pages/me/
+Vault (none), at 2026-12-01T19:35:18Z. Human view: /admin/pages/me/
 
 ### states (11)
 
@@ -38,10 +38,11 @@ Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/pages/me/
 | MM | M | More (closed) |
 | M | A | Log out |
 
-### versions (6)
+### versions (7)
 
 | v | at | what | why | by | ref |
 |---|---|---|---|---|---|
+| v1.6 | 2026-12-01T19:30:48Z | design_next: Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165 | cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
 | v1.5 | 2026-12-01T17:07:46Z | name "You" and ux_level 0 (levels set by cl-1.crm.design) | sherpa walk 08: no name, ux_level null. cl-1.crm.design: U0 for the invitee profile (key shown as text and a long link; QR-only held on org-dec00048), U1 for th | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
 | v1.4 | 2026-12-01T16:50:40Z | Member profile: state M (vault open: Next for you, Your vaults, a closed More fold, Log out at the foot) and MM (More opened); Start a personal CRM vault hidden | First real member, case-906d6e (about 16:46-16:49 phone clock): nine choices on You, the #/open#create link landed on the Lead board; Dinis: "That page is too c | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/me.md |
 | v1.3 | 2026-12-01T15:22:53Z | Self-serve join route: states S, F, W, R and their transitions; R opens only on a press | org-task0063; cl-1.crm.vault-app: Safari asks for the passkey only on a press; cl-1.crm.design: state R | cl-1.crm.onboarding@SovereignWebsite.dinis | legacy:crm/notes/2026-12-01-self-serve-join-spec.md |
@@ -57,7 +58,7 @@ None.
 
 The page's own words:
 
-**Next:** No next step is recorded yet.
+**Next:** Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165
 
 The question it answersHow do I get into the team's CRM from this device, safely, in under two minutes?
 
@@ -66,7 +67,7 @@ Owner: cl-1.crm.onboarding Route: `#/me` [Open the page](https://crm.tool.sovere
 ## At a glance
 
 - **U0**Broken
-- **v1.5**record version, 1 Dec 2026, 17:07 UTC
+- **v1.6**record version, 1 Dec 2026, 19:30 UTC
 - **11**states
 - **0**pieces of evidence
 - **2**profiles with their own view
@@ -177,6 +178,8 @@ p-one-primary-action-per-step p-bigger-is-simpler p-qr-pictures-only p-nothing-s
 
 VersionWhenWhat changedWhyBy
 
+v1.61 Dec 2026, 19:30 UTCdesign_next: Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) [me.md](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/admin/page-workflows/me.md)cl-1.crm.onboarding
+
 v1.51 Dec 2026, 17:07 UTCname "You" and ux_level 0 (levels set by cl-1.crm.design)sherpa walk 08: no name, ux_level null. cl-1.crm.design: U0 for the invitee profile (key shown as text and a long link; QR-only held on org-dec00048), U1 for the member profile (case-906d6e); the record takes the lowest [me.md](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/admin/page-workflows/me.md)cl-1.crm.onboarding
 
 v1.41 Dec 2026, 16:50 UTCMember profile: state M (vault open: Next for you, Your vaults, a closed More fold, Log out at the foot) and MM (More opened); Start a personal CRM vault hidden without an access tokenFirst real member, case-906d6e (about 16:46-16:49 phone clock): nine choices on You, the #/open#create link landed on the Lead board; Dinis: "That page is too confusing." cl-1.crm.design crm-ux-037/038/039 [me.md](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/admin/page-workflows/me.md)cl-1.crm.onboarding
@@ -195,7 +198,7 @@ v11 Dec 2026, 15:10 UTCFirst workflow: states A to E, QR pictures only, paste-fi
 
 ## In its own words
 
-By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, 15:10 UTC (git commit d6433f4; v1.1 at 2026-12-01T15:15:04Z; v1.3 at 2026-12-01T15:22:53Z; v1.2 at 2026-12-01T15:21:05Z; v1.4 at 2026-12-01T16:50:40Z; v1.5 at 2026-12-01T17:07:46Z, name and ux_level U0 (invitee U0, member U1), from cl-1.crm.design), with cl-1.crm.design (layout) and cl-1.crm.sherpa (walks). Text CC BY 4.0. Machine form: me.json (page id "me", renamed from you-invitee on 1 Dec, ontologist agreed) (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step and p-bigger-is-simpler (one step at a time, show only what is needed), p-qr-pictures-only, p-nothing-secret-leaves-the-device, p-say-who-and-why, p-errors-say-what-to-do.
+By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, 15:10 UTC (git commit d6433f4; v1.1 at 2026-12-01T15:15:04Z; v1.3 at 2026-12-01T15:22:53Z; v1.2 at 2026-12-01T15:21:05Z; v1.4 at 2026-12-01T16:50:40Z; v1.5 at 2026-12-01T17:07:46Z, name and ux_level U0 (invitee U0, member U1), from cl-1.crm.design; v1.6 at 2026-12-01T19:30:48Z, design_next), with cl-1.crm.design (layout) and cl-1.crm.sherpa (walks). Text CC BY 4.0. Machine form: me.json (page id "me", renamed from you-invitee on 1 Dec, ontologist agreed) (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step and p-bigger-is-simpler (one step at a time, show only what is needed), p-qr-pictures-only, p-nothing-secret-leaves-the-device, p-say-who-and-why, p-errors-say-what-to-do.
 
 ### Question
 

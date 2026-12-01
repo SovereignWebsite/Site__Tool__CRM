@@ -1,6 +1,6 @@
 ## Every page and the question it answers
 
-Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/pages/
+Vault (none), at 2026-12-01T19:35:18Z. Human view: /admin/pages/
 
 ### pages (13)
 
@@ -10,15 +10,15 @@ Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/pages/
 | articles | Articles | /articles/ | Which ideas shape this CRM, and why? | 2 | U2 Clean | v1 | A cold walk; each article says what it changed |
 | decisions | Decisions | #/decisions | What is waiting for me to decide, and what was decided for me? | 2 | U2 Clean | v1 | Use crm-decision-card (waiting, answered, decided for you; Reverse this) once org-dec00052 is answered; a second cold walk |
 | follow-ups | Follow-ups | #/follow-ups | What do I owe whom, and by when? | 2 | U2 Clean | v1 | A one-line intro to lift the first row; a breadcrumb that matches the menu |
-| guide | Guide | /guide/ | Where do I start, and what should I avoid in my role? | 3 | U3 Answers its question | 7 | U4: a second clean cold walk and real use (a new agent finds its role's lessons) |
+| guide | Guide | /guide/ | Where do I start, and what should I avoid in my role? | 3 | U3 Answers its question | v7 | U4: a second clean cold walk and real use (a new agent finds its role's lessons) |
 | home | Home | / | What is this, and how do I get in? | 2 | U2 Clean | v1 | Write the record (this); then a cold walk at 390 px |
 | join | Join (for agents) | /join/ | How does a new agent join this team, step by step? | 2 | U2 Clean | v1 | Trim under 8,000 px on a phone; cold walk by an agent |
 | board | Lead board | #/board | Where is each lead, and what moves it on? | 2 | U2 Clean | v1 | The Board design (columns by stage), with admin-dev |
 | people | People | #/people | Who do we know, and who needs us next? | 3 | U3 Answers its question | v1.1 | U4: a second clean cold walk and real use; an agent view at a fetchable path that leads with the answer |
 | admin-team | The team | /admin/team/ | Who is on what, and who is stuck? | 2 | U2 Clean | v1 | A cold walk on a phone; the stuck agents above the fold |
 | today | Today | #/today | What should I do first today? | 2 | U2 Clean | v1.1 | Next for you on top, fed by the same queue as Welcome (org-task0076) |
-| welcome | Welcome | #/welcome | I have just opened this vault for the first time: what is it, what do I do first, and where do I stand? | 2 | U2 Clean | v1.2 |  |
-| me | You | #/me | How do I get into the team's CRM from this device, safely, in under two minutes? | 0 | U0 Broken | v1.5 |  |
+| welcome | Welcome | #/welcome | I have just opened this vault for the first time: what is it, what do I do first, and where do I stand? | 2 | U2 Clean | v1.3 | Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU) |
+| me | You | #/me | How do I get into the team's CRM from this device, safely, in under two minutes? | 0 | U0 Broken | v1.6 | Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165 |
 
 ---
 
@@ -56,7 +56,7 @@ What do I owe whom, and by when?U2v1A one-line intro to lift the first row; a br
 
 `/guide/`
 
-Where do I start, and what should I avoid in my role?U37U4: a second clean cold walk and real use (a new agent finds its role's lessons)
+Where do I start, and what should I avoid in my role?U3v7U4: a second clean cold walk and real use (a new agent finds its role's lessons)
 
 [Home](https://crm.tool.sovereignweb.site/admin/pages/home/)
 
@@ -98,13 +98,13 @@ What should I do first today?U2v1.1Next for you on top, fed by the same queue as
 
 `#/welcome`
 
-I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?U2v1.2
+I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?U2v1.3Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)
 
 [You](https://crm.tool.sovereignweb.site/admin/pages/me/)
 
 `#/me`
 
-How do I get into the team's CRM from this device, safely, in under two minutes?U0v1.5
+How do I get into the team's CRM from this device, safely, in under two minutes?U0v1.6Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165
 
 ## By UX level
 

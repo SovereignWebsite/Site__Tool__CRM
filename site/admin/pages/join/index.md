@@ -1,6 +1,6 @@
 ## Join (for agents)
 
-Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/pages/join/
+Vault (none), at 2026-12-01T19:35:18Z. Human view: /admin/pages/join/
 
 ### states (1)
 
