@@ -10,6 +10,7 @@ import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedT
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
 import * as ME from './me.js';
+import * as OBS from './observe.js'; // the observability lane: on in demo, off for real users (see observe.js)
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 
@@ -45,7 +46,7 @@ function askName() {
 function showName() { const b = $('#me'); if (b) b.textContent = myName() ? `You: ${myName()}` : 'Set your name'; }
 
 function setMode(mode, label, synthetic) {
-  MODE = mode;
+  MODE = mode; OBS.setMode(mode);
   SYNTHETIC = mode === 'demo' || !!synthetic;
   $('#mode').textContent = 'Vault: ' + (mode === 'demo' ? 'Demo' : VAULT_NAME) + ' ▾';
   $('#mode').title = label + ' (press to switch vault)';
@@ -72,6 +73,7 @@ async function loadDemo() {
 // Open the person's vaults with their keys. The keys live only in this call's memory, and are kept
 // only if `remember` is set, sealed to this browser's own key.
 async function loadVault(crmKey, twinKey, remember, status, token = '') {
+  const t0 = performance.now();
   status('Opening the CRM vault…');
   const crmVault = await openVault(crmKey);
   const crmFiles = await readAll(crmVault, { onProgress: (n) => status(`Reading the CRM vault: ${n} files…`) });
@@ -104,6 +106,7 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   OPENED = idOf(crmKey) + (twinKey ? ' + ' + idOf(twinKey) : '');
   VAULT_NAME = m.crmManifest?.name || idOf(crmKey);
   setMode('vault', 'Your vault' + (synthetic ? ' (synthetic)' : ''), synthetic);
+  OBS.record('open', { ms: performance.now() - t0 }); // off for real users until Dinis answers (observe.js)
 }
 
 async function openPage() {
@@ -1269,6 +1272,7 @@ function draftPage(person) {
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
+  OBS.record('view', { page: page || 'today' }); // the page's name only, never the id or the query
   const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
@@ -1308,3 +1312,6 @@ loadDemo().then(async () => {
   }
   route();
 }).catch((e) => { $('#main').innerHTML = `<p class="warn">Could not load the demo: ${esc(e.message)}</p>`; });
+// Errors on the page, by name only (never the message), to the observability lane: on in demo, off for real users.
+addEventListener('error', (e) => OBS.record('error', { name: e.error?.name }));
+addEventListener('unhandledrejection', (e) => OBS.record('error', { name: e.reason?.name }));
