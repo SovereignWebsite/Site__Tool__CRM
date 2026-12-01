@@ -7,7 +7,7 @@
 // Public sources only, like the pages: no vault (vault: null), nothing confidential.
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 
-import { viewMarkdown } from '../model/crm.mjs';
+import { viewMarkdown, adminView, isAdminViewPage } from '../model/crm.mjs';
 
 const SITE = 'https://crm.tool.sovereignweb.site';
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
@@ -54,7 +54,11 @@ export function views(pages, dataFor, at) {
     const title = titleOf(html);
     const text = htmlToMd(mainOf(html));
     const data = dataFor[page] ?? { text };
-    const view = { schema: 'crm.view/1', page, title, confidential: false, vault: null, at, filters: {}, data, flows: [], links: { human, json: `${human}index.json`, md: `${human}index.md` } };
+    // The model's adminView (cl-1.crm.ontologist, df5321e) for every page on its list; a page not on it yet (the guide)
+    // gets the same shape here.
+    const view = isAdminViewPage(page) ? adminView(page, data, { at, title })
+      : { schema: 'crm.view/1', page, title, vault: null, confidential: false, at, filters: {}, data, flows: [], links: { human } };
+    view.links = { ...view.links, json: `${human}index.json`, md: `${human}index.md` };
     out[`${page}/index.json`] = JSON.stringify(view, null, 1) + '\n';
     out[`${page}/index.md`] = mdSafe(page in dataFor
       ? viewMarkdown(view) + `\n---\n\nThe page's own words:\n\n${text}`
