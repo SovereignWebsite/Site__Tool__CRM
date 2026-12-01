@@ -1,0 +1,192 @@
+{
+  "schema": "crm.page-workflow/1",
+  "page": "you-invitee",
+  "route": "#/me",
+  "question": "How do I get into the team's CRM from this device, safely, in under two minutes?",
+  "owner": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+  "principles": [
+    "p-one-primary-action-per-step",
+    "p-bigger-is-simpler",
+    "p-qr-pictures-only",
+    "p-nothing-secret-leaves-the-device",
+    "p-say-who-and-why",
+    "p-errors-say-what-to-do"
+  ],
+  "profiles": {
+    "invitee": "nav, Ask, theme, vault ids and decision ids hidden until a vault is open"
+  },
+  "states": [
+    {
+      "id": "A",
+      "title": "Make your key",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "B",
+      "title": "Share your QR",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "C",
+      "title": "Paste Dinis's QR",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "D",
+      "title": "Checking",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "E",
+      "title": "Welcome",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    },
+    {
+      "id": "S",
+      "title": "Send my key (self-serve join)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.3"
+    },
+    {
+      "id": "F",
+      "title": "Show Dinis it is you (self-serve join)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.3"
+    },
+    {
+      "id": "W",
+      "title": "Waiting for Dinis (self-serve join)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.3"
+    },
+    {
+      "id": "R",
+      "title": "Your vault is ready (self-serve join)",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1.3"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "A",
+      "to": "B",
+      "on": "Log in"
+    },
+    {
+      "from": "B",
+      "to": "C",
+      "on": "Share my QR code (phones, tablets), Copy the QR picture (desktop), or I sent it another way"
+    },
+    {
+      "from": "C",
+      "to": "D",
+      "on": "picture pasted, chosen or dropped"
+    },
+    {
+      "from": "D",
+      "to": "E",
+      "on": "vault opened"
+    },
+    {
+      "from": "D",
+      "to": "C",
+      "on": "error, shown in plain words"
+    },
+    {
+      "from": "A",
+      "to": "S",
+      "on": "Log in, when the invite has to=onboarding"
+    },
+    {
+      "from": "S",
+      "to": "F",
+      "on": "Send my key succeeded"
+    },
+    {
+      "from": "F",
+      "to": "W",
+      "on": "Share this with Dinis pressed"
+    },
+    {
+      "from": "W",
+      "to": "R",
+      "on": "hand-over arrived in for/<fp>/ (kind: handover)"
+    },
+    {
+      "from": "R",
+      "to": "D",
+      "on": "Open pressed and passkey given"
+    },
+    {
+      "from": "R",
+      "to": "R",
+      "on": "passkey cancelled (plain message)"
+    }
+  ],
+  "versions": [
+    {
+      "v": "v1.3",
+      "at": "2026-12-01T15:22:53Z",
+      "what": "Self-serve join route: states S, F, W, R and their transitions; R opens only on a press",
+      "why": "org-task0063; cl-1.crm.vault-app: Safari asks for the passkey only on a press; cl-1.crm.design: state R",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/notes/2026-12-01-self-serve-join-spec.md"
+    },
+    {
+      "v": "v1.2",
+      "at": "2026-12-01T15:21:05Z",
+      "what": "route is a path (#/me); principles are ids (sentences stay in the .md Philosophy)",
+      "why": "cl-1.crm.design: the ontologist's drift check (patch V) needs both",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/you-invitee.md"
+    },
+    {
+      "v": "v1.1",
+      "at": "2026-12-01T15:15:04Z",
+      "what": "State B button text: Share my QR code (phones, tablets) / Copy the QR picture (desktop); times taken from git",
+      "why": "cl-1.crm.design review of the first mock-up",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/you-invitee.md"
+    },
+    {
+      "v": "v1",
+      "at": "2026-12-01T15:10:14Z",
+      "what": "First workflow: states A to E, QR pictures only, paste-first, welcome after the vault opens",
+      "why": "Dinis's 1 Dec memo (about 15:03 UTC) and first run case-ad771f (vault opened 14:57 iPad clock)",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/notes/2026-12-01-dinis-memo-pages-as-workflows.md"
+    }
+  ]
+}
