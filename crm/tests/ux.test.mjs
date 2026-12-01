@@ -87,3 +87,15 @@ test("read leniently: values outside the lists fall back to the app's default, w
   assert.match(u.notes.join('; '), /theme paper ignored.*design thread ignored|design thread ignored.*theme paper ignored/s);
   assert.match(u.notes.join('; '), /feature add_compnay ignored/);
 });
+
+// cl-1.crm.admin-dev (6), via cl-1.conductor.crm, 1 Dec 2026, 21:07 UTC: an owner's four pages never vanish.
+test("an owner's file keeps the four owner pages: listed ones shown even if the vault's menu lacks them, the rest under More", () => {
+  const files = { ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: [{ id: 'today' }, { id: 'board' }, { id: 'people' }, { id: 'hot' }] }) };
+  const a = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000aaaa.json': j({ ...owner, sections: ['today', 'board'], home: 'today' }) }), 'p-0000aaaa');
+  assert.deepEqual(a.sections, ['today', 'board']);
+  assert.deepEqual(a.more, ['people', 'hot', 'decisions'], 'decisions is under More, not gone');
+  const b = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000aaaa.json': j({ ...owner, sections: ['decisions', 'today'], home: 'decisions' }) }), 'p-0000aaaa');
+  assert.deepEqual(b.sections, ['decisions', 'today']); assert.equal(b.home, 'decisions');
+  const m = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000bbbb.json': j({ ...invitee, profile: 'member', sections: ['today', 'decisions'] }) }), 'p-0000bbbb');
+  assert.deepEqual(m.sections, ['today'], "a member's file still only narrows the vault's menu");
+});
