@@ -3,8 +3,15 @@
   "page": "welcome",
   "name": "Welcome",
   "route": "#/welcome",
-  "ux_level": 2,
+  "ux_level": 3,
   "evidence": [
+    {
+      "kind": "axe",
+      "at": "2026-12-01T20:35:31Z",
+      "by": "cl-1.crm.design",
+      "what": "v0.1.180: axe clean at 390 and 1440; one h1 (Welcome to the demo); a single Your next step; no ids",
+      "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180"
+    },
     {
       "kind": "axe",
       "at": "2026-12-01T17:24:36Z",
@@ -155,6 +162,14 @@
     }
   ],
   "versions": [
+    {
+      "v": "v1.4",
+      "at": "2026-12-01T20:39:10Z",
+      "what": "ux_level 3 (was 2): one h1, a single Your next step, no ids, axe clean at 390 and 1440 on v0.1.180",
+      "why": "cl-1.crm.design measure 2026-12-01T20:35:31Z and cl-1.crm.sherpa recheck 05, relayed by cl-1.conductor.crm",
+      "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
+      "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180"
+    },
     {
       "v": "v1.3",
       "at": "2026-12-01T19:30:48Z",
