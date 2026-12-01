@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.map/1",
- "read": "2026-12-01T13:30Z",
+ "read": "2026-12-01T13:35Z",
  "sessions_shown": false,
  "sessions_checked": "2026-12-01T13:12Z",
  "sessions_checked_from": "account A (cl-1)",
@@ -20,7 +20,6 @@
    "kind": "blocked",
    "title": "Waiting for an answer in their own session",
    "agents": [
-    "a.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.llm@SovereignWebsite.dinis",
     "cl-1.crm.onboarding@SovereignWebsite.dinis",
     "cl-1.crm.vault-app@SovereignWebsite.dinis"
@@ -56,7 +55,6 @@
    "kind": "new",
    "title": "No commit or update recorded yet",
    "agents": [
-    "a.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.librarian@SovereignWebsite.dinis",
     "cl-1.crm.ontologist@SovereignWebsite.dinis",
@@ -68,7 +66,6 @@
    "kind": "missing",
    "title": "Missing from crm/team/",
    "agents": [
-    "a.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.librarian@SovereignWebsite.dinis",
     "cl-1.crm.ontologist@SovereignWebsite.dinis",
@@ -84,7 +81,6 @@
    "kind": "missing",
    "title": "No published key found",
    "agents": [
-    "a.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.librarian@SovereignWebsite.dinis",
     "cl-1.crm.ontologist@SovereignWebsite.dinis",
