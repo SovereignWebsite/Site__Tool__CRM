@@ -229,6 +229,44 @@ export function confidentialGate(view, provider) {
   return { refuse: null, caution: null };
 }
 
+// ---------- the team (org-task0002, asked for by Dinis Cruz on 1 Dec 2026 through cl-1.conductor.crm) ----------
+// "Which agent looks after UX?" from the public team data the site publishes (/data/team.json, crm.admin.team/1, built by
+// crm/scripts/build-admin.mjs). Only role-level fields go to the model: no key fingerprints, commits or sources.
+export const TEAM_URL = '/data/team.json';
+export const MAX_TEAM = 40;
+export function teamRecords(team) {
+  if (!team || !Array.isArray(team.agents)) return [];
+  return team.agents.slice(0, MAX_TEAM).map((a) => ({ kind: 'team member', data: {
+    name: unsecret(a.name), account: a.account || '', role: unsecret(a.role || ''), state: a.state || '', active: a.active !== false,
+    reports_to: a.reports_to || '', waiting_on: (Array.isArray(a.waiting_on) ? a.waiting_on : []).slice(0, 5).map((w) => unsecret(`${w.what || ''}${w.who ? ` (${w.who})` : ''}`)),
+  } }));
+}
+// A question about who does what: auto-includes the team. The person can also tick it by hand.
+const TEAM_WORDS = /\b(agents?|team|teammates?|who(?:'s| is| does| owns| handles| looks| works| can)?|roles?|responsible|in charge|looks? after|owns?|reports? to|waiting on|helpers?|keepers?|conductor)\b/i;
+export function isTeamQuestion(q) { return TEAM_WORDS.test(String(q || '')); }
+
+// Without a model: a plain search of the team's roles, labelled as a search. Words of the question (minus common ones) and a
+// few synonyms, scored by how many appear in an agent's name and role.
+const STOP = new Set('a an the and or of to for in on at by with is are was be who which what whom whose does do did can could should would agent agents team look looks after handle handles own owns work works responsible charge about me our us we you it this that there their them they his her its from as please tell make makes made do doing done get gets got run runs need needs'.split(' '));
+const SYNONYMS = { ux: ['ux', 'user experience', 'design', 'designer', 'usability', 'layout', 'look and feel'], ui: ['ui', 'interface', 'design', 'layout', 'page'], design: ['design', 'designer', 'ux', 'layout', 'theme'], llm: ['llm', 'model', 'ask panel', 'openrouter', 'ai'], ai: ['ai', 'llm', 'model'], video: ['video', 'explainer', 'studio', 'film'], admin: ['admin', 'build', 'team page'], vault: ['vault', 'sgit'], onboarding: ['onboarding', 'onboard', 'invite', 'join'], email: ['email', 'mail', 'gmail', 'outbox'] };
+export function searchTeam(team, question, { max = 5 } = {}) {
+  const words = String(question || '').toLowerCase().match(/[a-z0-9][a-z0-9.+-]*/g) || [];
+  const singular = (w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+  const terms = [...new Set(words.filter((w) => w.length > 1 && !STOP.has(w)).flatMap((w) => SYNONYMS[singular(w)] || SYNONYMS[w] || (singular(w) === w ? [w] : [w, singular(w)])))];
+  if (!terms.length || !team || !Array.isArray(team.agents)) return { terms, matches: [] };
+  const matches = team.agents.map((a) => {
+    const hay = `${a.name || ''} ${a.role || ''}`.toLowerCase();
+    const hits = terms.filter((t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(hay));
+    return { name: a.name, role: unsecret(a.role || ''), state: a.state || '', active: a.active !== false, hits, score: hits.length + (a.active !== false ? 0.1 : 0) };
+  }).filter((m) => m.hits.length).sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).slice(0, max);
+  return { terms, matches };
+}
+export function teamSearchText(result) {
+  if (!result.matches.length) return `No agent's role in the team data mentions ${result.terms.length ? result.terms.slice(0, 6).join(', ') : 'those words'}.`;
+  return result.matches.map((m) => `${m.name}${m.active ? '' : ' (not active lately)'}: ${m.role}`).join('\n\n');
+}
+export const TEAM_SEARCH_LABEL = 'Not a model: a search of the team\'s roles in /data/team.json, by the words of your question.';
+
 // One question, start to finish: builds the messages, calls the provider, labels the answer, logs the cost.
 export async function ask({ provider, view, question, history = [], book, model, signal, onDelta, now = () => new Date() }) {
   const gate = confidentialGate(view, provider);

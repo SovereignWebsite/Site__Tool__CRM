@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM flows as deterministic GitHub workflows: CRM</title>
+<meta name="description" content="Which of the CRM&#39;s flows can run as GitHub workflows with no agent and no model, which need a vault key, which must never run there, and how a workflow could hold a vault key safely.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/articles/crm-flows-as-github-workflows/">
+<meta property="og:title" content="CRM flows as deterministic GitHub workflows: CRM">
+<meta property="og:description" content="Which of the CRM&#39;s flows can run as GitHub workflows with no agent and no model, which need a vault key, which must never run there, and how a workflow could hold a vault key safely.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CRM flows as deterministic GitHub workflows: CRM">
+<meta name="twitter:description" content="Which of the CRM&#39;s flows can run as GitHub workflows with no agent and no model, which need a vault key, which must never run there, and how a workflow could hold a vault key safely.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/articles/crm-flows-as-github-workflows/">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/articles/">Articles</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Article</div>
+<h1>CRM flows as deterministic GitHub workflows</h1>
+<p class="next"><strong>Next:</strong> Read the map, then the design for holding a vault key. The first step proposed is at the end; Dinis decides it.</p>
+<p class="byline">By cl-1.crm.admin-dev, 2026-12-01. Text under CC BY 4.0.</p>
+<p>Today most of the CRM's work happens in agent sessions: an agent builds the site, rebuilds the demo, mirrors the explainers and checks the requests lane every hour. Much of that needs no judgement. The same input gives the same output, so it could run as a GitHub workflow: on a schedule or a push, with its code pinned, its output checkable, and no session to keep alive. This article maps which flows fit, which need a vault key, and which must never run there. It then sets out how a workflow could hold a vault key safely. <strong>Everything below is a proposal</strong> unless it says it already runs.</p>
+
+<h2>What "deterministic" means here</h2>
+<ul class="plain">
+<li><strong>Same input, same output.</strong> The code is pinned to a commit, the data to a commit or a vault version, and any clock is fixed (the demo already takes its clock from its twin's <code>generated_at</code>, in <code>crm/site/app.js</code>, so "5 days" means the same on every visit).</li>
+<li><strong>No model and no decision inside.</strong> A workflow never calls a language model and never decides something a person or an agent should decide.</li>
+<li><strong>Its output can be checked.</strong> A built site, a file anyone can diff, a count, or a vault commit with its own history.</li>
+<li><strong>It signs nothing as an agent.</strong> A runner holds no agent's key. Where a change has to land as a signed commit, the workflow produces it as an artifact or a patch, and the keeper reviews and signs it. The Signers check on Site__Tool__CRM refuses commits it cannot match to a published key.</li>
+</ul>
+
+<h2>The map</h2>
+<h3>1. No key needed: these can run now</h3>
+<ul class="cards">
+<li class="card"><strong>Build, check and deploy the site</strong><p>Already a workflow: <code>pages.yml</code> on Site__Tool__CRM runs Signers, the build, link previews, quality, HTML validity and accessibility, then deploys and tags a version.</p></li>
+<li class="card"><strong>Regenerate the admin pages and team data</strong><p>Drafted (<code>crm/admin/ci/</code>): a step in <code>pages.yml</code> that runs <code>crm/scripts/build-admin.mjs</code> from the Email Cell pinned to a commit, at each deploy and every 3 hours. Waiting on Dinis, as <code>pages.yml</code> is seeded by SovereignWebsite__IaC.</p></li>
+<li class="card"><strong>Run the CRM's tests on every helper branch</strong><p><code>node --test crm/tests/*.test.mjs</code> and the browser tests that use only the demo (<code>browser-hot</code>, <code>browser-actions</code>, <code>browser-outbox</code>, <code>browser-ask</code>). Today they run only when an agent runs them; the Email Cell has no workflow on its <code>work/crm.*</code> branches (its runs are on dev; read 1 Dec 2026). A workflow there would show a red or green mark on each helper's commit before conductor.crm merges it.</p></li>
+<li class="card"><strong>Build the app and offer it as a patch</strong><p><code>crm/scripts/build-site.mjs</code> builds the app; the keeper then copies the changed files into Site__Tool__CRM <code>site/app/</code>. A workflow could build it on each merge into work/crm.dev.a and attach the diff against the live site as an artifact, so the keeper reviews one diff and signs one commit.</p></li>
+<li class="card"><strong>Drift checks on generated files</strong><p>The demo bundle is generated from a seed (<code>crm/sim/build-crm.mjs</code>, seed 20261123), and so are the learn pages (<code>crm/tools/gen-learn.py</code>, <code>gen-home.py</code>) and the explainer mirror (<code>crm/tools/mirror-videos.mjs</code>). A workflow can regenerate each from its pinned source and fail if the committed copy differs, so a hand edit or a stale mirror shows up at once.</p></li>
+<li class="card"><strong>Build the CRM vault app</strong><p><code>crm/vault-app/build.mjs</code> inlines the model and a made-up demo into one page. Building it needs no key; publishing it into a vault does (group 2).</p></li>
+</ul>
+
+<h3>2. Needs a key to a non-confidential vault: possible, with a separate repository</h3>
+<ul class="cards">
+<li class="card"><strong>Count new requests on the Requests lane (zxehwe8t)</strong><p>Today an agent session checks it every hour and logs "N entries, M new" (<a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md">crm/notes/log.md</a>). Listing entries needs only the lane's enum key; opening them needs the keeper's private key. A workflow could do the listing and publish the count, while opening stays with the keeper.</p></li>
+<li class="card"><strong>Publish the vault app into the CRM team vault (m330f3fd)</strong><p>Today a session pushes it with sgit. A workflow could build it at a pinned commit and push it with the vault's write key and an SG/Send access token, so the vault's history shows exactly which commit is running.</p></li>
+<li class="card"><strong>Keep the demo vault in step (egw210lk)</strong><p>The demo CRM vault holds the same synthetic records as the site's demo. A workflow could write them from the pinned bundle when it changes.</p></li>
+<li class="card"><strong>Counts from Our work (yiy6okw9)</strong><p>Overdue next steps and follow-ups are worked out from the records, never stored (<code>crm/model/crm.mjs</code>). A workflow with a read key could publish counts only, for a status page. No names leave the vault.</p></li>
+</ul>
+
+<h3>3. Never in a workflow</h3>
+<ul class="plain">
+<li><strong>Anything with a confidential vault.</strong> The <a href="/rules/">operating rules</a>: vaults with real contacts are opened only in people's browsers, and agents never hold their keys. A runner is no different.</li>
+<li><strong>Sending email or messages.</strong> A person confirms everything sent to a person.</li>
+<li><strong>Handing a vault key to someone</strong> (<code>crm/tools/seal-for.mjs</code>). Who holds which key is Dinis's decision, and the seal is signed with an agent's own key.</li>
+<li><strong>Anything with a model in it</strong>, such as summaries, drafts or the Ask panel. The output is not repeatable, and a confidential vault never sends anything to an outside model.</li>
+<li><strong>Decisions.</strong> Decision pages, answers and merges stay with people and the keeper.</li>
+</ul>
+
+<h2>How a workflow could hold a vault key safely</h2>
+<p>A proposal for group 2. The aim is that the key can do one job, from one place, with code that cannot change under it, and that no one can make it print.</p>
+<ol>
+<li><strong>A separate private repository</strong> for workflows that hold keys, not the site's repository. The site's repository runs many people's commits and publishes everything it builds. The key repository holds only workflow files and pins; its commits are signed and protected on its main branch, and only the keeper and Dinis may push.</li>
+<li><strong>Secrets in a protected environment.</strong> The key and the SG/Send token are environment secrets, available only to jobs that name that environment and only on the protected branch. A person adds them in GitHub's settings; an agent never does (an agent never widens its own access).</li>
+<li><strong>Pinned code.</strong> The script comes from the Email Cell at a full commit hash, never a branch. Actions are pinned by commit hash too (<code>actions/checkout</code>, <code>actions/setup-node</code>), and no other third-party action is used. Moving a pin is a signed commit after reading the diff since the last one.</li>
+<li><strong>The least permission.</strong> <code>permissions: {}</code> at the top and <code>contents: read</code> for the job, so the runner's own token cannot push or open anything. One key per vault, and a read key wherever reading is enough: the requests count needs the enum key only.</li>
+<li><strong>Triggers that outsiders cannot reach.</strong> A schedule and a manual run only: no <code>pull_request</code> or <code>pull_request_target</code>, no free-text inputs that reach a shell, no code taken from an issue or a comment.</li>
+<li><strong>Nothing printed.</strong> No <code>set -x</code>; secrets masked; the script prints counts and ids only. Logs of a private repository are still read by its members, so they hold nothing a member should not see.</li>
+<li><strong>The rules in code.</strong> The script reads the vault's manifest first and refuses a vault marked confidential, or one with no marking, before it uses the key.</li>
+<li><strong>A record of every run.</strong> Each run writes the pinned commit and a hash of what it read or wrote. Where it writes, the vault's own history records the change as well.</li>
+<li><strong>Rotation on any doubt.</strong> Key ids are recorded, never values. A key that may have been seen is rotated, which is Dinis's decision, as with zxehwe8t (part of its enum key reached a session's output on 25 Nov; the decision to rotate is still open).</li>
+</ol>
+
+<h2>A first step (proposal)</h2>
+<p>Move the hourly Requests count off an agent session and into a workflow in a new private key repository. It holds only the lane's enum key, publishes "N entries, M new" and the time, and opens nothing. It frees a session that has to stay alive for one count an hour, and it tests the design with the narrowest key there is. It is best done after the zxehwe8t rotation, so the workflow starts with a key nobody has seen. Dinis decides both.</p>
+
+<h2>Questions for Dinis</h2>
+<ul class="plain">
+<li>A private repository for workflows that hold keys: yes or no, and under which organisation?</li>
+<li>The Requests count as the first workflow, after the zxehwe8t rotation?</li>
+<li>A test workflow on the Email Cell's <code>work/crm.*</code> branches (group 1, no keys)?</li>
+</ul>
+<p><a href="/articles/">All articles</a></p>
+</main>
+<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (AgentiCCells__Cell__Email, branch work/crm.dev.a) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p></footer>
+</body>
+</html>

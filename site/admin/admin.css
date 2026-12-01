@@ -11,4 +11,6 @@
 .faq dt{font-weight:600;margin-top:.8rem}.faq dd{margin:.2rem 0 0;color:var(--muted)}
 pre code{white-space:pre-wrap;overflow-wrap:anywhere}
 .admin-foot{max-width:44rem;margin:0 auto;padding:1rem}
+.byline{font-size:.9rem}
+h3{font-size:1.05rem;margin:1.5rem 0 .4rem}
 @media (max-width:40rem){.card dl{grid-template-columns:1fr}.card dt{margin-top:.3rem}}

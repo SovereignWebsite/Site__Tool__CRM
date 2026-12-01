@@ -109,6 +109,50 @@ export function emailThreads(v) {
   }).sort((a, b) => (b.last ?? 0) - (a.last ?? 0));
 }
 
+// SEND (EmailFS-lite v0.6, in the CRM team vault m330f3fd: Dinis Cruz, 1 Dec 2026, about 12:54 UTC: "you should be using the
+// CRM team vault, since that is the one we are using this to experiment and make sure it works"). Two files in one commit:
+// the recipient's copy in mail/mailroom/<to>/ and the sender's own in mail/<from>/outbox/<to>/, the same bytes. NNN counts
+// per sender and recipient; the Message-ID carries the sender so ids never collide. A reply takes In-Reply-To and References
+// from its parent. Plain text only; refused if it holds anything shaped like a key.
+const MAIL_DOMAIN = 'vault.sgraph.ai';
+const KEY_SHAPED = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b[km]1\.[A-Za-z0-9_.-]{60,}/;
+export const mailSlug = (subject, reply = false) => {
+  const words = String(subject || '').toLowerCase().replace(/^(re|fwd?):\s*/i, '').normalize('NFKD').replace(/[^\x00-\x7f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 6);
+  return ((reply ? 're-' : '') + (words.join('-') || 'message')).slice(0, 60);
+};
+export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind = '', priority = '', from_alias = '', at }) {
+  subject = String(subject || '').replace(/[\r\n]+/g, ' ').trim(); text = String(text || '');
+  if (!ALIAS.test(from || '')) throw new Error(`"${from}" is not a mailbox name (role.team or name.human)`);
+  if (!ALIAS.test(to || '')) throw new Error(`"${to}" is not a mailbox name (role.team or name.human)`);
+  if (from === to) throw new Error('a message needs someone else to go to');
+  if (!subject) throw new Error('a message needs a subject');
+  if (!text.trim()) throw new Error('a message needs some text');
+  if (KEY_SHAPED.test(subject + '\n' + text)) throw new Error('that looks like a key or a sealed code: it is not sent in a message');
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  if (kind && !['task', 'reply', 'notification', 'question', 'handoff', 'debrief'].includes(kind)) throw new Error(`unknown kind ${kind}`);
+  if (priority && !['low', 'normal', 'high', 'urgent'].includes(priority)) throw new Error(`unknown priority ${priority}`);
+  let parent = null;
+  if (in_reply_to) {
+    parent = emailThreads(v).flatMap((t) => t.messages).find((m) => m.message_id === in_reply_to);
+    if (!parent) throw new Error(`no message ${in_reply_to} to reply to`);
+  }
+  const mine = [...(v.mailboxes?.[from]?.outbox?.[to] || []), ...(v.mailboxes?.[to]?.waiting || []).filter((m) => (m.from || '').startsWith(from + ' ') || (m.from || '').includes('<' + from + '@'))];
+  const n = mine.reduce((hi, m) => Math.max(hi, parseInt(m.name, 10) || 0), 0) + 1;
+  const name = `${String(n).padStart(3, '0')}-${mailSlug(subject, !!parent)}.eml`;
+  const id = `<${name.replace(/\.eml$/, '')}.${from}@${MAIL_DOMAIN}>`;
+  const refs = parent ? [...(parent.references || []), parent.message_id].filter((x, i, a) => a.indexOf(x) === i) : [];
+  const date = new Date(at).toUTCString().replace('GMT', '+0000');
+  const head = [`From: ${from} <${from}@${MAIL_DOMAIN}>`, `To: ${to} <${to}@${MAIL_DOMAIN}>`, `Date: ${date}`, `Subject: ${subject}`, `Message-ID: ${id}`,
+    ...(parent ? [`In-Reply-To: ${parent.message_id}`, `References: ${refs.join(' ')}`] : []),
+    ...(from_alias ? [`X-EmailFS-From-Alias: ${String(from_alias).replace(/[\r\n]+/g, ' ')}`] : []),
+    `X-EmailFS-Kind: ${kind || (parent ? 'reply' : 'task')}`, ...(priority ? [`X-EmailFS-Priority: ${priority}`] : []), 'Content-Type: text/plain; charset=utf-8'];
+  const eml = head.join('\r\n') + '\r\n\r\n' + text.replace(/\r?\n/g, '\r\n') + (text.endsWith('\n') ? '' : '\r\n');
+  return [
+    { path: `mail/mailroom/${to}/${name}`, text: eml, message_id: id },
+    { path: `mail/${from}/outbox/${to}/${name}`, text: eml, message_id: id },
+  ];
+}
+
 // Read a vault (paths to text, or to parsed objects) into records.
 export function readVault(files) {
   const messages = new Map();

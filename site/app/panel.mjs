@@ -13,7 +13,10 @@ export function kindsOf(records, max) {
 // opts: { llm, provider, getView, noModelHint, usage, speech, doc }
 //   llm: { ask, buildContext, ledger, formatCost, narrationText, localVoices }; usage: optional async () => text for a
 //   session total kept by the host (sg.llm.usage), shown instead of the panel's own.
-export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
+//   getTeam: optional async () => the team data (crm.admin.team/1) or null. When given, "Include the team" adds the team's
+//   roles to what is sent (ticked by itself for a question about who does what), and without a model the panel offers a
+//   labelled search of the roles instead (org-task0002).
+export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, getTeam = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
   const { ask, buildContext, ledger, formatCost, narrationText, localVoices } = llm;
   const gateOf = (view) => (llm.confidentialGate ? llm.confidentialGate(view, provider) : { refuse: null, caution: null });
   const panel = doc.getElementById('ask'), toggle = doc.getElementById('ask-toggle');
@@ -41,25 +44,42 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const voicePick = el('select', { id: 'ask-voice', 'aria-label': 'Voice for reading aloud' });
   const voiceNote = el('p', { class: 'small muted', id: 'ask-voice-note' });
   const download = el('button', { type: 'button', class: 'quiet', hidden: true, id: 'ask-download', onclick: downloadModel }, 'Download the browser\'s model');
+  // The team (org-task0002): loaded once, on first open.
+  let team = null, teamTouched = false;
+  const teamBox = el('input', { type: 'checkbox', id: 'ask-team', onchange: () => { teamTouched = true; refresh(); } });
+  const teamLabel = el('span', { id: 'ask-team-label' }, 'Include the team');
+  const teamWrap = el('label', { class: 'small ask-team', hidden: true }, teamBox, ' ', teamLabel);
+  const withTeam = () => !!(team && teamBox.checked);
+  const canSearch = () => !state?.ok && withTeam();
+  async function loadTeam() {
+    if (!getTeam || team) return;
+    try { team = await getTeam(); } catch { team = null; }
+    const n = team?.agents?.length || 0;
+    if (!n) { team = null; return; }
+    teamWrap.hidden = false;
+    teamLabel.textContent = `Include the team's roles (${n} agents, from the site's public team data)`;
+    refresh();
+  }
+  q.addEventListener('input', () => { if (team && !teamTouched) { const on = llm.isTeamQuestion(q.value); if (on !== teamBox.checked) { teamBox.checked = on; refresh(); } } });
 
   panel.replaceChildren(
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
     who, status, download,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, el('div', { class: 'ask-buttons' }, go, stop)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, teamWrap, el('div', { class: 'ask-buttons' }, go, stop)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
 
   function close() { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); }
-  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); refresh(); q.focus(); }
+  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); refresh(); q.focus(); loadTeam(); }
   toggle.addEventListener('click', () => (panel.hidden ? open() : close()));
 
   async function checkProvider() {
     who.textContent = `Model: ${provider.label}. Who sees what you send: ${provider.sees}`;
     try { state = await provider.available(); } catch (e) { state = { ok: false, reason: e.message }; }
     download.hidden = !state.canDownload;
-    go.disabled = !state.ok || blocked;
+    refresh();
     status.className = 'small ' + (state.ok ? 'ok' : 'warn');
     status.textContent = state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
   }
@@ -72,19 +92,22 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
 
   function refresh() {
-    const view = getView() || { title: 'nothing open', records: [] };
-    const key = `${view.title}|${view.vault}|${view.view || ''}`;
+    const page = getView() || { title: 'nothing open', records: [] };
+    const key = `${page.title}|${page.vault}|${page.view || ''}`;
     if (key !== viewKey) { viewKey = key; history = []; answers.replaceChildren(); }
+    // The team's roles go after the page's own records, so the page is never crowded out by them.
+    const view = withTeam() ? { ...page, records: [...(page.records || []), ...llm.teamRecords(team)] } : page;
     const c = buildContext(view);
-    sent.textContent = c.records ? `What is sent with your first question on this page: ${c.records} record${c.records === 1 ? '' : 's'} (${kindsOf(view.records, c.records)}; ${c.chars.toLocaleString('en-GB')} characters)${c.truncated ? `, ${c.of - c.records} left out for size` : ''}, from ${view.vault || 'this vault'}. Secrets and keys are replaced with [hidden].`
-      : 'This page has no records to ask about.';
+    sent.textContent = c.records ? `What is sent with your first question on this page: ${c.records} record${c.records === 1 ? '' : 's'} (${kindsOf(view.records, c.records)}; ${c.chars.toLocaleString('en-GB')} characters)${c.truncated ? `, ${c.of - c.records} left out for size` : ''}, from ${view.vault || 'this vault'}${withTeam() ? ' and the site\'s public team data' : ''}. Secrets and keys are replaced with [hidden].`
+      : team ? 'This page has no records to ask about. Tick "Include the team" to ask about the team.' : 'This page has no records to ask about.';
     shown.textContent = c.text;
-    const g = gateOf(view);
+    const g = gateOf(page);
     blocked = !!g.refuse;
     gateLine.textContent = g.refuse || g.caution || '';
     gateLine.hidden = !gateLine.textContent;
-    q.disabled = !c.records || blocked;
-    go.disabled = !state?.ok || blocked;
+    q.disabled = (!c.records && !team) || blocked;
+    go.disabled = blocked || !(state?.ok || canSearch());
+    go.textContent = state?.ok || !team ? 'Ask' : 'Search the team';
     return { view };
   }
 
@@ -110,7 +133,15 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
 
   async function run() {
     const question = q.value.trim();
-    if (!question || !state?.ok || blocked) return;
+    if (!question || blocked) return;
+    if (canSearch()) {
+      // No model: a plain search of the team's roles, labelled as such. Nothing is sent anywhere.
+      const r = llm.searchTeam(team, question);
+      answers.append(el('li', { class: 'ask-search' }, el('p', { class: 'ask-q' }, question), el('p', { class: 'ask-text' }, llm.teamSearchText(r)), el('p', { class: 'small muted ask-label' }, llm.TEAM_SEARCH_LABEL)));
+      q.value = '';
+      return;
+    }
+    if (!state?.ok) return;
     const { view } = refresh();
     const text = el('p', { class: 'ask-text' }, '…');
     const label = el('p', { class: 'small muted ask-label' }, `Asking ${provider.label}…`);
@@ -127,7 +158,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       text.textContent = e.name === 'AbortError' || e.code === 'EABORT' ? 'Stopped.' : e.code === 'ECONSENT' ? 'Not sent: you declined the host\'s consent prompt.' : 'No answer: ' + e.message;
       label.textContent = '';
     } finally {
-      controller = null; go.disabled = !state?.ok || blocked; stop.hidden = true;
+      controller = null; stop.hidden = true; refresh();
       const t = book.total();
       let line = t.n ? `This panel: ${t.n} question${t.n === 1 ? '' : 's'}, ${formatCost({ usd: t.usd, estimated: t.estimated })}${t.unknown ? `, ${t.unknown} of unknown cost` : ''}. Kept in this tab only.` : '';
       if (usage) { try { const u = await usage(); if (u) line += (line ? ' ' : '') + u; } catch {} }
