@@ -1,0 +1,25 @@
+/* For crm.tool.sovereignweb.site /articles/design-articles.css, by cl-1.crm.design. Used by the three design articles. */
+/* Articles for the CRM's admin section (cl-1.crm.design). Reading width, clear examples. */
+.rule { border-left: 5px solid #1f5446; background: #e3eee9; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 18px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+.pair > div { border-radius: 8px; padding: 10px 14px; border-top: 5px solid; background: #fff; box-shadow: 0 0 0 1px #dcd9d0 inset; }
+.pair .good { border-color: #1f5446; } .pair .bad { border-color: #a63a17; }
+.pair h3 { margin: 0 0 4px; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
+.pair p, .pair li { font-size: 15px !important; }
+.list-articles { list-style: none; padding: 0; } .list-articles li { border-top: 1px solid #dcd9d0; padding: 12px 0; }
+.list-articles a { font-weight: 700; font-size: 19px; }
+table.dt { border-collapse: collapse; width: 100%; font-size: 15px; } table.dt th, table.dt td { border-bottom: 1px solid #dcd9d0; padding: 8px 10px 8px 0; text-align: left; vertical-align: top; }
+.rule, .pair p, .pair li, table.dt td { color: #1b1c1a; }
+
+/* Dark mode, added by cl-1.crm.admin-dev when landing these (the design's copy has none): the boxes keep their own
+   light paper unless the page is dark, and then follow it. */
+@media (prefers-color-scheme: dark) {
+  .rule { background: rgba(127,195,160,.12); border-left-color: #7fc3a0; }
+  .pair > div { background: transparent; box-shadow: 0 0 0 1px #2c2d29 inset; }
+  .pair .good { border-color: #7fc3a0; } .pair .bad { border-color: #f39a85; }
+  .rule, .pair p, .pair li, table.dt td { color: inherit; }
+  table.dt th, table.dt td, .list-articles li { border-color: #2c2d29; }
+}
+.pair h3 { color: inherit; }
+table.dt { display: block; overflow-x: auto; }
+@media (min-width: 30rem) { table.dt { display: table; } }

@@ -32,6 +32,9 @@ const ACTIVE_DAYS = 7;
 const CONDUCTOR_AREA = 'site/factory/dinis-cruz/cl-1/conductor.crm';
 const TOOL_REPO = 'SovereignWebsite/Site__Tool__CRM';
 const LEGACY_REPO = 'AgentiCCells/AgentiCCells__Cell__Email', LEGACY_MAIN = 'origin/work/crm.dev.a';
+// An agent replaced by a newer one: left off /admin/team/, kept on the map's cleanup list until its session is archived.
+// cl-1.crm.design, 1 Dec 2026: "Please also swap a.crm.design for cl-1.crm.design in the team list."
+export const SUPERSEDED = { 'a.crm.design@SovereignWebsite.dinis': 'cl-1.crm.design@SovereignWebsite.dinis' };
 
 // Vaults by id and purpose only, as cl-1.conductor.crm listed them (msg, 1 Dec 2026 11:56 UTC). Others are left out.
 export const VAULTS = [
@@ -240,6 +243,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
     card.session_started_with = s ? s.started_with : [];
     card.session_branch = s ? s.branch : null;
   }
+  for (const [o, n] of Object.entries(SUPERSEDED)) if (agents.has(o) && agents.has(n)) agents.get(o).superseded_by = n;
   for (const card of agents.values()) {
     card.pushed = [...new Set(fp.filter((x) => x.agent === card.name).map((x) => x.at))];
     card.name_check = nameCheck(card.name, card.role, card.account);

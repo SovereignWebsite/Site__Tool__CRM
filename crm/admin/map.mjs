@@ -72,6 +72,7 @@ export function cleanup(agents, { now, idleDays = 2, oldDays = 5 }) {
   const archived = (a) => a.session_status === 'archived';
   add('archived', 'Sessions already archived', agents.filter(archived).map((a) => a.name), 'Archived by cl-1.maestro; their files and commits stay. Their area can be marked as ended.');
   add('blocked', 'Waiting for an answer in their own session', agents.filter((a) => /waiting for an answer/.test(a.session_status || '')).map((a) => a.name), 'Someone has to answer in that session, or say it should stop.');
+  add('archive', 'Replaced by a newer agent', agents.filter((a) => a.superseded_by && !archived(a)).map((a) => `${a.name} (by ${a.superseded_by})`), 'Off the team page; archive its session once nothing waits on it.');
   agents = agents.filter((a) => !archived(a));
   const crm = agents.filter((a) => /crm/.test(a.name));
   add('mismatch', 'CRM agents wired to the Email Cell, while the CRM\'s source is now in Site__Tool__CRM',

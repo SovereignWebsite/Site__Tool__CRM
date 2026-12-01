@@ -3,7 +3,8 @@
 // Every page opens with one line saying what to do next (Dinis's lesson, 1 Dec 2026: Angelo was stuck).
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 
-import { ARTICLES } from './articles.mjs';
+import { ARTICLES, DESIGN_ARTICLES_CSS } from './articles.mjs';
+import { teamModel, waitWho, waitWhat, ago, TEAM_CSS } from './team.mjs';
 
 const SITE = 'https://crm.tool.sovereignweb.site';
 const GH = 'https://github.com';
@@ -22,7 +23,7 @@ const repoUrl = (repo) => `${GH}/${repo.includes('/') ? repo : (repo === LEGACY 
 const SOURCE = `${GH}/SovereignWebsite/Site__Tool__CRM/tree/dev/crm`;
 const commitLink = (c) => `<a href="${esc(repoUrl(c.repo))}/commit/${esc(c.hash)}"><code>${esc(c.hash)}</code></a>`;
 
-export function page({ path, title, description, mark, h1, next, body }) {
+export function page({ path, title, description, mark, h1, next, body, wide = false, css = null }) {
   const url = `${SITE}${path}`;
   const t = `${title}: CRM`;
   return `<!doctype html>
@@ -49,7 +50,7 @@ export function page({ path, title, description, mark, h1, next, body }) {
 <meta name="twitter:image" content="${SITE}/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="${url}">
 <link rel="stylesheet" href="/policy/policy.css">
-<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/admin/admin.css">${css ? `\n<link rel="stylesheet" href="${css}">` : ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -59,7 +60,7 @@ export function page({ path, title, description, mark, h1, next, body }) {
     <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Join</a>
   </nav>
 </header>
-<main id="main">
+<main id="main"${wide ? ' class="wide"' : ''}>
 <div class="mark">${esc(mark)}</div>
 <h1>${esc(h1)}</h1>
 <p class="next"><strong>Next:</strong> ${next}</p>
@@ -127,15 +128,48 @@ ${sessions && a.session ? `<dt>Session</dt><dd><a href="${esc(a.session)}">sessi
 }
 
 function teamPage({ team }) {
-  const groups = {};
-  for (const a of team.agents) (groups[a.account || 'not stated'] ||= []).push(a);
-  const label = (acc) => (acc === 'not stated' ? 'Account not stated' : `Account ${acc}`);
+  const now = Date.parse(team.read) || Date.now();
+  const agents = team.agents.filter((a) => !a.superseded_by);
+  const m = teamModel(agents, now);
+  const clip = (t, n = 96) => { t = String(t || ''); return t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + '…'; };
+  const role = (n) => esc(String(n || '').split('@')[0]);
+  const rows = m.rows.map(({ a, ph: [k, label], by }) => {
+    const chips = Object.entries(by).sort().map(([w, n]) => `<span class="w w-${w === 'Dinis' ? 'd' : 'a'}">${n} on ${esc(w)}</span>`).join('');
+    const waits = (a.waiting_on || []).map((w) => `<li><b>${esc(waitWho(w))}</b>: ${esc(waitWhat(w))}${w.since ? ` (since ${when(w.since)})` : ''}</li>`).join('') || '<li>nothing recorded</li>';
+    const c = a.commits?.[0];
+    return `<details class="row ph-${k}"><summary>
+<span class="who"><b>${role(a.name)}</b><small>${esc(a.account || 'account not stated')}</small></span>
+<span class="doing">${esc(clip(a.role || 'Role not stated.'))}</span>
+<span class="state"><i aria-hidden="true"></i>${label}</span>
+<span class="waits">${chips || '<span class="w w-n">no waits</span>'}</span>
+<span class="last" title="${esc(a.last_activity || '')}">${ago(a.last_activity, now)}</span></summary>
+<div class="more"><p>${esc(a.role || 'Role not stated.')}</p><dl><dt>Name</dt><dd><code>${esc(a.name)}</code></dd><dt>State, in its own words</dt><dd>${esc(a.state)}</dd>${a.session_status ? `<dt>Session</dt><dd>${esc(a.session_status)}</dd>` : ''}<dt>Reports to</dt><dd>${a.reports_to ? role(a.reports_to) : 'not stated'}</dd>
+<dt>Latest commit</dt><dd>${c ? `${commitLink(c)} ${esc(c.repo)} ${esc(c.branch)}, ${when(c.time)}: ${esc(c.subject)}` : 'none found in the repositories read'}</dd><dt>Key</dt><dd>${a.key?.signing_fingerprint ? `<code>${esc(a.key.signing_fingerprint)}</code>` : 'not found'}</dd><dt>Waits on</dt><dd><ul>${waits}</ul></dd><dt>Source</dt><dd><code>${esc(a.source)}</code></dd></dl></div></details>`;
+  }).join('\n');
+  const asks = m.asks.map(({ w, from, since }) => `<li><span class="age">${since ? ago(new Date(since).toISOString(), now).replace(' ago', '') : 'no date'}</span><span class="ask">${esc(clip(waitWhat(w), 150))}</span><span class="from">${role(from)}</span></li>`).join('');
+  const oldest = m.asks.find((x) => x.since);
+  const answer = `<b>${m.working + m.waiting} of ${m.rows.length}</b> agents are on the job; <b>${m.asks.length}</b> ${m.asks.length === 1 ? 'thing waits' : 'things wait'} on Dinis${oldest ? `, the oldest for ${ago(new Date(oldest.since).toISOString(), now).replace(' ago', '')}` : ''}.`;
   return page({
-    path: '/admin/team/', title: 'The team', mark: 'Admin and build', h1: 'The team working on the CRM',
-    description: 'Every agent on the CRM: its account, role, state, what it waits on, and its latest signed commits, read from each agent\'s own files.',
-    next: 'Find the agent you need and read what it waits on. To add yourself, follow <a href="/join/">Join the CRM team</a>.',
-    body: `<p>Read ${when(team.read)} from each agent's own <code>agent.json</code> and the <code>Agent:</code> trailers of its commits. An agent is <em>active</em> with a commit or an update in the last 7 days. ${team.sessions_shown ? '' : 'Session links are not shown on this site.'}</p>
-${Object.entries(groups).map(([acc, list]) => `<h2>${esc(label(acc))}: ${list.length}</h2>\n<ul class="cards">${list.map((a) => agentCardHtml(a, team.sessions_shown)).join('\n')}</ul>`).join('\n')}`,
+    path: '/admin/team/', title: 'The team', mark: 'Admin and build', h1: 'The CRM team', wide: true, css: '/admin/team.css',
+    description: 'Who is working on what on the CRM, and what waits on Dinis: one row per agent, from each agent\'s own files and signed commits.',
+    next: 'Open a row for the agent\'s own words, its latest commit and everything it waits on. To add yourself, follow <a href="/join/">Join the CRM team</a>.',
+    body: `<div class="team-head"><p class="answer">${answer}</p></div>
+<ul class="tiles" aria-label="The team at a glance">
+<li class="t-working"><b>${m.working}</b><span>working</span></li>
+<li class="t-waiting"><b>${m.waiting}</b><span>waiting or standing by</span></li>
+<li class="t-off"><b>${m.off}</b><span>stopped, handing over or nothing recorded</span></li>
+<li class="t-dinis"><b>${m.asks.length}</b><span>waits on Dinis</span></li>
+<li class="t-fresh"><b>${m.fresh}</b><span>updated in the last 6 hours</span></li>
+</ul>
+<div class="cols">
+<section class="who-what" aria-labelledby="h-team"><h2 id="h-team">Who is on what</h2>
+<div class="thead" aria-hidden="true"><span>Agent</span><span>Works on</span><span>State</span><span>Waits</span><span>Last change</span></div>
+${rows}
+<p class="note">Read ${when(team.read)} from each agent's own <code>agent.json</code> and the <code>Agent:</code> trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. ${team.sessions_shown ? '' : 'Session links are not shown on this site. '}Every agent, with what it is wired to, is on <a href="/admin/map/">the map</a>.</p>
+</section>
+<aside class="asks" aria-labelledby="h-asks" tabindex="0"><h2 id="h-asks">Waiting on Dinis, oldest first</h2>
+${asks ? `<ol>${asks}</ol>` : '<p class="note">Nothing waits on Dinis.</p>'}</aside>
+</div>`,
   });
 }
 
@@ -362,7 +396,7 @@ function articlesIndex() {
 
 function articlePage(a) {
   return page({
-    path: `/articles/${a.slug}/`, title: a.title, mark: 'Article', h1: a.title, description: a.description, next: a.next,
+    path: `/articles/${a.slug}/`, title: a.title, mark: 'Article', h1: a.title, description: a.description, next: a.next, css: a.css || null,
     body: `<p class="byline">By ${esc(a.author)}, ${esc(a.date)}. Text under CC BY 4.0.</p>\n${a.body}\n<p><a href="/articles/">All articles</a></p>`,
   });
 }
@@ -378,5 +412,7 @@ export function renderPages(data) {
     'admin/how/index.html': howPage(),
     'join/index.html': joinPage(),
     'admin/admin.css': ADMIN_CSS,
+    'admin/team.css': TEAM_CSS,
+    'articles/design-articles.css': DESIGN_ARTICLES_CSS,
   };
 }

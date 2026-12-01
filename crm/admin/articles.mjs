@@ -3,9 +3,53 @@
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026 (org-task0001). Text: CC BY 4.0.
 
 const GH = 'https://github.com';
-const CELL = `${GH}/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a`;
+const CELL = `${GH}/SovereignWebsite/Site__Tool__CRM/blob/dev`;
 
-export const ARTICLES = [
+import { readFileSync } from 'node:fs';
+// cl-1.crm.design's three design articles, kept as the entries it wrote (design-articles.json) with their stylesheet.
+const DESIGN = JSON.parse(readFileSync(new URL('./design-articles.json', import.meta.url), 'utf8')).articles
+  .map((a) => ({ ...a, summary: a.description }));
+export const DESIGN_ARTICLES_CSS = readFileSync(new URL('./design-articles.css', import.meta.url), 'utf8');
+
+// Articles kept as Markdown with a front matter (title, description, slug, date, author, source), as their authors wrote
+// them. Only what these files use is understood: headings, paragraphs, quotes, lists, **bold**, `code`.
+const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const inline = (s) => escHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+export function mdToHtml(md) {
+  const out = []; let para = [], list = null, quote = null;
+  const flushPara = () => { if (para.length) out.push(`<p>${inline(para.join(' '))}</p>`); para = []; };
+  const flushList = () => { if (list) out.push(`<ul class="plain">${list.map((l) => `<li>${inline(l)}</li>`).join('')}</ul>`); list = null; };
+  const flushQuote = () => { if (quote) out.push(`<blockquote>${quote.map((q) => `<p>${q.map(inline).join('<br>')}</p>`).join('')}</blockquote>`); quote = null; };
+  const flush = () => { flushPara(); flushList(); flushQuote(); };
+  for (const line of md.split('\n')) {
+    let m;
+    if (/^\s*$/.test(line)) { flushPara(); flushList(); if (quote) { /* a blank line ends a quote */ flushQuote(); } continue; }
+    if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); flushList(); quote = quote || [[]]; if (m[1] === '') quote.push([]); else quote[quote.length - 1].push(m[1]); continue; }
+    flushQuote();
+    if ((m = line.match(/^(#{2,4})\s+(.*)$/))) { flush(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); continue; }
+    if ((m = line.match(/^-\s+(.*)$/))) { flushPara(); (list = list || []).push(m[1]); continue; }
+    flushList(); para.push(line.trim());
+  }
+  flush();
+  return out.map((h) => h.replace(/<p><\/p>/g, '')).join('\n');
+}
+export function mdArticle(text, { from, next }) {
+  const m = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  const meta = Object.fromEntries(m[1].split('\n').map((l) => l.match(/^(\w+):\s*(.*)$/)).filter(Boolean).map((x) => [x[1], x[2]]));
+  const body = m[2].replace(/^\s*# [^\n]*\n/, ''); // the page's own h1 carries the title
+  return {
+    slug: meta.slug, title: meta.title, date: meta.date, author: meta.author.replace(/@.*$/, ''), description: meta.description, summary: meta.description, next,
+    body: `${mdToHtml(body)}\n<p class="source">From ${escHtml(meta.source)}. Written by ${escHtml(meta.author.replace(/@.*$/, ''))}; kept as written, from ${from}.</p>`,
+  };
+}
+// cl-1.conductor.crm's strategy article from Dinis's voice note of 1 Dec 2026 (Site__Agent__Conductor c833d4b,
+// site/factory/dinis-cruz/cl-1/conductor.crm/articles/2026-12-01-the-crm-at-the-heart.md).
+const STRATEGY = [mdArticle(readFileSync(new URL('./articles/2026-12-01-the-crm-at-the-heart.md', import.meta.url), 'utf8'), {
+  from: `<a href="${GH}/SovereignWebsite/Site__Agent__Conductor/blob/c833d4b/site/factory/dinis-cruz/cl-1/conductor.crm/articles/2026-12-01-the-crm-at-the-heart.md">Site__Agent__Conductor</a>`,
+  next: 'See who is working on what in <a href="/admin/team/">Team</a>, and the decisions waiting for Dinis on <a href="/admin/#waiting">Admin</a>.',
+})];
+
+export const ARTICLES_OWN = [
   {
     slug: 'vault-or-repo',
     title: 'What lives in the vault, and what lives in the repo',
@@ -69,7 +113,7 @@ export const ARTICLES = [
     description: 'Which of the CRM\'s flows can run as GitHub workflows with no agent and no model, which need a vault key, which must never run there, and how a workflow could hold a vault key safely.',
     next: 'Read the map, then the design for holding a vault key. The first step proposed is at the end; Dinis decides it.',
     summary: 'A map of the CRM\'s flows by what they need, and a design for a workflow that holds a vault key: a separate repository, pinned code, the least permission.',
-    body: `<p>Today most of the CRM's work happens in agent sessions: an agent builds the site, rebuilds the demo, mirrors the explainers and checks the requests lane every hour. Much of that needs no judgement. The same input gives the same output, so it could run as a GitHub workflow: on a schedule or a push, with its code pinned, its output checkable, and no session to keep alive. This article maps which flows fit, which need a vault key, and which must never run there. It then sets out how a workflow could hold a vault key safely. <strong>Everything below is a proposal</strong> unless it says it already runs.</p>
+    body: `<p class="update"><strong>Update, 1 December 2026, after the move:</strong> the CRM's source is now in Site__Tool__CRM (folder <code>crm/</code>), and its Pages workflow runs <code>crm/scripts/build-admin.mjs</code> on every deploy, and its <strong>CRM tests</strong> workflow runs on every <code>work/crm.*</code> branch: the first two flows in the map below are in place there. Where this page says the Email Cell, read Site__Tool__CRM.</p>\n<p>Today most of the CRM's work happens in agent sessions: an agent builds the site, rebuilds the demo, mirrors the explainers and checks the requests lane every hour. Much of that needs no judgement. The same input gives the same output, so it could run as a GitHub workflow: on a schedule or a push, with its code pinned, its output checkable, and no session to keep alive. This article maps which flows fit, which need a vault key, and which must never run there. It then sets out how a workflow could hold a vault key safely. <strong>Everything below is a proposal</strong> unless it says it already runs.</p>
 
 <h2>What "deterministic" means here</h2>
 <ul class="plain">
@@ -133,3 +177,6 @@ export const ARTICLES = [
 </ul>`,
   },
 ];
+
+// Newest first in the index: the strategy article, the design articles, then the earlier ones.
+export const ARTICLES = [...STRATEGY, ...DESIGN, ...ARTICLES_OWN];
