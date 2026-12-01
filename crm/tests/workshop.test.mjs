@@ -59,6 +59,7 @@ test('the pages: index, experiment and frame, with their tags and no inline scri
   const f = frameHtml(xs[1]);
   assert.match(f, /<meta name="robots" content="noindex">/);
   assert.match(f, /data-experiment="b"/);
+  assert.match(frameHtml(base({ id: 'c', name: 'The Board, columns by stage' })), />Back to The Board in the workshop</);
   assert.match(f, /script-src 'self'/);
 });
 
