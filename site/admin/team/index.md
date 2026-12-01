@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T20:09:57Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T20:12:32Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -94,7 +94,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [a9c84a0](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/a9c84a0) Site__Tool__CRM dev, 1 Dec 2026, 20:09 UTC: site/app: rebuild with the member's path: Next for you first on You, Show the record, #/create switched off in the demo member, Today's 5 cards (org-task0080)
+- **Latest commit**: [09cf1e5](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/09cf1e5) Site__Tool__CRM dev, 1 Dec 2026, 20:11 UTC: crm/admin: /admin/pages/ lowest UX level first, with a counts line and a bar by level
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -111,7 +111,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-9 min ago
+4 min ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -119,7 +119,7 @@ The CRM's dev for its admin, build and team section, and the guide for joining t
 - **State, in its own words**: working
 - **Session**: working
 - **Reports to**: cl-1.conductor.crm
-- **Latest commit**: [f700d53](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/f700d53) Site__Tool__CRM work/crm.admin-dev.member-path, 1 Dec 2026, 19:59 UTC: crm/site: the member's path, from sherpa walks 09 and 12 (org-task0080)
+- **Latest commit**: [35481a1](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/35481a1) Site__Tool__CRM work/crm.admin-dev.handover5, 1 Dec 2026, 20:07 UTC: crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)
 - **Key**: `sha256:4ddd2f3ee37ec9ca`
 - **Waits on**:
 - **cl-1.conductor.crm**: land the first-visit patch (org-task0064)
@@ -165,7 +165,7 @@ The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by Wh
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about…
 Waiting
 1 on Dinis
-6 h ago
+7 h ago
 
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about the page, hear the answer), its provider interface (the browser's own model, sg.llm in the vault app, a relay later) and its rules (only what the page shows, no key in the page, labelled answers, cost shown, confidential vaults off).
 
@@ -417,7 +417,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 20:09 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 20:12 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 

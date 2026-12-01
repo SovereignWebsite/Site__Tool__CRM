@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T20:09Z",
- "from": "Site__Tool__CRM a9c84a0",
+ "read": "2026-12-01T20:12Z",
+ "from": "Site__Tool__CRM faedd34",
  "sessions_shown": false,
  "agents": [
   {
@@ -123,41 +123,41 @@
    "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
+     "hash": "09cf1e5",
+     "time": "2026-12-01T20:11:35+00:00",
+     "subject": "crm/admin: /admin/pages/ lowest UX level first, with a counts line and a bar by level",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "24d9105",
+     "time": "2026-12-01T20:11:35+00:00",
+     "subject": "crm/team/cl-1.crm.admin-dev: now, from the fifth session (20:05 UTC)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "faedd34",
+     "time": "2026-12-01T20:11:35+00:00",
+     "subject": "crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "e7f715b",
+     "time": "2026-12-01T20:11:01+00:00",
+     "subject": "site/admin, site/workshop: regenerated (org-task0080, the workshop's back link)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
      "hash": "a9c84a0",
      "time": "2026-12-01T20:09:01+00:00",
      "subject": "site/app: rebuild with the member's path: Next for you first on You, Show the record, #/create switched off in the demo member, Today's 5 cards (org-task0080)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "b35e287",
-     "time": "2026-12-01T20:03:59+00:00",
-     "subject": "crm/site: the member's path, from sherpa walks 09 and 12 (org-task0080)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "f38ba4f",
-     "time": "2026-12-01T20:03:59+00:00",
-     "subject": "crm/site: Today shows at most 5 companies, then All companies on the Board (org-task0080)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "93c3b9d",
-     "time": "2026-12-01T20:03:59+00:00",
-     "subject": "crm/admin: the workshop frame's footer link reads \"Back to <name> in the workshop\" (org-task0061)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "792e132",
-     "time": "2026-12-01T19:53:37+00:00",
-     "subject": "site/admin, site/workshop: regenerated, with The Board's question from design",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T20:09:01+00:00",
+   "last_activity": "2026-12-01T20:11:35+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -233,6 +233,30 @@
    "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
    "commits": [
     {
+     "hash": "35481a1",
+     "time": "2026-12-01T20:07:14+00:00",
+     "subject": "crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-entropy string)",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "work/crm.admin-dev.handover5"
+    },
+    {
+     "hash": "778db4c",
+     "time": "2026-12-01T20:05:46+00:00",
+     "subject": "crm/team/cl-1.crm.admin-dev: now, from the fifth session (20:05 UTC)",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "work/crm.admin-dev.handover5"
+    },
+    {
+     "hash": "84d8e8b",
+     "time": "2026-12-01T20:03:55+00:00",
+     "subject": "crm/admin: /admin/pages/ lowest UX level first, with a counts line and a bar by level",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "work/crm.admin-dev.pages-counts"
+    },
+    {
      "hash": "f700d53",
      "time": "2026-12-01T19:59:39+00:00",
      "subject": "crm/site: the member's path, from sherpa walks 09 and 12 (org-task0080)",
@@ -247,30 +271,6 @@
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "work/crm.admin-dev.member-path"
-    },
-    {
-     "hash": "bed2987",
-     "time": "2026-12-01T19:55:09+00:00",
-     "subject": "crm/admin: the workshop frame's footer link reads \"Back to <name> in the workshop\" (org-task0061)",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "work/crm.admin-dev.workshop-nit"
-    },
-    {
-     "hash": "50da900",
-     "time": "2026-12-01T19:50:40+00:00",
-     "subject": "crm/workshop: The Board's question, as cl-1.crm.design words it (org-task0061)",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "work/crm.admin-dev.workshop1"
-    },
-    {
-     "hash": "a5ffae4",
-     "time": "2026-12-01T19:42:51+00:00",
-     "subject": "crm/workshop: pieces as .js, a labelled footer in the frame, no fade on the pane (org-task0061)",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "work/crm.admin-dev.workshop1"
     }
    ],
    "wired": [
@@ -287,7 +287,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T19:59:39+00:00",
+   "last_activity": "2026-12-01T20:07:14+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -296,7 +296,9 @@
    "session_branch": "work/crm.admin-dev",
    "pushed": [
     "Site__Tool__CRM@work/crm.admin-dev.handover4",
+    "Site__Tool__CRM@work/crm.admin-dev.handover5",
     "Site__Tool__CRM@work/crm.admin-dev.member-path",
+    "Site__Tool__CRM@work/crm.admin-dev.pages-counts",
     "Site__Tool__CRM@work/crm.admin-dev.pages2",
     "Site__Tool__CRM@work/crm.admin-dev.walk08",
     "Site__Tool__CRM@work/crm.admin-dev.workshop-nit",
