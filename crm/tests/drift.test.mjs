@@ -83,11 +83,12 @@ test('a vault file no rule knows is a warning, and only times that happened are 
   w('crm/notes/x.json', { a: 1 });
   w('app.json', { entry: 'index.html' });
   w('drafts/d1.json', { v: 1 });
+  w('pm/agent.json', { agent: 'x' });
   w('crm/decisions/o-1.json', { schema: 'crm.decision/1', org: 'o-1', question: 'Q?', options: [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], due: '2099-01-01T00:00:00Z', asked_at: '2099-01-01T00:00:00Z' });
   const { notes } = await driftCheck({ vault: dir, sources: null });
   const warn = notes.filter((n) => n.startsWith('warning:')).join('\n');
   assert.match(warn, /crm\/notes\/x\.json matches no schema/);
-  assert.doesNotMatch(warn, /app\.json|drafts\//);
+  assert.doesNotMatch(warn, /app\.json|drafts\/|pm\//);
   assert.match(warn, /asked_at 2099-01-01T00:00:00Z is ahead of the clock/);
   assert.doesNotMatch(warn, /due 2099/);
 });

@@ -1776,6 +1776,8 @@ export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved', 'challen
 // 'challenge' on a decision (answered or not), a task or a page. It never changes what it challenges. It stays open until
 // a reply of kind 'resolved' closes it, as a blocker does. The decision's page shows "1 open challenge"; an answered
 // decision with an open challenge is listed by challengedDecisions for the decider, who may ask it again or not.
+// Screen words (cl-1.crm.design): the button "Challenge this" under the answer, never beside the options; the form asks
+// "What is wrong with this decision?" and offers "Post challenge"; the queue heading "Challenged since you answered".
 export const CHALLENGE_TARGETS = ['decision', 'task', 'page'];
 export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page'];
 export const INITIATIVE_STAGES = [{ id: 'open', name: 'Open' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' }];
@@ -1800,8 +1802,8 @@ export function checkComment(v, c) {
   if (c.reply_to != null && !parent) e.push(`${at} no comment ${c.reply_to} to reply to`);
   if (parent && (parent.on?.type !== c.on?.type || parent.on?.id !== c.on?.id)) e.push(`${at} replies to a comment on something else`);
   if (c.kind === 'resolved' && (!parent || !['blocker', 'call', 'challenge'].includes(parent.kind))) e.push(`${at} resolved must reply to a blocker, a call or a challenge`);
-  if (c.kind === 'challenge' && !CHALLENGE_TARGETS.includes(c.on?.type)) e.push(`${at} a challenge is on a ${CHALLENGE_TARGETS.join(', ')} only`);
-  if (c.kind === 'challenge' && c.reply_to != null) e.push(`${at} a challenge starts its own thread (no reply_to)`);
+  if (c.kind === 'challenge' && !CHALLENGE_TARGETS.includes(c.on?.type)) e.push(`${at} A challenge can only be on a decision, a task or a page.`);
+  if (c.kind === 'challenge' && c.reply_to != null) e.push(`${at} A challenge starts its own thread; it cannot be a reply to another comment.`);
   if (c.kind === 'call' && !(Array.isArray(c.call?.with) && c.call.with.length)) e.push(`${at} a call needs call.with`);
   if (c.call != null) {
     e.push(...taggedErrors(v, c.call.with, `${at} call.with:`).map((x) => x.replace(' tagged ', ' ')));

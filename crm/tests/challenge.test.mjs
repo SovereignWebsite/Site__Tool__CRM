@@ -42,7 +42,7 @@ test('an open decision shows its challenges in the queue; a challenge is only on
   files['crm/comments/c-4.json'] = j({ schema: 'crm.comment/1', id: 'c-4', on: { type: 'lead', id: 'o-1' }, kind: 'challenge', text: 'x', by: 'Pat', at: AT });
   files['crm/comments/c-5.json'] = C('c-5', { reply_to: 'c-1' });
   const e = crm.checkCrm(crm.readVault(files)).join('\n');
-  assert.match(e, /c-4: a challenge is on a decision, task, page only/);
-  assert.match(e, /c-5: a challenge starts its own thread/);
+  assert.match(e, /c-4: A challenge can only be on a decision, a task or a page\./);
+  assert.match(e, /c-5: A challenge starts its own thread; it cannot be a reply/);
   assert.equal(crm.challengeLabel(0), '');
 });

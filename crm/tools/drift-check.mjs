@@ -185,7 +185,8 @@ const RULES = [
 ];
 // Files in a vault that are not records, so never reported as unknown: drafts (outbox v:1, the Email Cell's format),
 // the twin's mail, the team vault's own folders of prose and patches, and app.json (SG/Send's setting for the vault's app).
-const UNKNOWN_OK = [/^app\.json$/, /^drafts\//, /^sent\//, /^mail\//, /^history\//, /^patches\//, /^notes\//, /^send\//];
+// pm/ is cl-1.crm.pm's working folder (status.md, agent.json), its home while it has no repository (it asked, 1 Dec 2026).
+const UNKNOWN_OK = [/^app\.json$/, /^drafts\//, /^sent\//, /^mail\//, /^history\//, /^patches\//, /^notes\//, /^send\//, /^pm\//];
 if (vault) {
   const ahead = [], unknown = [];
   const files = walk(vault, (n) => n.endsWith('.json')).map((f) => relative(vault, f));
