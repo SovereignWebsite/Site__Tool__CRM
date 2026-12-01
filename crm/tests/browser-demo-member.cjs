@@ -37,6 +37,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(await p.$eval('details.you-more', (d) => !d.open), `${width}: More is open`);
     check(!(await p.$('#personal')) && !(await p.$('#logout')), `${width}: Your keys or the real Log out shows`);
     check(!(await p.$('section.how-it-looks')), `${width}: the design chooser (this browser's saved design) shows in the demo`);
+    // org-task0044 (cl-1.crm.design, 21:28 UTC): the demo member sees why its menu looks as it does, in More.
+    check(((await p.textContent('details.you-more .ux-line').catch(() => '')) || '').trim() === 'Built-in for members', `${width}: no "Built-in for members" line in More`);
     check(!!(await p.$('.you-foot a[href="#/me"]')), `${width}: Log out does not go back to your own You`);
 
     await p.click('.demo-member a[href="#/me?demo=member&token=1"]');
