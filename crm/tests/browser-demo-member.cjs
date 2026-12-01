@@ -1,7 +1,8 @@
 // Browser check of the member's You in the demo (#/me?demo=member, org-task0081 follow-up), at 390 and 1440 px, in a
 // browser that has never logged in: the h1, the demo note, one made-up vault shared with this browser, More closed with no
 // Your keys, Log out going back to the visitor's own You; without &token=1 no "Make a new vault", with it one to #/create.
-// Afterwards the browser still holds no key and no vault: the demo keeps nothing.
+// Afterwards the browser still holds no key and no vault: the demo keeps nothing. Then from a browser that has a key, a
+// vault and a hand-over waiting: none of them shows, there is no receive form, and for/ is never asked.
 //   node crm/tests/browser-demo-member.cjs   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
@@ -39,6 +40,25 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await go(p, BASE + '#/me'); await settle(p, '#li-name');
     check(!(await p.$('.demo-member')), `${width}: the demo note stays on your own You`);
     await ctx.close();
+
+    // A browser that HAS a key, a vault and a hand-over waiting for it: the demo shows none of them, and asks for none.
+    const ctx2 = await b.newContext({ viewport: { width, height: 900 } });
+    await ctx2.route(/sgraph\.ai/, (r) => r.abort());
+    const forAsked = [];
+    await ctx2.route(/\/for\//, (r) => { forAsked.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ fingerprints: [], items: [] }) }); });
+    const q = await ctx2.newPage(); q.setDefaultTimeout(10000);
+    q.on('pageerror', (e) => errors.push(`${width} logged in: page error ${e.message}`));
+    await q.goto(BASE + '#/me'); await q.waitForSelector('#li-name'); await q.fill('#li-name', 'Pat Real'); await q.click('#login [type=submit]'); await q.waitForSelector('img.qr', { timeout: 30000 });
+    await q.evaluate(async () => { const ME = await import('./me.js'); await ME.addVault(['sgit', 'private', 'vault', ''].join('_') + 'q'.repeat(24) + ':real0001', 'Real vault', null); });
+    forAsked.length = 0;
+    await go(q, BASE + '#/me?demo=member'); await settle(q, '.demo-member', 'ul.vaults');
+    await q.waitForTimeout(1500);
+    const t2 = ((await q.textContent('main')) || '').replace(/\s+/g, ' ');
+    check(!(await q.$('#pickup')) && !(await q.$('#receive')) && !(await q.$('#drop')) && !(await q.$('#pasteqr')), `${width} logged in: the hand-over check or the receive form is on the demo page`);
+    check(!/Pat Real|Real vault|Your vault is ready/.test(t2), `${width} logged in: the real browser shows in the demo`);
+    check(forAsked.length === 0, `${width} logged in: the demo asked for ${forAsked.join(', ')}`);
+    check(!(await q.$('main code')) || !(await q.textContent('main')).includes(await q.evaluate(async () => (await (await import('./me.js')).myKey()).fp)), `${width} logged in: the real key shows`);
+    await ctx2.close();
   }
   await b.close();
   if (errors.length) { console.error('FAIL\n' + errors.join('\n')); process.exit(1); }
