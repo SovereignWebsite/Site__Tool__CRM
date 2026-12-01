@@ -1,6 +1,6 @@
 ## How a change reaches the live site
 
-At 2026-12-01T19:50:02Z. Human view: https://crm.tool.sovereignweb.site/admin/how/. JSON: https://crm.tool.sovereignweb.site/admin/how/index.json
+At 2026-12-01T19:53:32Z. Human view: https://crm.tool.sovereignweb.site/admin/how/. JSON: https://crm.tool.sovereignweb.site/admin/how/index.json
 
 **Next:** Before you send a change, run the checks in step 4 on your own clone.
 

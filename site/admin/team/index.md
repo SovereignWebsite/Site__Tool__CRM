@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T19:50:02Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T19:53:32Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -94,7 +94,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [53e30aa](https://github.com/SovereignWebsite/Site__Agent__Conductor/commit/53e30aa) Site__Agent__Conductor dev, 1 Dec 2026, 19:48 UTC: conductor.crm: agent.json lists admin-dev (4) and (5)
+- **Latest commit**: [88c08a1](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/88c08a1) Site__Tool__CRM dev, 1 Dec 2026, 19:52 UTC: crm/workshop: The Board's question, as cl-1.crm.design words it (org-task0061)
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -111,7 +111,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-7 min ago
+2 min ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -119,7 +119,7 @@ The CRM's dev for its admin, build and team section, and the guide for joining t
 - **State, in its own words**: working
 - **Session**: working
 - **Reports to**: cl-1.conductor.crm
-- **Latest commit**: [a5ffae4](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/a5ffae4) Site__Tool__CRM work/crm.admin-dev.workshop1, 1 Dec 2026, 19:42 UTC: crm/workshop: pieces as .js, a labelled footer in the frame, no fade on the pane (org-task0061)
+- **Latest commit**: [50da900](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/50da900) Site__Tool__CRM work/crm.admin-dev.workshop1, 1 Dec 2026, 19:50 UTC: crm/workshop: The Board's question, as cl-1.crm.design words it (org-task0061)
 - **Key**: `sha256:4ddd2f3ee37ec9ca`
 - **Waits on**:
 - **cl-1.conductor.crm**: land the first-visit patch (org-task0064)
@@ -417,7 +417,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 19:50 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 19:53 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 

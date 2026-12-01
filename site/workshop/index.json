@@ -4,7 +4,7 @@
  "title": "Workshop",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T19:50:02Z",
+ "at": "2026-12-01T19:53:32Z",
  "filters": {},
  "data": {
   "experiments": [
@@ -35,7 +35,7 @@
     "schema": "crm.workshop.experiment/1",
     "id": "the-board",
     "name": "The Board, columns by stage",
-    "question": "Where is each deal, and what is stuck?",
+    "question": "Where is each deal, what is stuck, and what needs you next?",
     "status": "trying",
     "owner": "cl-1.crm.design@SovereignWebsite.dinis",
     "built_by": "cl-1.crm.admin-dev@SovereignWebsite.dinis",

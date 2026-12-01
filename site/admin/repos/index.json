@@ -4,11 +4,11 @@
  "title": "What is wired to the CRM",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T19:50:02Z",
+ "at": "2026-12-01T19:53:32Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.repos/1",
-  "read": "2026-12-01T19:50Z",
+  "read": "2026-12-01T19:53Z",
   "active_days": 7,
   "repos": [
    {
@@ -18,9 +18,9 @@
     "host": "crm.tool.sovereignweb.site",
     "visibility": "public",
     "last": {
-     "hash": "bc45b8e",
-     "time": "2026-12-01T19:45:38+00:00",
-     "subject": "crm/workshop: pieces as .js, a labelled footer in the frame, no fade on the pane (org-task0061)",
+     "hash": "88c08a1",
+     "time": "2026-12-01T19:52:36+00:00",
+     "subject": "crm/workshop: The Board's question, as cl-1.crm.design words it (org-task0061)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
     },
     "pushers": [
@@ -33,38 +33,38 @@
       {
        "workflow": "Pages",
        "branch": "dev",
-       "commit": "bc45b8e",
-       "state": "in_progress",
-       "time": "2026-12-01T19:49:58Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46730778194"
+       "commit": "88c08a1",
+       "state": "pending",
+       "time": "2026-12-01T19:53:28Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46731452395"
       },
       {
        "workflow": "CRM tests",
        "branch": "dev",
-       "commit": "bc45b8e",
-       "state": "in_progress",
-       "time": "2026-12-01T19:49:59Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46730777573"
+       "commit": "88c08a1",
+       "state": "pending",
+       "time": "2026-12-01T19:53:28Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46731452373"
       },
       {
        "workflow": "Signers",
        "branch": "dev",
-       "commit": "bc45b8e",
+       "commit": "88c08a1",
        "state": "in_progress",
-       "time": "2026-12-01T19:49:58Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46730777512"
+       "time": "2026-12-01T19:53:31Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46731452331"
       }
      ],
      "deploy": {
       "state": "deploying the latest push",
-      "version": "v0.1.170",
-      "commit": "76c39c3",
-      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46728195839",
-      "built": "2026-12-01T19:40:24.006Z"
+      "version": "v0.1.171",
+      "commit": "bc45b8e",
+      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46730778194",
+      "built": "2026-12-01T19:50:12.790Z"
      },
      "why": null
     },
-    "source": "git, read 2026-12-01T19:50Z"
+    "source": "git, read 2026-12-01T19:53Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -98,7 +98,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T19:50Z"
+    "source": "git, read 2026-12-01T19:53Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -118,21 +118,9 @@
     ],
     "active": true,
     "ci": {
-     "via": "gh api",
-     "runs": [
-      {
-       "workflow": "CRM tests",
-       "branch": "work/crm.admin-dev.pages2",
-       "commit": "6474344",
-       "state": "success",
-       "time": "2026-12-01T19:17:19Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46724015988"
-      }
-     ],
-     "deploy": null,
-     "why": null
+     "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T19:50Z"
+    "source": "git, read 2026-12-01T19:53Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -154,7 +142,7 @@
     "ci": {
      "state": "no workflow runs on this branch"
     },
-    "source": "git, read 2026-12-01T19:50Z"
+    "source": "git, read 2026-12-01T19:53Z"
    },
    {
     "repo": "SovereignWebsite/Site__Tool__CRM",
@@ -162,12 +150,12 @@
     "purpose": "CRM work branch",
     "visibility": "public",
     "last": {
-     "hash": "a5ffae4",
-     "time": "2026-12-01T19:42:51+00:00",
-     "subject": "crm/workshop: pieces as .js, a labelled footer in the frame, no fade on the pane (org-task0061)",
+     "hash": "50da900",
+     "time": "2026-12-01T19:50:40+00:00",
+     "subject": "crm/workshop: The Board's question, as cl-1.crm.design words it (org-task0061)",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis"
     },
-    "ahead": 3,
+    "ahead": 4,
     "ahead_of": "dev",
     "pushers": [
      "cl-1.crm.admin-dev@SovereignWebsite.dinis"
@@ -179,16 +167,16 @@
       {
        "workflow": "CRM tests",
        "branch": "work/crm.admin-dev.workshop1",
-       "commit": "a5ffae4",
-       "state": "success",
-       "time": "2026-12-01T19:45:53Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46729429376"
+       "commit": "50da900",
+       "state": "in_progress",
+       "time": "2026-12-01T19:50:48Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46730942326"
       }
      ],
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T19:50Z"
+    "source": "git, read 2026-12-01T19:53Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -229,7 +217,7 @@
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T19:50Z"
+    "source": "git, read 2026-12-01T19:53Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -262,7 +250,7 @@
      },
      "why": "GitHub API answered 403"
     },
-    "source": "git, read 2026-12-01T19:50Z"
+    "source": "git, read 2026-12-01T19:53Z"
    }
   ],
   "vaults": [

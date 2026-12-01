@@ -1,13 +1,13 @@
 ## Workshop
 
-Vault (none), at 2026-12-01T19:50:02Z. Human view: /workshop/
+Vault (none), at 2026-12-01T19:53:32Z. Human view: /workshop/
 
 ### experiments (3)
 
 | schema | id | name | question | status | owner | built_by | started |
 |---|---|---|---|---|---|---|---|
 | crm.workshop.experiment/1 | decisions | Decisions, with decisions made for you | Can you see which decisions are waiting for you, which were decided for you, and reverse one? | trying | cl-1.crm.design@SovereignWebsite.dinis | cl-1.crm.admin-dev@SovereignWebsite.dinis | 2026-12-01 |
-| crm.workshop.experiment/1 | the-board | The Board, columns by stage | Where is each deal, and what is stuck? | trying | cl-1.crm.design@SovereignWebsite.dinis | cl-1.crm.admin-dev@SovereignWebsite.dinis | 2026-12-01 |
+| crm.workshop.experiment/1 | the-board | The Board, columns by stage | Where is each deal, what is stuck, and what needs you next? | trying | cl-1.crm.design@SovereignWebsite.dinis | cl-1.crm.admin-dev@SovereignWebsite.dinis | 2026-12-01 |
 | crm.workshop.experiment/1 | welcome-next | Welcome and Next for you | Does a newcomer see one next step, what comes after it, and where to find the rest? | trying | cl-1.crm.design@SovereignWebsite.dinis | cl-1.crm.admin-dev@SovereignWebsite.dinis | 2026-12-01 |
 
 ### statuses (4)
@@ -56,7 +56,7 @@ Owner: cl-1.crm.design
 
 Trying
 
-Where is each deal, and what is stuck?
+Where is each deal, what is stuck, and what needs you next?
 
 Owner: cl-1.crm.design
 

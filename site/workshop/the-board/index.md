@@ -1,6 +1,6 @@
 ## The Board, columns by stage
 
-Vault (none), at 2026-12-01T19:50:02Z. Human view: /workshop/the-board/
+Vault (none), at 2026-12-01T19:53:32Z. Human view: /workshop/the-board/
 
 ### findings
 
@@ -12,7 +12,7 @@ The page's own words:
 
 **Next:** Try it below at each width and theme, then tell its owner what you found.
 
-Where is each deal, and what is stuck?
+Where is each deal, what is stuck, and what needs you next?
 
 Trying Owner: cl-1.crm.design [All experiments](https://crm.tool.sovereignweb.site/workshop/)
 
