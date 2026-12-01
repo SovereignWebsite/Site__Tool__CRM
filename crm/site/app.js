@@ -1031,7 +1031,9 @@ function askAnswer(org, option, note) {
 let CREATE = null;
 async function createPage(query) {
   const q = new URLSearchParams(query || ''), sid = q.get('share') || q.get('where');
-  if (!sid) return CV_.nameScreen({ demo: q.get('demo') === 'member', hasToken: await kept('token:sg-send').catch(() => false), loggedIn: await ME.loggedIn(), noToken: NO_TOKEN });
+  // From the demo member's You, #/create stays in the demo whatever else the address asks (share=, where=): cl-1.conductor.crm.
+  if (q.get('demo') === 'member') return CV_.nameScreen({ demo: true });
+  if (!sid) return CV_.nameScreen({ hasToken: await kept('token:sg-send').catch(() => false), loggedIn: await ME.loggedIn(), noToken: NO_TOKEN });
   const v = (await ME.vaults()).find((x) => x.id === sid);
   if (!v) return `<h1>Share it</h1><p>This browser does not hold that vault. <a href="#/me">Back to You</a></p>`;
   if (CREATE?.vault?.id !== sid) CREATE = { vault: { id: v.id, name: v.name, role: v.role }, added: [], codes: null };
@@ -1047,7 +1049,10 @@ const shareQr = (text) => { try { return ME.qrImage(text); } catch { const qr = 
 function wireCreate() {
   const st = (t, bad) => { const el = $('#cv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
   $('#cv-form')?.addEventListener('submit', async (ev) => {
-    ev.preventDefault(); const name = $('#cv-name').value.trim(); if (!name) return;
+    ev.preventDefault();
+    // In the demo nothing is made, whether or not the form is switched off (cl-1.conductor.crm's review).
+    if (new URLSearchParams(location.hash.split('?')[1] || '').get('demo') === 'member') { st('In the demo nothing is made.', true); return; }
+    const name = $('#cv-name').value.trim(); if (!name) return;
     $('#cv-make').disabled = true; st('Making your vault…');
     try {
       const token = await ME.savedToken(); if (!token) throw new Error(NO_TOKEN);

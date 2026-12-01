@@ -19,5 +19,6 @@
  },
  "moved_to": null,
  "dropped_because": null,
- "from": "cl-1.crm.design the-board/ (work/crm.design.workshop-prototypes 272a814), as in the app's style.css"
+ "from": "cl-1.crm.design the-board/ (work/crm.design.workshop-prototypes 272a814), as in the app's style.css",
+ "design": "board"
 }

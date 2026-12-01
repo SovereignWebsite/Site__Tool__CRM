@@ -47,6 +47,12 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.click('a[href="#/create?demo=member"]'); await p.locator('#cv-demo').waitFor({ state: 'attached' });
     check(await text('#cv-demo') === 'In the demo nothing is made.' && await p.locator('#cv-name').isDisabled() && await p.locator('#cv-make').isDisabled(), `${width}: #/create in the demo is not switched off with "In the demo nothing is made."`);
     check(!/First make your key/.test(await text('main')), `${width}: #/create in the demo says First make your key`);
+    // It stays in the demo with share= too, and a submit with the switch forced on makes nothing (cl-1.conductor.crm).
+    await go(p, BASE + '#/create?demo=member&share=demo0001'); await p.locator('#cv-demo').waitFor({ state: 'attached' });
+    check(await text('main h1') === 'Name your vault', `${width}: #/create?demo=member&share= leaves the demo ("${await text('main h1')}")`);
+    await p.evaluate(() => { document.querySelector('#cv-form fieldset').disabled = false; document.querySelector('#cv-name').value = 'Not made'; document.querySelector('#cv-form').requestSubmit(); });
+    await p.waitForTimeout(500);
+    check(await p.evaluate(async () => (await (await import('./me.js')).vaults()).length) === 0 && !!(await p.$('#cv-demo')), `${width}: a forced submit in the demo made something`);
 
     const kept = await p.evaluate(async () => { const ME = await import('./me.js'); return { in: await ME.loggedIn(), n: (await ME.vaults()).length }; });
     check(!kept.in && kept.n === 0, `${width}: the demo kept something ${JSON.stringify(kept)}`);
