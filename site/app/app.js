@@ -669,8 +669,12 @@ function welcomePage() {
 }
 
 // The member's welcome in the demo's member view (cl-1.crm.design after walk 17): the workshop's "Welcome and Next for
-// you" (crm/workshop/welcome-next, two clean walks) with the app's own queue: "Welcome to <vault>, Sam", one next step,
-// what comes after it, where the rest is. Opening it finishes Read the welcome (route() notes the visit first). Made up.
+// you" (crm/workshop/welcome-next, walks 14, 15 and 17), graduated in part (design and the conductor, 22:37 to 22:47 UTC;
+// the piece stays Trying under org-task0086): the greeting, one next step, After that, where the rest is; the rest folded.
+// Opening it finishes Read the welcome (route() notes the visit first). Made up; the owner's and visitor's welcome unchanged.
+// Below the next step everything is folded, so the first screen is the greeting, the next step and After that (design,
+// 22:47 UTC). The note is the demo's own, marked (demo); a real member's welcome shows no message until onboarding's data
+// exists, never a placeholder.
 const DM_VAULT = 'Example team vault (demo)';
 function memberWelcomePage() {
   demoNextPane();
@@ -679,14 +683,12 @@ function memberWelcomePage() {
   <section aria-labelledby="h-step"><h2 id="h-step">Your next step</h2>
     ${QUEUE.length ? nextHost({ heading: false }) : `<p>Nothing needs you right now. <a href="#/today">Go to Today</a></p>`}
   </section>
-  <section aria-labelledby="h-msg"><h2 id="h-msg">From the team</h2>
-    <p class="msg"><span class="muted small">Owner A (demo) · made up</span><br>Hi Sam, welcome. The Lead board shows where each company is; two of them are yours.</p></section>
-  <section aria-labelledby="h-stand"><h2 id="h-stand">Where you stand</h2><ul class="stand">
-    <li>You can see the team's companies, people and next steps.</li><li>Nothing you do here is written anywhere.</li></ul>
-    <details class="record"><summary>Show the record</summary><p class="small mono">synthetic demo bundle (demo/twin.json), seen as the demo member; the welcome after crm/workshop/welcome-next (the member welcome). Made up.</p></details></section>
-  <section aria-labelledby="h-safe"><h2 id="h-safe">Safe by design</h2><p class="muted">Only browsers a vault was sealed to can open it, with a key that never leaves the browser. Your own contacts never go in the team vault; they live in a vault only you hold.</p></section>
-  <p class="muted">Your other vaults are under <a href="#/me">You</a>.</p>
-  <details><summary>What is a vault?</summary><p>An encrypted folder that the team shares. Only browsers someone has sealed it to can read it; the site that shows it never sees what is inside.</p></details>`;
+  <p class="muted">The rest is in the menu; your other vaults are under <a href="#/me">You</a>.</p>
+  <details class="wl-more"><summary>From the team (1)</summary><p class="msg"><span class="muted small">Owner A (demo) · made up</span><br>Hi Sam, welcome. The Lead board shows where each company is; two of them are yours.</p></details>
+  <details class="wl-more"><summary>Where you stand</summary><ul class="stand"><li>You can see the team's companies, people and next steps.</li><li>Nothing you do here is written anywhere.</li></ul>
+    <details class="record"><summary>Show the record</summary><p class="small mono">synthetic demo bundle (demo/twin.json), seen as the demo member; the welcome after crm/workshop/welcome-next (the member welcome). Made up.</p></details></details>
+  <details class="wl-more"><summary>Safe by design</summary><p class="muted">Only browsers a vault was sealed to can open it, with a key that never leaves the browser. Your own contacts never go in the team vault; they live in a vault only you hold.</p></details>
+  <details class="wl-more"><summary>What is a vault?</summary><p>An encrypted folder that the team shares. Only browsers someone has sealed it to can read it; the site that shows it never sees what is inside.</p></details>`;
 }
 
 // Decisions (crm-ux-031, 032): what waits for you, in plain titles; ids, refs and the decider only under "Show the record".
