@@ -1458,6 +1458,67 @@ export function nextForYou(v, person) {
     refused: open.filter((t) => !ok(t)).map((t) => ({ id: t.id, why: t.done_when == null ? 'no done_when (a finish the browser can check, or mark_done)' : doneWhenProblems(t.done_when).join('; ') })) };
 }
 
+// Self-serve join (org-task0063; cl-1.crm.onboarding's spec, AgentiCCells__Cell__Email work/crm.onboarding 02d9cda,
+// crm/notes/2026-12-01-self-serve-join-spec.md; for cl-1.crm.vault-app). After Log in, the invitee's browser sends one
+// entry, signed by its own signing key and sealed to cl-1.crm.onboarding's published key, appended to the onboarding lane:
+//   { kind: 'crm.join/1', at, by (who invited, from the invite link), name (typed at Log in), bundle: { encrypt, sign
+//     (SPKI PEM), label, fingerprint, signing_fingerprint, v? }, site_version }
+// Nothing else. The name travels sealed to cl-1.crm.onboarding only and is never written to a repository or vault.
+// The person then sends the code (joinCode: the signing fingerprint as four groups of four, upper case) to Dinis, who
+// forwards it; onboarding finds the entry whose fingerprint matches (joinMatches) and checks the signature and that the
+// bundle's keys hash to its fingerprints (async, in the page or the agent's tool, not in this pure model).
+const JOIN_FIELDS = ['kind', 'at', 'by', 'name', 'bundle', 'site_version'], BUNDLE_FIELDS = ['v', 'encrypt', 'sign', 'label', 'fingerprint', 'signing_fingerprint'];
+const PEM_PUBLIC = /^-{5}BEGIN PUBLIC KEY-{5}\s+[A-Za-z0-9+/=\s]+-{5}END PUBLIC KEY-{5}\s*$/;
+const PLAIN_TEXT = (t, max) => typeof t === 'string' && t.trim().length > 0 && t.length <= max && !/[\u0000-\u001f\u007f<>]/.test(t);
+export function checkJoin(x) {
+  const e = [], at = `join ${x?.at ?? '?'}:`;
+  if (!x || x.kind !== 'crm.join/1') return [`${at} kind is not crm.join/1`];
+  for (const k of Object.keys(x)) if (!JOIN_FIELDS.includes(k)) e.push(`${at} field ${k} is not allowed`);
+  if (!ISO.test(x.at || '')) e.push(`${at} at is not an ISO time`);
+  if (!PLAIN_TEXT(x.by, 40)) e.push(`${at} by is not plain text of 1 to 40`);
+  if (!PLAIN_TEXT(x.name, 80)) e.push(`${at} name is not plain text of 1 to 80`);
+  if (typeof x.site_version !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(x.site_version)) e.push(`${at} site_version is not a version`);
+  const b = x.bundle;
+  if (!b || typeof b !== 'object' || Array.isArray(b)) e.push(`${at} bundle is not an object`);
+  else {
+    for (const k of Object.keys(b)) if (!BUNDLE_FIELDS.includes(k)) e.push(`${at} bundle field ${k} is not allowed`);
+    for (const k of ['encrypt', 'sign']) if (!PEM_PUBLIC.test(b[k] || '')) e.push(`${at} bundle.${k} is not a public key (SPKI PEM)`);
+    for (const k of ['fingerprint', 'signing_fingerprint']) if (!/^sha256:[0-9a-f]{16}$/.test(b[k] || '')) e.push(`${at} bundle.${k} is not a fingerprint`);
+    if (b.label != null && !(typeof b.label === 'string' && b.label.length <= 80 && !/[\u0000-\u001f\u007f]/.test(b.label))) e.push(`${at} bundle.label is not printable text of up to 80`);
+    if (b.v != null && b.v !== 1) e.push(`${at} bundle.v is not 1`);
+    if (/PRIVATE/.test(JSON.stringify(b))) e.push(`${at} bundle holds a private part: refused`);
+  }
+  return e;
+}
+// The code the person sends to Dinis: 16 hex of the signing fingerprint, upper case, four groups of four (64 bits).
+export const joinCode = (fp) => /^sha256:[0-9a-f]{16}$/.test(fp || '') ? fp.slice(7).toUpperCase().match(/.{4}/g).join(' ') : null;
+// Does a code someone forwarded match this entry? Spaces, case and dashes do not matter.
+export const joinMatches = (x, code) => !!x?.bundle?.signing_fingerprint && String(code || '').replace(/[\s-]/g, '').toLowerCase() === x.bundle.signing_fingerprint.slice(7);
+
+// "For you" (since 24 Nov 2026): what waits for one browser, sealed to its key, at site/app/for/<fp as sha256-hex>/index.json,
+// crm.for-you/1 { schema, about, items: [{ id, sealed_at, needed_by?, sealed, kind? }] }, and the list of browsers that
+// have any, for/index.json, crm.for-you.index/1 { schema, about, fingerprints: ['sha256-<16 hex>'] }. An item's kind is
+// 'decision' (a decision request; the default when absent) or 'handover' (a sealed vault key from the self-serve join,
+// org-task0063), so the page knows what waits without opening it. Only fingerprints and sealed codes: nothing readable.
+export const FOR_YOU_KINDS = ['decision', 'handover'];
+export function checkForYou(list) {
+  const e = [];
+  if (!list || list.schema !== 'crm.for-you/1') return ['for-you: schema is not crm.for-you/1'];
+  for (const k of Object.keys(list)) if (!['schema', 'about', 'items'].includes(k)) e.push(`for-you: field ${k} is not allowed`);
+  if (!Array.isArray(list.items)) return [...e, 'for-you: items is not a list'];
+  const ids = new Set();
+  list.items.forEach((it, n) => {
+    const at = `for-you item ${it?.id ?? n}:`;
+    for (const k of Object.keys(it || {})) if (!['id', 'sealed_at', 'needed_by', 'sealed', 'kind'].includes(k)) e.push(`${at} field ${k} is not allowed`);
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(it?.id || '')) e.push(`${at} id is not an id`); else if (ids.has(it.id)) e.push(`${at} listed twice`); else ids.add(it.id);
+    if (!ISO.test(it?.sealed_at || '')) e.push(`${at} sealed_at is not an ISO time`);
+    if (it?.needed_by != null && !DAYISH.test(it.needed_by)) e.push(`${at} needed_by is not a day or an ISO time`);
+    if (typeof it?.sealed !== 'string' || !it.sealed) e.push(`${at} no sealed code`);
+    if (it?.kind != null && !FOR_YOU_KINDS.includes(it.kind)) e.push(`${at} kind is not ${FOR_YOU_KINDS.join(' or ')}`);
+  });
+  return e;
+}
+
 // A recipient: a public key on the site to seal hand-overs to (site/data/recipients/<agent>.json; cl-1.conductor.crm, 1
 // Dec 2026). A recipient only, never a commit signer: the Signers gate reads site/keys/. Public keys as SPKI PEM; the
 // drift check recomputes both fingerprints (sha256 of the SPKI DER, first 16 hex) and refuses any private part.
