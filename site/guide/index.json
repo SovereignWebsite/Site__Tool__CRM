@@ -447,10 +447,23 @@
    {
     "id": "G129",
     "guidance": "Two counts of the same thing on one page agree, or say why they differ",
-    "verdict": "bad, open (v0.1.173)",
-    "why": "In the workshop's Decisions piece the Today box says \"2 decided for you since yesterday\" and the section below says \"Decided for you 3\": one is older, but a reader sees 2 and 3 and wonders. See also G122 (two pages never disagree about what needs you) ([Walk13]).",
+    "verdict": "bad, fixed (v0.1.182)",
+    "why": "In the workshop's Decisions piece the Today box says \"2 decided for you since yesterday\" and the section below says \"Decided for you 3\": one is older, but a reader sees 2 and 3 and wonders. See also G122 (two pages never disagree about what needs you) ([Walk13]). Fixed on v0.1.182: one line, \"3 decided for you, 1 of them reversed\" ([Walk14]).",
     "example": "[frame-decisions-desk.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-decisions-desk.jpg)",
-    "source": "[Walk13] (1 Dec)",
+    "source": "[Walk13] (1 Dec); [Walk14] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G130",
+    "guidance": "A button's words say where it goes: \"answer\" leads to what waits for an answer",
+    "verdict": "bad, fixed (v0.1.192)",
+    "why": "On v0.1.182 the workshop's Decisions piece had \"Review and answer\", which scrolled to Decided for you; decided items are reviewed or reversed, not answered, so the word belongs to Waiting for you. Suggested: point it at Waiting for you, or call it \"Review what was decided\" ([Walk14]). Fixed on v0.1.192: it scrolls to and focuses the first waiting decision ([Walk15]). See also G74 (one label, one destination).",
+    "example": "",
+    "source": "[Walk14] (1 Dec); [Walk15] (1 Dec)",
     "for": [
      "design",
      "dev"
@@ -646,10 +659,10 @@
    {
     "id": "G127",
     "guidance": "A frame that shows a page fits the space it sits in",
-    "verdict": "bad, open (v0.1.173)",
-    "why": "In the workshop on v0.1.173, at 390 on a phone the frame is 390 px wide but starts 25 px in, so lines end mid-word (\"Noth\", \"changes t\"); on a 1440 desktop the 1440 frame shows about 670 px of the piece in a box that scrolls sideways, hiding half The Board's columns and cutting \"2 look stuck\". Suggested: fit the frame to the space (100% width up to the chosen size), or label the widths phone, tablet and desktop and size them to the space ([Walk13]). Not yet live on v0.1.180 ([Recheck5]).",
-    "example": "[decisions-phone-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/decisions-phone-full.jpg), [frame-the-board-desk-boarddesign.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-desk-boarddesign.jpg)",
-    "source": "[Walk13] (1 Dec); [Recheck5] (1 Dec)",
+    "verdict": "bad, fixed (v0.1.182)",
+    "why": "In the workshop on v0.1.173, at 390 on a phone the frame is 390 px wide but starts 25 px in, so lines end mid-word (\"Noth\", \"changes t\"); on a 1440 desktop the 1440 frame shows about 670 px of the piece in a box that scrolls sideways, hiding half The Board's columns and cutting \"2 look stuck\". Suggested: fit the frame to the space (100% width up to the chosen size), or label the widths phone, tablet and desktop and size them to the space ([Walk13]). Fixed on v0.1.182: Fit is the default width; the frame is 340 px inside a 356 px box on a phone and 1,390 px inside 1,406 on a desktop, and nothing scrolls sideways, inside or out ([Walk14]); still so on v0.1.192 ([Walk15]).",
+    "example": "[decisions-phone-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/decisions-phone-full.jpg), [frame-the-board-desk-boarddesign.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-desk-boarddesign.jpg), now: [frame-decisions-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-14-workshop-v0.1.182/frame-decisions-phone.jpg)",
+    "source": "[Walk13] (1 Dec); [Recheck5] (1 Dec); [Walk14] (1 Dec); [Walk15] (1 Dec)",
     "for": [
      "dev",
      "design"
@@ -960,10 +973,10 @@
    {
     "id": "G128",
     "guidance": "A prototype opens in the design it was made for",
-    "verdict": "bad, open (v0.1.173)",
-    "why": "The workshop's \"The Board, columns by stage\" opens in the default design, The Day, which shows the old table: a cold reader sees no columns until they change Design to The Board. In its own design it answers its question (six columns, overdue cards in red, \"Question for you\" on the card that waits). Suggested: open the piece with design=board ([Walk13]). Not yet live on v0.1.180 ([Recheck5]).",
-    "example": "[frame-the-board-desk.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-desk.jpg), in its own design: [frame-the-board-phone-boarddesign.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-phone-boarddesign.jpg)",
-    "source": "[Walk13] (1 Dec); [Recheck5] (1 Dec)",
+    "verdict": "bad, fixed (v0.1.182)",
+    "why": "The workshop's \"The Board, columns by stage\" opens in the default design, The Day, which shows the old table: a cold reader sees no columns until they change Design to The Board. In its own design it answers its question (six columns, overdue cards in red, \"Question for you\" on the card that waits). Suggested: open the piece with design=board ([Walk13]). Fixed on v0.1.182: The Board opens with design=board, columns by stage, with \"Needs you: Oakmere Studio (demo), a question, and 1 more\" under the heading ([Walk14]).",
+    "example": "[frame-the-board-desk.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-desk.jpg), in its own design: [frame-the-board-phone-boarddesign.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-phone-boarddesign.jpg), now: [frame-the-board-desk.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-14-workshop-v0.1.182/frame-the-board-desk.jpg)",
+    "source": "[Walk13] (1 Dec); [Recheck5] (1 Dec); [Walk14] (1 Dec)",
     "for": [
      "design",
      "dev"
@@ -1430,10 +1443,10 @@
    {
     "id": "G116",
     "guidance": "Notes for the team stay out of what a person reads: no decision ids, no \"provisional\"",
-    "verdict": "bad, member's More fixed (v0.1.180); a new case in the workshop (v0.1.173)",
-    "why": "The invitee's page showed \"Provisional: whether each person has one personal vault (org-dec00010) and how the recovery key is kept (org-dec00011) are still to be decided.\" Keep such notes in the code and on the board. See also U1 in G114 (no ids shown to a person). A new case on v0.1.166: a member's You page, under More, shows \"demo0001 · added 2026-12-01 ... sha256:0000000000de0000\", a vault id and a key fingerprint read by a person; keep them under \"Show the record\" or drop them ([Walk12]). Fixed on v0.1.180: neither \"sha256:\" nor \"demo0001\" is in More ([Recheck5]). A new case in the workshop on v0.1.173: the Welcome piece carries \"Prototype by cl-1.crm.design with cl-1.crm.onboarding (content, crm.welcome/1) for cl-1.crm.sherpa to walk.\", a line for the team that belongs on the workshop page around the frame; and in a split decision the backers show as \"SECURITY security\", \"CONDUCTOR cl-1.conductor.crm\", a role then an agent id, which mean nothing to a person ([Walk13]).",
+    "verdict": "bad, fixed (v0.1.192)",
+    "why": "The invitee's page showed \"Provisional: whether each person has one personal vault (org-dec00010) and how the recovery key is kept (org-dec00011) are still to be decided.\" Keep such notes in the code and on the board. See also U1 in G114 (no ids shown to a person). A new case on v0.1.166: a member's You page, under More, shows \"demo0001 · added 2026-12-01 ... sha256:0000000000de0000\", a vault id and a key fingerprint read by a person; keep them under \"Show the record\" or drop them ([Walk12]). Fixed on v0.1.180: neither \"sha256:\" nor \"demo0001\" is in More ([Recheck5]). A new case in the workshop on v0.1.173: the Welcome piece carries \"Prototype by cl-1.crm.design with cl-1.crm.onboarding (content, crm.welcome/1) for cl-1.crm.sherpa to walk.\", a line for the team that belongs on the workshop page around the frame; and in a split decision the backers show as \"SECURITY security\", \"CONDUCTOR cl-1.conductor.crm\", a role then an agent id, which mean nothing to a person ([Walk13]). On v0.1.182 the Welcome credit is gone and the backers show as roles only (Security, Conductor, Project manager, Maestro, Historian), but Decisions still carried \"Data shape from cl-1.crm.decisions' proposal 06 ... Design: cl-1.crm.design\" ([Walk14]); on v0.1.192 that credit sits on the workshop page around the frame, and no piece shows an agent id or proposal number ([Walk15]).",
     "example": "[1-setup-vault-on-invitee-You.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-04-v0.1.112/1-setup-vault-on-invitee-You.jpg), now: [member-more-phone-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-12-member-notfound-v0.1.166/member-more-phone-full.jpg)",
-    "source": "[Recheck4] (1 Dec); [Walk12] (1 Dec); [Recheck5] (1 Dec); [Walk13] (1 Dec)",
+    "source": "[Recheck4] (1 Dec); [Walk12] (1 Dec); [Recheck5] (1 Dec); [Walk13] (1 Dec); [Walk14] (1 Dec); [Walk15] (1 Dec)",
     "for": [
      "dev",
      "design"
@@ -2023,6 +2036,14 @@
    "Recheck5": [
     "cl-1.crm.sherpa, recheck 05, walks 09 and 12 on v0.1.180",
     "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180/README.md"
+   ],
+   "Walk14": [
+    "cl-1.crm.sherpa, walk 14, the workshop pieces after walk 13's fixes, v0.1.182",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-14-workshop-v0.1.182/README.md"
+   ],
+   "Walk15": [
+    "cl-1.crm.sherpa, walk 15, the workshop pieces clean, v0.1.192",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-15-workshop-v0.1.192/README.md"
    ]
   },
   "gaps": [
