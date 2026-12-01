@@ -43,7 +43,7 @@ export function buildSite(out = join(ROOT, 'crm/_build/site')) {
 // bundle at its own clock. agent/records.json: the page records' route, name, question and UX level, for the page too.
 function agentFiles(out) {
   const dir = join(ROOT, 'crm/admin/page-workflows'), records = {};
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) { const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); records[r.page] = { route: r.route, name: r.name, question: r.question, ux_level: r.ux_level ?? null }; }
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) { const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); records[r.page] = { route: r.route, name: r.name ?? null, question: r.question, ux_level: r.ux_level ?? null }; } // every key, null when the record has none
   const b = JSON.parse(readFileSync(join(out, 'demo/twin.json'), 'utf8'));
   if (!b.synthetic) throw new Error('the demo bundle is not marked synthetic');
   const v = readVault(b.files), now = Date.parse(v.manifest.generated_at);
