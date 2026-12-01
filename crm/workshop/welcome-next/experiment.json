@@ -17,5 +17,6 @@
  "moved_to": null,
  "dropped_because": null,
  "css": "piece.css",
- "from": "cl-1.crm.design prototype welcome-next.html (work/crm.design.workshop-prototypes 272a814)"
+ "from": "cl-1.crm.design prototype welcome-next.html (work/crm.design.workshop-prototypes 272a814)",
+ "note": "Prototype by cl-1.crm.design with cl-1.crm.onboarding (content, crm.welcome/1) for cl-1.crm.sherpa to walk. Messages to one person come sealed to their browser key from their own vault or the \"For you\" lane, never from the shared team vault."
 }

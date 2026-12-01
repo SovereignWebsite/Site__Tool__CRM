@@ -2,7 +2,7 @@
 // decision, reason and record here is made up; times are relative to when the page opens. Data shape after
 // cl-1.crm.decisions' proposal 06 (the delegated block).
 export const H = 36e5;
-export const RULE = 'your delegation rule, until 8 Dec 2026';
+export const RULE = 'the rule that let it decide for you, until 8 Dec 2026';
 // The five backers, by role; alternates stand in when one is the asker, the decider or blocked.
 const P = { sec: ['Security', 'security'], con: ['Conductor', 'cl-1.conductor.crm'], pm: ['Project manager', 'cl-1.crm.pm'], mae: ['Maestro', 'cl-1.maestro'], his: ['Historian', 'cl-1.crm.historian'] };
 const bk = (k, verdict, reason, alt) => ({ role: P[k][0], by: alt ? alt.by : P[k][1], verdict, reason, alt: alt ? { for: P[k][1], why: alt.why } : null });

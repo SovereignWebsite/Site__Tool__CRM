@@ -31,7 +31,7 @@ export const CHECKS = [
   { id: 'agreed', name: 'Owner and conductor agree' },
 ];
 // The controls. frame.js holds the same lists and checks every query value against them.
-export const WIDTHS = [390, 820, 1440];
+export const WIDTHS = [390, 820, 1440]; // after Fit, the default: the frame as wide as the stage (sherpa walk 13)
 export const DESIGNS = [{ id: 'day', name: 'The Day' }, { id: 'board', name: 'The Board' }];
 export const THEMES = [{ id: 'auto', name: 'Auto' }, { id: 'day', name: 'Day' }, { id: 'board', name: 'Board' }, { id: 'ledger', name: 'Ledger' }, { id: 'map', name: 'Map' }, { id: 'night', name: 'Night' }];
 export const MODES = [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }];
@@ -47,6 +47,8 @@ export function checkExperiment(x, dirName) {
   if (x.status === 'moved' && !(x.moved_to?.page && x.moved_to?.version)) bad('a moved experiment says where it went (moved_to.page and .version)');
   if (x.status === 'dropped' && !String(x.dropped_because || '').trim()) bad('a dropped experiment says why (dropped_because)');
   if (x.css != null && !/^[a-z0-9-]+\.css$/.test(x.css)) bad('css is a file name in its folder, like piece.css');
+  if (x.design != null && !DESIGNS.some((d) => d.id === x.design)) bad(`design must be one of ${DESIGNS.map((d) => d.id).join(', ')}`);
+  if (x.note != null && typeof x.note !== 'string') bad('note is text');
   if (!Array.isArray(x.findings)) bad('findings must be a list');
   for (const f of x.findings) if (!f?.at || !f?.text) bad('each finding has at and text');
   return x;
@@ -95,22 +97,25 @@ export function experimentPage(x) {
   const learned = findings.length ? `<ul class="ws-learned">${findings.map((f) => `<li><time datetime="${esc(f.at)}">${date(f.at)}</time>${f.by ? `, ${esc(short(f.by))}` : ''}: ${esc(f.text)}${f.walk ? ` <a href="${esc(f.walk)}">The walk</a>` : ''}</li>`).join('')}</ul>`
     : '<p>Nothing yet: the sherpa has not walked it.</p>';
   const ticks = `<ul class="ws-checks">${CHECKS.map((c) => { const on = x.checklist?.[c.id] === true; return `<li class="${on ? 'ws-on' : 'ws-off'}"><span aria-hidden="true">${on ? '✓' : '○'}</span> ${esc(c.name)}<span class="visually-hidden">: ${on ? 'done' : 'not yet'}</span></li>`; }).join('')}</ul>`;
-  const src = `/workshop/${x.id}/frame.html?design=day&theme=auto&mode=light`;
+  // The piece opens in its own design when it is about one (The Board: walk 13).
+  const design = x.design || 'day';
+  const src = `/workshop/${x.id}/frame.html?design=${design}&theme=auto&mode=light`;
   return {
     path: `/workshop/${x.id}/`, title: `${x.name}: workshop`, mark: 'Admin · Workshop', h1: x.name, wide: true, css: '/workshop/workshop.css', script: '/workshop/workshop.js',
     description: `A workshop experiment: ${x.question}`,
     next: st === 'ready' ? 'All four checks are done: cl-1.conductor.crm lands it in the main site.' : st === 'trying' ? 'Try it below at each width and theme, then tell its owner what you found.' : 'This experiment is closed; it stays here as a record.',
-    body: `<p class="ws-question">${esc(x.question)}</p>
+    body: `<p class="ws-question">${esc(x.question)}</p>${x.note ? `\n<p class="ws-note">${esc(x.note)}</p>` : ''}
 <p class="ws-head">${chip(st)} <span>Owner: ${esc(short(x.owner))}</span> <a href="/workshop/">All experiments</a></p>${outcome(x)}
 <div class="ws-bar" data-frame="ws-frame">
-${radios('width', 'Width', WIDTHS.map((w) => ({ id: String(w), name: String(w) })), '390', 'ws-width')}
+${radios('width', 'Width', [{ id: 'fit', name: 'Fit' }, ...WIDTHS.map((w) => ({ id: String(w), name: String(w) }))], 'fit', 'ws-width')}
 <fieldset class="ws-as"><legend>Try it as:</legend>
-<span>${select('design', 'Design', DESIGNS, 'day')}</span>
+<span>${select('design', 'Design', DESIGNS, design)}</span>
 <span>${select('theme', 'Theme', THEMES, 'auto')}</span>
 <span>${select('mode', 'Light or dark', MODES, 'light')}</span>
 </fieldset>
 </div>
-<div class="ws-stage" tabindex="0" role="region" aria-label="The live experiment (scrolls sideways when wider than the page)"><iframe id="ws-frame" class="ws-frame" src="${esc(src)}" title="Live experiment: ${esc(x.name)}" width="390" height="760"></iframe></div>
+<p class="ws-wider" id="ws-wider" hidden>Wider than your screen: scroll sideways to see it all.</p>
+<div class="ws-stage" tabindex="0" role="region" aria-label="The live experiment" aria-describedby="ws-wider"><iframe id="ws-frame" class="ws-frame" src="${esc(src)}" title="Live experiment: ${esc(x.name)}" height="760"></iframe></div>
 <h2>What we learned</h2>
 ${learned}
 <h2>Ready to move</h2>

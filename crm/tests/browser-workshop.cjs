@@ -77,9 +77,19 @@ async function axe(page, label) {
       check(await p.locator('#mode').isEnabled(), `${w} ${id}: light or dark is still off with Auto`);
       await p.selectOption('#mode', 'dark');
       check(await seen(inner.locator('html[data-theme="night"]')), `${w} ${id}: Auto and Dark did not draw Night`);
+      // Width: Fit first and the default, the frame as wide as the stage; the stage runs the page's width less 16 px a side;
+      // a width wider than the stage says so (sherpa walk 13).
+      const widthLabels = (await p.locator('fieldset.ws-width label').allTextContents()).map((t) => t.trim());
+      check(widthLabels.join('|') === 'Fit|390|820|1440' && await p.locator('input[name="width"][value="fit"]').isChecked(), `${w} ${id}: Width reads ${widthLabels.join(', ')}, Fit not the default`);
+      const fit = await p.evaluate(() => { const st = document.querySelector('.ws-stage'), f = document.getElementById('ws-frame'), cs = getComputedStyle(st); return { stage: Math.round(st.getBoundingClientRect().width), inner: Math.round(st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), frame: Math.round(f.getBoundingClientRect().width), page: window.innerWidth }; });
+      check(Math.abs(fit.frame - fit.inner) <= 1, `${w} ${id}: Fit is not the stage's width ${JSON.stringify(fit)}`);
+      check(Math.abs(fit.stage - (fit.page - 32)) <= 1, `${w} ${id}: the stage is not the page's width less 32 px ${JSON.stringify(fit)}`);
+      check(await p.locator('#ws-wider').isHidden(), `${w} ${id}: Fit says it is wider than the screen`);
       for (const width of ['1440', '820', '390']) {
-        await p.locator('fieldset.ws-width label', { hasText: width }).click();
+        await p.locator('fieldset.ws-width label', { hasText: new RegExp(`^ ?${width}$`) }).click();
         check((await frame.getAttribute('width')) === width && Math.round((await frame.boundingBox()).width) === Number(width), `${w} ${id}: Width ${width} did not set the frame's width`);
+        const over = Number(width) > fit.inner + 16;
+        check((await p.locator('#ws-wider').isVisible()) === over, `${w} ${id}: Width ${width}: "Wider than your screen" ${over ? 'missing' : 'shown'}`);
       }
       check(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${w} ${id}: the page scrolls sideways`);
       await axe(p, `${w} /workshop/${id}/`);
@@ -100,9 +110,17 @@ async function axe(page, label) {
         await p.waitForTimeout(150);
         await axe(p, `${w} ${piece} ${design} ${theme} ${mode}`);
       }
+      // The Board's page opens its piece in The Board; under its heading, what needs you next (walk 13).
+      await p.goto(`${ORIGIN}/workshop/the-board/`);
+      check((await p.locator('#design').inputValue()) === 'board' && /design=board/.test((await p.locator('#ws-frame').getAttribute('src')) || ''), `${w} the-board: does not open as The Board`);
+      // The Welcome's prototype note is on its page, not in the frame.
+      await p.goto(`${ORIGIN}/workshop/welcome-next/`);
+      check(await seen(p.locator('.ws-note', { hasText: 'Prototype by cl-1.crm.design' })), `${w} welcome-next: the prototype note is not on the page`);
+      check((await p.frameLocator('iframe.ws-frame').locator('text=Prototype by cl-1.crm.design').count()) === 0, `${w} welcome-next: the prototype note is still in the frame`);
       // The Board: columns under The Board, the table under The Day; Move asks first, in a sentence.
       await p.goto(`${ORIGIN}/workshop/the-board/frame.html?design=board`);
       check(await seen(p.locator('.columns .col')), `${w} the-board: no columns under The Board`);
+      check(((await p.textContent('.ws-needs')) || '').trim() === 'Needs you: Oakmere Studio (demo) (a question) and 1 more', `${w} the-board: the Needs you line reads "${await p.textContent('.ws-needs')}"`);
       await p.selectOption('select[data-move="d01"]', 'talking');
       check(await seen(p.locator('.ws-confirm p', { hasText: 'Move Harbour Lantern Ltd (demo) to Talking? You become its owner.' })), `${w} the-board: Move did not ask first`);
       await p.click('[data-yes]');
@@ -111,6 +129,15 @@ async function axe(page, label) {
       check(await seen(p.locator('table.grid')) && (await p.locator('.columns').count()) === 0, `${w} the-board: no table under The Day`);
       // Decisions: Reverse this, with its confirm, and the card reads Reversed by you.
       await p.goto(`${ORIGIN}/workshop/decisions/frame.html`);
+      // Words from walk 13: the role once on a backer's chip, Review and answer, Why (N), the rule that let it decide for
+      // you, and Today counting the same set as the section.
+      const chipText = ((await p.locator('article#demo-dec-104 .chip').first().textContent()) || '').replace(/\s+/g, ' ').trim();
+      check(/^✓ ?Security$/.test(chipText), `${w} decisions: a chip reads "${chipText}"`);
+      check(await seen(p.locator('[data-review]', { hasText: 'Review and answer' })), `${w} decisions: no Review and answer`);
+      check(await seen(p.locator('article#demo-dec-104 summary', { hasText: /^Why \(2\)$/ })) && (await p.locator('summary', { hasText: /^Evidence/ }).count()) === 0, `${w} decisions: Evidence is not Why (N)`);
+      check(!/delegation rule/.test(await p.textContent('main')) && /the rule that let it decide for you/.test(await p.textContent('main')), `${w} decisions: still says delegation rule`);
+      const forN = ((await p.textContent('[data-n-for]')) || '').trim();
+      check(new RegExp(`; ${forN} decided for you`).test((await p.textContent('[data-today]')) || ''), `${w} decisions: Today and the section count different sets`);
       const c = p.locator('article#demo-dec-104');
       await c.locator('[data-reverse]').click();
       check(await seen(c.locator('.confirm', { hasText: 'Reverse this?' })), `${w} decisions: Reverse this did not ask first`);
