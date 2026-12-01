@@ -190,7 +190,12 @@ async function mailFixture() {
       if (/k1\.[A-Za-z0-9_-]{40,}/.test(note.text) || !note.text.includes('[hidden]')) fails.push(`sg@${width}: a key code in a note was not hidden`);
       // files: the image loads as a thumbnail, the PDF previews in the host, the 6 MB file is not read
       await p.waitForSelector('main .thumb img', { timeout: 5000 }).catch(() => fails.push(`sg@${width}: the image thumbnail did not load`));
-      const nat = await p.$eval('main .thumb img', (i) => i.complete && i.naturalWidth).catch(() => 0);
+      // wait for the image itself to load (on a slow CI runner it is still decoding when the element appears): resolves
+      // with its natural width on load, 0 on error, after at most 10 s; a locator's evaluate, so no eval in the page
+      const nat = await p.locator('main .thumb img').first().evaluate((i) => (i.complete && i.naturalWidth) ? i.naturalWidth : new Promise((ok) => {
+        const done = () => ok(i.complete ? i.naturalWidth : 0);
+        i.addEventListener('load', done, { once: true }); i.addEventListener('error', () => ok(0), { once: true }); setTimeout(done, 10000);
+      }), null, { timeout: 15000 }).catch(() => 0);
       if (nat !== 1) fails.push(`sg@${width}: the thumbnail is not the image (${nat})`);
       await p.click('main tr:has-text("deck.pdf") button:has-text("Preview")');
       if (!(await p.evaluate(() => window.__previews)).some((x) => x.endsWith('deck.pdf'))) fails.push(`sg@${width}: the PDF did not go to sg.ui.preview`);
