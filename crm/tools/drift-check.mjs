@@ -43,6 +43,19 @@ if (model) {
     same('comment targets (COMMENT_TARGETS)', m.COMMENT_TARGETS, P('crm.comment/1').on.properties.type.enum);
     same('initiative stages (INITIATIVE_STAGES)', m.INITIATIVE_STAGES.map((s) => s.id), P('crm.initiative/1').stage.enum);
   }
+  // Flows (org-task0045): crm/model/flows/<id>.json must be FLOWS as built (node crm/scripts/build-flows.mjs), and every
+  // state a flow names must be one of the model's own lists where it draws from one.
+  if (m.FLOWS) {
+    const dir = join(ROOT, 'crm', 'model', 'flows'), files = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')) : [];
+    for (const f of m.FLOWS) {
+      const p = join(dir, f.id + '.json');
+      if (!existsSync(p)) drift.push(`flow ${f.id}: crm/model/flows/${f.id}.json is missing (run node crm/scripts/build-flows.mjs)`);
+      else if (readFileSync(p, 'utf8') !== JSON.stringify(f, null, 2) + '\n') drift.push(`flow ${f.id}: crm/model/flows/${f.id}.json differs from FLOWS (run node crm/scripts/build-flows.mjs)`);
+      const ids = new Set(f.states.map((s) => s.id));
+      for (const t of f.transitions) for (const x of [t.from, t.to]) if (x != null && x !== '*' && !ids.has(x) && !/ /.test(x)) drift.push(`flow ${f.id}: a move names state ${x}, which the flow does not have`);
+    }
+    for (const n of files) if (!m.FLOWS.some((f) => f.id + '.json' === n)) drift.push(`flow file crm/model/flows/${n} has no flow in FLOWS`);
+  }
   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);
   if (m.TASK_STAGES) same('task stages (TASK_STAGES)', m.TASK_STAGES.map((s) => s.id), P('crm.task/1').stage.enum);

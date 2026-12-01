@@ -1,0 +1,45 @@
+{
+  "schema": "crm.flow/1",
+  "id": "browser",
+  "record": "crm.browsers/1",
+  "field": "derived: revoked_at",
+  "vault": "personal",
+  "states": [
+    {
+      "id": "listed",
+      "name": "On your list"
+    },
+    {
+      "id": "revoked",
+      "name": "Removed",
+      "terminal": true
+    }
+  ],
+  "free": false,
+  "transitions": [
+    {
+      "from": null,
+      "to": "listed",
+      "via": "personalVaultFiles",
+      "by": "the first browser"
+    },
+    {
+      "from": null,
+      "to": "listed",
+      "via": "browserFile (add)",
+      "by": "a listed browser"
+    },
+    {
+      "from": null,
+      "to": "listed",
+      "via": "browserFile (add, recovery)",
+      "by": "the browser that opened the vault with the recovery key"
+    },
+    {
+      "from": "listed",
+      "to": "revoked",
+      "via": "browserFile (revoke)",
+      "by": "a listed browser; never the last one"
+    }
+  ]
+}

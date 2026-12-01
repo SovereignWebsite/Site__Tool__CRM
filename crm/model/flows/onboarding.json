@@ -1,0 +1,66 @@
+{
+  "schema": "crm.flow/1",
+  "id": "onboarding",
+  "record": "crm.onboarding/1",
+  "field": "stage",
+  "when": "no track",
+  "states": [
+    {
+      "id": "invited",
+      "name": "Invited",
+      "waits": "owner"
+    },
+    {
+      "id": "qr-sent",
+      "name": "QR sent",
+      "waits": "owner"
+    },
+    {
+      "id": "uploads-in",
+      "name": "Uploads in",
+      "waits": "keeper"
+    },
+    {
+      "id": "consent-recorded",
+      "name": "Consent recorded",
+      "waits": "keeper"
+    },
+    {
+      "id": "designs-ready",
+      "name": "Designs ready",
+      "waits": "owner"
+    },
+    {
+      "id": "design-picked",
+      "name": "Design picked",
+      "waits": "keeper"
+    },
+    {
+      "id": "live",
+      "name": "Live",
+      "waits": "dinis"
+    },
+    {
+      "id": "editing",
+      "name": "Editing",
+      "waits": "owner"
+    },
+    {
+      "id": "paused",
+      "name": "Paused",
+      "waits": "dinis",
+      "terminal": true
+    }
+  ],
+  "free": true,
+  "ordered": true,
+  "transitions": [
+    {
+      "from": "*",
+      "to": "*",
+      "via": "onboardingFile",
+      "by": "the keeper",
+      "note": "a new stage starts a new since and a history line; waits defaults to the stage's"
+    }
+  ]
+}

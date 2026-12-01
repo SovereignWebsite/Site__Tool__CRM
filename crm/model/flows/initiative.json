@@ -1,0 +1,37 @@
+{
+  "schema": "crm.flow/1",
+  "id": "initiative",
+  "record": "crm.initiative/1",
+  "field": "stage",
+  "states": [
+    {
+      "id": "open",
+      "name": "Open"
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "terminal": true
+    },
+    {
+      "id": "parked",
+      "name": "Parked",
+      "terminal": true
+    }
+  ],
+  "free": true,
+  "transitions": [
+    {
+      "from": null,
+      "to": "open",
+      "via": "initiativeFile",
+      "by": "anyone"
+    },
+    {
+      "from": "*",
+      "to": "*",
+      "via": "initiativeFile",
+      "by": "the owner"
+    }
+  ]
+}

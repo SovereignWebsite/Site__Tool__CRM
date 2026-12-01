@@ -1,0 +1,68 @@
+{
+  "schema": "crm.flow/1",
+  "id": "task",
+  "record": "crm.task/1",
+  "field": "stage",
+  "states": [
+    {
+      "id": "asked",
+      "name": "Asked"
+    },
+    {
+      "id": "accepted",
+      "name": "Accepted"
+    },
+    {
+      "id": "working",
+      "name": "Working"
+    },
+    {
+      "id": "waiting",
+      "name": "Waiting"
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "terminal": true
+    },
+    {
+      "id": "parked",
+      "name": "Parked",
+      "terminal": true
+    }
+  ],
+  "free": true,
+  "transitions": [
+    {
+      "from": null,
+      "to": "asked",
+      "via": "taskFile",
+      "by": "anyone"
+    },
+    {
+      "from": "asked",
+      "to": "accepted",
+      "via": "claimTaskFile",
+      "by": "the claimant"
+    },
+    {
+      "from": "*",
+      "to": "*",
+      "via": "taskFile",
+      "by": "the owner"
+    },
+    {
+      "from": "*",
+      "to": "done",
+      "via": "answerFiles",
+      "by": "whoever answers the task's decision"
+    },
+    {
+      "from": null,
+      "to": "*",
+      "via": "taskFromBoardItem",
+      "by": "a migration, shown first",
+      "note": "a board item held as a company becomes a task"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "crm.flow/1",
+  "id": "draft",
+  "record": "drafts/<id>.json (v: 1)",
+  "field": "derived: approval and send",
+  "states": [
+    {
+      "id": "draft",
+      "name": "Draft"
+    },
+    {
+      "id": "approved",
+      "name": "Approved"
+    },
+    {
+      "id": "sent",
+      "name": "Sent",
+      "terminal": true
+    }
+  ],
+  "free": false,
+  "transitions": [
+    {
+      "from": null,
+      "to": "draft",
+      "via": "outboxDraftFile",
+      "by": "the writer"
+    },
+    {
+      "from": "draft",
+      "to": "approved",
+      "via": "approvalFile",
+      "by": "a person who signs it off (passkey every time)"
+    },
+    {
+      "from": "approved",
+      "to": "sent",
+      "via": "the Email Cell (sent/)",
+      "by": "the cell"
+    }
+  ]
+}

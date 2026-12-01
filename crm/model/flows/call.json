@@ -1,0 +1,43 @@
+{
+  "schema": "crm.flow/1",
+  "id": "call",
+  "record": "crm.comment/1",
+  "field": "kind call, and its replies",
+  "states": [
+    {
+      "id": "asked",
+      "name": "Call asked"
+    },
+    {
+      "id": "booked",
+      "name": "Booked",
+      "terminal": true
+    },
+    {
+      "id": "resolved",
+      "name": "Resolved",
+      "terminal": true
+    }
+  ],
+  "free": false,
+  "transitions": [
+    {
+      "from": null,
+      "to": "asked",
+      "via": "commentFile (kind call)",
+      "by": "anyone"
+    },
+    {
+      "from": "asked",
+      "to": "booked",
+      "via": "commentFile (a reply with call.booked)",
+      "by": "anyone"
+    },
+    {
+      "from": "asked",
+      "to": "resolved",
+      "via": "commentFile (kind resolved)",
+      "by": "anyone"
+    }
+  ]
+}

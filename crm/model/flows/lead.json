@@ -1,0 +1,57 @@
+{
+  "schema": "crm.flow/1",
+  "id": "lead",
+  "record": "crm.lead/1",
+  "field": "stage",
+  "states_from": "crm/stages.json (these are the defaults)",
+  "states": [
+    {
+      "id": "new",
+      "name": "New"
+    },
+    {
+      "id": "contacted",
+      "name": "Contacted"
+    },
+    {
+      "id": "talking",
+      "name": "Talking"
+    },
+    {
+      "id": "proposal",
+      "name": "Proposal"
+    },
+    {
+      "id": "won",
+      "name": "Won",
+      "terminal": true
+    },
+    {
+      "id": "parked",
+      "name": "Parked",
+      "terminal": true
+    }
+  ],
+  "free": true,
+  "transitions": [
+    {
+      "from": null,
+      "to": "new",
+      "via": "companyFiles",
+      "by": "anyone who can write the vault"
+    },
+    {
+      "from": "*",
+      "to": "*",
+      "via": "leadEditFile",
+      "by": "the owner"
+    },
+    {
+      "from": "*",
+      "to": "stage marked done",
+      "via": "answerFiles",
+      "by": "whoever answers the decision",
+      "note": "only when crm/stages.json marks a stage done"
+    }
+  ]
+}

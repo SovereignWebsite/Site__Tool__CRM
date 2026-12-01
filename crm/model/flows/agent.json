@@ -1,0 +1,40 @@
+{
+  "schema": "crm.flow/1",
+  "id": "agent",
+  "record": "crm.person/1",
+  "field": "agent.status",
+  "when": "type agent",
+  "states": [
+    {
+      "id": "active",
+      "name": "Active"
+    },
+    {
+      "id": "ended",
+      "name": "Ended",
+      "terminal": true
+    }
+  ],
+  "free": false,
+  "transitions": [
+    {
+      "from": null,
+      "to": "active",
+      "via": "the historian's sync from the agent's agent.json",
+      "by": "cl-1.crm.historian"
+    },
+    {
+      "from": "active",
+      "to": "active",
+      "via": "the same sync",
+      "by": "cl-1.crm.historian",
+      "note": "a hand-over: agent.session is replaced, the identity (agent.name) stays"
+    },
+    {
+      "from": "active",
+      "to": "ended",
+      "via": "the same sync",
+      "by": "cl-1.crm.historian"
+    }
+  ]
+}

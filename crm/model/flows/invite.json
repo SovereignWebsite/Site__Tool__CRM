@@ -1,0 +1,47 @@
+{
+  "schema": "crm.flow/1",
+  "id": "invite",
+  "record": "crm.onboarding/1",
+  "field": "stage",
+  "when": "track member",
+  "states": [
+    {
+      "id": "invited",
+      "name": "Invited",
+      "waits": "owner"
+    },
+    {
+      "id": "key-in",
+      "name": "Key received",
+      "waits": "keeper"
+    },
+    {
+      "id": "sealed",
+      "name": "Vault sealed",
+      "waits": "owner"
+    },
+    {
+      "id": "opened",
+      "name": "Vault opened",
+      "waits": "keeper",
+      "terminal": true
+    },
+    {
+      "id": "paused",
+      "name": "Paused",
+      "waits": "dinis",
+      "terminal": true
+    }
+  ],
+  "free": true,
+  "ordered": true,
+  "transitions": [
+    {
+      "from": "*",
+      "to": "*",
+      "via": "onboardingFile",
+      "by": "the keeper",
+      "note": "a case keeps its track"
+    }
+  ]
+}

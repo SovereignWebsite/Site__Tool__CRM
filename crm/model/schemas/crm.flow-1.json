@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.flow-1.json",
+  "title": "crm.flow/1",
+  "description": "A record kind's state machine as data: its states and the moves the model makes between them. Generated from crm.mjs FLOWS into crm/model/flows/; never edited by hand.",
+  "x-crm": {
+    "path": "crm/model/flows/<id>.json (in the repository, not a vault)",
+    "status": "current (org-task0045)",
+    "model": "Site__Tool__CRM crm/model/crm.mjs FLOWS, flowCounts; crm/scripts/build-flows.mjs",
+    "read_as_same": [],
+    "key": "the file name"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "record",
+    "field",
+    "states",
+    "transitions",
+    "free"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.flow/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z-]*$"
+    },
+    "record": {
+      "type": "string"
+    },
+    "field": {
+      "type": "string"
+    },
+    "when": {
+      "type": "string"
+    },
+    "vault": {
+      "type": "string"
+    },
+    "states_from": {
+      "type": "string"
+    },
+    "states": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "waits": {
+            "type": "string"
+          },
+          "terminal": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "via",
+          "by"
+        ],
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null: the record is created; *: any state"
+          },
+          "to": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string",
+            "description": "the writer that makes the move"
+          },
+          "by": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "free": {
+      "type": "boolean",
+      "description": "true where the model allows any move between states today"
+    },
+    "ordered": {
+      "type": "boolean",
+      "description": "the states have an order (a step number is shown)"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "crm.flow/1",
+  "id": "blocker",
+  "record": "crm.comment/1",
+  "field": "kind blocker, and its replies",
+  "states": [
+    {
+      "id": "open",
+      "name": "Blocked"
+    },
+    {
+      "id": "resolved",
+      "name": "Resolved",
+      "terminal": true
+    }
+  ],
+  "free": false,
+  "transitions": [
+    {
+      "from": null,
+      "to": "open",
+      "via": "commentFile (kind blocker)",
+      "by": "anyone"
+    },
+    {
+      "from": "open",
+      "to": "resolved",
+      "via": "commentFile (kind resolved, reply_to)",
+      "by": "anyone"
+    }
+  ]
+}

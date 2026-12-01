@@ -1,0 +1,32 @@
+{
+  "schema": "crm.flow/1",
+  "id": "decision",
+  "record": "crm.decision/1",
+  "field": "answer",
+  "states": [
+    {
+      "id": "open",
+      "name": "Waiting"
+    },
+    {
+      "id": "answered",
+      "name": "Answered",
+      "terminal": true
+    }
+  ],
+  "free": false,
+  "transitions": [
+    {
+      "from": null,
+      "to": "open",
+      "via": "a decision file",
+      "by": "whoever asks"
+    },
+    {
+      "from": "open",
+      "to": "answered",
+      "via": "answerFiles",
+      "by": "the person it waits on"
+    }
+  ]
+}
