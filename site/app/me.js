@@ -381,6 +381,22 @@ export const newBatchId = () => BATCH.newBatchId();
 // Dinis Cruz, 24 Nov 2026 (via a.maestro): "you can actually put questions in there for me ... as simple as pick ABC".
 const ANSWERED = 'crm.answered';        // decision ids answered in this browser (a convenience; the record is the signed answer)
 export const answeredHere = () => { try { return JSON.parse(localStorage.getItem(ANSWERED) || '[]'); } catch { return []; } };
+// A sealed vault hand-over waiting for this browser at for/<fp>/ (org-task0063, the self-serve join; cl-1.crm.onboarding's
+// spec): an item { id, kind: 'handover', sealed } beside the decisions. Found without opening anything; the page offers one
+// Open button, because the passkey can be asked only on a press. Opening it is receive (trusted signers only, a step).
+const PICKED = 'crm.picked'; // hand-over ids opened in this browser (not secret)
+const pickedHere = () => { try { return JSON.parse(ls.get(PICKED) || '[]'); } catch { return []; } };
+export function markPicked(itemId) { ls.set(PICKED, JSON.stringify([...new Set([...pickedHere(), String(itemId)])].slice(-50))); }
+export async function handoverWaiting() {
+  const id = await existingIdentity(); if (!id) return null;
+  const fp = id.bundle.signing_fingerprint.replace(':', '-');
+  try { const r = await fetch('for/index.json', { cache: 'no-store' }); if (!r.ok || !((await r.json()).fingerprints || []).includes(fp)) return null; } catch { return null; }
+  try {
+    const r = await fetch(`for/${fp}/index.json`, { cache: 'no-store' }); if (!r.ok) return null;
+    const it = ((await r.json()).items || []).find((x) => x && x.kind === 'handover' && typeof x.id === 'string' && typeof x.sealed === 'string' && !pickedHere().includes(x.id));
+    return it ? { id: it.id, sealed: it.sealed } : null;
+  } catch { return null; }
+}
 export async function forYou() {
   const id = await existingIdentity(); if (!id) return { loggedIn: false, items: [] };
   let list = { items: [] };
@@ -392,6 +408,7 @@ export async function forYou() {
   if (listed) { try { const r = await fetch(`for/${fp}/index.json`, { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {} }
   const done = answeredHere(), items = [];
   for (const it of list.items || []) {
+    if (it?.kind === 'handover') continue; // a sealed vault hand-over, picked up on You (handoverWaiting), not a decision
     try {
       const r = await openSealed(id, it.sealed, TRUSTED);
       if (r.needsConfirm) { items.push({ id: it.id, error: `signed by a key this page does not know (${r.signer || 'unsigned'}): not shown` }); continue; }
