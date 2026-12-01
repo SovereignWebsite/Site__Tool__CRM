@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault admin</title>
+<!--
+  The vault's admin page (Dinis Cruz, 1 Dec 2026: "add admin section to this vault that we can use to create pages that
+  allow us to manage and improve the vault from inside the vault (this is a set of pages to add only to this vault)").
+  It lives at admin/index.html in the CRM team vault only. Read-only: it lists the vault's tree through sg.vfs.list (sizes
+  come with the listing, no file is read) and shows what makes the vault slow to open and what to do about it, including
+  the sgit techniques. It never reads or shows a key. Built by crm/vault-app/build.mjs vov. By cl-1.crm.vault-app, Apache-2.0.
+-->
+<style>
+:root { --ink:#1a1b1e; --muted:#5d6470; --line:#e2e4e8; --bg:#f7f7f5; --card:#fff; --warn:#8a4b00; --warnbg:#fdf3e1; --ok:#1d6b3a; --accent:#1f4e79; }
+@media (prefers-color-scheme: dark) { :root { --ink:#e8e8ea; --muted:#a2a8b3; --line:#30343b; --bg:#16181c; --card:#1e2127; --warn:#f0b25a; --warnbg:#2d2416; --ok:#7bd39a; --accent:#8cb8e8; } }
+* { box-sizing: border-box; }
+body { margin:0; font:16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:var(--bg); }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 28px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 32px 0 8px; }
+.lead { color: var(--muted); margin: 0 0 16px; }
+.tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--card); border:1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.tile b { display:block; font-size: 26px; } .tile span { color: var(--muted); font-size: 14px; }
+.tile.bad { border-color: var(--warn); background: var(--warnbg); }
+table { width:100%; border-collapse: collapse; background: var(--card); border:1px solid var(--line); border-radius: 10px; overflow:hidden; font-size: 15px; }
+th, td { text-align:left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--muted); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.wrap { overflow-x: auto; }
+.note { background: var(--warnbg); color: var(--warn); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+.ok { color: var(--ok); }
+code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
+pre { background: var(--card); border:1px solid var(--line); border-radius: 10px; padding: 10px 12px; overflow-x:auto; font-size: 13px; }
+ul { padding-left: 20px; } li { margin: 4px 0; }
+.muted { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Vault admin</h1>
+  <p class="lead" id="lead">Reading the vault's tree…</p>
+  <div id="out"></div>
+</main>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function kb(n) { return n == null ? '?' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB'; }
+  function ready() { try { window.parent && window.parent !== window && window.parent.postMessage({ type: 'sg-app-ready' }, '*'); } catch (e) {} }
+  var isDir = function (e) { return e && (e.dir === true || /dir|folder|tree/i.test(String(e.type || '')) || String(e.path || '').endsWith('/')); };
+  // What the CRM app reads when it opens (kept in step with crm/vault-app/app.html READ_PREFIXES).
+  var DATA = /^(manifest\.json$|crm\/|orgs\/|people\/|drafts\/|sent\/|mail\/)/;
+  async function walk() {
+    var files = [], dirs = [], lists = 0;
+    async function go(prefix, depth) {
+      if (depth > 14) return;
+      var entries; lists++;
+      try { entries = await sg.vfs.list(prefix); } catch (e) { if (prefix === '') { entries = await sg.vfs.list('/'); } else return; }
+      var kids = 0;
+      for (var i = 0; i < (entries || []).length; i++) {
+        var e = entries[i], p = String(e.path || (prefix + e.name)).replace(/^\/+/, '').replace(/\/$/, '');
+        if (!p || /^(\.vault|\.sg_vault)(\/|$)/.test(p)) continue;
+        kids++;
+        if (isDir(e)) { if (/^subvaults(\/|$)/.test(p) && p !== 'subvaults') { dirs.push({ path: p, linked: true, kids: 0 }); continue; } var d = { path: p, kids: 0 }; dirs.push(d); d.kids = await go(p + '/', depth + 1); }
+        else files.push({ path: p, size: typeof e.size === 'number' ? e.size : null });
+      }
+      return kids;
+    }
+    await go('', 0);
+    return { files: files, dirs: dirs, lists: lists };
+  }
+  function render(t) {
+    var files = t.files, dirs = t.dirs.filter(function (d) { return !d.linked; });
+    var bytes = files.reduce(function (n, f) { return n + (f.size || 0); }, 0);
+    var data = files.filter(function (f) { return DATA.test(f.path) && /\.(json|eml|sig)$/.test(f.path); });
+    var dataDirs = dirs.filter(function (d) { return DATA.test(d.path + '/'); });
+    var openReqs = dataDirs.length + 1 + data.length;
+    var single = dirs.filter(function (d) { return d.kids === 1; });
+    var tiny = files.filter(function (f) { return f.size != null && f.size < 1024; });
+    var top = {};
+    files.forEach(function (f) { var k = f.path.indexOf('/') < 0 ? '(root)' : f.path.split('/')[0]; (top[k] = top[k] || { files: 0, bytes: 0, dirs: 0, single: 0 }); top[k].files++; top[k].bytes += f.size || 0; });
+    dirs.forEach(function (d) { var k = d.path.split('/')[0]; (top[k] = top[k] || { files: 0, bytes: 0, dirs: 0, single: 0 }); top[k].dirs++; if (d.kids === 1) top[k].single++; });
+    var groups = {};
+    single.forEach(function (d) { var parent = d.path.split('/').slice(0, -1).join('/') || '(root)', name = d.path.split('/').pop().replace(/\d+$/, '…'); var k = parent + '/' + name; groups[k] = (groups[k] || 0) + 1; });
+    var links = files.filter(function (f) { return /\.link\.json$/.test(f.path); });
+    var patches = files.filter(function (f) { return /^patches\//.test(f.path); }).sort(function (a, b) { return a.path < b.path ? 1 : -1; });
+    var largest = files.slice().sort(function (a, b) { return (b.size || 0) - (a.size || 0); }).slice(0, 10);
+    var tile = function (n, label, bad) { return '<div class="tile' + (bad ? ' bad' : '') + '"><b>' + esc(n) + '</b><span>' + esc(label) + '</span></div>'; };
+    $('#lead').textContent = 'What this vault holds, what makes it slow to open, and what to do about it. Read-only: nothing here changes the vault.';
+    var h = '<div class="tiles">' + tile(files.length, 'files') + tile(dirs.length, 'folders') + tile(kb(bytes), 'in all') +
+      tile(openReqs, 'requests to open the CRM app (about)', openReqs > 150) + tile(single.length, 'folders with one item', single.length > 20) + tile(tiny.length, 'files under 1 KB', tiny.length > 150) + '</div>';
+    h += '<p class="muted">The CRM app lists each data folder and reads each data file one at a time through the host: about one request per folder and one per file. This page itself took ' + t.lists + ' listings.</p>';
+    h += '<h2>By top-level folder</h2><div class="wrap"><table><tr><th>Folder</th><th class="n">Files</th><th class="n">Folders</th><th class="n">One-item folders</th><th class="n">Size</th></tr>' +
+      Object.keys(top).sort().map(function (k) { var r = top[k]; return '<tr><td><code>' + esc(k) + '</code></td><td class="n">' + r.files + '</td><td class="n">' + r.dirs + '</td><td class="n">' + r.single + '</td><td class="n">' + kb(r.bytes) + '</td></tr>'; }).join('') + '</table></div>';
+    var g = Object.keys(groups).sort(function (a, b) { return groups[b] - groups[a]; });
+    h += '<h2>Folders that hold one item</h2>' + (g.length ? '<p>A folder\'s meaning should come from what is inside it: a folder that will only ever hold one file is better as that file, in the shared parent folder.</p><div class="wrap"><table><tr><th>Pattern</th><th class="n">Folders</th></tr>' +
+      g.slice(0, 15).map(function (k) { return '<tr><td><code>' + esc(k) + '</code></td><td class="n">' + groups[k] + '</td></tr>'; }).join('') + '</table></div>' : '<p class="ok">None.</p>');
+    h += '<h2>Largest files</h2><div class="wrap"><table><tr><th>File</th><th class="n">Size</th></tr>' + largest.map(function (f) { return '<tr><td><code>' + esc(f.path) + '</code></td><td class="n">' + kb(f.size) + '</td></tr>'; }).join('') + '</table></div>';
+    h += '<h2>Linked vaults</h2>' + (links.length ? '<ul>' + links.map(function (f) { return '<li><code>' + esc(f.path) + '</code></li>'; }).join('') + '</ul><p class="muted">Read-only links (vault-in-vault). The CRM screens come from <code>subvaults/crm-ui</code>, so code changes are commits in that vault, never merged with this vault\'s data.</p>' : '<p>None.</p>');
+    h += '<h2>Patches waiting here</h2>' + (patches.length ? '<div class="wrap"><table><tr><th>File</th><th class="n">Size</th></tr>' + patches.slice(0, 25).map(function (f) { return '<tr><td><code>' + esc(f.path) + '</code></td><td class="n">' + kb(f.size) + '</td></tr>'; }).join('') + '</table></div>' + (patches.length > 25 ? '<p class="muted">and ' + (patches.length - 25) + ' more.</p>' : '') : '<p>None.</p>');
+    h += '<h2>What to do (sgit)</h2><ul>' +
+      '<li><b>Fewer, fuller folders.</b> Move one-file folders up into their parent in one commit (<code>git mv</code>-style, then <code>sgit commit</code> and <code>sgit push</code>); keep a folder only for an item that holds more (notes, pictures, inbox).</li>' +
+      '<li><b>Code out of the data vault (Vault of Vaults).</b> The CRM screens live in their own vault, linked here read-only at <code>subvaults/crm-ui</code>; a UI release is a commit there, never a merge with data here.</li>' +
+      '<li><b>One-request reads for hot files.</b> <code>sgit cache add &lt;path&gt;</code> stores an encrypted copy (up to 1 MB, <code>--value</code>) or a pointer (<code>--pointer</code>) at a derived location, so a reader that knows the path fetches it in one request; <code>sgit cache status</code> and <code>sgit cache repair</code> keep it fresh.</li>' +
+      '<li><b>Agents read less.</b> <code>sgit clone-branch</code> fetches the head only; <code>sgit fetch &lt;path&gt;</code> brings one file on demand.</li>' +
+      '<li><b>Storage.</b> <code>sgit pack stats</code> and <code>sgit pack compact</code> show and pack the objects; <code>sgit check</code> checks the vault\'s integrity.</li></ul>' +
+      '<p class="muted">Found a problem with sgit or the vault pages? Tell cl-1.crm.vault-app: it goes to the SGit team.</p>';
+    $('#out').innerHTML = h;
+    ready();
+  }
+  if (!(window.sg && window.sg.vfs && typeof window.sg.vfs.list === 'function')) { $('#lead').textContent = 'Open this page inside the vault (SG/Vault) to see the vault\'s health.'; ready(); return; }
+  walk().then(render).catch(function (e) { $('#lead').textContent = 'Could not read the vault\'s tree: ' + e.message; ready(); });
+})();
+</script>
+</body>
+</html>

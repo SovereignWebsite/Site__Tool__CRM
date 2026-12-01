@@ -6,6 +6,7 @@
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -68,4 +69,48 @@ export function buildVaultApp(out = join(ROOT, 'crm/_build/vault-app')) {
   return { out, bytes: html.length };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) console.log(buildVaultApp(process.argv[2]));
+// Vault of Vaults (Dinis Cruz, 1 Dec 2026: "refactor all the code ... out of this vault, using the VoV technique (since this
+// will allow us to reuse this CRM Vault UI code into other CRM Data code"). The UI lives in its own vault (crm-ui/: app.css,
+// app.js, version.json, and its own index.html showing the demo); a CRM data vault keeps only its data and a small loader
+// (loader/index.html) that loads the UI from the linked UI vault at subvaults/crm-ui/ (a read-only sub-vault link, the
+// platform's vault-in-vault: SUB-VAULTS-AND-LINKS.md), with sg.loadCss and sg.loadJs. If the link cannot be read, the
+// loader tries crm-ui-fallback/ in the data vault (a copy kept during the move), then says plainly what is missing.
+export function buildVoV(out = join(ROOT, 'crm/_build/vov')) {
+  const { out: full } = buildVaultApp(join(out, 'crm-ui'));
+  const html = readFileSync(join(full, 'index.html'), 'utf8');
+  const take = (open, close) => { const i = html.indexOf(open), j = html.indexOf(close, i); if (i < 0 || j < 0) throw new Error(`app.html: no ${open}`); return [i, j + close.length, html.slice(i + open.length, j)]; };
+  const [si, sj, css] = take('<style>', '</style>');
+  const [ci, cj, js] = take('<script>', '</script>');
+  if (html.indexOf('<script', cj) >= 0 || html.indexOf('<style', sj) >= 0) throw new Error('app.html has more than one <style> or <script>: the split would lose one');
+  let version = 'dev';
+  try { version = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch {}
+  writeFileSync(join(full, 'app.css'), css.trim() + '\n');
+  writeFileSync(join(full, 'app.js'), js.trim() + '\n');
+  writeFileSync(join(full, 'version.json'), JSON.stringify({ app: 'crm-vault-app', commit: version, built: new Date().toISOString().slice(0, 19) + 'Z', from: 'Site__Tool__CRM crm/vault-app' }, null, 2) + '\n');
+  writeFileSync(join(full, 'README.md'), `# CRM vault app (the UI)\n\nThe CRM vault's user interface, kept in its own vault so any CRM data vault can use it (Vault of Vaults). A CRM data vault links this vault at \`subvaults/crm-ui\` and its \`index.html\` loads \`app.css\` and \`app.js\` from here. Opened on its own, this vault shows a made-up demo.\n\nBuilt from SovereignWebsite/Site__Tool__CRM \`crm/vault-app\` at ${version} by \`node crm/vault-app/build.mjs vov\`. Code: Apache-2.0.\n`);
+  const loader = `<script>
+// The CRM data vault's loader (Vault of Vaults): the UI comes from the linked CRM UI vault, this vault holds the data.
+(function () {
+  var BASES = ['subvaults/crm-ui/', 'crm-ui-fallback/'];
+  function say(t) { var m = document.getElementById('main') || document.body; var p = document.createElement('p'); p.className = 'warn'; p.textContent = t; m.innerHTML = ''; m.appendChild(p); try { window.parent && window.parent !== window && window.parent.postMessage({ type: 'sg-app-ready' }, '*'); } catch (e) {} }
+  if (!(window.sg && typeof window.sg.loadJs === 'function' && typeof window.sg.loadCss === 'function')) { say('Open this vault in SG/Vault to see it as an app: it loads its screens from the linked CRM UI vault.'); return; }
+  (async function () {
+    var last = null;
+    for (var i = 0; i < BASES.length; i++) {
+      try { await window.sg.loadCss(BASES[i] + 'app.css'); await window.sg.loadJs(BASES[i] + 'app.js'); window.__crmUiFrom = BASES[i]; return; } catch (e) { last = e; }
+    }
+    say('The CRM screens could not be loaded: this vault links them from the CRM UI vault (subvaults/crm-ui), and that link could not be read here (' + (last && last.message || 'unknown') + ').');
+  })();
+})();
+</script>`;
+  const shell = html.slice(0, si) + '<style>.warn{font:16px/1.5 system-ui,sans-serif;padding:24px;color:#8a4b00}</style>' + html.slice(sj, ci) + loader + html.slice(cj);
+  if (/\/\*__DEMO__\*\/\{"/.test(shell) || shell.length > 20000) throw new Error(`the loader carries app code or data (${shell.length} bytes)`);
+  // The admin pages, for the CRM team vault only (Dinis Cruz, 1 Dec 2026): admin/index.html, self-contained.
+  mkdirSync(join(out, 'admin'), { recursive: true });
+  writeFileSync(join(out, 'admin', 'index.html'), readFileSync(join(ROOT, 'crm/vault-app/admin.html'), 'utf8'));
+  mkdirSync(join(out, 'loader'), { recursive: true });
+  writeFileSync(join(out, 'loader', 'index.html'), shell);
+  return { out, ui_js: js.length, ui_css: css.length, loader: shell.length };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) console.log(process.argv[2] === 'vov' ? buildVoV(process.argv[3]) : buildVaultApp(process.argv[2]));
