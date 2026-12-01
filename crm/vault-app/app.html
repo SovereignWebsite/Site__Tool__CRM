@@ -738,12 +738,14 @@ const AGENT_TOOLS = (() => {
       describe: AGENT.describeEvent,
       greet: 'Say hello to me in one or two sentences, and name the one or two things in this CRM that most need me today. Use crm_summary first.',
       create: () => {
-        const hide = LLM.unsecret, cap = (t) => AGENT.capText(t);
+        const hide = LLM.unsecret, cap = (t) => AGENT.capText(t), owner = (V && V.manifest && V.manifest.owner) || '';
         const tools = [
           ...AGENT_TOOLS.makeReadTools({ v: V, crm: CRM, now: NOW, hide, cap }),
           ...AGENT_TOOLS.makeBrowserTools({ getPageText: () => JSON.stringify(LLM.redact(window.__crmView || {})), hide, cap }),
+          // Proposes a board item (crm.task/1); written nowhere: Confirm shows the text to add by hand.
+          ...AGENT_TOOLS.makeTaskTools({ v: V, crm: CRM, owner, by: `${owner || 'The person'} via cl-1.crm.llm browser agent`, hide, now: () => NOW }),
         ];
-        return AGENT.createAgent({ provider, tools, person: (V && V.manifest && V.manifest.owner) || '', gate: () => LLM.confidentialGate(window.__crmView || {}, provider).refuse });
+        return AGENT.createAgent({ provider, tools, person: owner, gate: () => LLM.confidentialGate(window.__crmView || {}, provider).refuse });
       },
       // No write grant yet: Confirm shows the exact text to add by hand (cl-1.crm.vault-app's conditions apply once there is one).
       onConfirm: async (p) => ({ copy: `${p.path || ''}\n${JSON.stringify(p.after || p, null, 2)}` }),

@@ -217,3 +217,64 @@ export function makeBrowserTools({ getPageText, getUx, person = null, sections =
   }
   return tools;
 }
+
+// ---------- draft_board_item (org-task0043; cl-1.conductor.crm said go ahead on 1 Dec 2026, about 15:14 UTC) ----------
+// A new task for the team's board (crm/tasks/<id>.json, crm.task/1, cl-1.crm.ontologist's model), proposed only: the model
+// gives a title and, if it likes, an owner, a company, a next step with its day, and a reason; this builds the record with
+// the model's own taskFile (so it is checked exactly as a person's would be) and says it in words. Nothing is written here.
+const TASK_ID = /^org-task(\d{4,})$/;
+export function nextTaskId(v) {
+  const n = Math.max(0, ...(v.tasks || []).map((t) => Number((TASK_ID.exec(t.id || '') || [])[1] || 0)));
+  return `org-task${String(n + 1).padStart(4, '0')}`;
+}
+// args: { title, owner?, about? (a company's name or id), next_step?, next_step_due? (yyyy-mm-dd), why? }.
+// Returns { proposal } or { error }.
+export function proposeTask(v, args, { crm, owner = '', by = '', now = Date.now() } = {}) {
+  const a = args || {}, text = (x) => String(x ?? '').trim();
+  const title = text(a.title).replace(/\s+/g, ' ');
+  if (!title) return { error: 'a board item needs a title' };
+  if (title.length > 120) return { error: 'the title is longer than 120 characters; make it shorter' };
+  const same = (v.tasks || []).find((t) => fold(t.title) === fold(title) && !['done', 'parked'].includes(t.stage));
+  if (same) return { error: `the board already has this: ${same.id}, "${same.title}" (${same.stage})` };
+  let about = null;
+  if (text(a.about)) {
+    const q = fold(a.about), orgs = v.orgs || [];
+    const hits = orgs.filter((o) => o.id === text(a.about) || fold(o.name) === q);
+    const near = hits.length ? hits : orgs.filter((o) => fold(o.name).includes(q));
+    if (near.length !== 1) return { error: near.length ? `"${a.about}" matches ${near.length} companies; give its id` : `no company "${a.about}" here` };
+    about = near[0].id;
+  }
+  const who = text(a.owner) || owner;
+  if (!who) return { error: 'a board item needs an owner' };
+  const due = text(a.next_step_due);
+  if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return { error: 'next_step_due must be yyyy-mm-dd' };
+  if (due && !text(a.next_step)) return { error: 'a day for the next step needs the next step' };
+  const id = nextTaskId(v), at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
+  let file;
+  try { [file] = crm.taskFile(v, { id, title, stage: 'asked', owner: who, about, next_step: text(a.next_step), next_step_due: due, at, by: by || who }); }
+  catch (e) { return { error: `it does not fit crm.task/1: ${e.message}` }; }
+  const org = about ? (v.orgs || []).find((o) => o.id === about) : null;
+  const words = [
+    `A new item on the board: ${id}, "${title}".`,
+    `Stage: Asked. Owner: ${who}.`,
+    ...(org ? [`About: ${org.name}.`] : []),
+    ...(file.record.next_step ? [`Next step: ${sentence(file.record.next_step)}${due ? ` Due ${due}.` : ''}`] : []),
+    ...(text(a.why) ? [`Reason given: ${text(a.why).slice(0, 200)}`] : []),
+    `Made by ${by || who}. The id is the next free number in this vault; whoever adds it may give it another.`,
+  ].join('\n');
+  return { proposal: { kind: 'task', path: file.path, before: null, after: file.record, words } };
+}
+// v: the open vault. crm: the CRM model (taskFile). owner: the default owner's display name. by: e.g. "Owner A via
+// cl-1.crm.llm browser agent". now: () => ms.
+export function makeTaskTools({ v, crm, owner = '', by = '', hide = (x) => String(x ?? ''), now = () => Date.now() }) {
+  if (!v || typeof crm?.taskFile !== 'function') return [];
+  return [{ name: 'draft_board_item', kind: 'act', about: 'propose a new item for the team\'s board; the person sees it in words and confirms or not; nothing is written by this',
+    args: { title: { type: 'string', required: true, about: 'what needs doing, in a short line' }, owner: { type: 'string', about: 'who does it, by name; empty for the person' }, about: { type: 'string', about: 'a company name or id, if it is about one' }, next_step: { type: 'string' }, next_step_due: { type: 'string', about: 'yyyy-mm-dd' }, why: { type: 'string', about: 'one short reason, at most 200 characters' } },
+    run: async (args) => {
+      // A key-shaped string never goes into a record, even one only shown to copy.
+      if (Object.values(args || {}).some((x) => typeof x === 'string' && hide(x) !== x)) return 'Not proposed: it holds something that looks like a key or a secret; leave that out.';
+      const r = proposeTask(v, args, { crm, owner, by, now: now() });
+      if (r.error) return `Not proposed: ${r.error}.`;
+      return { proposal: { ...r.proposal, words: hide(r.proposal.words) } };
+    } }];
+}

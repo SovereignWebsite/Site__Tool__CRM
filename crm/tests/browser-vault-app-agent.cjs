@@ -58,7 +58,7 @@ function mockVault(opts) {
     return p;
   };
   for (const [width, tag] of [[1200, 'wide'], [390, 'phone']]) {
-    const p = await open(width, { confidential: false, script: ['{"tool":"crm_summary","args":{},"why":"to see what is here"}', '{"tool":"board","args":{"stage":""}}', '{"answer":"Hello, Owner A. One lead is open: Example Analytics, the deck is due on 3 December."}', '{"tool":"find_person","args":{"name":"ana"}}', '{"answer":"Ana Costa is the CTO at Example Analytics."}'] });
+    const p = await open(width, { confidential: false, script: ['{"tool":"crm_summary","args":{},"why":"to see what is here"}', '{"tool":"board","args":{"stage":""}}', '{"answer":"Hello, Owner A. One lead is open: Example Analytics, the deck is due on 3 December."}', '{"tool":"find_person","args":{"name":"ana"}}', '{"answer":"Ana Costa is the CTO at Example Analytics."}', '{"tool":"draft_board_item","args":{"title":"Chase Example Analytics","about":"analytics"},"why":"asked"}', '{"answer":"Proposed: confirm it to get the text to add."}'] });
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
     await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
     check(tag, 'the agent is offered, not ticked', await p.$eval('.ask-agent', (x) => !x.hidden) && !(await p.$eval('#ask-agent', (x) => x.checked)));
@@ -87,6 +87,15 @@ function mockVault(opts) {
     await p.fill('#ask-q', 'Who is Ana?'); await p.click('#ask-go');
     await p.waitForFunction(() => document.querySelectorAll('.ask-agent-turn .ask-label').length === 2 && /Written by a model with tools/.test(document.querySelectorAll('.ask-agent-turn .ask-label')[1].textContent));
     check(tag, 'a typed question goes through the agent, with the history', (await p.$$eval('.ask-agent-turn .ask-text', (x) => x[1].textContent)) === 'Ana Costa is the CTO at Example Analytics.' && (await p.evaluate(() => window.__llm.calls.at(-1).messages.some((m) => m.role === 'user' && /asked by|Say hello to me/.test(m.content)))));
+    // A proposed board item: shown in words; Confirm gives the text to copy and writes nothing.
+    await p.fill('#ask-q', 'Put chasing Example Analytics on the board'); await p.click('#ask-go');
+    await p.waitForSelector('.ask-proposal .ask-confirm');
+    const words = await p.textContent('.ask-proposal pre');
+    check(tag, 'a board item is proposed in words', /^A new item on the board: org-task0001, "Chase Example Analytics"\.\nStage: Asked\. Owner: Owner A\.\nAbout: Example Analytics \(mock\)\./.test(words) && /Owner A via cl-1\.crm\.llm browser agent/.test(words));
+    await p.click('.ask-proposal .ask-confirm');
+    await p.waitForSelector('.ask-proposal .ask-copy');
+    const copy = await p.textContent('.ask-proposal .ask-copy');
+    check(tag, 'Confirm offers the record to copy, as crm.task/1', copy.startsWith('crm/tasks/org-task0001.json\n') && JSON.parse(copy.slice(copy.indexOf('\n') + 1)).schema === 'crm.task/1');
     check(tag, 'nothing was written to the vault', (await p.evaluate(() => window.__llm.writes)) === 0);
     check(tag, 'no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await p.screenshot({ path: path.join(shots, `vault-app-agent-${tag}.png`), fullPage: false });

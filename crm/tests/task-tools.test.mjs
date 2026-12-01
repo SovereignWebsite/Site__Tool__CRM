@@ -1,0 +1,87 @@
+// draft_board_item: the browser agent proposes a new board item (crm.task/1), built and checked by the CRM model's own
+// taskFile, said in words, and written nowhere. Made-up data only. By cl-1.crm.llm@SovereignWebsite.dinis, 2026-12-01.
+// Apache-2.0.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as CRM from '../model/crm.mjs';
+import { proposeTask, nextTaskId, makeTaskTools } from '../llm/tools.mjs';
+import { createAgent } from '../llm/agent.mjs';
+import { unsecret } from '../llm/llm.mjs';
+
+const NOW = Date.parse('2026-12-01T16:00:00Z');
+const BY = 'Owner A via cl-1.crm.llm browser agent';
+const V = {
+  orgs: [{ id: 'o01', name: 'Example Analytics (mock)' }, { id: 'o02', name: 'Example Bakery (mock)' }, { id: 'o03', name: 'Example Bank (mock)' }],
+  people: [], initiatives: [],
+  tasks: [
+    { schema: 'crm.task/1', id: 'org-task0007', title: 'Write the welcome email', stage: 'working', owner: 'Owner A', updated_at: '2026-12-01T10:00:00Z' },
+    { schema: 'crm.task/1', id: 'org-task0012', title: 'Old idea', stage: 'parked', owner: 'Owner A', updated_at: '2026-12-01T10:00:00Z' },
+    { schema: 'crm.task/1', id: 'custom-id', title: 'Not numbered', stage: 'asked', owner: 'Owner A', updated_at: '2026-12-01T10:00:00Z' },
+  ],
+};
+const opts = { crm: CRM, owner: 'Owner A', by: BY, now: NOW };
+
+test('nextTaskId: the next free org-task number, ignoring other ids', () => {
+  assert.equal(nextTaskId(V), 'org-task0013');
+  assert.equal(nextTaskId({ tasks: [] }), 'org-task0001');
+});
+
+test('proposeTask builds a checked crm.task/1 record and says it in words', () => {
+  const r = proposeTask(V, { title: '  Send the  deck to Example Analytics ', about: 'analytics', next_step: 'Ask for a date', next_step_due: '2026-12-04', why: 'they asked twice' }, opts);
+  assert.ok(r.proposal, r.error);
+  const p = r.proposal;
+  assert.equal(p.kind, 'task');
+  assert.equal(p.path, 'crm/tasks/org-task0013.json');
+  assert.equal(p.before, null);
+  assert.deepEqual(CRM.checkTask(V, p.after), []);
+  assert.equal(p.after.title, 'Send the deck to Example Analytics');
+  assert.equal(p.after.stage, 'asked');
+  assert.equal(p.after.about, 'o01');
+  assert.equal(p.after.updated_at, '2026-12-01T16:00:00Z');
+  assert.equal(p.after.history[0].by, BY);
+  assert.equal(p.words, [
+    'A new item on the board: org-task0013, "Send the deck to Example Analytics".',
+    'Stage: Asked. Owner: Owner A.',
+    'About: Example Analytics (mock).',
+    'Next step: Ask for a date. Due 2026-12-04.',
+    'Reason given: they asked twice',
+    `Made by ${BY}. The id is the next free number in this vault; whoever adds it may give it another.`,
+  ].join('\n'));
+});
+
+test('proposeTask refuses what does not fit, and says why', () => {
+  const no = (args) => proposeTask(V, args, opts).error;
+  assert.match(no({}), /needs a title/);
+  assert.match(no({ title: 'x'.repeat(121) }), /longer than 120/);
+  assert.match(no({ title: 'write the WELCOME email' }), /already has this: org-task0007/);
+  assert.equal(no({ title: 'Old idea' }), undefined, 'a parked item with the same title does not block');
+  assert.match(no({ title: 'T', about: 'Example Ba' }), /matches 2 companies/);
+  assert.match(no({ title: 'T', about: 'Nowhere Ltd' }), /no company "Nowhere Ltd"/);
+  assert.match(no({ title: 'T', next_step: 'x', next_step_due: '4 Dec' }), /yyyy-mm-dd/);
+  assert.match(no({ title: 'T', next_step_due: '2026-12-04' }), /needs the next step/);
+  assert.match(proposeTask(V, { title: 'T' }, { ...opts, owner: '' }).error, /needs an owner/);
+  assert.equal(proposeTask(V, { title: 'T', about: 'o03' }, opts).proposal.after.about, 'o03');
+});
+
+test('through the agent: the proposal reaches the panel, nothing is written; a key-shaped string is refused', async () => {
+  const key = 'k1.' + 'A'.repeat(80);
+  const replies = [
+    `{"tool":"draft_board_item","args":{"title":"Chase the bakery, code ${key}"},"why":"asked to"}`,
+    '{"tool":"draft_board_item","args":{"title":"Chase the bakery","about":"bakery"},"why":"without the code"}',
+    '{"answer":"I have proposed it; confirm it if you want it."}'];
+  const seen = [];
+  const provider = { id: 'mock', label: 'a mock', offDevice: false, chat: async (req) => { seen.push(req); return { content: replies.shift(), model: 'mock', cost: { usd: 0, estimated: false } }; } };
+  const tools = makeTaskTools({ v: V, crm: CRM, owner: 'Owner A', by: BY, hide: unsecret, now: () => NOW });
+  assert.deepEqual(tools.map((t) => [t.name, t.kind]), [['draft_board_item', 'act']]);
+  const agent = createAgent({ provider, tools, person: 'Owner A', now: () => new Date(NOW) });
+  const events = [];
+  const r = await agent.turn('Put chasing the bakery on the board', { onEvent: (e) => events.push(e) });
+  assert.equal(r.answer, 'I have proposed it; confirm it if you want it.');
+  const props = events.filter((e) => e.type === 'proposal');
+  assert.equal(props.length, 1, 'only the clean call makes a proposal');
+  assert.ok(props[0].proposal.path === 'crm/tasks/org-task0013.json' && props[0].proposal.after.about === 'o02');
+  assert.ok(seen[1].messages.some((m) => m.role !== 'assistant' && /looks like a key or a secret/.test(m.content)), 'the model is told why');
+  assert.ok(!JSON.stringify(props[0]).includes('AAAAAAAAAA'));
+  assert.equal(V.tasks.length, 3, 'nothing was added to the vault');
+  assert.deepEqual(makeTaskTools({ v: V, crm: {} }), [], 'no tool without the model\'s taskFile');
+});

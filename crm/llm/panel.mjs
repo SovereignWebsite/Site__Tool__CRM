@@ -270,7 +270,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const json = JSON.stringify(agentInstance.export(), null, 1);
     const pre = el('pre', { class: 'ask-context ask-export' }, json);
     item.append(el('details', { open: true }, el('summary', {}, 'The log, as JSON (crm.agent-log/1)'), pre));
-    try { globalThis.navigator?.clipboard?.writeText(json); } catch {}
+    // The clipboard may refuse (no permission): the log is on screen either way, so a refusal is not an error.
+    try { Promise.resolve(globalThis.navigator?.clipboard?.writeText(json)).catch(() => {}); } catch {}
   }
 
   checkProvider();
