@@ -794,8 +794,8 @@ async function mePage(query) {
   // With a vault held (the me record's states M and MM; cl-1.crm.design crm-ux-037 to 039; org-task0080): Next for you,
   // Your vaults, a closed More fold, Log out at the foot. Make a new vault only for a browser that holds an access token.
   const hasToken = dm ? dmToken : await kept('token:sg-send').catch(() => false);
-  const dmBar = dm ? `<section class="demo-member" aria-label="Demo"><p class="small"><strong>Demo: a member's You.</strong> Made up: the key and the vault are not real, and nothing is kept.
-    ${dmToken ? '<a href="#/me?demo=member">Show it without an access token</a>' : '<a href="#/me?demo=member&amp;token=1">Show it with an access token</a>'} · <a href="#/me">Back to your own You</a></p></section>` : '';
+  const dmBar = dm ? `<section class="demo-member" aria-label="Demo"><p class="small"><strong>This is a demo of a member's You page.</strong> The person, the key and the vault are made up, and nothing is kept.
+    ${dmToken ? '<a href="#/me?demo=member">Without one</a>' : '<a href="#/me?demo=member&amp;token=1">With an access token</a>'} · <a href="#/me">Back to your own You</a></p></section>` : '';
   const openBtn = (v) => dm ? '<a class="button small" href="#/today">Open</a>' : MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`;
   return `<h1>You${dm ? ': Sam Example (demo)' : myName() ? ': ' + esc(myName()) : ''}</h1>
   ${dmBar}
