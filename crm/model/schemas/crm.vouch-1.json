@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.vouch-1.json",
+  "title": "crm.vouch/1",
+  "description": "A vouch for one key (per key, since an agent's keys end with its sessions): who it belongs to, how far it is trusted and for what, signed by the voucher. Trusted when the voucher is the manifest's trust_root, or a key the root vouched for with scope vouch.",
+  "x-crm": {
+    "path": "crm/trust/<signing fingerprint, hex only>.json",
+    "status": "current (org-task0045)",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkVouch, vouchRecord, vouchFile, revokeVouch, trustOf, trustRootFile, VOUCH_SCOPES",
+    "read_as_same": [],
+    "key": "fp (hex part)"
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "person",
+    "kind",
+    "code",
+    "fp",
+    "enc_fp",
+    "level",
+    "scope",
+    "verified_by",
+    "at",
+    "verifier",
+    "verifier_fp",
+    "sig"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.vouch/1"
+    },
+    "person": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "kind": {
+      "enum": [
+        "human",
+        "agent"
+      ]
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^k1\\.[A-Za-z0-9_-]{100,1200}\\.[A-Za-z0-9_-]{60,200}\\.[A-Za-z0-9_-]{0,200}$"
+    },
+    "fp": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{16}$"
+    },
+    "enc_fp": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{16}$"
+    },
+    "level": {
+      "enum": [
+        "verified",
+        "trusted"
+      ]
+    },
+    "scope": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "seal",
+          "sign",
+          "member",
+          "vouch"
+        ]
+      }
+    },
+    "source": {
+      "type": "string",
+      "description": "a ref: where the key is published"
+    },
+    "verified_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "verifier": {
+      "type": "string",
+      "pattern": "^k1\\.[A-Za-z0-9_-]{100,1200}\\.[A-Za-z0-9_-]{60,200}\\.[A-Za-z0-9_-]{0,200}$"
+    },
+    "verifier_fp": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{16}$"
+    },
+    "revoked_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "sig": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

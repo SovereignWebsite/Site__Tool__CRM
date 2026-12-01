@@ -86,6 +86,27 @@
     "confidential": {
       "type": "boolean",
       "description": "the vault holds confidential data: opening it asks for the passkey afresh (org-task0035)"
+    },
+    "trust_root": {
+      "type": "object",
+      "required": [
+        "fp",
+        "code"
+      ],
+      "description": "the trust root: Dinis's key, pinned by Dinis himself",
+      "properties": {
+        "fp": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{16}$"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^k1\\.[A-Za-z0-9_-]{100,1200}\\.[A-Za-z0-9_-]{60,200}\\.[A-Za-z0-9_-]{0,200}$"
+        },
+        "person": {
+          "type": "string"
+        }
+      }
     }
   }
 }
