@@ -472,3 +472,8 @@ h2.d-details { margin-top: 28px; color: var(--muted); }
 a.badge.q-wait { background: var(--accent); color: var(--bg); text-decoration: none; }
 a.badge.q-overdue { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
 .pending-summary p { margin: 6px 0; }
+
+/* A draft, read only (QA-004). */
+.draft-meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+.draft-meta dt { color: var(--muted); } .draft-meta dd { margin: 0; overflow-wrap: anywhere; }
+pre.draft-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }

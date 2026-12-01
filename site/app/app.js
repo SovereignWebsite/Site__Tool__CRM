@@ -30,9 +30,10 @@ const idOf = (key) => (String(key).trim().match(/:([a-z0-9]{4,32})$/) || [])[1] 
 // The Email Cell's send screen, where a draft is reviewed and sent. In demo mode it opens the same
 // synthetic contact (person id) in its own demo. Parameters agreed with mail.dev.a@AgentiCCells.dinis:
 // ?demo&contact=<person-id>. The send screen is not live yet, so the link may be dead until it lands.
-const SEND_URL = 'https://email-cell.agenticcells.site/app/send.html';
+// "Review and send" opens the draft here, read only (cl-1.crm.qa, QA-004: the Email Cell's send.html never existed, so every
+// demo draft led to a 404). Sending stays with the Email Cell's own page and its checks, through the Outbox sign-off.
 // Synthetic data (the demo, or a vault marked synthetic) only ever links to the send screen's demo.
-const sendLink = (person) => `${SEND_URL}?${SYNTHETIC ? 'demo&' : ''}contact=${encodeURIComponent(person)}`;
+const sendLink = (person) => `#/draft/${encodeURIComponent(person)}`;
 
 function askName() {
   const n = prompt('Your name, as the team knows you (it goes on what you log):', myName());
@@ -181,7 +182,7 @@ const draftFor = (orgId) => V.drafts.find((x) => x.status === 'draft' && (x.org 
 function draftBadge(d, orgId) {
   const label = { draft: 'Draft waiting', sent: 'Sent', none: 'No draft' }[d.state];
   const first = d.state === 'draft' && draftFor(orgId);
-  return first ? `<a class="badge d-draft" href="${esc(sendLink(first.person))}" title="Open the draft in the send screen (demo)">${label} →</a>` : `<span class="badge d-${d.state}">${label}</span>`;
+  return first ? `<a class="badge d-draft" href="${esc(sendLink(first.person))}" title="Review the draft">${label} →</a>` : `<span class="badge d-${d.state}">${label}</span>`;
 }
 
 // The board: every value is a link to the rows that share it (Dinis Cruz, 1 Dec 2026: "everything should be clicked").
@@ -237,7 +238,7 @@ function companyPage(id) {
   <h2>Mail threads</h2>
   <ul class="list">${c.threads.map((t) => `<li id="t-${esc(t.id)}"><strong>${esc(t.subject)}</strong> <span class="muted">${day(t.last_date)} · ${t.direction === 'outbound' ? 'we wrote last' : 'they wrote last'} · ${esc(who(t.person))} · ${t.linked ? 'linked' : 'matched by address'}</span> ${linkButton(t.id, t.linked ? null : c.org, t.person)}</li>`).join('') || '<li class="muted">None</li>'}</ul>
   <h2>Drafts</h2>${writeEmailForm(c)}${outbox(V, c.org).length ? `<p><a href="#/outbox">${outbox(V, c.org).length} in the Outbox →</a></p>` : ''}
-  <ul class="list">${c.drafts.map((d) => `<li><strong>${esc(d.subject)}</strong> <span class="muted">to ${esc((d.to || []).join(', '))} · ${esc(d.status)}</span>${d.status === 'draft' ? ` <a href="${esc(sendLink(d.person))}">Review and send (demo) →</a>` : ''}</li>`).join('') || '<li class="muted">None</li>'}</ul>`;
+  <ul class="list">${c.drafts.map((d) => `<li><strong>${esc(d.subject)}</strong> <span class="muted">to ${esc((d.to || []).join(', '))} · ${esc(d.status)}</span>${d.status === 'draft' ? ` <a href="${esc(sendLink(d.person))}">Review the draft →</a>` : ''}</li>`).join('') || '<li class="muted">None</li>'}</ul>`;
 }
 
 
@@ -433,7 +434,7 @@ function todayPage(query = '') {
     ${c.reasons.length > 1 ? `<p class="small also">Also: ${c.reasons.filter((r) => r.why !== c.why).map((r) => `${why[r.why].toLowerCase()}, ${esc(reasonText(r))}`).join('; ')}</p>` : ''}
     <p class="small muted">${c.person ? `${esc(c.person.name)}${c.person.role ? ', ' + esc(c.person.role) : ''}${c.person.met ? ` (met: ${esc(c.person.met)})` : ''} · ` : ''}${esc(stageName(c.stage))} · ${esc(c.owner || 'no owner')}${c.last_contact ? ' · last contact ' + shortDay(c.last_contact.date) : ''}</p>
     ${c.next_step ? `<p>Next: ${esc(c.next_step)}${c.next_step_due && !c.overdue ? ` <span class="small muted">(due ${shortDay(c.next_step_due)})</span>` : ''}</p>` : ''}
-    <p class="card-actions">${draft ? `<a class="button" href="${esc(sendLink(draft.person))}" title="Open the draft in the send screen${SYNTHETIC ? ' (demo)' : ''}">Review and send</a> <a class="button quiet" href="#/company/${esc(c.org)}?log=1">Log an action</a>` : `<a class="button" href="#/company/${esc(c.org)}?log=1">Log the follow-up</a>`}</p>
+    <p class="card-actions">${draft ? `<a class="button" href="${esc(sendLink(draft.person))}" title="Read the draft before it is sent">Review the draft</a> <a class="button quiet" href="#/company/${esc(c.org)}?log=1">Log an action</a>` : `<a class="button" href="#/company/${esc(c.org)}?log=1">Log the follow-up</a>`}</p>
   </li>`; }).join('')}</ul>`;
 }
 
@@ -812,7 +813,7 @@ function wireActions() {
 // Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
 // contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
 const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
-const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key' };
+const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', me: 'You', open: 'Open with a vault key', draft: 'Draft' };
 function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
 function pageTitle(page, id, query) {
   if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
@@ -941,10 +942,24 @@ function askView() {
 }
 const ASK = mountAsk({ getView: askView });
 
+// One draft, read only: who it is to, the subject and the text, and how it would be sent.
+function draftPage(person) {
+  const d = V.drafts.find((x) => x.person === person);
+  if (!d) return `<h1>Draft</h1><p class="warn">No draft for this person.</p><p><a href="#/today">Back to Today</a></p>`;
+  const org = d.org ?? V.people.find((p) => p.id === d.person)?.org, o = V.orgs.find((x) => x.id === org);
+  return `<h1>Review the draft</h1>
+  <p class="lead">${MODE === 'demo' ? '<strong>Demo:</strong> this draft is made up, and nothing is sent from here.' : 'Read it here. Nothing is sent from this page.'}</p>
+  <dl class="draft-meta"><dt>To</dt><dd>${esc((d.to || []).join(', ') || 'nobody yet')}</dd><dt>Subject</dt><dd>${esc(d.subject || '(no subject)')}</dd><dt>Status</dt><dd>${esc(d.status || 'draft')}</dd>${o ? `<dt>Company</dt><dd><a href="#/company/${esc(o.id)}">${esc(o.name)}</a></dd>` : ''}</dl>
+  <pre class="draft-text">${esc(d.text || '')}</pre>
+  <h2>Sending it</h2>
+  <p>Emails go out from the Email Cell's own page, in your browser, after its checks and your sign-off. To send one from the CRM, write it on the company's page; it waits in the <a href="#/outbox">Outbox</a> until you sign it off.</p>
+  ${o ? `<p><a class="button" href="#/company/${esc(o.id)}">Back to ${esc(o.name)}</a></p>` : ''}`;
+}
+
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
-  const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
   drawMenu(); drawVaultHead(); drawTrail(stepTrail(page || 'today', id, query));
   if (page === 'open') wireOpen();
