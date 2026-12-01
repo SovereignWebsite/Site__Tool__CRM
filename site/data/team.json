@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T20:47Z",
- "from": "Site__Tool__CRM 5282575",
+ "read": "2026-12-01T21:15Z",
+ "from": "Site__Tool__CRM 266d98b",
  "sessions_shown": false,
  "agents": [
   {
@@ -63,7 +63,7 @@
    "role": "Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.",
    "state": "active",
    "reports_to": "Dinis Cruz",
-   "updated": "2026-12-01T19:50Z",
+   "updated": "2026-12-01T20:55Z",
    "waiting_on": [
     {
      "what": "five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/)",
@@ -120,44 +120,44 @@
      "branch": "dev"
     }
    ],
-   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+   "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "5282575",
-     "time": "2026-12-01T20:46:49+00:00",
-     "subject": "site/app: rebuild with Welcome at U3 in the agent views",
+     "hash": "266d98b",
+     "time": "2026-12-01T21:13:55+00:00",
+     "subject": "site/app: rebuild with the person's CRM UX in the menu (org-task0044 slice 1)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "ea7f391",
-     "time": "2026-12-01T20:46:37+00:00",
-     "subject": "crm/admin/page-workflows: welcome U3 (v1.4); me v1.8 member-profile evidence, record stays U0",
+     "hash": "1d72efb",
+     "time": "2026-12-01T21:07:31+00:00",
+     "subject": "crm/site: org-task0044 slice 1 prep, the menu rule as pure functions and the More fold's markup",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "382467a",
-     "time": "2026-12-01T20:44:36+00:00",
-     "subject": "crm/team/cl-1.crm.admin-dev: hand-over from the fifth session (20:40 UTC)",
+     "hash": "36af9ef",
+     "time": "2026-12-01T21:07:31+00:00",
+     "subject": "crm/site: org-task0044 slice 1, the app reads a person's CRM UX (read only)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "6e0afd9",
-     "time": "2026-12-01T20:44:36+00:00",
-     "subject": "crm/team/cl-1.crm.admin-dev: hand-over, design's answer on 0044's built-in profiles and names (20:42 UTC)",
+     "hash": "4e70885",
+     "time": "2026-12-01T20:55:05+00:00",
+     "subject": "site/app: rebuild with the UX tool's hints from the model's lists (cl-1.crm.llm)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "ec66896",
-     "time": "2026-12-01T20:42:19+00:00",
-     "subject": "site/admin, site/workshop: regenerated (Today at U3, The Board's Needs you line)",
+     "hash": "d315780",
+     "time": "2026-12-01T20:54:52+00:00",
+     "subject": "crm/llm: the UX tool's hints come from the model's own lists",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T20:46:49+00:00",
+   "last_activity": "2026-12-01T21:13:55+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -324,7 +324,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -356,7 +356,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -382,7 +382,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -498,7 +498,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -530,7 +530,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -556,7 +556,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
