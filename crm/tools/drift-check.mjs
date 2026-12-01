@@ -159,7 +159,8 @@ if (ios) scan('ios', ios, ['.'], (n) => /\.(swift|json)$/.test(n));
 else notes.push('iOS not checked: pass --ios <folder> (VoiceDebrief__App__iOS Apps/CRM)');
 
 // ---------- 3. vault ----------
-const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v);
+// A function declaration, so it is hoisted: the page-workflow check above calls validate before this line runs.
+function typeOf(v) { return v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v; }
 function validate(s, v, at = '') {
   const e = [];
   if (s.const !== undefined && v !== s.const) e.push(`${at || 'record'} is not ${s.const}`);
