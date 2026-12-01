@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T22:59Z",
- "from": "Site__Tool__CRM 7fdf705",
+ "read": "2026-12-01T23:11Z",
+ "from": "Site__Tool__CRM ef53ec8",
  "sessions_shown": false,
  "agents": [
   {
@@ -33,7 +33,7 @@
     "signing_fingerprint": "sha256:91255cd04b010447"
    },
    "repos": [],
-   "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json",
+   "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json",
    "commits": [],
    "wired": [
     {
@@ -123,41 +123,41 @@
    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
+     "hash": "ef53ec8",
+     "time": "2026-12-01T23:10:53+00:00",
+     "subject": "crm/admin/page-workflows: welcome v1.6, sherpa walk 18 (a clean walk of the live member welcome)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "99eeeed",
+     "time": "2026-12-01T23:06:49+00:00",
+     "subject": "crm/tests: browser-vault-app waits for the thumbnail image to load before checking it",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "22089c8",
+     "time": "2026-12-01T23:05:28+00:00",
+     "subject": "crm/team/cl-1.crm.admin-dev: now, after walk 17 (23:04 UTC)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "1ec54b9",
+     "time": "2026-12-01T22:59:56+00:00",
+     "subject": "site/admin: regenerated (welcome v1.5, walk 17 and the member's menu)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
      "hash": "7fdf705",
      "time": "2026-12-01T22:58:40+00:00",
      "subject": "crm/admin/page-workflows: welcome v1.5, the member profile after the partial graduation, with sherpa walks 14, 15 and 17",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "794b591",
-     "time": "2026-12-01T22:52:16+00:00",
-     "subject": "site/app: rebuild with the member's welcome, its first screen and closed folds",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "9e33635",
-     "time": "2026-12-01T22:52:13+00:00",
-     "subject": "crm/site: the member's welcome, graduated in part: everything below the next step folded",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "937953e",
-     "time": "2026-12-01T22:47:47+00:00",
-     "subject": "site/app: rebuild with design's four changes after walk 17 (the member's welcome, queue and leads)",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "fd42a26",
-     "time": "2026-12-01T22:47:43+00:00",
-     "subject": "crm/site: after walk 17, the demo member's welcome, three steps, two leads of Sam's, and no #/hot",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T22:58:40+00:00",
+   "last_activity": "2026-12-01T23:10:53+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -737,7 +737,7 @@
     "signing_fingerprint": "sha256:790735d02389f2ca"
    },
    "repos": [],
-   "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json",
+   "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json",
    "commits": [
     {
      "hash": "43d5823",
@@ -841,7 +841,7 @@
     "signing_fingerprint": "sha256:ba3250cc830d11e6"
    },
    "repos": [],
-   "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json",
+   "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json",
    "commits": [
     {
      "hash": "9cbc148",
@@ -926,7 +926,7 @@
     "signing_fingerprint": "sha256:7e3fa12ebbe65394"
    },
    "repos": [],
-   "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json",
+   "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json",
    "commits": [
     {
      "hash": "a6d3ad0",
@@ -1001,7 +1001,7 @@
     "signing_fingerprint": "sha256:1494a45ac715b9db"
    },
    "repos": [],
-   "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json",
+   "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json",
    "commits": [
     {
      "hash": "ea61bd1",

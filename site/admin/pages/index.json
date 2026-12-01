@@ -4,7 +4,7 @@
  "title": "Every page and the question it answers",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T22:59:50Z",
+ "at": "2026-12-01T23:11:51Z",
  "filters": {},
  "data": {
   "counts": "13 pages: 1 at U0, 8 at U2, 4 at U3",
@@ -148,7 +148,7 @@
     "question": "I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?",
     "ux_level": 3,
     "level": "U3 Answers its question",
-    "version": "v1.5",
+    "version": "v1.6",
     "design_next": "Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)",
     "human": "/admin/pages/welcome/"
    }

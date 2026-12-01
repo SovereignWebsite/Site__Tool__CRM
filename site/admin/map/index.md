@@ -1,6 +1,6 @@
 ## Every agent, and what it is wired to
 
-Vault (none), at 2026-12-01T22:59:50Z. Human view: /admin/map/
+Vault (none), at 2026-12-01T23:11:51Z. Human view: /admin/map/
 
 ### cleanup (9)
 
@@ -84,7 +84,7 @@ The page's own words:
 
 **Next:** 9 cleanup items below. cl-1.maestro uses them to propose archiving to Dinis; only Dinis decides.
 
-Read 1 Dec 2026, 22:59 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its `Agent:` trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session status and the repositories each session was started with were read on 1 Dec 2026, 13:12 UTC from account A (cl-1) (`crm/team/sessions.json`); sessions on other accounts show "status not checked". Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: [map.json](https://crm.tool.sovereignweb.site/data/map.json), [team.json](https://crm.tool.sovereignweb.site/data/team.json).
+Read 1 Dec 2026, 23:11 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its `Agent:` trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session status and the repositories each session was started with were read on 1 Dec 2026, 13:12 UTC from account A (cl-1) (`crm/team/sessions.json`); sessions on other accounts show "status not checked". Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: [map.json](https://crm.tool.sovereignweb.site/data/map.json), [team.json](https://crm.tool.sovereignweb.site/data/team.json).
 
 ## Cleanup list
 
@@ -183,13 +183,13 @@ now on `dev`
 - **Wired to**:
 - `Site__Agent__CRM` `dev`: can push
 - **Signed commits on**: none found in the history read
-- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json`
+- **Source**: `Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json`
 - **cl-1.conductor.crm** A (cl-1) name matches role
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
 - **State**: active
-- **Last activity**: 1 Dec 2026, 22:58 UTC
+- **Last activity**: 1 Dec 2026, 23:10 UTC
 - **Session**: **working**; recorded (link not shown on this site)
 - **Session started with**:
 - `Site__Agent__Conductor@dev`
@@ -388,7 +388,7 @@ Lead of the account C CRM cell (see ../README.md): board, hourly wake, both webs
 - `Site__Tool__CRM`: can push
 - **Signed commits on**:
 - `Site__Agent__CRM` `dev`
-- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json`
+- **Source**: `Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json`
 - **c.crm.flows** C name matches role
 
 Workflows role of the account C CRM cell (see ../README.md): workflow maps, the team-vault use case, the Gmail path.
@@ -403,7 +403,7 @@ Workflows role of the account C CRM cell (see ../README.md): workflow maps, the 
 - `Site__Agent__Decisions` `dev`: read only
 - **Signed commits on**:
 - `Site__Agent__CRM` `dev`
-- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json`
+- **Source**: `Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json`
 - **c.crm.fractal** C name matches role
 
 Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs collaborating through vaults; a cell run from a CRM.
@@ -416,7 +416,7 @@ Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs c
 - `Site__Tool__CRM` `dev`: read only
 - **Signed commits on**:
 - `Site__Agent__CRM` `dev`
-- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json`
+- **Source**: `Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json`
 - **c.crm.studio** C name matches role
 
 The studio of the account C CRM cell (../README.md): the film explaining the CRM's current features and how it works, and short videos for single steps, from real screenshots of the live site's demo mode.
@@ -429,4 +429,4 @@ The studio of the account C CRM cell (../README.md): the film explaining the CRM
 - `Site__Tool__CRM`: read only
 - **Signed commits on**:
 - `Site__Agent__CRM` `dev`
-- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json`
+- **Source**: `Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json`
