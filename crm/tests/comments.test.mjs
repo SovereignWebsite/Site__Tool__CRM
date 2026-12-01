@@ -61,6 +61,12 @@ test('telling tagged people: an EmailFS notification to each alias, nobody witho
   const out = crm.notifyFiles(v, c.record, { from: 'helper.crm', at: AT });
   assert.deepEqual(out.map((f) => f.path), ['mail/mailroom/ada.human/001-tagged-blocker-on-lead-o-0a0b0c0d.eml', 'mail/helper.crm/outbox/ada.human/001-tagged-blocker-on-lead-o-0a0b0c0d.eml']);
   assert.match(out[0].text, /X-EmailFS-Kind: notification/); assert.match(out[0].text, /Stuck on pricing/);
+  assert.doesNotMatch(out[0].text, /Open:/, 'no link unless one is given');
+  const link = 'https://crm.example.com/app/#/company/o-0a0b0c0d';
+  const withLink = crm.notifyFiles(v, c.record, { from: 'helper.crm', at: AT, open: link });
+  assert.match(withLink[0].text, /Stuck on pricing\r?\n\r?\nOpen: https:\/\/crm\.example\.com\/app\/#\/company\/o-0a0b0c0d\r?\n$/);
+  for (const bad of ['http://crm.example.com/app/', 'https://crm.example.com/app/#/me?open=' + 'x', 'https://crm.example.com/app/#/k1.abc', 'https://crm.example.com/x/' + 'A1b2'.repeat(9), 'javascript:alert(1)'])
+    assert.throws(() => crm.notifyFiles(v, c.record, { from: 'helper.crm', at: AT, open: bad }), /open (is not a short https link|carries something key-shaped)/, bad);
 });
 
 test('comments are checked, never edited, and refuse keys', () => {

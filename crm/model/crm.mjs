@@ -2108,14 +2108,24 @@ export function taggedIn(v, person) {
 }
 // Telling tagged people who have a mailbox alias: one EmailFS message each (kind notification), for the same commit as
 // the record. People without an alias see it on Today only (taggedIn). Returns [] when nobody has an alias.
-export function notifyFiles(v, record, { from, at, subject = '' }) {
+// open (Dinis Cruz, 1 Dec 2026, about 16:35 UTC; cl-1.crm.design's p-link-every-ask; asked by cl-1.crm.admin-dev (3)):
+// a message that asks a person to act ends with "Open: <a short plain link to the page>", never a key or a code. The
+// link is refused if it is not a short https link, or if it carries anything key-shaped (open=, k1., m1., a long token).
+export function openLinkProblems(open) {
+  const u = String(open || '');
+  if (!/^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9/#._~?=&%-]*)?$/.test(u) || u.length > 200) return ['is not a short https link'];
+  if (/[?&#]open=|\bk1\.|\bm1\.|[A-Za-z0-9_-]{32,}/.test(u)) return ['carries something key-shaped: a link to the page only'];
+  return [];
+}
+export function notifyFiles(v, record, { from, at, subject = '', open = '' }) {
+  if (open) { const e = openLinkProblems(open); if (e.length) throw new Error(`open ${e[0]}`); }
   const ids = [...new Set([...(record.tagged || []), ...(record.call?.with || [])])];
   const what = record.schema === 'crm.comment/1' ? `${record.kind} on ${record.on.type} ${record.on.id}` : record.schema === 'crm.task/1' ? `task ${record.id}: ${record.title}` : `${record.schema} ${record.id}`;
   const files = [];
   for (const id of ids) {
     const p = v.people.find((x) => x.id === id);
     if (!p?.alias || p.alias === from) continue;
-    const text = `${record.by || record.owner || from} tagged you in ${what}.\n\n${String(record.text || record.next_step || '').slice(0, 1000)}\n`;
+    const text = `${record.by || record.owner || from} tagged you in ${what}.\n\n${String(record.text || record.next_step || '').slice(0, 1000)}\n${open ? `\nOpen: ${open}\n` : ''}`;
     files.push(...sendFiles(v, { from, to: p.alias, subject: subject || `Tagged: ${what}`.slice(0, 120), text, kind: 'notification', at: isoSeconds(at) }));
   }
   return files;
