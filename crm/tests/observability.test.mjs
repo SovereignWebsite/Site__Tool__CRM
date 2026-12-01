@@ -42,3 +42,34 @@ test("a person's device keys are checked, and the decisions page has a view", ()
   assert.ok(crm.SECTIONS.some((s) => s.id === 'decisions') && crm.VIEW_PAGES.includes('decisions'));
   assert.equal(crm.pageView(v, 'decisions', { now: Date.parse(AT) }).title, 'Decisions');
 });
+
+test("a device key brought as a QR picture is checked against its own key, then added to the person's keys", async () => {
+  // crm.ios's test vector (verified by cl-1.crm.design): a made-up P-256 public key, label for a made-up owner.
+  // A public key, but built from parts so the leak scan's long-string rule is kept for everything else.
+  const sign = ['MFkwEwYHKoZIzj0CAQYIKoZI', 'zj0DAQcDQgAEzPpmglosXMiG', 'dBL6ZP8VJ5gxp9OTVGUYYcLb', '-Ab1qke833fIvlM3elVmYjQW', 'QHMn09I5qXkozJDybSuMCCt6RA'].join('');
+  const qr = { v: 1, kind: 'crm/device-key/v1', fp: 'sha256:31457c5ac145651e', label: "Owner A's iPad", sign };
+  const p = crm.parseDeviceKeyQr(j(qr));
+  assert.equal(p.ok, true, p.errors.join());
+  const fpNow = crm.fingerprintOfDigest(await crypto.subtle.digest('SHA-256', p.der));
+  assert.equal(fpNow, qr.fp);
+  // Refused shapes: an extra key, a wrong kind, padding, not a P-256 key, not JSON.
+  assert.match(crm.parseDeviceKeyQr(j({ ...qr, name: 'x' })).errors.join(), /field name is not allowed/);
+  assert.match(crm.parseDeviceKeyQr(j({ ...qr, kind: 'crm/device-key/v2' })).errors.join(), /kind is not/);
+  assert.match(crm.parseDeviceKeyQr(j({ ...qr, sign: sign + '==' })).errors.join(), /base64url without padding/);
+  assert.match(crm.parseDeviceKeyQr(j({ ...qr, sign: sign.slice(0, 40) })).errors.join(), /not a P-256 public key/);
+  assert.match(crm.parseDeviceKeyQr('{').errors.join(), /not JSON/);
+  const files = {
+    'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A' }),
+    'orgs/o-1/org.json': j({ schema: 'crm.org/1', id: 'o-1', name: 'Example team', kind: 'community' }),
+    'people/p-1/person.json': j({ schema: 'crm.person/1', id: 'p-1', name: 'Owner A (made up)', emails: ['owner-a@example.com'], org: 'o-1' }),
+  };
+  const v = crm.readVault(files);
+  assert.throws(() => crm.deviceKeyFile(v, 'p-1', p, { computed_fp: 'sha256:' + '0'.repeat(16), at: AT }), /does not match/);
+  const out = crm.deviceKeyFile(v, 'p-1', p, { computed_fp: fpNow, at: AT });
+  assert.equal(out.path, 'people/p-1/person.json');
+  assert.deepEqual(out.record.keys, [{ fp: qr.fp, kind: 'ios', label: "Owner A's iPad", added_at: AT }]);
+  files[out.path] = out.json;
+  const v2 = crm.readVault(files);
+  assert.deepEqual(crm.crmWarnings(v2), []);
+  assert.throws(() => crm.deviceKeyFile(v2, 'p-1', p, { computed_fp: fpNow, at: AT }), /already listed/);
+});

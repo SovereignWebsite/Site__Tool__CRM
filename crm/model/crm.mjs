@@ -1898,6 +1898,50 @@ export function adminView(page, data, { at, title = '', flows = [] } = {}) {
 
 export const PERSON_KEY_KINDS = ['browser', 'ios'];
 
+// A device's key, brought to the browser as a QR picture (crm.ios's device QR, VoiceDebrief__App__iOS work/crm 191a087;
+// asked by cl-1.crm.design via cl-1.crm.pm, 1 Dec 2026). Compact JSON with exactly these keys:
+//   { v: 1, kind: 'crm/device-key/v1', fp: 'sha256:<16 hex>', label: '<up to 80>', sign: '<base64url, no padding, of
+//     the P-256 signing SubjectPublicKeyInfo DER>' }
+// parseDeviceKeyQr checks the shape and gives the DER bytes. The page hashes them (crypto.subtle, async, so not in this
+// pure model), and deviceKeyFile refuses unless 'sha256:' + the first 16 hex of SHA-256(DER) is the fp in the picture.
+// It then adds { fp, kind: 'ios', label, added_at } to the person's own keys, after the page's usual confirm.
+export const DEVICE_KEY_QR = 'crm/device-key/v1';
+const DEVICE_KEY_FIELDS = ['v', 'kind', 'fp', 'label', 'sign'];
+const P256_SPKI_PREFIX = '3059301306072a8648ce3d020106082a8648ce3d030107034200';
+const hexOf = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+export const fingerprintOfDigest = (digest) => 'sha256:' + hexOf(new Uint8Array(digest).slice(0, 8));
+function b64urlBytes(t) {
+  if (typeof t !== 'string' || !/^[A-Za-z0-9_-]+$/.test(t)) return null;
+  try { const bin = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (t.length % 4)) % 4)); return Uint8Array.from(bin, (c) => c.charCodeAt(0)); } catch { return null; }
+}
+export function parseDeviceKeyQr(text) {
+  let x = null;
+  try { x = typeof text === 'string' ? JSON.parse(text) : null; } catch { return { ok: false, errors: ['not JSON'] }; }
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return { ok: false, errors: ['not a device key picture'] };
+  const e = [];
+  for (const k of Object.keys(x)) if (!DEVICE_KEY_FIELDS.includes(k)) e.push(`field ${k} is not allowed`);
+  for (const k of DEVICE_KEY_FIELDS) if (!(k in x)) e.push(`${k} is missing`);
+  if (x.v !== 1) e.push('v is not 1');
+  if (x.kind !== DEVICE_KEY_QR) e.push(`kind is not ${DEVICE_KEY_QR}`);
+  if (!/^sha256:[0-9a-f]{16}$/.test(x.fp || '')) e.push('fp is not a signing fingerprint');
+  if (typeof x.label !== 'string' || !x.label.trim() || x.label.length > 80) e.push('label is not text of 1 to 80');
+  const der = b64urlBytes(x.sign);
+  if (!der || /=/.test(String(x.sign))) e.push('sign is not base64url without padding');
+  else if (der.length !== 91 || !hexOf(der).startsWith(P256_SPKI_PREFIX) || der[26] !== 4) e.push('sign is not a P-256 public key (SPKI DER)');
+  return e.length ? { ok: false, errors: e } : { ok: true, errors: [], fp: x.fp, label: x.label.trim(), der };
+}
+export function deviceKeyFile(v, personId, parsed, { computed_fp, at } = {}) {
+  const person = (v?.people || []).find((p) => p.id === personId);
+  if (!person) throw new Error(`no person ${personId} here`);
+  if (!parsed?.ok) throw new Error('needs a checked device key picture');
+  if (computed_fp !== parsed.fp) throw new Error('the picture\'s fp does not match its key: refused');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const keys = Array.isArray(person.keys) ? person.keys : [];
+  if (keys.some((k) => k?.fp === parsed.fp)) throw new Error(`key ${parsed.fp} is already listed`);
+  const next = { ...person, keys: [...keys, { fp: parsed.fp, kind: 'ios', label: parsed.label, added_at: at }] };
+  return { path: personPath(v, person.id), json: JSON.stringify(next, null, 2) + '\n', record: next };
+}
+
 // Observability: what a person's browser did, as an append-only event (Dinis Cruz, 1 Dec 2026, via cl-1.crm.onboarding:
 // "you should have observability on the site ... Even when I click on copy, you should have received an event ... on the
 // append lane of observability"). crm.event/1, one file per event, never edited, with NO names and NO free text:
