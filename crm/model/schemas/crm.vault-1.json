@@ -73,7 +73,8 @@
               "inbox",
               "calendar",
               "drive",
-              "files"
+              "files",
+              "decisions"
             ]
           },
           "title": {

@@ -121,6 +121,38 @@
           "pattern": "^https://claude\\.ai/code/session_[A-Za-z0-9]+$"
         }
       }
+    },
+    "keys": {
+      "type": "array",
+      "description": "the person's devices, by public signing fingerprint (cl-1.crm.design, crm.ios)",
+      "items": {
+        "type": "object",
+        "required": [
+          "fp",
+          "kind",
+          "added_at"
+        ],
+        "properties": {
+          "fp": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{16}$"
+          },
+          "kind": {
+            "enum": [
+              "browser",
+              "ios"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "added_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+          }
+        }
+      }
     }
   }
 }

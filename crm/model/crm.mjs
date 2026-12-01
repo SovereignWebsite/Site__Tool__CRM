@@ -214,6 +214,7 @@ export const SECTIONS = [
   { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' },
   { id: 'outbox', title: 'Outbox' }, { id: 'import', title: 'Import' }, { id: 'threads', title: 'Unlinked threads' },
   { id: 'inbox', title: 'Inbox' }, { id: 'calendar', title: 'Calendar' }, { id: 'drive', title: 'Drive' }, { id: 'files', title: 'Files' },
+  { id: 'decisions', title: 'Decisions' },
 ];
 export const DEFAULT_SECTIONS = ['today', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads'];
 const SECTION_TITLE = new Map(SECTIONS.map((x) => [x.id, x.title]));
@@ -300,6 +301,21 @@ function recordWarnings(v) {
   const ppl = new Set(v.people.map((p) => p.id));
   for (const d of v.decisions || []) if (d?.decider != null && !ppl.has(d.decider)) w.push(`decision ${d.task ?? d.org}: decider ${d.decider} is no person here`);
   if (v.manifest?.trust_root?.person != null && !ppl.has(v.manifest.trust_root.person)) w.push(`manifest: trust_root.person ${v.manifest.trust_root.person} is no person here`);
+  // A person's devices (cl-1.crm.design and crm.ios, 1 Dec 2026): keys: [{ fp, kind: browser | ios, label, added_at }], so
+  // a device can be matched to the person (and to a UX file). Public fingerprints only.
+  for (const p of v.people || []) {
+    if (p?.keys == null) continue;
+    if (!Array.isArray(p.keys)) { w.push(`person ${p.id}: keys is not a list`); continue; }
+    const seen = new Set();
+    for (const k of p.keys) {
+      const at = `person ${p.id}: key ${k?.fp ?? '?'}`;
+      if (!/^sha256:[0-9a-f]{16}$/.test(k?.fp || '')) w.push(`${at} is not a signing fingerprint`);
+      if (!PERSON_KEY_KINDS.includes(k?.kind)) w.push(`${at}: kind is not ${PERSON_KEY_KINDS.join(' or ')}`);
+      if (k?.label != null && (typeof k.label !== 'string' || k.label.length > 80)) w.push(`${at}: label is not text of up to 80`);
+      if (!ISO.test(k?.added_at || '')) w.push(`${at}: added_at is not an ISO time`);
+      if (seen.has(k?.fp)) w.push(`${at}: listed twice`); seen.add(k?.fp);
+    }
+  }
   // An agent's own record (cl-1.crm.ontologist for cl-1.crm.pm, 1 Dec 2026): person.agent, only with type 'agent'. The
   // agent's name is its identity; session is the current link only. Copied from the agent's own agent.json.
   for (const p of v.people || []) {
@@ -1678,7 +1694,7 @@ export function waitingOn(v, who = {}) {
 // The agent view of a page (org-task0045 part 2): crm.view/1 = { schema, page, title, vault, confidential, at, filters, data, flows, links }.
 // data is the page's own model output as it is, so the human and agent views cannot drift. pageView(v, page, opts) for
 // the pages in VIEW_PAGES; viewMarkdown(view) renders the same rows as Markdown.
-export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks'];
+export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions'];
 // Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
 export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
 export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who = null } = {}) {
@@ -1699,6 +1715,7 @@ export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who
     case 'outbox': return make(outbox(v), ['draft'], '#/outbox');
     case 'threads': return make(unlinkedThreads(v), [], '#/threads');
     case 'tasks': return make(taskBoard(v, now), ['task'], '#/tasks');
+    case 'decisions': return make(decisionQueue(v, now), ['decision'], '#/decisions');
     default: throw new Error(`no agent view for page ${page}`);
   }
 }
@@ -1878,3 +1895,57 @@ export function adminView(page, data, { at, title = '', flows = [] } = {}) {
   if (!(at = wIso(at))) throw new Error('needs the build time, as an ISO time');
   return { schema: 'crm.view/1', page, title: title || page, vault: null, confidential: false, at, filters: {}, data, flows, links: { human: `/${page}/` } };
 }
+
+export const PERSON_KEY_KINDS = ['browser', 'ios'];
+
+// Observability: what a person's browser did, as an append-only event (Dinis Cruz, 1 Dec 2026, via cl-1.crm.onboarding:
+// "you should have observability on the site ... Even when I click on copy, you should have received an event ... on the
+// append lane of observability"). crm.event/1, one file per event, never edited, with NO names and NO free text:
+//   { schema, kind: 'onboarding' | 'app', at, fp (this browser's signing fingerprint, or 'none'), invite? (a case id), page
+//     (a path, no query), event (EVENT_NAMES), reason? (EVENT_REASONS, only with open-fail), ms (since the page loaded),
+//     v (the site version), platform (EVENT_PLATFORMS), browser (EVENT_BROWSERS) }
+// Any other field is refused, so a page cannot slip text in. Path: events/<yyyy-mm-dd>/<hhmmss>-<fp hex or none>-<rand>.json.
+export const EVENT_NAMES = ['view', 'login', 'key-shown', 'copy-qr', 'share-opened', 'paste', 'drop', 'open-ok', 'open-fail', 'vault-opened'];
+export const EVENT_REASONS = ['not-a-code', 'other-browser', 'untrusted-sender', 'no-key', 'bad-key', 'network', 'unknown'];
+export const EVENT_PLATFORMS = ['ios', 'android', 'macos', 'windows', 'linux', 'other'];
+export const EVENT_BROWSERS = ['safari', 'chrome', 'firefox', 'edge', 'other'];
+const EVENT_FIELDS = ['schema', 'kind', 'at', 'fp', 'invite', 'page', 'event', 'reason', 'ms', 'v', 'platform', 'browser'];
+export function checkEvent(x) {
+  const e = [], at = `event ${x?.at ?? '?'}:`;
+  if (!x || x.schema !== 'crm.event/1') return [`${at} schema is not crm.event/1`];
+  for (const k of Object.keys(x)) if (!EVENT_FIELDS.includes(k)) e.push(`${at} field ${k} is not allowed (no names, no free text)`);
+  if (!['onboarding', 'app'].includes(x.kind)) e.push(`${at} kind is not onboarding or app`);
+  if (!ISO.test(x.at || '')) e.push(`${at} at is not an ISO time`);
+  if (x.fp !== 'none' && !/^sha256:[0-9a-f]{16}$/.test(x.fp || '')) e.push(`${at} fp is not a signing fingerprint or none`);
+  if (x.invite != null && !CASE_ID.test(x.invite)) e.push(`${at} invite is not a case id`);
+  if (typeof x.page !== 'string' || !/^\/[A-Za-z0-9/_#.-]{0,120}$/.test(x.page)) e.push(`${at} page is not a path (no query)`);
+  if (!EVENT_NAMES.includes(x.event)) e.push(`${at} event is not one of ${EVENT_NAMES.join(', ')}`);
+  if (x.reason != null && (x.event !== 'open-fail' || !EVENT_REASONS.includes(x.reason))) e.push(`${at} reason is only for open-fail, one of ${EVENT_REASONS.join(', ')}`);
+  if (!Number.isInteger(x.ms) || x.ms < 0) e.push(`${at} ms is not a whole number of milliseconds`);
+  if (typeof x.v !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(x.v)) e.push(`${at} v is not a version`);
+  if (!EVENT_PLATFORMS.includes(x.platform)) e.push(`${at} platform is not one of ${EVENT_PLATFORMS.join(', ')}`);
+  if (!EVENT_BROWSERS.includes(x.browser)) e.push(`${at} browser is not one of ${EVENT_BROWSERS.join(', ')}`);
+  return e;
+}
+export function eventFile(x, rand = () => crypto.getRandomValues(new Uint8Array(3))) {
+  const rec = { ...x, schema: 'crm.event/1', at: wIso(x.at) || x.at };
+  const errors = checkEvent(rec); if (errors.length) throw new Error(errors.join('; '));
+  const day = rec.at.slice(0, 10), hms = rec.at.slice(11, 19).replace(/:/g, ''), who = rec.fp === 'none' ? 'none' : rec.fp.slice(7);
+  const r = Array.from(rand(), (b) => b.toString(16).padStart(2, '0')).join('');
+  return { path: `events/${day}/${hms}-${who}-${r}.json`, record: rec, text: JSON.stringify(rec) + '\n' };
+}
+// The other way (two-way, Dinis): an agent's message to one browser, sealed to that browser's encryption key, so only it
+// can read it. In the person's personal vault (inbox/) or, before they have one, an append lane for/<fp hex>/.
+// crm.browser-message/1 { schema, to_fp (the browser's signing fingerprint), to_enc_fp, from (an agent name), at,
+//   sealed (a pki.sgit.ai sealed code: no plain text), reply_to? }. Nothing readable but who, to whom and when.
+export function checkBrowserMessage(x) {
+  const e = [], at = `browser message ${x?.at ?? '?'}:`;
+  if (!x || x.schema !== 'crm.browser-message/1') return [`${at} schema is not crm.browser-message/1`];
+  if (!/^sha256:[0-9a-f]{16}$/.test(x.to_fp || '') || !/^sha256:[0-9a-f]{16}$/.test(x.to_enc_fp || '')) e.push(`${at} needs the browser's two fingerprints`);
+  if (!/^[a-z0-9][a-z0-9.-]*@[A-Za-z0-9.-]+$/.test(x.from || '')) e.push(`${at} from is not an agent name`);
+  if (!ISO.test(x.at || '')) e.push(`${at} at is not an ISO time`);
+  if (typeof x.sealed !== 'string' || !/^m1\./.test(x.sealed)) e.push(`${at} sealed is not a sealed code`);
+  for (const k of Object.keys(x)) if (!['schema', 'to_fp', 'to_enc_fp', 'from', 'at', 'sealed', 'reply_to'].includes(k)) e.push(`${at} field ${k} is not allowed (the message itself is sealed)`);
+  return e;
+}
+export const browserMessagePath = (x, where = 'personal') => (where === 'personal' ? 'inbox/' : `for/${String(x.to_fp).slice(7)}/`) + `${String(x.at).replace(/[:]/g, '').slice(0, 15)}-${String(x.from).split('@')[0]}.json`;
