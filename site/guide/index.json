@@ -4,12 +4,12 @@
  "title": "What works and what does not",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T18:03:00Z",
+ "at": "2026-12-01T19:43:00Z",
  "filters": {},
  "flows": [],
  "data": {
   "edition": "First edition, 1 Dec 2026",
-  "newest_user_evidence": "1 Dec 2026: cl-1.crm.sherpa's walks 10 (You after a vault opens, CRM v0.1.152) and 11 (this guide, cold, v0.1.153); Dinis's iPad opened a vault from a QR picture at 14:57; the design ledger (theme 10); Dinis's words (theme 11).",
+  "newest_user_evidence": "1 Dec 2026: cl-1.crm.sherpa's walk 12 (You as a member, the not-here page and route fixes, CRM v0.1.166) and walk 11 (this guide, v0.1.153); the design ledger (theme 10); Dinis's words (theme 11).",
   "themes": [
    "Trust, safety and the rules",
    "Demo mode and \"which vault am I in?\"",
@@ -445,6 +445,19 @@
     "theme": "Today, the board and lists"
    },
    {
+    "id": "G129",
+    "guidance": "Two counts of the same thing on one page agree, or say why they differ",
+    "verdict": "bad, open (v0.1.173)",
+    "why": "In the workshop's Decisions piece the Today box says \"2 decided for you since yesterday\" and the section below says \"Decided for you 3\": one is older, but a reader sees 2 and 3 and wonders. See also G122 (two pages never disagree about what needs you) ([Walk13]).",
+    "example": "[frame-decisions-desk.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-decisions-desk.jpg)",
+    "source": "[Walk13] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
     "id": "G29",
     "guidance": "No wide tables on a phone; no sideways page scroll at 390 px",
     "verdict": "does not work",
@@ -609,10 +622,10 @@
    {
     "id": "G125",
     "guidance": "Moving to another page starts at its top",
-    "verdict": "bad",
-    "why": "On v0.1.149 a new page keeps the old scroll position: scroll down Welcome and tap Decide in Next for you, and the company page opens 605 px down, past the decision it was opened for; from the foot of Today, Decisions opens 416 px down. On a phone every tap from lower down lands mid-page. Suggested: on every route change, scroll to the top or to the page's h1. Still so on v0.1.152 ([Walk10]).",
+    "verdict": "bad, fixed (v0.1.166)",
+    "why": "On v0.1.149 a new page keeps the old scroll position: scroll down Welcome and tap Decide in Next for you, and the company page opens 605 px down, past the decision it was opened for; from the foot of Today, Decisions opens 416 px down. On a phone every tap from lower down lands mid-page. Suggested: on every route change, scroll to the top or to the page's h1. Still so on v0.1.152 ([Walk10]). Fixed on v0.1.166: from the foot of Today to Decisions the page opens at the top with focus on its h1, on an iPhone 13, an SE and an iPad ([Walk12]).",
     "example": "[after-decide-tap-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/after-decide-tap-phone.jpg)",
-    "source": "[Walk9] (1 Dec); [Walk10] (1 Dec)",
+    "source": "[Walk9] (1 Dec); [Walk10] (1 Dec); [Walk12] (1 Dec)",
     "for": [
      "dev"
     ],
@@ -621,12 +634,25 @@
    {
     "id": "G126",
     "guidance": "An address the site does not know says so; it never shows another page",
-    "verdict": "bad",
-    "why": "On v0.1.152 the app's router falls back to the Lead board for any route it does not know: \"Make a new vault\" links to #/create, which is not a route, so a member about to make a vault lands on the Lead board; a stale or mistyped link does the same. Suggested: a small \"That page is not here\" with links to Today and You.",
-    "example": "",
-    "source": "[Walk10] (1 Dec)",
+    "verdict": "bad, fixed (v0.1.166)",
+    "why": "On v0.1.152 the app's router falls back to the Lead board for any route it does not know: \"Make a new vault\" links to #/create, which is not a route, so a member about to make a vault lands on the Lead board; a stale or mistyped link does the same. Suggested: a small \"That page is not here\" with links to Today and You. Fixed on v0.1.166: an unknown address says \"That page is not here. There is no page at #/nowhere-at-all. It may have moved, or the link may be cut short.\" with Today and You; #/create is now a real page, Make a vault ([Walk12]). On v0.1.180 the demo's #/create no longer says \"make your key first\": it is a three-step create, \"Name your vault. Step 1 of 3 ... In the demo nothing is made.\" ([Recheck5]).",
+    "example": "now: [notfound-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-12-member-notfound-v0.1.166/notfound-phone.jpg)",
+    "source": "[Walk10] (1 Dec); [Walk12] (1 Dec); [Recheck5] (1 Dec)",
     "for": [
      "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G127",
+    "guidance": "A frame that shows a page fits the space it sits in",
+    "verdict": "bad, open (v0.1.173)",
+    "why": "In the workshop on v0.1.173, at 390 on a phone the frame is 390 px wide but starts 25 px in, so lines end mid-word (\"Noth\", \"changes t\"); on a 1440 desktop the 1440 frame shows about 670 px of the piece in a box that scrolls sideways, hiding half The Board's columns and cutting \"2 look stuck\". Suggested: fit the frame to the space (100% width up to the chosen size), or label the widths phone, tablet and desktop and size them to the space ([Walk13]). Not yet live on v0.1.180 ([Recheck5]).",
+    "example": "[decisions-phone-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/decisions-phone-full.jpg), [frame-the-board-desk-boarddesign.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-desk-boarddesign.jpg)",
+    "source": "[Walk13] (1 Dec); [Recheck5] (1 Dec)",
+    "for": [
+     "dev",
+     "design"
     ],
     "theme": "Phones, layout and accessibility"
    },
@@ -932,6 +958,19 @@
     "theme": "Design direction and brand"
    },
    {
+    "id": "G128",
+    "guidance": "A prototype opens in the design it was made for",
+    "verdict": "bad, open (v0.1.173)",
+    "why": "The workshop's \"The Board, columns by stage\" opens in the default design, The Day, which shows the old table: a cold reader sees no columns until they change Design to The Board. In its own design it answers its question (six columns, overdue cards in red, \"Question for you\" on the card that waits). Suggested: open the piece with design=board ([Walk13]). Not yet live on v0.1.180 ([Recheck5]).",
+    "example": "[frame-the-board-desk.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-desk.jpg), in its own design: [frame-the-board-phone-boarddesign.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/frame-the-board-phone-boarddesign.jpg)",
+    "source": "[Walk13] (1 Dec); [Recheck5] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Design direction and brand"
+   },
+   {
     "id": "G63",
     "guidance": "Check the deploy, not the push",
     "verdict": "bad, lesson",
@@ -1036,8 +1075,8 @@
    {
     "id": "G124",
     "guidance": "An agent view can be fetched without a browser, leads with the page's answer, and says how to act",
-    "verdict": "bad, mostly fixed (v0.1.151)",
-    "why": "On v0.1.136 Today, Decisions and People have agent views, but as hash routes (#/today?view=agent) drawn by the page's script: a plain fetch gets the HTML shell, so only an agent driving a browser can read them, while Dinis asked that agents \"also consume it ... directly\" (G105). Today's JSON is 14,494 characters of cards and counts without the page's one-line answer; no view says how to answer a decision or post an update; the Markdown view nests JSON in table cells. Suggested: a static path per view, the answer first (needs_you, decisions_waiting), an actions list with who may take each. What works: one schema (crm.view/1), the demo's own clock in at, confidential stated. A working static example: /guide/index.json. On v0.1.145 the views are static files an agent can fetch with curl (/app/agent/<page>.json and .md, and /app/agent/records.json), each opening with question, a one-line answer and next, with short plain links and the demo's clock ([Walk8]). Still open: actions is empty on every page, so an agent knows what to do next but not whether it may; /llms.txt, the file an agent reads first, does not mention the views or /join/; Follow-ups and Board have an answer but no next; the Markdown still nests JSON in table cells and now cuts it off mid-string; records.json does not map every view to its record and level. Checked on the live v0.1.151 by the librarian (1 Dec, 17:46 UTC): /llms.txt now points to /app/agent/ and to /join/#agent-views; every view has actions (2 to 4 each); the Markdown views no longer nest JSON; /app/agent/records.json is keyed by page, me included. One gap left: Board and Follow-ups still have an answer but an empty next.",
+    "verdict": "bad, mostly fixed (v0.1.159)",
+    "why": "On v0.1.136 Today, Decisions and People have agent views, but as hash routes (#/today?view=agent) drawn by the page's script: a plain fetch gets the HTML shell, so only an agent driving a browser can read them, while Dinis asked that agents \"also consume it ... directly\" (G105). Today's JSON is 14,494 characters of cards and counts without the page's one-line answer; no view says how to answer a decision or post an update; the Markdown view nests JSON in table cells. Suggested: a static path per view, the answer first (needs_you, decisions_waiting), an actions list with who may take each. What works: one schema (crm.view/1), the demo's own clock in at, confidential stated. A working static example: /guide/index.json. On v0.1.145 the views are static files an agent can fetch with curl (/app/agent/<page>.json and .md, and /app/agent/records.json), each opening with question, a one-line answer and next, with short plain links and the demo's clock ([Walk8]). Still open: actions is empty on every page, so an agent knows what to do next but not whether it may; /llms.txt, the file an agent reads first, does not mention the views or /join/; Follow-ups and Board have an answer but no next; the Markdown still nests JSON in table cells and now cuts it off mid-string; records.json does not map every view to its record and level. Checked on the live v0.1.151 by the librarian (1 Dec, 17:46 UTC): /llms.txt now points to /app/agent/ and to /join/#agent-views; every view has actions (2 to 4 each); the Markdown views no longer nest JSON; /app/agent/records.json is keyed by page, me included. One gap left: Board and Follow-ups still have an answer but an empty next. Confirmed by the sherpa's recheck on v0.1.159 (18:34Z, curl only, [Walk8]): four of six findings fixed; still open are Board's and Follow-ups' empty next, and the You view's step 3, which still leads with a link (\"Tap the link they send back\"), against G113, waiting on decision org-dec00048. By cl-1.crm.design's conditions, the agent-view part of U5 is met for these seven pages.",
     "example": "[agent-view-people.json](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/agent-view-people.json), [agent-view-today-excerpt.md](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136/agent-view-today-excerpt.md), now: [records.json](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-08-agent-views-curl-v0.1.145/records.json)",
     "source": "[Walk7] (1 Dec); [Walk8] (1 Dec); the live /llms.txt and /app/agent/*.json on v0.1.151 (1 Dec)",
     "for": [
@@ -1337,10 +1376,10 @@
    {
     "id": "G98",
     "guidance": "Say each hint once: when a later step says it, drop it from the earlier one",
-    "verdict": "bad, a new case (v0.1.149)",
-    "why": "On v0.1.99 step 1 carries three hint lines; \"Do this on the device you will use the CRM on...\" and \"Dinis sends back a link made for this browser. Open it on this same phone.\" say the same thing, and step 2 now says it too. Suggested: keep the first above the buttons, the WhatsApp line under them, drop the third. See also G20 (say each status once). On v0.1.103 step 1's two same-device lines are one. After Send, \"Paste the link or code\" appears three times in a row (fold title, field label and the line above) ([Walk3]). A new case on v0.1.149: Today says the same thing three times on its first screens (Next for you, then \"1 decision waits for you. Review\", then \"Needs you, Owner A 4\" with the same items), and Welcome has two headings for one thing, \"Your next step\" and \"NEXT FOR YOU\" ([Walk9]).",
-    "example": "[2-after-login-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/2-after-login-iPhone13.jpg), now: [4-after-send-iPhone13-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/4-after-send-iPhone13-full.jpg), now: [fresh-today-phone-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/fresh-today-phone-full.jpg)",
-    "source": "[Recheck3] (1 Dec); [Walk3] (1 Dec); [Walk9] (1 Dec)",
+    "verdict": "bad, fixed (v0.1.180)",
+    "why": "On v0.1.99 step 1 carries three hint lines; \"Do this on the device you will use the CRM on...\" and \"Dinis sends back a link made for this browser. Open it on this same phone.\" say the same thing, and step 2 now says it too. Suggested: keep the first above the buttons, the WhatsApp line under them, drop the third. See also G20 (say each status once). On v0.1.103 step 1's two same-device lines are one. After Send, \"Paste the link or code\" appears three times in a row (fold title, field label and the line above) ([Walk3]). A new case on v0.1.149: Today says the same thing three times on its first screens (Next for you, then \"1 decision waits for you. Review\", then \"Needs you, Owner A 4\" with the same items), and Welcome has two headings for one thing, \"Your next step\" and \"NEXT FOR YOU\" ([Walk9]). Still open on v0.1.166: Today repeats its items (5,310 px on an iPhone 13), and Welcome still has \"Your next step\" above \"NEXT FOR YOU\" ([Walk12]). Fixed on v0.1.180: Next for you is on top, the separate decisions line is gone, and \"Needs you, Owner A\" lists only what Next for you does not (2, was 4); 4,401 px on an iPhone 13 (was 5,310). Welcome's headings are \"Welcome to the demo\", \"Your next step\", \"Where you stand\" ([Recheck5]).",
+    "example": "[2-after-login-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/2-after-login-iPhone13.jpg), now: [4-after-send-iPhone13-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/4-after-send-iPhone13-full.jpg), now: [fresh-today-phone-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/fresh-today-phone-full.jpg), now: [today-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-12-member-notfound-v0.1.166/today-phone.jpg), now: [today-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180/today-phone.jpg)",
+    "source": "[Recheck3] (1 Dec); [Walk3] (1 Dec); [Walk9] (1 Dec); [Walk12] (1 Dec); [Recheck5] (1 Dec)",
     "for": [
      "design",
      "onboarding"
@@ -1391,10 +1430,10 @@
    {
     "id": "G116",
     "guidance": "Notes for the team stay out of what a person reads: no decision ids, no \"provisional\"",
-    "verdict": "bad",
-    "why": "The invitee's page showed \"Provisional: whether each person has one personal vault (org-dec00010) and how the recovery key is kept (org-dec00011) are still to be decided.\" Keep such notes in the code and on the board. See also U1 in G114 (no ids shown to a person).",
-    "example": "[1-setup-vault-on-invitee-You.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-04-v0.1.112/1-setup-vault-on-invitee-You.jpg)",
-    "source": "[Recheck4] (1 Dec)",
+    "verdict": "bad, member's More fixed (v0.1.180); a new case in the workshop (v0.1.173)",
+    "why": "The invitee's page showed \"Provisional: whether each person has one personal vault (org-dec00010) and how the recovery key is kept (org-dec00011) are still to be decided.\" Keep such notes in the code and on the board. See also U1 in G114 (no ids shown to a person). A new case on v0.1.166: a member's You page, under More, shows \"demo0001 · added 2026-12-01 ... sha256:0000000000de0000\", a vault id and a key fingerprint read by a person; keep them under \"Show the record\" or drop them ([Walk12]). Fixed on v0.1.180: neither \"sha256:\" nor \"demo0001\" is in More ([Recheck5]). A new case in the workshop on v0.1.173: the Welcome piece carries \"Prototype by cl-1.crm.design with cl-1.crm.onboarding (content, crm.welcome/1) for cl-1.crm.sherpa to walk.\", a line for the team that belongs on the workshop page around the frame; and in a split decision the backers show as \"SECURITY security\", \"CONDUCTOR cl-1.conductor.crm\", a role then an agent id, which mean nothing to a person ([Walk13]).",
+    "example": "[1-setup-vault-on-invitee-You.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-04-v0.1.112/1-setup-vault-on-invitee-You.jpg), now: [member-more-phone-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-12-member-notfound-v0.1.166/member-more-phone-full.jpg)",
+    "source": "[Recheck4] (1 Dec); [Walk12] (1 Dec); [Recheck5] (1 Dec); [Walk13] (1 Dec)",
     "for": [
      "dev",
      "design"
@@ -1972,6 +2011,18 @@
    "Memo": [
     "Dinis's memo of 1 Dec about 15:03 UTC, recorded by cl-1.crm.onboarding (Site__Tool__CRM crm/notes/memo.md)",
     "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/memo.md"
+   ],
+   "Walk12": [
+    "cl-1.crm.sherpa, walk 12, You as a member, the not-here page and route fixes, v0.1.166",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-12-member-notfound-v0.1.166/README.md"
+   ],
+   "Walk13": [
+    "cl-1.crm.sherpa, walk 13, the three workshop pieces cold, v0.1.173",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/README.md"
+   ],
+   "Recheck5": [
+    "cl-1.crm.sherpa, recheck 05, walks 09 and 12 on v0.1.180",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180/README.md"
    ]
   },
   "gaps": [
@@ -1979,7 +2030,7 @@
    "Design review pages carry no screenshots; only the two run pages do.",
    "Open decisions waiting on Dinis that affect guidance: the home design and the mark (a.crm.design, 25 Nov), and those on /admin/."
   ],
-  "read_from": "Site__Agent__Design dev at fa67ea8 (including the issues ledger); the CRM source (read at AgentiCCells__Cell__Email work/crm.dev.a 7bba40a; moved 1 Dec to Site__Tool__CRM crm/, dev e6dbccf, with the cited lines unchanged); Site__Agent__Conductor dev (conductor.crm's learnings and its two articles from Dinis's voice notes); Site__Agent__Sherpa dev at 7281071 (walks 01 to 11, rechecks 01 to 04, the QR-only rule check); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026.",
+  "read_from": "Site__Agent__Design dev at fa67ea8 (including the issues ledger); the CRM source (read at AgentiCCells__Cell__Email work/crm.dev.a 7bba40a; moved 1 Dec to Site__Tool__CRM crm/, dev e6dbccf, with the cited lines unchanged); Site__Agent__Conductor dev (conductor.crm's learnings and its two articles from Dinis's voice notes); Site__Agent__Sherpa dev at f91a88f (walks 01 to 12, rechecks 01 to 04, the QR-only rule check); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026.",
   "not_yet": "QA's bug reports and cl-1.crm.design's own reviews: none are written yet. They will be folded in as they report."
  },
  "links": {
