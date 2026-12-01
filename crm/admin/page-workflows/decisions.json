@@ -1,0 +1,54 @@
+{
+  "schema": "crm.page-workflow/1",
+  "page": "decisions",
+  "route": "#/decisions",
+  "name": "Decisions",
+  "question": "What is waiting for me to decide, and what was decided for me?",
+  "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+  "principles": [
+    "p-one-primary-action-per-step",
+    "p-say-who-and-why",
+    "p-human-and-agent-view"
+  ],
+  "profiles": {},
+  "states": [
+    {
+      "id": "A",
+      "title": "As live today",
+      "mock": {
+        "phone": "",
+        "desktop": ""
+      },
+      "version": "v1"
+    }
+  ],
+  "transitions": [],
+  "ux_level": 2,
+  "evidence": [
+    {
+      "kind": "axe",
+      "at": "2026-12-01",
+      "by": "cl-1.crm.design",
+      "what": "v0.1.125: axe clean at 390 and 1440, one h1, no ids in the visible text"
+    },
+    {
+      "kind": "walk",
+      "at": "2026-12-01T15:50:08Z",
+      "by": "cl-1.crm.sherpa",
+      "what": "Walk 06: Decisions live with plain titles; one walk in",
+      "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
+    }
+  ],
+  "next": "Use crm-decision-card (waiting, answered, decided for you; Reverse this) once org-dec00052 is answered; a second cold walk",
+  "components": [],
+  "versions": [
+    {
+      "v": "v1",
+      "at": "2026-12-01T16:24:43Z",
+      "what": "First record: question, level and evidence from v0.1.125",
+      "why": "org-task0070: Decisions went live with the first-visit fix",
+      "by": "cl-1.crm.design@SovereignWebsite.dinis",
+      "ref": "vault:m330f3fd/memos/2026-12-01-ux-levels.md"
+    }
+  ]
+}
