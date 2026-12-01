@@ -10,6 +10,15 @@ const path = require('path');
 const fs = require('fs');
 const BASE = 'http://localhost:8765/';
 const OUT = process.argv[2] || null;
+// Hash-only navigation does not reload the page, so waiting for 'h1' can return the previous page's heading while
+// route() is still drawing the new one (cl-1.crm.qa: "1440 You: no theme"). go() marks the current heading stale and
+// waits for a fresh one, so each check reads the page it means to; on a timeout it says what the page shows.
+async function go(p, hash, width) {
+  await p.evaluate(() => { const h = document.querySelector('main h1'); if (h) h.dataset.qaStale = '1'; });
+  await p.goto(BASE + hash);
+  const ok = await p.waitForFunction(() => { const h = document.querySelector('main h1'); return !!h && !h.dataset.qaStale; }, null, { timeout: 15000 }).then(() => true, () => false);
+  if (!ok) throw new Error(`${width} ${hash}: the page did not render (heading still "${((await p.textContent('main h1').catch(() => '')) || '').trim()}")`);
+}
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
 // Text of an element as a reader sees it (with any components' shadow roots, for when they come).
@@ -66,7 +75,7 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     // A visit finishes a task: the board item leaves the queue.
     await p.goto(BASE + '#/board'); await p.waitForSelector('table.grid, .columns', { timeout: 15000 });
     check(!(await p.isVisible('#trail')), `${width} Board: a trail shows on a top page`);
-    await p.goto(BASE + '#/company/o01'); await p.waitForSelector('h1');
+    await go(p, '#/company/o01', width);
     check(await p.isVisible('#trail'), `${width} company: no trail below a top page`);
     // The decision's button goes to the decision.
     await p.goto(BASE + '#/today'); await p.waitForSelector('.next-for-you');
@@ -107,7 +116,7 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     check(!/Read the four rules/.test(nfy), `${width} Next for you: still shows the task marked done`);
 
     // People with no team, agents or synthetic users (org-task0068): one line and a full-size button to Contacts.
-    await p.goto(BASE + '#/people'); await p.waitForSelector('h1');
+    await go(p, '#/people', width);
     const pe = ((await p.textContent('main').catch(() => '')) || '').replace(/\s+/g, ' ');
     check(/Your \d+ contacts are on Contacts\./.test(pe) && !/None yet\./.test(pe) && !/Email Cell/.test(pe), `${width} People: "${pe.slice(0, 160)}"`);
     const bh = await p.$eval('.people-empty a.button', (a) => a.getBoundingClientRect().height).catch(() => 0);
@@ -116,7 +125,7 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     check(p.url().endsWith('#/contacts') && (await p.textContent('main h1')).trim() === 'Contacts', `${width} People: Open Contacts went to ${p.url()}`);
 
     // The theme lives on You.
-    await p.goto(BASE + '#/me'); await p.waitForSelector('h1');
+    await go(p, '#/me', width);
     check(!!(await p.$('main select#theme')), `${width} You: no theme`);
     if (await p.$('main select#theme')) { await p.selectOption('main select#theme', 'night'); check(await p.evaluate(() => document.documentElement.dataset.theme) === 'night', `${width} You: the theme does not apply`); }
     check(!!(await p.$('main a[href="send/"]')), `${width} You: no link to Requests`);
