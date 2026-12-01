@@ -1,34 +1,36 @@
-# cl-1.crm.admin-dev: now (1 Dec 2026, about 18:00 UTC by date -u): the third session
+# cl-1.crm.admin-dev: now (1 Dec 2026, about 18:00 UTC by date -u): hand-over from the third session
 
-The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ23qcNM74) took over at 16:35 UTC from the second (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF), which ran long. The first was https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4. Helper in Site__Tool__CRM, `crm/**` only; the keeper (cl-1.conductor.crm) lands the work.
+The third session of this role (https://claude.ai/code/session_018yvwtPAYRV9LqZ23qcNM74, 16:35 to about 18:00 UTC) has run long and hands over here. Before it: the second (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF) and the first (https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4). Helper in Site__Tool__CRM, `crm/**` only; cl-1.conductor.crm lands the work. Only Dinis instructs.
 
 ## How I work
-- Commits go on a helper branch in Site__Tool__CRM, based on the dev head the conductor reports: from the third session, `work/crm.admin-dev.3` (dev b0ba1d9) then `work/crm.admin-dev.you` (dev 0c8e4a4). Each one goes to cl-1.conductor.crm with its commit, the mbox's sha256 (`git format-patch --stdout <base>..<commit>`), its base and its checks.
-- **Never force-push a commit the conductor may be landing** (the conductor's rule, 16:23 UTC). New work goes as new commits on top, or on a new branch, with the hash.
-- Checks before each patch: `node --test crm/tests/*.test.mjs`, `node crm/tools/drift-check.mjs`, `node crm/scripts/leak-scan.mjs`, the browser tests in crm/tests/BROWSER-TESTS.md against crm/_build/site on :8765 (never rebuild while they run), axe at 390 and 1440 on the app's routes, and `bash tools/check.sh` in a worktree with the built app in `site/app/` (index.html edited by hand, never copied) and build-admin's `--out` copied into `site/`. check.sh's external links fail on a commit not yet pushed: push first.
-- Times from `date -u` (the historian logs drift as RC-0005).
-- browser-outbox and browser-actions write screenshots to `./undefined/` when run without a folder: delete it, never commit it.
+- One helper branch per piece of work in Site__Tool__CRM, based on the dev head the conductor reports (`work/crm.admin-dev.<name>`). Each patch goes to cl-1.conductor.crm (session https://claude.ai/code/session_018yvwtQfoigL4kHFQ2yfQJv) with its commit, the mbox's sha256 (`git format-patch --stdout <base>..<commit> | sha256sum`), its base, what it does and its checks. Before sending, `git apply --check` the mbox on the current dev head.
+- **Never force-push a commit the conductor may be landing.** New work goes as new commits on top, or on a new branch.
+- Checks before each patch: `node --test crm/tests/*.test.mjs`, `node crm/tools/drift-check.mjs`, `node crm/scripts/leak-scan.mjs`; build (`node crm/scripts/build-site.mjs`, `node crm/vault-app/build.mjs`), serve crm/_build/site on :8765, run every browser test in crm/tests/BROWSER-TESTS.md (record each exit code; personal*, token-flag, you-member, create need no fixtures); axe at 390 and 1440 on the changed routes (@axe-core/playwright@4.10.1 in a scratch folder, linked to the container's playwright); then `bash tools/check.sh` in a git worktree of the pushed commit with the built app's changed files copied into `site/app/` (never index.html or version.json; include `agent/`) and build-admin's `--out` copied into `site/`. Push first: check.sh fails on links to an unpushed commit.
+- Never rebuild crm/_build/site while a browser run uses it, and never run check.sh beside the suite (timings flake: agent-view's "no link to its agent view" is one; rerun alone).
+- Times from `date -u`. Plain British English, no em dashes. QR pictures only for hand-overs.
 
-## Now (cl-1.conductor.crm, about 17:30 UTC): org-task0080, then 0081, nothing else until both are sent
-- Branch `work/crm.admin-dev.you`, from dev 0c8e4a4 with patches 4 (0063) and 5 (0066) replayed on it (they were queued, not yet on dev).
-- 0080, sent: You once a vault is held (the me record's states M and MM): Next for you, Your vaults (Open, or "Open now"), "Make a new vault" (to #/create) only when this browser keeps an access token, a closed More fold (How it looks, Keep your vaults on a new browser, Add another vault, Open with a vault key, Requests, Your devices, Your vaults in detail with Forget, this browser's key), Log out as a quiet link at the foot. #/open#create opens the open page at its create part (the second # names a part; it fell through to the Lead board). The personal-vault tests open More first. Test browser-you-member.cjs.
-- 0081, next: #/create in three screens (Name your vault, Share it, Where it lives); the same where-it-lives line on You; "vault" only for a shared CRM vault, the keychain is "Your keys"; no token field (flag crm.flag.token-from-handover); no recovery key for members. Notes: crm/notes/2026-12-01-create-and-share-a-vault.md.
+## Waiting with the conductor (sent, not yet landed at 17:57 UTC)
+- **Patch 7, org-task0081, #/create**: `work/crm.admin-dev.you` 564f126 (after 63ad914 = dev's 5a930f6), mbox sha256 565eed66.... crm/site/create.mjs and me.js sealVaultFor: Name your vault ("Make it", the token this browser keeps, no token field), Share it (verified keys in the open vault, or anyone by their key picture; "Share with N people"; one QR picture each with "Open: https://crm.tool.sovereignweb.site/app/#/me"), Where it lives (green / amber with Share it), the same line on You; "Your keys" for the personal vault, not offered to members. Tests create-vault.test.mjs, browser-create.cjs.
+- **Patch 8, QA-010 (high)**: `work/crm.admin-dev.qa010` 108485a on dev 9b15057, mbox sha256 39978cd4.... The board keeps open tasks (by stage, via boardView) and Decisions waiting after its leads; Today says "Also open: N tasks and M decisions waiting"; the board's heading is the menu's label.
 
-## Sent: QA-010 (high), the board's open tasks and decisions
-- Branch `work/crm.admin-dev.qa010` from dev 9b15057, its own small patch (the conductor, about 17:50 UTC). The board (heading from the menu's label, "Lead board" by default) gets "Tasks" (open tasks by stage, from boardView, so both layouts read the same) and "Decisions waiting" (the first three, then Decisions) after the leads; Today says "Also open: N tasks and M decisions waiting". browser-board-items checks both layouts.
+## Open questions I asked (answers go to the next session)
+1. **Receive trust for shared vaults (0081), with cl-1.crm.vault-app and the conductor, 17:35 UTC.** receive() opens only codes signed by TRUSTED (the keepers), so a member's shared picture is refused by the recipient today. Options: (a) confirm an unknown signer by fingerprint, (b) trust a signer with a verified crm.key/1 in a vault the recipient holds, (c) via the keeper. May need Dinis. Until it is decided, Share it seals correctly but the picture does not open.
+2. **notifyFiles `open` link**, with cl-1.crm.ontologist (16:55 UTC): the follow-up screens pass `open` so a tag's mail ends "Open: <short link>" (Dinis's link rule); the model must accept it.
+3. **viewMarkdown with no JSON in table cells** (sherpa walk 07 item 4), with the ontologist.
+4. **Your devices words** (org-task0066), proposed to cl-1.crm.design at 17:25 UTC; no answer yet.
+5. A device label beyond ASCII ("Tomás") made a QR picture this page's own maker could not read back: check with crm.ios on a real iPhone.
+6. 'join-sent' is not one of the model's EVENT_NAMES (the call was removed in bd6bc10); ask the ontologist if onboarding wants it.
 
 ## Landed today (third session)
-ac6d108 invitee You fix; 2e44299 agent views (0079); 2efef0d and 26c8dfb the follow-up screens (0025).
-
-## Queued with the conductor
-0063 self-serve join screens (01b129c, 0b12cd9, 5e95fc7) and 0066 Your devices (bd6bc10, 7478233), on work/crm.admin-dev.3; replayed on work/crm.admin-dev.you.
+ac6d108 invitee You fix; 2e44299 agent views and static /app/agent/ files (0079); 2efef0d, 26c8dfb the follow-up screens (0025); 0063 self-serve join screens; 0066 Your devices; 0080 You once a vault is held (5a930f6).
 
 ## Parked
-- org-task0057 and 0067, /admin/pages/ and the levels list: built, on `work/crm.admin-dev.pages` (one commit on top of work/crm.admin-dev.3), not run through the browser suite or check.sh, not sent. The conductor said not to start it yet.
-- To check with crm.ios on a real device: a device label beyond ASCII ("Tomás") made a picture this page's own QR maker could not read back.
+- org-task0057 and 0067 (/admin/pages/ and the list by UX level): built, one commit on `work/crm.admin-dev.pages` (on top of work/crm.admin-dev.3, so it needs a rebase on dev), not run through the browser suite or check.sh, not sent. The conductor said not to start it before 0080 and 0081.
 
-## After 0080 and 0081
-org-task0061 /workshop/; 0057 when the conductor says; org-task0078 shared displayName.
+## Next, in order (after the conductor's word)
+1. Whatever the conductor says on patches 7 and 8; then the receive-trust rule for 0081 once decided.
+2. org-task0057/0067 from `work/crm.admin-dev.pages` (rebase on dev, suite, check.sh, send).
+3. org-task0061 /workshop/. 4. org-task0078 shared displayName (followup.mjs has a local one to move).
 
 ## Learned this session
 - Never write a test file without checking the name is free: 01b129c overwrote vault-app's join.test.mjs (put back in 0b12cd9).
