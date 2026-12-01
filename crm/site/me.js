@@ -14,7 +14,7 @@ import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs';
 import { checkBundle, canonicalBytes, verifyStatement, b64 } from './vendor/pki/v0.2.28/keys.js';
 import { parseKeyCode, parseQrText, parseCode, keyCode, compose, codeOf, qrSealed } from './vendor/pki/v0.2.28/message.js';
 import { seal as sealEnvelope, unb64, fingerprint as fingerprintOf, verifyBytes, parseEnvelope } from './vendor/pki/v0.2.28/keys.js';
-import { browserActive, acceptsSealedFrom } from './crm.mjs';
+import { browserActive, acceptsSealedFrom, checkJoin, joinCode } from './crm.mjs';
 
 const LABEL = () => 'CRM tool, ' + location.host;
 const PASSKEY = 'crm.passkey';          // the credential id (not a secret), in this browser only
@@ -381,6 +381,39 @@ export const newBatchId = () => BATCH.newBatchId();
 // Dinis Cruz, 24 Nov 2026 (via a.maestro): "you can actually put questions in there for me ... as simple as pick ABC".
 const ANSWERED = 'crm.answered';        // decision ids answered in this browser (a convenience; the record is the signed answer)
 export const answeredHere = () => { try { return JSON.parse(localStorage.getItem(ANSWERED) || '[]'); } catch { return []; } };
+// The self-serve join (org-task0063; cl-1.crm.onboarding's spec): after Log in, send one crm.join/1 to the onboarding lane,
+// signed by this browser's key and sealed to cl-1.crm.onboarding's published key, then show the person the short code
+// (joinCode) to send to Dinis. The lane is send/onboarding.json ({ vault_id, append_token, endpoint, recipient: { encrypt } }),
+// set by the keeper once Dinis decides; until then nothing is sent and the page says so. The recipient's key is pinned
+// here by its fingerprint, so a changed lane file cannot send people's names anywhere else. At most one send a minute and
+// three an hour from a browser. The signed form is the Requests lane's: { signed: { key, alg, sig }, entry_json }, the
+// signature over entry_json's bytes. Returns { code, sent, why? }.
+const JOIN_TO_FP = 'sha256:950adceec035da7a'; // cl-1.crm.onboarding's encryption key (crm/team/keys, site/data/recipients)
+const JOIN_SENT = 'crm.join.sent';
+export async function sendJoin({ by, name }) {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  const code = joinCode(id.bundle.signing_fingerprint);
+  let sent = []; try { sent = JSON.parse(ls.get(JOIN_SENT) || '[]').filter((t) => Date.now() - t < 3600e3); } catch {}
+  if (sent.length && Date.now() - sent[sent.length - 1] < 60e3) return { code, sent: false, why: 'sent less than a minute ago: wait a moment' };
+  if (sent.length >= 3) return { code, sent: false, why: 'sent three times this hour: wait, or send the code to Dinis' };
+  let cfg = null; try { const r = await fetch('send/onboarding.json', { cache: 'no-store' }); if (r.ok) cfg = await r.json(); } catch {}
+  if (!cfg?.vault_id || !cfg.append_token || !cfg.recipient?.encrypt) return { code, sent: false, why: 'the sign-up lane is not set up yet' };
+  if ((cfg.endpoint || 'https://dev.send.sgraph.ai') !== 'https://dev.send.sgraph.ai') throw new Error('the sign-up lane points at another service: refused');
+  if ((await fingerprintOf(cfg.recipient.encrypt).catch(() => '')) !== JOIN_TO_FP) throw new Error("the sign-up lane's key is not the onboarding agent's: refused");
+  const b = id.bundle;
+  for (const [k, f] of [['encrypt', 'fingerprint'], ['sign', 'signing_fingerprint']]) if ((await fingerprintOf(b[k]).catch(() => '')) !== b[f]) throw new Error("this browser's key does not match its fingerprint");
+  let site_version = 'dev'; try { const v = (await (await fetch('version.json', { cache: 'no-store' })).json()).commit; if (/^[A-Za-z0-9._-]{1,32}$/.test(v || '')) site_version = v; } catch {}
+  const entry = { kind: 'crm.join/1', at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), by: String(by || '').trim(), name: String(name || '').trim(), bundle: { v: 1, encrypt: b.encrypt, sign: b.sign, label: String(b.label || '').slice(0, 80), fingerprint: b.fingerprint, signing_fingerprint: b.signing_fingerprint }, site_version };
+  const bad = checkJoin(entry); if (bad.length) throw new Error(bad.join('; '));
+  const entry_json = JSON.stringify(entry);
+  const sig = b64(new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, new TextEncoder().encode(entry_json))));
+  const body = JSON.stringify({ signed: { key: b.signing_fingerprint, alg: 'ECDSA-P256-SHA256-P1363', sig }, entry_json });
+  const enc = await sealEnvelope({ encrypt: cfg.recipient.encrypt }, body);
+  const r = await fetch(`https://dev.send.sgraph.ai/api/vault/append/write/${cfg.vault_id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ append_token: cfg.append_token, payload: btoa(enc) }) });
+  if (!r.ok) throw new Error(`the sign-up lane answered ${r.status}`);
+  ls.set(JOIN_SENT, JSON.stringify([...sent, Date.now()]));
+  return { code, sent: true };
+}
 // A sealed vault hand-over waiting for this browser at for/<fp>/ (org-task0063, the self-serve join; cl-1.crm.onboarding's
 // spec): an item { id, kind: 'handover', sealed } beside the decisions. Found without opening anything; the page offers one
 // Open button, because the passkey can be asked only on a press. Opening it is receive (trusted signers only, a step).
