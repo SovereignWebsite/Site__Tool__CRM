@@ -1284,17 +1284,17 @@ const taggedErrors = (v, tagged, at) => (tagged == null ? [] : !Array.isArray(ta
 // org-task0025 (1 Dec 2026): initiative?, owner_id? (the person who claimed it), scheduled_for? (shown as Booked), tagged?
 // (person ids, agents included) and history (a line per new stage or owner: { stage, owner, at, by }). Fields not
 // passed keep their old values.
-export function taskFile(v, { id, title, stage = 'asked', owner, about = null, waiting_on = '', next_step = '', next_step_due = '', at, was = '', by = '', initiative, owner_id, scheduled_for, tagged }) {
+export function taskFile(v, { id, title, stage = 'asked', owner, about = null, waiting_on = '', next_step = '', next_step_due = '', at, was = '', by = '', initiative, owner_id, scheduled_for, tagged, refs }) {
   at = ISO.test(at || '') ? isoSeconds(at) : at;
   const old = (v.tasks || []).find((t) => t.id === id) || null;
   const keep = (x, k) => (x === undefined ? old?.[k] : x || undefined);
-  const ini = keep(initiative, 'initiative'), oid = keep(owner_id, 'owner_id'), when = keep(scheduled_for, 'scheduled_for'), tg = tagged === undefined ? old?.tagged : tagged;
+  const ini = keep(initiative, 'initiative'), oid = keep(owner_id, 'owner_id'), when = keep(scheduled_for, 'scheduled_for'), tg = tagged === undefined ? old?.tagged : tagged, rf = refs === undefined ? old?.refs : refs;
   const moved = !old || old.stage !== stage || old.owner !== owner;
   const history = [...(old?.history || []), ...(moved ? [{ stage, owner, at, by: by || owner }] : [])];
   const t = { schema: 'crm.task/1', id, title: String(title ?? old?.title ?? '').trim(), stage, owner, ...(oid ? { owner_id: oid } : {}), ...(about ? { about } : {}), ...(ini ? { initiative: ini } : {}),
     ...(stage === 'waiting' && String(waiting_on).trim() ? { waiting_on: String(waiting_on).trim() } : {}),
     ...(String(next_step).trim() ? { next_step: String(next_step).trim() } : {}), ...(next_step_due ? { next_step_due } : {}),
-    ...(when ? { scheduled_for: when } : {}), ...(tg?.length ? { tagged: [...new Set(tg)] } : {}),
+    ...(when ? { scheduled_for: when } : {}), ...(tg?.length ? { tagged: [...new Set(tg)] } : {}), ...(rf?.length ? { refs: [...new Set(rf)] } : {}),
     created_at: old?.created_at || at, updated_at: at, ...(was || old?.was ? { was: was || old.was } : {}), history };
   const errors = checkTask(v, t);
   if (errors.length) throw new Error(errors.join('; '));
@@ -1332,7 +1332,7 @@ export function taskFromBoardItem(v, orgId, { at, id = String(orgId).replace(/^o
     || ({ won: 'done', new: 'asked' })[l.stage] || null;
   if (!stage) throw new Error(`${orgId}: stage ${l.stage} (${name}) has no task stage`);
   const tv = { ...v, tasks: [...(v.tasks || []).filter((t) => t.id !== id)] };
-  const files = taskFile(tv, { id, title: o.name, stage, owner: l.owner || o.added_by || '', waiting_on: wait ? wait[1] : '', next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: orgId });
+  const files = taskFile(tv, { id, title: o.name, stage, owner: l.owner || o.added_by || '', waiting_on: wait ? wait[1] : '', next_step: l.next_step || '', next_step_due: l.next_step_due || '', at, was: orgId, refs: Array.isArray(l.refs) ? l.refs : undefined });
   files[0].record.created_at = o.added_at || at; files[0].text = JSON.stringify(files[0].record, null, 2) + '\n';
   const d = decisionFor(v, orgId), remove = [orgPath(v, orgId), `crm/leads/${orgId}.json`];
   if (d) { const { org: _, ...rest } = d, nd = { ...rest, task: id }; files.push({ path: `crm/decisions/${id}.json`, record: nd, text: JSON.stringify(nd, null, 2) + '\n' }); if (id !== orgId) remove.push(`crm/decisions/${orgId}.json`); }
@@ -1597,7 +1597,7 @@ export function viewMarkdown(view) {
 //   crm:<vault>/<type>/<id>             a vault record, e.g. crm:m330f3fd/task/task0015
 //   git:<owner>/<repo>@<sha>            a commit (7 to 40 hex)
 //   gh:<owner>/<repo>/<path>#<anchor>   a repository objective, e.g. gh:SovereignWebsite/Site__Tool__CRM/docs/objectives.json#crm-public
-// Commits carry a `CRM-Item: <ref>` trailer (one or more). Tasks, initiatives, decisions and comments take an optional
+// Commits carry a `CRM-Item: <ref>` trailer (one or more). Leads, tasks, initiatives, decisions and comments take an optional
 // refs: [<ref>] (additive). The objectives file is docs/objectives.json, crm.objectives/1, kept by each repository's keeper.
 export const REF_TYPES = ['org', 'lead', 'person', 'task', 'decision', 'initiative', 'comment', 'onboarding', 'action', 'link', 'key'];
 const REF_RE = {
@@ -1631,7 +1631,7 @@ export function refExists(v, ref) {
 }
 // The records' own refs field: warnings first (change process). Shapes, and crm: refs into this vault that name nothing.
 function refsWarnings(v) {
-  const w = [], kinds = [['task', v.tasks, (x) => x.id], ['initiative', v.initiatives, (x) => x.id], ['decision', v.decisions, (x) => x.task ?? x.org], ['comment', v.comments, (x) => x.id]];
+  const w = [], kinds = [['lead', v.leads, (x) => x.org], ['task', v.tasks, (x) => x.id], ['initiative', v.initiatives, (x) => x.id], ['decision', v.decisions, (x) => x.task ?? x.org], ['comment', v.comments, (x) => x.id]];
   for (const [kind, list, key] of kinds) for (const x of list || []) {
     if (x?.refs == null) continue;
     if (!Array.isArray(x.refs)) { w.push(`${kind} ${key(x)}: refs is not a list`); continue; }
@@ -1643,6 +1643,7 @@ function refsWarnings(v) {
 export function refIndex(v) {
   const cites = new Map(), add = (ref, from) => (cites.get(ref) || cites.set(ref, []).get(ref)).push(from);
   const me = (type, id) => (v.vault_id ? `crm:${v.vault_id}/${type}/${id}` : `${type}/${id}`);
+  for (const l of v.leads || []) for (const r of l.refs || []) add(r, me('lead', l.org));
   for (const t of v.tasks || []) for (const r of t.refs || []) add(r, me('task', t.id));
   for (const i of v.initiatives || []) for (const r of i.refs || []) add(r, me('initiative', i.id));
   for (const d of v.decisions || []) for (const r of d.refs || []) add(r, me('decision', d.task ?? d.org));
