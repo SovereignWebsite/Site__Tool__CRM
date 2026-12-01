@@ -51,3 +51,15 @@ test('a ref to the legacy Email Cell links here when the file is here, and is pl
   assert.doesNotMatch(body, /AgentiCCells__Cell__Email\/tree/);
   assert.match(body, /<code>crm\/notes\/gone\.md<\/code> <span class="pr-muted">\(in the legacy Email Cell, not here\)<\/span>/);
 });
+
+test('the index: lowest UX level first, then by name; the counts line and one bar segment per level', async () => {
+  const { sortRecords, levelCounts, recordsIndex } = await import('../admin/page-records.mjs');
+  const r = (page, name, ux_level) => ({ page, name, ux_level, route: '/', question: 'Q?', versions: [] });
+  const rs = [r('b', 'Board', 2), r('me', 'You', 0), r('a', 'Admin', 2), r('t', 'Today', 3), r('x', 'Unmeasured', null)];
+  assert.deepEqual(sortRecords(rs).map((x) => x.page), ['me', 'a', 'b', 't', 'x']);
+  assert.equal(levelCounts(rs).text, '5 pages: 1 at U0, 2 at U2, 1 at U3, 1 not measured yet');
+  const body = recordsIndex(rs).body;
+  assert.match(body, /<p class="pr-counts">5 pages: 1 at U0, 2 at U2, 1 at U3, 1 not measured yet<\/p>/);
+  assert.match(body, /<div class="pr-bar" aria-hidden="true"><span class="pr-seg pr-u0 pr-n1"[^>]*><\/span><span class="pr-seg pr-u2 pr-n2"/);
+  assert.ok(body.indexOf('/admin/pages/me/') < body.indexOf('/admin/pages/a/'), 'U0 row first');
+});

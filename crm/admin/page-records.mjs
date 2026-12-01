@@ -92,15 +92,33 @@ ${own.trim() ? `<h2 id="h-words">In its own words</h2>\n<div class="pr-words">${
 }
 
 // The index: every record, then the pages by UX level (org-task0067).
+// The table, lowest UX level first, then by name within a level; pages not measured yet last (cl-1.crm.design, 19:30 UTC).
+const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+const rank = (r) => (levelOf(r.ux_level) ? r.ux_level : Infinity);
+export const sortRecords = (records) => [...records].sort((a, b) => rank(a) - rank(b) || byName(a, b));
+// The counts line: "13 pages: 1 at U0, 9 at U2, 3 at U3", and one bar segment per level, sized by its count (CSS only;
+// the bar is hidden from screen readers, the line is its text).
+export function levelCounts(records) {
+  const levels = UX_LEVELS.map((l) => ({ id: l.label, name: l.name, n: records.filter((r) => r.ux_level === l.id).length })).filter((x) => x.n);
+  const none = records.filter((r) => !levelOf(r.ux_level)).length;
+  const parts = [...levels.map((x) => `${x.n} at ${x.id}`), ...(none ? [`${none} not measured yet`] : [])];
+  return { total: records.length, levels, none, text: `${records.length} page${records.length === 1 ? '' : 's'}${parts.length ? ': ' + parts.join(', ') : ''}` };
+}
+function countsHtml(c) {
+  const seg = (cls, n, title) => `<span class="pr-seg ${cls} pr-n${Math.min(n, 99)}" title="${esc(title)}"></span>`;
+  return `<p class="pr-counts">${esc(c.text)}</p>
+<div class="pr-bar" aria-hidden="true">${c.levels.map((x) => seg(`pr-${x.id.toLowerCase()}`, x.n, `${x.n} at ${x.id} ${x.name}`)).join('')}${c.none ? seg('pr-none', c.none, `${c.none} not measured yet`) : ''}</div>`;
+}
 export function recordsIndex(records) {
-  const list = [...records].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const list = sortRecords(records);
   const byLevel = UX_LEVELS.slice().reverse().map((l) => ({ l, pages: list.filter((r) => r.ux_level === l.id) })).filter((x) => x.pages.length);
   const none = list.filter((r) => !levelOf(r.ux_level));
   return {
     path: '/admin/pages/', title: 'Pages', mark: 'Admin · Pages', h1: 'Every page and the question it answers', wide: true, css: '/admin/pages.css',
     description: 'Each page of the CRM as a record: the question it answers, its UX level, its version and its next step.',
     next: none.length ? `${none.length} page${none.length === 1 ? ' has' : 's have'} no UX level yet: measure ${none.length === 1 ? 'it' : 'them'} (see the list by level below).` : 'Open a page to see its workflow, versions and evidence.',
-    body: `<div class="pr-scroll"><table><thead><tr><th>Page</th><th>The question it answers</th><th>Level</th><th>Version</th><th>Next</th></tr></thead><tbody>
+    body: `${countsHtml(levelCounts(list))}
+<div class="pr-scroll"><table><thead><tr><th>Page</th><th>The question it answers</th><th>Level</th><th>Version</th><th>Next</th></tr></thead><tbody>
 ${list.map((r) => `<tr><td><a href="/admin/pages/${esc(r.page)}/">${esc(r.name)}</a><div class="pr-muted"><code>${esc(r.route)}</code></div></td><td>${esc(r.question)}</td><td>${esc(levelOf(r.ux_level)?.label || 'none')}</td><td>${esc(latest(r)?.v || 'none')}</td><td>${esc(r.design_next || '')}</td></tr>`).join('\n')}
 </tbody></table></div>
 
@@ -110,7 +128,7 @@ ${list.map((r) => `<tr><td><a href="/admin/pages/${esc(r.page)}/">${esc(r.name)}
   };
 }
 // The data behind the index, for its agent view.
-export const recordsData = (records) => ({ pages: [...records].sort((a, b) => String(a.name).localeCompare(String(b.name))).map((r) => ({ page: r.page, name: r.name, route: r.route, question: r.question, ux_level: r.ux_level ?? null, level: levelText(r.ux_level), version: latest(r)?.v || null, design_next: r.design_next || null, human: `/admin/pages/${r.page}/` })) });
+export const recordsData = (records) => ({ counts: levelCounts(records).text, pages: sortRecords(records).map((r) => ({ page: r.page, name: r.name, route: r.route, question: r.question, ux_level: r.ux_level ?? null, level: levelText(r.ux_level), version: latest(r)?.v || null, design_next: r.design_next || null, human: `/admin/pages/${r.page}/` })) });
 
 export const PAGES_CSS = `/* The page records (crm/admin/page-records.mjs), after cl-1.crm.design's mock-up. Colours from /policy/policy.css. */
 .pr-question { font-size: 1.15rem; font-weight: 600; max-width: 60ch; margin: 0 0 8px; }
@@ -133,4 +151,9 @@ export const PAGES_CSS = `/* The page records (crm/admin/page-records.mjs), afte
 .pr-chip { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.75rem; padding: 4px 8px; border-radius: 99px; border: 1px solid currentColor; }
 .pr-words { max-width: 70ch; }
 .pr-scroll { overflow-x: auto; }
+.pr-counts { font-weight: 600; margin: 0 0 6px; }
+.pr-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 2px; margin: 0 0 16px; max-width: 44rem; }
+.pr-seg { display: block; min-width: 4px; }
+.pr-u0 { background: #a3341f; } .pr-u1 { background: #b8652a; } .pr-u2 { background: #5d5c57; } .pr-u3 { background: #2f6b4f; } .pr-u4 { background: #1d5a85; } .pr-u5 { background: #7a5a12; } .pr-none { background: repeating-linear-gradient(45deg, #8a877e 0 4px, transparent 4px 8px); }
+${Array.from({ length: 99 }, (_, i) => `.pr-n${i + 1}{flex-grow:${i + 1}}`).join('')}
 `;
