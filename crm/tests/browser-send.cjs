@@ -21,6 +21,18 @@ const pub = JSON.parse(fs.readFileSync(process.argv[3] || 'crm/team/keys/crm-dev
   await p.waitForFunction(() => /Sent|Not sent/.test(document.querySelector('#status').textContent)); const status = await p.textContent('#status'); console.log('status:', status);
   if (!/^Sent/.test(status.trim())) errs.push('status is not Sent');
   if (posted) { fs.writeFileSync(path.join(S, 'req.enc'), Buffer.from(posted.payload, 'base64').toString()); console.log('token sent:', posted.append_token, '| sealed request saved in', S); }
+  // The keeper's answer reaches this browser (QA-009, org-task0077): crm/tools/answer-request.mjs seals it to this browser and
+  // lists it in answers/index.json; the Requests page then fetches its file and opens the answer. Served from a temp folder.
+  const bundle = await p.evaluate(async () => { const b = (await (await import('/pki.js')).existingIdentity()).bundle; return { encrypt: b.encrypt, sign: b.sign, label: b.label, fingerprint: b.fingerprint, signing_fingerprint: b.signing_fingerprint }; });
+  const { addAnswer } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'answer-request.mjs')).href);
+  const adir = fs.mkdtempSync(path.join(os.tmpdir(), 'crm-answers-'));
+  await addAnswer({ dir: adir, bundle, text: 'Thank you: the vault switcher is on the board.', re: 'a vault switcher' });
+  await ctx.route(/\/send\/answers\/[^/]+\.json$/, (r) => { const f = path.join(adir, r.request().url().split('/').pop()); return fs.existsSync(f) ? r.fulfill({ contentType: 'application/json', body: fs.readFileSync(f, 'utf8') }) : r.fulfill({ status: 404, body: '' }); });
+  await p.goto('http://localhost:8765/send/'); await p.waitForSelector('#form:not([hidden])');
+  await p.waitForFunction(() => /vault switcher is on the board/.test(document.querySelector('#replies')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+  const replies = (await p.textContent('#replies')) || '';
+  if (!/Thank you: the vault switcher is on the board\./.test(replies) || !/about: a vault switcher/.test(replies)) errs.push('the answer did not reach this browser: "' + replies.replace(/\s+/g, ' ').slice(0, 160) + '"');
+  else console.log('answer opened here:', replies.replace(/\s+/g, ' ').trim().slice(0, 100));
   console.log('errors:', errs); await b.close();
   const sealed = posted && typeof posted.payload === 'string' && !/vault switcher/.test(Buffer.from(posted.payload, 'base64').toString());
   const fail = [];
