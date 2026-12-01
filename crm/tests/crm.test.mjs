@@ -168,7 +168,7 @@ test('adding companies and people: the exact files, and refusals', async () => {
   const v = readVault(twin());
   const at = '2026-11-23T23:40:00Z';
   const [org, lead] = companyFiles(v, { id: 'o-0a0b0c0d', name: 'Example Newco (demo)', domain: 'Newco.Example.com', kind: 'prospect', owner: 'Owner A', at, next_step: 'Say hello' });
-  assert.equal(org.path, 'orgs/o-0a0b0c0d/org.json'); // new companies go in their own folder (1 Dec 2026)
+  assert.equal(org.path, 'orgs/o-0a0b0c0d.json'); // new companies are a flat file; a folder only when they hold more (Dinis, 1 Dec 2026, about 15:55 UTC)
   assert.deepEqual(org.record, { schema: 'crm.org/1', id: 'o-0a0b0c0d', name: 'Example Newco (demo)', domain: 'newco.example.com', kind: 'prospect', added_by: 'Owner A', added_at: at });
   assert.deepEqual(lead.record, { schema: 'crm.lead/1', org: 'o-0a0b0c0d', stage: 'new', owner: 'Owner A', next_step: 'Say hello', updated_at: at });
   assert.throws(() => companyFiles(v, { id: 'x', name: '', owner: 'a', at }), /needs a name/);
@@ -557,9 +557,9 @@ test('people: people/<id>.json or people/<id>/person.json, the folder wins, noth
   assert.deepEqual(crmWarnings(v), ['person p01: both people/p01.json and people/p01/person.json exist; the folder\'s is used']);
   assert.equal(personPath(v, 'p02'), 'people/p02.json');
   assert.equal(personPath(v, 'p03'), 'people/p03/person.json');
-  assert.equal(personPath(v, 'p99'), 'people/p99/person.json');
+  assert.equal(personPath(v, 'p99'), 'people/p99.json');
   const [f] = personFile(v, { id: 'p04', name: 'Dee New', email: 'dee@analytics.example.com', org: 'o01', by: 'Owner A', at: '2026-12-01T10:00:00Z' });
-  assert.equal(f.path, 'people/p04/person.json');
+  assert.equal(f.path, 'people/p04.json');
   const v2 = readVault({ ...files, [f.path]: f.text });
   assert.ok(v2.people.some((p) => p.id === 'p04'));
   assert.deepEqual(crmWarnings(readVault({ 'orgs/o01.json': files['orgs/o01.json'], 'people/p02.json': files['people/p02.json'] })), []);
@@ -586,7 +586,7 @@ test('companies: orgs/<id>.json or orgs/<id>/org.json, the folder wins, nothing 
   assert.equal(orgPath(v, 'o02'), 'orgs/o02.json');
   assert.equal(orgPath(v, 'o03'), 'orgs/o03/org.json');
   const [f, lead] = companyFiles(v, { id: 'o04', name: 'New Co', domain: 'four.example.com', owner: 'Owner A', at: '2026-12-01T10:00:00Z' });
-  assert.equal(f.path, 'orgs/o04/org.json');
+  assert.equal(f.path, 'orgs/o04.json');
   assert.equal(lead.path, 'crm/leads/o04.json');
   const v2 = readVault({ ...files, [f.path]: f.text, [lead.path]: lead.text });
   assert.ok(v2.orgs.some((o) => o.id === 'o04'));

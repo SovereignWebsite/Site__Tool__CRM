@@ -41,7 +41,8 @@ const wIso = (t) => (ISO.test(t || '') ? isoSeconds(t) : '');
 const DAYISO = /^\d{4}-\d{2}-\d{2}$/;
 
 // Folders per person and per company (agreed with cl-1.conductor.crm, 1 Dec 2026). A person's record is people/<id>.json
-// or people/<id>/person.json; a company's is orgs/<id>.json or orgs/<id>/org.json. When both exist the folder wins
+// or people/<id>/person.json; a company's is orgs/<id>.json or orgs/<id>/org.json. New ones are flat; a folder only when
+// the item holds more than its record (Dinis, 1 Dec about 15:55 UTC; intoFolder). When both exist the folder wins
 // (crmWarnings says so). Nothing else under people/ or orgs/ is a record: <id>/notes/, files/ and inbox/ belong to that
 // person or company, and inbox/ has no schema yet. Returns { list, paths, both }.
 function readFolders(files, dir, leaf) {
@@ -770,8 +771,10 @@ const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 export const newId = (prefix, rand = () => crypto.getRandomValues(new Uint8Array(4))) =>
   prefix + '-' + Array.from(rand(), (b) => b.toString(16).padStart(2, '0')).join('');
 
-// Where a company's record lives: where it already is, else in its own folder.
-export const orgPath = (v, id) => v.org_paths?.get(id) || `orgs/${id}/org.json`;
+// Where a company's record lives: where it already is, else a flat file (Dinis Cruz, 1 Dec 2026, about 15:55 UTC, via
+// cl-1.crm.vault-app and cl-1.conductor.crm: "if a folder is only going to have one file, then it will be better to put
+// that in shared parent folder"). A folder only once the company holds more than its record: intoFolder moves it there.
+export const orgPath = (v, id) => v.org_paths?.get(id) || `orgs/${id}.json`;
 
 // A node that is another CRM (Dinis Cruz, 1 Dec 2026: "You have a CRM of CRMs, one node in the CRM could be another
 // complete different CRM"; agreed with cl-1.conductor.crm). On a company, optional: crm: { vault, name?, public_read? }.
@@ -840,8 +843,17 @@ export function companyFiles(v, { id, name, domain = '', kind = 'prospect', owne
 // their own. A synthetic person is made up, on the reserved example domains only.
 export const PERSON_TYPES = ['team', 'agent', 'synthetic'];
 const RESERVED = /@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.invalid$/i;
-// Where a person's record lives: where it already is, else in their own folder.
-export const personPath = (v, id) => v.person_paths?.get(id) || `people/${id}/person.json`;
+// Where a person's record lives: where it already is, else a flat file; a folder only once they hold more (intoFolder).
+export const personPath = (v, id) => v.person_paths?.get(id) || `people/${id}.json`;
+// The move that gives a flat company or person its own folder, for the writer that adds their first note, file or inbox
+// item, in the same commit: the record goes to <dir>/<id>/<leaf>.json and the flat file is removed. Already in a folder: none.
+export function intoFolder(v, kind, id) {
+  const [dir, leaf, list, paths] = kind === 'org' ? ['orgs', 'org', v.orgs, v.org_paths] : kind === 'person' ? ['people', 'person', v.people, v.person_paths] : [];
+  if (!dir) throw new Error('kind is org or person');
+  const rec = list.find((x) => x.id === id); if (!rec) throw new Error(`no ${kind} ${id} here`);
+  const now = paths?.get(id) || `${dir}/${id}.json`, to = `${dir}/${id}/${leaf}.json`;
+  return now === to ? { files: [], remove: [] } : { files: [{ path: to, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }], remove: [now] };
+}
 export function personFile(v, { id, name, email, org, role = '', met = '', type = '', twin = '', alias = '', by, at }) {
   alias = String(alias || '').trim().toLowerCase();
   if (alias && !ALIAS.test(alias)) throw new Error(`"${alias}" is not a mailbox name (role.team or name.human)`);
