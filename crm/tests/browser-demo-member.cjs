@@ -21,7 +21,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
 
     await go(p, BASE + '#/me?demo=member'); await settle(p, '.demo-member', 'ul.vaults', 'details.you-more');
     check(await text('main h1') === 'You: Sam Example (demo)', `${width}: h1 "${await text('main h1')}"`);
-    check(/^Demo: a member's You\. Made up/.test(await text('.demo-member')), `${width}: demo note "${await text('.demo-member')}"`);
+    check(/^This is a demo of a member's You page\. The person, the key and the vault are made up/.test(await text('.demo-member')), `${width}: demo note "${await text('.demo-member')}"`);
     const rows = await p.$$eval('ul.vaults > li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
     check(rows.length === 1 && /^Example team vault \(demo\) Open ?In this browser and with the person who shared it with you\.$/.test(rows[0]), `${width}: vault rows ${JSON.stringify(rows)}`);
     check(!(await p.$('a[href="#/create"]')), `${width}: no token, but Make a new vault shows`);
