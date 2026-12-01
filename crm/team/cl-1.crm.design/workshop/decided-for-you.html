@@ -1,0 +1,232 @@
+<title>Decided for You</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: one reading column of decision cards, waiting group above delegated group; the CRM's own palette (vault green, brass, signal). */
+:root {
+  --paper: #fbfaf7; --raise: #ffffff; --sunk: #f1efe8; --ink: #1b1c1a; --muted: #5b6460; --line: #dcd9d0;
+  --vault: #1f5446; --vault-ink: #ffffff; --vault-soft: #e3eee9;
+  --brass: #7d5300; --brass-soft: #fbf0d6; --signal: #a63a17; --signal-soft: #fbe9e2; --slate: #4f5856; --slate-soft: #eceeec;
+  --band: #f3d36b; --band-ink: #1b1c1a; --focus: #1a73c8;
+  --display: "Source Serif 4", Charter, Georgia, serif; --body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #121513; --raise: #1a1e1c; --sunk: #0d0f0e; --ink: #e9ece6; --muted: #a3aca7; --line: #303733;
+  --vault: #7cc4ab; --vault-ink: #0d1f19; --vault-soft: #1b2e28; --brass: #e7b84a; --brass-soft: #2f2610;
+  --signal: #f39a78; --signal-soft: #3a1e14; --slate: #b4bcb8; --slate-soft: #242927; --band: #e7c24f; --band-ink: #1b1c1a; --focus: #6fb0ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #121513; --raise: #1a1e1c; --sunk: #0d0f0e; --ink: #e9ece6; --muted: #a3aca7; --line: #303733;
+  --vault: #7cc4ab; --vault-ink: #0d1f19; --vault-soft: #1b2e28; --brass: #e7b84a; --brass-soft: #2f2610;
+  --signal: #f39a78; --signal-soft: #3a1e14; --slate: #b4bcb8; --slate-soft: #242927; --band: #e7c24f; --band-ink: #1b1c1a; --focus: #6fb0ff; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); }
+.band { background: var(--band); color: var(--band-ink); font-size: 13px; padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 20px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1 { font: 700 clamp(28px, 4vw, 36px)/1.1 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 13px/1.2 var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+h2 b { color: var(--ink); font-size: 15px; letter-spacing: 0; }
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 62ch; }
+a { color: var(--vault); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Today's quiet line */
+.today { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--raise); font-size: 14px; }
+.today .lbl { font-weight: 600; color: var(--muted); text-transform: uppercase; font-size: 12px; letter-spacing: .08em; }
+.group { display: grid; gap: 12px; }
+.card { background: var(--raise); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+.card.delegated { border-style: solid; border-left: 5px solid var(--slate); }
+.card.delegated.pending { border-left-color: var(--brass); }
+.card.delegated.effect { border-left-color: var(--vault); }
+.card.delegated.reversed { border-left-color: var(--slate); }
+.card.mine { border-left: 5px solid var(--ink); }
+.top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+.p-for-you { border: 1.5px dashed var(--muted); color: var(--ink); }
+.p-you { background: var(--ink); color: var(--paper); }
+.p-oneway { background: var(--signal-soft); color: var(--signal); }
+.p-split { background: var(--brass-soft); color: var(--brass); }
+.p-split, .p-oneway, .state { white-space: normal; }
+.p-demo { color: var(--muted); font-weight: 500; }
+.state { font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.state i { width: 10px; height: 10px; display: inline-block; }
+.pending .state { color: var(--brass); } .pending .state i { border: 2px solid currentColor; border-radius: 50%; }
+.effect .state { color: var(--vault); } .effect .state i { background: currentColor; border-radius: 50%; }
+.reversed .state { color: var(--slate); } .reversed .state i { background: currentColor; }
+.q { font: 600 19px/1.3 var(--display); margin: 0; text-wrap: balance; }
+.outcome { margin: 0; font-size: 16px; }
+.outcome b { font-weight: 700; }
+.reversed .outcome { text-decoration: line-through; text-decoration-color: var(--muted); color: var(--muted); }
+.meta { margin: 0; font-size: 13px; color: var(--muted); }
+.backers { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.chip { font: 500 13px/1 var(--body); padding: 7px 10px; min-height: 34px; border-radius: 99px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.chip[aria-expanded="true"] { border-color: var(--vault); background: var(--vault-soft); }
+.chip .v { font-weight: 700; }
+.chip.agree .v { color: var(--vault); } .chip.disagree .v { color: var(--signal); } .chip.cond .v { color: var(--brass); }
+.chip.disagree { border-color: var(--signal); }
+.chip.noanswer { color: var(--muted); border-style: dashed; } .chip.noanswer .v { color: var(--muted); }
+.chip .role { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; } .chip .alt { color: var(--muted); font-size: 12px; }
+.undo { max-width: 52ch; }
+.why-one { background: var(--sunk); border-radius: 8px; padding: 10px 12px; font-size: 14px; display: grid; gap: 4px; }
+.why-one[hidden] { display: none; }
+.agreed summary { font-size: 14px; } .agreed[open] summary { margin-bottom: 8px; }
+button.link { background: none; border: 0; padding: 0; font: inherit; color: var(--vault); text-decoration: underline; cursor: pointer; min-height: 28px; }
+.why-one .who { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.why { margin: 0; font-size: 14px; }
+details { font-size: 14px; } summary { cursor: pointer; color: var(--vault); font-weight: 500; min-height: 28px; }
+details ul { margin: 6px 0 0; padding-left: 18px; } .mono { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding-top: 4px; border-top: 1px solid var(--line); }
+button.act { font: 600 14px/1 var(--body); padding: 10px 16px; min-height: 44px; border-radius: 8px; cursor: pointer; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); }
+button.act.primary { background: var(--vault); border-color: var(--vault); color: var(--vault-ink); }
+button.act.danger { background: var(--signal); border-color: var(--signal); color: var(--paper); }
+.confirm { background: var(--signal-soft); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; }
+.confirm p { margin: 0; }
+.confirm label { font-size: 13px; color: var(--muted); }
+.confirm textarea { font: inherit; width: 100%; min-height: 60px; padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--raise); color: var(--ink); }
+.split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--sunk); }
+.split span { display: block; } .split .yes { background: var(--vault); } .split .no { background: var(--signal); } .split .none { background: var(--muted); opacity: .45; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.note { font-size: 13px; color: var(--muted); max-width: 62ch; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .2s ease; } }
+</style>
+
+<div class="band">Synthetic demo: every decision here is made up. Nothing is written anywhere; reversing or answering changes this page only.</div>
+<main class="wrap" id="main">
+  <header>
+    <h1>Decisions</h1>
+    <p class="lead">What only you can decide, and what was decided for you under your delegation rule. Anything decided for you can be reversed.</p>
+  </header>
+  <p class="today" id="today"></p>
+  <section class="group" aria-labelledby="h-wait"><h2 id="h-wait">Waiting for you <b id="n-wait"></b></h2><div id="wait" class="group"></div></section>
+  <section class="group" aria-labelledby="h-for"><h2 id="h-for">Decided for you <b id="n-for"></b></h2><div id="for" class="group"></div></section>
+  <p class="note">Rules shown on every card: only reversible decisions can be delegated, and only to the recommended option; five agreeing backings from Security, the conductor, the PM, the maestro and the historian (an alternate stands in for the asker, the decider or a blocked agent), or it comes to you, as does a backer who has not answered in 24 hours; a 4-hour wait before it takes effect; "Decided for you" never looks like "You decided". Data shape from cl-1.crm.decisions' proposal 06 (`delegated` block). Design: cl-1.crm.design, 1 Dec 2026.</p>
+</main>
+
+<script>
+const NOW = Date.now(), H = 36e5;
+const RULE = 'your delegation rule, until 8 Dec 2026';
+// The five backers, by role; alternates stand in when one is the asker, the decider or blocked.
+const P = { sec: ['Security', 'security'], con: ['Conductor', 'cl-1.conductor.crm'], pm: ['Project manager', 'cl-1.crm.pm'], mae: ['Maestro', 'cl-1.maestro'], his: ['Historian', 'cl-1.crm.historian'] };
+const bk = (k, verdict, reason, alt) => ({ role: P[k][0], by: alt ? alt.by : P[k][1], verdict, reason, alt: alt ? { for: P[k][1], why: alt.why } : null });
+const D = [
+  { id: 'demo-dec-101', q: 'Rotate the key of the Team contacts vault (demo)?', kind: 'oneway',
+    options: [{ id: 'yes', label: 'Yes, rotate it', then: 'every member gets a new hand-over; old keys stop working' }, { id: 'no', label: 'Not now', then: 'the key stays; it is reviewed again in 30 days' }],
+    recommendation: 'yes', why: 'One member left the team last week; a rotation closes their access.' },
+  { id: 'demo-dec-102', q: 'Send the weekly digest on Mondays instead of Fridays (demo)?', kind: 'split',
+    options: [{ id: 'yes', label: 'Mondays', then: 'the digest goes out at 08:00 on Mondays' }, { id: 'no', label: 'Keep Fridays', then: 'nothing changes' }],
+    recommendation: 'yes', why: 'Three backers agree, one disagrees and one did not answer in 24 hours, so it comes to you.',
+    backings: [
+      bk('sec', 'agree', 'The digest carries no keys or contacts; the day changes nothing for security.'),
+      bk('con', 'agree', 'Most board items are due early in the week; a Monday digest lists them in time.'),
+      bk('pm', 'disagree', 'Monday 08:00 clashes with the invite run; move it to 10:00 or keep Friday.'),
+      bk('mae', 'noanswer', 'Asked 30 Nov, 14:00; no answer by 1 Dec, 14:00.'),
+      bk('his', 'agree', 'Friday digests were opened least in the last four weeks.') ] },
+  { id: 'demo-dec-103', q: 'Show The Board as the default design for members (demo)?', kind: 'delegated', at: NOW - 8 * 60e3, effective: NOW + 4 * H - 8 * 60e3,
+    options: [{ id: 'yes', label: 'Yes', then: 'members see the lead board as columns by stage; each can switch back on You' }, { id: 'no', label: 'No', then: 'members keep The Day as their default design' }],
+    option: 'yes', undo: 'members go back to The Day as their default; anyone who chose The Board keeps it',
+    why: 'Members who own leads asked where deals stand; the board answers it at a glance. Each member can switch back, so it is reversible.',
+    evidence: ['Sherpa walk of The Board, 390 and 1440 px', 'Ledger crm-ux-005 and the designs-and-themes spec', 'Five agreeing backings, signed'],
+    backings: [
+      bk('sec', 'agree', 'A layout change only; no data, keys or access change.'),
+      bk('con', 'agree', 'Matches org-task0019, which I agreed.'),
+      bk('pm', 'agree', 'No regressions at 390 or 1440 px; axe adds nothing.', { by: 'cl-1.crm.qa', why: 'cl-1.crm.pm asked this decision' }),
+      bk('mae', 'agree', 'Fine for every account; members can switch back.'),
+      bk('his', 'agree-with-conditions', 'Agree, if each member\'s own choice in their UX file stays above the default.') ] },
+  { id: 'demo-dec-104', q: 'Archive follow-ups older than 90 days (demo)?', kind: 'delegated', at: NOW - 30 * H, effective: NOW - 26 * H,
+    options: [{ id: 'yes', label: 'Archive them', then: 'follow-ups older than 90 days move to Archived; nothing is deleted' }, { id: 'no', label: 'Keep them', then: 'all follow-ups stay on the list' }],
+    option: 'yes', undo: 'the archived follow-ups come back to the list, as they were',
+    why: 'The follow-up list had 212 entries, 160 of them older than 90 days; archived entries stay searchable.',
+    evidence: ['Follow-ups count by age, demo vault', 'Archive keeps every record (no deletes)'],
+    backings: [bk('sec', 'agree', 'Nothing is deleted; access is unchanged.'), bk('con', 'agree', 'The list answers "what needs me" again.'), bk('pm', 'agree', 'Shorter list, nothing lost.'),
+      bk('mae', 'agree', 'An archive flag, not a move of files.', { by: 'cl-1.crm.ontologist', why: 'cl-1.maestro was blocked' }), bk('his', 'agree', 'Archived items keep their full history.')] },
+  { id: 'demo-dec-105', q: 'Rename "Hot list" to "Onboarding" in the menu (demo)?', kind: 'delegated', at: NOW - 50 * H, effective: NOW - 46 * H,
+    reversed: { by: 'Dinis Cruz', at: NOW - 20 * H, note: 'Hot list is the word the team uses.' },
+    options: [{ id: 'yes', label: 'Rename it', then: 'the menu says Onboarding' }, { id: 'no', label: 'Keep Hot list', then: 'the menu keeps saying Hot list' }],
+    option: 'yes', undo: 'the menu says Hot list again',
+    why: 'New members did not know what Hot list meant.',
+    evidence: ['Sherpa cold walk 02'],
+    backings: ['sec', 'con', 'pm', 'mae', 'his'].map((k) => bk(k, 'agree', 'Clearer for a newcomer.')) },
+];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const dur = (ms) => { const m = Math.max(0, Math.round(ms / 60e3)); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`; };
+const opt = (d, id) => d.options.find((o) => o.id === id);
+const other = (d, id) => d.options.find((o) => o.id !== id);
+const V = { agree: ['agree', '✓', 'Agrees'], 'agree-with-conditions': ['cond', '✓', 'Agrees, with a condition'], disagree: ['disagree', '✕', 'Disagrees'], noanswer: ['noanswer', '–', 'No answer in 24 h'] };
+const state = (d) => d.reversed ? 'reversed' : d.effective > Date.now() ? 'pending' : 'effect';
+function chips(d) {
+  const agree = d.backings.filter((b) => b.verdict === 'agree' || b.verdict === 'agree-with-conditions').length, n = d.backings.length, all = agree === n;
+  return `<details class="agreed"${all ? '' : ' open'}><summary>${agree} of ${n} agreed${all ? '' : ': see who did not'}</summary>${chipList(d)}</details>`;
+}
+function chipList(d) {
+  return `<ul class="backers" aria-label="The backings">${d.backings.map((b, i) => { const v = V[b.verdict];
+    return `<li><button class="chip ${v[0]}" type="button" aria-expanded="false" aria-controls="w-${d.id}" data-why="${i}" title="${v[2]}"><span class="v" aria-hidden="true">${v[1]}</span><span class="role">${esc(b.role)}</span> ${esc(b.by)}${b.alt ? ' <span class="alt">(in place of ' + esc(b.alt.for) + ')</span>' : ''}${b.verdict === 'noanswer' ? ' <span class="alt">no answer in 24 h</span>' : ''}</button></li>`; }).join('')}</ul>
+    <div class="why-one" id="w-${d.id}" hidden></div>`;
+}
+function waitingCard(d) {
+  const ans = d.answer;
+  if (d.kind === 'oneway') return `<article class="card${ans ? ' mine' : ''}" id="${d.id}">
+    <div class="top">${ans ? '<span class="pill p-you">You decided</span>' : '<span class="pill p-oneway">One way: only you can decide this</span>'}</div>
+    <h3 class="q">${esc(d.q)}</h3>
+    ${ans ? `<p class="outcome">You decided: <b>${esc(opt(d, ans).label)}</b>. Then ${esc(opt(d, ans).then)}.</p>` : `<p class="why">${esc(d.why)} Recommended: <b>${esc(opt(d, d.recommendation).label)}</b>.</p>
+    <div class="opts">${d.options.map((o) => `<button class="act${o.id === d.recommendation ? ' primary' : ''}" type="button" data-answer="${o.id}">${esc(o.label)}</button>`).join('')}</div>
+    <p class="meta">If ${esc(opt(d, 'yes').label.toLowerCase())}: ${esc(opt(d, 'yes').then)}. If ${esc(opt(d, 'no').label.toLowerCase())}: ${esc(opt(d, 'no').then)}.</p>`}
+  </article>`;
+  const agree = d.backings.filter((b) => b.verdict === 'agree' || b.verdict === 'agree-with-conditions').length, against = d.backings.filter((b) => b.verdict === 'disagree').length, none = d.backings.filter((b) => b.verdict === 'noanswer').length, n = d.backings.length;
+  return `<article class="card${ans ? ' mine' : ''}" id="${d.id}">
+    <div class="top">${ans ? '<span class="pill p-you">You decided</span>' : `<span class="pill p-split">Not five agreeing: ${agree} for ${esc(opt(d, d.recommendation).label)}, ${against} against${none ? ', ' + none + ' no answer' : ''}</span>`}</div>
+    <h3 class="q">${esc(d.q)}</h3>
+    ${ans ? `<p class="outcome">You decided: <b>${esc(opt(d, ans).label)}</b>. Then ${esc(opt(d, ans).then)}.</p>` : `
+    <div class="split" role="img" aria-label="${agree} agree, ${against} disagree, ${none} no answer, of ${n}"><span class="yes" style="width:${agree / n * 100}%"></span><span class="no" style="width:${against / n * 100}%"></span><span class="none" style="width:${none / n * 100}%"></span></div>
+    <p class="why">${esc(d.why)} Tap an agent to read its reason.</p>${chips(d)}
+    <div class="opts">${d.options.map((o) => `<button class="act${o.id === d.recommendation ? ' primary' : ''}" type="button" data-answer="${o.id}">${esc(o.label)}</button>`).join('')}</div>`}
+  </article>`;
+}
+function delegatedCard(d) {
+  const s = state(d), o = opt(d, d.option), left = d.effective - Date.now();
+  const st = s === 'pending' ? `Takes effect in ${dur(left)}; reversing now cancels it` : s === 'effect' ? `In effect since ${fmt(d.effective)}` : `Reversed by you, ${fmt(d.reversed.at)}`;
+  return `<article class="card delegated ${s}" id="${d.id}">
+    <div class="top"><span class="pill p-for-you">Decided for you</span><span class="state"><i aria-hidden="true"></i>${st}</span></div>
+    <h3 class="q">${esc(d.q)}</h3>
+    <p class="outcome">Decided for you: <b>${esc(o.label)}</b>. Then ${esc(o.then)}.</p>
+    ${s === 'reversed' ? `<p class="meta">Your note: “${esc((d.reversed.note || 'none').replace(/\.$/, ''))}”. The other option stands: ${esc(other(d, d.option).then)}.</p>` : ''}
+    <p class="meta">Decided for you by your decisions agent, ${d.backings.length} of ${d.backings.length} agreed. Chose the recommended option on ${fmt(d.at)}, under ${esc(RULE)}.</p>
+    ${chips(d)}
+    <p class="why"><b>Why:</b> ${esc(d.why)}</p>
+    <details><summary>Evidence (${d.evidence.length})</summary><ul>${d.evidence.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></details>
+    <details><summary>Show the record</summary><p class="mono">${d.id} · decided by cl-1.crm.decisions under rule r-001 (reversible decisions, recommended option only) · backers ${d.backings.map((b) => b.by).join(", ")} · crm/decisions/${d.id}.json · delegated.option = "${d.option}" · by person-cl1crmdecisions · at ${new Date(d.at).toISOString().slice(0, 16)}Z · effective_at ${new Date(d.effective).toISOString().slice(0, 16)}Z · under r-001 · 5 backings, each with ref, key_fp and sig${d.reversed ? ' · reversed by person-dinis001' : ''}</p></details>
+    <div class="foot" data-foot>${s === 'reversed' ? `<span class="meta">Reversed. To bring it back, answer it again from Waiting for you.</span>` : `<button class="act" type="button" data-reverse>Reverse this</button><span class="meta undo"><b>Reversing:</b> ${esc(d.undo)}. ${s === 'pending' ? 'It has not taken effect, so it is simply cancelled.' : 'A new decision undoes it, linked to this one.'}</span>`}</div>
+  </article>`;
+}
+function render() {
+  const wait = D.filter((d) => d.kind !== 'delegated'), dele = D.filter((d) => d.kind === 'delegated').sort((a, b) => b.at - a.at);
+  document.getElementById('wait').innerHTML = wait.map(waitingCard).join('');
+  document.getElementById('for').innerHTML = dele.map(delegatedCard).join('');
+  const open = wait.filter((d) => !d.answer).length;
+  document.getElementById('n-wait').textContent = open;
+  document.getElementById('n-for').textContent = dele.length;
+  const recent = dele.filter((d) => Date.now() - d.at < 36 * H && !d.reversed).length;
+  document.getElementById('today').innerHTML = `<span class="lbl">Today</span><span>${open} ${open === 1 ? 'decision waits' : 'decisions wait'} for you; ${recent} decided for you since yesterday.</span><button type="button" class="link" id="review">Review</button>`;
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#review')) { const h = document.getElementById('h-for'); h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); return; }
+  const card = e.target.closest('article'); if (!card) return; const d = D.find((x) => x.id === card.id);
+  const chip = e.target.closest('[data-why]');
+  if (chip) { const box = card.querySelector('.why-one'), b = d.backings[+chip.dataset.why], open = chip.getAttribute('aria-expanded') === 'true';
+    card.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-expanded', 'false'));
+    if (open) { box.hidden = true; return; }
+    chip.setAttribute('aria-expanded', 'true'); box.hidden = false;
+    box.innerHTML = `<span class="who">${esc(b.role)}: ${esc(b.by)}${b.alt ? ', in place of ' + esc(b.alt.for) + ' (' + esc(b.alt.why) + ')' : ''} · ${V[b.verdict][2]}</span><span>${esc(b.reason)}</span><span class="who">${b.verdict === 'noanswer' ? 'No signed backing: counts as not agreeing.' : 'Signed backing file, key sha256:… (demo)'}</span>`; return; }
+  if (e.target.closest('[data-answer]')) { d.answer = e.target.closest('[data-answer]').dataset.answer; render(); return; }
+  if (e.target.closest('[data-reverse]')) {
+    const foot = card.querySelector('[data-foot]'), o = other(d, d.option), pending = state(d) === 'pending';
+    foot.outerHTML = `<div class="confirm" data-foot><p><b>Reverse this?</b> ${pending ? 'It has not taken effect, so it is simply cancelled.' : 'A new decision undoes it, linked to this one.'} Reversing: ${esc(d.undo)}.</p>
+      <label for="note-${d.id}">A note for the agents (optional)</label><textarea id="note-${d.id}" placeholder="Why you reversed it"></textarea>
+      <div class="opts"><button class="act danger" type="button" data-do-reverse>Reverse it</button><button class="act" type="button" data-keep>Keep it</button></div></div>`;
+    card.querySelector('textarea').focus(); return; }
+  if (e.target.closest('[data-keep]')) { render(); document.getElementById(d.id).querySelector('[data-reverse]')?.focus(); return; }
+  if (e.target.closest('[data-do-reverse]')) { d.reversed = { by: 'Dinis Cruz', at: Date.now(), note: card.querySelector('textarea').value.trim() }; render(); document.getElementById(d.id).focus?.(); }
+});
+render();
+setInterval(() => { if (!document.querySelector('.confirm')) render(); }, 60e3);
+</script>

@@ -1,0 +1,38 @@
+/* The Board (cl-1.crm.design, 1 Dec 2026): append to app/style.css. Scoped to [data-design=board]; reads the theme's
+   tokens only (--bg, --fg, --muted, --line, --accent, --warn, --chip), so every theme works with it. */
+[data-design=board] main { max-width: none; }
+[data-design=board] .board-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+[data-design=board] .board-head h1 { margin: 0; }
+.board-answer { margin: 0; font-size: 16px; }
+.board-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 12px 0; }
+.board-tools .filters { margin: 0; }
+.board-tools .as-table { margin-left: auto; font-size: 14px; }
+.columns { position: relative; max-width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+.col { background: var(--chip); border-radius: 10px; padding: 8px; min-height: 120px; min-width: 0; box-sizing: border-box; }
+.col h2 { font-size: 14px; margin: 2px 4px 8px; display: flex; gap: 6px; align-items: baseline; text-transform: uppercase; letter-spacing: .04em; }
+.col h2 b { font-size: 15px; } .col h2 .late { margin-left: auto; color: var(--warn); text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+.col-closed { background: transparent; border: 2px dashed var(--line); }
+.bcards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.bcard { position: relative; min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; justify-items: start; background: var(--bg); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; }
+.bcard .bname { font-weight: 650; text-decoration: none; } .bcard .bname:hover { text-decoration: underline; }
+.bcard p { margin: 0; font-size: 13.5px; }
+.bmeta { color: var(--muted); }
+.bcard .age { display: inline-flex; align-items: center; gap: 5px; }
+.bcard .age i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; display: inline-block; }
+/* Age by shape, word and colour: fresh (filled), cooling (half), cold (empty ring and a warn edge). */
+.age-fresh { border-left-color: var(--accent); } .age-fresh .age i { background: var(--accent); border-color: var(--accent); }
+.age-cooling .age i { background: linear-gradient(90deg, var(--muted) 50%, transparent 50%); }
+.age-cold { border-left-color: var(--warn); } .age-cold .age { color: var(--warn); }
+.is-overdue { border-left-color: var(--warn); border-left-width: 6px; }
+.bcard .move select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); min-height: 32px; }
+.how-it-looks .designs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; border: 0; padding: 0; }
+.design-card { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; cursor: pointer; }
+.design-card span { grid-column: 2; color: var(--muted); font-size: 13px; } .design-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+@media (max-width: 700px) {
+  /* Phones: one stage at a time, swiped sideways; 44 px targets. */
+  .columns { grid-auto-columns: 86%; scroll-snap-type: x mandatory; }
+  .col { scroll-snap-align: start; }
+  .bcard .move select { min-height: 44px; width: 100%; }
+  .bcard a { min-height: 44px; display: inline-flex; align-items: center; }
+  .board-tools .as-table { margin-left: 0; }
+}

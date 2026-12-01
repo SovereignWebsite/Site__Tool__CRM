@@ -1,0 +1,179 @@
+<title>Welcome and Next for You</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: the CRM's one reading column for the welcome, with a sticky "Next for you" column on wide screens and a bottom bar on phones; the CRM's own palette. */
+:root {
+  --paper: #fbfaf7; --raise: #ffffff; --sunk: #f1efe8; --ink: #1b1c1a; --muted: #5b6460; --line: #dcd9d0;
+  --vault: #1f5446; --vault-ink: #ffffff; --vault-soft: #e3eee9; --brass: #7d5300; --brass-soft: #fbf0d6;
+  --band: #f3d36b; --band-ink: #1b1c1a; --focus: #1a73c8;
+  --display: "Source Serif 4", Charter, Georgia, serif; --body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #121513; --raise: #1a1e1c; --sunk: #0d0f0e; --ink: #e9ece6; --muted: #a3aca7; --line: #303733;
+  --vault: #7cc4ab; --vault-ink: #0d1f19; --vault-soft: #1b2e28; --brass: #e7b84a; --brass-soft: #2f2610; --band: #e7c24f; --band-ink: #1b1c1a; --focus: #6fb0ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #121513; --raise: #1a1e1c; --sunk: #0d0f0e; --ink: #e9ece6; --muted: #a3aca7; --line: #303733;
+  --vault: #7cc4ab; --vault-ink: #0d1f19; --vault-soft: #1b2e28; --brass: #e7b84a; --brass-soft: #2f2610; --band: #e7c24f; --band-ink: #1b1c1a; --focus: #6fb0ff; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+a { color: var(--vault); }
+.band { background: var(--band); color: var(--band-ink); font-size: 13px; padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); }
+.mark { font: 700 20px/1 var(--display); display: inline-flex; gap: 8px; align-items: center; }
+.mark i { width: 22px; height: 22px; border-radius: 6px; background: var(--vault); display: inline-block; }
+.demo-ctl { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-ctl button { font: 500 13px/1 var(--body); padding: 8px 10px; min-height: 36px; border: 1px solid var(--line); background: var(--raise); color: var(--ink); border-radius: 8px; cursor: pointer; }
+.shell { display: grid; gap: 28px; max-width: 1180px; margin: 0 auto; padding-block: 24px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 1100px) { .shell { grid-template-columns: minmax(0, 720px) 300px; justify-content: center; align-items: start; } .shell.closed { grid-template-columns: minmax(0, 720px) 56px; } }
+main { min-width: 0; display: grid; gap: 22px; }
+h1 { font: 700 clamp(28px, 4vw, 38px)/1.12 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 13px/1.2 var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+.owner { margin: 8px 0 0; font-size: 17px; max-width: 60ch; }
+.owner small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+/* The arrival moment */
+.arrive { background: var(--raise); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; display: grid; gap: 14px; }
+.arrive .big { font: 600 22px/1.25 var(--display); display: flex; gap: 10px; align-items: center; }
+.tick { width: 28px; height: 28px; border-radius: 50%; background: var(--vault); color: var(--vault-ink); display: inline-grid; place-items: center; font-weight: 700; flex: none; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.checks li { display: flex; gap: 10px; align-items: center; color: var(--muted); }
+.checks li.ok { color: var(--ink); }
+.checks li i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); display: inline-grid; place-items: center; font-style: normal; font-size: 11px; flex: none; }
+.checks li.ok i { background: var(--vault); border-color: var(--vault); color: var(--vault-ink); }
+/* Steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+.step { background: var(--raise); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; }
+.step .n { counter-increment: s; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: 14px; grid-row: span 3; }
+.step .n::before { content: counter(s); }
+.step.current { border-color: var(--vault); box-shadow: 0 0 0 1px var(--vault) inset; }
+.step.current .n { background: var(--vault); border-color: var(--vault); color: var(--vault-ink); }
+.step.done { background: transparent; }
+.step.done .n { border-color: var(--vault); color: var(--vault); } .step.done .n::before { content: "✓"; }
+.step.done .t { color: var(--muted); text-decoration: line-through; }
+.step .t { font-weight: 650; font-size: 16px; } .step .w { margin: 0; color: var(--muted); font-size: 14px; }
+.step .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.btn { font: 600 14px/1 var(--body); padding: 11px 16px; min-height: 44px; border-radius: 8px; border: 1.5px solid var(--vault); background: transparent; color: var(--vault); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.btn.primary { background: var(--vault); color: var(--vault-ink); }
+.soon { font-size: 13px; color: var(--brass); background: var(--brass-soft); padding: 4px 10px; border-radius: 99px; }
+.msgs { display: grid; gap: 8px; }
+.msg { border-left: 3px solid var(--vault); padding: 6px 12px; background: var(--raise); border-radius: 0 8px 8px 0; }
+.msg .who { font-size: 13px; color: var(--muted); } .msg p { margin: 2px 0 0; }
+.stand { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.stand li::before { content: "✓ "; color: var(--vault); font-weight: 700; }
+.quiet { font-size: 14px; }
+/* Next for you: a column on wide screens, a bottom bar and sheet on phones */
+.next { display: none; }
+@media (min-width: 1100px) {
+  .next { display: block; position: sticky; top: 16px; background: var(--raise); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+  .closed .next { padding: 10px 6px; writing-mode: vertical-rl; }
+  .closed .next .body { display: none; }
+}
+.next .hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.next .hd b { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.next .tog { border: 0; background: transparent; color: var(--ink); cursor: pointer; font-size: 18px; min-width: 36px; min-height: 36px; }
+.next .cur { display: grid; gap: 6px; margin: 10px 0; }
+.next .cur .t { font-weight: 650; font-size: 16px; } .next .cur p { margin: 0; color: var(--muted); font-size: 14px; }
+.next .after { border-top: 1px solid var(--line); padding-top: 8px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+.sheetbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--raise); border-top: 1px solid var(--line); padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); z-index: 5; }
+@media (min-width: 1100px) { .sheetbar { display: none; } }
+.sheetbar > button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 600 15px/1.2 var(--body); background: transparent; border: 0; color: var(--ink); cursor: pointer; text-align: left; }
+.sheetbar > button span { color: var(--muted); font-weight: 500; font-size: 13px; }
+.sheetbar .sheet { padding: 4px 0 8px; }
+.fade { animation: fade .25s ease-out; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fade { animation: none; } }
+.later { display: grid; gap: 4px; margin-top: 12px; font-size: 14px; color: var(--muted); padding-left: 16px; }
+.later > span:first-child { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.later em { font-style: normal; color: var(--brass); } .later .dn { color: var(--vault); }
+.pastebox { display: grid; place-items: center; min-height: 120px; border: 2px dashed var(--vault); border-radius: var(--r); background: var(--vault-soft); color: var(--vault); font-weight: 600; cursor: text; text-align: center; padding: 12px; }
+.pastebox .thumb { width: 84px; height: 84px; border-radius: 6px; background: repeating-conic-gradient(var(--ink) 0 25%, var(--raise) 0 50%) 0 0 / 14px 14px; border: 6px solid var(--raise); }
+details summary { cursor: pointer; color: var(--vault); }
+.note { font-size: 13px; color: var(--muted); max-width: 64ch; }
+</style>
+
+<div class="band">Synthetic demo: "Sam" and every message here are made up. Nothing is written anywhere; steps tick in this page only.</div>
+<header class="bar"><span class="mark"><i aria-hidden="true"></i>CRM</span>
+  <div class="demo-ctl" aria-label="Demo controls"><button type="button" id="replay">Replay from the paste</button><button type="button" id="reset">Reset the steps</button></div>
+</header>
+<div class="shell" id="shell">
+  <main id="main"></main>
+  <aside class="next" id="next" aria-label="Next for you"></aside>
+</div>
+<div class="sheetbar" id="sheetbar"></div>
+
+<script>
+// welcome/member.json (crm.welcome/1), as cl-1.crm.onboarding proposed it; names and messages are demo only.
+const WELCOME = { schema: 'crm.welcome/1', audience: 'member',
+  owner_line: 'This is where the team tracks who we meet and what happens next. Start with the steps below.',
+  steps: [
+    { id: 'w1', title: 'Read how we handle contacts', why: 'Two minutes: the four rules every CRM vault follows.', action: { label: 'Read the rules' }, done_when: 'clicked' },
+    { id: 'w2', title: 'See what the team is working on', why: 'Today shows what is due and who is on it.', action: { label: 'Open Today' }, done_when: 'visited' },
+    { id: 'w3', title: 'Start your own CRM for your summit contacts', why: 'Your contacts stay in a vault only you hold, never in this team vault.', action: { label: 'Start my vault' }, done_when: 'vault_created', needs: 'access token' } ] };
+const PERSON = { first: 'Sam', signer: 'Dinis', signer_id: 'cl-1.maestro', added: '1 Dec 2026' };
+const MESSAGES = [ { from: 'Dinis\'s onboarding assistant', from_id: 'cl-1.crm.onboarding', at: '1 Dec, 15:10', text: 'Hi Sam, welcome. When you have read the rules, Today shows what the team is on this week.' } ];
+const AFTER = [ { id: 'b1', title: 'Add the people you met on day one', why: 'Dinis asked you to do this.', action: { label: 'Add people' } } ];
+let done = new Set(), arrived = false, paneOpen = true, sheetOpen = false;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ordered = () => [...WELCOME.steps.filter((s) => !done.has(s.id)), ...WELCOME.steps.filter((s) => done.has(s.id))];
+const queue = () => [...WELCOME.steps.filter((s) => !done.has(s.id) && !s.needs), ...AFTER.filter((t) => !done.has(t.id)), ...WELCOME.steps.filter((s) => !done.has(s.id) && s.needs)];
+
+function pasteScreen() {
+  document.getElementById('main').innerHTML = `<section class="arrive fade"><p class="big">When Dinis sends your QR picture back</p>
+    <p class="quiet">Press on Dinis's QR picture and Copy, then:</p>
+    <label class="pastebox" id="pastebox" tabindex="0" role="button" aria-label="Tap here, then Paste Dinis's QR picture"><span class="ph">Tap here, then Paste Dinis's QR picture</span><span class="thumb" hidden aria-hidden="true"></span></label>
+    <p class="quiet">Or save it to Photos and <button class="btn" type="button" id="choose">Choose the picture</button></p>
+    <p class="note">Demo: tap the box to simulate a paste.</p></section>`;
+}
+function arrival() {
+  const m = document.getElementById('main');
+  m.innerHTML = `<section class="arrive fade" aria-live="polite"><p class="big"><span class="tick" aria-hidden="true">✓</span>Got Dinis's QR code. Checking it ...</p>
+    <ul class="checks"><li id="c1"><i aria-hidden="true"></i>Made for this browser</li><li id="c2"><i aria-hidden="true"></i>Sent at Dinis's request, signature checked</li><li id="c3"><i aria-hidden="true"></i>Opening CRM team</li></ul></section>`;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, step = reduce ? 0 : 650;
+  ['c1', 'c2', 'c3'].forEach((id, i) => setTimeout(() => { const el = document.getElementById(id); if (el) { el.classList.add('ok'); el.querySelector('i').textContent = '✓'; } }, step * (i + 1)));
+  setTimeout(() => { arrived = true; render(); }, step * 4 + 200);
+}
+function welcome() {
+  const q0 = queue(), first = q0[0] && q0[0].action && !q0[0].needs ? q0[0] : null;
+  return `<header><h1>Welcome to CRM team, ${esc(PERSON.first)}</h1><p class="owner">${esc(WELCOME.owner_line)}<small>Dinis Cruz, who runs this vault</small></p></header>
+  <section aria-labelledby="h-steps"><h2 id="h-steps">Your next step</h2>${first ? `<div class="step current"><span class="n" aria-hidden="true"></span><span class="t">${esc(first.title)}</span><p class="w">${esc(first.why)}</p><div class="acts"><button class="btn primary" type="button" data-do="${first.id || ''}">${esc(first.action.label)} <span aria-hidden="true">→</span></button></div></div>` : '<p class="quiet">Nothing needs you right now.</p>'}
+    ${(() => { const rest = q0.filter((s) => s !== first), fin = [...WELCOME.steps, ...AFTER].filter((s) => done.has(s.id));
+      return (rest.length ? `<div class="later"><span>After that</span>${rest.map((s) => `<span>${esc(s.title)}${s.needs ? ' <em>(coming soon: Dinis will give you access)</em>' : ''}</span>`).join('')}</div>` : '') + (fin.length ? `<div class="later"><span>Done</span>${fin.map((s) => `<span class="dn">✓ ${esc(s.title)}</span>`).join('')}</div>` : ''); })()}</section>
+  ${MESSAGES.length ? `<section aria-labelledby="h-msg"><h2 id="h-msg">From the team</h2><div class="msgs">${MESSAGES.slice(0, 3).map((m) => `<div class="msg"><div class="who">${esc(m.from)} · ${esc(m.at)}</div><p>${esc(m.text)}</p></div>`).join('')}</div></section>` : ''}
+  <section aria-labelledby="h-stand"><h2 id="h-stand">Where you stand</h2><ul class="stand"><li>You can see the team's companies, people and next steps.</li><li>Added at Dinis's request on ${esc(PERSON.added)}.</li><li>Signature checked.</li></ul>
+  <details class="quiet"><summary>Show the record</summary><p class="note">Sealed to this browser's key; signed by ${esc(PERSON.signer_id)} (signature checked); messages from ${esc(MESSAGES.map((m) => m.from_id).join(', '))}; welcome file welcome/member.json (crm.welcome/1).</p></details></section>
+  <section aria-labelledby="h-safe"><h2 id="h-safe">Safe by design</h2><p class="quiet">Only this browser can open this vault: it was sealed to a key that never leaves it.<br>Your own contacts never go in the team vault; they live in a vault only you hold.</p></section>
+  <p class="quiet">Your other vaults are under You.</p>
+  <details class="quiet"><summary>What is a vault?</summary><p>An encrypted folder that the team shares. Only browsers someone has sealed it to can read it; the site that shows it never sees what is inside.</p></details>
+  <p class="note">Prototype by cl-1.crm.design with cl-1.crm.onboarding (content, crm.welcome/1) for cl-1.crm.sherpa to walk. Messages to one person come sealed to their browser key from their own vault or the "For you" lane, never from the shared team vault.</p>`;
+}
+function nextHtml() {
+  const q = queue(), cur = q[0] && !q[0].needs ? q[0] : null, after = q.slice(1, 3);
+  if (!cur) return '';
+  return { cur, after, html: `<div class="cur fade"><span class="t">${esc(cur.title)}</span><p>${esc(cur.why)}</p>${cur.action && !cur.needs ? `<button class="btn primary" type="button" data-do="${cur.id}">${esc(cur.action.label)} <span aria-hidden="true">→</span></button>` : ''}</div>
+    ${after.length ? `<div class="after"><span>After that</span>${after.map((a) => `<span>${esc(a.title)}${a.needs ? ' (coming soon)' : ''}</span>`).join('')}</div>` : ''}` };
+}
+function render() {
+  if (!arrived) return;
+  document.getElementById('main').innerHTML = welcome();
+  const n = nextHtml(), pane = document.getElementById('next'), bar = document.getElementById('sheetbar'), shell = document.getElementById('shell');
+  if (!n) { pane.hidden = true; bar.hidden = true; return; }
+  pane.hidden = false; bar.hidden = false;
+  shell.classList.toggle('closed', !paneOpen);
+  pane.innerHTML = `<div class="hd"><b>Next for you</b><button class="tog" type="button" id="tog" aria-expanded="${paneOpen}" aria-label="${paneOpen ? 'Collapse' : 'Expand'} Next for you">${paneOpen ? '›' : '‹'}</button></div><div class="body">${n.html}</div>`;
+  bar.innerHTML = `<button type="button" id="sheet" aria-expanded="${sheetOpen}"><b>Next: ${esc(n.cur.title)}</b><span>${sheetOpen ? 'Close' : 'Open'}</span></button>${sheetOpen ? `<div class="sheet">${n.html}</div>` : ''}`;
+}
+document.addEventListener('click', (e) => {
+  const d = e.target.closest('[data-do]');
+  if (d) { done.add(d.dataset.do); render(); return; }
+  if (e.target.closest('#tog')) { paneOpen = !paneOpen; render(); return; }
+  if (e.target.closest('#sheet')) { sheetOpen = !sheetOpen; render(); return; }
+});
+document.getElementById('replay').addEventListener('click', () => { arrived = false; document.getElementById('next').hidden = true; document.getElementById('sheetbar').hidden = true; pasteScreen(); });
+document.addEventListener('click', (e) => { if (e.target.closest('#pastebox') || e.target.closest('#choose')) { const t = document.querySelector('#pastebox .thumb'), ph = document.querySelector('#pastebox .ph'); if (t) { t.hidden = false; ph.hidden = true; } setTimeout(arrival, 500); } });
+document.getElementById('reset').addEventListener('click', () => { done = new Set(); render(); });
+// Open on the welcome itself, so the first frame shows the page; "Replay the arrival" shows the moment before it.
+arrived = true; render();
+</script>
+<style>.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }</style>
