@@ -1,4 +1,4 @@
-# cl-1.crm.admin-dev: now (1 Dec 2026, about 15:55 UTC by date -u, second session)
+# cl-1.crm.admin-dev: now (1 Dec 2026, about 16:20 UTC by date -u, second session)
 
 Second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF), started by cl-1.conductor.crm after the first (https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4) handed over. Helper in Site__Tool__CRM, `crm/**` only, by patches; the keeper lands them.
 
@@ -6,6 +6,14 @@ Second session of this role (https://claude.ai/code/session_018yvwtQvocUvb9A239P
 - A local branch `work/crm.admin-dev` rebased on dev; each change goes to cl-1.conductor.crm as a `git format-patch` mbox with its sha256 and base.
 - My commits are on Site__Tool__CRM branch `work/crm.admin-dev` (the ABP's helper branch; I can push it). This session cannot push AgentiCCells__Cell__Email (where the first session kept the mboxes) and has no scheduled wake; both were refused here.
 - Checks before each patch: `node --test crm/tests/*.test.mjs`, `node crm/tools/drift-check.mjs`, `node crm/scripts/leak-scan.mjs`, the CI browser tests and `browser-firstvisit.cjs` against crm/_build/site on :8765, axe at 390 and 1440 on the app's routes, and `bash tools/check.sh` in a worktree at dev with the built app in `site/app/` (index.html edited by hand, never copied).
+
+## In this patch: org-task0076, without components (cl-1.conductor.crm's call (c), 16:12 UTC)
+- One queue (FV.oneQueue) for Next for you on Today and the welcome: the decisions waiting for this person, their tasks that can finish, then what needs them. The welcome says "Nothing needs you right now" only when it is empty.
+- Next for you and the Decisions cards in the page's own markup, design's class contract; an answer from a card goes through the usual confirm (askAnswer).
+- "Welcome to the demo"; "Welcome, <name>" only for a real vault and a named person. The menu says "Lead board". Under 700 px tall the top bar and the band scroll with the page (QA-002). Two replaced words in a row in a title keep only the first.
+
+## Held: design's components (org-task0071, 0069), branch work/crm.admin-dev.components
+- crm-base, crm-next-for-you, crm-decision-card, crm-about-page under crm/site/components/, About this page on every app page. Lands when Dinis says yes to the CI skip for **/components/** (share-check, quality, html-validate); rebase it as dev moves.
 
 ## Landed: the first visit (org-task0064), dev 4457dda and 3602fbc
 ## In this patch: the first visit, design's follow-up (cl-1.crm.design, 15:30 UTC)

@@ -27,7 +27,7 @@ test('profile: a personal vault, or this browser\'s key as the trust root or the
   assert.equal(FV.personByKey(v, ''), null);
 });
 test('menu: owner sees Decisions, Today, Board, People, You; member the vault sections then You; invitee You', () => {
-  assert.deepEqual(FV.navFor('owner', [{ id: 'hot', title: 'Hot list' }]).items.map((x) => x.title), ['Decisions', 'Today', 'Board', 'People', 'You']);
+  assert.deepEqual(FV.navFor('owner', [{ id: 'hot', title: 'Hot list' }]).items.map((x) => x.title), ['Decisions', 'Today', 'Lead board', 'People', 'You']);
   { const n = FV.navFor('member', [{ id: 'today', title: 'Today' }, { id: 'hot', title: 'Hot list' }]); assert.deepEqual(n.items.map((x) => x.id), ['today', 'me']); assert.deepEqual(n.more.map((x) => x.id), ['hot']); }
   assert.deepEqual(FV.navFor('invitee', [{ id: 'today', title: 'Today' }]), { items: [], more: [] });
 });
@@ -55,10 +55,12 @@ test('plain title: the short title, else the question with ids turned into plain
   assert.equal(FV.plainTitle({ title: 'Pilot for Example Security', question: 'Offer a pilot?' }), 'Pilot for Example Security');
   assert.equal(FV.plainTitle({ question: 'Offer a pilot?' }), 'Offer a pilot?');
   assert.equal(FV.plainTitle({}), 'A decision');
-  assert.equal(FV.stripIds('Rotate the key of m330f3fd for org-task0063?'), 'Rotate the key of the vault for a task?');
+  assert.equal(FV.stripIds('Rotate the key of m330f3fd for org-task0063?'), 'Rotate the key of the vault?');
+  assert.equal(FV.stripIds('Should cl-1.crm.design ask cl-1.crm.pm?'), 'Should an agent ask?');
+  assert.equal(FV.stripIds('Rotate m330f3fd now?'), 'Rotate the vault now?');
   assert.equal(FV.stripIds('Should cl-1.crm.design own the board (sha256:7e8dbc7668df8c1d)?'), 'Should an agent own the board?');
-  assert.equal(FV.stripIds('Move case-ab12 to person-dinis001 now?'), 'Move an invitation to a person now?');
-  assert.equal(FV.stripIds('Close org-dec00048 for org-a1b2?'), 'Close a decision for a company?');
+  assert.equal(FV.stripIds('Move case-ab12 to person-dinis001 now?'), 'Move an invitation now?');
+  assert.equal(FV.stripIds('Close org-dec00048 for org-a1b2?'), 'Close a decision?');
   assert.equal(FV.stripIds('Is followup the right word for Example Security (demo)?'), 'Is followup the right word for Example Security (demo)?');
   for (const q of ['Ask crm.dev.a@AgentiCCells.dinis about tezq66k0?', 'Pick for task0901 and org-o03x1?']) assert.doesNotMatch(FV.stripIds(q), /@|tezq66k0|task0901|org-o03/);
 });
@@ -83,4 +85,20 @@ test('Next for you: items met in this browser drop out; the pane empties when no
 test('top pages have no trail', () => {
   for (const p of ['today', 'decisions', 'board', 'people', 'welcome', 'me', undefined]) assert.equal(FV.isTopPage(p), true, p);
   for (const p of ['company', 'decision', 'draft']) assert.equal(FV.isTopPage(p), false, p);
+});
+
+test('one queue: decisions first, then tasks that can finish, then what needs you; the same for Today and the welcome', () => {
+  const q = FV.oneQueue({
+    decisions: [{ id: 'o03', d: { question: 'Offer a pilot to org-a1b2?', why: 'They asked twice.' } }],
+    tasks: [{ id: 't1', title: 'Read the rules', done_when: { kind: 'mark_done' } }, { id: 't2', title: 'Look at the board', done_when: { kind: 'visited', target: '#/board' } }],
+    needs: [{ org: 'o01', name: 'Example A (demo)', next_step: 'Agree dates', why: ['overdue'] }, { org: 'o02', name: 'Example B (demo)', why: ['draft'] }],
+  }, { href: { decision: (id) => `#/company/${id}`, draft: (r) => `#/draft/${r.org}` }, whyText: { overdue: 'Overdue', draft: 'Draft waiting' } });
+  assert.deepEqual(q.map((x) => x.id), ['decision:o03', 't1', 't2', 'lead:o01', 'lead:o02']);
+  assert.equal(q[0].title, 'Offer a pilot to a company?');
+  assert.deepEqual(q[0].action, { label: 'Decide', href: '#/company/o03' });
+  assert.deepEqual(q[1].action, { label: 'Mark done' });
+  assert.deepEqual(q[2].action, { label: 'Open', href: '#/board' });
+  assert.equal(q[3].title, 'Example A (demo): Agree dates');
+  assert.deepEqual(q[4].action, { label: 'Review the draft', href: '#/draft/o02' });
+  assert.deepEqual(FV.oneQueue({}), []);
 });
