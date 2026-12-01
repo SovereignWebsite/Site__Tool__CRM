@@ -8,7 +8,8 @@ import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync } f
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { readVault } from '../model/crm.mjs';
+import { readVault, uxFor, sectionsFor } from '../model/crm.mjs';
+import * as FV from '../site/firstvisit.mjs';
 import * as AV from '../site/agentview.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -50,7 +51,8 @@ function agentFiles(out) {
   mkdirSync(join(out, 'agent'), { recursive: true });
   writeFileSync(join(out, 'agent/records.json'), JSON.stringify(records, null, 1) + '\n');
   for (const page of AV.AGENT_PAGES) {
-    const doc = AV.agentDoc(v, page, { now, files: b.files, profile: 'owner', me: 'Owner A', records });
+    // The demo is the owner's view: the owner's built-in menu (cl-1.crm.design's rule 5), as the page draws it.
+    const doc = AV.agentDoc(v, page, { now, files: b.files, profile: 'owner', me: 'Owner A', records, menu: FV.menuDoc(FV.myMenu('owner', uxFor(v, null, { profile: 'owner' }), sectionsFor(v.manifest))) });
     writeFileSync(join(out, `agent/${page}.json`), JSON.stringify(doc, null, 1) + '\n');
     writeFileSync(join(out, `agent/${page}.md`), AV.agentMarkdown(doc));
   }

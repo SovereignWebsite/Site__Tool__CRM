@@ -84,9 +84,17 @@ export function menuFor(profile, ux, usable) {
   if (!ids.includes('today')) ids.push('today');
   const more = [];
   for (const id of list(ux?.more)) if (!ids.includes(id) && !more.includes(id)) more.push(id);
+  // An owner never loses one of OWNER_NAV's pages: one a file leaves out goes under More (a vault's menu may not list it).
+  if (profile === 'owner') for (const x of OWNER_NAV) if (!ids.includes(x.id) && !more.includes(x.id)) more.push(x.id);
   const item = (id) => ({ id, title: titles.get(id) || (id === 'today' ? 'Today' : id) });
   return { items: [...ids.map(item), { id: 'me', title: 'You' }], more: more.map(item) };
 }
+// The pages this site has, by menu id (the app's menu and the agent views share it).
+export const MENU_HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
+// The menu a person sees, from the model's uxFor (or null) and the vault's sections (the model's sectionsFor).
+export const myMenu = (profile, ux, sections) => menuFor(profile, ux, (sections || []).filter((x) => MENU_HREFS[x?.id]));
+// The same menu for the agent views (org-task0044: /app/agent/ shows the menu the person sees).
+export const menuDoc = (menu) => { const r = (x) => ({ id: x.id, title: x.title, route: MENU_HREFS[x.id] }); return { items: menu.items.map(r), more: menu.more.map(r) }; };
 // The home a later open goes to: the UX's home if the person can use it, else the profile's default (rule 3).
 export function homeFor(ux, items, fallback) {
   const ok = new Set((items || []).map((x) => x.id));
