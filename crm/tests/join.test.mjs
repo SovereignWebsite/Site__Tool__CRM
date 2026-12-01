@@ -33,6 +33,12 @@ test('For you lists decision requests and hand-overs, by kind, sealed only', () 
     { id: 'handover-m330', sealed_at: '2026-12-01T15:31:00Z', needed_by: null, sealed: 'sealed-code-made-up', kind: 'handover' }] };
   assert.deepEqual(crm.checkForYou(list), []);
   assert.match(crm.checkForYou({ ...list, items: [{ ...list.items[1], kind: 'key' }] }).join(), /kind is not decision or handover/);
-  assert.match(crm.checkForYou({ ...list, items: [{ ...list.items[1], name: 'Pat' }] }).join(), /field name is not allowed/);
+  assert.match(crm.checkForYou({ ...list, items: [{ ...list.items[1], label: 'x' }] }).join(), /field label is not allowed/);
+  // A hand-over's name: the vault's display name for state R, a generic team label only (cl-1.crm.onboarding and
+  // cl-1.crm.vault-app, 1 Dec 2026). The file is public, so nothing that looks like an address, link or markup.
+  assert.deepEqual(crm.checkForYou({ ...list, items: [{ ...list.items[1], name: 'CRM team' }] }), []);
+  assert.match(crm.checkForYou({ ...list, items: [{ ...list.items[0], name: 'CRM team' }] }).join(), /name is only for a hand-over/);
+  for (const bad of ['', 'x'.repeat(61), 'pat@example.org', 'https://example.org', '<b>CRM</b>', ' CRM team', 'CRM\nteam'])
+    assert.match(crm.checkForYou({ ...list, items: [{ ...list.items[1], name: bad }] }).join(), /name is not plain text/, JSON.stringify(bad));
   assert.match(crm.checkForYou({ ...list, items: [list.items[0], list.items[0]] }).join(), /listed twice/);
 });

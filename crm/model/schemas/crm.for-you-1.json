@@ -57,8 +57,38 @@
               "decision",
               "handover"
             ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^(?!.*(?:@|:\\/\\/|[<>]))[^\\u0000-\\u001f\\u007f]{1,60}$",
+            "description": "A hand-over only: the vault's display name for the pickup screen, display only. This file is public beside the browser's fingerprint, so only a generic team label (e.g. \"CRM team\") belongs here, never a customer's, prospect's or person's name; leave it out when in doubt."
           }
-        }
+        },
+        "allOf": [
+          {
+            "$comment": "name only on a hand-over (written without not, which the drift check's validator does not read)",
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "handover"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {},
+            "else": {
+              "properties": {
+                "name": {
+                  "pattern": "^$"
+                }
+              }
+            }
+          }
+        ]
       }
     }
   }

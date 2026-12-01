@@ -1587,8 +1587,13 @@ export const joinMatches = (x, code) => !!x?.bundle?.signing_fingerprint && Stri
 // crm.for-you/1 { schema, about, items: [{ id, sealed_at, needed_by?, sealed, kind? }] }, and the list of browsers that
 // have any, for/index.json, crm.for-you.index/1 { schema, about, fingerprints: ['sha256-<16 hex>'] }. An item's kind is
 // 'decision' (a decision request; the default when absent) or 'handover' (a sealed vault key from the self-serve join,
-// org-task0063), so the page knows what waits without opening it. Only fingerprints and sealed codes: nothing readable.
+// org-task0063), so the page knows what waits without opening it. Only fingerprints and sealed codes: nothing readable,
+// except a hand-over's optional name: the vault's display name for the pickup screen (state R), display only
+// (cl-1.crm.onboarding, agreed by cl-1.crm.vault-app, 1 Dec 2026). The file is public beside the browser's fingerprint,
+// so the name is a generic team label ("CRM team"), never a customer's, prospect's or person's name; leave it out when in
+// doubt. Plain text, 1 to 60 characters, no address, link or markup.
 export const FOR_YOU_KINDS = ['decision', 'handover'];
+export const FOR_YOU_NAME = /^(?!.*(?:@|:\/\/|[<>]))[^\u0000-\u001f\u007f]{1,60}$/;
 export function checkForYou(list) {
   const e = [];
   if (!list || list.schema !== 'crm.for-you/1') return ['for-you: schema is not crm.for-you/1'];
@@ -1597,12 +1602,16 @@ export function checkForYou(list) {
   const ids = new Set();
   list.items.forEach((it, n) => {
     const at = `for-you item ${it?.id ?? n}:`;
-    for (const k of Object.keys(it || {})) if (!['id', 'sealed_at', 'needed_by', 'sealed', 'kind'].includes(k)) e.push(`${at} field ${k} is not allowed`);
+    for (const k of Object.keys(it || {})) if (!['id', 'sealed_at', 'needed_by', 'sealed', 'kind', 'name'].includes(k)) e.push(`${at} field ${k} is not allowed`);
     if (!/^[A-Za-z0-9._-]{1,120}$/.test(it?.id || '')) e.push(`${at} id is not an id`); else if (ids.has(it.id)) e.push(`${at} listed twice`); else ids.add(it.id);
     if (!ISO.test(it?.sealed_at || '')) e.push(`${at} sealed_at is not an ISO time`);
     if (it?.needed_by != null && !DAYISH.test(it.needed_by)) e.push(`${at} needed_by is not a day or an ISO time`);
     if (typeof it?.sealed !== 'string' || !it.sealed) e.push(`${at} no sealed code`);
     if (it?.kind != null && !FOR_YOU_KINDS.includes(it.kind)) e.push(`${at} kind is not ${FOR_YOU_KINDS.join(' or ')}`);
+    if (it?.name != null) {
+      if (it.kind !== 'handover') e.push(`${at} name is only for a hand-over`);
+      else if (typeof it.name !== 'string' || !FOR_YOU_NAME.test(it.name) || it.name.trim() !== it.name) e.push(`${at} name is not plain text of 1 to 60 characters (no address, link or markup)`);
+    }
   });
   return e;
 }
