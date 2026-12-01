@@ -66,3 +66,23 @@ export function views(pages, dataFor, at) {
   }
   return out;
 }
+
+// The guide's agent views are cl-1.crm.librarian's own: a structured site/guide/index.json (crm.view/1) and index.md (its
+// commit 2738237). The build reads them and carries them into its output unchanged; it never writes a view scraped from
+// the guide's HTML over them. Only when the site has neither does it make one from the page, by the model's adminView.
+//   guideViews(read, at): read(path under site/) -> its text or null. Returns { files, kept, warn }.
+export const GUIDE_VIEWS = ['guide/index.json', 'guide/index.md'];
+export function guideViews(read, at) {
+  const own = Object.fromEntries(GUIDE_VIEWS.map((p) => [p, read(p)]).filter(([, t]) => t != null));
+  if (Object.keys(own).length) {
+    const warn = [];
+    if (own['guide/index.json'] != null) {
+      let j = null; try { j = JSON.parse(own['guide/index.json']); } catch {}
+      if (!j) warn.push('site/guide/index.json is not JSON; kept as it is');
+      else if (j.schema !== 'crm.view/1' || j.page !== 'guide') warn.push('site/guide/index.json is not a crm.view/1 for page guide; kept as it is');
+    }
+    return { files: own, kept: true, warn };
+  }
+  const html = read('guide/index.html');
+  return { files: html == null ? {} : views({ 'guide/index.html': html }, {}, at), kept: false, warn: [] };
+}

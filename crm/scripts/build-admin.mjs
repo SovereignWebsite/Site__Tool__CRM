@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderPages } from '../admin/pages.mjs';
-import { views } from '../admin/views.mjs';
+import { guideViews } from '../admin/views.mjs';
 import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -317,10 +317,12 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   const mapOut = { schema: 'crm.admin.map/1', read, sessions_shown: SHOW_SESSIONS, sessions_checked: sessions?.checked || null, sessions_checked_from: sessions?.checked_from || null, idle_days: 2, old_days: 5, cleanup: cleanup(team.agents, { now }) };
   w('data/map.json', JSON.stringify(mapOut, null, 1) + '\n');
   for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
-  // Pages this build does not write but the site has, edited by hand or by another agent: their agent view too, read
-  // from this commit's site/ (org-task0046). The guide is cl-1.crm.librarian's; it adds the rel=alternate link itself.
-  const handPages = Object.fromEntries(['guide'].map((p) => [`${p}/index.html`, join(ROOT, 'site', p, 'index.html')]).filter(([, f]) => existsSync(f)).map(([p, f]) => [p, readFileSync(f, 'utf8')]));
-  for (const [p, s] of Object.entries(views(handPages, {}, new Date(now).toISOString().replace(/\.\d+Z$/, 'Z')))) w(p, s);
+  // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
+  // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither
+  // (org-task0046). The librarian adds the rel=alternate links itself.
+  const g = guideViews((p) => { const f = join(ROOT, 'site', p); return existsSync(f) ? readFileSync(f, 'utf8') : null; }, new Date(now).toISOString().replace(/\.\d+Z$/, 'Z'));
+  for (const m of g.warn) console.warn('guide: ' + m);
+  for (const [p, s] of Object.entries(g.files)) w(p, s);
   return { out, agents: team.agents.length, repos: repos.length, open: decisions.filter((d) => d.state === 'open').length, cleanup: mapOut.cleanup.length };
 }
 

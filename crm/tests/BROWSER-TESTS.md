@@ -27,6 +27,8 @@ Each of these passed with only the built site, on 1 Dec 2026 (Site__Tool__CRM 99
 | board, observe, passkey, personal, personal-rotate, personal-step3, personal-step4 | `node crm/tests/browser-<name>.cjs` |
 | keys | `node crm/tests/browser-keys.cjs <folder for shots>` |
 | ask-agent | `node crm/tests/browser-ask-agent.cjs [folder for shots]` (the browser agent on /app/, with a scripted stand-in for the on-device model; added by cl-1.crm.llm) |
+| firstvisit | `node crm/tests/browser-firstvisit.cjs [folder for shots]` (the first visit, org-task0064: the owner's menu, the welcome, Next for you with Mark done, the theme on You; added by cl-1.crm.admin-dev) |
+| agent-view | `node crm/tests/browser-agent-view.cjs` (each page's ?view=agent and ?view=md, org-task0046; added by cl-1.crm.admin-dev) |
 | vault-app-agent, vault-app-ask | `node crm/tests/browser-<name>.cjs crm/_build/vault-app/index.html <folder for shots>` |
 
 Adding these to CI is a change to `.github/`, which needs the owner's yes.

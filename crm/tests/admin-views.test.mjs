@@ -32,3 +32,26 @@ test('once the build writes views, every admin page needs its index.json', async
   assert.ok(r.drift.includes('page /articles/made-up/: no index.json (agent view)'));
   assert.ok(!r.drift.some((d) => d.startsWith('page /admin/:')));
 });
+
+// The guide's views are cl-1.crm.librarian's (cl-1.crm.admin-dev, 1 Dec 2026): read and kept, never overwritten by a view
+// scraped from its HTML; made from the page only when the site has neither.
+test('the guide: the librarian\'s structured views are kept as they are; made from the page only when absent', async () => {
+  const { guideViews } = await import('../admin/views.mjs');
+  const html = '<main><h1>Guide</h1><p>made up words</p></main>';
+  const theirs = JSON.stringify({ ...crm.adminView('guide', { sections: [{ id: 'start', title: 'Start' }] }, { at: AT }) }) + '\n';
+  const kept = guideViews((p) => ({ 'guide/index.html': html, 'guide/index.json': theirs, 'guide/index.md': '# Their guide\n' })[p] ?? null, AT);
+  assert.equal(kept.kept, true);
+  assert.deepEqual(kept.files, { 'guide/index.json': theirs, 'guide/index.md': '# Their guide\n' });
+  assert.deepEqual(kept.warn, []);
+  const mdOnly = guideViews((p) => ({ 'guide/index.html': html, 'guide/index.md': '# Their guide\n' })[p] ?? null, AT);
+  assert.deepEqual(Object.keys(mdOnly.files), ['guide/index.md']);
+  const bad = guideViews((p) => ({ 'guide/index.json': '{"schema":"x"}' })[p] ?? null, AT);
+  assert.equal(bad.files['guide/index.json'], '{"schema":"x"}');
+  assert.match(bad.warn.join('\n'), /not a crm\.view\/1 for page guide; kept/);
+  const made = guideViews((p) => ({ 'guide/index.html': html })[p] ?? null, AT);
+  assert.equal(made.kept, false);
+  const j = JSON.parse(made.files['guide/index.json']);
+  assert.deepEqual([j.schema, j.page, j.at], ['crm.view/1', 'guide', AT]);
+  assert.match(made.files['guide/index.md'], /made up words/);
+  assert.deepEqual(guideViews(() => null, AT).files, {});
+});
