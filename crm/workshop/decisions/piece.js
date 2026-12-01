@@ -72,7 +72,6 @@ export function render(main) {
   <p class="today" data-today></p>
   <section class="group" aria-labelledby="h-wait"><h2 id="h-wait">Waiting for you <b data-n-wait></b></h2><div data-wait class="group"></div></section>
   <section class="group" aria-labelledby="h-for"><h2 id="h-for">Decided for you <b data-n-for></b></h2><div data-for class="group"></div></section>
-  <p class="note">Rules shown on every card: only reversible decisions can be delegated, and only to the recommended option; five agreeing backings from Security, the conductor, the PM, the maestro and the historian (an alternate stands in for the asker, the decider or a blocked agent), or it comes to you, as does a backer who has not answered in 24 hours; a 4-hour wait before it takes effect; "Decided for you" never looks like "You decided". Data shape from cl-1.crm.decisions' proposal 06 (the delegated block). Design: cl-1.crm.design, 1 Dec 2026.</p>
 </div>`;
   main.append(root);
   const $ = (s) => root.querySelector(s);
@@ -87,10 +86,16 @@ export function render(main) {
     $('[data-n-for]').textContent = dele.length;
     // The same set as the section's count (sherpa walk 13: Today said 2 while the section showed 3).
     const reversed = dele.filter((d) => d.reversed).length;
-    $('[data-today]').innerHTML = `<span class="lbl">Today</span><span>${open} ${open === 1 ? 'decision waits' : 'decisions wait'} for you; ${dele.length} decided for you${reversed ? `, ${reversed} of them reversed` : ''}.</span><button type="button" class="link" data-review>Review and answer</button>`;
+    $('[data-today]').innerHTML = `<span class="lbl">Today</span><span>${open} ${open === 1 ? 'decision waits' : 'decisions wait'} for you; ${dele.length} decided for you${reversed ? `, ${reversed} of them reversed` : ''}.</span>${open ? '<button type="button" class="link" data-review>Review and answer</button>' : ''}`;
   }
   root.addEventListener('click', (e) => {
-    if (e.target.closest('[data-review]')) { const h = $('#h-for'); h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); return; }
+    // Review and answer goes to the first decision waiting for you, and is not drawn when none waits (cl-1.crm.design,
+    // after sherpa walk 14).
+    if (e.target.closest('[data-review]')) {
+      const first = D.find((d) => d.kind !== 'delegated' && !d.answer), h = first && card(first.id)?.querySelector('h3');
+      if (h) { h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); h.focus({ preventScroll: true }); }
+      return;
+    }
     const el = e.target.closest('article'); if (!el) return; const d = D.find((x) => x.id === el.id); if (!d) return;
     const chip = e.target.closest('[data-why]');
     if (chip) {
