@@ -1,0 +1,173 @@
+{
+ "schema": "crm.view/1",
+ "page": "admin/repos",
+ "title": "What is wired to the CRM",
+ "vault": null,
+ "confidential": false,
+ "at": "2026-12-01T15:56:34Z",
+ "filters": {},
+ "data": {
+  "schema": "crm.admin.repos/1",
+  "read": "2026-12-01T15:56Z",
+  "active_days": 7,
+  "repos": [
+   {
+    "repo": "SovereignWebsite/Site__Tool__CRM",
+    "branch": "dev",
+    "purpose": "the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys",
+    "host": "crm.tool.sovereignweb.site",
+    "visibility": "public",
+    "last": {
+     "hash": "4255f47",
+     "time": "2026-12-01T15:53:12+00:00",
+     "subject": "site/app: rebuild with the agent views, the guide page record and flat items with page levels",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
+    },
+    "pushers": [
+     "cl-1.conductor.crm@SovereignWebsite.dinis"
+    ],
+    "active": true,
+    "ci": {
+     "via": "gh api",
+     "runs": [
+      {
+       "workflow": "Signers",
+       "branch": "dev",
+       "commit": "4255f47",
+       "state": "in_progress",
+       "time": "2026-12-01T15:56:24Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46685094172"
+      },
+      {
+       "workflow": "Pages",
+       "branch": "dev",
+       "commit": "4255f47",
+       "state": "in_progress",
+       "time": "2026-12-01T15:56:21Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46685094093"
+      },
+      {
+       "workflow": "CRM tests",
+       "branch": "dev",
+       "commit": "4255f47",
+       "state": "in_progress",
+       "time": "2026-12-01T15:56:20Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46685093385"
+      }
+     ],
+     "deploy": {
+      "state": "deploying the latest push",
+      "version": "v0.1.126",
+      "commit": "9afb146",
+      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46684205578",
+      "built": "2026-12-01T15:52:11.555Z"
+     },
+     "why": null
+    },
+    "source": "git, read 2026-12-01T15:56Z"
+   },
+   {
+    "repo": "SovereignWebsite/Site__Agent__Conductor",
+    "branch": "dev",
+    "purpose": "conductor.crm's area: state, decisions, team",
+    "host": "conductor.agents.sovereignweb.site",
+    "visibility": "public",
+    "last": {
+     "hash": "59257a9",
+     "time": "2026-12-01T15:49:04+00:00",
+     "subject": "conductor.crm: now.md and agent.json at the 15:47 wake (admin-dev's second session, today's landings)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
+    },
+    "pushers": [
+     "cl-1.conductor.crm@SovereignWebsite.dinis"
+    ],
+    "active": true,
+    "ci": {
+     "via": "gh api",
+     "runs": [
+      {
+       "workflow": "Pages",
+       "branch": "dev",
+       "commit": "47004c1",
+       "state": "success",
+       "time": "2026-12-01T15:50:52Z",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46683942087"
+      },
+      {
+       "workflow": "Signers",
+       "branch": "dev",
+       "commit": "47004c1",
+       "state": "failure",
+       "time": "2026-12-01T15:50:51Z",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46683941531"
+      }
+     ],
+     "deploy": null,
+     "why": null
+    },
+    "source": "git, read 2026-12-01T15:56Z; the clone was behind origin dev (47004c1)"
+   },
+   {
+    "repo": "SovereignWebsite/Site__Agent__CRM",
+    "branch": "dev",
+    "purpose": "account C's CRM agents and the explainers (crm.agents.sovereignweb.site)",
+    "host": "crm.agents.sovereignweb.site",
+    "visibility": "public",
+    "last": {
+     "hash": "13378d4",
+     "time": "2026-12-01T11:09:14+00:00",
+     "subject": "c.crm.dev: conductor.c's new session",
+     "agent": "c.crm.dev@SovereignWebsite.dinis"
+    },
+    "pushers": [
+     "c.crm.dev@SovereignWebsite.dinis",
+     "c.crm.studio@SovereignWebsite.dinis",
+     "c.crm.flows@SovereignWebsite.dinis",
+     "c.crm.fractal@SovereignWebsite.dinis"
+    ],
+    "active": true,
+    "ci": {
+     "via": null,
+     "runs": [],
+     "deploy": {
+      "state": "live at the head of dev",
+      "version": "v0.1.107",
+      "commit": "13378d4",
+      "run": "https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46633658480",
+      "built": "2026-12-01T11:09:29.374Z"
+     },
+     "why": "GitHub API answered 403"
+    },
+    "source": "git, read 2026-12-01T15:56Z"
+   }
+  ],
+  "vaults": [
+   {
+    "id": "m330f3fd",
+    "purpose": "CRM team: board, decisions and people; non-confidential, may be published"
+   },
+   {
+    "id": "yiy6okw9",
+    "purpose": "Our work: agents, projects and synthetic users; non-confidential"
+   },
+   {
+    "id": "kg37tfil",
+    "purpose": "Team contacts: non-confidential test vault"
+   },
+   {
+    "id": "egw210lk",
+    "purpose": "The demo CRM vault (synthetic)"
+   },
+   {
+    "id": "zxehwe8t",
+    "purpose": "The CRM Requests lane (people write requests to the keeper)"
+   }
+  ]
+ },
+ "flows": [],
+ "links": {
+  "human": "/admin/repos/",
+  "json": "/admin/repos/index.json",
+  "md": "/admin/repos/index.md"
+ }
+}

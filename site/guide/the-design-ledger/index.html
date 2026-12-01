@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide: The design ledger: Dinis&#x27;s notes and design findings: CRM</title>
+<meta name="description" content="The CRM guide, The design ledger: Dinis&#x27;s notes and design findings: 10 entries, each with a verdict, why and its source.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/the-design-ledger/">
+<meta property="og:title" content="Guide: The design ledger: Dinis&#x27;s notes and design findings: CRM">
+<meta property="og:description" content="The CRM guide, The design ledger: Dinis&#x27;s notes and design findings: 10 entries, each with a verdict, why and its source.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Guide: The design ledger: Dinis&#x27;s notes and design findings: CRM">
+<meta name="twitter:description" content="The CRM guide, The design ledger: Dinis&#x27;s notes and design findings: 10 entries, each with a verdict, why and its source.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/the-design-ledger/">
+<link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
+<link rel="alternate" type="text/markdown" href="/guide/index.md" title="Agent view (Markdown)">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/assets/sws-version.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/guide/">Guide</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Guide</div>
+<h1>The design ledger: Dinis&#x27;s notes and design findings</h1>
+<p class="next"><strong>Next:</strong> open an entry to see why, an example and its source.</p>
+<p><a href="/guide/">All of the guide</a></p>
+<ul class="cards">
+<li class="card" id="g83"><details><summary><strong>G83 Working pages use the width; reading pages keep a reading measure.</strong> <span class="tag">bad, fix applied</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "we are not using the space well here (on my screen)" Measured: at 1440 px the content is a 704 px column, 49% of the width. Written up: <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/use-the-screen-you-have.html">use-the-screen-you-have.html</a>. See also G31.</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/admin-team/index.html">admin-team</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-001, page /admin/team/ (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g84"><details><summary><strong>G84 A page answers a question; the answer goes on the first screen.</strong> <span class="tag">bad, fix applied</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "the information design on this page is not good" Measured: twelve agents as long label-and-value cards, one per screen. Written up: <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/a-page-answers-a-question.html">a-page-answers-a-question.html</a>.</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/admin-team/index.html">admin-team</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-002, page /admin/team/ (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g85"><details><summary><strong>G85 Show the shape, then the rows, then detail on demand.</strong> <span class="tag">bad, fix applied</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "as a user I need to scroll large amount of text in order to get important insights and info (like for example which agents are working on what)" Measured: 10,442 px tall at 1440 px, 17,557 px at 390 px, 2,437 words. Written up: <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/a-page-answers-a-question.html">a-page-answers-a-question.html</a>.</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/admin-team/index.html">admin-team</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-003, page /admin/team/ (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g86"><details><summary><strong>G86 Grey is for what matters least; state carried by shape, colour and a word.</strong> <span class="tag">bad, fix applied</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "from a design point of view this is also a massive wall of gray" Measured: every label, value and description in the same muted grey. Written up: <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/use-the-screen-you-have.html">use-the-screen-you-have.html</a>. See also G35 and G37.</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/admin-team/index.html">admin-team</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-004, page /admin/team/ (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g87"><details><summary><strong>G87 A design is a point of view; a theme is colour and type on top.</strong> <span class="tag">decided (Dinis), fix proposed</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "we need to start supporting at least 5 designs and 5 themes. note that a design is very different from a a theme, each design needs to have it's own north, focus and opinonated view and layouts and visualisations" Measured: five themes exist (in the top bar); one design. Written up: <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/a-design-is-not-a-theme.html">a-design-is-not-a-theme.html</a>. Fix: spec of five designs and five themes, with a switcher (next). See also G60 (five designs, not skins).</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/designs-and-themes.html">designs-and-themes.html</a> (five designs, five themes; today's themes are named after designs, the confusion to end)</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-005, page whole site (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g88"><details><summary><strong>G88 One path, one set of words, the same steps everywhere.</strong> <span class="tag">bad, fix sent</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "our instructions are still not obvious" Measured: two Start here links with different targets; two meanings of join; steps numbered differently on home and You; see the cold-walk review. See also G56, G74 (one label, one destination) and G78.</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/2026-12-01-cold-walk.html">2026-12-01-cold-walk.html</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-006, page home, You, vault app (1 Dec)</dd>
+<dt>For</dt><dd>onboarding, design, dev</dd>
+</dl></details></li>
+<li class="card" id="g93"><details><summary><strong>G93 Ask for proof in proportion to the risk: once per session, or at a sensitive step, never on every page load.</strong> <span class="tag">bad, fix sent</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "since every site and browser session (that survives browser restart) as a PKI , we have a good place to store sensitive data (we most likely will need to also add a personal vault per user) we can't ask for the passkey on all loads" Measured: Dinis's screenshot: Google Password Manager asks for Touch ID ('Use a saved passkey for crm.tool.sovereignweb.site') on load, over 'Opening CRM team...' and a Today page stuck on 'Loading...'. Fix: Passkey once per browser session (or at sensitive steps: opening a confidential vault, sealing, sending), not on every load; the browser's own key holds what a session needs..</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-016, page /app/ (every load, eg #/me while 'Opening CRM team...') (1 Dec)</dd>
+<dt>For</dt><dd>onboarding, design, dev</dd>
+</dl></details></li>
+<li class="card" id="g94"><details><summary><strong>G94 Each person's sensitive data lives in a vault only they hold.</strong> <span class="tag">requirement (Dinis), fix sent</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "we most likely will need to also add a personal vault per user" Measured: each browser already has its own key that survives a restart. Fix: A personal vault per user, sealed to their browser key; requirement for cl-1.conductor.crm..</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-017, page You, vaults (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g95"><details><summary><strong>G95 Verify a person with more than one factor, reusing what the team already runs.</strong> <span class="tag">requirement (Dinis), fix sent</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "capture the requirement (pass this to the conductor) to also add GMail auth here (like we are doing for AWS and Gmail) in fact can we reuse that? this will add another level of security and verification" Fix: Google (Gmail) sign-in as an extra verification on the CRM, reusing the existing AWS and Gmail auth work; requirement for cl-1.conductor.crm..</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-018, page log-in, You (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g99"><details><summary><strong>G99 Every page passes the same accessibility checks the deploy runs.</strong> <span class="tag">bad, fix new</span></summary>
+<dl>
+<dt>Why</dt><dd>cl-1.crm.design, axe on the live app: "axe (wcag2a/aa, 2.1, best-practice) on the live Lead board at 390 px: region on #banner, select-name on #theme, color-contrast on .q-wait" Measured: v0.1.96 to 0.1.98, unpatched. Fix: Put the banner inside a landmark; give the theme select a label it wraps or aria-labelledby; darken .q-wait to 4.5:1.. See also G33.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json" title="cl-1.crm.design&#x27;s ledger of Dinis&#x27;s notes (issues.json)">Ledger</a> crm-ux-023, page /app/#/board (1 Dec)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl></details></li>
+</ul>
+</main>
+<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
+<p class="agent-view">For agents: this page as <a href="/guide/index.json">JSON</a> (crm.view/1) or <a href="/guide/index.md">Markdown</a>.</p></footer>
+</body>
+</html>

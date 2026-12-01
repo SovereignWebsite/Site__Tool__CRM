@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide: Demo mode and &quot;which vault am I in?&quot;: CRM</title>
+<meta name="description" content="The CRM guide, Demo mode and &quot;which vault am I in?&quot;: 6 entries, each with a verdict, why and its source.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/demo-mode-and-which-vault-am-i-in/">
+<meta property="og:title" content="Guide: Demo mode and &quot;which vault am I in?&quot;: CRM">
+<meta property="og:description" content="The CRM guide, Demo mode and &quot;which vault am I in?&quot;: 6 entries, each with a verdict, why and its source.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Guide: Demo mode and &quot;which vault am I in?&quot;: CRM">
+<meta name="twitter:description" content="The CRM guide, Demo mode and &quot;which vault am I in?&quot;: 6 entries, each with a verdict, why and its source.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/demo-mode-and-which-vault-am-i-in/">
+<link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
+<link rel="alternate" type="text/markdown" href="/guide/index.md" title="Agent view (Markdown)">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/assets/sws-version.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/guide/">Guide</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Guide</div>
+<h1>Demo mode and &quot;which vault am I in?&quot;</h1>
+<p class="next"><strong>Next:</strong> open an entry to see why, an example and its source.</p>
+<p><a href="/guide/">All of the guide</a></p>
+<ul class="cards">
+<li class="card" id="g11"><details><summary><strong>G11 Demo mode is the default, always one button away, and every screen names its mode.</strong> <span class="tag">works</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis called it "super critical".</dd>
+<dt>Source</dt><dd>crm/notes/2026-11-23-plan.md; <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 20 (23 Nov)</dd>
+<dt>For</dt><dd>design, dev, onboarding</dd>
+</dl></details></li>
+<li class="card" id="g12"><details><summary><strong>G12 The demo band is on every page, sticky, in words, never only a word in a corner.</strong> <span class="tag">good, was bad</span></summary>
+<dl>
+<dt>Why</dt><dd>Round 1 found it missing on Requests and scrolling away.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>; <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/briefs/crm-tool.md" title="the CRM design brief">Brief</a> (24 Nov)</dd>
+<dt>For</dt><dd>dev, design</dd>
+</dl></details></li>
+<li class="card" id="g13"><details><summary><strong>G13 Show the open vault on every page ("Vault: name", top right, beside the switcher).</strong> <span class="tag">good, was bad</span></summary>
+<dl>
+<dt>Why</dt><dd>Round 1: "no page shows which vault is open"; round 2 found it on every page but Requests.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md" title="design.b.rounds review round 1">R1</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a>; <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 59 (24 Nov)</dd>
+<dt>For</dt><dd>dev, design</dd>
+</dl></details></li>
+<li class="card" id="g14"><details><summary><strong>G14 After a reload, reopen the last vault; never drop back to the demo.</strong> <span class="tag">bad, fixed</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "I lost my vault".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 63 (24 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g15"><details><summary><strong>G15 Requests are real, so their wording is honest and not demo.</strong> <span class="tag">good</span></summary>
+<dl>
+<dt>Why</dt><dd>Round 2: "Done, better than asked".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md" title="design.b.rounds review round 2">R2</a> (24 Nov)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g16"><details><summary><strong>G16 Keys live in one browser: say which key this browser holds and list what was sent from it.</strong> <span class="tag">bad, lesson</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis's requests never arrived; the likely cause was another browser or device.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 96 (25 Nov)</dd>
+<dt>For</dt><dd>design, onboarding</dd>
+</dl></details></li>
+</ul>
+</main>
+<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
+<p class="agent-view">For agents: this page as <a href="/guide/index.json">JSON</a> (crm.view/1) or <a href="/guide/index.md">Markdown</a>.</p></footer>
+</body>
+</html>

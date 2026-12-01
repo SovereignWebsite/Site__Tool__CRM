@@ -1,0 +1,1761 @@
+{
+ "schema": "crm.view/1",
+ "page": "guide",
+ "title": "What works and what does not",
+ "vault": null,
+ "confidential": false,
+ "at": "2026-12-01T15:42:00Z",
+ "filters": {},
+ "flows": [],
+ "data": {
+  "edition": "First edition, 1 Dec 2026",
+  "newest_user_evidence": "1 Dec 2026: cl-1.crm.sherpa's walk 03, the invitee path cold on CRM v0.1.103 (theme 9), and the design ledger (Dinis's notes and cl-1.crm.design's findings, theme 10); and Dinis's two voice notes of 1 Dec, written up as articles (theme 11).",
+  "themes": [
+   "Trust, safety and the rules",
+   "Demo mode and \"which vault am I in?\"",
+   "Today, the board and lists",
+   "Phones, layout and accessibility",
+   "Keys, QR and import",
+   "Home, learning and joining",
+   "Design direction and brand",
+   "How the agents work (process lessons)",
+   "First steps for an invitee (cold walks)",
+   "The design ledger: Dinis's notes and design findings",
+   "Dinis's principles (from his voice notes)"
+  ],
+  "entries": [
+   {
+    "id": "G01",
+    "guidance": "Never send. Draft it; a person sends it",
+    "verdict": "decided",
+    "why": "\"Nothing is sent to a person without a person confirming it.\" Agents write only drafts and proposals.",
+    "example": "",
+    "source": "/rules/ \"Sending\"; AgentiCCells__Cell__Email CLAUDE.md; crm/notes/2026-11-23-workflows-and-virtual-inbox.md (23 Nov onwards)",
+    "for": [
+     "agents",
+     "dev"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G02",
+    "guidance": "Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser",
+    "verdict": "decided",
+    "why": "\"Until they were agreed, the CRM held only made-up people.\"",
+    "example": "",
+    "source": "https://crm.tool.sovereignweb.site/rules/ (agreed 1 Dec)",
+    "for": [
+     "dev",
+     "design",
+     "onboarding",
+     "agents"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G03",
+    "guidance": "Show the exact file before writing; only a person's press on Write it writes, as one small commit",
+    "verdict": "works",
+    "why": "One of the four conditions for writing.",
+    "example": "",
+    "source": "[Log] line 24; crm/README.md (23 Nov)",
+    "for": [
+     "design",
+     "dev",
+     "agents"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G04",
+    "guidance": "Confidential data stays in people's browsers; agents hold only non-confidential vaults",
+    "verdict": "decided",
+    "why": "",
+    "example": "",
+    "source": "[Learn] (Dinis, 25 Nov)",
+    "for": [
+     "agents"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G05",
+    "guidance": "Turn Ask (the model panel) off for a confidential vault; show what is sent first; label every answer as written by a model, with its cost; read aloud with on-device voices only",
+    "verdict": "good",
+    "why": "Chrome's \"Google\" voices send the text to Google.",
+    "example": "",
+    "source": "crm/notes/2026-12-01-llm-findings-and-design.md; crm/notes/vault-app-log.md; /rules/ \"Models\" (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G06",
+    "guidance": "No API key in the page",
+    "verdict": "does not work",
+    "why": "Option C was dropped because \"It breaks 'no API key in the page'\".",
+    "example": "",
+    "source": "crm/notes/2026-12-01-llm-findings-and-design.md (1 Dec)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G07",
+    "guidance": "For a confidential vault, confirm the key's fingerprint outside the chat before sealing",
+    "verdict": "good",
+    "why": "\"whoever swaps it on the way gets the vault\".",
+    "example": "",
+    "source": "crm/notes/2026-12-01-onboarding-invite-workflow.md (1 Dec)",
+    "for": [
+     "onboarding"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G08",
+    "guidance": "Synthetic people may only have reserved-domain addresses (example.com/net/org, .invalid)",
+    "verdict": "good",
+    "why": "The model refuses others.",
+    "example": "",
+    "source": "[Learn] (25 Nov)",
+    "for": [
+     "dev",
+     "agents"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G09",
+    "guidance": "Clipboard text reaches the parser only if it looks like a code; errors never echo the pasted text",
+    "verdict": "good",
+    "why": "From security.b's review.",
+    "example": "",
+    "source": "[Log] lines 103, 109 (25 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G10",
+    "guidance": "Do not offer to clear the clipboard",
+    "verdict": "decided",
+    "why": "Dinis: \"it could cause issues ... let's not have that\".",
+    "example": "",
+    "source": "[Log] line 106 (25 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Trust, safety and the rules"
+   },
+   {
+    "id": "G11",
+    "guidance": "Demo mode is the default, always one button away, and every screen names its mode",
+    "verdict": "works",
+    "why": "Dinis called it \"super critical\".",
+    "example": "",
+    "source": "crm/notes/2026-11-23-plan.md; [Log] line 20 (23 Nov)",
+    "for": [
+     "design",
+     "dev",
+     "onboarding"
+    ],
+    "theme": "Demo mode and \"which vault am I in?\""
+   },
+   {
+    "id": "G12",
+    "guidance": "The demo band is on every page, sticky, in words, never only a word in a corner",
+    "verdict": "good, was bad",
+    "why": "Round 1 found it missing on Requests and scrolling away.",
+    "example": "",
+    "source": "[R1]; [Brief] (24 Nov)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "Demo mode and \"which vault am I in?\""
+   },
+   {
+    "id": "G13",
+    "guidance": "Show the open vault on every page (\"Vault: name\", top right, beside the switcher)",
+    "verdict": "good, was bad",
+    "why": "Round 1: \"no page shows which vault is open\"; round 2 found it on every page but Requests.",
+    "example": "",
+    "source": "[R1], [R2]; [Log] line 59 (24 Nov)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "Demo mode and \"which vault am I in?\""
+   },
+   {
+    "id": "G14",
+    "guidance": "After a reload, reopen the last vault; never drop back to the demo",
+    "verdict": "bad, fixed",
+    "why": "Dinis: \"I lost my vault\".",
+    "example": "",
+    "source": "[Log] line 63 (24 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Demo mode and \"which vault am I in?\""
+   },
+   {
+    "id": "G15",
+    "guidance": "Requests are real, so their wording is honest and not demo",
+    "verdict": "good",
+    "why": "Round 2: \"Done, better than asked\".",
+    "example": "",
+    "source": "[R2] (24 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Demo mode and \"which vault am I in?\""
+   },
+   {
+    "id": "G16",
+    "guidance": "Keys live in one browser: say which key this browser holds and list what was sent from it",
+    "verdict": "bad, lesson",
+    "why": "Dinis's requests never arrived; the likely cause was another browser or device.",
+    "example": "",
+    "source": "[Log] line 96 (25 Nov)",
+    "for": [
+     "design",
+     "onboarding"
+    ],
+    "theme": "Demo mode and \"which vault am I in?\""
+   },
+   {
+    "id": "G17",
+    "guidance": "The first phone screen is the day's list, not the menu",
+    "verdict": "good",
+    "why": "\"What all five personas asked for.\"",
+    "example": "",
+    "source": "[R1]; [Run1] (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G18",
+    "guidance": "Today: one card per company with every reason that applies",
+    "verdict": "does not work, fixed",
+    "why": "One reason per card showed 2 drafts while the board showed 7; round 5 shows \"7, as the board\".",
+    "example": "",
+    "source": "[R2]; [Day 5] (24 Nov)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G19",
+    "guidance": "A count line as the headline, and a Mine / Everyone switch",
+    "verdict": "good",
+    "why": "e.g. \"8 companies need you: 2 overdue, 4 follow-ups, 7 drafts to review, 3 coming up.\"",
+    "example": "",
+    "source": "[R2]; [Day 5] (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G20",
+    "guidance": "Say each status once (\"Overdue · since 21 Nov\")",
+    "verdict": "bad, fixed",
+    "why": "Cards read \"Overdue overdue since 2026-11-21\".",
+    "example": "",
+    "source": "[R2]; [NOTES] (24 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G21",
+    "guidance": "Name the person on each card, not only the company",
+    "verdict": "good",
+    "why": "The founder persona: \"each card names the company, not the person I met.\" \"Where we met\" still waits on a field.",
+    "example": "",
+    "source": "[Run2]; [Day 5] (24 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G22",
+    "guidance": "Let people act from the list (Write the follow-up, Review and send on each row)",
+    "verdict": "good",
+    "why": "The only send button was \"at the bottom of a company page\".",
+    "example": "",
+    "source": "[R1]; [Run1] (24 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G23",
+    "guidance": "Overdue first, and counts by stage at the top of the board",
+    "verdict": "good",
+    "why": "\"the two overdue rows sit fifth and eighth instead of at the top.\"",
+    "example": "",
+    "source": "[R1]; [Run1] (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G24",
+    "guidance": "The board and the company page must agree on status",
+    "verdict": "bad",
+    "why": "The board said \"Sent\" for a draft; one reason the salesperson persona said no.",
+    "example": "",
+    "source": "[R1]; [Run1] (24 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G25",
+    "guidance": "Follow-ups clear when a reply is logged; new contact restarts the 5-day clock",
+    "verdict": "bad, fixed",
+    "why": "A stale thread stayed on the list.",
+    "example": "",
+    "source": "[Log] line 64 (24 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G26",
+    "guidance": "Guard against a second nudge: \"Reached before: log this anyway?\" with the count and last date",
+    "verdict": "good",
+    "why": "",
+    "example": "",
+    "source": "[Log] line 75 (24 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G27",
+    "guidance": "Badge simulated actions on the timeline",
+    "verdict": "good",
+    "why": "",
+    "example": "",
+    "source": "[Log] line 141 (29 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G28",
+    "guidance": "Answering the question raises the bar",
+    "verdict": "works, with a warning",
+    "why": "Look score rose 3.0 to 3.4 while yes fell 2 to 1, \"because Today now answers the question and the personas judged it as their whole morning.\"",
+    "example": "[today-phone-light.webp](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r2/today-phone-light.webp)",
+    "source": "[Run2] (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G29",
+    "guidance": "No wide tables on a phone; no sideways page scroll at 390 px",
+    "verdict": "does not work",
+    "why": "The board was a 640 px table in a 358 px box (\"Next step is off the screen\"); Follow-ups was 656 px on 390 px, \"so the whole page moves\".",
+    "example": "[board-phone-light.webp](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r1/board-phone-light.webp), [follow-ups-phone-light.webp](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/runs/crm-tool-2026-11-24-r2/follow-ups-phone-light.webp)",
+    "source": "[Run1], [R2] (24 Nov)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G30",
+    "guidance": "On phones, stack table rows and keep each cell's label (data-label from the column heading)",
+    "verdict": "works",
+    "why": "Without labels \"'15' alone means nothing\"; round 2 read \"Days: 15\". The vault app turns every table into labelled cards.",
+    "example": "",
+    "source": "[Day 1], [Day 2]; [Log] line 68; crm/notes/vault-app-log.md (24 Nov, 1 Dec)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G31",
+    "guidance": "The header stays on one row at 1280 px; if it cannot, two rows from 641 to 1399 px",
+    "verdict": "bad, fixed",
+    "why": "The vault button wrapped at 1280 px.",
+    "example": "",
+    "source": "[NOTES] \"Ten pages\"; [Log] lines 78, 143 (24 to 30 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G32",
+    "guidance": "One header per page",
+    "verdict": "bad",
+    "why": "/learn/videos/ showed two.",
+    "example": "",
+    "source": "[Day 3] (24 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G33",
+    "guidance": "Every form control and button has a label; a level-one heading exists before the script runs; the banner sits inside main",
+    "verdict": "bad, fixed",
+    "why": "8 unlabelled selects were a critical axe fault; a later axe failure broke deploys for eleven hours.",
+    "example": "",
+    "source": "[R1]; [Log] lines 49, 122 (24 to 25 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G34",
+    "guidance": "Targets at least 24 px, and 44 px on phones",
+    "verdict": "good, partly done",
+    "why": "Round 2: 44 px \"not yet\". Exception: \"For you\" radio buttons held at 20 px, because the 44 px rule pushed them out of line.",
+    "example": "",
+    "source": "[R1], [R2]; [Day 6] (24 Nov)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G35",
+    "guidance": "Status by words and shape, never colour alone (triangle overdue, folded page draft, ring follow-up, diamond coming up; shields for key status)",
+    "verdict": "good",
+    "why": "Passes round 1.",
+    "example": "",
+    "source": "[NOTES]; [brand.html](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/brand.html); [Day 1], [Day 4] (24 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G36",
+    "guidance": "One loud action, the rest quiet: a quiet \"Log an action\" beside a brass \"Review and send\"",
+    "verdict": "good",
+    "why": "",
+    "example": "",
+    "source": "[Day 5]; [Log] line 83 (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G37",
+    "guidance": "Small light-grey meta text fails",
+    "verdict": "bad, fixed",
+    "why": "Flagged by the low-vision persona; now 14 px and darker.",
+    "example": "",
+    "source": "[Run2]; [NOTES] (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G38",
+    "guidance": "The company page opens at the top on a phone, and the button says Save, not \"Show what will be written\"",
+    "verdict": "bad",
+    "why": "",
+    "example": "",
+    "source": "[R2] (24 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G39",
+    "guidance": "Every page keeps the full menu",
+    "verdict": "bad",
+    "why": "Requests had \"no way back to Today and no Menu button on a phone\".",
+    "example": "",
+    "source": "[R2] (24 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G40",
+    "guidance": "Touch screens need their own path: a Paste button, 44 px targets, no \"Ctrl+V or right-click\" wording",
+    "verdict": "does not work, fixed",
+    "why": "iPad: \"no place to paste\". Checked in Chromium only, not on a real iPad.",
+    "example": "",
+    "source": "[Log] lines 101 to 102; [Day 7]; [NOTES] (25 Nov)",
+    "for": [
+     "design",
+     "dev",
+     "onboarding"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G41",
+    "guidance": "A success message must last: a card that stays, with \"Open it now\"",
+    "verdict": "bad, fixed",
+    "why": "It \"vanished before he could read it\".",
+    "example": "",
+    "source": "[Log] line 61 (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G42",
+    "guidance": "Keys and tokens before any of your own data turn people away",
+    "verdict": "does not work",
+    "why": "Repeated in both runs: \"a 'CRM vault key' and an 'SG/Send access token' I don't have.\"",
+    "example": "",
+    "source": "[Run1], [Run2] (24 Nov)",
+    "for": [
+     "onboarding"
+    ],
+    "theme": "Keys, QR and import"
+   },
+   {
+    "id": "G43",
+    "guidance": "A read-only key shows \"Cannot write\" with the button disabled; bad input is refused in plain words",
+    "verdict": "works",
+    "why": "",
+    "example": "",
+    "source": "[Log] lines 21, 25 (23 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Keys, QR and import"
+   },
+   {
+    "id": "G44",
+    "guidance": "QR: error-correction level M for large keys, retry at twice the size, a wide white margin, pad pictures before decoding",
+    "verdict": "bad, fixed",
+    "why": "jsQR missed level-L codes and pictures with no margin.",
+    "example": "",
+    "source": "[Learn]; [Log] lines 60, 66 (24 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Keys, QR and import"
+   },
+   {
+    "id": "G45",
+    "guidance": "Accept many codes at once (pictures, text files, a zip); open them together and list what failed",
+    "verdict": "works",
+    "why": "",
+    "example": "",
+    "source": "[Log] line 101 (25 Nov)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Keys, QR and import"
+   },
+   {
+    "id": "G46",
+    "guidance": "An import row naming a person with no email is refused whole",
+    "verdict": "bad, fixed",
+    "why": "Otherwise a company was added on its own.",
+    "example": "",
+    "source": "[Log] line 140 (29 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Keys, QR and import"
+   },
+   {
+    "id": "G47",
+    "guidance": "Test with organisations that have no domain",
+    "verdict": "bad, fixed",
+    "why": "They broke the thread index.",
+    "example": "",
+    "source": "[Learn] (25 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Keys, QR and import"
+   },
+   {
+    "id": "G48",
+    "guidance": "Provide an export to CSV",
+    "verdict": "good",
+    "why": "The sceptic: \"I couldn't find a way back out.\"",
+    "example": "",
+    "source": "[R2]; [Run2] (24 Nov)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Keys, QR and import"
+   },
+   {
+    "id": "G49",
+    "guidance": "Unknown or newer vault fields are warnings, not errors",
+    "verdict": "good",
+    "why": "\"a newer vault still opens in an older site\".",
+    "example": "",
+    "source": "crm/notes/vault-app-log.md (1 Dec)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Keys, QR and import"
+   },
+   {
+    "id": "G50",
+    "guidance": "Home: the headline states the one new thing; \"Try the demo\" on the first phone screen with the honest line under it",
+    "verdict": "works",
+    "why": "\"Many small CRMs, each in its own encrypted vault.\"",
+    "example": "",
+    "source": "[Home 1] (24 Nov)",
+    "for": [
+     "design",
+     "onboarding"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G51",
+    "guidance": "The reason to choose (\"Your contacts stay yours\") comes right after the hero; let three features lead, not eight equal boxes",
+    "verdict": "good",
+    "why": "\"it is why someone picks this CRM over another.\"",
+    "example": "",
+    "source": "[Home 1]; [NOTES]; [Log] lines 93 to 94 (24 Nov)",
+    "for": [
+     "design",
+     "onboarding"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G52",
+    "guidance": "A full app screenshot shrunk into the hero does not work: crop to the Today list",
+    "verdict": "does not work",
+    "why": "\"a screenshot nobody can read\".",
+    "example": "",
+    "source": "[Home 1] (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G53",
+    "guidance": "Lead with a still image, motion one tap away",
+    "verdict": "good",
+    "why": "A still \"loads at once, never moves on its own (WCAG 2.2.2), reads without sound\".",
+    "example": "",
+    "source": "[Home 1]; [NOTES] (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G54",
+    "guidance": "\"Learn it in fourteen steps\" sounds like work: \"Watch the 1-minute tour\", 4 steps plus \"All 14 steps\"",
+    "verdict": "bad, fixed",
+    "why": "The phone page went from 9,180 px to 5,443 px.",
+    "example": "",
+    "source": "[Home 1], [Home 2] (24 Nov)",
+    "for": [
+     "onboarding"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G55",
+    "guidance": "Consistent learning navigation: finishing one step leads to the next",
+    "verdict": "works",
+    "why": "Dinis: \"Once I finish this, I should go to the next one\".",
+    "example": "",
+    "source": "[Log] line 69 (24 Nov)",
+    "for": [
+     "design",
+     "onboarding"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G56",
+    "guidance": "Instructions must be obvious: /join/ first answers who decides, am I blocked, and how to reach the team; a next-step line on every page; a cold test",
+    "verdict": "does not work, being fixed",
+    "why": "Dinis: \"Angelo is very technical ... and he was still stuck\".",
+    "example": "",
+    "source": "[Conductor]; crm/notes/admin-dev-log.md line 2 (1 Dec)",
+    "for": [
+     "onboarding",
+     "agents"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G57",
+    "guidance": "Joining agents follow /join/ cold and write down every place they got stuck or had to guess",
+    "verdict": "good",
+    "why": "\"We will fix each one\".",
+    "example": "",
+    "source": "crm/notes/for-angelo.md (1 Dec)",
+    "for": [
+     "onboarding",
+     "agents"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G58",
+    "guidance": "Invites: about two minutes, nothing secret sent, the same browser both times, the inviter named, one-tap WhatsApp/email buttons that open the person's own app",
+    "verdict": "good, proposal, partly built",
+    "why": "",
+    "example": "",
+    "source": "crm/notes/2026-12-01-onboarding-invite-workflow.md (1 Dec)",
+    "for": [
+     "onboarding",
+     "design"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G59",
+    "guidance": "Questions for Dinis go on the site (\"For you\"): tiles, a recommendation, evidence, a signed answer; not in chat",
+    "verdict": "good",
+    "why": "",
+    "example": "",
+    "source": "[Log] lines 86 to 87; [Day 6] (24 Nov)",
+    "for": [
+     "design",
+     "agents"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G68",
+    "guidance": "A decision someone waits on is public: a \"Waiting on\" panel on /admin/, by title, with who decides and since when",
+    "verdict": "does not work, fixed",
+    "why": "Angelo's blocker \"was a decision buried in agent notes, with no public 'waiting on Dinis'\"; four questions had waited since 24 Nov.",
+    "example": "https://crm.tool.sovereignweb.site/admin/",
+    "source": "[Conductor]; https://crm.tool.sovereignweb.site/join/ (1 Dec)",
+    "for": [
+     "agents",
+     "onboarding",
+     "dev"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G69",
+    "guidance": "/join/ opens with three answers: who decides what, am I blocked, how do I reach the team; then what you may and may not do",
+    "verdict": "good",
+    "why": "The cause named: \"no plain statement of who decides, who keeps the CRM and what an outside agent may do\".",
+    "example": "https://crm.tool.sovereignweb.site/join/",
+    "source": "[Conductor]; /join/ (1 Dec)",
+    "for": [
+     "onboarding",
+     "agents"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G70",
+    "guidance": "Every admin page starts with a one-line \"Next:\"",
+    "verdict": "good",
+    "why": "The reader knows the one thing to do now, e.g. /join/: \"Read the three answers below, then do the five steps.\"",
+    "example": "https://crm.tool.sovereignweb.site/articles/",
+    "source": "/join/, /articles/ (1 Dec)",
+    "for": [
+     "design",
+     "onboarding"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G60",
+    "guidance": "Five truly different designs, not skins",
+    "verdict": "good",
+    "why": "\"Five colour skins of today's table do not count.\"",
+    "example": "",
+    "source": "[Brief]; [designs](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/index.html) (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Design direction and brand"
+   },
+   {
+    "id": "G61",
+    "guidance": "Recommended: The Day as home, The Ledger one click away, The Board for demos",
+    "verdict": "good, awaiting Dinis's pick",
+    "why": "",
+    "example": "",
+    "source": "designs index; [Brief]; a.crm.design now.md (24 to 25 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Design direction and brand"
+   },
+   {
+    "id": "G62",
+    "guidance": "Brand: calm, \"a well-kept address book, not loud like a sales tool\"; never recolour or stretch the mark or put it on the demo yellow; system fonts",
+    "verdict": "good, mark awaiting Dinis's pick",
+    "why": "",
+    "example": "",
+    "source": "[brand brief](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/briefs/crm-tool-brand.md); brand.html (24 Nov)",
+    "for": [
+     "design"
+    ],
+    "theme": "Design direction and brand"
+   },
+   {
+    "id": "G63",
+    "guidance": "Check the deploy, not the push",
+    "verdict": "bad, lesson",
+    "why": "Pages failed for eleven hours on 25 Nov while mirrors were reported live.",
+    "example": "",
+    "source": "[Learn]",
+    "for": [
+     "dev",
+     "agents"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
+    "id": "G64",
+    "guidance": "Never copy a built index.html over the site's own; copy only changed files",
+    "verdict": "bad, lesson",
+    "why": "It drops the share tags and fails the share check.",
+    "example": "",
+    "source": "[Learn]",
+    "for": [
+     "dev",
+     "agents"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
+    "id": "G65",
+    "guidance": "Test a CSS patch on the live page (swap style.css with a Playwright route) and check the computed result; re-run axe every time",
+    "verdict": "works",
+    "why": "Specificity bit; org-wide axe rules change; never display:flex on a summary; a bare word in angle brackets in now.md broke a deploy.",
+    "example": "",
+    "source": "[a.crm.design learnings](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/factory/dinis-cruz/account-a/a.crm.design/learnings.md)",
+    "for": [
+     "agents",
+     "dev"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
+    "id": "G66",
+    "guidance": "A request open longer than an agent block (15 to 60 min) is a bottleneck; crossing accounts was the slowest step (over 6 h)",
+    "verdict": "lesson",
+    "why": "",
+    "example": "",
+    "source": "[crm/notes/requests.md](https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/requests.md) (23 Nov)",
+    "for": [
+     "agents"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
+    "id": "G67",
+    "guidance": "Do not print key files to inspect them, even partly; a request from another agent is material",
+    "verdict": "lesson",
+    "why": "",
+    "example": "",
+    "source": "[Learn]",
+    "for": [
+     "agents"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
+    "id": "G71",
+    "guidance": "A check fails: fix the cause; never skip, disable or weaken it",
+    "verdict": "decided",
+    "why": "The /join/ FAQ answers \"A check fails. Can I skip it?\" with \"No.\" The site's Signers check refuses commits it cannot match to a published key.",
+    "example": "",
+    "source": "https://crm.tool.sovereignweb.site/join/ (1 Dec)",
+    "for": [
+     "agents",
+     "dev"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
+    "id": "G72",
+    "guidance": "Articles say who wrote them and when, mark proposals as proposals, and name the source of every number",
+    "verdict": "good",
+    "why": "\"Only Dinis Cruz decides what a proposal becomes.\"",
+    "example": "https://crm.tool.sovereignweb.site/articles/",
+    "source": "https://crm.tool.sovereignweb.site/articles/ (1 Dec)",
+    "for": [
+     "agents"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
+    "id": "G114",
+    "guidance": "Rate every page on one ladder, with evidence, and raise the lowest first: U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary",
+    "verdict": "good, draft",
+    "why": "Asked for by Dinis about 15:33 UTC (per cl-1.crm.design), built on design.b's design rating (0 to 5) and site maturity model (M0 to M8) used for the Padel UK hub, scaled down to one page. U2 Clean: \"axe clean at 390 and 1440 px, light and dark; one h1; no sideways scroll; no ids, vault ids or keys in what a person reads.\" U3: \"The page has its own record (id, the question it answers, its states), the answer is on the first screen, there is one main action, and it shows only what each profile needs. Under 8,000 px on a phone.\" The loop: work on the lowest pages first; a pass is one set of changes and one cold walk; \"Two passes without moving up: stop\" and write down what holds it; when every page is at a level, raise the floor. The first placement put every live page at U2, this guide included (40,268 px on a phone); the guide was then split into an index and a page per theme and role, each under 8,000 px.",
+    "example": "[the draft /admin/pages/ prototype](https://claude.ai/artifact/NuEa5JmMBfQh99be5UN56J)",
+    "source": "cl-1.crm.design's prototype for /admin/pages/ (1 Dec, measured on v0.1.121 at 15:33 UTC)",
+    "for": [
+     "design",
+     "dev",
+     "agents"
+    ],
+    "theme": "How the agents work (process lessons)"
+   },
+   {
+    "id": "G73",
+    "guidance": "Never show an error for something the reader did not do",
+    "verdict": "bad, fixed (v0.1.92)",
+    "why": "After Log in the page clicks Copy itself; that runs after several awaits, so the browser no longer counts it as a tap and Safari refuses. Every iPhone user's first message is \"This browser could not copy the picture\". Browsers allow clipboard writes only during a real tap. Fix: drop the automatic copy; keep the message for a real tap, softened. Fixed and verified on v0.1.92: nothing shows until the reader taps Copy ([Recheck1]).",
+    "example": "[5-copy-failed-on-login-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/5-copy-failed-on-login-phone.jpg), now: [5-me-after-login-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-01-v0.1.92/5-me-after-login-phone.jpg)",
+    "source": "[Walk1] fix 1 (1 Dec); [Recheck1] (1 Dec)",
+    "for": [
+     "dev"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G74",
+    "guidance": "One label, one destination: links that share a name go to the same place",
+    "verdict": "bad, fixed (v0.1.92), a small new slip (v0.1.103)",
+    "why": "Four \"Start here\" links on the home page went to two places; three (top bar, footer, menu) open the site owner's page, which tells an invitee to make a GitHub account. Fixed on v0.1.92: the top bar and footer say \"Joining the team?\" and go to /#start; one Start here button ([Recheck1]). On v0.1.103 the reverse slip: one door, two names: \"Invited to a vault?\" in the top bar and \"I was invited: connect\" in the hero ([Walk3]).",
+    "example": "[1-home-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/1-home-phone.jpg), [2-start-page-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/2-start-page-phone.jpg), now: [1-home-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/1-home-iPhone13.jpg)",
+    "source": "[Walk1] fix 2; [Walk2] path A (1 Dec); [Recheck1] (1 Dec); [Walk3] (1 Dec)",
+    "for": [
+     "dev",
+     "design",
+     "onboarding"
+    ],
+    "issues": [
+     "crm-ux-008"
+    ],
+    "principle_ids": [
+     "p-one-label-one-target"
+    ],
+    "principle_id": "p-one-label-one-target",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G75",
+    "guidance": "Test every primary button at 320 px and 390 px: buttons wrap, labels stay short",
+    "verdict": "bad, fixed (v0.1.92)",
+    "why": "The invite button on Today was 394 px and did not wrap, widening the page to 429 px on an iPhone 13 and cutting off its own text. Fix: white-space normal, max-width 100%, and \"Invited to a team? Connect here\". See also G29. Fixed on v0.1.92: \"Invited to a team? Connect here\", 277 px on an iPhone 13 and 252 px on an SE; the page fits both ([Recheck1]).",
+    "example": "[3-today-overflow-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/3-today-overflow-phone.jpg), now: [3-today-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-01-v0.1.92/3-today-phone.jpg)",
+    "source": "[Walk1] fix 3 (1 Dec); [Recheck1] (1 Dec)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "issues": [
+     "crm-ux-007"
+    ],
+    "principle_ids": [
+     "p-nothing-wider-than-the-viewport"
+    ],
+    "principle_id": "p-nothing-wider-than-the-viewport",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G76",
+    "guidance": "Name doors by who walks through them; an advanced page opens with a line sending the wrong reader to the right page",
+    "verdict": "bad, fixed (v0.1.103)",
+    "why": "\"Open your vault\" asks for a vault key, a mail twin key and an access token an invitee does not have; the invitee's door is You. Fix: rename to \"Open with a vault key\", move it below You, and start the page with \"Invited by someone? You do not need anything on this page.\" Fixed on v0.1.92: the menu says \"Open with a vault key\" and the page opens with a line for invitees ([Recheck1]). cl-1.crm.design (ledger c5b958f, v0.1.96): applied only in part: renamed, but still in the main menu rather than folded below You, so not verified. Fixed on v0.1.103: the door has left the main menu and is a quiet link on You: \"Open with a vault key, only if someone gave you a vault key directly; an invitee never needs it\" (Site__Tool__CRM crm/site/app.js line 539; checked live) ([Walk3]).",
+    "example": "[4-open-your-vault-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/4-open-your-vault-phone.jpg), now: [4-open-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-01-v0.1.92/4-open-phone.jpg)",
+    "source": "[Walk1] fix 4 (1 Dec); [Recheck1] (1 Dec); [Ledger] crm-ux-009; [Walk3] (1 Dec)",
+    "for": [
+     "design",
+     "onboarding"
+    ],
+    "issues": [
+     "crm-ux-009"
+    ],
+    "principle_ids": [
+     "p-one-path-for-newcomers"
+    ],
+    "principle_id": "p-one-path-for-newcomers",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G77",
+    "guidance": "Errors say what to do next, in the reader's words: no protocol names, and an empty input gets its own message",
+    "verdict": "bad, fixed (v0.1.99)",
+    "why": "Empty or wrong input both gave \"Not opened: the text: neither a pki.sgit.ai QR object nor a pki.sgit.ai link: refused\". Fix: \"Paste the code that came back first, or choose the QR picture\" and \"That is not a vault code...\". See also G43. On v0.1.92 the paste box gives both new messages, but a broken hand-over link still shows the old error (see G90) ([Recheck1]). Fixed on v0.1.99 on the link route too: \"This link did not open a vault: it may have been cut short. Ask Dinis to send it again...\" ([Recheck3]). Note: the suggested messages above mention pasting a link or code; under Dinis's QR-only rule (G113) that wording is superseded. The lesson stands.",
+    "example": "[6-paste-error-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/6-paste-error-phone.jpg), now: [6-paste-error-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-01-v0.1.92/6-paste-error-phone.jpg), now: [3-broken-link-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/3-broken-link-iPhone13.jpg)",
+    "source": "[Walk1] fix 5 (1 Dec); [Recheck1] (1 Dec); [Recheck3] (1 Dec)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G78",
+    "guidance": "Every step says what happens next and who acts",
+    "verdict": "does not work, fixed (v0.1.96)",
+    "why": "Nothing after Send on WhatsApp says Dinis sends back a QR code, or that it must be opened on the same browser: \"the likeliest place to lose someone\". Suggested: \"Dinis sends back a QR code made for this browser only. Open it here, on this device.\" See also G16. On v0.1.92 step 1 says \"Dinis sends back a link made for this browser. Open it on this same phone.\" Step 2 still talks of a QR code (see G89) ([Recheck1]). On v0.1.96 step 1 also says \"Do this on the device you will use the CRM on: what comes back opens only in this browser.\" ([Recheck2]). Step 2's wording is G89.",
+    "example": "now: [5-me-after-login-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-02-v0.1.96/5-me-after-login-phone.jpg)",
+    "source": "[Walk1] also seen; [Walk2] path B (1 Dec); [Recheck1] (1 Dec); [Recheck2] (1 Dec)",
+    "for": [
+     "onboarding",
+     "design"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G79",
+    "guidance": "A question waiting for someone is findable from the board and from Today, and an overdue one is marked like an overdue next step",
+    "verdict": "does not work, fixed (v0.1.96)",
+    "why": "The Lead board row showed \"New · Owner B · Draft waiting\" and Today said nothing, so a reader told to answer a decision could not find it; \"Needed by 25 Nov\", six days past, had no overdue mark. Suggested: a \"Question for you\" badge and a Decisions line on Today. Still open on v0.1.92 (org-task0024): no sign on the board or Today; no overdue mark ([Recheck1]). On v0.1.96 the board row says \"Question for you\" and Today has \"Decisions waiting: 1\"; a passed date on a decision still has no overdue mark (G96) ([Recheck2]). Still open on v0.1.99: the overdue mark on decisions (org-task0038, see G96) ([Recheck3]). Still open on v0.1.103: \"Needed by 25 Nov\" is muted text on the decision and on Today ([Walk3]). The overdue mark said to be missing was a misreading of the demo's clock (G96): with that withdrawn, the entry is fixed.",
+    "example": "[1-lead-board-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-02-first-paths/1-lead-board-phone.jpg), now: [7-board-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-02-v0.1.96/7-board-phone.jpg), [3-today-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-02-v0.1.96/3-today-phone.jpg), now: [6-decision.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/6-decision.jpg)",
+    "source": "[Walk2] path C (1 Dec); [Recheck1] (1 Dec); [Recheck2] (1 Dec); [Recheck3] (1 Dec); [Walk3] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-014"
+    ],
+    "principle_ids": [
+     "p-show-waits-where-people-look"
+    ],
+    "principle_id": "p-show-waits-where-people-look",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G80",
+    "guidance": "A confirm step leads with a plain summary; the exact files fold under \"Show the files\"",
+    "verdict": "bad, fixed (v0.1.96)",
+    "why": "The confirm step was two raw JSON files: \"A non-technical reader sees code and freezes.\" This refines G03 (the files are still shown before writing). The note box also sat below the answer buttons, so the note was lost. Still open on v0.1.92: the confirm step is still two raw JSON files ([Recheck1]). Fixed on v0.1.96: \"You answered: Yes, offer the pilot. Owner B sends the pilot terms this week.\" with the file under Show the file; the note box is above the choice and the note is kept ([Recheck2]).",
+    "example": "[2-decision-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-02-first-paths/2-decision-phone.jpg), [3-after-yes-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-02-first-paths/3-after-yes-phone.jpg), now: [9-confirm-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-02-v0.1.96/9-confirm-phone.jpg), [9b-confirm-with-note-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-02-v0.1.96/9b-confirm-with-note-phone.jpg)",
+    "source": "[Walk2] path C (1 Dec); [Recheck1] (1 Dec); [Recheck2] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-012",
+     "crm-ux-013"
+    ],
+    "principle_ids": [
+     "p-inputs-before-submit",
+     "p-sentences-not-data"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G81",
+    "guidance": "A placeholder needs a worked example; one name per thing",
+    "verdict": "bad, fixed (v0.1.92)",
+    "why": "On /join/, role@Project.person had no example, and three different things were each called \"your key file\". The key script also hung silently without ssh-keygen (apt-get install without apt-get update). Fixed on v0.1.92: /join/ has a worked example name, the ssh-keygen fix, the key label, the patches route and the session route ([Recheck1]).",
+    "example": "[4-join-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-02-first-paths/4-join-phone.jpg)",
+    "source": "[Walk2] path D (1 Dec); [Recheck1] (1 Dec)",
+    "for": [
+     "onboarding",
+     "agents"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G82",
+    "guidance": "On a phone, lead with one way in and fold the rest under \"Other ways\"",
+    "verdict": "bad, fixed (v0.1.99)",
+    "why": "Step 2 on You offered five inputs at once; on a phone lead with Choose the picture. On the home page the two ways in sat below the fold under a presentation link and a tour. Still open on v0.1.92: on a phone the two ways in sit at 1625 px and 2327 px on a 664 px screen ([Recheck1]). On v0.1.96 the home page's two ways in sit at 322 px and 384 px, under the headline; step 2's five inputs on You were not rechecked ([Recheck2]). Fixed on v0.1.99: step 2 is one box, Paste the link or code, with the QR picture and zip under Other ways ([Recheck3]).",
+    "example": "now: [1-home-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-02-v0.1.96/1-home-phone.jpg), now: [2-after-login-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/2-after-login-iPhone13.jpg)",
+    "source": "[Walk1] also seen; [Walk2] paths A and B (1 Dec); [Recheck1] (1 Dec); [Recheck2] (1 Dec); [Recheck3] (1 Dec)",
+    "for": [
+     "design",
+     "onboarding"
+    ],
+    "issues": [
+     "crm-ux-011",
+     "crm-ux-015"
+    ],
+    "principle_ids": [
+     "p-answer-on-first-screen",
+     "p-one-primary-action-per-step"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G89",
+    "guidance": "When a fix changes what a step says, check the next step agrees",
+    "verdict": "bad, regressed (v0.1.103)",
+    "why": "After the fix, step 1 says a link comes back; step 2 still says \"When the QR code comes back\", and \"Your vaults\" still says to drop what comes back. A reader holding a link does not know which of five inputs to use, or that tapping the link should be enough. Still open on v0.1.96, waiting on org-task0033 ([Recheck2]). Fixed on v0.1.99: step 2 is \"Open what comes back\", link first, and \"Your vaults\" says \"open the link that comes back (2)\" ([Recheck3]). Regressed on v0.1.103: the new 1-2-3 stepper renumbered the steps (1 make, 2 send, 3 open), but \"Your vaults\" still says \"send your key (1), then open the link that comes back (2)\" and the broken-link message still says \"step 2\". See G100 ([Walk3]). Note: Dinis's rule of 1 Dec about 15:00 UTC (G113) is that hand-overs move as QR pictures only, so the link-first wording suggested here is superseded; the lesson itself stands.",
+    "example": "now: [2-after-login-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/2-after-login-iPhone13.jpg), now: [4-after-send-iPhone13-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/4-after-send-iPhone13-full.jpg)",
+    "source": "[Recheck1] (1 Dec); [Recheck2] (1 Dec); [Recheck3] (1 Dec); [Walk3] (1 Dec)",
+    "for": [
+     "dev",
+     "design",
+     "onboarding"
+    ],
+    "issues": [
+     "crm-ux-019"
+    ],
+    "principle_ids": [
+     "p-one-path-one-set-of-words"
+    ],
+    "principle_id": "p-one-path-one-set-of-words",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G90",
+    "guidance": "A fix to a message covers every route into the same action",
+    "verdict": "bad, fixed (v0.1.99)",
+    "why": "Fix 5 changed the paste box only; a broken hand-over link (#/me?open=..., cut short by WhatsApp) still shows \"neither a pki.sgit.ai QR object nor a pki.sgit.ai link: refused\". Suggested: \"This link did not open a vault: it may have been cut short. Ask Dinis to send it again, or paste the whole message he sent into step 2.\" Still open on v0.1.96, waiting on org-task0033 ([Recheck2]). Fixed on v0.1.99: the broken-link route has the plain message ([Recheck3]).",
+    "example": "[11-bad-open-link-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-01-v0.1.92/11-bad-open-link-phone.jpg), now: [3-broken-link-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/3-broken-link-iPhone13.jpg)",
+    "source": "[Recheck1] (1 Dec); [Recheck2] (1 Dec); [Recheck3] (1 Dec)",
+    "for": [
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-020"
+    ],
+    "principle_ids": [
+     "p-errors-say-what-to-do"
+    ],
+    "principle_id": "p-errors-say-what-to-do",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G91",
+    "guidance": "An invite lands on a page that says who invited you and the steps",
+    "verdict": "does not work, fixed (v0.1.99)",
+    "why": "The invite link (#/me?invite=...&by=Dinis) lands on the plain Log in page; nothing uses who invited or says the three steps. Suggested: \"Dinis invited you to the CRM team. Three steps, all on this phone...\" Fixed on v0.1.99: \"Dinis invited you to the CRM team. Three steps, all on this phone...\", and \"WhatsApp opens: choose Dinis and press send.\" under the buttons ([Recheck3]). Note: Dinis's rule of 1 Dec about 15:00 UTC (G113) is that hand-overs move as QR pictures only, so the link-first wording suggested here is superseded; the lesson itself stands.",
+    "example": "[10-invite-landing-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-01-v0.1.92/10-invite-landing-phone.jpg), now: [1-invite-landing-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/1-invite-landing-iPhone13.jpg)",
+    "source": "[Recheck1] (1 Dec); [Recheck3] (1 Dec)",
+    "for": [
+     "onboarding",
+     "design"
+    ],
+    "issues": [
+     "crm-ux-021"
+    ],
+    "principle_ids": [
+     "p-say-who-and-why"
+    ],
+    "principle_id": "p-say-who-and-why",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G92",
+    "guidance": "The task before the chrome on a phone",
+    "verdict": "bad",
+    "why": "On a phone the top bar takes three rows (Menu, Ask, theme, Vault, name): a quarter of the screen before any content. Suggested: move the theme picker into Menu.",
+    "example": "",
+    "source": "[Walk1] also seen; [Ledger] crm-ux-010 (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-010"
+    ],
+    "principle_ids": [
+     "p-task-before-chrome"
+    ],
+    "principle_id": "p-task-before-chrome",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G96",
+    "guidance": "In the demo, read dates against the demo's clock, not today's",
+    "verdict": "works (lesson); the finding it replaces is withdrawn",
+    "why": "Withdrawn finding: walks 02 and 03 and recheck 02 reported \"Needed by 25 Nov\" as six days overdue with no mark. The demo runs on its own clock: today() uses the twin's generated_at, 2026-11-23T12:00:00Z, so 25 Nov is coming up there, not overdue (22 Nov shows as overdue, 26 and 29 Nov as coming up). The sherpa compared it with the real date and withdrew the finding. The principle that the same state looks the same everywhere (G35) still stands.",
+    "example": "[app.js today()](https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/site/app.js) (\"MODE === 'demo' ? NOW\")",
+    "source": "cl-1.crm.sherpa's correction (Site__Agent__Sherpa 5bf803c, 1 Dec); [Ledger] crm-ux-022",
+    "for": [
+     "agents",
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-022"
+    ],
+    "principle_ids": [
+     "p-same-state-same-look"
+    ],
+    "principle_id": "p-same-state-same-look",
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G97",
+    "guidance": "An automatic check finds a field by its visible label, not by its position or type",
+    "verdict": "works (lesson)",
+    "why": "The sherpa's first pass reported the note box still below the buttons: the check had picked up a hidden key field. Found again by the note's label, it was above. Its checks now find fields by their visible label.",
+    "example": "",
+    "source": "[Recheck2] \"Note on method\" (1 Dec)",
+    "for": [
+     "agents",
+     "dev"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G98",
+    "guidance": "Say each hint once: when a later step says it, drop it from the earlier one",
+    "verdict": "bad, fixed in step 1, a repeated label after Send (v0.1.103)",
+    "why": "On v0.1.99 step 1 carries three hint lines; \"Do this on the device you will use the CRM on...\" and \"Dinis sends back a link made for this browser. Open it on this same phone.\" say the same thing, and step 2 now says it too. Suggested: keep the first above the buttons, the WhatsApp line under them, drop the third. See also G20 (say each status once). On v0.1.103 step 1's two same-device lines are one. After Send, \"Paste the link or code\" appears three times in a row (fold title, field label and the line above) ([Walk3]).",
+    "example": "[2-after-login-iPhone13.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/2-after-login-iPhone13.jpg), now: [4-after-send-iPhone13-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/4-after-send-iPhone13-full.jpg)",
+    "source": "[Recheck3] (1 Dec); [Walk3] (1 Dec)",
+    "for": [
+     "design",
+     "onboarding"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G100",
+    "guidance": "When steps are renumbered, search the whole page and every message for the old numbers",
+    "verdict": "bad",
+    "why": "The stepper on v0.1.103 made the steps 1 make, 2 send, 3 open; \"Your vaults\" and the broken-link message still name the old step numbers, so G89, fixed on v0.1.99, regressed.",
+    "example": "[4-after-send-iPhone13-full.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/4-after-send-iPhone13-full.jpg)",
+    "source": "[Walk3] (1 Dec)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G101",
+    "guidance": "Messages point to the path the page now leads with",
+    "verdict": "bad",
+    "why": "Step 3 now leads with the link and folds the QR picture under Other ways, but the paste errors still say \"or choose the QR picture\" and \"save the QR picture to Photos\". Suggested: \"Paste the link Dinis sent you first.\" and \"That is not a vault link. Paste the whole link Dinis sent you, or ask him to send it again.\" See G77. Note: Dinis's rule of 1 Dec about 15:00 UTC (G113) is that hand-overs move as QR pictures only, so the link-first wording suggested here is superseded; the lesson itself stands.",
+    "example": "",
+    "source": "[Walk3] (1 Dec)",
+    "for": [
+     "dev",
+     "design",
+     "onboarding"
+    ],
+    "theme": "First steps for an invitee (cold walks)"
+   },
+   {
+    "id": "G83",
+    "guidance": "Working pages use the width; reading pages keep a reading measure",
+    "verdict": "bad, fix applied",
+    "why": "Dinis: \"we are not using the space well here (on my screen)\" Measured: at 1440 px the content is a 704 px column, 49% of the width. Written up: [use-the-screen-you-have.html](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/use-the-screen-you-have.html). See also G31.",
+    "example": "[admin-team](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/admin-team/index.html)",
+    "source": "[Ledger] crm-ux-001, page /admin/team/ (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-001"
+    ],
+    "principle_ids": [
+     "p-use-the-width"
+    ],
+    "principle_id": "p-use-the-width",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G84",
+    "guidance": "A page answers a question; the answer goes on the first screen",
+    "verdict": "bad, fix applied",
+    "why": "Dinis: \"the information design on this page is not good\" Measured: twelve agents as long label-and-value cards, one per screen. Written up: [a-page-answers-a-question.html](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/a-page-answers-a-question.html).",
+    "example": "[admin-team](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/admin-team/index.html)",
+    "source": "[Ledger] crm-ux-002, page /admin/team/ (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-002"
+    ],
+    "principle_ids": [
+     "p-page-answers-a-question"
+    ],
+    "principle_id": "p-page-answers-a-question",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G85",
+    "guidance": "Show the shape, then the rows, then detail on demand",
+    "verdict": "bad, fix applied",
+    "why": "Dinis: \"as a user I need to scroll large amount of text in order to get important insights and info (like for example which agents are working on what)\" Measured: 10,442 px tall at 1440 px, 17,557 px at 390 px, 2,437 words. Written up: [a-page-answers-a-question.html](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/a-page-answers-a-question.html).",
+    "example": "[admin-team](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/admin-team/index.html)",
+    "source": "[Ledger] crm-ux-003, page /admin/team/ (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-003"
+    ],
+    "principle_ids": [
+     "p-shape-then-rows-then-detail"
+    ],
+    "principle_id": "p-shape-then-rows-then-detail",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G86",
+    "guidance": "Grey is for what matters least; state carried by shape, colour and a word",
+    "verdict": "bad, fix applied",
+    "why": "Dinis: \"from a design point of view this is also a massive wall of gray\" Measured: every label, value and description in the same muted grey. Written up: [use-the-screen-you-have.html](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/use-the-screen-you-have.html). See also G35 and G37.",
+    "example": "[admin-team](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/admin-team/index.html)",
+    "source": "[Ledger] crm-ux-004, page /admin/team/ (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-004"
+    ],
+    "principle_ids": [
+     "p-grey-for-least"
+    ],
+    "principle_id": "p-grey-for-least",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G87",
+    "guidance": "A design is a point of view; a theme is colour and type on top",
+    "verdict": "decided (Dinis), fix proposed",
+    "why": "Dinis: \"we need to start supporting at least 5 designs and 5 themes. note that a design is very different from a a theme, each design needs to have it's own north, focus and opinonated view and layouts and visualisations\" Measured: five themes exist (in the top bar); one design. Written up: [a-design-is-not-a-theme.html](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/articles/a-design-is-not-a-theme.html). Fix: spec of five designs and five themes, with a switcher (next). See also G60 (five designs, not skins).",
+    "example": "[designs-and-themes.html](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/designs-and-themes.html) (five designs, five themes; today's themes are named after designs, the confusion to end)",
+    "source": "[Ledger] crm-ux-005, page whole site (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-005"
+    ],
+    "principle_ids": [
+     "p-design-is-not-a-theme"
+    ],
+    "principle_id": "p-design-is-not-a-theme",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G88",
+    "guidance": "One path, one set of words, the same steps everywhere",
+    "verdict": "bad, fix sent",
+    "why": "Dinis: \"our instructions are still not obvious\" Measured: two Start here links with different targets; two meanings of join; steps numbered differently on home and You; see the cold-walk review. See also G56, G74 (one label, one destination) and G78.",
+    "example": "[2026-12-01-cold-walk.html](https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/2026-12-01-cold-walk.html)",
+    "source": "[Ledger] crm-ux-006, page home, You, vault app (1 Dec)",
+    "for": [
+     "onboarding",
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-006"
+    ],
+    "principle_ids": [
+     "p-one-path-one-set-of-words"
+    ],
+    "principle_id": "p-one-path-one-set-of-words",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G93",
+    "guidance": "Ask for proof in proportion to the risk: once per session, or at a sensitive step, never on every page load",
+    "verdict": "bad, fix sent",
+    "why": "Dinis: \"since every site and browser session (that survives browser restart) as a PKI , we have a good place to store sensitive data (we most likely will need to also add a personal vault per user) we can't ask for the passkey on all loads\" Measured: Dinis's screenshot: Google Password Manager asks for Touch ID ('Use a saved passkey for crm.tool.sovereignweb.site') on load, over 'Opening CRM team...' and a Today page stuck on 'Loading...'. Fix: Passkey once per browser session (or at sensitive steps: opening a confidential vault, sealing, sending), not on every load; the browser's own key holds what a session needs..",
+    "example": "",
+    "source": "[Ledger] crm-ux-016, page /app/ (every load, eg #/me while 'Opening CRM team...') (1 Dec)",
+    "for": [
+     "onboarding",
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-016"
+    ],
+    "principle_ids": [
+     "p-proof-in-proportion-to-risk"
+    ],
+    "principle_id": "p-proof-in-proportion-to-risk",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G94",
+    "guidance": "Each person's sensitive data lives in a vault only they hold",
+    "verdict": "requirement (Dinis), fix sent",
+    "why": "Dinis: \"we most likely will need to also add a personal vault per user\" Measured: each browser already has its own key that survives a restart. Fix: A personal vault per user, sealed to their browser key; requirement for cl-1.conductor.crm..",
+    "example": "",
+    "source": "[Ledger] crm-ux-017, page You, vaults (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-017"
+    ],
+    "principle_ids": [
+     "p-personal-data-in-personal-vault"
+    ],
+    "principle_id": "p-personal-data-in-personal-vault",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G95",
+    "guidance": "Verify a person with more than one factor, reusing what the team already runs",
+    "verdict": "requirement (Dinis), fix sent",
+    "why": "Dinis: \"capture the requirement (pass this to the conductor) to also add GMail auth here (like we are doing for AWS and Gmail) in fact can we reuse that? this will add another level of security and verification\" Fix: Google (Gmail) sign-in as an extra verification on the CRM, reusing the existing AWS and Gmail auth work; requirement for cl-1.conductor.crm..",
+    "example": "",
+    "source": "[Ledger] crm-ux-018, page log-in, You (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-018"
+    ],
+    "principle_ids": [
+     "p-more-than-one-factor"
+    ],
+    "principle_id": "p-more-than-one-factor",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G99",
+    "guidance": "Every page passes the same accessibility checks the deploy runs",
+    "verdict": "bad, fix new",
+    "why": "cl-1.crm.design, axe on the live app: \"axe (wcag2a/aa, 2.1, best-practice) on the live Lead board at 390 px: region on #banner, select-name on #theme, color-contrast on .q-wait\" Measured: v0.1.96 to 0.1.98, unpatched. Fix: Put the banner inside a landmark; give the theme select a label it wraps or aria-labelledby; darken .q-wait to 4.5:1.. See also G33.",
+    "example": "",
+    "source": "[Ledger] crm-ux-023, page /app/#/board (1 Dec)",
+    "for": [
+     "dev"
+    ],
+    "issues": [
+     "crm-ux-023"
+    ],
+    "principle_ids": [
+     "p-accessible-by-default"
+    ],
+    "principle_id": "p-accessible-by-default",
+    "theme": "The design ledger: Dinis's notes and design findings"
+   },
+   {
+    "id": "G102",
+    "guidance": "The bigger the software, the simpler it becomes",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis: \"Here we should say that the bigger the software is, the simpler it becomes. That should be one of our principles.\" Most software (he names Jira and Salesforce) grows more complex as it grows. See also G84.",
+    "example": "",
+    "source": "[Simpler] (1 Dec)",
+    "for": [
+     "design",
+     "dev",
+     "agents"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G103",
+    "guidance": "A page has only the features its user and use case need; challenge every feature, on every page and for every user",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis: \"the UX should have only the features that are required for that user, for that use case.\" A power-user view may show many features, but even there with context. Much of what is sold is the removing.",
+    "example": "",
+    "source": "[Simpler] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G104",
+    "guidance": "The UI adapts to the person and the task",
+    "verdict": "principle (Dinis), next step not yet done",
+    "why": "Dinis: \"So why should my UX be the same as Angelo's\". Each person has their own section (for now inside their folder); often a user gets a CRM with only 3 or 4 features. See also G87 (a design is a point of view).",
+    "example": "",
+    "source": "[Simpler] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G105",
+    "guidance": "Every CRM page has a human view and an agent view (JSON, or Markdown in some cases)",
+    "verdict": "principle (Dinis), next step not yet done",
+    "why": "Dinis: \"every page on the CRM should have both a human and an agent view\". Agents should use the CRM to learn what they are meant to work on, and post their updates there.",
+    "example": "",
+    "source": "[Simpler] (1 Dec)",
+    "for": [
+     "dev",
+     "agents"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G106",
+    "guidance": "Every action, however small, is registered in the flow: a task, a vault or a repo",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis: \"these tools and these state machines only work if every single action, doesn't matter how small or as big, that is done, is registered in the flow\". Objectives live in GitHub repos under unique ids; the detail in code and vaults. In practice: read your board items and post status at every wake.",
+    "example": "",
+    "source": "[Simpler] (1 Dec)",
+    "for": [
+     "agents"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G107",
+    "guidance": "An agent in the browser is visible, understandable, replayable, and kept from going too far",
+    "verdict": "principle (Dinis), next step not yet done",
+    "why": "Dinis: \"remember that an agent is just an LLM with tools on a loop\". A small agent (Sonnet for now) greets the user and adapts the UI from the JSON and Markdown the page reads; these four conditions are his.",
+    "example": "",
+    "source": "[Simpler] (1 Dec)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G108",
+    "guidance": "Run this project from the CRM: who is working on what, which decisions wait, what flow is happening",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis: \"the CRM ... is at the heart of everything we do ... this sort of perfect place to synchronize everything.\" He should be able to navigate the CRM to answer those questions. See also G68 (what is waited on is public).",
+    "example": "",
+    "source": "[Heart] (1 Dec)",
+    "for": [
+     "agents",
+     "dev"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G109",
+    "guidance": "Keep history current, at least daily or after every chunk of work, and give it to every agent that starts",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis: \"the reason we don't learn from the past is because we never maintain it.\" Keeping history current means keeping it up to date, not changing the story; a historian is being started for this.",
+    "example": "",
+    "source": "[Heart] (1 Dec)",
+    "for": [
+     "agents",
+     "onboarding"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G110",
+    "guidance": "For every mistake, find the root cause: what was missing",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis: \"what I want to understand is always, why is the root cause of the mistake? What's the root cause? What was missing?\" With agents the cause is often traceable (a prompt lacked something, a set-up was wrong) and becomes a better workflow. Example: an agent changed .github files the ABP reserves for the owner because it did not know what the ABP was.",
+    "example": "",
+    "source": "[Heart] (1 Dec)",
+    "for": [
+     "agents"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G111",
+    "guidance": "Before anything is sent automatically: a known blast radius, sign-off by a person, ownership and accountability",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis: \"as soon as you send an email automated, right, you have to be able to control it ... sign it off ... have ownership and accountability\". This is why each site's ABP matters before email is wired. See also G01 (never send).",
+    "example": "",
+    "source": "[Heart] (1 Dec)",
+    "for": [
+     "dev",
+     "agents"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G112",
+    "guidance": "Hand-overs in Markdown carry the work across sessions and accounts",
+    "verdict": "principle (Dinis)",
+    "why": "Dinis: \"the handover using Markdown is not just a nice thing to have. It's also a great way to scale knowledge, a great way to scale collaboration.\" Cells are dynamic and ephemeral, so knowledge cannot live in one session.",
+    "example": "",
+    "source": "[Heart] (1 Dec)",
+    "for": [
+     "agents"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   },
+   {
+    "id": "G113",
+    "guidance": "Hand-overs and keys reach a person as QR pictures only: never a long link or key text",
+    "verdict": "principle (Dinis), in the CLAUDE.md draft awaiting his yes; not yet followed on v0.1.112",
+    "why": "Dinis, 1 Dec about 15:00 UTC (via cl-1.crm.onboarding): \"Hand-overs and keys move as QR pictures only. Never give a person a long link or code text.\" No #/me?open= links and no key text in messages, drafts or chat, because they stay in logs; a short plain link to the site is fine. This supersedes the link-first wording suggested in G89, G91 and G101. The sherpa's rule check on v0.1.112 ([RuleQR]) finds six places that still give a person text: Send on WhatsApp puts the public key in the message as text; Copy as text and the key text box; step 2's hint and step 3 promise a link; the hand-over itself is a long #/me?open= link; the broken-link message and Your vaults both speak of a link. The QR picture is only the fallback. Suggested shape: Share my QR code (the share sheet with the picture attached); \"Dinis sends you a QR picture. Save it to Photos, then tap Choose the picture\"; no key text or paste box for people (text, if at all, in the agent view). Open question for Dinis: is the short invite link (#/me?invite=...&by=Dinis) covered? The sherpa reads it as not.",
+    "example": "",
+    "source": "Site__Tool__CRM CLAUDE.md draft (cl-1.conductor.crm, incidents/claude-md-draft.md, line 47); CRM team vault history rule 5 (RC-0008); board decision org-dec00027 (1 Dec); [RuleQR] (1 Dec)",
+    "for": [
+     "dev",
+     "design",
+     "onboarding",
+     "agents"
+    ],
+    "theme": "Dinis's principles (from his voice notes)"
+   }
+  ],
+  "refs": {
+   "R1": [
+    "design.b.rounds review round 1",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-1.md"
+   ],
+   "R2": [
+    "design.b.rounds review round 2",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/reviews/crm-tool/2026-11-24-round-2.md"
+   ],
+   "Run1": [
+    "synthetic-user run 1",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r1.md"
+   ],
+   "Run2": [
+    "synthetic-user run 2",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/runs/crm-tool-2026-11-24-r2.md"
+   ],
+   "Day 1": [
+    "a.crm.design review, The Day round 1",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-1.html"
+   ],
+   "Day 2": [
+    "a.crm.design review, The Day round 2",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-2.html"
+   ],
+   "Day 3": [
+    "a.crm.design review, The Day round 3",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-3.html"
+   ],
+   "Day 4": [
+    "a.crm.design review, The Day round 4",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-4.html"
+   ],
+   "Day 5": [
+    "a.crm.design review, The Day round 5",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-5.html"
+   ],
+   "Day 6": [
+    "a.crm.design review, The Day round 6",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-6.html"
+   ],
+   "Day 7": [
+    "a.crm.design review, The Day round 7",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/the-day-round-7.html"
+   ],
+   "Home 1": [
+    "a.crm.design review, home round 1",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-1.html"
+   ],
+   "Home 2": [
+    "a.crm.design review, home round 2",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/reviews/home-round-2.html"
+   ],
+   "NOTES": [
+    "a.crm.design adoption notes",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/adopt/NOTES.md"
+   ],
+   "Brief": [
+    "the CRM design brief",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/docs/briefs/crm-tool.md"
+   ],
+   "Log": [
+    "crm.dev.a's log",
+    "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md"
+   ],
+   "Learn": [
+    "crm.dev.a's learnings",
+    "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md"
+   ],
+   "Conductor": [
+    "cl-1.conductor.crm's learnings",
+    "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/conductor.crm/learnings.md"
+   ],
+   "Walk1": [
+    "cl-1.crm.sherpa, cold walk 01 (CRM v0.1.82)",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__cold-walk-01/README.md"
+   ],
+   "Walk2": [
+    "cl-1.crm.sherpa, walk 02, the four first paths (v0.1.82 to v0.1.84)",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-02-first-paths/README.md"
+   ],
+   "Ledger": [
+    "cl-1.crm.design's ledger of Dinis's notes (issues.json)",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/designs/crm-tool/issues/issues.json"
+   ],
+   "Recheck1": [
+    "cl-1.crm.sherpa, recheck 01 of walks 01 and 02 on v0.1.92",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-01-v0.1.92/README.md"
+   ],
+   "Recheck2": [
+    "cl-1.crm.sherpa, recheck 02 of walk 02 on v0.1.96",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-02-v0.1.96/README.md"
+   ],
+   "Recheck3": [
+    "cl-1.crm.sherpa, recheck 03 of the invite path on v0.1.99",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-03-v0.1.99/README.md"
+   ],
+   "Walk3": [
+    "cl-1.crm.sherpa, walk 03, the invitee path cold on v0.1.103",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-03-invitee-v0.1.103/README.md"
+   ],
+   "Heart": [
+    "\"The CRM at the heart of everything we do\", from Dinis's voice note, 1 Dec ~14:05 UTC (written up by cl-1.conductor.crm)",
+    "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/conductor.crm/articles/2026-12-01-the-crm-at-the-heart.md"
+   ],
+   "Simpler": [
+    "\"The bigger the software, the simpler it becomes\", from Dinis's voice note, 1 Dec ~14:20 UTC (written up by cl-1.conductor.crm)",
+    "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/conductor.crm/articles/2026-12-01-the-bigger-the-simpler.md"
+   ],
+   "RuleQR": [
+    "cl-1.crm.sherpa, rule check \"QR pictures only\" on v0.1.112",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__rule-check-qr-only-v0.1.112/README.md"
+   ]
+  },
+  "gaps": [
+   "No QA bug reports yet. The sherpa's walks used demo data only: opening a real vault from a QR has not been walked (no real code).",
+   "Design review pages carry no screenshots; only the two run pages do.",
+   "Open decisions waiting on Dinis that affect guidance: the home design and the mark (a.crm.design, 25 Nov), and those on /admin/.",
+   "The QR hand-over has not been tested on a real iPad (G40)."
+  ],
+  "read_from": "Site__Agent__Design dev at fa67ea8 (including the issues ledger); the CRM source (read at AgentiCCells__Cell__Email work/crm.dev.a 7bba40a; moved 1 Dec to Site__Tool__CRM crm/, dev e6dbccf, with the cited lines unchanged); Site__Agent__Conductor dev (conductor.crm's learnings and its two articles from Dinis's voice notes); Site__Agent__Sherpa dev at 48290e7 (walks 01 to 03, rechecks 01 to 03); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026.",
+  "not_yet": "QA's bug reports and cl-1.crm.design's own reviews: none are written yet. They will be folded in as they report."
+ },
+ "links": {
+  "human": "/guide/",
+  "json": "/guide/index.json",
+  "md": "/guide/index.md"
+ }
+}

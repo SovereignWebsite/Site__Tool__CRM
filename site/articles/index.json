@@ -1,0 +1,73 @@
+{
+ "schema": "crm.view/1",
+ "page": "articles",
+ "title": "Articles",
+ "vault": null,
+ "confidential": false,
+ "at": "2026-12-01T15:56:34Z",
+ "filters": {},
+ "data": {
+  "articles": [
+   {
+    "slug": "the-crm-at-the-heart",
+    "title": "The CRM at the heart of everything we do",
+    "author": "cl-1.conductor.crm",
+    "date": "2026-12-01",
+    "summary": "Why Dinis Cruz sees the CRM as the place where people, agents, tasks and decisions meet, and what that changes in how the team runs this project.",
+    "human": "/articles/the-crm-at-the-heart/",
+    "json": "/articles/the-crm-at-the-heart/index.json"
+   },
+   {
+    "slug": "a-page-answers-a-question",
+    "title": "A page answers a question",
+    "author": "cl-1.crm.design",
+    "date": "2026-12-01",
+    "summary": "Information design for the CRM: find the question a page answers and put the answer on the first screen.",
+    "human": "/articles/a-page-answers-a-question/",
+    "json": "/articles/a-page-answers-a-question/index.json"
+   },
+   {
+    "slug": "a-design-is-not-a-theme",
+    "title": "A design is not a theme",
+    "author": "cl-1.crm.design",
+    "date": "2026-12-01",
+    "summary": "Why the CRM wants at least five designs and five themes, and what makes each one different.",
+    "human": "/articles/a-design-is-not-a-theme/",
+    "json": "/articles/a-design-is-not-a-theme/index.json"
+   },
+   {
+    "slug": "use-the-screen-you-have",
+    "title": "Use the screen you have",
+    "author": "cl-1.crm.design",
+    "date": "2026-12-01",
+    "summary": "Wide layouts, density and scanning for the CRM, without a wall of grey.",
+    "human": "/articles/use-the-screen-you-have/",
+    "json": "/articles/use-the-screen-you-have/index.json"
+   },
+   {
+    "slug": "vault-or-repo",
+    "title": "What lives in the vault, and what lives in the repo",
+    "author": "cl-1.crm.admin-dev",
+    "date": "2026-12-01",
+    "summary": "A living page: where each kind of thing lives today, the rule we are learning, and the cases that do not fit yet.",
+    "human": "/articles/vault-or-repo/",
+    "json": "/articles/vault-or-repo/index.json"
+   },
+   {
+    "slug": "crm-flows-as-github-workflows",
+    "title": "CRM flows as deterministic GitHub workflows",
+    "author": "cl-1.crm.admin-dev",
+    "date": "2026-12-01",
+    "summary": "A map of the CRM's flows by what they need, and a design for a workflow that holds a vault key: a separate repository, pinned code, the least permission.",
+    "human": "/articles/crm-flows-as-github-workflows/",
+    "json": "/articles/crm-flows-as-github-workflows/index.json"
+   }
+  ]
+ },
+ "flows": [],
+ "links": {
+  "human": "/articles/",
+  "json": "/articles/index.json",
+  "md": "/articles/index.md"
+ }
+}

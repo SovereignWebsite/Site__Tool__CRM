@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T14:57Z",
- "from": "Site__Tool__CRM d46fbca",
+ "read": "2026-12-01T15:56Z",
+ "from": "Site__Tool__CRM 4255f47",
  "sessions_shown": false,
  "agents": [
   {
@@ -120,44 +120,44 @@
      "branch": "dev"
     }
    ],
-   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
     {
-     "hash": "d46fbca",
-     "time": "2026-12-01T14:57:29+00:00",
-     "subject": "Hand-overs as QR pictures only (Dinis, 1 Dec 2026): rule in the hand-over, README and /join/; seal-for --link removed",
+     "hash": "4255f47",
+     "time": "2026-12-01T15:53:12+00:00",
+     "subject": "site/app: rebuild with the agent views, the guide page record and flat items with page levels",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "a3b2d45",
-     "time": "2026-12-01T14:55:32+00:00",
-     "subject": "app: decisions ranked on Today with their tier, task decisions shown, no unnamed answers (cl-1.crm.decisions, D1)",
+     "hash": "41da898",
+     "time": "2026-12-01T15:53:03+00:00",
+     "subject": "crm/model: new companies and people are flat files; a folder only when they hold more",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "419503f",
-     "time": "2026-12-01T14:54:23+00:00",
-     "subject": "decisions: closed, if_you_wait, one_way, checked_at, answer source; ranked queue; task decisions on Today (cl-1.crm.decisions, patch D1)",
+     "hash": "08ae83e",
+     "time": "2026-12-01T15:53:03+00:00",
+     "subject": "crm/model: a page's UX level, the evidence for it, and its components",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "379a002",
-     "time": "2026-12-01T14:53:28+00:00",
-     "subject": "app: rebuilt with personal vault rotation in the model (patch S)",
+     "hash": "a25d38e",
+     "time": "2026-12-01T15:52:57+00:00",
+     "subject": "crm/admin: an agent view beside every admin page, JSON (crm.view/1) and Markdown",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
     },
     {
-     "hash": "c689440",
-     "time": "2026-12-01T14:52:59+00:00",
-     "subject": "crm/handover: vault-app hand-over for Site__Tool__CRM and the personal vault",
+     "hash": "198d133",
+     "time": "2026-12-01T15:52:57+00:00",
+     "subject": "crm/site: the app's agent views, ?view=agent (crm.view/1 JSON) and ?view=md",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
      "branch": "dev"
@@ -182,7 +182,7 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T14:57:29+00:00",
+   "last_activity": "2026-12-01T15:53:12+00:00",
    "active": true,
    "session_status": "working",
    "session_started_with": [
@@ -205,15 +205,15 @@
    "name": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
    "account": "A (cl-1)",
    "role": "The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.",
-   "state": "waiting",
+   "state": "working",
    "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
-   "updated": "2026-12-01T14:30Z",
+   "updated": "2026-12-01T15:40Z",
    "waiting_on": [
     {
-     "what": "cl-1.conductor.crm: land org-task0022, org-task0026, org-task0024 and the menu labels (one patch)"
+     "what": "cl-1.conductor.crm: land the first-visit patch (org-task0064)"
     },
     {
-     "what": "Dinis: session links on the CRM site (left out until he says)"
+     "what": "Dinis: org-dec00048 (QR-only rule and the site's own text), for qr-only-you"
     }
    ],
    "key": {
@@ -231,24 +231,7 @@
     }
    ],
    "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
-   "commits": [
-    {
-     "hash": "9b51ba5",
-     "time": "2026-12-01T14:31:53+00:00",
-     "subject": "crm/admin: /admin/team/ as cl-1.crm.design's design, its three articles, and the strategy article",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "addd51f",
-     "time": "2026-12-01T14:31:53+00:00",
-     "subject": "crm/scripts: build-admin warns when a clone is ahead of origin dev, not only behind",
-     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    }
-   ],
+   "commits": [],
    "wired": [
     {
      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -263,16 +246,14 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T14:31:53+00:00",
+   "last_activity": "2026-12-01T15:40Z",
    "active": true,
    "session_status": "working",
    "session_started_with": [
     "AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "session_branch": "work/crm.admin-dev",
-   "pushed": [
-    "Site__Tool__CRM@dev"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
@@ -289,7 +270,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -321,7 +302,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -347,7 +328,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -387,32 +368,7 @@
    },
    "repos": [],
    "source": "Site__Tool__CRM dev crm/team/cl-1.crm.llm/agent.json",
-   "commits": [
-    {
-     "hash": "21cf7d4",
-     "time": "2026-12-01T14:34:52+00:00",
-     "subject": "crm/llm: Ask can include the decisions and the repositories, as it does the team",
-     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "5eda4e2",
-     "time": "2026-12-01T14:34:52+00:00",
-     "subject": "crm/llm: the browser agent's loop, with its spec and tests (org-task0043, step 2)",
-     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "643656b",
-     "time": "2026-12-01T14:34:52+00:00",
-     "subject": "crm/llm: the agent's seven read tools, shared with crm.ios, and their fixture (org-task0043, step 3)",
-     "agent": "cl-1.crm.llm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    }
-   ],
+   "commits": [],
    "wired": [
     {
      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -422,16 +378,14 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T14:34:52+00:00",
+   "last_activity": "2026-12-01T13:10Z",
    "active": true,
    "session_status": "waiting for an answer in its own session",
    "session_started_with": [
     "AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "session_branch": "work/crm.llm",
-   "pushed": [
-    "Site__Tool__CRM@dev"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
@@ -490,33 +444,8 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
-   "commits": [
-    {
-     "hash": "49a17be",
-     "time": "2026-12-01T14:33:49+00:00",
-     "subject": "crm/model: crm.view/1 gains title and confidential (org-task0045, part 2)",
-     "agent": "cl-1.crm.ontologist@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "de233e9",
-     "time": "2026-12-01T14:30:29+00:00",
-     "subject": "crm/model: agent views, crm.view/1, first \"what waits on Dinis, by flow\" (org-task0045, part 2)",
-     "agent": "cl-1.crm.ontologist@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "e5072dc",
-     "time": "2026-12-01T14:27:26+00:00",
-     "subject": "crm/tools/drift-check: an agent's key_fp must be a signing fingerprint",
-     "agent": "cl-1.crm.ontologist@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    }
-   ],
+   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "commits": [],
    "wired": [
     {
      "repo": "SovereignWebsite/Site__Agent__Ontologist",
@@ -526,14 +455,12 @@
    ],
    "has_session": true,
    "in_crm_team": false,
-   "last_activity": "2026-12-01T14:33:49+00:00",
-   "active": true,
+   "last_activity": null,
+   "active": false,
    "session_status": null,
    "session_started_with": [],
    "session_branch": null,
-   "pushed": [
-    "Site__Tool__CRM@dev"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
@@ -549,7 +476,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [],
    "has_session": true,
@@ -559,9 +486,7 @@
    "session_status": null,
    "session_started_with": [],
    "session_branch": null,
-   "pushed": [
-    "Site__Tool__CRM@dev"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
@@ -577,7 +502,7 @@
    "waiting_on": [],
    "key": null,
    "repos": [],
-   "source": "Site__Agent__Conductor 8b03629 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+   "source": "Site__Agent__Conductor 59257a9 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
    "commits": [],
    "wired": [
     {
@@ -593,9 +518,7 @@
    "session_status": null,
    "session_started_with": [],
    "session_branch": null,
-   "pushed": [
-    "Site__Tool__CRM@dev"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []
@@ -667,24 +590,7 @@
    },
    "repos": [],
    "source": "Site__Tool__CRM dev crm/team/cl-1.crm.vault-app/agent.json",
-   "commits": [
-    {
-     "hash": "2e987aa",
-     "time": "2026-12-01T14:31:53+00:00",
-     "subject": "crm/notes: vault-app log, the move to Site__Tool__CRM and the ported commits",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    },
-    {
-     "hash": "f981109",
-     "time": "2026-12-01T14:31:53+00:00",
-     "subject": "crm/site: Set up your vault on You, the recovery key shown once (org-task0036 step 2, provisional)",
-     "agent": "cl-1.crm.vault-app@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
-     "branch": "dev"
-    }
-   ],
+   "commits": [],
    "wired": [
     {
      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -694,16 +600,14 @@
    ],
    "has_session": true,
    "in_crm_team": true,
-   "last_activity": "2026-12-01T14:31:53+00:00",
+   "last_activity": "2026-12-01T12:00Z",
    "active": true,
    "session_status": "waiting for an answer in its own session",
    "session_started_with": [
     "AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"
    ],
    "session_branch": "work/crm.vault-app",
-   "pushed": [
-    "Site__Tool__CRM@dev"
-   ],
+   "pushed": [],
    "name_check": {
     "ok": true,
     "notes": []

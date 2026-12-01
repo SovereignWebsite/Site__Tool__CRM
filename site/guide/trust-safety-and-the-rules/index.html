@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide: Trust, safety and the rules: CRM</title>
+<meta name="description" content="The CRM guide, Trust, safety and the rules: 10 entries, each with a verdict, why and its source.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/trust-safety-and-the-rules/">
+<meta property="og:title" content="Guide: Trust, safety and the rules: CRM">
+<meta property="og:description" content="The CRM guide, Trust, safety and the rules: 10 entries, each with a verdict, why and its source.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Guide: Trust, safety and the rules: CRM">
+<meta name="twitter:description" content="The CRM guide, Trust, safety and the rules: 10 entries, each with a verdict, why and its source.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/trust-safety-and-the-rules/">
+<link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
+<link rel="alternate" type="text/markdown" href="/guide/index.md" title="Agent view (Markdown)">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/assets/sws-version.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/guide/">Guide</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Guide</div>
+<h1>Trust, safety and the rules</h1>
+<p class="next"><strong>Next:</strong> open an entry to see why, an example and its source.</p>
+<p><a href="/guide/">All of the guide</a></p>
+<ul class="cards">
+<li class="card" id="g01"><details><summary><strong>G01 Never send. Draft it; a person sends it.</strong> <span class="tag">decided</span></summary>
+<dl>
+<dt>Why</dt><dd>"Nothing is sent to a person without a person confirming it." Agents write only drafts and proposals.</dd>
+<dt>Source</dt><dd>/rules/ "Sending"; AgentiCCells__Cell__Email CLAUDE.md; crm/notes/2026-11-23-workflows-and-virtual-inbox.md (23 Nov onwards)</dd>
+<dt>For</dt><dd>agents, dev</dd>
+</dl></details></li>
+<li class="card" id="g02"><details><summary><strong>G02 Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser.</strong> <span class="tag">decided</span></summary>
+<dl>
+<dt>Why</dt><dd>"Until they were agreed, the CRM held only made-up people."</dd>
+<dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/rules/">/rules/</a> (agreed 1 Dec)</dd>
+<dt>For</dt><dd>dev, design, onboarding, agents</dd>
+</dl></details></li>
+<li class="card" id="g03"><details><summary><strong>G03 Show the exact file before writing; only a person's press on Write it writes, as one small commit.</strong> <span class="tag">works</span></summary>
+<dl>
+<dt>Why</dt><dd>One of the four conditions for writing.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 24; crm/README.md (23 Nov)</dd>
+<dt>For</dt><dd>design, dev, agents</dd>
+</dl></details></li>
+<li class="card" id="g04"><details><summary><strong>G04 Confidential data stays in people's browsers; agents hold only non-confidential vaults.</strong> <span class="tag">decided</span></summary>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a> (Dinis, 25 Nov)</dd>
+<dt>For</dt><dd>agents</dd>
+</dl></details></li>
+<li class="card" id="g05"><details><summary><strong>G05 Turn Ask (the model panel) off for a confidential vault; show what is sent first; label every answer as written by a model, with its cost; read aloud with on-device voices only.</strong> <span class="tag">good</span></summary>
+<dl>
+<dt>Why</dt><dd>Chrome's "Google" voices send the text to Google.</dd>
+<dt>Source</dt><dd>crm/notes/2026-12-01-llm-findings-and-design.md; crm/notes/vault-app-log.md; /rules/ "Models" (1 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
+<li class="card" id="g06"><details><summary><strong>G06 No API key in the page.</strong> <span class="tag">does not work</span></summary>
+<dl>
+<dt>Why</dt><dd>Option C was dropped because "It breaks 'no API key in the page'".</dd>
+<dt>Source</dt><dd>crm/notes/2026-12-01-llm-findings-and-design.md (1 Dec)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl></details></li>
+<li class="card" id="g07"><details><summary><strong>G07 For a confidential vault, confirm the key's fingerprint outside the chat before sealing.</strong> <span class="tag">good</span></summary>
+<dl>
+<dt>Why</dt><dd>"whoever swaps it on the way gets the vault".</dd>
+<dt>Source</dt><dd>crm/notes/2026-12-01-onboarding-invite-workflow.md (1 Dec)</dd>
+<dt>For</dt><dd>onboarding</dd>
+</dl></details></li>
+<li class="card" id="g08"><details><summary><strong>G08 Synthetic people may only have reserved-domain addresses (example.com/net/org, .invalid).</strong> <span class="tag">good</span></summary>
+<dl>
+<dt>Why</dt><dd>The model refuses others.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a> (25 Nov)</dd>
+<dt>For</dt><dd>dev, agents</dd>
+</dl></details></li>
+<li class="card" id="g09"><details><summary><strong>G09 Clipboard text reaches the parser only if it looks like a code; errors never echo the pasted text.</strong> <span class="tag">good</span></summary>
+<dl>
+<dt>Why</dt><dd>From security.b's review.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> lines 103, 109 (25 Nov)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl></details></li>
+<li class="card" id="g10"><details><summary><strong>G10 Do not offer to clear the clipboard.</strong> <span class="tag">decided</span></summary>
+<dl>
+<dt>Why</dt><dd>Dinis: "it could cause issues ... let's not have that".</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md" title="crm.dev.a&#x27;s log">Log</a> line 106 (25 Nov)</dd>
+<dt>For</dt><dd>design</dd>
+</dl></details></li>
+</ul>
+</main>
+<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
+<p class="agent-view">For agents: this page as <a href="/guide/index.json">JSON</a> (crm.view/1) or <a href="/guide/index.md">Markdown</a>.</p></footer>
+</body>
+</html>

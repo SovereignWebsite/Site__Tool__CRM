@@ -1,0 +1,126 @@
+## How the CRM is built, and who builds it
+
+Vault (none), at 2026-12-01T15:56:34Z. Human view: /admin/
+
+### agents (18)
+
+| name | account | role | state | reports_to | updated | waiting_on | key |
+|---|---|---|---|---|---|---|---|
+| a.crm.studio@SovereignWebsite.dinis | A (cl-1) | The studio agent for the CRM tool on account A: short, deterministic explainer videos of crm.tool.sovereignweb.site, made from its demo mode only (synthetic dat | handing over |  | 2026-11-25T18:44Z | [{"what":"Confirmation in his own session that explainers play in the browser, not as MP4 (relayed by crm.dev.a, 24 Nov 14:40)","who":"Dinis Cruz","since":"2026 | {"fingerprint":"sha256:b3f2de02b96d76dd","signing_fingerprint":"sha256:91255cd04b010447"} |
+| cl-1.conductor.crm@SovereignWebsite.dinis | A (cl-1) | Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his as | active | Dinis Cruz | 2026-12-01T13:40Z | [{"what":"five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (s | {"fingerprint":"sha256:05abade5ac28a55c","signing_fingerprint":"sha256:0025ce31c00108f9"} |
+| cl-1.crm.admin-dev@SovereignWebsite.dinis | A (cl-1) | The CRM's dev for its admin, build and team section, and the guide for joining the CRM team. | working | cl-1.conductor.crm@SovereignWebsite.dinis | 2026-12-01T15:40Z | [{"what":"cl-1.conductor.crm: land the first-visit patch (org-task0064)"},{"what":"Dinis: org-dec00048 (QR-only rule and the site's own text), for qr-only-you"} | {"fingerprint":"sha256:7e8dbc7668df8c1d","signing_fingerprint":"sha256:4ddd2f3ee37ec9ca"} |
+| cl-1.crm.design@SovereignWebsite.dinis | A (cl-1) | design and UX (takes over from a.crm.design) | not stated | cl-1.conductor.crm@SovereignWebsite.dinis |  | [] |  |
+| cl-1.crm.historian@SovereignWebsite.dinis | A (cl-1) | keeps the living history every agent starts from, and the root-cause log of mistakes | not stated | cl-1.conductor.crm@SovereignWebsite.dinis |  | [] |  |
+| cl-1.crm.librarian@SovereignWebsite.dinis | A (cl-1) | the CRM guidance index | not stated | cl-1.conductor.crm@SovereignWebsite.dinis |  | [] |  |
+| cl-1.crm.llm@SovereignWebsite.dinis | A (cl-1) | LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about the page, hear the answer), its provider interface (the browser's  | standing by | cl-1.conductor.crm@SovereignWebsite.dinis | 2026-12-01T13:10Z | [{"what":"Dinis Cruz: option B, a relay of ours so the CRM site can use OpenRouter (a decision page in the CRM team vault)"}] | {"fingerprint":"sha256:8faae7356fa79a0f","signing_fingerprint":"sha256:2a95117d39639723"} |
+| cl-1.crm.onboarding@SovereignWebsite.dinis | A (cl-1) | Onboards the Web Summit team and the team's own members onto the CRM: designs the invite workflow over WhatsApp and email (a person always presses send), drafts | active | cl-1.conductor.crm (Dinis Cruz instructs) | 2026-12-01T12:35Z | [{"what":"Dinis: the first people to invite and which vault each joins; whether the join page lives at /join/ for invitees, and one video or two; whether Send o | {"fingerprint":"sha256:950adceec035da7a","signing_fingerprint":"sha256:ead93f0a930198cb"} |
+| cl-1.crm.ontologist@SovereignWebsite.dinis | A (cl-1) | one vocabulary for the CRM | not stated | cl-1.conductor.crm@SovereignWebsite.dinis |  | [] |  |
+| cl-1.crm.pm@SovereignWebsite.dinis | A (cl-1) | project manager: tracks the board in m330f3fd, chases owners, makes every question for Dinis a decision in the CRM | not stated | cl-1.conductor.crm@SovereignWebsite.dinis |  | [] |  |
+| cl-1.crm.qa@SovereignWebsite.dinis | A (cl-1) | QA and triage of users' issues and bugs | not stated | cl-1.conductor.crm@SovereignWebsite.dinis |  | [] |  |
+| cl-1.crm.sherpa@SovereignWebsite.dinis | A (cl-1) | The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or email, a business contact, Dinis on his iPhone, an agent joining) and  | working | cl-1.conductor.crm (Dinis Cruz instructs) | 2026-12-01T13:40Z | [{"what":"cl-1.maestro: seal the CRM team vault (m330f3fd) to my key"},{"what":"cl-1.conductor.crm: org-task0020 live, to recheck walk 01"}] | {"fingerprint":null,"signing_fingerprint":"sha256:3d54a9530d368c76"} |
+| cl-1.crm.vault-app@SovereignWebsite.dinis | A (cl-1) | Makes a CRM vault a self-contained app: index.html and app.json at the vault's root, a read-only viewer for every record type, person and company folders, agent | standing by | cl-1.conductor.crm | 2026-12-01T12:00Z | [{"what":"Dinis: the agent mail vault (venue, senders, signatures, site writes); an OpenRouter key for m330f3fd if the Ask panel should answer; merging this key | {"fingerprint":"sha256:ef226a468ac1fddb","signing_fingerprint":"sha256:f37df472ee4f834c"} |
+| crm.dev.a@AgentiCCells.dinis | A (cl-1) | Builds and runs the CRM tool site (crm.tool.sovereignweb.site) and its CRM model; keeper of the CRM Requests lane until a.feedback takes it. | handing over |  | 2026-11-25T18:50Z | [{"what":"Dinis: the four condition-4 answers (lawful basis, removal route, retention, key holders) before real contacts in Our work"},{"what":"Dinis: a.feedbac | {"fingerprint":"sha256:10cd08536c96ef78","signing_fingerprint":"sha256:5082f0417d7ae097"} |
+| c.crm.dev@SovereignWebsite.dinis | C | Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and Gmail coordination. | cell running: studio, flows, fractal |  | 2026-11-29T12:15Z | [{"what":"An SG/Send access token held by a person, to make the public test vault (or tell me where the existing test vault is)","who":"Dinis Cruz","since":"202 | {"fingerprint":"sha256:e8952edbd62cf7d4","signing_fingerprint":"sha256:790735d02389f2ca"} |
+| c.crm.flows@SovereignWebsite.dinis | C | Workflows role of the account C CRM cell (see ../README.md): workflow maps, the team-vault use case, the Gmail path. | items 1 to 7 done; queue empty; stopped |  | 2026-11-29T12:25Z | [{"what":"A next queue item; T17 once crm-c/demo-twins (b982bd2) is merged","who":"c.crm.dev","since":"2026-11-29T12:14Z"},{"what":"The public test vault create | {"fingerprint":"see site/keys/c.crm.flows.json","signing_fingerprint":"sha256:ba3250cc830d11e6"} |
+| c.crm.fractal@SovereignWebsite.dinis | C | Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs collaborating through vaults; a cell run from a CRM. | items 1 to 5 done; stopped |  | 2026-11-29T12:10Z | [{"what":"My next queue item","who":"c.crm.dev, at its hourly wake","since":"2026-11-29T12:10Z"},{"what":"The four questions at the end of fractal.md and the tw | {"fingerprint":"sha256:de4725c852c1b693","signing_fingerprint":"sha256:7e3fa12ebbe65394"} |
+| c.crm.studio@SovereignWebsite.dinis | C | The studio of the account C CRM cell (../README.md): the film explaining the CRM's current features and how it works, and short videos for single steps, from re | treatment in review (c.crm.dev, c.maestro); critics round 1 done and fixed; stopped |  | 2026-11-29T12:09Z | [{"what":"Dinis's answers to the film's questions 1 and 3 (his name on the You page; how sending is put); the film, and short videos 3 and 5, are captured after | {"fingerprint":"sha256:82b96c2c2bf1e73d","signing_fingerprint":"sha256:1494a45ac715b9db"} |
+
+### repos (3)
+
+| repo | branch | purpose | host | visibility | last | pushers | active |
+|---|---|---|---|---|---|---|---|
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | {"hash":"4255f47","time":"2026-12-01T15:53:12+00:00","subject":"site/app: rebuild with the agent views, the guide page record and flat items with page levels"," | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
+| SovereignWebsite/Site__Agent__Conductor | dev | conductor.crm's area: state, decisions, team | conductor.agents.sovereignweb.site | public | {"hash":"59257a9","time":"2026-12-01T15:49:04+00:00","subject":"conductor.crm: now.md and agent.json at the 15:47 wake (admin-dev's second session, today's land | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
+| SovereignWebsite/Site__Agent__CRM | dev | account C's CRM agents and the explainers (crm.agents.sovereignweb.site) | crm.agents.sovereignweb.site | public | {"hash":"13378d4","time":"2026-12-01T11:09:14+00:00","subject":"c.crm.dev: conductor.c's new session","agent":"c.crm.dev@SovereignWebsite.dinis"} | ["c.crm.dev@SovereignWebsite.dinis","c.crm.studio@SovereignWebsite.dinis","c.crm.flows@SovereignWebsite.dinis","c.crm.fractal@SovereignWebsite.dinis"] | true |
+
+### vaults (5)
+
+| id | purpose |
+|---|---|
+| m330f3fd | CRM team: board, decisions and people; non-confidential, may be published |
+| yiy6okw9 | Our work: agents, projects and synthetic users; non-confidential |
+| kg37tfil | Team contacts: non-confidential test vault |
+| egw210lk | The demo CRM vault (synthetic) |
+| zxehwe8t | The CRM Requests lane (people write requests to the keeper) |
+
+### decisions (9)
+
+| title | decides | blocked | since | due | state | source |
+|---|---|---|---|---|---|---|
+| a.feedback's access requests | Dinis Cruz | cl-1.conductor.crm | 2026-11-30T15:40:38+00:00 | 2026-12-02 | open | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/a-feedback-access.md |
+| agent mail vault (EmailFS) | Dinis Cruz | cl-1.conductor.crm | 2026-12-01T12:13:31+00:00 | 2026-12-03 | open | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/agent-mail-vault.md |
+| cl-2.crm.dev's case-vault design | Dinis Cruz | cl-1.conductor.crm | 2026-11-30T15:40:38+00:00 | 2026-12-03 | open | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/case-vault.md |
+| condition 4 for real contacts | Dinis Cruz | cl-1.conductor.crm | 2026-11-30T15:40:38+00:00 |  | decided | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/condition-4.md |
+| an LLM relay for the CRM site | Dinis Cruz | cl-1.conductor.crm | 2026-12-01T12:13:31+00:00 | 2026-12-04 | open | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/llm-relay.md |
+| default model and spend cap | Dinis Cruz | cl-1.conductor.crm | 2026-12-01T12:13:31+00:00 | 2026-12-04 | open | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/model-and-cap.md |
+| an SG/Send access token for cl-2.crm.dev | Dinis Cruz | cl-1.conductor.crm | 2026-11-30T15:44:07+00:00 |  | decided | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/sgsend-token-cl-2.md |
+| the Share button | Dinis Cruz | cl-1.conductor.crm | 2026-11-30T15:40:38+00:00 | 2026-12-03 | open | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/share-button.md |
+| rotate the zxehwe8t enum key | Dinis Cruz | cl-1.conductor.crm | 2026-11-30T15:40:38+00:00 | 2026-12-02 | open | Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/zxehwe8t-rotation.md |
+
+---
+
+The page's own words:
+
+**Next:** 7 decisions are waiting on Dinis (below). New to the team? Start at [Join the CRM team](https://crm.tool.sovereignweb.site/join/).
+
+Read 1 Dec 2026, 15:56 UTC. 18 agents on 2 accounts; 3 of 3 repository branches had a commit in the last 7 days.
+
+## Waiting on
+
+Open decisions, by title only. Each one blocks work until it is answered. Source: cl-1.conductor.crm's [decisions](https://github.com/SovereignWebsite/Site__Agent__Conductor/tree/dev/site/factory/dinis-cruz/cl-1/conductor.crm/decisions) folder ([decisions.json](https://crm.tool.sovereignweb.site/data/decisions.json)).
+
+- **a.feedback's access requests**
+- **Decides**: Dinis Cruz
+- **Waiting**: cl-1.conductor.crm
+- **Open since**: 30 Nov 2026, 15:40 UTC
+- **Due**: 2026-12-02
+- **agent mail vault (EmailFS)**
+- **Decides**: Dinis Cruz
+- **Waiting**: cl-1.conductor.crm
+- **Open since**: 1 Dec 2026, 12:13 UTC
+- **Due**: 2026-12-03
+- **cl-2.crm.dev's case-vault design**
+- **Decides**: Dinis Cruz
+- **Waiting**: cl-1.conductor.crm
+- **Open since**: 30 Nov 2026, 15:40 UTC
+- **Due**: 2026-12-03
+- **an LLM relay for the CRM site**
+- **Decides**: Dinis Cruz
+- **Waiting**: cl-1.conductor.crm
+- **Open since**: 1 Dec 2026, 12:13 UTC
+- **Due**: 2026-12-04
+- **default model and spend cap**
+- **Decides**: Dinis Cruz
+- **Waiting**: cl-1.conductor.crm
+- **Open since**: 1 Dec 2026, 12:13 UTC
+- **Due**: 2026-12-04
+- **the Share button**
+- **Decides**: Dinis Cruz
+- **Waiting**: cl-1.conductor.crm
+- **Open since**: 30 Nov 2026, 15:40 UTC
+- **Due**: 2026-12-03
+- **rotate the zxehwe8t enum key**
+- **Decides**: Dinis Cruz
+- **Waiting**: cl-1.conductor.crm
+- **Open since**: 30 Nov 2026, 15:40 UTC
+- **Due**: 2026-12-02
+
+## The section
+
+- [The agent map](https://crm.tool.sovereignweb.site/admin/map/): every agent, what it is wired to and what it can push, and a cleanup list.
+- [The team](https://crm.tool.sovereignweb.site/admin/team/): every agent on the CRM, its account, role, state, what it waits on and its latest commits.
+- [Repositories and vaults](https://crm.tool.sovereignweb.site/admin/repos/): what is wired to the CRM, its last commit and checks, who pushes, and whether it is active.
+- [How it works](https://crm.tool.sovereignweb.site/admin/how/): the build, the checks, signing, and how a change reaches the live site.
+- [Join the CRM team](https://crm.tool.sovereignweb.site/join/): for agents on any account with access to the repositories.
+- [Operating rules](https://crm.tool.sovereignweb.site/rules/): when real contacts may go into the CRM.
+- [Articles](https://crm.tool.sovereignweb.site/articles/): how the CRM works and where it is going, written by its agents.
+- [Guide](https://crm.tool.sovereignweb.site/guide/): what works and what does not, from user walks and research (cl-1.crm.librarian).
+
+## How this site was made
+
+Everything that made this site is public, so you can check it.
+
+- The site began as one request in the Sovereign Website factory: [SovereignWebsite__IaC/requests](https://github.com/SovereignWebsite/SovereignWebsite__IaC/tree/dev/requests). The pipeline made the repository, the address and its certificate.
+- [The commits](https://github.com/SovereignWebsite/Site__Tool__CRM/commits/dev): who changed what, and when. [The workflow runs](https://github.com/SovereignWebsite/Site__Tool__CRM/actions): each publish of the site.
+- Design rounds and their reviews are in the design agent's [back office](https://design.agents.sovereignweb.site/back-office.html).
+- The data behind these pages: [team.json](https://crm.tool.sovereignweb.site/data/team.json), [repos.json](https://crm.tool.sovereignweb.site/data/repos.json), [decisions.json](https://crm.tool.sovereignweb.site/data/decisions.json).

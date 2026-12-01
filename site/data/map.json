@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.map/1",
- "read": "2026-12-01T14:57Z",
+ "read": "2026-12-01T15:56Z",
  "sessions_shown": false,
  "sessions_checked": "2026-12-01T13:12Z",
  "sessions_checked_from": "account A (cl-1)",
@@ -57,6 +57,7 @@
     "cl-1.crm.design@SovereignWebsite.dinis",
     "cl-1.crm.historian@SovereignWebsite.dinis",
     "cl-1.crm.librarian@SovereignWebsite.dinis",
+    "cl-1.crm.ontologist@SovereignWebsite.dinis",
     "cl-1.crm.pm@SovereignWebsite.dinis",
     "cl-1.crm.qa@SovereignWebsite.dinis"
    ],
@@ -100,18 +101,6 @@
     "cl-1.crm.pm@SovereignWebsite.dinis"
    ],
    "why": "Its file should list the repositories and branches it works on."
-  },
-  {
-   "kind": "mismatch",
-   "title": "Signed commits on a repository it does not list",
-   "agents": [
-    "cl-1.crm.llm@SovereignWebsite.dinis: Site__Tool__CRM",
-    "cl-1.crm.ontologist@SovereignWebsite.dinis: Site__Tool__CRM",
-    "cl-1.crm.pm@SovereignWebsite.dinis: Site__Tool__CRM",
-    "cl-1.crm.qa@SovereignWebsite.dinis: Site__Tool__CRM",
-    "cl-1.crm.vault-app@SovereignWebsite.dinis: Site__Tool__CRM"
-   ],
-   "why": "Its file should list every repository it writes to."
   }
  ]
 }

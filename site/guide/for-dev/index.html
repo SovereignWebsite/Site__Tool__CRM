@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide for dev: CRM</title>
+<meta name="description" content="The CRM guide for dev: 73 entries, what went wrong first.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/for-dev/">
+<meta property="og:title" content="Guide for dev: CRM">
+<meta property="og:description" content="The CRM guide for dev: 73 entries, what went wrong first.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Guide for dev: CRM">
+<meta name="twitter:description" content="The CRM guide for dev: 73 entries, what went wrong first.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/for-dev/">
+<link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
+<link rel="alternate" type="text/markdown" href="/guide/index.md" title="Agent view (Markdown)">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/assets/sws-version.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/guide/">Guide</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Guide</div>
+<h1>The guide for dev</h1>
+<p class="next"><strong>Next:</strong> start with what went wrong; each entry opens on its theme page with why, an example and its source.</p>
+<p><a href="/guide/">All of the guide</a></p>
+<h2 id="wrong">What went wrong (37)</h2>
+<ul class="plain">
+<li><a href="/guide/trust-safety-and-the-rules/#g06">G06</a> No API key in the page <span class="tag">does not work</span></li>
+<li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g14">G14</a> After a reload, reopen the last vault; never drop back to the demo <span class="tag">bad, fixed</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g18">G18</a> Today: one card per company with every reason that applies <span class="tag">does not work, fixed</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g20">G20</a> Say each status once ("Overdue · since 21 Nov") <span class="tag">bad, fixed</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g24">G24</a> The board and the company page must agree on status <span class="tag">bad</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g25">G25</a> Follow-ups clear when a reply is logged; new contact restarts the 5-day clock <span class="tag">bad, fixed</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g29">G29</a> No wide tables on a phone; no sideways page scroll at 390 px <span class="tag">does not work</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g31">G31</a> The header stays on one row at 1280 px; if it cannot, two rows from 641 to 1399 px <span class="tag">bad, fixed</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g32">G32</a> One header per page <span class="tag">bad</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g33">G33</a> Every form control and button has a label; a level-one heading exists before the script runs; the banner sits inside main <span class="tag">bad, fixed</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g38">G38</a> The company page opens at the top on a phone, and the button says Save, not "Show what will be written" <span class="tag">bad</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g39">G39</a> Every page keeps the full menu <span class="tag">bad</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g40">G40</a> Touch screens need their own path: a Paste button, 44 px targets, no "Ctrl+V or right-click" wording <span class="tag">does not work, fixed</span></li>
+<li><a href="/guide/keys-qr-and-import/#g44">G44</a> QR: error-correction level M for large keys, retry at twice the size, a wide white margin, pad pictures before decoding <span class="tag">bad, fixed</span></li>
+<li><a href="/guide/keys-qr-and-import/#g46">G46</a> An import row naming a person with no email is refused whole <span class="tag">bad, fixed</span></li>
+<li><a href="/guide/keys-qr-and-import/#g47">G47</a> Test with organisations that have no domain <span class="tag">bad, fixed</span></li>
+<li><a href="/guide/how-the-agents-work/#g63">G63</a> Check the deploy, not the push <span class="tag">bad, lesson</span></li>
+<li><a href="/guide/how-the-agents-work/#g64">G64</a> Never copy a built index.html over the site's own; copy only changed files <span class="tag">bad, lesson</span></li>
+<li><a href="/guide/home-learning-and-joining/#g68">G68</a> A decision someone waits on is public: a "Waiting on" panel on /admin/, by title, with who decides and since when <span class="tag">does not work, fixed</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g73">G73</a> Never show an error for something the reader did not do <span class="tag">bad, fixed (v0.1.92)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g74">G74</a> One label, one destination: links that share a name go to the same place <span class="tag">bad, fixed (v0.1.92), a small new slip (v0.1.103)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g75">G75</a> Test every primary button at 320 px and 390 px: buttons wrap, labels stay short <span class="tag">bad, fixed (v0.1.92)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g77">G77</a> Errors say what to do next, in the reader's words: no protocol names, and an empty input gets its own message <span class="tag">bad, fixed (v0.1.99)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g79">G79</a> A question waiting for someone is findable from the board and from Today, and an overdue one is marked like an overdue next step <span class="tag">does not work, fixed (v0.1.96)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g80">G80</a> A confirm step leads with a plain summary; the exact files fold under "Show the files" <span class="tag">bad, fixed (v0.1.96)</span></li>
+<li><a href="/guide/the-design-ledger/#g83">G83</a> Working pages use the width; reading pages keep a reading measure <span class="tag">bad, fix applied</span></li>
+<li><a href="/guide/the-design-ledger/#g84">G84</a> A page answers a question; the answer goes on the first screen <span class="tag">bad, fix applied</span></li>
+<li><a href="/guide/the-design-ledger/#g85">G85</a> Show the shape, then the rows, then detail on demand <span class="tag">bad, fix applied</span></li>
+<li><a href="/guide/the-design-ledger/#g86">G86</a> Grey is for what matters least; state carried by shape, colour and a word <span class="tag">bad, fix applied</span></li>
+<li><a href="/guide/the-design-ledger/#g88">G88</a> One path, one set of words, the same steps everywhere <span class="tag">bad, fix sent</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g89">G89</a> When a fix changes what a step says, check the next step agrees <span class="tag">bad, regressed (v0.1.103)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g90">G90</a> A fix to a message covers every route into the same action <span class="tag">bad, fixed (v0.1.99)</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g92">G92</a> The task before the chrome on a phone <span class="tag">bad</span></li>
+<li><a href="/guide/the-design-ledger/#g93">G93</a> Ask for proof in proportion to the risk: once per session, or at a sensitive step, never on every page load <span class="tag">bad, fix sent</span></li>
+<li><a href="/guide/the-design-ledger/#g99">G99</a> Every page passes the same accessibility checks the deploy runs <span class="tag">bad, fix new</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g100">G100</a> When steps are renumbered, search the whole page and every message for the old numbers <span class="tag">bad</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g101">G101</a> Messages point to the path the page now leads with <span class="tag">bad</span></li>
+</ul>
+<h2 id="works">What works, principles and rules (36)</h2>
+<ul class="plain">
+<li><a href="/guide/trust-safety-and-the-rules/#g01">G01</a> Never send. Draft it; a person sends it <span class="tag">decided</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g02">G02</a> Real contacts follow the four rules: lawful basis (business contacts only), removal on request, review 12 months after the last action, named key holders only with keys passed browser to browser <span class="tag">decided</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g03">G03</a> Show the exact file before writing; only a person's press on Write it writes, as one small commit <span class="tag">works</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g05">G05</a> Turn Ask (the model panel) off for a confidential vault; show what is sent first; label every answer as written by a model, with its cost; read aloud with on-device voices only <span class="tag">good</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g08">G08</a> Synthetic people may only have reserved-domain addresses (example.com/net/org, .invalid) <span class="tag">good</span></li>
+<li><a href="/guide/trust-safety-and-the-rules/#g09">G09</a> Clipboard text reaches the parser only if it looks like a code; errors never echo the pasted text <span class="tag">good</span></li>
+<li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g11">G11</a> Demo mode is the default, always one button away, and every screen names its mode <span class="tag">works</span></li>
+<li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g12">G12</a> The demo band is on every page, sticky, in words, never only a word in a corner <span class="tag">good, was bad</span></li>
+<li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g13">G13</a> Show the open vault on every page ("Vault: name", top right, beside the switcher) <span class="tag">good, was bad</span></li>
+<li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g15">G15</a> Requests are real, so their wording is honest and not demo <span class="tag">good</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g21">G21</a> Name the person on each card, not only the company <span class="tag">good</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g22">G22</a> Let people act from the list (Write the follow-up, Review and send on each row) <span class="tag">good</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g26">G26</a> Guard against a second nudge: "Reached before: log this anyway?" with the count and last date <span class="tag">good</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g30">G30</a> On phones, stack table rows and keep each cell's label (data-label from the column heading) <span class="tag">works</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g34">G34</a> Targets at least 24 px, and 44 px on phones <span class="tag">good, partly done</span></li>
+<li><a href="/guide/phones-layout-and-accessibility/#g35">G35</a> Status by words and shape, never colour alone (triangle overdue, folded page draft, ring follow-up, diamond coming up; shields for key status) <span class="tag">good</span></li>
+<li><a href="/guide/keys-qr-and-import/#g43">G43</a> A read-only key shows "Cannot write" with the button disabled; bad input is refused in plain words <span class="tag">works</span></li>
+<li><a href="/guide/keys-qr-and-import/#g45">G45</a> Accept many codes at once (pictures, text files, a zip); open them together and list what failed <span class="tag">works</span></li>
+<li><a href="/guide/keys-qr-and-import/#g48">G48</a> Provide an export to CSV <span class="tag">good</span></li>
+<li><a href="/guide/keys-qr-and-import/#g49">G49</a> Unknown or newer vault fields are warnings, not errors <span class="tag">good</span></li>
+<li><a href="/guide/how-the-agents-work/#g65">G65</a> Test a CSS patch on the live page (swap style.css with a Playwright route) and check the computed result; re-run axe every time <span class="tag">works</span></li>
+<li><a href="/guide/how-the-agents-work/#g71">G71</a> A check fails: fix the cause; never skip, disable or weaken it <span class="tag">decided</span></li>
+<li><a href="/guide/the-design-ledger/#g87">G87</a> A design is a point of view; a theme is colour and type on top <span class="tag">decided (Dinis), fix proposed</span></li>
+<li><a href="/guide/the-design-ledger/#g94">G94</a> Each person's sensitive data lives in a vault only they hold <span class="tag">requirement (Dinis), fix sent</span></li>
+<li><a href="/guide/the-design-ledger/#g95">G95</a> Verify a person with more than one factor, reusing what the team already runs <span class="tag">requirement (Dinis), fix sent</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g96">G96</a> In the demo, read dates against the demo's clock, not today's <span class="tag">works (lesson); the finding it replaces is withdrawn</span></li>
+<li><a href="/guide/first-steps-for-an-invitee/#g97">G97</a> An automatic check finds a field by its visible label, not by its position or type <span class="tag">works (lesson)</span></li>
+<li><a href="/guide/dinis-s-principles/#g102">G102</a> The bigger the software, the simpler it becomes <span class="tag">principle (Dinis)</span></li>
+<li><a href="/guide/dinis-s-principles/#g103">G103</a> A page has only the features its user and use case need; challenge every feature, on every page and for every user <span class="tag">principle (Dinis)</span></li>
+<li><a href="/guide/dinis-s-principles/#g104">G104</a> The UI adapts to the person and the task <span class="tag">principle (Dinis), next step not yet done</span></li>
+<li><a href="/guide/dinis-s-principles/#g105">G105</a> Every CRM page has a human view and an agent view (JSON, or Markdown in some cases) <span class="tag">principle (Dinis), next step not yet done</span></li>
+<li><a href="/guide/dinis-s-principles/#g107">G107</a> An agent in the browser is visible, understandable, replayable, and kept from going too far <span class="tag">principle (Dinis), next step not yet done</span></li>
+<li><a href="/guide/dinis-s-principles/#g108">G108</a> Run this project from the CRM: who is working on what, which decisions wait, what flow is happening <span class="tag">principle (Dinis)</span></li>
+<li><a href="/guide/dinis-s-principles/#g111">G111</a> Before anything is sent automatically: a known blast radius, sign-off by a person, ownership and accountability <span class="tag">principle (Dinis)</span></li>
+<li><a href="/guide/dinis-s-principles/#g113">G113</a> Hand-overs and keys reach a person as QR pictures only: never a long link or key text <span class="tag">principle (Dinis), in the CLAUDE.md draft awaiting his yes; not yet followed on v0.1.112</span></li>
+<li><a href="/guide/how-the-agents-work/#g114">G114</a> Rate every page on one ladder, with evidence, and raise the lowest first: U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary <span class="tag">good, draft</span></li>
+</ul>
+</main>
+<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
+<p class="agent-view">For agents: this page as <a href="/guide/index.json">JSON</a> (crm.view/1) or <a href="/guide/index.md">Markdown</a>.</p></footer>
+</body>
+</html>

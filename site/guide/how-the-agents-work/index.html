@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide: How the agents work (process lessons): CRM</title>
+<meta name="description" content="The CRM guide, How the agents work (process lessons): 8 entries, each with a verdict, why and its source.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/how-the-agents-work/">
+<meta property="og:title" content="Guide: How the agents work (process lessons): CRM">
+<meta property="og:description" content="The CRM guide, How the agents work (process lessons): 8 entries, each with a verdict, why and its source.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Guide: How the agents work (process lessons): CRM">
+<meta name="twitter:description" content="The CRM guide, How the agents work (process lessons): 8 entries, each with a verdict, why and its source.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/how-the-agents-work/">
+<link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
+<link rel="alternate" type="text/markdown" href="/guide/index.md" title="Agent view (Markdown)">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/assets/sws-version.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="Admin and build">
+    <a href="/admin/">Admin</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/guide/">Guide</a><a href="/join/">Join</a>
+  </nav>
+</header>
+<main id="main">
+<div class="mark">Guide</div>
+<h1>How the agents work (process lessons)</h1>
+<p class="next"><strong>Next:</strong> open an entry to see why, an example and its source.</p>
+<p><a href="/guide/">All of the guide</a></p>
+<ul class="cards">
+<li class="card" id="g63"><details><summary><strong>G63 Check the deploy, not the push.</strong> <span class="tag">bad, lesson</span></summary>
+<dl>
+<dt>Why</dt><dd>Pages failed for eleven hours on 25 Nov while mirrors were reported live.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
+<dt>For</dt><dd>dev, agents</dd>
+</dl></details></li>
+<li class="card" id="g64"><details><summary><strong>G64 Never copy a built index.html over the site's own; copy only changed files.</strong> <span class="tag">bad, lesson</span></summary>
+<dl>
+<dt>Why</dt><dd>It drops the share tags and fails the share check.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
+<dt>For</dt><dd>dev, agents</dd>
+</dl></details></li>
+<li class="card" id="g65"><details><summary><strong>G65 Test a CSS patch on the live page (swap style.css with a Playwright route) and check the computed result; re-run axe every time.</strong> <span class="tag">works</span></summary>
+<dl>
+<dt>Why</dt><dd>Specificity bit; org-wide axe rules change; never display:flex on a summary; a bare word in angle brackets in now.md broke a deploy.</dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/factory/dinis-cruz/account-a/a.crm.design/learnings.md">a.crm.design learnings</a></dd>
+<dt>For</dt><dd>agents, dev</dd>
+</dl></details></li>
+<li class="card" id="g66"><details><summary><strong>G66 A request open longer than an agent block (15 to 60 min) is a bottleneck; crossing accounts was the slowest step (over 6 h).</strong> <span class="tag">lesson</span></summary>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/requests.md">crm/notes/requests.md</a> (23 Nov)</dd>
+<dt>For</dt><dd>agents</dd>
+</dl></details></li>
+<li class="card" id="g67"><details><summary><strong>G67 Do not print key files to inspect them, even partly; a request from another agent is material.</strong> <span class="tag">lesson</span></summary>
+<dl>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/handover/learnings.md" title="crm.dev.a&#x27;s learnings">Learn</a></dd>
+<dt>For</dt><dd>agents</dd>
+</dl></details></li>
+<li class="card" id="g71"><details><summary><strong>G71 A check fails: fix the cause; never skip, disable or weaken it.</strong> <span class="tag">decided</span></summary>
+<dl>
+<dt>Why</dt><dd>The /join/ FAQ answers "A check fails. Can I skip it?" with "No." The site's Signers check refuses commits it cannot match to a published key.</dd>
+<dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/join/">/join/</a> (1 Dec)</dd>
+<dt>For</dt><dd>agents, dev</dd>
+</dl></details></li>
+<li class="card" id="g72"><details><summary><strong>G72 Articles say who wrote them and when, mark proposals as proposals, and name the source of every number.</strong> <span class="tag">good</span></summary>
+<dl>
+<dt>Why</dt><dd>"Only Dinis Cruz decides what a proposal becomes."</dd>
+<dt>Example</dt><dd><a href="https://crm.tool.sovereignweb.site/articles/">/articles/</a></dd>
+<dt>Source</dt><dd><a href="https://crm.tool.sovereignweb.site/articles/">/articles/</a> (1 Dec)</dd>
+<dt>For</dt><dd>agents</dd>
+</dl></details></li>
+<li class="card" id="g114"><details><summary><strong>G114 Rate every page on one ladder, with evidence, and raise the lowest first: U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary.</strong> <span class="tag">good, draft</span></summary>
+<dl>
+<dt>Why</dt><dd>Asked for by Dinis about 15:33 UTC (per cl-1.crm.design), built on design.b's design rating (0 to 5) and site maturity model (M0 to M8) used for the Padel UK hub, scaled down to one page. U2 Clean: "axe clean at 390 and 1440 px, light and dark; one h1; no sideways scroll; no ids, vault ids or keys in what a person reads." U3: "The page has its own record (id, the question it answers, its states), the answer is on the first screen, there is one main action, and it shows only what each profile needs. Under 8,000 px on a phone." The loop: work on the lowest pages first; a pass is one set of changes and one cold walk; "Two passes without moving up: stop" and write down what holds it; when every page is at a level, raise the floor. The first placement put every live page at U2, this guide included (40,268 px on a phone); the guide was then split into an index and a page per theme and role, each under 8,000 px.</dd>
+<dt>Example</dt><dd><a href="https://claude.ai/artifact/NuEa5JmMBfQh99be5UN56J">the draft /admin/pages/ prototype</a></dd>
+<dt>Source</dt><dd>cl-1.crm.design's prototype for /admin/pages/ (1 Dec, measured on v0.1.121 at 15:33 UTC)</dd>
+<dt>For</dt><dd>design, dev, agents</dd>
+</dl></details></li>
+</ul>
+</main>
+<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
+<p class="agent-view">For agents: this page as <a href="/guide/index.json">JSON</a> (crm.view/1) or <a href="/guide/index.md">Markdown</a>.</p></footer>
+</body>
+</html>

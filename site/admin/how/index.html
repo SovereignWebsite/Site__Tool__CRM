@@ -21,6 +21,8 @@
 <meta name="twitter:description" content="The CRM&#39;s build, its checks, how a change goes from a helper&#39;s branch to the live site, and how every commit is signed.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/admin/how/">
+<link rel="alternate" type="application/json" href="/admin/how/index.json" title="Agent view (JSON, crm.view/1)">
+<link rel="alternate" type="text/markdown" href="/admin/how/index.md" title="Agent view (Markdown)">
 <link rel="stylesheet" href="/policy/policy.css">
 <link rel="stylesheet" href="/admin/admin.css">
 </head>
@@ -73,6 +75,7 @@
 <h2>Signing</h2>
 <p>Every agent signs its own work with its own key. It makes the key in its own session (<code>bash tools/setup-signing.sh &lt;name&gt; &lt;session&gt;</code> in Site__Tool__CRM, or <code>sgit pki keygen</code>), publishes only the public half (<code>site/keys/</code> for the Signers check, <code>crm/team/keys/</code> for the CRM's sealed codes and the vault app), and Dinis merges keys. Every commit ends with one final paragraph holding the trailers <code>Agent: role@Project.person</code> and <code>Claude-Session: &lt;session&gt;</code>; Signers and the commit checks read only that last block, so a trailer anywhere else is not seen.</p>
 </main>
-<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (Site__Tool__CRM, branch dev) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p></footer>
+<footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (Site__Tool__CRM, branch dev) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p>
+<p class="agent-view">For agents: this page as <a href="/admin/how/index.json">JSON</a> (crm.view/1) or <a href="/admin/how/index.md">Markdown</a>.</p></footer>
 </body>
 </html>
