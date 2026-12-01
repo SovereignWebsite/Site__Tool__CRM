@@ -1,5 +1,5 @@
 {
-  "slug": "09-outbox",
+  "slug": "e09-outbox",
   "title": "Writing an email, and signing it off",
   "base": "https://crm.tool.sovereignweb.site",
   "clock": "2026-11-24T10:00:00Z",
@@ -119,7 +119,8 @@
       "mark": "#pending",
       "stay": true,
       "caption": "Sign off signs this exact email with your browser's key, for one batch. The signature and fingerprints are hidden here.",
-      "seconds": 8
+      "seconds": 8,
+      "loose": true
     },
     {
       "do": [
@@ -144,5 +145,8 @@
       "caption": "The Email Cell's page checks every signature again and sends the batch on one press. In the demo, nothing is sent.",
       "seconds": 7
     }
-  ]
+  ],
+  "mask_labels": {
+    "#pending:has-text(\"Sign off\") pre:visible": "signature: hidden"
+  }
 }

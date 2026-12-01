@@ -1,0 +1,128 @@
+{
+ "slug": "v2-your-key",
+ "title": "Adding your key",
+ "site": "https://crm.tool.sovereignweb.site",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+ "clock": "2026-11-24T10:00:00Z",
+ "width": 1280,
+ "height": 720,
+ "seconds": 78,
+ "presenter": "Studio",
+ "scenes": [
+  {
+   "caption": "Everyone on the team has a key. Here is how yours is made, sent, and recorded.",
+   "seconds": 6,
+   "card": {
+    "title": "Adding your key",
+    "sub": "Your browser makes your key. You send its public half to the team, and the team records it on you.",
+    "foot": "Two made-up people: you are Sam Sample, and Rui Kowalski is a demo contact. Keys and fingerprints are hidden."
+   }
+  },
+  {
+   "caption": "Press You, type your name, and press Log in. That makes your key.",
+   "seconds": 5,
+   "box": {
+    "x": 106,
+    "y": 420,
+    "w": 560,
+    "h": 128
+   },
+   "screen": "s-41f57e65d7ed07a3.webp"
+  },
+  {
+   "caption": "The key lives in this browser. Its private half never leaves it, and cannot be copied out. Its fingerprint is hidden here.",
+   "seconds": 8,
+   "box": {
+    "x": 106,
+    "y": 353,
+    "w": 1068,
+    "h": 20
+   },
+   "screen": "s-13993d10a1f09b55.webp"
+  },
+  {
+   "caption": "Its public half is this QR code (hidden here). Copy it as an image or text, and send it to whoever keeps the team's vault.",
+   "seconds": 10,
+   "box": {
+    "x": 106,
+    "y": 110,
+    "w": 522,
+    "h": 606
+   },
+   "screen": "s-5706cce8b3631836.webp"
+  },
+  {
+   "caption": "It works the other way too: record each person's key once you have it from them directly.",
+   "seconds": 7,
+   "card": {
+    "title": "Their keys too",
+    "sub": "Once someone gives you their key directly, record it on them. Then the CRM shows who has a verified key.",
+    "foot": "Only add a key you got from them directly."
+   }
+  },
+  {
+   "caption": "On a company's page, each person shows No key yet, or their verified key. Rui Kowalski has none. Press Add their key.",
+   "seconds": 8,
+   "box": {
+    "x": 124,
+    "y": 344,
+    "w": 1050,
+    "h": 32
+   },
+   "screen": "s-812bed8690595aa5.webp"
+  },
+  {
+   "caption": "Drop the QR code they sent you, or paste its text (hidden here), and choose which of the two you used.",
+   "seconds": 8,
+   "box": {
+    "x": 124,
+    "y": 202,
+    "w": 1050,
+    "h": 458
+   },
+   "screen": "s-cc6f5c8dfd71a970.webp"
+  },
+  {
+   "caption": "The page shows what will be written: their key, signed for by you. You need not read the file.",
+   "seconds": 7,
+   "box": {
+    "x": 106,
+    "y": 309,
+    "w": 1068,
+    "h": 407
+   },
+   "screen": "s-b29eccf182440d94.webp"
+  },
+  {
+   "caption": "Write it, and Rui shows Verified key. In the demo, nothing is saved.",
+   "seconds": 5,
+   "box": {
+    "x": 686,
+    "y": 655,
+    "w": 162,
+    "h": 22
+   },
+   "screen": "s-6f28f047235b8bd9.webp"
+  },
+  {
+   "caption": "On Contacts, each person's key shows in their row: Rui now has a verified key, most others have none yet.",
+   "seconds": 8,
+   "box": {
+    "x": 106,
+    "y": 376,
+    "w": 1068,
+    "h": 65
+   },
+   "screen": "s-a2a4fd09057348df.webp"
+  },
+  {
+   "caption": "Only record a key you got from them directly: then you know which key is theirs.",
+   "seconds": 6,
+   "card": {
+    "title": "Why it matters",
+    "sub": "Only record a key you got from the person directly. Then you know which key is theirs when you send to them.",
+    "foot": "crm.tool.sovereignweb.site · how-to: crm.tool.sovereignweb.site/how-to/"
+   }
+  }
+ ]
+}

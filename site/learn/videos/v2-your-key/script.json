@@ -1,0 +1,172 @@
+{
+  "slug": "v2-your-key",
+  "title": "Adding your key",
+  "base": "https://crm.tool.sovereignweb.site",
+  "clock": "2026-11-24T10:00:00Z",
+  "seed": 42,
+  "share": 3,
+  "permissions": [
+    "clipboard-read",
+    "clipboard-write"
+  ],
+  "mask": [
+    "img.qr:visible",
+    "#mykey:visible",
+    "#pending pre:visible",
+    "[data-keytext]:visible"
+  ],
+  "redact": [
+    "main h1 + p",
+    "#pending",
+    "span.badge.key-ok",
+    "main table"
+  ],
+  "scenes": [
+    {
+      "card": {
+        "title": "Adding your key",
+        "sub": "Your browser makes your key. You send its public half to the team, and the team records it on you.",
+        "foot": "Two made-up people: you are Sam Sample, and Rui Kowalski is a demo contact. Keys and fingerprints are hidden."
+      },
+      "caption": "Everyone on the team has a key. Here is how yours is made, sent, and recorded.",
+      "seconds": 6
+    },
+    {
+      "do": [
+        {
+          "goto": "/app/#/me"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "main form",
+      "caption": "Press You, type your name, and press Log in. That makes your key.",
+      "seconds": 5
+    },
+    {
+      "do": [
+        {
+          "fill": [
+            "#li-name",
+            "Sam Sample"
+          ]
+        },
+        {
+          "click": "main button:has-text(\"Log in\")"
+        },
+        {
+          "wait": "#mykey"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "main h1 + p",
+      "caption": "The key lives in this browser. Its private half never leaves it, and cannot be copied out. Its fingerprint is hidden here.",
+      "seconds": 8
+    },
+    {
+      "mark": "section.give",
+      "caption": "Its public half is this QR code (hidden here). Copy it as an image or text, and send it to whoever keeps the team's vault.",
+      "seconds": 10
+    },
+    {
+      "card": {
+        "title": "Their keys too",
+        "sub": "Once someone gives you their key directly, record it on them. Then the CRM shows who has a verified key.",
+        "foot": "Only add a key you got from them directly."
+      },
+      "caption": "It works the other way too: record each person's key once you have it from them directly.",
+      "seconds": 7
+    },
+    {
+      "do": [
+        {
+          "hash": "#/company/o06"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "main li:has-text(\"rui.kowalski@ventures.example.net\")",
+      "caption": "On a company's page, each person shows No key yet, or their verified key. Rui Kowalski has none. Press Add their key.",
+      "seconds": 8
+    },
+    {
+      "do": [
+        {
+          "click": "main li:has-text(\"rui.kowalski@ventures.example.net\") >> text=Add their key"
+        },
+        {
+          "keyfrom": {
+            "name": "Rui Kowalski",
+            "into": "[data-keytext=\"p06\"]"
+          }
+        },
+        {
+          "select": [
+            "[data-keyhow=\"p06\"]",
+            "text"
+          ]
+        }
+      ],
+      "mark": "main li:has-text(\"rui.kowalski@ventures.example.net\")",
+      "scroll_by": 60,
+      "caption": "Drop the QR code they sent you, or paste its text (hidden here), and choose which of the two you used.",
+      "seconds": 8
+    },
+    {
+      "do": [
+        {
+          "click": "form.add-key[data-person=\"p06\"] button[type=submit]"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "#pending",
+      "stay": true,
+      "caption": "The page shows what will be written: their key, signed for by you. You need not read the file.",
+      "seconds": 7
+    },
+    {
+      "do": [
+        {
+          "click": "#w-go"
+        }
+      ],
+      "mark": "span.badge.key-ok",
+      "caption": "Write it, and Rui shows Verified key. In the demo, nothing is saved.",
+      "seconds": 5
+    },
+    {
+      "do": [
+        {
+          "hash": "#/contacts"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "main tr:has-text(\"Rui Kowalski\")",
+      "caption": "On Contacts, each person's key shows in their row: Rui now has a verified key, most others have none yet.",
+      "seconds": 8
+    },
+    {
+      "card": {
+        "title": "Why it matters",
+        "sub": "Only record a key you got from the person directly. Then you know which key is theirs when you send to them.",
+        "foot": "crm.tool.sovereignweb.site · how-to: crm.tool.sovereignweb.site/how-to/"
+      },
+      "caption": "Only record a key you got from them directly: then you know which key is theirs.",
+      "seconds": 6
+    }
+  ],
+  "mask_labels": {
+    "img.qr:visible": "QR code: hidden",
+    "#mykey:visible": "key text: hidden",
+    "#pending pre:visible": "file: hidden",
+    "[data-keytext]:visible": "key text: hidden"
+  }
+}

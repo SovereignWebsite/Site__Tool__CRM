@@ -1,20 +1,22 @@
 {
-  "slug": "02-today-and-actions",
-  "site_version": "v0.1.44 · ed7f471 · 2026-11-24",
+  "slug": "e02-today-and-actions",
+  "site_version": "v0.1.71 · 7818799 · 2026-12-01",
   "clock": "2026-11-24T10:00:00Z",
   "scenes": 13,
   "screens": {
-    "s-4817d5fb8930c69c.webp": "d8562874fa9e8496705446ad3c237baa4ac06c0877157eaf244fdf1de3608f60",
-    "s-bc59985bcb194241.webp": "6eb1781b824e2a236b3d67e019fb97d27c7ab31b8669cb0f59669bf4d6eb650c",
-    "s-06bbf56fae21dc51.webp": "085c27166ca58d1a114a2e50bf2dd564d22425046ff9523fbf1fd283610f195e",
-    "s-9a65113ad87b61c3.webp": "2f58eb71b4ed5068fa7f4c512b2cb2a6d9dc75935cedf793426c381eaa452912",
-    "s-a620bf79c07cb38d.webp": "a237c9a0871a4c63f3cb8866fb6e3709ac6877e8bbce214be2652df0742a0b87",
-    "s-1bb940e4da0f7e84.webp": "cd89eecf5da5b43574154bb6a338f42587b9dc020aea1486c6c71125ace9202b",
-    "s-e02a32432d11dfd5.webp": "49f20206e5e3de2cd5ab8ecfeebe634b9e3cade3b33ab8c736c7e7435b711d29",
-    "s-c9ea9f10d8448869.webp": "00e56f670d6a16875d5d925f65493dc41a9fac45345afa2595772b662524ab40",
-    "s-56d330ef96db1729.webp": "86e9862e360a0faf6b95635cf8e1a780ba959ded6d960e83ef0ba81dd959a17f"
+    "s-965b9ca4918b27fd.webp": "55eb03a3cf9e3e14cfa7a22655bca812a9367b71ef9e5d6f6e17cce8c4218cfd",
+    "s-6a0eed5eb9b8ee06.webp": "ca16dccc357438695b0e839bb689b0b8d7d3f352b36f961bea8abaf4412ef081",
+    "s-df8ce4f7b00f1c27.webp": "e65f0fefb4dc47e732c2e6f077d0ab1459899fc9b330922c40d6ed44b9fd0ad4",
+    "s-89054ea693926f37.webp": "ee30d7ba5b23b1e3c189881c5bb619e8838493ca4c2d0dc896fbac47bb451aad",
+    "s-a52ced6f02be7717.webp": "47f552733da02663824b8996088ce1f99d0017f6380a0f238133f70028e049f9",
+    "s-61128e817cf9352f.webp": "15d8a4e6cb99307f9973555afb4e6f9b6a221270aca9cb0d9b86685c4916e4e1",
+    "s-d58f2ed33551f280.webp": "36585672c89f7c0274c870965175e6269f423ea4dccd039a68feb283250b63a7",
+    "s-ba1c30bc75d08642.webp": "b69b931413e527724215d2b2245ad6bc8057e290afe9c18f27e56c433a8d5872",
+    "s-5c572208c479b6e8.webp": "601f2b6a2605ebf5b475cb525c32156e2fc5bc72da9ef18a1b4e689b34f24126",
+    "s-56263e3c748d18fe.webp": "c9cae02da9cafd8ef45b73b60f3bf17970dd76d9a5ef21aae400dc72a486d187",
+    "s-ee4c52a66bf87df1.webp": "f6a27ecb173d57eb67b2338a82f59dd6ad57af3b58412fd3166cafa244b82591"
   },
-  "scenes_json_sha256": "e214e2c0e795f37cd6a7ba9b4da9b4701b616996c05a80e5f5c02d97b0a8a972",
-  "made_by": "a.crm.studio@SovereignWebsite.dinis",
+  "scenes_json_sha256": "aef503fd117c6e826907b9229796ae7c637d17f6ea0ed14c128056219fea026d",
+  "made_by": "c.crm.studio@SovereignWebsite.dinis",
   "tool": "studio/capture.mjs"
 }

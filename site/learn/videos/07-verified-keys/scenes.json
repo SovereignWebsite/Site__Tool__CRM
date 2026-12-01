@@ -1,8 +1,8 @@
 {
- "slug": "07-verified-keys",
+ "slug": "e07-verified-keys",
  "title": "Verified keys on people",
  "site": "https://crm.tool.sovereignweb.site",
- "site_version": "v0.1.55 · 4715134 · 2026-11-25",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
  "clock": "2026-11-24T10:00:00Z",
  "width": 1280,
  "height": 720,
@@ -23,11 +23,11 @@
    "seconds": 6,
    "box": {
     "x": 106,
-    "y": 124,
+    "y": 280,
     "w": 1068,
     "h": 60
    },
-   "screen": "s-52a0857efebafe46.webp"
+   "screen": "s-13993d10a1f09b55.webp"
   },
   {
    "caption": "On a company's page, each person shows No key yet, or their verified key. Rui Kowalski has none.",
@@ -38,7 +38,7 @@
     "w": 1050,
     "h": 32
    },
-   "screen": "s-771818a1fd49a132.webp"
+   "screen": "s-01c5e42f49b9fc1a.webp"
   },
   {
    "caption": "Add their key: drop the QR code Rui sent you from their You page, or paste its text. Only add a key you got from them directly.",
@@ -49,7 +49,7 @@
     "w": 1050,
     "h": 458
    },
-   "screen": "s-c972941dc8ee12a3.webp"
+   "screen": "s-23945e0688d41179.webp"
   },
   {
    "caption": "Here, Rui's key text, pasted and hidden, and how it reached you: their key text.",
@@ -60,40 +60,40 @@
     "w": 1050,
     "h": 458
    },
-   "screen": "s-23de71094f81c697.webp"
+   "screen": "s-81a9f7a60572c6b4.webp"
   },
   {
    "caption": "The page checks it and shows what will be written: Rui's key and its fingerprint, signed for by you. The file's contents are hidden here.",
    "seconds": 8,
    "box": {
     "x": 106,
-    "y": 124,
+    "y": 309,
     "w": 1068,
-    "h": 558
+    "h": 407
    },
-   "screen": "s-7a161c9da22b0397.webp"
+   "screen": "s-ed1ae4bd988f5616.webp"
   },
   {
    "caption": "Write it, and Rui shows Verified key, with the start of its fingerprint.",
    "seconds": 6,
    "box": {
     "x": 686,
-    "y": 349,
+    "y": 655,
     "w": 162,
     "h": 22
    },
-   "screen": "s-e8c468467eb25aac.webp"
+   "screen": "s-00fa559a05f77ca9.webp"
   },
   {
    "caption": "Contacts has a Key column: who has a verified key, and who has none yet.",
    "seconds": 6,
    "box": {
     "x": 106,
-    "y": 441,
+    "y": 376,
     "w": 1068,
     "h": 65
    },
-   "screen": "s-111ddd31d20cfbd2.webp"
+   "screen": "s-16f2a41a1bb23528.webp"
   },
   {
    "caption": "A key you verified yourself is how you know who you are sending to, without trusting anyone in between.",

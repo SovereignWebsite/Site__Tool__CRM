@@ -1,0 +1,119 @@
+{
+ "slug": "v7-hot-list",
+ "title": "The hot list",
+ "site": "https://crm.tool.sovereignweb.site",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+ "clock": "2026-11-24T10:00:00Z",
+ "width": 1280,
+ "height": 720,
+ "seconds": 72,
+ "presenter": "Studio",
+ "scenes": [
+  {
+   "caption": "The hot list: the site owners you are working with now, where each one is, who it waits on, and your next step.",
+   "seconds": 9,
+   "card": {
+    "title": "The hot list",
+    "sub": "The site owners you are working with now: where each one is, who it waits on, and your next step.",
+    "foot": "Demo mode: every owner, company and email here is made up, at reserved example domains."
+   }
+  },
+  {
+   "caption": "Eight stages, from Invited to Editing. Each count is how many owners are at that stage.",
+   "seconds": 6,
+   "box": {
+    "x": 106,
+    "y": 420,
+    "w": 1068,
+    "h": 55
+   },
+   "screen": "s-9e899e3defce1840.webp"
+  },
+  {
+   "caption": "Overdue steps come first. Rowan Ceramics has been at QR sent for 6 days; the next step was due on 22 November.",
+   "seconds": 8,
+   "box": {
+    "x": 106,
+    "y": 527,
+    "w": 1068,
+    "h": 61
+   },
+   "screen": "s-9e899e3defce1840.webp"
+  },
+  {
+   "caption": "Then the ones waiting on you. Lee's site is live: your step is to tell them.",
+   "seconds": 6,
+   "box": {
+    "x": 106,
+    "y": 588,
+    "w": 1068,
+    "h": 60
+   },
+   "screen": "s-9e899e3defce1840.webp"
+  },
+  {
+   "caption": "Each row says who it waits on: the owner, the site keeper, or you.",
+   "seconds": 5,
+   "box": {
+    "x": 106,
+    "y": 456,
+    "w": 1068,
+    "h": 61
+   },
+   "screen": "s-86fceef846899775.webp"
+  },
+  {
+   "caption": "Draft opens a ready-made email design for that stage, with a made-up owner. You fill in the names and send it yourself.",
+   "seconds": 8,
+   "box": {
+    "x": 1044,
+    "y": 224,
+    "w": 48,
+    "h": 25
+   },
+   "screen": "s-86fceef846899775.webp"
+  },
+  {
+   "caption": "Change sets the stage, who it waits on, your next step and its date. Paused takes a case off the list, and keeps it.",
+   "seconds": 9,
+   "box": {
+    "x": 116,
+    "y": 283,
+    "w": 1048,
+    "h": 180
+   },
+   "screen": "s-bb82079bbd497968.webp"
+  },
+  {
+   "caption": "Prepare the change shows what will be written. In the demo, it stays in this tab.",
+   "seconds": 6,
+   "box": {
+    "x": 106,
+    "y": 309,
+    "w": 1068,
+    "h": 407
+   },
+   "screen": "s-cfe6143910c0bc94.webp"
+  },
+  {
+   "caption": "Start a case for a company, or with no company: then the names stay in the contacts vault.",
+   "seconds": 7,
+   "box": {
+    "x": 106,
+    "y": 517,
+    "w": 1068,
+    "h": 38
+   },
+   "screen": "s-86fceef846899775.webp"
+  },
+  {
+   "caption": "Each case has an id. In the case vault, its record holds no name or contact: the names come from the contacts vault.",
+   "seconds": 8,
+   "card": {
+    "title": "Cases, not names",
+    "sub": "Each owner's case has an id. In the case vault, the record holds no name or contact; the names come from the contacts vault.",
+    "foot": "Demo mode: every owner, company and email here is made up, at reserved example domains."
+   }
+  }
+ ]
+}

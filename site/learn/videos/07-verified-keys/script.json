@@ -1,5 +1,5 @@
 {
-  "slug": "07-verified-keys",
+  "slug": "e07-verified-keys",
   "title": "Verified keys on people",
   "base": "https://crm.tool.sovereignweb.site",
   "clock": "2026-11-24T10:00:00Z",
@@ -145,5 +145,10 @@
       "caption": "A key you verified yourself is how you know who you are sending to, without trusting anyone in between.",
       "seconds": 7
     }
-  ]
+  ],
+  "mask_labels": {
+    "img.qr:visible": "QR code: hidden",
+    "#pending pre:visible": "file: hidden",
+    "[data-keytext]:visible": "key text: hidden"
+  }
 }

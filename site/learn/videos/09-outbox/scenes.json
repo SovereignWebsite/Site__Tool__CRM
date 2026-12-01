@@ -1,8 +1,8 @@
 {
- "slug": "09-outbox",
+ "slug": "e09-outbox",
  "title": "Writing an email, and signing it off",
  "site": "https://crm.tool.sovereignweb.site",
- "site_version": "v0.1.44 · ed7f471 · 2026-11-24",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
  "clock": "2026-11-24T10:00:00Z",
  "width": 1280,
  "height": 720,
@@ -27,7 +27,7 @@
     "w": 1068,
     "h": 515
    },
-   "screen": "s-c871639c23d774c6.webp"
+   "screen": "s-859a111715e7774c.webp"
   },
   {
    "caption": "Here, to Rui Kowalski, with the answers to their questions on the proposal.",
@@ -38,51 +38,51 @@
     "w": 1068,
     "h": 515
    },
-   "screen": "s-135ae9cb3fe3f068.webp"
+   "screen": "s-51d1d54313969889.webp"
   },
   {
    "caption": "Show what will be written shows the email as the file it becomes in the Outbox. Then Write it.",
    "seconds": 7,
    "box": {
     "x": 106,
-    "y": 124,
+    "y": 309,
     "w": 1068,
-    "h": 557
+    "h": 407
    },
-   "screen": "s-0ce66897509f46f4.webp"
+   "screen": "s-562220a76b9ff919.webp"
   },
   {
    "caption": "In the Outbox it waits: Not signed off.",
    "seconds": 6,
    "box": {
     "x": 106,
-    "y": 333,
+    "y": 518,
     "w": 1068,
     "h": 53
    },
-   "screen": "s-365d65f11456be84.webp"
+   "screen": "s-dbae20c375cdd469.webp"
   },
   {
    "caption": "Sign off signs this exact email with your browser's key, for one batch. The signature and fingerprints are hidden here.",
    "seconds": 8,
    "box": {
     "x": 106,
-    "y": 124,
+    "y": 309,
     "w": 1068,
-    "h": 465
+    "h": 407
    },
-   "screen": "s-af943f3266fb7502.webp"
+   "screen": "s-f386ad16fb1cb8c4.webp"
   },
   {
    "caption": "Write it, and the Outbox shows Signed off by you, ready for its batch.",
    "seconds": 6,
    "box": {
     "x": 106,
-    "y": 333,
+    "y": 518,
     "w": 1068,
     "h": 53
    },
-   "screen": "s-03ac5b3b46398452.webp"
+   "screen": "s-667389c7a7456de3.webp"
   },
   {
    "caption": "The Email Cell's page checks every signature again and sends the batch on one press. In the demo, nothing is sent.",

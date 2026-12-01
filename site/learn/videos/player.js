@@ -29,12 +29,14 @@
     const lit = new Set(on === true ? [...D.nodes.map((n) => n.id), ...D.edges.map((e) => e.id)] : on);
     const N = Object.fromEntries(D.nodes.map((n) => [n.id, n]));
     const edge = (e) => { const a = N[e.from], b = N[e.to]; const flat = Math.abs(b.y - a.y) < 40, sx = Math.sign(b.x - a.x);
-      const x1 = flat ? a.x + sx * ((a.w || 220) / 2 + 2) : a.x, y1 = flat ? a.y : a.y + (b.y > a.y ? 28 : -28);
-      const x2 = flat ? b.x - sx * ((b.w || 220) / 2 + 4) : b.x, y2 = flat ? b.y : b.y + (a.y > b.y ? 30 : -30);
+      const x1 = flat ? a.x + sx * ((a.w || 220) / 2 + 2) : a.x, y1 = flat ? a.y : a.y + (b.y > a.y ? 40 : -40);
+      const x2 = flat ? b.x - sx * ((b.w || 220) / 2 + 4) : b.x, y2 = flat ? b.y : b.y + (a.y > b.y ? 42 : -42);
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + (e.bend || 0);
-      return `<g class="e${lit.has(e.id) ? ' lit' : ''}"><path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" fill="none" marker-end="url(#ah)"/>${e.label ? `<text x="${mx}" y="${my - 6}" text-anchor="middle">${esc(e.label)}</text>` : ''}</g>`; };
-    const node = (n) => { const w = n.w || 220; return `<g class="n ${n.kind || ''}${lit.has(n.id) ? ' lit' : ''}"><rect x="${n.x - w / 2}" y="${n.y - 28}" width="${w}" height="56" rx="12"/><text x="${n.x}" y="${n.y - 3}" text-anchor="middle" class="l">${esc(n.label)}</text>${n.sub ? `<text x="${n.x}" y="${n.y + 17}" text-anchor="middle" class="s">${esc(n.sub)}</text>` : ''}</g>`; };
-    return `<svg class="dgm" viewBox="0 0 1280 720" role="img" aria-label="${esc(D.about || 'Diagram')}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>${D.edges.map(edge).join('')}${D.nodes.map(node).join('')}</svg>`;
+      return `<g class="e${e.kind ? ' ' + e.kind : ''}${lit.has(e.id) ? ' lit' : ''}"><path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" fill="none" marker-end="url(#ah)"/>${e.label ? `<text x="${mx}" y="${my - (flat ? 16 : 10)}" text-anchor="middle">${esc(e.label)}</text>` : ''}</g>`; };
+    const node = (n) => { const w = n.w || 220; return `<g class="n ${n.kind || ''}${lit.has(n.id) ? ' lit' : ''}"><rect x="${n.x - w / 2}" y="${n.y - 40}" width="${w}" height="80" rx="12"/><text x="${n.x}" y="${n.y - 4}" text-anchor="middle" class="l">${esc(n.label)}</text>${n.sub ? `<text x="${n.x}" y="${n.y + 25}" text-anchor="middle" class="s">${esc(n.sub)}</text>` : ''}</g>`; };
+    const xs = D.nodes.flatMap((q) => [q.x - (q.w || 220) / 2, q.x + (q.w || 220) / 2]), ys = D.nodes.flatMap((q) => [q.y - 40, q.y + 40]); // fit the drawing to the stage (design.c)
+    const vx = Math.min(...xs) - 50, vy = Math.min(...ys) - 60, vw = Math.max(...xs) - vx + 50, vh = Math.max(...ys) - vy + 50;
+    return `<svg class="dgm" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="${esc(D.about || 'Diagram')}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>${D.edges.map(edge).join('')}${D.nodes.map(node).join('')}</svg>`;
   }
 
   async function mount(root) {
@@ -64,11 +66,17 @@
       const s = data.scenes[k];
       for (const [name, i] of Object.entries(imgs)) i.classList.toggle('on', name === s.screen);
       card.classList.toggle('on', !!(s.card || s.diagram)); card.classList.toggle('diagram', !!s.diagram);
-      if (s.diagram) { card.innerHTML = drawDiagram(data.diagram, s.diagram); }
+      if (s.diagram) { const g = s.diagram.graph; card.innerHTML = drawDiagram(g ? data.diagrams[g] : data.diagram, g ? s.diagram.on : s.diagram); }
       else if (s.card) card.innerHTML = `<div class="kicker">CRM · explainer</div><h2>${esc(s.card.title)}</h2><p>${esc(s.card.sub)}</p>${s.card.foot ? `<p class="foot">${esc(s.card.foot)}</p>` : ''}`;
-      if (s.box) { const W = data.width, H = data.height; Object.assign(box.style, { left: `${s.box.x / W * 100}%`, top: `${s.box.y / H * 100}%`, width: `${s.box.w / W * 100}%`, height: `${s.box.h / H * 100}%` });
-        // A small mark gets a gentle zoom; the screen and its frame zoom together, so the frame stays on its mark.
-        view.style.transformOrigin = `${(s.box.x + s.box.w / 2) / W * 100}% ${(s.box.y + s.box.h / 2) / H * 100}%`; view.style.transform = s.box.w * s.box.h < W * H * 0.2 ? 'scale(1.06)' : 'scale(1)'; } else view.style.transform = 'scale(1)';
+      if (s.box) { const W = data.width, H = data.height, P = 8, bx = Math.max(0, s.box.x - P), by = Math.max(0, s.box.y - P), bw = Math.min(W - bx, s.box.w + 2 * P), bh = Math.min(H - by, s.box.h + 2 * P); // 8 px padding (design.c)
+        Object.assign(box.style, { left: `${bx / W * 100}%`, top: `${by / H * 100}%`, width: `${bw / W * 100}%`, height: `${bh / H * 100}%` });
+        // c.crm.studio (design.c, 29 Nov): the camera zooms so the marked box fills about 60% of the stage, centred,
+        // never past the screen's edges; the screen and its frame move together, so the frame stays on its mark.
+        const z = s.wide ? 1 : Math.max(1, Math.min(3, 0.85 * W / s.box.w, 0.85 * H / s.box.h)); // frames round 1: stronger zoom
+        const fit = (c, f) => Math.min(0, Math.max(1 - f, 0.5 - c * f));
+        const tx = fit((s.box.x + s.box.w / 2) / W, z), ty = fit((s.box.y + s.box.h / 2) / H, z);
+        view.style.transformOrigin = '0 0'; view.style.transform = `translate(${tx * 100}%, ${ty * 100}%) scale(${z})`; } else { view.style.transformOrigin = '0 0'; view.style.transform = 'none'; }
+      stage.classList.toggle('shot', !s.card);
       box.classList.toggle('on', !!s.box);
       const words = s.caption.split(/(\s+)/);
       cap.innerHTML = `<span class="n">${k + 1} / ${n}</span><span class="t">${words.map((w) => /^\s+$/.test(w) ? w : `<span class="w">${esc(w)}</span>`).join('')}</span>`;

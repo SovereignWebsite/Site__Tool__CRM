@@ -4,10 +4,10 @@
 .player *{box-sizing:border-box}
 .p-top{display:flex;align-items:center;gap:.6rem;padding:.6rem .9rem;border-bottom:1px solid var(--line);font:600 .8rem/1.2 system-ui,sans-serif}
 .p-top .mark{width:4px;height:1.1rem;background:var(--amber);border-radius:2px}
-.p-top .chip{margin-left:auto;font-weight:600;font-size:.72rem;color:#5a4100;background:#fff3cc;border:1px solid var(--amber);border-radius:999px;padding:.15rem .55rem}
+.p-top .chip{margin-left:auto;font-weight:600;font-size:1rem;color:#5a4100;background:#fff3cc;border:1px solid var(--amber);border-radius:999px;padding:.15rem .55rem}
 .p-stage{display:grid;grid-template-columns:minmax(0,1fr) 19%;gap:2%;align-items:end;padding:3% 3% 0;background:var(--paper)}
 .p-screen{position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f4f4f2;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-.p-view{position:absolute;inset:0;transition:transform 1.2s ease,transform-origin 1.2s ease}
+.p-view{position:absolute;inset:0;transition:transform .6s ease}
 .p-screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease}
 .p-screen img.on{opacity:1}
 .p-box{position:absolute;border:3px solid var(--amber);border-radius:8px;box-shadow:0 0 0 200vmax rgba(20,22,24,.28);opacity:0;
@@ -18,10 +18,10 @@
 .p-card .kicker{font:700 2.1cqw/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
 .p-card h2{font:800 6.4cqw/1.08 system-ui,sans-serif;margin:2.2cqw 0;color:var(--ink)}
 .p-card p{font:400 2.9cqw/1.4 system-ui,sans-serif;color:var(--muted);margin:0}
-.p-card .foot{margin-top:4cqw;font-size:1.9cqw}
+.p-card .foot{margin-top:4cqw;font-size:2.6cqw}
 .p-presenter{display:flex;flex-direction:column;align-items:center;gap:.3rem}
 .p-presenter svg{width:100%;height:auto;display:block}
-.p-presenter .who{font:600 .68rem/1.2 system-ui,sans-serif;color:var(--muted);text-align:center}
+.p-presenter .who{font:600 1rem/1.25 system-ui,sans-serif;color:var(--muted);text-align:center}
 .p-caption{display:flex;gap:.8rem;align-items:flex-start;margin:0 3% 0;padding:.9rem 1.1rem;min-height:4.6rem;border:1px solid var(--line);border-radius:12px;background:#fafaf8;position:relative;top:-1px;
   font:500 clamp(1rem,2.1vw,1.3rem)/1.4 system-ui,sans-serif}
 .p-caption .n{flex:none;font:600 .75rem/1 ui-monospace,monospace;color:#5a4100;border:1px solid var(--amber);border-radius:999px;padding:.3rem .5rem;margin-top:.2rem}
@@ -38,7 +38,7 @@
 .p-bar i{flex:1;background:var(--line);border-radius:3px;overflow:hidden;position:relative}
 .p-bar i b{position:absolute;inset:0;width:0;background:var(--amber)}
 .p-bar i.done b{width:100%}
-.p-note{padding:0 3% 1rem;font:400 .78rem/1.4 system-ui,sans-serif;color:var(--muted);margin:0}
+.p-note{padding:0 3% 1rem;font:400 1rem/1.45 system-ui,sans-serif;color:var(--muted);margin:0}
 /* The presenter: a flat robot with a white screen for a face. */
 .bot .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
 .bot .mouth{transform-box:fill-box;transform-origin:center;transform:scaleY(.25)}
@@ -63,3 +63,10 @@
 .dgm .e path{stroke:#d5d9de;stroke-width:2.5;transition:all .5s ease}.dgm .e text{font:600 14px system-ui,sans-serif;fill:transparent;transition:fill .5s ease}
 .dgm marker path{fill:#9aa1a8}
 .dgm .e.lit path{stroke:#e0a100;stroke-width:4}.dgm .e.lit text{fill:#5a4100;paint-order:stroke;stroke:#fff;stroke-width:5px}
+
+/* c.crm.studio (design.c, 29 Nov): on screenshots the presenter shrinks to a corner, so the screen is larger. */
+.p-stage{transition:grid-template-columns .6s ease}.p-stage.shot{grid-template-columns:minmax(0,1fr) 9%}.p-stage.shot .p-presenter .who{display:none}
+/* c.crm.studio: diagram kinds for the film: the key (amber), a refusal (coral), a planned step (dashed). */
+.dgm .n.key.lit rect{stroke:var(--amber);fill:#fff7df}.dgm .n.no.lit rect{stroke:#d9534f;fill:#fdecea}.dgm .e.planned path{stroke-dasharray:8 7}.dgm .e.no.lit path{stroke:#d9534f;stroke-dasharray:6 6}
+.dgm .n .l{font-size:28px}.dgm .n .s{font-size:20px}.dgm .e text{font-size:22px}
+.p-card p{white-space:pre-line}

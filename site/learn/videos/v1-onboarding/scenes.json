@@ -1,0 +1,108 @@
+{
+ "slug": "v1-onboarding",
+ "title": "Onboarding: your first five minutes",
+ "site": "https://crm.tool.sovereignweb.site",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+ "clock": "2026-11-24T10:00:00Z",
+ "width": 1280,
+ "height": 720,
+ "seconds": 70,
+ "presenter": "Studio",
+ "scenes": [
+  {
+   "caption": "Joining a Web Summit follow-up team? Here are your first five minutes with the CRM.",
+   "seconds": 6,
+   "card": {
+    "title": "Onboarding: your first five minutes",
+    "sub": "Try the demo, log in, send your key, and get the team's vault back.",
+    "foot": "A generic Web Summit follow-up team. Everything on screen is the demo: made up."
+   }
+  },
+  {
+   "caption": "Open the CRM. It opens in demo mode: every company, person and email here is made up. Try it first.",
+   "seconds": 8,
+   "box": {
+    "x": 4,
+    "y": 113,
+    "w": 1272,
+    "h": 35
+   },
+   "screen": "s-965b9ca4918b27fd.webp"
+  },
+  {
+   "caption": "The vault button says which vault is open. Here: Vault: Demo. Nothing you do in the demo is saved anywhere.",
+   "seconds": 8,
+   "box": {
+    "x": 1147,
+    "y": 10,
+    "w": 117,
+    "h": 44
+   },
+   "screen": "s-965b9ca4918b27fd.webp"
+  },
+  {
+   "caption": "The menu: Today, Hot list, Lead board, Follow-ups, Contacts, People, Outbox, Import, Unlinked threads, You, Open your vault and Requests.",
+   "seconds": 7,
+   "box": {
+    "x": 16,
+    "y": 62,
+    "w": 1248,
+    "h": 40
+   },
+   "screen": "s-965b9ca4918b27fd.webp"
+  },
+  {
+   "caption": "Press You in the menu (not Set your name), type your name as the team knows you, and press Log in.",
+   "seconds": 8,
+   "box": {
+    "x": 106,
+    "y": 449,
+    "w": 560,
+    "h": 128
+   },
+   "screen": "s-43c10ec6d88362fe.webp"
+  },
+  {
+   "caption": "Here, a made-up name: Sam Sample. Your browser makes its own key. Its private half never leaves this browser. The fingerprint is hidden here.",
+   "seconds": 9,
+   "box": {
+    "x": 106,
+    "y": 382,
+    "w": 1068,
+    "h": 20
+   },
+   "screen": "s-c33d909d225bbb3c.webp"
+  },
+  {
+   "caption": "1. Send this: your key as a QR code (hidden here). Send it to the person who keeps the team's vault. It is public.",
+   "seconds": 9,
+   "box": {
+    "x": 106,
+    "y": 110,
+    "w": 522,
+    "h": 606
+   },
+   "screen": "s-546eb27382009bdf.webp"
+  },
+  {
+   "caption": "2. Drop what you get back: the team's vault returns as a QR code only this browser can open. Then the vault button shows its name.",
+   "seconds": 10,
+   "box": {
+    "x": 652,
+    "y": 110,
+    "w": 522,
+    "h": 562
+   },
+   "screen": "s-546eb27382009bdf.webp"
+  },
+  {
+   "caption": "That is it. Next: adding your key, and adding a company and a person.",
+   "seconds": 5,
+   "card": {
+    "title": "Next",
+    "sub": "Next, one short video each: adding your key, and adding a company and a person. Getting a vault and sending a follow-up are coming.",
+    "foot": "crm.tool.sovereignweb.site · how-to: crm.tool.sovereignweb.site/how-to/"
+   }
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 {
-  "slug": "11-add-people",
+  "slug": "e11-add-people",
   "title": "Adding a company and a person",
   "base": "https://crm.tool.sovereignweb.site",
   "clock": "2026-11-24T10:00:00Z",
@@ -99,8 +99,8 @@
         }
       ],
       "mark": "#add-person",
-      "caption": "On the company's page, open Add a person: name, email, role, and where we met.",
-      "seconds": 7
+      "caption": "On the company's page, open Add a person: name, who they are, email, a twin inbox for synthetic users, role, and where we met.",
+      "seconds": 8
     },
     {
       "do": [

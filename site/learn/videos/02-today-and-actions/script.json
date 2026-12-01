@@ -1,5 +1,5 @@
 {
-  "slug": "02-today-and-actions",
+  "slug": "e02-today-and-actions",
   "title": "Today, and logging an action",
   "base": "https://crm.tool.sovereignweb.site",
   "clock": "2026-11-24T10:00:00Z",
@@ -12,7 +12,7 @@
         "foot": "Demo mode: every company, person and email here is made up, and nothing is saved."
       },
       "caption": "The daily loop: see what is due, do it, log it, set the next step.",
-      "seconds": 5
+      "seconds": 6
     },
     {
       "do": [
@@ -20,15 +20,15 @@
           "goto": "/app/#/today"
         }
       ],
-      "mark": "main h1",
-      "caption": "Start every day on Today. It lists what to do now, each with its action.",
-      "seconds": 5
+      "mark": ".dash-you",
+      "caption": "Start every day on Today. It opens on what needs you, then a card per company below, each with its action.",
+      "seconds": 8
     },
     {
       "mark": "li.card:has(a[href=\"#/company/o06\"])",
       "scroll_by": -120,
       "caption": "First, overdue. Example Ventures asked questions on our proposal, due on 21 November. The card names Rui Kowalski, and where we met: our website.",
-      "seconds": 8
+      "seconds": 9
     },
     {
       "mark": "li.card:has(a[href=\"#/company/o06\"]) .card-actions .button",
@@ -45,7 +45,7 @@
       "mark": "#log-action",
       "scroll_by": -60,
       "caption": "The company's page opens on Log an action: what, which way, when, who, and one line on what happened.",
-      "seconds": 6
+      "seconds": 7
     },
     {
       "do": [
@@ -90,7 +90,7 @@
       "mark": "#pending",
       "scroll_by": -100,
       "caption": "Show what will be written shows the exact file first. In the demo it stays in this tab: nothing is written anywhere.",
-      "seconds": 7
+      "seconds": 8
     },
     {
       "do": [
@@ -100,7 +100,7 @@
       ],
       "mark": "li:has-text(\"Answered their questions on the proposal\")",
       "caption": "Press Write it. The action is now first in the company's Activity. In a real vault, it is one change you can see in its history.",
-      "seconds": 7,
+      "seconds": 10,
       "scroll_by": 0
     },
     {
@@ -115,7 +115,7 @@
       "mark": "details:has(#edit-lead)",
       "scroll_by": 90,
       "caption": "Now the next step. Edit stage, owner and next step keeps the lead row up to date.",
-      "seconds": 5
+      "seconds": 7
     },
     {
       "do": [
@@ -160,11 +160,14 @@
         },
         {
           "top": true
+        },
+        {
+          "top": true
         }
       ],
-      "mark": "ul.cards",
-      "caption": "Back on Today, Example Ventures is no longer overdue. Do this for each card, every day.",
-      "seconds": 6,
+      "mark": ".tiles",
+      "caption": "Back on Today, overdue is down from 2 to 1: Example Ventures is no longer overdue. Do this for each card, every day.",
+      "seconds": 9,
       "stay": true
     },
     {

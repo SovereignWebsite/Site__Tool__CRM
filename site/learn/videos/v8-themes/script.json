@@ -1,0 +1,124 @@
+{
+  "slug": "v8-themes",
+  "title": "Themes",
+  "base": "https://crm.tool.sovereignweb.site",
+  "clock": "2026-11-24T10:00:00Z",
+  "seed": 42,
+  "share": 2,
+  "scenes": [
+    {
+      "card": {
+        "title": "Themes",
+        "sub": "The same CRM, five ways to look at it. Pick the one that suits you.",
+        "foot": "Demo mode: every company, person and email here is made up. Only the look changes."
+      },
+      "caption": "The same CRM, in five themes. Your choice is kept in this browser only.",
+      "seconds": 5
+    },
+    {
+      "do": [
+        {
+          "goto": "/app/#/today"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": ".theme-pick",
+      "caption": "The Theme menu sits by your name. Auto follows your browser: Day in light mode, Night in dark mode.",
+      "seconds": 7
+    },
+    {
+      "do": [
+        {
+          "select": [
+            "#theme",
+            "board"
+          ]
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "main",
+      "wide": true,
+      "caption": "Board: warm paper and rounded tiles, like cards pinned on a board.",
+      "seconds": 5
+    },
+    {
+      "do": [
+        {
+          "select": [
+            "#theme",
+            "ledger"
+          ]
+        },
+        {
+          "hash": "#/board"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "main table",
+      "stay": true,
+      "wide": true,
+      "caption": "Ledger: dense and plain, smaller type and tighter rows, for scanning a long list.",
+      "seconds": 5
+    },
+    {
+      "do": [
+        {
+          "select": [
+            "#theme",
+            "map"
+          ]
+        },
+        {
+          "hash": "#/today"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "main",
+      "wide": true,
+      "caption": "Map: a dark navy theme with gold accents.",
+      "seconds": 5
+    },
+    {
+      "do": [
+        {
+          "select": [
+            "#theme",
+            "night"
+          ]
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "main",
+      "wide": true,
+      "caption": "Night: the dark theme, for late work or a dark room.",
+      "seconds": 5
+    },
+    {
+      "do": [
+        {
+          "select": [
+            "#theme",
+            "auto"
+          ]
+        }
+      ],
+      "card": {
+        "title": "Only the look changes",
+        "sub": "The same vault, the same data, the same buttons, in whichever theme you pick.",
+        "foot": "crm.tool.sovereignweb.site"
+      },
+      "caption": "Only the look changes: the same vault, the same data, the same buttons.",
+      "seconds": 5
+    }
+  ]
+}

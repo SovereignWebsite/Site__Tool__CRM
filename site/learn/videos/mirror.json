@@ -1,0 +1,106 @@
+{
+ "schema": "crm.videos.mirror/1",
+ "source": "SovereignWebsite/Site__Agent__CRM site/factory/dinis-cruz/account-c/c.crm.studio/videos/",
+ "commit": "13378d4",
+ "by": "crm/tools/mirror-videos.mjs",
+ "videos": [
+  {
+   "from": "e01-what-it-is",
+   "to": "/learn/videos/01-what-it-is/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e02-today-and-actions",
+   "to": "/learn/videos/02-today-and-actions/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e03-follow-ups",
+   "to": "/learn/videos/03-follow-ups/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e04-import",
+   "to": "/learn/videos/04-import/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e05-a-team-of-agents",
+   "to": "/learn/videos/05-agents-in-parallel/",
+   "site_version": "the cell's pages as served on 2026-11-29, and the CRM's twins preview (review branch)",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e06-log-in",
+   "to": "/learn/videos/06-log-in/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e07-verified-keys",
+   "to": "/learn/videos/07-verified-keys/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e08-requests",
+   "to": "/learn/videos/08-requests/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e09-outbox",
+   "to": "/learn/videos/09-outbox/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "e11-add-people",
+   "to": "/learn/videos/11-add-people/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "v1-onboarding",
+   "to": "/learn/videos/v1-onboarding/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "v2-your-key",
+   "to": "/learn/videos/v2-your-key/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "v4-add-a-company-and-a-person",
+   "to": "/learn/videos/v4-add-a-company-and-a-person/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "v7-hot-list",
+   "to": "/learn/videos/v7-hot-list/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  },
+  {
+   "from": "v8-themes",
+   "to": "/learn/videos/v8-themes/",
+   "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+   "made_by": "c.crm.studio@SovereignWebsite.dinis"
+  }
+ ],
+ "kept_from_before": [
+  "10-for-you"
+ ],
+ "left_out": [
+  "e10-for-you",
+  "f1-the-crm-draft",
+  "v6-digital-twins"
+ ]
+}

@@ -1,0 +1,107 @@
+{
+  "slug": "v7-hot-list",
+  "title": "The hot list",
+  "base": "https://crm.tool.sovereignweb.site",
+  "clock": "2026-11-24T10:00:00Z",
+  "seed": 42,
+  "share": 2,
+  "scenes": [
+    {
+      "card": {
+        "title": "The hot list",
+        "sub": "The site owners you are working with now: where each one is, who it waits on, and your next step.",
+        "foot": "Demo mode: every owner, company and email here is made up, at reserved example domains."
+      },
+      "caption": "The hot list: the site owners you are working with now, where each one is, who it waits on, and your next step.",
+      "seconds": 9
+    },
+    {
+      "do": [
+        {
+          "goto": "/app/#/hot"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "p.stages",
+      "caption": "Eight stages, from Invited to Editing. Each count is how many owners are at that stage.",
+      "seconds": 6
+    },
+    {
+      "mark": "main tbody tr:has-text(\"Rowan Ceramics\")",
+      "caption": "Overdue steps come first. Rowan Ceramics has been at QR sent for 6 days; the next step was due on 22 November.",
+      "seconds": 8
+    },
+    {
+      "mark": "main tbody tr:has-text(\"Lee Example Studio\")",
+      "caption": "Then the ones waiting on you. Lee's site is live: your step is to tell them.",
+      "seconds": 6
+    },
+    {
+      "mark": "main tbody tr:has-text(\"Sam's Market Stall\")",
+      "caption": "Each row says who it waits on: the owner, the site keeper, or you.",
+      "seconds": 5
+    },
+    {
+      "mark": "main tbody tr:has-text(\"Rowan Ceramics\") a:has-text(\"Draft\")",
+      "caption": "Draft opens a ready-made email design for that stage, with a made-up owner. You fill in the names and send it yourself.",
+      "seconds": 8
+    },
+    {
+      "do": [
+        {
+          "click": "main tbody tr:has-text(\"Rowan Ceramics\") a:has-text(\"Change\")"
+        }
+      ],
+      "mark": "#edit-hot",
+      "caption": "Change sets the stage, who it waits on, your next step and its date. Paused takes a case off the list, and keeps it.",
+      "seconds": 9
+    },
+    {
+      "do": [
+        {
+          "fill": [
+            "#h-next",
+            "Call Rowan about the QR code"
+          ]
+        },
+        {
+          "click": "#edit-hot button[type=submit]"
+        },
+        {
+          "top": true
+        }
+      ],
+      "mark": "#pending",
+      "stay": true,
+      "caption": "Prepare the change shows what will be written. In the demo, it stays in this tab.",
+      "seconds": 6
+    },
+    {
+      "do": [
+        {
+          "click": "#w-cancel"
+        },
+        {
+          "hash": "#/hot"
+        },
+        {
+          "scroll": "#add-hot"
+        }
+      ],
+      "mark": "#add-hot",
+      "caption": "Start a case for a company, or with no company: then the names stay in the contacts vault.",
+      "seconds": 7
+    },
+    {
+      "card": {
+        "title": "Cases, not names",
+        "sub": "Each owner's case has an id. In the case vault, the record holds no name or contact; the names come from the contacts vault.",
+        "foot": "Demo mode: every owner, company and email here is made up, at reserved example domains."
+      },
+      "caption": "Each case has an id. In the case vault, its record holds no name or contact: the names come from the contacts vault.",
+      "seconds": 8
+    }
+  ]
+}

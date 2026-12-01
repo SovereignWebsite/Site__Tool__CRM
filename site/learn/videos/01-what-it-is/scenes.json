@@ -1,12 +1,12 @@
 {
- "slug": "01-what-it-is",
+ "slug": "e01-what-it-is",
  "title": "The CRM, and its demo",
  "site": "https://crm.tool.sovereignweb.site",
- "site_version": "v0.1.44 · ed7f471 · 2026-11-24",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
  "clock": "2026-11-24T10:00:00Z",
  "width": 1280,
  "height": 720,
- "seconds": 68,
+ "seconds": 91,
  "presenter": "Studio",
  "scenes": [
   {
@@ -20,113 +20,124 @@
   },
   {
    "caption": "It runs in your browser, and opens in demo mode. This banner says every company, person and email here is made up.",
-   "seconds": 6,
+   "seconds": 8,
    "box": {
     "x": 4,
-    "y": 65,
+    "y": 113,
     "w": 1272,
     "h": 35
    },
-   "screen": "s-4817d5fb8930c69c.webp"
+   "screen": "s-965b9ca4918b27fd.webp"
   },
   {
-   "caption": "The top right always says which vault is open. Here: Vault: Demo. Nothing you do in the demo is saved anywhere.",
-   "seconds": 6,
+   "caption": "The vault button, and the title under the menu, say which vault is open: here, the demo. Nothing you do in the demo is saved anywhere.",
+   "seconds": 10,
    "box": {
     "x": 1147,
     "y": 10,
     "w": 117,
     "h": 44
    },
-   "screen": "s-4817d5fb8930c69c.webp"
+   "screen": "s-965b9ca4918b27fd.webp"
   },
   {
-   "caption": "Today opens on how many companies sit at each stage, from New to Won and Parked.",
-   "seconds": 5,
+   "caption": "Today opens on what needs you: overdue steps, follow-ups and drafts waiting, each linked to its company.",
+   "seconds": 7,
    "box": {
     "x": 106,
-    "y": 289,
+    "y": 348,
     "w": 1068,
-    "h": 55
+    "h": 192
    },
-   "screen": "s-4817d5fb8930c69c.webp"
+   "screen": "s-965b9ca4918b27fd.webp"
   },
   {
-   "caption": "Then what to do now. Overdue comes first: here, a next step that was due on 21 November.",
-   "seconds": 6,
+   "caption": "Then the numbers: open leads, overdue, due this week, waiting on a reply, and drafts to review.",
+   "seconds": 7,
    "box": {
     "x": 106,
-    "y": 360,
+    "y": 534,
+    "w": 1068,
+    "h": 182
+   },
+   "screen": "s-0ce8bc3ac8b06c10.webp"
+  },
+  {
+   "caption": "Further down, Everyone, today: one card per company. Overdue first: here, a next step that was due on 21 November.",
+   "seconds": 8,
+   "box": {
+    "x": 106,
+    "y": 420,
     "w": 1068,
     "h": 120
    },
-   "screen": "s-4817d5fb8930c69c.webp"
+   "screen": "s-6a0eed5eb9b8ee06.webp"
   },
   {
    "caption": "Next, follow-ups: we wrote and have had no reply for 5 days or more.",
    "seconds": 5,
    "box": {
     "x": 106,
-    "y": 649,
+    "y": 751,
     "w": 1068,
-    "h": 67
+    "h": -35
    },
-   "screen": "s-4817d5fb8930c69c.webp"
+   "screen": "s-8fd64e43d99b5215.webp"
   },
   {
    "caption": "Each card has its action. Log the follow-up records what you did next.",
    "seconds": 5,
    "box": {
     "x": 1002,
-    "y": 398,
+    "y": 700,
     "w": 172,
-    "h": 44
+    "h": 16
    },
-   "screen": "s-4817d5fb8930c69c.webp"
+   "screen": "s-f1d301c0638c654b.webp"
   },
   {
    "caption": "The lead board: one row per company, with its stage, owner, draft, last contact and next step.",
-   "seconds": 6,
+   "seconds": 7,
    "box": {
     "x": 106,
-    "y": 343,
+    "y": 618,
     "w": 1068,
-    "h": 373
+    "h": 98
    },
-   "screen": "s-0f104cb13aca4117.webp"
+   "screen": "s-fa54215da48400bd.webp"
   },
   {
    "caption": "Follow-ups: everyone we reached out to who has not replied in 5 days or more. Check it every day.",
-   "seconds": 6,
+   "seconds": 7,
    "box": {
     "x": 106,
-    "y": 240,
+    "y": 425,
     "w": 1068,
     "h": 211
    },
-   "screen": "s-187b1f5644399acd.webp"
+   "screen": "s-18a93bc6d101e4c0.webp"
   },
   {
    "caption": "Contacts: everyone, with their company and when we were last in touch. Demo emails use reserved example domains.",
-   "seconds": 6,
+   "seconds": 7,
    "box": {
     "x": 106,
-    "y": 192,
+    "y": 377,
     "w": 1068,
-    "h": 524
+    "h": 339
    },
-   "screen": "s-630e08951a19ee25.webp"
+   "screen": "s-8a20a3c98e66d192.webp"
   },
   {
    "caption": "Open a company to see its stage, owner, next step, its people with where we met them, and every action logged with them.",
-   "seconds": 6,
+   "seconds": 9,
    "box": {
     "x": 106,
-    "y": 164,
+    "y": 349,
     "w": 1068,
     "h": 60
    },
-   "screen": "s-712361b3582b7607.webp"
+   "screen": "s-08ebf02d2207f1e1.webp"
   },
   {
    "caption": "That is the demo. Next: how to use the CRM.",

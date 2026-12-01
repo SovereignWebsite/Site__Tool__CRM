@@ -1,8 +1,8 @@
 {
- "slug": "08-requests",
+ "slug": "e08-requests",
  "title": "Asking the CRM's agent for something",
  "site": "https://crm.tool.sovereignweb.site",
- "site_version": "v0.1.44 · ed7f471 · 2026-11-24",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
  "clock": "2026-11-24T10:00:00Z",
  "width": 1280,
  "height": 720,
@@ -22,56 +22,56 @@
    "caption": "Requests are real messages to the agent that builds the CRM, whichever vault you have open. Do not put contacts' details in them.",
    "seconds": 8,
    "box": {
-    "x": 4,
-    "y": 65,
-    "w": 1272,
+    "x": 106,
+    "y": 121,
+    "w": 1068,
     "h": 35
    },
-   "screen": "s-f36a302dcae0de68.webp"
+   "screen": "s-278e256621bac3bd.webp"
   },
   {
    "caption": "Your request is signed with this browser's key and sealed so that only the keeper can read it.",
    "seconds": 7,
    "box": {
     "x": 106,
-    "y": 200,
+    "y": 248,
     "w": 1068,
     "h": 48
    },
-   "screen": "s-f36a302dcae0de68.webp"
+   "screen": "s-278e256621bac3bd.webp"
   },
   {
    "caption": "Log in first, on You: requests are signed with your browser's key. Here, Sam Sample, with the key's fingerprint hidden.",
    "seconds": 7,
    "box": {
     "x": 106,
-    "y": 264,
+    "y": 312,
     "w": 1068,
     "h": 24
    },
-   "screen": "s-f36a302dcae0de68.webp"
+   "screen": "s-278e256621bac3bd.webp"
   },
   {
    "caption": "Choose the kind: a feature, a question, something wrong, a workflow or an idea. Then write what you would like.",
    "seconds": 8,
    "box": {
     "x": 106,
-    "y": 304,
+    "y": 346,
     "w": 560,
-    "h": 374
+    "h": 370
    },
-   "screen": "s-f0c6e8600029521c.webp"
+   "screen": "s-23cc1ab36a03823a.webp"
   },
   {
    "caption": "Sign, seal and send. In this explainer nothing is sent: a request is a real message, so the capture stops here.",
    "seconds": 7,
    "box": {
     "x": 106,
-    "y": 640,
+    "y": 682,
     "w": 180,
-    "h": 38
+    "h": 34
    },
-   "screen": "s-f0c6e8600029521c.webp"
+   "screen": "s-23cc1ab36a03823a.webp"
   },
   {
    "caption": "The keeper answers on this page, and only this browser can read the answer.",
@@ -82,7 +82,7 @@
     "w": 1068,
     "h": 24
    },
-   "screen": "s-e34110c90f13954d.webp"
+   "screen": "s-60c452adc875ae6c.webp"
   },
   {
    "caption": "Next: For you, the questions the agents ask you.",

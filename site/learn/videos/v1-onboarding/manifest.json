@@ -1,0 +1,15 @@
+{
+  "slug": "v1-onboarding",
+  "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+  "clock": "2026-11-24T10:00:00Z",
+  "scenes": 9,
+  "screens": {
+    "s-965b9ca4918b27fd.webp": "55eb03a3cf9e3e14cfa7a22655bca812a9367b71ef9e5d6f6e17cce8c4218cfd",
+    "s-43c10ec6d88362fe.webp": "f5dabf2b003fe27a5fa5e51618f26a20335b8b2e1598e6ce37976edbc709537e",
+    "s-c33d909d225bbb3c.webp": "6c37858c06617cb5d32dd0ec5b86934b453e006c6b5421d0a4d7fe63976a3cb9",
+    "s-546eb27382009bdf.webp": "4ede2b99d60a9a1b0c4d778d7b99f4cdef58a02a96edeb1a749ef8fa3125bc37"
+  },
+  "scenes_json_sha256": "4c95bef5704fed3dc70153524a8812dfa239db0ad24e4c80bbc41b8902bdf336",
+  "made_by": "c.crm.studio@SovereignWebsite.dinis",
+  "tool": "studio/capture.mjs"
+}

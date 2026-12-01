@@ -1,0 +1,15 @@
+{
+  "slug": "v7-hot-list",
+  "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+  "clock": "2026-11-24T10:00:00Z",
+  "scenes": 10,
+  "screens": {
+    "s-9e899e3defce1840.webp": "77a3cc649b7e2cc8feda3cbb499b286e025d1d311f0b7def78b39fc0bf2afd30",
+    "s-86fceef846899775.webp": "2e65180bc28ee285e8ad24efbb5eb9f2a41c2a04d16244bca5f37b93673b9b84",
+    "s-bb82079bbd497968.webp": "5b981af54850352f3e5d7965c08e231be9172b2a3c4bc0953b7d3eac78413186",
+    "s-cfe6143910c0bc94.webp": "bd3b14cb9c7afdce5fdb023befa128d96dd8a8e9d2d3bfeadffe3664994029c3"
+  },
+  "scenes_json_sha256": "37b3cae228933ebea225e93dae5479b098e94f2ba8d8e84c22ac7fc35912822b",
+  "made_by": "c.crm.studio@SovereignWebsite.dinis",
+  "tool": "studio/capture.mjs"
+}

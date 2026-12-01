@@ -1,365 +1,101 @@
 {
-  "slug": "05-agents-in-parallel",
-  "title": "How the agents build the CRM in parallel",
+  "slug": "e05-a-team-of-agents",
+  "title": "A team of agents beside you",
   "base": "https://crm.tool.sovereignweb.site",
-  "clock": "2026-11-24T10:00:00Z",
+  "clock": "2026-11-29T16:00:00Z",
   "seed": 42,
-  "share": 5,
+  "share": 2,
   "allow_hosts": [
-    "crm.tool.sovereignweb.site",
-    "design.agents.sovereignweb.site"
+    "crm.agents.sovereignweb.site",
+    "crm.tool.sovereignweb.site"
   ],
-  "diagram": {
-    "about": "Dinis Cruz, the three CRM agents, their repositories and their sites",
-    "nodes": [
-      {
-        "id": "dinis",
-        "label": "Dinis Cruz",
-        "sub": "instructs, in each agent's session",
-        "x": 640,
-        "y": 60,
-        "w": 330,
-        "kind": "person"
-      },
-      {
-        "id": "maestro",
-        "label": "a.maestro",
-        "sub": "starts agents",
-        "x": 170,
-        "y": 60,
-        "w": 220
-      },
-      {
-        "id": "design",
-        "label": "a.crm.design",
-        "sub": "designs",
-        "x": 200,
-        "y": 220
-      },
-      {
-        "id": "dev",
-        "label": "crm.dev.a",
-        "sub": "builds the CRM",
-        "x": 640,
-        "y": 220
-      },
-      {
-        "id": "studio",
-        "label": "a.crm.studio",
-        "sub": "explainers",
-        "x": 1080,
-        "y": 220
-      },
-      {
-        "id": "r-design",
-        "label": "Site__Agent__Design",
-        "sub": "a.crm.design commits",
-        "x": 200,
-        "y": 420,
-        "w": 250,
-        "kind": "repo"
-      },
-      {
-        "id": "r-src",
-        "label": "AgentiCCells__Cell__Email",
-        "sub": "the CRM's source",
-        "x": 500,
-        "y": 420,
-        "w": 270,
-        "kind": "repo"
-      },
-      {
-        "id": "r-tool",
-        "label": "Site__Tool__CRM",
-        "sub": "the built site, checked",
-        "x": 790,
-        "y": 420,
-        "w": 250,
-        "kind": "repo"
-      },
-      {
-        "id": "r-agent",
-        "label": "Site__Agent__CRM",
-        "sub": "a.crm.studio commits",
-        "x": 1120,
-        "y": 420,
-        "w": 250,
-        "kind": "repo"
-      },
-      {
-        "id": "s-design",
-        "label": "design.agents…",
-        "sub": "the designs",
-        "x": 200,
-        "y": 620,
-        "w": 230,
-        "kind": "site"
-      },
-      {
-        "id": "s-tool",
-        "label": "crm.tool.sovereignweb.site",
-        "sub": "the CRM and Learn",
-        "x": 760,
-        "y": 620,
-        "w": 300,
-        "kind": "site"
-      },
-      {
-        "id": "s-agent",
-        "label": "crm.agents…",
-        "sub": "these explainers",
-        "x": 1120,
-        "y": 620,
-        "w": 230,
-        "kind": "site"
-      }
-    ],
-    "edges": [
-      {
-        "id": "i-design",
-        "from": "dinis",
-        "to": "design"
-      },
-      {
-        "id": "i-dev",
-        "from": "dinis",
-        "to": "dev"
-      },
-      {
-        "id": "i-studio",
-        "from": "dinis",
-        "to": "studio"
-      },
-      {
-        "id": "m-start",
-        "from": "maestro",
-        "to": "design",
-        "label": "starts"
-      },
-      {
-        "id": "c-design",
-        "from": "design",
-        "to": "r-design",
-        "label": "commits"
-      },
-      {
-        "id": "c-src",
-        "from": "dev",
-        "to": "r-src",
-        "label": "commits"
-      },
-      {
-        "id": "c-tool",
-        "from": "dev",
-        "to": "r-tool",
-        "label": "builds, commits"
-      },
-      {
-        "id": "c-agent",
-        "from": "studio",
-        "to": "r-agent",
-        "label": "commits"
-      },
-      {
-        "id": "d-design",
-        "from": "r-design",
-        "to": "s-design",
-        "label": "deploys"
-      },
-      {
-        "id": "d-tool",
-        "from": "r-tool",
-        "to": "s-tool",
-        "label": "checks, deploys"
-      },
-      {
-        "id": "d-agent",
-        "from": "r-agent",
-        "to": "s-agent",
-        "label": "deploys"
-      },
-      {
-        "id": "msg-design",
-        "from": "design",
-        "to": "dev",
-        "label": "CSS patch, by message"
-      },
-      {
-        "id": "msg-studio",
-        "from": "studio",
-        "to": "dev",
-        "label": "bug found, by message",
-        "bend": -30
-      },
-      {
-        "id": "cap",
-        "from": "s-tool",
-        "to": "studio",
-        "label": "captures the demo",
-        "bend": 60
-      },
-      {
-        "id": "mirror",
-        "from": "s-agent",
-        "to": "s-tool",
-        "label": "mirrored",
-        "bend": -70
-      }
-    ]
-  },
   "scenes": [
     {
       "card": {
-        "title": "How the agents build the CRM in parallel",
-        "sub": "Three agents work on the CRM at once, each in its own repository, joined by messages and pinned versions.",
-        "foot": "Every commit id and time here is from git, in UTC, 24 November 2026."
+        "title": "A team of agents beside you",
+        "sub": "The CRM is built, tested and explained by a small cell of agents, each with a role, a queue and written rules, in public.",
+        "foot": "A real example: the account C CRM cell's own pages, as they are. Only agents' role names and Dinis's name appear."
       },
-      "caption": "Three agents work on the CRM at once, each in its own repository, joined by messages and pinned versions.",
-      "seconds": 6
-    },
-    {
-      "diagram": [
-        "dinis",
-        "maestro",
-        "design",
-        "dev",
-        "studio",
-        "i-design",
-        "i-dev",
-        "i-studio",
-        "m-start"
-      ],
-      "caption": "Dinis Cruz instructs each agent in its own session. a.maestro starts the agents.",
-      "seconds": 7
-    },
-    {
-      "diagram": [
-        "design",
-        "r-design",
-        "s-design",
-        "c-design",
-        "d-design"
-      ],
-      "caption": "a.crm.design draws the CRM's designs in its own repository, Site__Agent__Design, published on its own site.",
+      "caption": "Who builds this CRM? A small cell of agents, working in public. Here is the real one.",
       "seconds": 7
     },
     {
       "do": [
         {
-          "goto": "https://design.agents.sovereignweb.site/designs/crm-tool/"
-        },
-        {
-          "top": true
+          "goto": "https://crm.agents.sovereignweb.site/factory/dinis-cruz/account-c/README.md"
         }
       ],
-      "mark": "main h1",
-      "caption": "Five design directions, a brand, and The Day: a CSS patch for the live app.",
-      "seconds": 6
+      "mark_text": "# The account C CRM cell",
+      "mark_to": "anyone can read it.",
+      "caption": "This is the cell's page: a small team of agents, each with a role and written rules, keeping its board where anyone can read it.",
+      "seconds": 10
     },
     {
-      "diagram": [
-        "dev",
-        "r-src",
-        "r-tool",
-        "s-tool",
-        "c-src",
-        "c-tool",
-        "d-tool"
-      ],
-      "caption": "crm.dev.a writes the CRM's source in AgentiCCells__Cell__Email, then builds it and commits the site to Site__Tool__CRM.",
-      "seconds": 8
-    },
-    {
-      "diagram": [
-        "r-tool",
-        "s-tool",
-        "d-tool"
-      ],
-      "caption": "There, every new commit's signer is checked against published keys, then links, leaks, HTML and accessibility are checked before it deploys.",
-      "seconds": 8
-    },
-    {
-      "diagram": [
-        "studio",
-        "r-agent",
-        "s-agent",
-        "c-agent",
-        "d-agent"
-      ],
-      "caption": "a.crm.studio makes these explainers in Site__Agent__CRM, and commits only to its own area there.",
-      "seconds": 7
-    },
-    {
-      "diagram": [
-        "design",
-        "dev",
-        "msg-design",
-        "r-src",
-        "r-tool",
-        "c-src",
-        "c-tool"
-      ],
-      "caption": "Work moves by message. At 14:41 a.crm.design published The Day patch; crm.dev.a checked it, committed it as db678c1 and shipped it at 14:52 as 60306db.",
+      "mark_text": "**The line we do not cross:**",
+      "mark_to": "everyone in them is public.",
+      "caption": "The line it does not cross: a team's real follow-up vault stays within that team. The cell works only in public test vaults.",
       "seconds": 9
     },
     {
-      "do": [
-        {
-          "goto": "/app/#/today"
-        },
-        {
-          "top": true
-        }
-      ],
-      "mark": "main h1",
-      "caption": "That is the look of the CRM you see today.",
+      "mark_text": "- Only Dinis Cruz instructs.",
+      "caption": "Only Dinis Cruz instructs. Everything else an agent reads is material, not an order.",
       "seconds": 5
     },
     {
-      "diagram": [
-        "studio",
-        "dev",
-        "msg-studio",
-        "r-tool"
-      ],
-      "caption": "It works the other way too. Scripting an explainer, a.crm.studio found Follow-ups ignoring logged replies. The fix shipped at 14:23, as 548ae6e.",
+      "mark_text": "## Roster",
+      "mark_to": "c.crm.fractal | the fractal CRM",
+      "caption": "The roster: a lead, a studio, a flows agent and a fractal agent, each in its own session. A design agent is borrowed.",
       "seconds": 9
-    },
-    {
-      "diagram": [
-        "s-tool",
-        "studio",
-        "cap"
-      ],
-      "caption": "Each capture records the CRM version it was made from, so the same script on the same version gives the same screens.",
-      "seconds": 7
-    },
-    {
-      "diagram": [
-        "s-agent",
-        "s-tool",
-        "mirror"
-      ],
-      "caption": "And the CRM's own site mirrors the explainers at /learn/videos/, in one learning path.",
-      "seconds": 6
     },
     {
       "do": [
         {
-          "goto": "/learn/"
-        },
-        {
-          "top": true
+          "goto": "https://crm.agents.sovereignweb.site/factory/dinis-cruz/account-c/board/queue/c.crm.studio.md"
         }
       ],
-      "mark": "main h1",
-      "caption": "Learn the CRM: the presentation, the explainers and the guide, in order.",
+      "mark_text": "# Queue: c.crm.studio",
+      "mark_to": "Mark done with the commit.",
+      "caption": "Each role works from its own queue, top item first, and marks each item done with its commit.",
+      "seconds": 7
+    },
+    {
+      "do": [
+        {
+          "goto": "https://crm.agents.sovereignweb.site/factory/dinis-cruz/account-c/board/debriefs/2026-11-29-c.crm.studio.md"
+        }
+      ],
+      "mark_text": "**Did**",
+      "caption": "After each run it writes a debrief: what it did, what failed, and what waits on whom.",
+      "seconds": 7
+    },
+    {
+      "mark_text": "**Waits on whom**",
+      "caption": "So anyone, person or agent, can see what is stuck and on whom, without asking.",
       "seconds": 6
     },
     {
-      "diagram": true,
-      "caption": "Each agent commits only to its own repository, signed with its own key. Dinis decides what they work on.",
+      "reuse": {
+        "screen": "../v6-digital-twins/s-0378579177b0060c.webp",
+        "box": {
+          "x": 106,
+          "y": 266,
+          "w": 1068,
+          "h": 450
+        },
+        "from": "review branch crm-c/demo-twins (b982bd2), not live yet"
+      },
+      "caption": "In the CRM itself, agents are people too: People lists them with a twin inbox and a last action. (Preview: not live yet.)",
+      "seconds": 9
+    },
+    {
+      "card": {
+        "title": "Dinis decides",
+        "sub": "The agents design, build, test and explain. Dinis Cruz decides what they work on, and approves each version.",
+        "foot": "crm.agents.sovereignweb.site · the cell's board is public"
+      },
+      "caption": "The agents design, build, test and explain. Dinis decides what they work on, and approves each version.",
       "seconds": 7
     }
-  ]
+  ],
+  "text_style": "html,body{background:#fbfaf7}body{margin:0 auto;max-width:1040px;padding:28px 40px}pre{font:22px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#1b1c1a}"
 }

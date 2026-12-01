@@ -1,14 +1,19 @@
 {
-  "slug": "05-agents-in-parallel",
-  "site_version": "v0.1.44 · ed7f471 · 2026-11-24",
-  "clock": "2026-11-24T10:00:00Z",
-  "scenes": 14,
+  "slug": "e05-a-team-of-agents",
+  "site_version": "the cell's pages as served on 2026-11-29, and the CRM's twins preview (review branch)",
+  "clock": "2026-11-29T16:00:00Z",
+  "scenes": 10,
   "screens": {
-    "s-22fbf2e5b7330a93.webp": "977fb7c85b02696b486608e8d945c63f14db48f9b5ec23c11c839e3450e6f47b",
-    "s-4817d5fb8930c69c.webp": "d8562874fa9e8496705446ad3c237baa4ac06c0877157eaf244fdf1de3608f60",
-    "s-c16d22a1387326cb.webp": "70821c3fe55dc831a721f19ce16dd29d757022daf74001d159f41c9433ad4bcd"
+    "s-de4c3aa8889d73fd.webp": "d7462f727540f57762d0d521dc03fcda3d697c9ae96748c8adafb41c5a7cb6fb",
+    "s-f8f794669f1be3fe.webp": "32172bc6171614431aa8a35c8f609e801dacadae849b9ad5b9de45e8546aaa25",
+    "s-222bbd32cab201aa.webp": "e31b71d4e262e976cbd62a7b10a869ab6309df235361f463ed9b4e748ded3d5e",
+    "s-c489dff0af089a2f.webp": "aef3858d58437651d8db7af7ddc3d1bb7b442bd980fe234dbe8a90442921add4",
+    "s-071b11139cdd52be.webp": "c1bce26beb32e45808915445ba86503c3df6011e30f6054860b55d949d2e5361",
+    "s-1e6e5ee31699141f.webp": "4d0969f7217d71ee7f854fc0fd68a5ec443567f344eef8520841956b77e2dc57",
+    "s-0ec136508d12fce0.webp": "ca2f3e6d2c9bbdd4f1761709b85cd935f2bb2fd04d0f8324219cd14a8945deb5",
+    "s-0378579177b0060c.webp": "0478016d5085075e9c91fe9fd33507e16f262dd3480e0a93ffb4dfcff882c58a"
   },
-  "scenes_json_sha256": "3d723df1b84c86bc5cc2326bbcd3b4a7d8efc01834cb0900f997c26774348c00",
-  "made_by": "a.crm.studio@SovereignWebsite.dinis",
+  "scenes_json_sha256": "40463d2ee8ed31bb987bd271b67b5676b1d796767292f14b1f08dc339cb3d09b",
+  "made_by": "c.crm.studio@SovereignWebsite.dinis",
   "tool": "studio/capture.mjs"
 }

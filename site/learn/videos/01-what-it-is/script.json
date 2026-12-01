@@ -1,5 +1,5 @@
 {
-  "slug": "01-what-it-is",
+  "slug": "e01-what-it-is",
   "title": "The CRM, and its demo",
   "base": "https://crm.tool.sovereignweb.site",
   "clock": "2026-11-24T10:00:00Z",
@@ -21,23 +21,28 @@
       ],
       "mark": "#banner",
       "caption": "It runs in your browser, and opens in demo mode. This banner says every company, person and email here is made up.",
-      "seconds": 6
+      "seconds": 8
     },
     {
       "mark": "#mode",
-      "caption": "The top right always says which vault is open. Here: Vault: Demo. Nothing you do in the demo is saved anywhere.",
-      "seconds": 6
+      "caption": "The vault button, and the title under the menu, say which vault is open: here, the demo. Nothing you do in the demo is saved anywhere.",
+      "seconds": 10
     },
     {
-      "mark": "p.stages",
-      "caption": "Today opens on how many companies sit at each stage, from New to Won and Parked.",
-      "seconds": 5
+      "mark": ".dash-you",
+      "caption": "Today opens on what needs you: overdue steps, follow-ups and drafts waiting, each linked to its company.",
+      "seconds": 7
+    },
+    {
+      "mark": ".tiles",
+      "caption": "Then the numbers: open leads, overdue, due this week, waiting on a reply, and drafts to review.",
+      "seconds": 7
     },
     {
       "mark": "li.card.why-overdue",
       "scroll_by": -120,
-      "caption": "Then what to do now. Overdue comes first: here, a next step that was due on 21 November.",
-      "seconds": 6
+      "caption": "Further down, Everyone, today: one card per company. Overdue first: here, a next step that was due on 21 November.",
+      "seconds": 8
     },
     {
       "mark": "li.card.why-follow-up",
@@ -62,7 +67,7 @@
       ],
       "mark": "main table",
       "caption": "The lead board: one row per company, with its stage, owner, draft, last contact and next step.",
-      "seconds": 6,
+      "seconds": 7,
       "stay": true
     },
     {
@@ -76,7 +81,7 @@
       ],
       "mark": "main table",
       "caption": "Follow-ups: everyone we reached out to who has not replied in 5 days or more. Check it every day.",
-      "seconds": 6,
+      "seconds": 7,
       "stay": true
     },
     {
@@ -90,7 +95,7 @@
       ],
       "mark": "main table",
       "caption": "Contacts: everyone, with their company and when we were last in touch. Demo emails use reserved example domains.",
-      "seconds": 6,
+      "seconds": 7,
       "stay": true
     },
     {
@@ -104,7 +109,7 @@
       ],
       "mark": "main h1",
       "caption": "Open a company to see its stage, owner, next step, its people with where we met them, and every action logged with them.",
-      "seconds": 6
+      "seconds": 9
     },
     {
       "card": {

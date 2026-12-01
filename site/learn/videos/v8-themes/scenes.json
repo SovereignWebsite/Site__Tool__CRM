@@ -1,0 +1,90 @@
+{
+ "slug": "v8-themes",
+ "title": "Themes",
+ "site": "https://crm.tool.sovereignweb.site",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+ "clock": "2026-11-24T10:00:00Z",
+ "width": 1280,
+ "height": 720,
+ "seconds": 37,
+ "presenter": "Studio",
+ "scenes": [
+  {
+   "caption": "The same CRM, in five themes. Your choice is kept in this browser only.",
+   "seconds": 5,
+   "card": {
+    "title": "Themes",
+    "sub": "The same CRM, five ways to look at it. Pick the one that suits you.",
+    "foot": "Demo mode: every company, person and email here is made up. Only the look changes."
+   }
+  },
+  {
+   "caption": "The Theme menu sits by your name. Auto follows your browser: Day in light mode, Night in dark mode.",
+   "seconds": 7,
+   "box": {
+    "x": 607,
+    "y": 14,
+    "w": 201,
+    "h": 36
+   },
+   "screen": "s-965b9ca4918b27fd.webp"
+  },
+  {
+   "caption": "Board: warm paper and rounded tiles, like cards pinned on a board.",
+   "seconds": 5,
+   "wide": true,
+   "box": {
+    "x": 90,
+    "y": 4,
+    "w": 1100,
+    "h": 712
+   },
+   "screen": "s-af560861e71412fd.webp"
+  },
+  {
+   "caption": "Ledger: dense and plain, smaller type and tighter rows, for scanning a long list.",
+   "seconds": 5,
+   "wide": true,
+   "box": {
+    "x": 106,
+    "y": 566,
+    "w": 1068,
+    "h": 150
+   },
+   "screen": "s-f8250d0ea37161c0.webp"
+  },
+  {
+   "caption": "Map: a dark navy theme with gold accents.",
+   "seconds": 5,
+   "wide": true,
+   "box": {
+    "x": 90,
+    "y": 4,
+    "w": 1100,
+    "h": 712
+   },
+   "screen": "s-bbc644ee882633a6.webp"
+  },
+  {
+   "caption": "Night: the dark theme, for late work or a dark room.",
+   "seconds": 5,
+   "wide": true,
+   "box": {
+    "x": 90,
+    "y": 4,
+    "w": 1100,
+    "h": 712
+   },
+   "screen": "s-e9e30aed6c2c0c9f.webp"
+  },
+  {
+   "caption": "Only the look changes: the same vault, the same data, the same buttons.",
+   "seconds": 5,
+   "card": {
+    "title": "Only the look changes",
+    "sub": "The same vault, the same data, the same buttons, in whichever theme you pick.",
+    "foot": "crm.tool.sovereignweb.site"
+   }
+  }
+ ]
+}

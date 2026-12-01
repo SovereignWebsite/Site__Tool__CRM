@@ -1,19 +1,19 @@
 {
-  "slug": "11-add-people",
-  "site_version": "v0.1.44 · ed7f471 · 2026-11-24",
+  "slug": "e11-add-people",
+  "site_version": "v0.1.71 · 7818799 · 2026-12-01",
   "clock": "2026-11-24T10:00:00Z",
   "scenes": 10,
   "screens": {
-    "s-cafae73fcd9f27dd.webp": "4b9aa7febb1b407e9a7c71eaa78beb16b5b69f1809460b1655689cd83756ea21",
-    "s-734b224470c4a5ee.webp": "23f7e056b5de010e39810880726b2674273421d1743f1dd221ad9414189399de",
-    "s-75bc99bbcfcac7ce.webp": "71016f10ae5591c6cf4afc7c4787652362b2504804c20487d75d2e84fef17b6a",
-    "s-7747332121e3e2e8.webp": "c7d04557a081ebb14985db211086a8a27e44f184af573fc15994b29016d765f4",
-    "s-f40d820cbae0c59c.webp": "483d647e623610d82fd21b92d8f9826015cdde53b4c195dfe9b66b5ee0d71e02",
-    "s-c4875c9caf7fdc92.webp": "95c979d804dfddcabd488d6fef46285e2cbbb8086efa51ebb4442c9c996b5e37",
-    "s-1ad0c36ad966f379.webp": "2f514ccdb5d10dda1514aab626fe31724caf4465e76bc9ba366a8ef84f83e538",
-    "s-5abf6912a06ba722.webp": "3a891559976f5daf8a5d91c0b9d8db41942cfc0ed75d41355b1aebc4fd266b6a"
+    "s-9ed235a8d556e8e2.webp": "a536e0722a03e6c2d1313d3cc6926eea804f8bc981c5803d0c817c07b260bb30",
+    "s-a52aea25b48d20ef.webp": "4dd26b7dcaf8f83e74478ee089a7c156f4e3d5848be50fa2b23c74c32feeb57b",
+    "s-d437ce71b1bb9410.webp": "db6adb817fd2877f72eeb5b6af493e171c238e125007701eda22c3fdb91c2631",
+    "s-ec1af7dd735d2b7d.webp": "32dba8611fe07452e00bc0197628bfc286050fb401754ca5abec73eb56b8b6ed",
+    "s-bd0a7170da14653b.webp": "f27daec126e09b2c8f4d4bf328a693e7dc4d4290d0177e38449c897e763a8d67",
+    "s-1690bd8f15c2fc99.webp": "c6aebfa5ed8140f2ec3c461a47fe396b671dc818daa3ebb195056701edd03f05",
+    "s-b909b87743b584aa.webp": "9f467475a1b96c3f341a926577e8d5eb3ce8e110fc8236c18169cd6e83bc6fad",
+    "s-91bbe9d631e26c46.webp": "12cc17ae36201b792c3add9407eba6dd0b0116f42b99cc5f63ceeea393018300"
   },
-  "scenes_json_sha256": "e12f0c722c081e40ecec992bfae7143e40a36fa6fe3edd6c0c726feb1144a420",
-  "made_by": "a.crm.studio@SovereignWebsite.dinis",
+  "scenes_json_sha256": "f0ccc5c5bb3bf1137db2beb5287d62906f66a8c08ffcf6fa3c908bc4f9428e28",
+  "made_by": "c.crm.studio@SovereignWebsite.dinis",
   "tool": "studio/capture.mjs"
 }

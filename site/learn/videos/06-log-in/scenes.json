@@ -1,8 +1,8 @@
 {
- "slug": "06-log-in",
+ "slug": "e06-log-in",
  "title": "Logging in, and the QR key hand-over",
  "site": "https://crm.tool.sovereignweb.site",
- "site_version": "v0.1.55 · 4715134 · 2026-11-25",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
  "clock": "2026-11-24T10:00:00Z",
  "width": 1280,
  "height": 720,
@@ -23,33 +23,33 @@
    "seconds": 7,
    "box": {
     "x": 106,
-    "y": 264,
+    "y": 420,
     "w": 560,
     "h": 128
    },
-   "screen": "s-b9f77d3fdaf29c4b.webp"
+   "screen": "s-41f57e65d7ed07a3.webp"
   },
   {
    "caption": "Here, a made-up name: Sam Sample.",
    "seconds": 4,
    "box": {
     "x": 106,
-    "y": 264,
+    "y": 420,
     "w": 560,
     "h": 128
    },
-   "screen": "s-6c430dde260e72e0.webp"
+   "screen": "s-388eb2a3d5bfdc7a.webp"
   },
   {
    "caption": "Your browser makes its own key. Its private half never leaves this browser and cannot be copied out. Its fingerprint is hidden here.",
    "seconds": 8,
    "box": {
     "x": 106,
-    "y": 197,
+    "y": 353,
     "w": 1068,
     "h": 20
    },
-   "screen": "s-de5f9ad5b095304b.webp"
+   "screen": "s-501b74de33ecc395.webp"
   },
   {
    "caption": "On the left, 1. Send this: your key as a QR code, already copied for you (hidden here). Send it to Dinis on WhatsApp. It is public: it only lets someone seal things that this browser alone can open.",
@@ -60,7 +60,7 @@
     "w": 522,
     "h": 606
    },
-   "screen": "s-42d3d79a07cafe54.webp"
+   "screen": "s-c22f38cc2986a3d2.webp"
   },
   {
    "caption": "On the right, 2. Drop what you get back: when the QR code comes back, paste it, choose the picture, or drop it here. On a phone, save the picture to Photos, then choose it.",
@@ -71,7 +71,7 @@
     "w": 522,
     "h": 562
    },
-   "screen": "s-42d3d79a07cafe54.webp"
+   "screen": "s-c22f38cc2986a3d2.webp"
   },
   {
    "caption": "The page checks the code was signed by the CRM's agent and opens it. The vault then appears here, under Your vaults. Press Open.",
@@ -82,10 +82,10 @@
     "w": 1068,
     "h": 24
    },
-   "screen": "s-164facb8dec9c374.webp"
+   "screen": "s-0e8acbba7b4ae024.webp"
   },
   {
-   "caption": "The top right always says which vault is open. Press it to switch, or to go back to the demo.",
+   "caption": "The vault button always says which vault is open. Press it to switch, or to go back to the demo.",
    "seconds": 6,
    "box": {
     "x": 1147,
@@ -93,7 +93,7 @@
     "w": 117,
     "h": 44
    },
-   "screen": "s-164facb8dec9c374.webp"
+   "screen": "s-0e8acbba7b4ae024.webp"
   },
   {
    "caption": "On a shared or borrowed computer, use Log out of this browser when you finish.",
@@ -104,7 +104,7 @@
     "w": 154,
     "h": 36
    },
-   "screen": "s-164facb8dec9c374.webp"
+   "screen": "s-0e8acbba7b4ae024.webp"
   },
   {
    "caption": "A vault's key opens everything in it. Share it only through the sealed codes, never in a chat or an email.",

@@ -1,5 +1,5 @@
 {
-  "slug": "06-log-in",
+  "slug": "e06-log-in",
   "title": "Logging in, and the QR key hand-over",
   "base": "https://crm.tool.sovereignweb.site",
   "clock": "2026-11-24T10:00:00Z",
@@ -90,7 +90,7 @@
     {
       "mark": "#mode",
       "stay": true,
-      "caption": "The top right always says which vault is open. Press it to switch, or to go back to the demo.",
+      "caption": "The vault button always says which vault is open. Press it to switch, or to go back to the demo.",
       "seconds": 6
     },
     {
@@ -108,5 +108,10 @@
       "caption": "A vault's key opens everything in it. Share it only through the sealed codes, never in a chat or an email.",
       "seconds": 7
     }
-  ]
+  ],
+  "mask_labels": {
+    "img.qr": "QR code: hidden",
+    "main h1 + p code": "fingerprint: hidden",
+    "#mykey": "key text: hidden"
+  }
 }

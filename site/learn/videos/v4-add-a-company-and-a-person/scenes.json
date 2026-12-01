@@ -1,0 +1,119 @@
+{
+ "slug": "v4-add-a-company-and-a-person",
+ "title": "Adding a company and a person",
+ "site": "https://crm.tool.sovereignweb.site",
+ "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+ "clock": "2026-11-24T10:00:00Z",
+ "width": 1280,
+ "height": 720,
+ "seconds": 72,
+ "presenter": "Studio",
+ "scenes": [
+  {
+   "caption": "Met someone at Web Summit? Add their company to the lead board, then the person, and where you met them.",
+   "seconds": 8,
+   "card": {
+    "title": "Adding a company and a person",
+    "sub": "A company on the lead board, then the people you deal with there, and where you met them.",
+    "foot": "A generic Web Summit follow-up team, in demo mode: every company, person and email here is made up."
+   }
+  },
+  {
+   "caption": "On the lead board, open Add a company: its name, its domain, its kind and the next step. Only the name is required.",
+   "seconds": 9,
+   "box": {
+    "x": 106,
+    "y": 304,
+    "w": 560,
+    "h": 412
+   },
+   "screen": "s-9ed235a8d556e8e2.webp"
+  },
+  {
+   "caption": "Here, a made-up investor: Example Harbour (demo), at harbour.example.com, next step: send the deck.",
+   "seconds": 5,
+   "box": {
+    "x": 106,
+    "y": 304,
+    "w": 560,
+    "h": 412
+   },
+   "screen": "s-a52aea25b48d20ef.webp"
+  },
+  {
+   "caption": "Show what will be written shows two small files: the company, and its lead-board row at stage New. Write it is below.",
+   "seconds": 8,
+   "box": {
+    "x": 106,
+    "y": 280,
+    "w": 1068,
+    "h": 436
+   },
+   "screen": "s-d437ce71b1bb9410.webp"
+  },
+  {
+   "caption": "Write it, and the company is on the lead board.",
+   "seconds": 5,
+   "box": {
+    "x": 106,
+    "y": 625,
+    "w": 1068,
+    "h": 61
+   },
+   "screen": "s-ec1af7dd735d2b7d.webp"
+  },
+  {
+   "caption": "Press the company's name to open its page. Then open Add a person: name, email, role, and where we met.",
+   "seconds": 8,
+   "box": {
+    "x": 106,
+    "y": 120,
+    "w": 560,
+    "h": 596
+   },
+   "screen": "s-bd0a7170da14653b.webp"
+  },
+  {
+   "caption": "Where we met is optional, and worth filling in: here, Web Summit 2026.",
+   "seconds": 5,
+   "box": {
+    "x": 106,
+    "y": 120,
+    "w": 560,
+    "h": 596
+   },
+   "screen": "s-1690bd8f15c2fc99.webp"
+  },
+  {
+   "caption": "One small file for the person, linked to the company. In the demo it is marked Owner A until you set your name.",
+   "seconds": 9,
+   "box": {
+    "x": 106,
+    "y": 309,
+    "w": 1068,
+    "h": 407
+   },
+   "screen": "s-b909b87743b584aa.webp"
+  },
+  {
+   "caption": "The person is on the company's page, with met: Web Summit 2026, and No key yet until you add theirs.",
+   "seconds": 8,
+   "box": {
+    "x": 124,
+    "y": 606,
+    "w": 1050,
+    "h": 32
+   },
+   "screen": "s-91bbe9d631e26c46.webp"
+  },
+  {
+   "caption": "Enter only people you have a reason to keep in touch with, and only what they shared with you.",
+   "seconds": 7,
+   "card": {
+    "title": "Only what they shared",
+    "sub": "Enter only people you have a reason to keep in touch with, and only what they shared with you.",
+    "foot": "crm.tool.sovereignweb.site · how-to: crm.tool.sovereignweb.site/how-to/"
+   }
+  }
+ ]
+}

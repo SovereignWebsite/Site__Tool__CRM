@@ -1,0 +1,16 @@
+{
+  "slug": "v8-themes",
+  "site_version": "v0.1.71 · 7818799 · 2026-12-01",
+  "clock": "2026-11-24T10:00:00Z",
+  "scenes": 7,
+  "screens": {
+    "s-965b9ca4918b27fd.webp": "55eb03a3cf9e3e14cfa7a22655bca812a9367b71ef9e5d6f6e17cce8c4218cfd",
+    "s-af560861e71412fd.webp": "ab5e12c3fd088b77d6bf40640a54a8b75596112bb1b1a181d3c77baa2191203d",
+    "s-f8250d0ea37161c0.webp": "e4c3c17dcb782b077104eb626942c4eda23930c13d74689b33eb2667d802efd0",
+    "s-bbc644ee882633a6.webp": "2f0589d38a7d520b702c35d95b9bcbedefe734cda614e638d4d9e1ef5f485300",
+    "s-e9e30aed6c2c0c9f.webp": "a2bf4623ad156d83e78307fcd85748f4ba7ab86ac78eff72e9763ee9ea820031"
+  },
+  "scenes_json_sha256": "988091cb02cf716a932fc7a397850af49cbefa13a210d645283037957e39544a",
+  "made_by": "c.crm.studio@SovereignWebsite.dinis",
+  "tool": "studio/capture.mjs"
+}

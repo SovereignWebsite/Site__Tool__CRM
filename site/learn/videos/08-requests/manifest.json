@@ -1,14 +1,14 @@
 {
-  "slug": "08-requests",
-  "site_version": "v0.1.44 · ed7f471 · 2026-11-24",
+  "slug": "e08-requests",
+  "site_version": "v0.1.71 · 7818799 · 2026-12-01",
   "clock": "2026-11-24T10:00:00Z",
   "scenes": 8,
   "screens": {
-    "s-f36a302dcae0de68.webp": "eae7fb509fd8495e767c291875eacc4f540dfd84a65ef5d76884ac407eac47b7",
-    "s-f0c6e8600029521c.webp": "be92ccb2ba590ed34a2aaed1e2450618c79d743e5a19445dcd65487b820bd03c",
-    "s-e34110c90f13954d.webp": "472b86c0435a1dc8f4e7546d3329796b1f6b2e555937ec1387311be50006e122"
+    "s-278e256621bac3bd.webp": "475a866133dd98989089eeed42e41ec506572f86d6ca4a00ac47b0feeae61381",
+    "s-23cc1ab36a03823a.webp": "73ef9ee2b356d503ca4aaa6af741dd9b618bf957e878a18c63cd6dfa22356482",
+    "s-60c452adc875ae6c.webp": "5cb74288859754bb71424d55c0691e6d2ea7e3d8be895930becf312b193d011c"
   },
-  "scenes_json_sha256": "3f5c20ea74c6af83d3c79fccbfee1408430853d52be9e44a929a01f94ddb378e",
-  "made_by": "a.crm.studio@SovereignWebsite.dinis",
+  "scenes_json_sha256": "fd8551cf3bac242def123648a6f75c93c007df159202e00c7d0e2cb2eb8b3e3d",
+  "made_by": "c.crm.studio@SovereignWebsite.dinis",
   "tool": "studio/capture.mjs"
 }

@@ -1,5 +1,5 @@
 {
-  "slug": "04-import",
+  "slug": "e04-import",
   "title": "Importing a spreadsheet",
   "base": "https://crm.tool.sovereignweb.site",
   "clock": "2026-11-24T10:00:00Z",
@@ -30,7 +30,7 @@
     },
     {
       "mark": "main a[href$=\"template.csv\"]",
-      "caption": "Start from the template: it has every column, including where we met. Only the company is required, and empty cells stay empty: nothing is guessed.",
+      "caption": "Start from the template: every column, including where we met, and type and twin for the People page. Only the company is required; nothing is guessed.",
       "seconds": 7
     },
     {
