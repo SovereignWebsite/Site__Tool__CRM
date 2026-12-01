@@ -823,7 +823,7 @@ async function mePage(query) {
   ${hasToken ? `<p><a class="button quiet" href="${dm ? '#/create?demo=member' : '#/create'}">Make a new vault</a></p>` : ''}
   <p id="v-status" class="muted" role="status"></p>
   <details class="you-more"><summary>More</summary>
-    ${dm ? '' : designChooser()}
+    ${dm ? `<section class="ux-demo" aria-labelledby="h-ux-demo"><h2 id="h-ux-demo">How it looks</h2><p class="muted small ux-line">${esc(FV.uxLine(null, 'member'))}</p></section>` : designChooser()}
     ${dm ? '' : await personalSection(list, !!inv?.by || !!inv?.invite)}
     ${dm ? '' : `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>`}
     ${OPEN_LINK}
