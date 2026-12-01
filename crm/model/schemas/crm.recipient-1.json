@@ -29,6 +29,10 @@
     "schema": {
       "const": "crm.recipient/1"
     },
+    "v": {
+      "description": "Optional: the pki.sgit.ai bundle version, so the file is also a v1 public-key bundle that pki checkBundle accepts.",
+      "const": 1
+    },
     "note": {
       "type": "string"
     },

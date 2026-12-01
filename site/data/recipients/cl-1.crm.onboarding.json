@@ -1,5 +1,6 @@
 {
   "schema": "crm.recipient/1",
+  "v": 1,
   "note": "A public key to seal hand-overs to. A recipient only: not a commit signer (the Signers gate reads site/keys/, not this folder).",
   "agent": "cl-1.crm.onboarding@SovereignWebsite.dinis",
   "label": "cl-1-crm-onboarding-sovereignwebsite",

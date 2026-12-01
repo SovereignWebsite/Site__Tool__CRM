@@ -96,4 +96,6 @@ test('a recipient is public keys only, with its fingerprints', () => {
   assert.equal(crm.pemDer(r.encrypt), 'QUJD');
   assert.match(crm.checkRecipient({ ...r, sign: r.sign.replace(/PUBLIC/g, 'PRIVATE') }).join(), /sign is not a public key[\s\S]*private part/);
   assert.match(crm.checkRecipient({ ...r, extra: 1 }).join(), /field extra is not known/);
+  assert.deepEqual(crm.checkRecipient({ ...r, v: 1 }), [], 'v: 1 (a pki bundle) is allowed');
+  assert.match(crm.checkRecipient({ ...r, v: 2 }).join(), /v is not 1/);
 });

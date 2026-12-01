@@ -1523,11 +1523,13 @@ export function checkForYou(list) {
 // A recipient: a public key on the site to seal hand-overs to (site/data/recipients/<agent>.json; cl-1.conductor.crm, 1
 // Dec 2026). A recipient only, never a commit signer: the Signers gate reads site/keys/. Public keys as SPKI PEM; the
 // drift check recomputes both fingerprints (sha256 of the SPKI DER, first 16 hex) and refuses any private part.
-const RECIPIENT_FIELDS = ['schema', 'note', 'agent', 'label', 'purpose', 'created', 'approved_by', 'encrypt', 'fingerprint', 'sign', 'signing_fingerprint', 'source'];
+// v (optional, 1): the pki.sgit.ai bundle version, so the same file passes pki checkBundle (cl-1.crm.onboarding, 1 Dec 2026).
+const RECIPIENT_FIELDS = ['schema', 'v', 'note', 'agent', 'label', 'purpose', 'created', 'approved_by', 'encrypt', 'fingerprint', 'sign', 'signing_fingerprint', 'source'];
 export function checkRecipient(r) {
   const e = [], at = `recipient ${r?.agent ?? '?'}:`;
   if (!r || r.schema !== 'crm.recipient/1') return [`${at} schema is not crm.recipient/1`];
   for (const k of Object.keys(r)) if (!RECIPIENT_FIELDS.includes(k)) e.push(`${at} field ${k} is not known`);
+  if (r.v != null && r.v !== 1) e.push(`${at} v is not 1`);
   if (!/^[a-z0-9][a-z0-9.-]*@[A-Za-z0-9.-]+$/.test(r.agent || '')) e.push(`${at} agent is not an agent name`);
   if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(r.label || '')) e.push(`${at} label is not a key label`);
   for (const f of ['purpose', 'approved_by', 'source']) if (!String(r[f] || '').trim()) e.push(`${at} no ${f}`);
