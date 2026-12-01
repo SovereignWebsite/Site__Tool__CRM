@@ -31,14 +31,19 @@ function fakeWebAuthn() {
     const enc = await K.seal(to, JSON.stringify(msg));
     return M.qrSealed({ to: to.signing_fingerprint, code: M.codeOf(enc, to.signing_fingerprint) });
   }, aBundle);
-  let listed = true;
+  let listed = true, itemName = 'CRM team';
   await ctxA.route(/\/for\/index\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ schema: 'crm.for-you.index/1', fingerprints: listed ? [fp] : [] }) }));
-  await ctxA.route(new RegExp(`/for/${fp}/index\\.json`), (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'case-0a1b2c', kind: 'handover', sealed }] }) }));
+  await ctxA.route(new RegExp(`/for/${fp}/index\\.json`), (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'case-0a1b2c', kind: 'handover', sealed, ...(itemName ? { name: itemName } : {}) }] }) }));
   const p0 = prompts;
   await A.goto(BASE + '#/today'); await A.goto(BASE + '#/me'); await A.waitForSelector('#pickup:not([hidden])', { timeout: 10000 }).catch(() => {});
   const text = async (sel) => ((await A.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
   check(/^Your vault is ready/.test(await text('#pickup')) && !!(await A.$('#pickup-open')), `pickup: "${await text('#pickup')}"`);
   check(prompts === p0, `finding the hand-over asked the passkey ${prompts - p0} times`);
+  // the optional display name (crm.for-you/1, patch AJ): a plain label comes through; markup or an address is dropped
+  const hw = async () => A.evaluate(async () => (await (await import('./me.js')).handoverWaiting()));
+  check((await hw())?.name === 'CRM team', `handoverWaiting name: ${JSON.stringify((await hw())?.name)}`);
+  for (const bad of ['<b>x</b>', 'someone@example.org', 'https://x.example', 'x'.repeat(61)]) { itemName = bad; check(!('name' in ((await hw()) || {})), `handoverWaiting kept the name "${bad}"`); }
+  itemName = 'CRM team';
   const fy = await A.evaluate(async () => (await (await import('./me.js')).forYou()).items);
   check(Array.isArray(fy) && fy.length === 0, `For you should skip the hand-over: ${JSON.stringify(fy)}`);
   await A.click('#pickup-open');

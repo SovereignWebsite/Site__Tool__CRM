@@ -415,7 +415,7 @@ export async function sendJoin({ by, name }) {
   return { code, sent: true };
 }
 // A sealed vault hand-over waiting for this browser at for/<fp>/ (org-task0063, the self-serve join; cl-1.crm.onboarding's
-// spec): an item { id, kind: 'handover', sealed } beside the decisions. Found without opening anything; the page offers one
+// spec): an item { id, kind: 'handover', sealed, name? } beside the decisions. Found without opening anything; the page offers one
 // Open button, because the passkey can be asked only on a press. Opening it is receive (trusted signers only, a step).
 const PICKED = 'crm.picked'; // hand-over ids opened in this browser (not secret)
 const pickedHere = () => { try { return JSON.parse(ls.get(PICKED) || '[]'); } catch { return []; } };
@@ -427,7 +427,10 @@ export async function handoverWaiting() {
   try {
     const r = await fetch(`for/${fp}/index.json`, { cache: 'no-store' }); if (!r.ok) return null;
     const it = ((await r.json()).items || []).find((x) => x && x.kind === 'handover' && typeof x.id === 'string' && typeof x.sealed === 'string' && !pickedHere().includes(x.id));
-    return it ? { id: it.id, sealed: it.sealed } : null;
+    // name: the vault's display name, optional and display only (crm.for-you/1, ontologist's patch AJ: plain text, 1 to 60
+    // characters, a generic team label); anything else is dropped and the page says "Open your vault"
+    const name = typeof it?.name === 'string' && /^[^<>\u0000-\u001f\u007f]{1,60}$/.test(it.name) && !/[@\/]|:\/\/|www\./i.test(it.name) ? it.name.trim() : '';
+    return it ? { id: it.id, sealed: it.sealed, ...(name ? { name } : {}) } : null;
   } catch { return null; }
 }
 export async function forYou() {
