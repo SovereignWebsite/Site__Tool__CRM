@@ -219,10 +219,11 @@ export function relay({ baseUrl, label, sees, model, prices = {}, maxTokens = 80
 // Confidential vaults (asked for by cl-1.crm.vault-app, 1 Dec 2026, under the rule that confidential data stays away from
 // agents and services): view.confidential is the manifest's flag (true, false, or null when it does not say). A provider
 // that sends text off the device is refused for a confidential vault, and cautioned for one that does not say. The
-// browser's own model sends nothing anywhere, so it is neither.
+// browser's own model sends nothing anywhere, so it is neither. Only an explicit offDevice: false is exempt: a provider
+// that does not say is treated as sending off the device (cl-1.crm.vault-app's review, 1 Dec 2026).
 export const CONFIDENTIAL_REFUSAL = 'This vault is marked confidential, so Ask is off. Dinis can change that.';
 export function confidentialGate(view, provider) {
-  if (!provider?.offDevice) return { refuse: null, caution: null };
+  if (provider?.offDevice === false) return { refuse: null, caution: null };
   if (view?.confidential === true) return { refuse: CONFIDENTIAL_REFUSAL, caution: null };
   if (view?.confidential !== false) return { refuse: null, caution: 'This vault does not say whether it is confidential. Ask only if what is on this page may go to the model provider named above.' };
   return { refuse: null, caution: null };
