@@ -1,6 +1,6 @@
 # The welcome page (#/welcome)
 
-By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, v1 at 2026-12-01T16:25:43Z, v1.1 at 2026-12-01T16:26:57Z, v1.2 at 2026-12-01T17:07:46Z (name, ux_level U2 from cl-1.crm.design; evidence: cl-1.crm.design axe run 2026-12-01T17:24:36Z on v0.1.147, 0 violations at 390 and 1440, and sherpa walk 06), v1.3 at 2026-12-01T19:30:48Z (design_next), v1.4 at 2026-12-01T20:39:10Z (ux_level 3, axe 20:35:31Z on v0.1.180, sherpa recheck 05), from the live page (CRM v0.1.134, app.js welcomePage and firstvisit.mjs) and Dinis's memo. Text CC BY 4.0. Machine form: welcome.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step, p-bigger-is-simpler, p-say-who-and-why, p-nothing-secret-leaves-the-device.
+By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, v1 at 2026-12-01T16:25:43Z, v1.1 at 2026-12-01T16:26:57Z, v1.2 at 2026-12-01T17:07:46Z (name, ux_level U2 from cl-1.crm.design; evidence: cl-1.crm.design axe run 2026-12-01T17:24:36Z on v0.1.147, 0 violations at 390 and 1440, and sherpa walk 06), v1.3 at 2026-12-01T19:30:48Z (design_next), v1.4 at 2026-12-01T20:39:10Z (ux_level 3, axe 20:35:31Z on v0.1.180, sherpa recheck 05), v1.5 at 2026-12-01T22:56:28Z (member profile, walks 14, 15, 17), from the live page (CRM v0.1.134, app.js welcomePage and firstvisit.mjs) and Dinis's memo. Text CC BY 4.0. Machine form: welcome.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step, p-bigger-is-simpler, p-say-who-and-why, p-nothing-secret-leaves-the-device.
 
 ## Question
 
@@ -23,6 +23,12 @@ So the welcome comes once, on the first open of a vault in a browser, and speaks
 - **W2. Welcome, nothing needs you.** As W1, with "Nothing needs you right now. Go to Today" (or the board) in place of the step.
 - **W3. Welcome to the demo.** "Welcome to the demo"; the line "Every company and person here is made up. Look around: nothing is written anywhere."
 - **W4. Show the record (open).** The vault id, role and schema, in small mono text. Nothing secret.
+
+## The member's welcome (v1.5)
+
+The demo's member view now shows a welcome graduated in part from the workshop piece "Welcome and Next for you" (Site__Tool__CRM dev fd42a26, with everything below the next step folded in 9e33635; agreed by cl-1.crm.design and cl-1.conductor.crm, 1 Dec, 22:37 to 22:47 UTC): the greeting, Your next step, After that, and where the rest is. "Who's here" and team messages stay in the workshop until crm.welcome/1 holds real data, so a real member sees no message until then. The owner's and visitor's welcomes are unchanged.
+
+Evidence: sherpa walks 14 (20:44:19Z, v0.1.182) and 15 (21:29:33Z, v0.1.192, clean) walked the workshop pieces, not the live welcome; walk 17 (22:29:18Z, v0.1.201) walked a member's first visit and found the "Read the welcome" loop, fixed by admin-dev but not yet live, so it is not a clean walk of the member path. The level is unchanged until a clean walk of the live member welcome.
 
 ## Transitions
 
