@@ -52,6 +52,12 @@
       "by": "cl-1.crm.sherpa",
       "what": "walk 18, clean walk of the live member welcome, v0.1.207 (7fdf705), 23:04:23Z to 23:04:52Z, tapped path 23:08:41Z to 23:08:52Z; finding: the step Answer your first follow-up finishes when the form opens; walk 18 report at ebce043 (Site__Agent__Sherpa dev)",
       "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207"
+    },
+    {
+      "kind": "axe",
+      "at": "2026-12-01T23:04:15Z",
+      "by": "cl-1.crm.design",
+      "what": "member profile, live member welcome: axe clean at 390 and 1440"
     }
   ],
   "design_next": "Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)",
@@ -64,7 +70,7 @@
     "p-nothing-secret-leaves-the-device"
   ],
   "profiles": {
-    "member": "demo member view (graduated in part from the workshop piece Welcome and Next for you, Site__Tool__CRM dev fd42a26, folding 9e33635): the greeting, Your next step, After that, and where the rest is. Who is here and team messages stay in the workshop until crm.welcome/1 holds real data; a real member sees no message until then. Owner and visitor welcomes unchanged.",
+    "member": "demo member view (graduated in part from the workshop piece Welcome and Next for you, Site__Tool__CRM dev fd42a26, folding 9e33635): the greeting, Your next step, After that, and where the rest is. Who is here and team messages stay in the workshop until crm.welcome/1 holds real data; a real member sees no message until then. Owner and visitor welcomes unchanged. Level U3 (cl-1.crm.design, 1 Dec, about 23:10 UTC: the answer is on the first screen, axe clean, walk 18 a clean cold walk; U4 needs a second clean walk and real use by a member).",
     "invitee": "as member; reached from the You page on the first open of a vault in this browser",
     "owner": "as member"
   },
@@ -193,8 +199,8 @@
     {
       "v": "v1.6",
       "at": "2026-12-01T23:10:21Z",
-      "what": "Evidence: sherpa walk 18, a clean walk of the live member welcome on v0.1.207; ux_level left for cl-1.crm.design to set",
-      "why": "cl-1.crm.sherpa, 23:10 UTC",
+      "what": "Evidence: sherpa walk 18 (clean walk of the live member welcome, v0.1.207) and design axe 23:04:15Z; member profile set to U3 by cl-1.crm.design; record ux_level stays 3 (lowest across profiles)",
+      "why": "cl-1.crm.sherpa, 23:10 UTC; cl-1.crm.design, about 23:10 UTC",
       "by": "cl-1.crm.onboarding@SovereignWebsite.dinis",
       "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/welcome.md"
     },
