@@ -95,14 +95,14 @@ function siteView(v, page, { now, queue, profile }) {
 }
 
 // The agent document for a page. records: { <record id>: { route, name, question, ux_level } } from crm/admin/page-workflows.
-export function agentDoc(v, page, { now, files = null, profile = 'owner', pid = null, me = '', tasks = [], bv = null, records = {}, base = SITE, who = null, filters = {} } = {}) {
+export function agentDoc(v, page, { now, files = null, profile = 'owner', pid = null, me = '', tasks = [], bv = null, records = {}, base = SITE, who = null, filters = {}, menu = null } = {}) {
   if (!bv && files) bv = BI.boardView(files, v, { boardLayout, boardMigration, readVault, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') });
   const queue = queueFor(v, { now, profile, pid, me, tasks, bv });
   const view = ['welcome', 'me'].includes(page) ? siteView(v, page, { now, queue, profile }) : pageView(v, page, { now, filters, me, who });
   const rid = RECORD_OF[page], rec = records[rid] || null;
   const { schema, title, data, actions, summary, ...rest } = view;
   return { schema, page, title, route: rec?.route || view.links?.human || `#/${page}`, name: rec?.name || title, question: rec?.question || null,
-    answer: answerLine(page, view, queue, me), next: nextFor(page, queue, base, { v, view, now }), actions: actions || [], ...(summary ? { summary } : {}),
+    answer: answerLine(page, view, queue, me), ...(menu ? { menu } : {}), next: nextFor(page, queue, base, { v, view, now }), actions: actions || [], ...(summary ? { summary } : {}),
     data, ...rest, record: rec ? { path: `crm/admin/page-workflows/${rid}.json`, ux_level: rec.ux_level ?? null } : null };
 }
 
@@ -113,6 +113,7 @@ export function agentMarkdown(doc) {
   const out = [`# ${line(doc.name)}`, '', line(doc.answer), ''];
   if (doc.question) out.push(`Question this page answers: ${line(doc.question)}`, '');
   out.push(`Page: ${doc.route}`, '');
+  if (doc.menu) out.push(`Menu: ${[...doc.menu.items.map((x) => `${line(x.title)} (${x.route})`), ...(doc.menu.more.length ? [`More: ${doc.menu.more.map((x) => `${line(x.title)} (${x.route})`).join(', ')}`] : [])].join(', ')}`, '');
   out.push('## Next', '', ...(doc.next.length ? doc.next.map((x, i) => `${i + 1}. ${line(x.title)}${x.why ? `: ${line(x.why).replace(/[.?!]?$/, (m) => m || '.')}` : ''}${x.link ? ` Open: ${x.link}` : ''}`) : ['Nothing.']), '');
   if (doc.actions.length) out.push('## What an agent may do here', '', ...doc.actions.map((a) => `- ${line(a.label)}: ${line(a.who)} may; writes ${line(a.writes)}${a.via ? ` (via ${a.via})` : ''}`), '');
   const data = viewMarkdown({ title: doc.name, page: doc.page, vault: doc.vault, confidential: doc.confidential, at: doc.at, filters: doc.filters, data: doc.data, links: doc.links }).replace(/^## [^\n]*\n\n/, '');
