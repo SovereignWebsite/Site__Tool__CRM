@@ -28,6 +28,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(!(await p.$('a[href="#/create"]')), `${width}: no token, but Make a new vault shows`);
     check(await p.$eval('details.you-more', (d) => !d.open), `${width}: More is open`);
     check(!(await p.$('#personal')) && !(await p.$('#logout')), `${width}: Your keys or the real Log out shows`);
+    check(!(await p.$('section.how-it-looks')), `${width}: the design chooser (this browser's saved design) shows in the demo`);
     check(!!(await p.$('.you-foot a[href="#/me"]')), `${width}: Log out does not go back to your own You`);
 
     await p.click('.demo-member a[href="#/me?demo=member&token=1"]');
@@ -58,6 +59,15 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(!/Pat Real|Real vault|Your vault is ready/.test(t2), `${width} logged in: the real browser shows in the demo`);
     check(forAsked.length === 0, `${width} logged in: the demo asked for ${forAsked.join(', ')}`);
     check(!(await q.$('main code')) || !(await q.textContent('main')).includes(await q.evaluate(async () => (await (await import('./me.js')).myKey()).fp)), `${width} logged in: the real key shows`);
+    // A real name and seen-state in this browser: the demo shows neither, and leaves the seen-state as it was.
+    await q.evaluate(() => { localStorage.setItem('crm.name', 'Pat Real'); localStorage.setItem('crm.seen.demo', JSON.stringify({ clicked: ['x-real'], visited: ['#/real'] })); });
+    await go(q, BASE + '#/today'); await go(q, BASE + '#/me?demo=member'); await settle(q, '.demo-member', 'ul.vaults');
+    const seenBefore = await q.evaluate(() => localStorage.getItem('crm.seen.demo'));
+    await q.click('.demo-member a[href="#/me?demo=member&token=1"]'); await q.locator('a[href="#/create"]').first().waitFor({ state: 'attached' });
+    await q.click('details.you-more summary');
+    const t3 = ((await q.textContent('main')) || '').replace(/\s+/g, ' ');
+    check(await q.textContent('main h1').then((x) => x.trim()) === 'You: Sam Example (demo)' && !/Pat Real/.test(t3), `${width} real name: shows in the demo`);
+    check(await q.evaluate(() => localStorage.getItem('crm.seen.demo')) === seenBefore, `${width} seen-state: the demo wrote to it`);
     await ctx2.close();
   }
   await b.close();
