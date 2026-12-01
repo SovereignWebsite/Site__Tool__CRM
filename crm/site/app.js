@@ -47,7 +47,7 @@ const canEdit = () => MODE === 'demo' || !whyNotWritable(CRMV, CRM_MANIFEST);
 const NAME_KEY = 'crm.name';
 const myName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } };
 const setMyName = (n) => { try { localStorage.setItem(NAME_KEY, n); } catch {} };
-const me = () => myName() || (MODE === 'demo' ? 'Owner A' : CRM_MANIFEST?.owner || '');
+const me = () => myName() || (MODE === 'demo' ? (demoMemberOn() ? DEMO_MEMBER : 'Owner A') : CRM_MANIFEST?.owner || '');
 const today = () => new Date(MODE === 'demo' ? NOW : Date.now()).toISOString().slice(0, 10);
 const idOf = (key) => (String(key).trim().match(/:([a-z0-9]{4,32})$/) || [])[1] || '?';
 // The Email Cell's send screen, where a draft is reviewed and sent. In demo mode it opens the same
@@ -539,7 +539,24 @@ const store = () => { try { return localStorage; } catch { return null; } };
 // This browser's signing fingerprint, refreshed on every route (empty before Log in): the owner view and "my" person go by
 // it, never by the name typed in this browser (cl-1.crm.design, 1 Dec 2026).
 let MY_FP = '';
-const profile = () => FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext(), fp: MY_FP, v: V });
+// The demo seen as a member (org-task0085; cl-1.crm.design, 21:32 UTC): ?demo=member turns it on for this tab, across
+// every page, ?demo=owner turns it off. The demo's owner view becomes the member built-in; an invitee stays an invitee.
+const DM_KEY = 'crm.demo.member';
+const demoMemberOn = () => { if (MODE !== 'demo') return false; try { return sessionStorage.getItem(DM_KEY) === '1'; } catch { return false; } };
+function noteDemoMember(query) {
+  if (MODE !== 'demo') return;
+  const d = new URLSearchParams(query || '').get('demo');
+  try { if (d === 'member') sessionStorage.setItem(DM_KEY, '1'); else if (d === 'owner') sessionStorage.removeItem(DM_KEY); } catch {}
+}
+function drawDemoBand() {
+  const b = $('#banner'); if (!b || MODE !== 'demo') return;
+  const text = 'Synthetic demo: every company, person and email here is made up, at reserved example domains.';
+  // Only the member's band is drawn here, and the plain band put back when it ends: other notices in the band (a vault
+  // that could not reopen) are left alone.
+  if (demoMemberOn()) { const html = `${esc(text)} You are seeing it as a member, ${esc(DEMO_MEMBER)} (demo). <a href="#/today?demo=owner">See it as the owner</a>`; if (b.innerHTML !== html) b.innerHTML = html; b.dataset.member = '1'; }
+  else if (b.dataset.member) { b.textContent = text; delete b.dataset.member; }
+}
+const profile = () => { const pf = FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext(), fp: MY_FP, v: V }); return pf === 'owner' && demoMemberOn() ? 'member' : pf; };
 // The person's UX home if their menu has it (org-task0044, design's rule 3), else the design's home.
 const homeRoute = () => { const h = FV.homeFor(myUx(), menuNow().items, null); return (h && FV.MENU_HREFS[h]) || DESIGNS.find((d) => d.id === design())?.home || '#/today'; };
 // The reader's person id in this vault: the person whose key is this browser's; in the demo only, by name (Owner A).
@@ -735,7 +752,7 @@ const REQUESTS_LINK = '<p><a href="send/">Requests</a> <span class="muted small"
 // The member's You in the demo (#/me?demo=member), so a walk can see it cold: a made-up key and one made-up vault shared
 // with this browser, nothing read from or kept in this browser. &token=1 shows it as a browser that holds an access token.
 const DEMO_FP = 'sha256:0000000000de0000';
-const demoMember = (query) => MODE === 'demo' && new URLSearchParams(query || '').get('demo') === 'member';
+const demoMember = (query) => MODE === 'demo' && (new URLSearchParams(query || '').get('demo') === 'member' || demoMemberOn());
 async function mePage(query) {
   // The demo member's You reads nothing of the real browser (cl-1.conductor.crm, 18:47 UTC): the demo check comes first.
   const dm = demoMember(query), dmToken = dm && new URLSearchParams(query || '').get('token') === '1';
@@ -811,7 +828,7 @@ async function mePage(query) {
   // Your vaults, a closed More fold, Log out at the foot. Make a new vault only for a browser that holds an access token.
   const hasToken = dm ? dmToken : await kept('token:sg-send').catch(() => false);
   const dmBar = dm ? `<section class="demo-member" aria-label="Demo"><p class="small"><strong>This is a demo of a member's You page.</strong> The person, the key and the vault are made up, and nothing is kept.
-    ${dmToken ? '<a href="#/me?demo=member">Without one</a>' : '<a href="#/me?demo=member&amp;token=1">With an access token</a>'} · <a href="#/me">Back to your own You</a></p></section>` : '';
+    ${dmToken ? '<a href="#/me?demo=member">Without one</a>' : '<a href="#/me?demo=member&amp;token=1">With an access token</a>'} · <a href="#/me?demo=owner">Back to your own You</a></p></section>` : '';
   const openBtn = (v) => dm ? '<a class="button small" href="#/today">Open</a>' : MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`;
   return `<h1>You${dm ? `: ${DEMO_MEMBER} (demo)` : myName() ? ': ' + esc(myName()) : ''}</h1>
   ${dm ? demoNextPane() : nextPane()}
@@ -836,7 +853,7 @@ async function mePage(query) {
       ${keyLine}
     </details></section>
   </details>
-  <p class="you-foot">${dm ? '<a class="linkish small" href="#/me">Log out</a> <span class="muted small">(in the demo, back to your own You)</span>' : '<button type="button" id="logout" class="linkish small">Log out</button>'}</p>`;
+  <p class="you-foot">${dm ? '<a class="linkish small" href="#/me?demo=owner">Log out</a> <span class="muted small">(in the demo, back to your own You)</span>' : '<button type="button" id="logout" class="linkish small">Log out</button>'}</p>`;
 }
 
 // Open a personal vault by its key and read it: { vault, p } (p is readPersonal). Refuses one whose files do not check.
@@ -1764,6 +1781,7 @@ async function route() {
   const [path0, query] = (location.hash.slice(1) || '/today').split('?');
   const [path, part] = path0.split('#');
   const [, page, id] = path.split('/');
+  noteDemoMember(query); drawDemoBand(); // the demo as a member, across pages (org-task0085)
   applyUxLook(); // the person's design and theme, unless this browser chose one (org-task0044)
   const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
   if (V && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
