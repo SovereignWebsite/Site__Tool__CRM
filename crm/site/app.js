@@ -5,7 +5,7 @@
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import { decisionFor, answerFiles, decisionGraph, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
-import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive } from './crm.mjs';
+import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
@@ -559,6 +559,7 @@ async function mePage() {
     <p>${ja.vaults.length > 1 ? 'They were' : 'It was'} sealed to this browser and signed by ${esc(ja.from)}. It is kept here, locked to this browser's key.${ja.token ? ' An access token came with it and is kept too.' : ''}</p>
     <p>${ja.vaults.map((v) => `<button type="button" class="big" data-openv="${esc(v.id)}">Open ${esc(v.name)} now</button>`).join(' ')}</p>
     ${ja.failed?.length ? `<p class="warn">Not opened: ${ja.failed.map((f) => esc(f)).join('; ')}.</p>` : ''}
+    ${ja.pv ? `<p class="small pv-sync">${esc(ja.pv)}</p>` : ''}
     ${worked ? `<p class="small">Tell ${esc(inv.by)} it worked: <a href="${esc(waLink('', worked))}" target="_blank" rel="noopener noreferrer">on WhatsApp</a> · <a href="${esc(mailLink('', 'It worked', worked))}">by email</a></p>` : ''}</section>` : '';
   const handover = `<div class="handover">
     <section class="give">
@@ -611,6 +612,21 @@ async function openPersonal(key) {
 }
 // The access token for writing to the personal vault: the one it keeps, else the one kept in this browser.
 const pvToken = async (p) => { const t = p.tokens?.sg_send?.token || await ME.savedToken(); if (!t) throw new Error('an SG/Send access token is needed to write to your personal vault'); return t; };
+// Step 4 (org-task0036): keep the personal vault current when this browser takes in, or forgets, a vault key or a token.
+// Best effort: what was done here stands if the vault cannot be reached; the line returned says which, for the page.
+async function syncPersonal({ add = [], remove = [], token = false } = {}) {
+  if (!ME.personalVault()) return '';
+  try {
+    const { vault, p } = await openPersonal(await ME.personalKey()), at = nowIso(), files = [];
+    if (add.length || remove.length) files.push(keychainFile(p, { add: await ME.keychainEntries(add), remove, at }));
+    const t = token ? await ME.savedToken() : '';
+    if (t && t !== p.tokens?.sg_send?.token) files.push({ path: 'keys/tokens.json', text: JSON.stringify({ schema: 'crm.tokens/1', sg_send: { token: t, added_at: at } }, null, 2) + '\n' });
+    if (!files.length) return '';
+    await writeFiles(vault, await pvToken(p), files);
+    return 'Your personal vault is updated too, for your other browsers.';
+  } catch (e) { return `Your personal vault was not updated (${e.message}). Your other browsers will not see this change until it is.`; }
+}
+
 // Your personal vault (org-task0036 step 2). Provisional until org-dec00010 and org-dec00011 are decided.
 async function personalSection() {
   const pv = ME.personalVault(), made = PV_NEW; PV_NEW = null;
@@ -623,6 +639,7 @@ async function personalSection() {
   if (pv) return `<section class="personal" id="personal"><h2>Your personal vault</h2>
     <p>Set up ${esc(String(pv.created_at || '').slice(0, 10))}: <code>${esc(pv.id)}</code>. It keeps your vault keys, your browsers and your settings, encrypted; only you hold its key.</p>
     <p><button type="button" id="pv-load">Bring my vaults from it</button> <span class="muted small">puts the vault keys it keeps into this browser</span></p>
+    <details id="pv-browsers"><summary>Your browsers</summary><div id="pv-blist"><button type="button" id="pv-bshow" class="small">Show them</button></div></details>
     <details id="pv-add"><summary>Add a browser</summary>
       <p class="small">On the new browser or device: open You, Log in, then Copy as text under 1. Paste it here. This browser seals your personal vault to it and adds it to your list.</p>
       <form id="pv-add-form" class="open" autocomplete="off"><label>The new browser's key <textarea id="pv-add-key" rows="2" spellcheck="false" required></textarea></label>
@@ -752,7 +769,9 @@ function wireActions() {
         if (!froms.includes(r.from)) froms.push(r.from); token = token || r.token; note = note || r.note;
       } catch (e) { failed.push(why(e.message)); } }
     if (!all.length) { st.className = 'warn'; st.textContent = 'Not opened: ' + (failed.join('; ') || 'nothing to open'); return; }
-    JUST_ADDED = { vaults: all, from: froms.join(', '), note, token, failed }; route(); };
+    st.textContent = 'Opened. Updating your personal vault…';
+    const pv = await syncPersonal({ add: all.map((v) => v.id), token });
+    JUST_ADDED = { vaults: all, from: froms.join(', '), note, token, failed, pv }; route(); };
   const openCode = (text) => openCodes([{ label: 'the text', text }]);
   // A sealed hand-over in the link (#/me?open=...): open it once, then take it out of the address and the history.
   const say = (t) => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = t; };
@@ -816,7 +835,7 @@ function wireActions() {
   for (const b of document.querySelectorAll('[data-simreply]')) b.addEventListener('click', () => { if (!me()) return askName(); const p = V.people.find((x) => x.id === b.dataset.simreply); if (!p) return;
     const text = prompt(`What does ${p.name} (synthetic) reply? One line, it is logged as a simulated reply.`, 'Thanks, interested: can we talk next week?'); if (!text) return;
     ask(`Log a simulated reply from ${p.name}?`, () => actionFile(V, { id: newId('a'), org: p.org, person: p.id, kind: 'email', direction: 'in', at: nowIso().slice(0, 10), by: me(), summary: 'Simulated reply: ' + text, logged_at: nowIso(), simulated: true })); });
-  for (const b of document.querySelectorAll('[data-forgetv]')) b.addEventListener('click', async () => { if (confirm('Forget this vault in this browser? The vault itself is not touched.')) { await ME.forgetVault(b.dataset.forgetv); route(); } });
+  for (const b of document.querySelectorAll('[data-forgetv]')) b.addEventListener('click', async () => { if (confirm('Forget this vault in this browser? The vault itself is not touched.' + (ME.personalVault() ? ' It is also taken out of your personal vault, so your other browsers forget it on their next Bring my vaults.' : ''))) { await ME.forgetVault(b.dataset.forgetv); const pv = await syncPersonal({ remove: [b.dataset.forgetv] }); await route(); const st = $('#v-status'); if (st && pv) st.textContent = pv; } });
   $('#pv-setup')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const st = (t, bad) => { const el = $('#pv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
@@ -829,13 +848,26 @@ function wireActions() {
     } catch (e) { btn.disabled = false; st('Not set up: ' + e.message, true); }
   });
   const pvSt = (t, bad) => { const el = $('#pv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
-  const pvDone = (r, what) => `${what}: ${r.vaults} vault key${r.vaults === 1 ? '' : 's'}${r.token ? ' and your access token' : ''} now in this browser.`;
+  const pvDone = (r, what) => `${what}: ${r.vaults} vault key${r.vaults === 1 ? '' : 's'}${r.token ? ' and your access token' : ''} now in this browser.${r.dropped ? ` ${r.dropped} no longer in your personal vault, so forgotten here.` : ''}`;
   const pvBusy = async (btn, work) => { if (btn) btn.disabled = true; try { await work(); } catch (e) { pvSt('Not done: ' + e.message, true); } finally { if (btn) btn.disabled = false; } };
   $('#pv-load')?.addEventListener('click', (ev) => pvBusy(ev.target, async () => {
     pvSt('Opening your personal vault…');
     const { p } = await openPersonal(await ME.personalKey());
     pvSt(pvDone(await ME.loadKeychain(p), 'Done'));
   }));
+  const showBrowsers = async () => {
+    const { p } = await openPersonal(await ME.personalKey()), me = (await ME.thisBrowser()).fp;
+    const rows = (p.browsers?.browsers || []).map((x) => `<li><strong>${esc(x.label)}</strong> <code class="small">${esc(x.fp)}</code> <span class="muted small">added ${esc(String(x.added_at).slice(0, 10))}${x.recovered_at ? ', recovered' : ''}${x.revoked_at ? `, removed ${esc(String(x.revoked_at).slice(0, 10))}` : ''}</span>${x.fp === me ? ' <span class="small">(this browser)</span>' : !x.revoked_at ? ` <button type="button" class="small quiet" data-pvrevoke="${esc(x.fp)}">Remove</button>` : ''}</li>`);
+    $('#pv-blist').innerHTML = `<ul class="list browsers">${rows.join('')}</ul><p class="muted small">A removed browser forgets the keys it took from your personal vault the next time it opens it. To cut off a lost browser for good, the vault itself must be replaced (not built yet).</p>`;
+    for (const btn of document.querySelectorAll('[data-pvrevoke]')) btn.addEventListener('click', () => pvBusy(btn, async () => {
+      if (!confirm('Remove this browser from your personal vault?')) return;
+      await ME.unlock({ step: true });
+      const { vault, p: now } = await openPersonal(await ME.personalKey());
+      await writeFiles(vault, await pvToken(now), [browserFile(now, { revoke: btn.dataset.pvrevoke, by_fp: me, at: nowIso() })]);
+      await showBrowsers(); pvSt('Removed.');
+    }));
+  };
+  $('#pv-bshow')?.addEventListener('click', (ev) => pvBusy(ev.target, showBrowsers));
   $('#pv-add-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); pvBusy(ev.target.querySelector('button'), async () => {
     const r = await ME.sealPersonalFor($('#pv-add-key').value, $('#pv-add-name').value);
     pvSt('Adding it to your list…');

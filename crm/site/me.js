@@ -254,18 +254,33 @@ export async function loadKeychain(p) {
   }
   if (!browserActive(p, me)) throw new Error("this browser is not on your personal vault's list");
   await unlock();
-  const list = await vaults(); let n = 0;
+  let list = await vaults(), n = 0, dropped = 0;
+  const listed = new Set();
   for (const x of p.keychain?.vaults || []) {
     if (!VID.test(x?.id || '') || typeof x.key !== 'string' || !x.key) continue;
-    await keep(id, 'vault:' + x.id, x.key);
-    const entry = { id: x.id, name: x.name || x.id, ...(x.role === 'crm' ? { role: 'personal' } : x.role ? { role: x.role } : {}), added: String(x.added_at || '').slice(0, 10) };
+    await keep(id, 'vault:' + x.id, x.key); listed.add(x.id);
+    // via: 'personal' marks a key that came from the personal vault: only those go when the vault stops listing them (step 4)
+    const entry = { id: x.id, name: x.name || x.id, ...(x.role === 'crm' ? { role: 'personal' } : x.role ? { role: x.role } : {}), added: String(x.added_at || '').slice(0, 10), via: 'personal' };
     const i = list.findIndex((v) => v.id === x.id); if (i >= 0) list[i] = { ...list[i], ...entry }; else list.push(entry);
     n++;
   }
+  for (const v of list.filter((v) => v.via === 'personal' && !listed.has(v.id))) { await forget('vault:' + v.id); dropped++; }
+  list = list.filter((v) => !(v.via === 'personal' && !listed.has(v.id)));
   await saveVaults(list);
   const tok = p.tokens?.sg_send?.token;
   if (typeof tok === 'string' && tok) await keep(id, 'token:sg-send', tok);
-  return { vaults: n, token: !!tok };
+  return { vaults: n, dropped, token: !!tok };
+}
+// Step 4: the keychain entries for vaults this browser holds, by id, for keychainFile({ add }) (session level).
+export async function keychainEntries(ids) {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  await unlock();
+  const out = [];
+  for (const v of (await vaults()).filter((x) => ids.includes(x.id))) {
+    const key = await recall(id, 'vault:' + v.id).catch(() => null);
+    if (key && VID.test(v.id)) out.push({ id: v.id, name: v.name, role: ROLE(v.role), key });
+  }
+  return out;
 }
 export async function savedToken() { const id = await existingIdentity(); if (!id) return ''; await unlock(); return (await recall(id, 'token:sg-send').catch(() => null)) || ''; }
 export async function logOut() { for (const v of await vaults()) await forget('vault:' + v.id); await forget('vaults'); await forget('token:sg-send'); await forget('vault:personal'); ls.del(PERSONAL); ls.del(PASSKEY); lock(); }
