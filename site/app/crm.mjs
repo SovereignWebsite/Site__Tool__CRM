@@ -1255,22 +1255,86 @@ export function checkDecision(v, d) {
   if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
   if (d.due != null && !DAYISO.test(d.due)) e.push(`${where}: due must be yyyy-mm-dd`);
   if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
+  if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !String(d.answer.source.session || '').trim())) e.push(`${where}: an answer's source needs the words and the session`);
+  // cl-1.crm.decisions, 1 Dec 2026 (proposal 1): optional fields, so every older record stays valid.
+  if (d.if_you_wait != null && typeof d.if_you_wait !== 'string') e.push(`${where}: if_you_wait must be text`);
+  if (d.one_way != null && typeof d.one_way !== 'boolean') e.push(`${where}: one_way must be true or false`);
+  if (d.checked_at != null && !DAYISO.test(d.checked_at)) e.push(`${where}: checked_at must be yyyy-mm-dd`);
+  if (d.closed != null) {
+    const c = d.closed;
+    if (d.answer != null) e.push(`${where}: answered and closed; a decision is one or the other`);
+    if (!DECISION_CLOSE_REASONS.includes(c?.reason)) e.push(`${where}: closed needs a reason (${DECISION_CLOSE_REASONS.join(', ')})`);
+    if (c?.reason === 'merged' && !(v.decisions || []).some((x) => decisionKey(x) === c.into)) e.push(`${where}: merged into a decision that does not exist`);
+    if (!c?.by || !ISO.test(c?.at || '')) e.push(`${where}: closed needs by and at`);
+  }
   return e;
 }
-export function answerFiles(v, org, { option, note = '', by, at }) {
+// An answer is { option, note?, by, at, source? }. source is only for an answer given outside the page: the decider's own
+// words, verbatim, with the session (and event) they were given in, so anyone can check them there. No agent answers for
+// the decider (cl-1.crm.decisions, 1 Dec 2026).
+const answerSource = (source) => {
+  if (source == null) return {};
+  const words = String(source.words || '').trim(), session = String(source.session || '').trim();
+  if (!words || !session) throw new Error("an answer's source needs the words and the session");
+  return { source: { words, session, ...(source.event ? { event: String(source.event) } : {}) } };
+};
+const answerRecord = (d, { option, note, by, at, source }) =>
+  ({ ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at, ...answerSource(source) } });
+export function answerFiles(v, org, { option, note = '', by, at, source }) {
   const d = decisionFor(v, org);
   if (!d) throw new Error(`no decision for ${org}`);
-  if (d.task) return answerTaskFiles(v, d, { option, note, by, at });
+  if (d.closed) throw new Error(`${org} is closed (${d.closed.reason}); it cannot be answered`);
+  if (d.task) return answerTaskFiles(v, d, { option, note, by, at, source });
   const opt = (d.options || []).find((o) => o.id === option);
   if (!opt) throw new Error(`unknown option ${option}`);
   if (!by) throw new Error('an answer needs who gave it');
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
-  const rec = { ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at } };
+  const rec = answerRecord(d, { option, note, by, at, source });
   // The lead moves only to the stage the vault marks done (crm.stages/1 { id, name, done: true }); with none marked, the
   // answer is recorded and the lead stays where it is. A decision is not a deal won (cl-1.conductor.crm, 1 Dec 2026).
   const done = v.stages.find((s) => s.done === true)?.id;
   const lead = done ? leadEditFile(v, org, { stage: done, owner: (v.leads.find((l) => l.org === org) || {}).owner || by, next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), at }) : [];
   return [{ path: `crm/decisions/${org}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...lead];
+}
+// Closing a decision without an answer (cl-1.crm.decisions, 1 Dec 2026): stale (nothing waits on it any more), merged
+// (into another decision, named) or withdrawn (by its asker). Never an answer, so it never reads as the decider's word.
+// Only the decision file changes; the board item is moved by whoever keeps the board.
+export const DECISION_CLOSE_REASONS = ['stale', 'merged', 'withdrawn'];
+export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
+  const d = decisionFor(v, id);
+  if (!d) throw new Error(`no decision for ${id}`);
+  if (d.answer) throw new Error(`${id} is answered; an answer is never undone by closing`);
+  if (d.closed) throw new Error(`${id} is already closed`);
+  if (!DECISION_CLOSE_REASONS.includes(reason)) throw new Error(`a reason is one of ${DECISION_CLOSE_REASONS.join(', ')}`);
+  if (reason === 'merged' && (!into || into === id || !decisionFor(v, into))) throw new Error('merged needs the decision it was merged into');
+  if (!by) throw new Error('closing needs who did it');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const rec = { ...d, closed: { reason, ...(reason === 'merged' ? { into } : {}), by, at, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}) } };
+  return [{ path: `crm/decisions/${decisionKey(d)}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
+}
+// What the decider answers first (cl-1.crm.decisions, 1 Dec 2026, proposal 2), from the record's own fields only:
+//   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked (each counted once);
+//   tier week:  due within 7 days, or one blocked;   tier later: nothing waits (stale after 7 days asked).
+// Inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait), then more blocked, then those with a
+// recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
+// decisions about a company and about a task alike.
+export const DECISION_TIERS = ['now', 'week', 'later'];
+export function decisionQueue(v, now = Date.now()) {
+  const DAYMS = 86400000, end = (day) => Date.parse(day + 'T23:59:59Z'), today = end(new Date(now).toISOString().slice(0, 10));
+  const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : (v.orgs || []).find((o) => o.id === d.org)?.name) || decisionKey(d);
+  const rows = (v.decisions || []).filter((d) => d && decisionKey(d) && d.answer == null && d.closed == null).map((d) => {
+    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, blocked = new Set(d.blocks || []).size, waits = !!String(d.if_you_wait || '').trim();
+    const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
+    const asked = Date.parse(d.asked_at || '') || null;
+    return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked,
+      hard: due != null && waits && due <= today + DAYMS, overdue: due != null && due < now,
+      stale: tier === 'later' && asked != null && now - asked > 7 * DAYMS, due, asked };
+  });
+  const by = (f) => (a, b) => f(a) - f(b), last = (x) => (x == null ? Infinity : x);
+  const order = [by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => -r.blocked),
+    by((r) => (r.d.recommendation ? 0 : 1)), by((r) => last(r.due)), by((r) => last(r.asked))];
+  return rows.sort((a, b) => { for (const f of order) { const x = f(a, b); if (x) return x; } return a.id.localeCompare(b.id); })
+    .map(({ due, asked, ...r }) => r);
 }
 // The decision's graph: the decision in the middle, the people it blocks and its owner around it.
 export function decisionGraph(v, org) {
@@ -1341,7 +1405,7 @@ export function taskBoard(v, now) {
   return (v.tasks || []).map((t) => ({ ...t, open: !TASK_DONE.has(t.stage), overdue: !!(t.next_step_due && !TASK_DONE.has(t.stage) && Date.parse(t.next_step_due + 'T23:59:59Z') < now) }))
     .sort((a, b) => (b.open - a.open) || (order.get(a.stage) - order.get(b.stage)) || (b.overdue - a.overdue) || String(a.next_step_due || '9').localeCompare(String(b.next_step_due || '9')) || a.id.localeCompare(b.id));
 }
-function answerTaskFiles(v, d, { option, note, by, at }) {
+function answerTaskFiles(v, d, { option, note, by, at, source }) {
   const opt = (d.options || []).find((o) => o.id === option);
   if (!opt) throw new Error(`unknown option ${option}`);
   if (!by) throw new Error('an answer needs who gave it');
@@ -1349,7 +1413,7 @@ function answerTaskFiles(v, d, { option, note, by, at }) {
   const t = (v.tasks || []).find((x) => x.id === d.task);
   if (!t) throw new Error(`no such task ${d.task}`);
   at = isoSeconds(at);
-  const rec = { ...d, answer: { option, ...(String(note).trim() ? { note: String(note).trim().slice(0, 500) } : {}), by, at } };
+  const rec = answerRecord(d, { option, note, by, at, source });
   const task = taskFile(v, { ...t, by, stage: 'done', next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), next_step_due: '', at });
   return [{ path: `crm/decisions/${d.task}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...task];
 }
@@ -1574,7 +1638,7 @@ export function waitingOn(v, who = {}) {
   const leadIds = new Set(lead.map((l) => l.id));
   const task = (v.tasks || []).filter((t) => t.stage === 'waiting' && named('waiting on ' + (t.waiting_on || ''))).map((t) => ({ id: t.id, name: t.title, owner: t.owner, due: t.next_step_due || null }));
   const taskIds = new Set(task.map((t) => t.id));
-  const decision = (v.decisions || []).filter((d) => !d.answer && ((who.person && d.decider === who.person) || leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: d.task ?? d.org, name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
+  const decision = (v.decisions || []).filter((d) => !d.answer && !d.closed && ((who.person && d.decider === who.person) || leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: d.task ?? d.org, name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
   const onboarding = who.waits ? (v.onboarding || []).filter((o) => o.waits === who.waits && !['paused', 'opened'].includes(o.stage)).map((o) => ({ id: o.case, name: o.case, stage: o.stage, track: o.track || 'site', since: o.since })) : [];
   const tagged = (c) => who.person && ((c.tagged || []).includes(who.person) || (c.call?.with || []).includes(who.person));
   const blocker = who.person ? (v.comments || []).filter((c) => c.kind === 'blocker' && tagged(c) && openBlockers(v, c.on.type, c.on.id).some((x) => x.id === c.id)).map((c) => ({ id: c.id, name: c.text.slice(0, 120), on: c.on, by: c.by, at: c.at })) : [];

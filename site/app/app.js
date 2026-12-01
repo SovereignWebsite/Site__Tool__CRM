@@ -4,7 +4,7 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { decisionFor, answerFiles, decisionGraph, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { decisionFor, answerFiles, decisionGraph, decisionQueue, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
@@ -226,7 +226,7 @@ function companyPage(id) {
   const back = trailBack(), dec = decisionFor(V, c.org);
   return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
   <h1>${esc(c.name)}</h1>
-  ${dec ? decisionPanel(c, dec) : ''}
+  ${dec ? decisionPanel(c.org, dec) : ''}
   <p class="muted">${esc(c.domain)} · ${esc(c.kind)}</p>
   <dl class="facts">
     <dt>Stage</dt><dd><span class="stage s-${esc(c.stage)}">${esc(stageName(c.stage))}</span></dd>
@@ -260,23 +260,42 @@ function decisionGraphSvg(g) {
     ${pos.map((n) => `<circle class="node n-${esc(n.type)}" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="9"/><text class="t-node" x="${n.x.toFixed(1)}" y="${(n.y + (n.y < cy ? -14 : 24)).toFixed(1)}" text-anchor="middle">${label(n.name)}</text>`).join('')}
   </svg><figcaption class="small muted">${g.owner ? `Owner: ${esc(g.owner)}. ` : ''}${g.blocks.length ? `Waiting on it: ${g.blocks.map((b) => esc(b.name)).join(', ')}.` : 'Nobody listed as waiting on it.'}</figcaption></figure>`;
 }
-function decisionPanel(c, d) {
+function decisionPanel(key, d) {
   const opt = (id) => (d.options || []).find((o) => o.id === id);
-  const answered = d.answer && opt(d.answer.option);
+  const answered = d.answer && opt(d.answer.option), closed = !answered && d.closed;
   const ctx = (d.context || []).filter((x) => String(x).trim());
-  return `<section class="decision${answered ? ' is-answered' : ''}" aria-label="The decision">
+  const CLOSED = { stale: 'Closed as stale', merged: 'Merged', withdrawn: 'Withdrawn by its asker' };
+  const into = closed && d.closed.into ? decisionFor(V, d.closed.into) : null;
+  return `<section class="decision${answered ? ' is-answered' : ''}${closed ? ' is-closed' : ''}" aria-label="The decision">
+    ${d.one_way ? '<p class="d-oneway"><span class="badge">One way</span> It cannot be undone: only your own answer counts.</p>' : ''}
     <p class="d-question">${esc(d.question)}</p>
-    ${d.due && !answered ? (Date.parse(d.due + 'T23:59:59Z') < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(shortDay(d.due))}</p>` : `<p class="small muted">Needed by ${esc(shortDay(d.due))}</p>`) : ''}
-    ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>` : ''}
-    <form id="decide" data-org="${esc(c.org)}" class="d-options" autocomplete="off">
+    ${d.due && !answered && !closed ? (Date.parse(d.due + 'T23:59:59Z') < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(shortDay(d.due))}</p>` : `<p class="small muted">Needed by ${esc(shortDay(d.due))}</p>`) : ''}
+    ${d.if_you_wait && !answered && !closed ? `<p class="d-wait"><strong>If you wait:</strong> ${esc(d.if_you_wait)}</p>` : ''}
+    ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>${d.answer.source ? `<blockquote class="d-source">${esc(d.answer.source.words)}<footer class="small muted">Given in ${esc(d.answer.source.session)}${d.answer.source.event ? `, event ${esc(d.answer.source.event)}` : ''}</footer></blockquote>` : ''}` : ''}
+    ${closed ? `<p class="d-answer">${esc(CLOSED[d.closed.reason] || 'Closed')}${d.closed.into ? `: see <a href="${esc(decisionHref(d.closed.into))}">${esc(into?.question || d.closed.into)}</a>` : ''}${d.closed.note ? ` · ${esc(d.closed.note)}` : ''} <span class="small muted">by ${esc(d.closed.by)}, ${esc(shortDay(d.closed.at))}. Not an answer.</span></p>` : ''}
+    ${closed ? '' : `<form id="decide" data-org="${esc(key)}" class="d-options" autocomplete="off">
       ${answered ? '' : `<label class="d-note">A note with your answer (optional; write it before you choose) <input id="d-note" maxlength="500" placeholder="for example: yes, but only after the rotation"></label>`}
       ${(d.options || []).map((o, i) => `<button type="submit" name="option" value="${esc(o.id)}" class="d-opt d-opt-${i === 0 ? 'first' : i === 1 ? 'second' : 'other'}${o.id === d.recommendation ? ' recommended' : ''}${answered && answered.id === o.id ? ' chosen' : ''}"><span class="d-label">${esc(o.label)}</span>${o.then ? `<span class="d-then">${esc(o.then)}</span>` : ''}${o.id === d.recommendation ? '<span class="d-rec">recommended</span>' : ''}</button>`).join('')}
-    </form>
+      <p id="d-error" class="warn" role="alert"></p>
+    </form>`}
     ${d.why ? `<h2>Why the recommendation</h2><p>${esc(d.why)}</p>` : ''}
-    ${ctx.length ? `<h2>What you need to know</h2><ul class="list">${ctx.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    <h2>Who it involves</h2>${decisionGraphSvg(decisionGraph(V, c.org))}
+    ${ctx.length ? `<h2>What you need to know</h2><ul class="list">${ctx.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${d.checked_at ? `<p class="small muted">Facts last checked ${esc(shortDay(d.checked_at))}.</p>` : ''}` : ''}
+    <h2>Who it involves</h2>${decisionGraphSvg(decisionGraph(V, key))}
   </section>
   <h2 class="d-details">The record</h2>`;
+}
+// Where a decision lives: a company's on its company page; a task's on its own page (#/decision/<task id>), since tasks
+// have no page of their own yet (cl-1.crm.decisions, 1 Dec 2026: a task's decision was on no page and not on Today).
+const decisionHref = (id) => (decisionFor(V, id)?.task ? `#/decision/${id}` : `#/company/${id}`);
+function decisionPage(id) {
+  const d = decisionFor(V, id), back = trailBack();
+  if (!d) return `<p>No such decision. <a href="#/today">Back to Today</a></p>`;
+  if (!d.task) { location.replace(`#/company/${id}`); return ''; }
+  const t = (V.tasks || []).find((x) => x.id === d.task) || {};
+  return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
+  <h1>${esc(t.title || d.task)}</h1>
+  ${decisionPanel(d.task, d)}
+  <dl class="facts"><dt>Task</dt><dd>${esc(d.task)}</dd><dt>Stage</dt><dd>${esc(t.stage || '–')}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')}</dd>${d.asked_by ? `<dt>Asked by</dt><dd>${esc(d.asked_by)}${d.asked_at ? `, ${esc(shortDay(d.asked_at))}` : ''}</dd>` : ''}</dl>`;
 }
 
 // The hot list (Dinis Cruz, 26 Nov 2026): the site owners he is working with now, each one's stage and his next step.
@@ -406,13 +425,10 @@ function linkButton(thread, org, person) {
 // "21 Nov" for a yyyy-mm-dd or ISO date; the year only when it is not this year.
 const shortDay = (iso) => { const t = Date.parse(String(iso).length === 10 ? iso + 'T12:00:00Z' : iso); if (!t) return String(iso); const d = new Date(t), y = new Date(NOW).getUTCFullYear(); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getUTCFullYear() !== y ? { year: 'numeric' } : {}), timeZone: 'UTC' }); };
 const reasonText = (r) => r.detail.replace(/\d{4}-\d{2}-\d{2}/, (m) => shortDay(m));
-// Decisions still waiting for an answer, overdue first, so Today and the board can show them (cl-1.crm.sherpa, walk 02:
-// a reader told "answer a decision" could not find one).
-function openDecisions() {
-  return V.orgs.map((o) => ({ org: o.id, name: o.name, d: decisionFor(V, o.id) })).filter((x) => x.d && !x.d.answer)
-    .map((x) => ({ ...x, overdue: !!(x.d.due && Date.parse(x.d.due + 'T23:59:59Z') < NOW) }))
-    .sort((a, b) => (b.overdue - a.overdue) || String(a.d.due || '9').localeCompare(String(b.d.due || '9')));
-}
+// Decisions still waiting for an answer, about companies and tasks alike, in the order the decider answers them
+// (decisionQueue: proposal 2 of cl-1.crm.decisions, 1 Dec 2026), so Today and pm/status.md agree. Was overdue first,
+// then by date, companies only (cl-1.crm.sherpa, walk 02: a reader told "answer a decision" could not find one).
+function openDecisions() { return decisionQueue(V, NOW).map((x) => ({ ...x, org: x.id })); }
 const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(shortDay(x.d.due))}</span>` : '');
 
 function todayPage(query = '') {
@@ -424,7 +440,7 @@ function todayPage(query = '') {
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Invited to a team? Connect here</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
-  ${(() => { const q = openDecisions(); return q.length ? `<section class="decisions-waiting" aria-label="Decisions waiting"><h2>Decisions waiting: ${q.length}</h2><ul class="list">${q.map((x) => `<li><a href="#/company/${esc(x.org)}">${esc(x.d.question || x.name)}</a> <span class="muted small">${esc(x.name)}</span> ${dueText(x)}</li>`).join('')}</ul></section>` : ''; })()}
+  ${(() => { const q = openDecisions(); return q.length ? `<section class="decisions-waiting" aria-label="Decisions waiting"><h2>Decisions waiting: ${q.length}</h2><ul class="list">${q.map((x) => `<li><a href="${esc(decisionHref(x.id))}">${esc(x.d.question || x.name)}</a>${x.d.one_way ? ' <span class="badge">One way</span>' : ''} <span class="badge d-tier t-${esc(x.tier)}">${x.tier === 'now' ? 'Now' : x.tier === 'week' ? 'This week' : 'Later'}</span> <span class="muted small">${esc(x.name)}</span> ${dueText(x)}</li>`).join('')}</ul></section>` : ''; })()}
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
@@ -913,7 +929,10 @@ function wireActions() {
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return;
-    const org = ev.target.dataset.org, note = ($('#d-note')?.value || '').trim(), by = me() || 'unnamed';
+    // Who answers is the name this browser was given (You, top right), never a fallback: not 'unnamed', and not the vault's
+    // owner just because nobody said who is at the keyboard (cl-1.crm.decisions, 1 Dec 2026). The demo keeps Owner A.
+    const org = ev.target.dataset.org, note = ($('#d-note')?.value || '').trim(), by = myName() || (MODE === 'demo' ? 'Owner A' : '');
+    if (!by) { const e = $('#d-error'); if (e) e.textContent = 'Say who you are first (your name, top right); an answer is recorded with it.'; return; }
     const d = decisionFor(V, org), o = (d?.options || []).find((x) => x.id === option), lead = V.leads.find((l) => l.org === org);
     let files = null, err = null;
     try { files = answerFiles(V, org, { option, note, by, at: nowIso() }); } catch (e) { err = e; }
@@ -973,6 +992,7 @@ const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'fol
 function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
 function pageTitle(page, id, query) {
   if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
+  if (page === 'decision') { const d = decisionFor(V, id); return d ? `Decision: ${(V.tasks || []).find((t) => t.id === d.task)?.title || id}` : 'Decision'; }
   if (page === 'board' && query) { const f = boardQuery(); const parts = Object.entries(f).map(([k, v]) => filterValue(k, v)); return parts.length ? `Lead board: ${parts.join(', ')}` : 'Lead board'; }
   return PAGE_TITLES[page] || 'Today';
 }
@@ -1198,7 +1218,7 @@ function draftPage(person) {
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
-  const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(); drawVaultHead(); drawTrail(stepTrail(page || 'today', id, query));
