@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var STATUSES = ['trying', 'ready', 'moved', 'dropped', 'all'];
-  var WIDTHS = ['390', '820', '1440'];
+  var WIDTHS = ['fit', '390', '820', '1440'];
   var LISTS = { design: ['day', 'board'], theme: ['auto', 'day', 'board', 'ledger', 'map', 'night'], mode: ['light', 'dark'] };
   var NAMES = { trying: 'Trying', ready: 'Ready to move', moved: 'Moved', dropped: 'Dropped' };
   var pick = function (v, list) { return list.indexOf(v) >= 0 ? v : list[0]; };
@@ -31,12 +31,16 @@
   var bar = document.querySelector('.ws-bar');
   var frame = bar && document.getElementById(bar.getAttribute('data-frame'));
   if (!bar || !frame) return;
+  // Fit: the frame as wide as the stage. A width wider than the stage keeps the sideways scroll and says so (walk 13).
+  var stage = frame.parentNode, wider = document.getElementById('ws-wider');
   function width() {
     var r = bar.querySelector('input[name="width"]:checked');
     var w = pick(r && r.value, WIDTHS);
-    frame.setAttribute('width', w);
-    frame.style.width = w + 'px';
+    if (w === 'fit') { frame.removeAttribute('width'); frame.style.width = '100%'; }
+    else { frame.setAttribute('width', w); frame.style.width = w + 'px'; }
+    if (wider) wider.hidden = w === 'fit' || Number(w) <= stage.clientWidth;
   }
+  window.addEventListener('resize', width);
   function as() {
     var q = new URLSearchParams();
     var theme = pick(bar.querySelector('#theme').value, LISTS.theme);
