@@ -12,7 +12,9 @@ import { identity, existingIdentity, publicQrText, publicCode, openSealed, keep,
 import { TRUSTED } from './trusted.js';
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs';
 import { checkBundle, canonicalBytes, verifyStatement, b64 } from './vendor/pki/v0.2.28/keys.js';
-import { parseKeyCode, parseQrText, parseCode, keyCode } from './vendor/pki/v0.2.28/message.js';
+import { parseKeyCode, parseQrText, parseCode, keyCode, compose, codeOf, qrSealed } from './vendor/pki/v0.2.28/message.js';
+import { seal as sealEnvelope, unb64 } from './vendor/pki/v0.2.28/keys.js';
+import { browserActive, acceptsSealedFrom } from './crm.mjs';
 
 const LABEL = () => 'CRM tool, ' + location.host;
 const PASSKEY = 'crm.passkey';          // the credential id (not a secret), in this browser only
@@ -177,6 +179,93 @@ export async function setUpPersonalVault({ owner, token = '', at, build, create 
   await keep(id, 'vault:personal', key);
   ls.set(PERSONAL, JSON.stringify({ id: vid, created_at: at }));
   return { id: vid, key, vaults: held.length, token: true };
+}
+// Step 3 (org-task0036; cl-1.crm.ontologist's wording, 1 Dec 2026 14:34 UTC): finding the personal vault again.
+// - This browser: its key is kept here (vault:personal); the page opens the vault and loadKeychain brings its vault keys
+//   and token into this browser (session level). The vault wins over what is kept here.
+// - Another browser: a browser that holds the vault seals its key to the new browser's public key (sealPersonalFor, a
+//   step), and the page adds the new browser to me/browsers.json. The new browser opens the code (openPersonalCode, a
+//   step) and keeps the key only if the vault, once open, lists the sealing browser and itself (adoptPersonal).
+// - Every browser lost: the recovery key opens the vault; the page adds this browser with browserFile({ recovery: true }),
+//   then adoptPersonal.
+// The browser list keeps fingerprints, not public keys, so the sealing browser's signature cannot be checked here: the
+// person confirms they brought the code from their own browser, as for any code from a sender the page does not know.
+const PERSONAL_SUBJECT = 'crm.personal/1 key';
+const VID = /^[a-z0-9]{8}$/;
+export async function thisBrowser() {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  return { fp: id.bundle.signing_fingerprint, enc_fp: id.bundle.fingerprint, label: LABEL(), passkey: hasPasskey() };
+}
+export async function personalKey() { const id = await existingIdentity(); if (!id) return null; await unlock(); return (await recall(id, 'vault:personal').catch(() => null)) || null; }
+export function qrImage(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr.createDataURL(4, 8); }
+// Seal this browser's personal vault key to another browser's public key (its QR text or k1 code). Returns the new
+// browser's entry for me/browsers.json and the sealed code (good for 24 hours).
+export async function sealPersonalFor(text, name = '') {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  let q = null; try { q = parseQrText(String(text).trim()); } catch { /* a bare k1 code inside other text */ }
+  if (q && q.kind !== 'key') throw new Error("that is a sealed code, not a browser's public key");
+  const to = await parseKeyCode(q ? q.code : text); if (!to) throw new Error('no public key found in that text');
+  if (q && q.fp !== to.signing_fingerprint) throw new Error('the key does not match its fingerprint');
+  if (to.signing_fingerprint === id.bundle.signing_fingerprint) throw new Error("that is this browser's own key");
+  await unlock({ step: true });
+  const key = await recall(id, 'vault:personal').catch(() => null); if (!key) throw new Error('this browser does not hold a personal vault');
+  // The library signs with PKCS8 bytes; this browser's signing key is a CryptoKey that cannot be exported, so the message
+  // and the envelope are signed here, in the library's own formats (canonical message + newline; the envelope's ciphertext).
+  const ecdsa = (bytes) => crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, bytes).then((x) => b64(new Uint8Array(x)));
+  const msg = await compose({ to, subject: PERSONAL_SUBJECT, text: `Your personal vault key, from ${LABEL()}:\n${key}`, expires: new Date(Date.now() + 24 * 3600 * 1000).toISOString() });
+  msg.from = id.bundle.signing_fingerprint; msg.sig = await ecdsa(canonicalBytes(msg));
+  const env = JSON.parse(atob(await sealEnvelope(to, JSON.stringify(msg))));
+  env.s = await ecdsa(unb64(env.c)); env.f = id.bundle.signing_fingerprint;
+  const code = codeOf(btoa(JSON.stringify(env)), to.signing_fingerprint);
+  const label = (String(name).trim() || String(to.label || '').trim() || 'another browser').slice(0, 80);
+  return { browser: { fp: to.signing_fingerprint, enc_fp: to.fingerprint, label }, code, qrText: qrSealed({ to: to.signing_fingerprint, from: id.bundle.signing_fingerprint, code }) };
+}
+// Open a code another of the person's browsers sealed: { id, key, signer }. Nothing is kept yet (see adoptPersonal).
+export async function openPersonalCode(text) {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  const q = parseQrText(String(text).trim());
+  if (q.kind !== 'sealed') throw new Error('that is a public key, not a sealed code');
+  if (q.to !== id.bundle.signing_fingerprint) throw new Error(otherBrowser(q.to, id.bundle.signing_fingerprint));
+  await unlock({ step: true });
+  const r = await openSealed(id, String(text).trim(), [], { carried: true });
+  if (r.msg?.subject !== PERSONAL_SUBJECT || r.vaultKeys.length !== 1) throw new Error('that code does not carry a personal vault key');
+  if (!q.from || (r.msg.from && r.msg.from !== q.from)) throw new Error('that code does not say which browser sealed it');
+  return { id: r.vaultKeys[0].id, key: r.vaultKeys[0].key, signer: q.from };
+}
+// Keep the personal vault key here, once the vault is open (`p` is readPersonal(files)): only if the browser that sealed it
+// is on its list (acceptsSealedFrom), or on recovery; and only if this browser is on the list. Then load its keychain.
+export async function adoptPersonal(key, p, { signer = null, recovered = false, at = '' } = {}) {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  if (!recovered && !acceptsSealedFrom(p, signer)) throw new Error("the browser that sealed this code is not on your personal vault's list: the key was not kept");
+  if (!browserActive(p, id.bundle.signing_fingerprint)) throw new Error("this browser is not on your personal vault's list: the key was not kept");
+  const vid = String(key).trim().split(':').pop(); if (!VID.test(vid)) throw new Error('not a vault key');
+  await keep(id, 'vault:personal', String(key).trim());
+  ls.set(PERSONAL, JSON.stringify({ id: vid, created_at: String(p.manifest?.created_at || at || ''), ...(recovered ? { recovered_at: at } : {}) }));
+  return loadKeychain(p);
+}
+// Bring the personal vault's keychain and token into this browser. A browser the list has revoked forgets them instead.
+export async function loadKeychain(p) {
+  const id = await existingIdentity(); if (!id) throw new Error('log in first');
+  const me = id.bundle.signing_fingerprint, mine = (p.browsers?.browsers || []).find((b) => b.fp === me);
+  if (mine?.revoked_at) {
+    for (const x of p.keychain?.vaults || []) if (VID.test(x?.id || '')) await forgetVault(x.id);
+    await forget('vault:personal'); ls.del(PERSONAL);
+    throw new Error("this browser was removed from your personal vault's list: the keys it held from it are forgotten here");
+  }
+  if (!browserActive(p, me)) throw new Error("this browser is not on your personal vault's list");
+  await unlock();
+  const list = await vaults(); let n = 0;
+  for (const x of p.keychain?.vaults || []) {
+    if (!VID.test(x?.id || '') || typeof x.key !== 'string' || !x.key) continue;
+    await keep(id, 'vault:' + x.id, x.key);
+    const entry = { id: x.id, name: x.name || x.id, ...(x.role === 'crm' ? { role: 'personal' } : x.role ? { role: x.role } : {}), added: String(x.added_at || '').slice(0, 10) };
+    const i = list.findIndex((v) => v.id === x.id); if (i >= 0) list[i] = { ...list[i], ...entry }; else list.push(entry);
+    n++;
+  }
+  await saveVaults(list);
+  const tok = p.tokens?.sg_send?.token;
+  if (typeof tok === 'string' && tok) await keep(id, 'token:sg-send', tok);
+  return { vaults: n, token: !!tok };
 }
 export async function savedToken() { const id = await existingIdentity(); if (!id) return ''; await unlock(); return (await recall(id, 'token:sg-send').catch(() => null)) || ''; }
 export async function logOut() { for (const v of await vaults()) await forget('vault:' + v.id); await forget('vaults'); await forget('token:sg-send'); await forget('vault:personal'); ls.del(PERSONAL); ls.del(PASSKEY); lock(); }
