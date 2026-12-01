@@ -278,3 +278,42 @@ export function makeTaskTools({ v, crm, owner = '', by = '', hide = (x) => Strin
       return { proposal: { ...r.proposal, words: hide(r.proposal.words) } };
     } }];
 }
+
+// ---------- open_page (org-task0059: "drive the UI through tools", Dinis's memo of 1 Dec, item 6) ----------
+// The agent proposes a page to open; the page opens only when the person presses Confirm. pages: [{ id, title }] the agent
+// may open (the menu's sections); filterKeys: { board: ['stage', ...] } the filters a page takes; v: the open vault, for a
+// company's page and stage names. Returns { proposal: { kind: 'open', hash, words } } or { error }.
+export function proposePage(args, { pages = [], filterKeys = {}, v = null } = {}) {
+  const a = args || {}, page = String(a.page ?? '').trim().replace(/^#?\/?/, '');
+  const company = String(a.company ?? '').trim();
+  if (page === 'company' || (!page && company)) {
+    if (!company) return { error: 'say which company' };
+    const orgs = v?.orgs || [], q = fold(company);
+    const hits = orgs.filter((o) => o.id === company || fold(o.name) === q);
+    const near = hits.length ? hits : orgs.filter((o) => fold(o.name).includes(q));
+    if (near.length !== 1) return { error: near.length ? `"${company}" matches ${near.length} companies; give its id` : `no company "${company}" here` };
+    return { proposal: { kind: 'open', hash: `#/company/${encodeURIComponent(near[0].id)}`, words: `Open the page of ${near[0].name}.` } };
+  }
+  const p = pages.find((x) => x.id === page || fold(x.title) === fold(page));
+  if (!p) return { error: `no page "${page}"; the pages are: ${pages.map((x) => x.id).join(', ')}` };
+  const keys = filterKeys[p.id] || [], f = {};
+  for (const part of String(a.filters ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    const m = part.match(/^([a-z_]+)\s*[=:]\s*(.+)$/i);
+    if (!m) return { error: `filters: write them as name=value (got "${part}")` };
+    const k = m[1].toLowerCase();
+    if (!keys.includes(k)) return { error: keys.length ? `${p.title} takes the filters ${keys.join(', ')}, not ${k}` : `${p.title} takes no filters` };
+    let val = m[2].trim();
+    if (k === 'stage') { const s = (v?.stages || []).find((x) => x.id === val || fold(x.name) === fold(val)); if (!s) return { error: `no stage "${val}" here` }; val = s.id; }
+    f[k] = val;
+  }
+  const qs = new URLSearchParams(f).toString();
+  const said = Object.entries(f).map(([k, x]) => `${k} ${k === 'stage' ? (v?.stages || []).find((s) => s.id === x)?.name || x : x}`);
+  return { proposal: { kind: 'open', hash: `#/${p.id}${qs ? '?' + qs : ''}`, words: `Open ${p.title}${said.length ? `, showing only ${said.join(' and ')}` : ''}.` } };
+}
+export function makeNavTools({ pages = [], filterKeys = {}, getVault = () => null }) {
+  if (!pages.length) return [];
+  return [{ name: 'open_page', kind: 'act', about: 'propose opening a page of the CRM for the person (they confirm or not); a company\'s page with page "company" and the company',
+    args: { page: { type: 'string', required: true, about: `one of: ${pages.map((x) => x.id).join(', ')}, or company` }, company: { type: 'string', about: 'a company name or id, for page company' },
+      filters: { type: 'string', about: Object.entries(filterKeys).map(([k, ks]) => `${k} takes ${ks.join(', ')}`).join('; ') + ' (name=value, comma-separated)' } },
+    run: async (args) => { const r = proposePage(args, { pages, filterKeys, v: getVault() }); return r.error ? `Not proposed: ${r.error}.` : r; } }];
+}

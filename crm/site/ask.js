@@ -27,6 +27,8 @@ export function siteAgent({ provider, getVault, getNow, getMe = () => '', getPag
       ...TOOLS.makeReadTools({ v, crm: CRM, now: getNow(), hide, cap }),
       ...TOOLS.makeBrowserTools({ getPageText, hide, cap }),
       ...TOOLS.makeTaskTools({ v, crm: CRM, owner, by: `${owner || 'The person'} via cl-1.crm.llm browser agent`, hide, now: getNow }),
+      // Pages it may propose to open: the menu's sections that have an agent view (the others are forms or empty).
+      ...TOOLS.makeNavTools({ pages: CRM.SECTIONS.filter((x) => CRM.VIEW_PAGES.includes(x.id)), filterKeys: { board: CRM.BOARD_FILTERS }, getVault }),
     ];
   };
   const live = () => build().map((t) => ({ ...t, run: (args) => {
@@ -36,8 +38,12 @@ export function siteAgent({ provider, getVault, getNow, getMe = () => '', getPag
   return {
     describe: AGENT.describeEvent, greet: GREET,
     create: () => AGENT.createAgent({ provider, tools: live(), person: getMe() || '', gate: () => LLM.confidentialGate(getView() || {}, provider).refuse }),
-    // Nothing is written from the panel: Confirm shows the exact text to add by hand.
-    onConfirm: async (p) => ({ copy: `${p.path || ''}\n${JSON.stringify(p.after || p, null, 2)}` }),
+    // Nothing is written from the panel: Confirm shows the exact text to add by hand. Opening a page is the one thing
+    // Confirm does here: it changes the address, which the person can go back from.
+    onConfirm: async (p) => {
+      if (p.kind === 'open') { globalThis.location.hash = p.hash; return { done: true, message: 'Opened.' }; }
+      return { copy: `${p.path || ''}\n${JSON.stringify(p.after || p, null, 2)}` };
+    },
   };
 }
 

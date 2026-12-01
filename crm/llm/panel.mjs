@@ -119,7 +119,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   function refresh() {
     const page = getView() || { title: 'nothing open', records: [] };
     const key = `${page.title}|${page.vault}|${page.view || ''}`;
-    if (key !== viewKey) { viewKey = key; history = []; answers.replaceChildren(); }
+    // A new page starts a new plain conversation; the agent's turns stay, since its session spans pages (open_page).
+    if (key !== viewKey) { viewKey = key; history = []; for (const li of [...answers.children]) if (!li.classList.contains('ask-agent-turn')) li.remove(); }
     // The site's data goes after the page's own records, so the page is never crowded out by it.
     const on = ticked();
     const view = on.length ? { ...page, records: [...(page.records || []), ...on.flatMap((s) => s.def.records(s.data))] } : page;
@@ -252,7 +253,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       confirm.disabled = true; later.disabled = true;
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
-        if (r?.done) result.textContent = 'Done: written to the vault.';
+        if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
         else result.textContent = 'Not written.';
       } catch (e) { result.textContent = 'Not written: ' + e.message; }

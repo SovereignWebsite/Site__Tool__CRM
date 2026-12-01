@@ -31,6 +31,8 @@ const SCRIPT = [
   '{"answer":"Proposed: confirm it to get the text to add."}',
   '{"tool":"page_view","args":{}}',
   '{"answer":"This is one company\'s page."}',
+  '{"tool":"open_page","args":{"page":"board","filters":"stage=New"},"why":"to show the new leads"}',
+  '{"answer":"Proposed: confirm it to open the board."}',
 ];
 
 (async () => {
@@ -81,6 +83,15 @@ const SCRIPT = [
     await p.waitForFunction(() => /Written by/.test([...document.querySelectorAll('.ask-agent-turn .ask-label')].at(-1)?.textContent || ''));
     const last = JSON.stringify((await p.evaluate(() => window.__prompts)).at(-1));
     check(tag, 'on a company page, page_view gives its records', /records/.test(last) && /company/.test(last));
+    // open_page: proposed in words; the page opens only on Confirm, and the agent's turns stay in the panel.
+    await p.fill('#ask-q', 'Show me the new leads'); await p.click('#ask-go');
+    await p.waitForSelector('.ask-agent-turn:last-child .ask-proposal .ask-confirm');
+    const before = await p.evaluate(() => location.hash);
+    check(tag, 'open_page is proposed in words, and nothing opens yet', (await p.textContent('.ask-agent-turn:last-child .ask-proposal pre')) === 'Open Lead board, showing only stage New.' && before === href);
+    const turns = await p.$$eval('.ask-agent-turn', (x) => x.length);
+    await p.click('.ask-agent-turn:last-child .ask-proposal .ask-confirm');
+    await p.waitForFunction(() => location.hash === '#/board?stage=new'); await p.waitForSelector('tbody tr');
+    check(tag, 'Confirm opens the board with the filter, and the agent\'s turns stay', (await p.textContent('.ask-agent-turn:last-child .ask-proposal p.small:last-child')) === 'Opened.' && (await p.$$eval('.ask-agent-turn', (x) => x.length)) === turns);
     check(tag, 'no request left the site', away.length === 0);
     check(tag, 'no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await p.screenshot({ path: path.join(shots, `site-ask-agent-${tag}.png`), fullPage: false });
