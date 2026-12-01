@@ -57,12 +57,12 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(await p.evaluate(async () => (await (await import('./me.js')).vaults()).length) === 0 && !!(await p.$('#cv-demo')), `${width}: a forced submit in the demo made something`);
 
     // The whole app as a member (org-task0085; cl-1.crm.design, 21:32 UTC): the member built-in on the demo's sections,
-    // Today first, Import, Unlinked threads and Hot list under More; the band says so, with a way back to the owner's view.
+    // Today first, Import and Unlinked threads under More (walk 16: no Hot list; no People, the demo has no team to show); the band says so, with a way back to the owner's view.
     await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
     const items = await p.$$eval('header.bar nav > a', (as) => as.map((a) => a.textContent.trim()));
     const more = await p.$$eval('header.bar nav details.nav-more > a', (as) => as.map((a) => a.textContent.trim()));
-    check(items.join(',') === 'Today,Lead board,Follow-ups,Contacts,People,Outbox,You', `${width} member: menu ${items.join(', ')}`);
-    check(more.join(',') === 'Hot list,Import,Unlinked threads', `${width} member: More ${more.join(', ')}`);
+    check(items.join(',') === 'Today,Lead board,Follow-ups,Contacts,Outbox,You', `${width} member: menu ${items.join(', ')}`);
+    check(more.join(',') === 'Import,Unlinked threads', `${width} member: More ${more.join(', ')}`);
     check(/You are seeing it as a member, Sam Example \(demo\)\. See it as the owner$/.test(await text('#banner')), `${width} member: the band reads "${await text('#banner')}"`);
     // Walk 16: one queue (Today's Next for you is You's), no visitor box, no zero badge, the header names the demo member.
     check(/^Next for you Read the welcome/.test(await text('.next-for-you')), `${width} member: Today's Next for you is "${(await text('.next-for-you')).slice(0, 80)}"`);

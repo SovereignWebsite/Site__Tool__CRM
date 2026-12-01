@@ -53,20 +53,27 @@ export function stripIds(text) {
 export const plainTitle = (d) => String(d?.title || '').trim() || stripIds(d?.question) || 'A decision';
 
 // The menu by profile (crm-ux-035). Owner: Decisions, Today, Board, People, then You. Member: the vault's own sections
-// (manifest.sections, through the model's sectionsFor), with Import, Unlinked threads and Hot list under More, then You.
+// (manifest.sections, through the model's sectionsFor), with Import and Unlinked threads under More, then You. After the
+// sherpa's walk 16 (cl-1.crm.design, 22:04 UTC) the role decides what a member's menu may carry at all: never the Hot list
+// (the site owner's pipeline); People never in the main list, only under More as "The team", and only when the vault has
+// team members or agents to show (opts.team), so no menu link leads to a page that only points elsewhere.
 // Invitee: no menu until a vault is open. Ask is a button and the theme lives on You, for every profile.
 // navFor -> { items: [{ id, title }], more: [{ id, title }] }
 // "Lead board", the page's own name, in the menu too (cl-1.crm.design, org-task0076: one name in both places).
 export const OWNER_NAV = [{ id: 'decisions', title: 'Decisions' }, { id: 'today', title: 'Today' }, { id: 'board', title: 'Lead board' }, { id: 'people', title: 'People' }];
-export const MORE_IDS = ['import', 'threads', 'hot'];
-export function navFor(profile, sections) {
+export const MORE_IDS = ['import', 'threads'];
+export const MEMBER_NEVER = ['hot'];
+export const TEAM_TITLE = 'The team';
+export function navFor(profile, sections, { team = false } = {}) {
   const you = { id: 'me', title: 'You' };
   if (profile === 'invitee') return { items: [], more: [] };
   if (profile === 'owner') return { items: [...OWNER_NAV, you], more: [] };
-  const all = sections || [];
+  const all = (sections || []).filter((x) => !(profile === 'member' && MEMBER_NEVER.includes(x.id)));
+  const people = profile === 'member' && all.some((x) => x.id === 'people');
+  const inMenu = (x) => !MORE_IDS.includes(x.id) && !(profile === 'member' && x.id === 'people');
   // Today for members (org-task0085, cl-1.crm.design via cl-1.crm.pm): first when the vault's menu has no today section.
   const today = all.some((x) => x.id === 'today') ? [] : [{ id: 'today', title: 'Today' }];
-  return { items: [...today, ...all.filter((x) => !MORE_IDS.includes(x.id)), you], more: all.filter((x) => MORE_IDS.includes(x.id)) };
+  return { items: [...today, ...all.filter(inMenu), you], more: [...all.filter((x) => MORE_IDS.includes(x.id)), ...(people && team ? [{ id: 'people', title: TEAM_TITLE }] : [])] };
 }
 
 // The menu from a person's UX (org-task0044 slice 1, read only; cl-1.crm.design's rules, 1 Dec 2026). ux is the model's
@@ -75,9 +82,12 @@ export function navFor(profile, sections) {
 // menu until a vault is open; (2) Today and You are never hidden: Today is added at the end when a file leaves it out, You always last;
 // (3) a page the person cannot use is skipped, never a dead link; More keeps the file's order and repeats nothing above it.
 // menuFor -> { items: [{ id, title }], more: [{ id, title }] }
-export function menuFor(profile, ux, usable) {
+export function menuFor(profile, ux, usable, { team = false } = {}) {
   if (profile === 'invitee') return { items: [], more: [] };
-  const titles = new Map((usable || []).filter((x) => x && typeof x.id === 'string').map((x) => [x.id, x.title || x.id]));
+  // A member's role rules (navFor's), whatever the file or the model's built-in says: no Hot list, and People only under
+  // More, as "The team", when there is a team to show.
+  const member = profile === 'member';
+  const titles = new Map((usable || []).filter((x) => x && typeof x.id === 'string' && !(member && (MEMBER_NEVER.includes(x.id) || x.id === 'people'))).map((x) => [x.id, x.title || x.id]));
   // The owner can always use OWNER_NAV's four pages, whatever the manifest lists (as navFor), under the menu's own names.
   if (profile === 'owner') for (const x of OWNER_NAV) titles.set(x.id, x.title);
   const list = (ids) => (Array.isArray(ids) ? ids : []).filter((id) => typeof id === 'string' && id !== 'me' && titles.has(id));
@@ -90,13 +100,14 @@ export function menuFor(profile, ux, usable) {
   for (const id of list(ux?.more)) if (!ids.includes(id) && !more.includes(id)) more.push(id);
   // An owner never loses one of OWNER_NAV's pages: one a file leaves out goes under More (a vault's menu may not list it).
   if (profile === 'owner') for (const x of OWNER_NAV) if (!ids.includes(x.id) && !more.includes(x.id)) more.push(x.id);
+  if (member && team && (usable || []).some((x) => x?.id === 'people')) { titles.set('people', TEAM_TITLE); more.push('people'); }
   const item = (id) => ({ id, title: titles.get(id) || (id === 'today' ? 'Today' : id) });
   return { items: [...ids.map(item), { id: 'me', title: 'You' }], more: more.map(item) };
 }
 // The pages this site has, by menu id (the app's menu and the agent views share it).
 export const MENU_HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
 // The menu a person sees, from the model's uxFor (or null) and the vault's sections (the model's sectionsFor).
-export const myMenu = (profile, ux, sections) => menuFor(profile, ux, (sections || []).filter((x) => MENU_HREFS[x?.id]));
+export const myMenu = (profile, ux, sections, opts = {}) => menuFor(profile, ux, (sections || []).filter((x) => MENU_HREFS[x?.id]), opts);
 // The same menu for the agent views (org-task0044: /app/agent/ shows the menu the person sees).
 export const menuDoc = (menu) => { const r = (x) => ({ id: x.id, title: x.title, route: MENU_HREFS[x.id] }); return { items: menu.items.map(r), more: menu.more.map(r) }; };
 // The home a later open goes to: the UX's home if the person can use it, else the profile's default (rule 3).
