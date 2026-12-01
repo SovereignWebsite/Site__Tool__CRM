@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.tokens-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.tokens-1.json",
   "title": "crm.tokens/1",
   "description": "Service tokens this person holds. Sensitive.",
   "x-crm": {
     "path": "keys/tokens.json",
     "status": "current (org-task0036)",
-    "model": "personalVaultFiles, checkPersonal",
+    "model": "Site__Tool__CRM crm/model/crm.mjs personalVaultFiles, checkPersonal",
     "read_as_same": [],
     "key": "the file name",
     "vault": "the person's personal vault only"

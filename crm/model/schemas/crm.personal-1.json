@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.personal-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.personal-1.json",
   "title": "crm.personal/1",
   "description": "The personal vault manifest: one vault per person, held only by them. Not a CRM vault.",
   "x-crm": {
     "path": "manifest.json",
     "status": "current (org-task0036)",
-    "model": "personalVaultFiles, readPersonal, checkPersonal",
+    "model": "Site__Tool__CRM crm/model/crm.mjs personalVaultFiles, readPersonal, checkPersonal",
     "read_as_same": [],
     "key": "the file name",
     "vault": "the person's personal vault only"

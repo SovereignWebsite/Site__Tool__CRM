@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.browsers-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.browsers-1.json",
   "title": "crm.browsers/1",
   "description": "The browsers that hold this personal vault: public fingerprints only. A revoked browser drops its cache.",
   "x-crm": {
     "path": "me/browsers.json",
     "status": "current (org-task0036)",
-    "model": "browserFile, browserActive, acceptsSealedFrom",
+    "model": "Site__Tool__CRM crm/model/crm.mjs browserFile, browserActive, acceptsSealedFrom",
     "read_as_same": [],
     "key": "the file name",
     "vault": "the person's personal vault only"

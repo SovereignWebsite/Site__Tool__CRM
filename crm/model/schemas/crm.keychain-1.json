@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.keychain-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.keychain-1.json",
   "title": "crm.keychain/1",
   "description": "The vault keys this person holds. Sensitive: lives only in the personal vault; IndexedDB keeps a sealed cache.",
   "x-crm": {
     "path": "keys/vaults.json",
     "status": "current (org-task0036)",
-    "model": "keychainFile, keyRole, KEY_ROLES",
+    "model": "Site__Tool__CRM crm/model/crm.mjs keychainFile, keyRole, KEY_ROLES",
     "read_as_same": [],
     "key": "the file name",
     "vault": "the person's personal vault only"
