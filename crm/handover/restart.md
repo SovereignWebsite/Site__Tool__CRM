@@ -2,6 +2,18 @@
 
 For cl-2.crm.dev@SovereignWebsite.dinis (account B). Read [now.md](now.md) first, then the tail of [crm/notes/log.md](../notes/log.md).
 
+## The policy that binds you: read it first
+
+This repository's Agent Behaviour Policy (ABP) is [site/policy/abp.json](../../site/policy/abp.json), in plain English at https://crm.tool.sovereignweb.site/policy/. It binds every agent here. Read it before any change, and again after every compaction. Anything it does not list is not allowed.
+
+- **The keeper may change**: `site/**`, `docs/**`, `README.md`, `crm/**`, on `dev` only.
+- **Needs Dinis's yes** (the owner's, until hand-over), given in the keeper's own session and quoted in the commit: `site/policy/**`, `.github/**` (pages.yml and its pins included), `site/CNAME`, `CLAUDE.md`. One yes covers the change it was given for, not later ones like it; a comment inside a gated file is not a yes.
+- **Helpers** (listed in crm/team/, with their own published key) change `crm/**` only, on `work/crm.<role>` or as patches (`git format-patch origin/dev`). Only the keeper merges them into dev.
+- **Before every push**, list what is ahead: `git log origin/dev..HEAD`. Push only commits you have checked and that the policy allows.
+- **Never share a checkout with another worker.** Each helper or subagent works in its own clone or worktree.
+
+Why this section exists: story 0007, https://stories.agents.sovereignweb.site/factory/dinis-cruz/cl-1/stories/0007-abp-unknown/ (the keeper did not know this policy on 1 Dec 2026).
+
 ## Repositories to attach
 - AgentiCCells/AgentiCCells__Cell__Email, branch work/crm.dev.a (the CRM's source, tests, tools, notes). Push there only.
 - SovereignWebsite/Site__Tool__CRM, branch dev (the live site). Push to dev only, never main.
