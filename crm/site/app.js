@@ -1013,7 +1013,7 @@ function wireActions() {
     const inv = inviteContext(), by = inv?.by || 'Dinis'; ev.target.disabled = true; joinSt('Sending…');
     let r; try { r = await ME.sendJoin({ by, name: myName() }); } catch (e) { r = e; }
     const res = JN.sendResult(r, by); joinSt(res.text, !res.ok);
-    if (res.ok) { OBS.record('join-sent', { page: 'me' }); setTimeout(() => { JN.setStep(store(), 'show'); route(); }, 900); }
+    if (res.ok) { setTimeout(() => { JN.setStep(store(), 'show'); route(); }, 900); }
     else if (res.manual) { JN.setStep(store(), 'manual'); route(); }
     else ev.target.disabled = false;
   });
