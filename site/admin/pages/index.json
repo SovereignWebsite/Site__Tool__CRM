@@ -4,10 +4,10 @@
  "title": "Every page and the question it answers",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:38:00Z",
+ "at": "2026-12-01T20:42:12Z",
  "filters": {},
  "data": {
-  "counts": "13 pages: 1 at U0, 10 at U2, 2 at U3",
+  "counts": "13 pages: 1 at U0, 9 at U2, 3 at U3",
   "pages": [
    {
     "page": "me",
@@ -109,17 +109,6 @@
     "human": "/admin/pages/admin-team/"
    },
    {
-    "page": "today",
-    "name": "Today",
-    "route": "#/today",
-    "question": "What should I do first today?",
-    "ux_level": 2,
-    "level": "U2 Clean",
-    "version": "v1.1",
-    "design_next": "Next for you on top, fed by the same queue as Welcome (org-task0076)",
-    "human": "/admin/pages/today/"
-   },
-   {
     "page": "welcome",
     "name": "Welcome",
     "route": "#/welcome",
@@ -151,6 +140,17 @@
     "version": "v1.1",
     "design_next": "U4: a second clean cold walk and real use; an agent view at a fetchable path that leads with the answer",
     "human": "/admin/pages/people/"
+   },
+   {
+    "page": "today",
+    "name": "Today",
+    "route": "#/today",
+    "question": "What should I do first today?",
+    "ux_level": 3,
+    "level": "U3 Answers its question",
+    "version": "v1.2",
+    "design_next": "U4: a second clean walk plus real use by a member (not the demo). Company cards: only overdue or due in 7 days, at most 5, then All companies (N) on the Board (0080).",
+    "human": "/admin/pages/today/"
    }
   ]
  },

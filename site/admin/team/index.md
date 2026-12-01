@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T20:38:00Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T20:42:12Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -86,7 +86,7 @@ AgentWorks onStateWaitsLast change
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its…
 Working
 5 on Dinis3 on agents
-0 min ago
+1 min ago
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
@@ -94,7 +94,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [8d6744c](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/8d6744c) Site__Tool__CRM dev, 1 Dec 2026, 20:37 UTC: site/app: rebuild with sherpa walk 13's two #/create demo guards (org-task0061, org-task0080)
+- **Latest commit**: [ee4b9f4](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/ee4b9f4) Site__Tool__CRM dev, 1 Dec 2026, 20:40 UTC: site/app: rebuild with Today at U3 in the agent views
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -111,7 +111,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-7 min ago
+5 min ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -119,7 +119,7 @@ The CRM's dev for its admin, build and team section, and the guide for joining t
 - **State, in its own words**: working
 - **Session**: working
 - **Reports to**: cl-1.conductor.crm
-- **Latest commit**: [ae61f4b](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/ae61f4b) Site__Tool__CRM work/crm.admin-dev.walk13b, 1 Dec 2026, 20:30 UTC: crm/workshop: sherpa walk 13 on /workshop/, and two #/create demo guards (org-task0061, org-task0080)
+- **Latest commit**: [b9ab891](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/b9ab891) Site__Tool__CRM work/crm.admin-dev.walk13b, 1 Dec 2026, 20:36 UTC: crm/workshop: The Board's Needs you line without brackets twice in a row (org-task0061)
 - **Key**: `sha256:4ddd2f3ee37ec9ca`
 - **Waits on**:
 - **cl-1.conductor.crm**: land the first-visit patch (org-task0064)
@@ -147,7 +147,7 @@ Lead of the account C CRM cell (see ../README.md): board, hourly wake, both webs
 The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or…
 Working
 2 on agents
-6 h ago
+7 h ago
 
 The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or email, a business contact, Dinis on his iPhone, an agent joining) and writes the guidance they need: start-here paths, hints, how-tos, empty states, error messages. Reports ranked fixes with screenshots and exact wording. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -417,7 +417,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 53e30aa site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 20:38 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 20:42 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 

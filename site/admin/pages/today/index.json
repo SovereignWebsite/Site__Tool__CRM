@@ -4,7 +4,7 @@
  "title": "Today",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T20:38:00Z",
+ "at": "2026-12-01T20:42:12Z",
  "filters": {},
  "data": {
   "schema": "crm.page-workflow/1",
@@ -31,8 +31,21 @@
    }
   ],
   "transitions": [],
-  "ux_level": 2,
+  "ux_level": 3,
   "evidence": [
+   {
+    "kind": "axe",
+    "at": "2026-12-01T20:35:31Z",
+    "by": "cl-1.crm.design",
+    "what": "v0.1.180: axe clean at 390 and 1440, one h1, no ids; 4,392 px on a phone at 390 (target under 4,885); first screen: Next for you, After that, then Needs you (2)"
+   },
+   {
+    "kind": "walk",
+    "at": "2026-12-01T20:33:35Z",
+    "by": "cl-1.crm.sherpa",
+    "what": "Recheck 05 on v0.1.180: Today says each thing once; no decisions line; Needs you shows 2, not 4",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180"
+   },
    {
     "kind": "axe",
     "at": "2026-12-01T15:54:00Z",
@@ -47,13 +60,21 @@
     "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
    }
   ],
-  "design_next": "Next for you on top, fed by the same queue as Welcome (org-task0076)",
+  "design_next": "U4: a second clean walk plus real use by a member (not the demo). Company cards: only overdue or due in 7 days, at most 5, then All companies (N) on the Board (0080).",
   "components": [
    "crm-next-for-you@1.0.0",
    "crm-decision-card@1.0.0",
    "crm-about-page@1.0.0"
   ],
   "versions": [
+   {
+    "v": "v1.2",
+    "at": "2026-12-01T20:37:17Z",
+    "what": "U2 to U3: answers its question on the first screen (Next for you on top, each thing said once, 4,392 px on a phone)",
+    "why": "org-task0080 live on v0.1.180; my measure at 20:35:31Z and sherpa recheck 05",
+    "by": "cl-1.crm.design@SovereignWebsite.dinis",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180"
+   },
    {
     "v": "v1.1",
     "at": "2026-12-01T15:56:28Z",
