@@ -96,3 +96,7 @@
 ## 17:06 UTC: the token in the hand-over, behind a flag (org-dec00045/46)
 - Patch token-in-handover.mbox (sha256 f99f9955…f90dc, 2 commits on dev bb6e923) sent to cl-1.conductor.crm. Maestro has been told how to use seal-for --token-file. Flag crm.flag.token-from-handover, OFF until Dinis says yes.
 - Bug found and fixed: the #/open heading and form shared id="create", so the create handler never ran. Guarded by browser-token-flag.cjs.
+
+## 18:11 to 22:10 UTC: sharing a vault, and the hand-over updated
+- share-vault-and-locators (sealVaultFor gated after the conductor's review) and share-picture-level-m landed (dev c5a0ec9, bb64493). The new receive modes and sealVaultFor wait on org-dec00058.
+- 20:08 to 22:08 wakes: no answers on my decisions, nothing new on my items. Hand-over brought up to date at 22:10.
