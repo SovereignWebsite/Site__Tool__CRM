@@ -4,12 +4,13 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { decisionFor, answerFiles, decisionGraph, decisionQueue, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
 import * as ME from './me.js';
+import * as OBS from './observe.js'; // the observability lane (crm.event/1): on in demo, off for real users (see observe.js)
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 
@@ -45,7 +46,7 @@ function askName() {
 function showName() { const b = $('#me'); if (b) b.textContent = myName() ? `You: ${myName()}` : 'Set your name'; }
 
 function setMode(mode, label, synthetic) {
-  MODE = mode;
+  MODE = mode; OBS.setMode(mode);
   SYNTHETIC = mode === 'demo' || !!synthetic;
   $('#mode').textContent = 'Vault: ' + (mode === 'demo' ? 'Demo' : VAULT_NAME) + ' ▾';
   $('#mode').title = label + ' (press to switch vault)';
@@ -104,6 +105,7 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   OPENED = idOf(crmKey) + (twinKey ? ' + ' + idOf(twinKey) : '');
   VAULT_NAME = m.crmManifest?.name || idOf(crmKey);
   setMode('vault', 'Your vault' + (synthetic ? ' (synthetic)' : ''), synthetic);
+  OBS.record('vault-opened', { page: 'today' }); // off for real users until Dinis answers org-dec00044 (observe.js)
 }
 
 async function openPage() {
@@ -270,7 +272,7 @@ function decisionPanel(key, d) {
   return `<section class="decision${answered ? ' is-answered' : ''}${closed ? ' is-closed' : ''}" aria-label="The decision">
     ${d.one_way ? '<p class="d-oneway"><span class="badge">One way</span> It cannot be undone: only your own answer counts.</p>' : ''}
     <p class="d-question">${esc(d.question)}</p>
-    ${d.due && !answered && !closed ? (Date.parse(d.due + 'T23:59:59Z') < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(shortDay(d.due))}</p>` : `<p class="small muted">Needed by ${esc(shortDay(d.due))}</p>`) : ''}
+    ${d.due && !answered && !closed ? (decisionDueAt(d) < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(dueLabel(d.due))}</p>` : `<p class="small muted">Needed by ${esc(dueLabel(d.due))}</p>`) : ''}
     ${d.if_you_wait && !answered && !closed ? `<p class="d-wait"><strong>If you wait:</strong> ${esc(d.if_you_wait)}</p>` : ''}
     ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>${d.answer.source ? `<blockquote class="d-source">${esc(d.answer.source.words)}<footer class="small muted">Given in ${esc(d.answer.source.session)}${d.answer.source.event ? `, event ${esc(d.answer.source.event)}` : ''}</footer></blockquote>` : ''}` : ''}
     ${closed ? `<p class="d-answer">${esc(CLOSED[d.closed.reason] || 'Closed')}${d.closed.into ? `: see <a href="${esc(decisionHref(d.closed.into))}">${esc(into?.question || d.closed.into)}</a>` : ''}${d.closed.note ? ` · ${esc(d.closed.note)}` : ''} <span class="small muted">by ${esc(d.closed.by)}, ${esc(shortDay(d.closed.at))}. Not an answer.</span></p>` : ''}
@@ -430,7 +432,9 @@ const reasonText = (r) => r.detail.replace(/\d{4}-\d{2}-\d{2}/, (m) => shortDay(
 // (decisionQueue: proposal 2 of cl-1.crm.decisions, 1 Dec 2026), so Today and pm/status.md agree. Was overdue first,
 // then by date, companies only (cl-1.crm.sherpa, walk 02: a reader told "answer a decision" could not find one).
 function openDecisions() { return decisionQueue(V, NOW).map((x) => ({ ...x, org: x.id })); }
-const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(shortDay(x.d.due))}</span>` : '');
+// A due with a known hour shows it: "2 Dec, 01:51 UTC"; a day shows the day (patch D3).
+const dueLabel = (due) => (String(due).length > 10 ? `${shortDay(due)}, ${String(due).slice(11, 16)} UTC` : shortDay(due));
+const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(dueLabel(x.d.due))}</span>` : '');
 
 function todayPage(query = '') {
   const mineOnly = /(^|&)who=mine(&|$)/.test(query) && me();
@@ -570,6 +574,7 @@ async function mePage() {
   <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>
   ${OPEN_LINK}`;
   const k = await ME.myKey(), list = await ME.vaults(), ja = JUST_ADDED; JUST_ADDED = null;
+  OBS.setBrowser(k.fp);
   const inv = inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
   const worked = ja && inv?.by ? `It worked: ${ja.vaults.map((v) => v.name).join(', ')} opened in my browser${inv.invite ? ' (' + inv.invite + ')' : ''}. Thank you.` : '';
   const added = ja ? `<section class="added" role="status"><h2>${ja.vaults.map((v) => esc(v.name)).join(', ')} added</h2>
@@ -788,12 +793,13 @@ const EMPTY_CODE = () => `Paste the link ${inviter()} sent you first.`;
 const NOT_A_CODE = () => `That is not a link or code from ${inviter()}. Copy the whole link from their message and paste it again.`;
 
 function wireActions() {
-  document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
+  if ($('.give img.qr')) OBS.record('key-shown', { page: 'me' });
+  document.querySelectorAll('.send-key a').forEach((a) => a.addEventListener('click', () => { OBS.record('share-opened', { page: 'me' }); try { localStorage.setItem(SENT_KEY, '1'); } catch {} setTimeout(route, 300); }));
   wireBoard();
-  $('#login')?.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = $('#li-name').value.trim(); if (!n) return; setMyName(n); showName(); $('#form-error').textContent = 'Making this browser\'s key (a few seconds)…'; try { await ME.logIn(n); await route(); } catch (e) { $('#form-error').textContent = 'Not logged in: ' + e.message; } });
+  $('#login')?.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = $('#li-name').value.trim(); if (!n) return; setMyName(n); showName(); $('#form-error').textContent = 'Making this browser\'s key (a few seconds)…'; try { await ME.logIn(n); OBS.setBrowser((await ME.myKey())?.fp); OBS.record('login', { page: 'me' }); await route(); } catch (e) { $('#form-error').textContent = 'Not logged in: ' + e.message; } });
   const copied = (t) => { const el = $('#copy-status'); if (el) el.textContent = t; };
   $('#copykey')?.addEventListener('click', async () => { $('#mykey').select(); try { await navigator.clipboard.writeText($('#mykey').value); copied('Key text copied: paste it into WhatsApp.'); } catch { copied('Select the text and copy it.'); } });
-  $('#copyqr')?.addEventListener('click', async () => {
+  $('#copyqr')?.addEventListener('click', async () => { OBS.record('copy-qr', { page: 'me' });
     try { const [head, data] = $('img.qr').src.split(','), type = (head.match(/data:([^;]+)/) || [])[1] || 'image/gif'; const bin = atob(data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const png = await new Promise((ok, no) => { const img = new Image(); img.onload = () => { const m = 48, c = document.createElement('canvas'); c.width = img.width * 2 + 2 * m; c.height = img.height * 2 + 2 * m; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, m, m, img.width * 2, img.height * 2); c.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/png'); }; img.onerror = () => no(new Error('no image')); img.src = URL.createObjectURL(new Blob([bytes], { type })); }); const blob = png; await navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]); copied('QR image copied: paste it into WhatsApp.'); }
     catch { copied('Copying pictures does not work in this browser. Press and hold the QR code and choose Copy, or use Copy as text.'); } });
@@ -805,10 +811,11 @@ function wireActions() {
       const why = (m) => (items.length > 1 ? `${it.label}: ${m}` : m); // one code: the reason alone, no "the text:" in front
       if (it.error) { failed.push(why(it.error)); continue; }
       try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name);
-        if (!r.added.length) { failed.push(why(`from ${r.from}, but there was no vault key in it`)); continue; }
+        if (!r.added.length) { OBS.record('open-fail', { page: 'me', reason: 'no-key' }); failed.push(why(`from ${r.from}, but there was no vault key in it`)); continue; }
+        OBS.record('open-ok', { page: 'me' });
         for (const v of r.added) if (!all.some((x) => x.id === v.id)) all.push(v);
         if (!froms.includes(r.from)) froms.push(r.from); token = token || r.token; note = note || r.note;
-      } catch (e) { failed.push(why(e.message)); } }
+      } catch (e) { OBS.record('open-fail', { page: 'me', reason: OBS.reasonOf(e.message) }); failed.push(why(e.message)); } }
     if (!all.length) { st.className = 'warn'; st.textContent = 'Not opened: ' + (failed.join('; ') || 'nothing to open'); return; }
     st.textContent = 'Opened. Updating your personal vault…';
     const pv = await syncPersonal({ add: all.map((v) => v.id), token });
@@ -822,7 +829,7 @@ function wireActions() {
     if (!ME.sealedTo(fromLink.slice(0, 20000))) { const by = inviteContext()?.by || 'Dinis'; say(`This link did not open a vault: it may have been cut short. Ask ${by} for a new link (step 3).`); }
     else openCode(fromLink.slice(0, 20000)); }
   // Files dropped, chosen or pasted: QR pictures, key texts (.txt) and zips of either, read in the order given.
-  const fromFiles = async (files) => { const st = $('#rc-status'), items = [];
+  const fromFiles = async (files) => { OBS.record('drop', { page: 'me' }); const st = $('#rc-status'), items = [];
     st.className = 'muted'; st.textContent = 'Reading…';
     // inZip: an entry of a zip; a zip inside a zip is refused (security.b review 036, M2).
     const one = async (name, blob, inZip) => { name = safeName(name);
@@ -841,7 +848,7 @@ function wireActions() {
   // Clipboard text goes to the parser only if it looks like a code (as for the keyboard paste); other text is never shown.
   const looksLikeCode = (t) => /pki\.sgit\.ai|m1\./.test(t || '');
   const notCode = () => { const st = $('#rc-status'); st.className = 'warn'; st.textContent = NOT_A_CODE(); };
-  $('#pasteqr')?.addEventListener('click', async () => { const st = $('#rc-status'); st.className = 'muted'; st.textContent = 'Tap Paste when it appears.';
+  $('#pasteqr')?.addEventListener('click', async () => { OBS.record('paste', { page: 'me' }); const st = $('#rc-status'); st.className = 'muted'; st.textContent = 'Tap Paste when it appears.';
     try {
       if (navigator.clipboard?.read) { const files = [];
         for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith('image/'));
@@ -852,9 +859,9 @@ function wireActions() {
       st.className = 'warn'; st.textContent = 'There is no QR picture or code on the clipboard: copy the picture first (in WhatsApp, press on it and choose Copy).';
     } catch (e) { st.className = 'warn'; st.textContent = 'This browser did not let the page read the clipboard: press and hold in the box below and choose Paste, or choose the picture.'; } });
   // The paste box: an empty box and text that is not a code each get their own plain message (cl-1.crm.sherpa, cold walk 01).
-  $('#receive')?.addEventListener('submit', (ev) => { ev.preventDefault(); const t = $('#rc-text').value.trim();
+  $('#receive')?.addEventListener('submit', (ev) => { ev.preventDefault(); OBS.record('paste', { page: 'me' }); const t = $('#rc-text').value.trim();
     if (!t) return say(EMPTY_CODE());
-    if (!looksLikeCode(t)) return say(NOT_A_CODE());
+    if (!looksLikeCode(t)) { OBS.record('open-fail', { page: 'me', reason: 'not-a-code' }); return say(NOT_A_CODE()); }
     openCode(t); });
   $('#qrfile')?.addEventListener('change', (ev) => { const f = [...ev.target.files]; if (f.length) fromFiles(f); ev.target.value = ''; });
   const drop = $('#drop');
@@ -1267,6 +1274,8 @@ function draftPage(person) {
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
+  OBS.setInvite(inviteContext()?.invite);
+  OBS.record('view', { page: page || 'today' }); // the page's name only, never the id or the query
   const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
@@ -1306,3 +1315,6 @@ loadDemo().then(async () => {
   }
   route();
 }).catch((e) => { $('#main').innerHTML = `<p class="warn">Could not load the demo: ${esc(e.message)}</p>`; });
+// Errors on the page, by the Error's name only (never its message), to the observability lane: on in demo, off for real users.
+addEventListener('error', (e) => OBS.record('error', { page: (location.hash.split('/')[1] || 'today').split('?')[0], error: e.error?.name }));
+addEventListener('unhandledrejection', (e) => OBS.record('error', { page: (location.hash.split('/')[1] || 'today').split('?')[0], error: e.reason?.name }));

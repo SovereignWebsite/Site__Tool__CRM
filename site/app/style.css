@@ -543,3 +543,15 @@ details.step3 > summary { cursor: pointer; font-weight: 600; min-height: 44px; d
    text colour on the accent (contrast 1.7 to 1.96); the badge keeps its own colours in the table too. */
 .grid td a.badge.q-wait { color: var(--bg); }
 .grid td a.badge.q-overdue { color: #fff; }
+
+/* 320 px with a wider font (CI's runner falls back to DejaVu Sans): the footer's "Something wrong? Copy a problem report"
+   could not wrap (buttons are nowrap) and pushed every page to 328 px; long select options, form rows and list items did
+   the same on Hot, Import and a company page. On narrow screens a button's label wraps, and no control or list item is
+   wider than its column. Checked by browser-coldwalk.cjs with DejaVu Sans as well as the default font. */
+#report-open { white-space: normal; max-width: calc(100% - 8px); text-align: left; }
+@media (max-width: 640px) {
+  button, a.button { white-space: normal; max-width: 100%; }
+  select, input, textarea { max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .inline-form, form.open, .inline-form label, form.open label { max-width: 100%; min-width: 0; flex-wrap: wrap; }
+  .list li { overflow-wrap: anywhere; min-width: 0; }
+}
