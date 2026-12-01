@@ -210,7 +210,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       const r = await agentInstance.turn(question, { signal: controller.signal, onEvent: (e) => {
         events.push(e);
         if (e.type === 'question' || e.type === 'answer') return;
-        steps.append(el('li', {}, (agent.describe || ((x) => x.type))(e)));
+        steps.append(stepItem(e));
         if (e.type === 'proposal' && e.proposal) item.insertBefore(proposalBlock(e.proposal), label);
       } });
       text.textContent = r.answer || '(The model gave no answer.)';
@@ -237,6 +237,12 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       total.textContent = line;
     }
   }
+  // One step, in words; a tool's step also holds the exact text that went back to the model, folded (show what is sent).
+  function stepItem(e) {
+    const li = el('li', {}, (agent.describe || ((x) => x.type))(e));
+    if (e.type === 'tool' && typeof e.result === 'string') li.append(el('details', { class: 'ask-sent' }, el('summary', {}, 'What went to the model'), el('pre', { class: 'ask-context' }, e.result)));
+    return li;
+  }
   // A proposal: what would change, in words, and Confirm or Not now. Nothing changes until Confirm, and Confirm only does what
   // the page's onConfirm allows (today: show the exact text to copy, until the vault grants a write).
   function proposalBlock(p) {
@@ -262,7 +268,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const list = el('ol', { class: 'ask-steps small' });
     const next = el('button', { type: 'button', class: 'quiet small ask-replay-next' }, 'Next step');
     const box = el('div', { class: 'ask-replay' }, el('p', { class: 'small' }, `Replay of this session: ${log.length} steps. Nothing is sent.`), list, next);
-    next.addEventListener('click', () => { if (i < log.length) list.append(el('li', {}, (agent.describe || ((x) => x.type))(log[i++]))); if (i >= log.length) { next.disabled = true; next.textContent = 'End of the log'; } });
+    next.addEventListener('click', () => { if (i < log.length) list.append(stepItem(log[i++])); if (i >= log.length) { next.disabled = true; next.textContent = 'End of the log'; } });
     item.append(box);
   }
   // Export: the log as JSON (crm.agent-log/1), to copy into a board item or a bug report. Stays in the page.
