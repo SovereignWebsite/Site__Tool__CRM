@@ -328,11 +328,13 @@ function taskPage(id) {
   const t = allTasks().find((x) => x.id === id), back = trailBack();
   if (!t) return `<p>No such task. <a href="#/today">Back to Today</a></p>`;
   const d = decisionFor(V, id);
-  const ini = t.initiative ? (V.initiatives || []).find((i) => i.id === t.initiative) : null, own = (V.tasks || []).some((x) => x.id === id);
+  // Comments and Take this task need the task's own record; a board item (org-task...) shows neither, in either layout, so
+  // its page reads the same before and after the move to board/ (board-items.mjs).
+  const ini = t.initiative ? (V.initiatives || []).find((i) => i.id === t.initiative) : null, own = (V.tasks || []).some((x) => x.id === id) && !BI.isBoardTaskId(id);
   return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
   <h1>${esc(t.title || id)}</h1>
   <dl class="facts"><dt>Stage</dt><dd>${esc(taskStage(t.stage))}${t.waiting_on ? `: on ${esc(t.waiting_on)}` : ''}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')} ${FU.takenLine(t)}</dd>${t.next_step ? `<dt>Next</dt><dd>${esc(t.next_step)}${t.next_step_due ? ` <span class="small muted">(due ${esc(shortDay(t.next_step_due))})</span>` : ''}</dd>` : ''}${ini ? `<dt>Initiative</dt><dd><a href="#/initiative/${esc(ini.id)}">${esc(ini.title)}</a></dd>` : ''}</dl>
-  ${FU.claimPanel(V, t, myPersonId(), { canEdit: canEdit() })}
+  ${own ? FU.claimPanel(V, t, myPersonId(), { canEdit: canEdit() }) : ''}
   ${d ? `<p><a class="button" href="#/decision/${esc(id)}">${d.answer ? 'See the decision' : 'Answer its decision'}</a></p>` : ''}
   ${own ? FU.commentsSection(V, 'task', id, { canEdit: canEdit() }) : ''}
   <details class="record"><summary>Show the record</summary><p class="small mono">${esc(id)}${(t.refs || []).length ? ` · refs ${t.refs.map(esc).join(', ')}` : ''}</p></details>`;
@@ -1483,7 +1485,8 @@ function agentPageText() {
   if (VIEW_PAGES.includes(page)) {
     try { return viewMarkdown(pageView(V, page, { now: NOW, filters: page === 'board' ? boardQuery() : {}, me: me() })); } catch {}
   }
-  return JSON.stringify(askView());
+  // One field per line, so the agent's cap (capText, by rows and characters) trims rows, never the whole page.
+  return JSON.stringify(askView(), null, 1);
 }
 const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () => NOW, getMe: () => me(), getPageText: agentPageText } });
 
