@@ -75,3 +75,19 @@ test("an agent's key_fp that is an encryption fingerprint is reported, with the 
   assert.ok(found.some((f) => f.startsWith('people/p-a/person.json: agent.key_fp') && f.includes('ENCRYPTION') && f.includes(k.signing_fingerprint)), found.join('\n'));
   assert.ok(!found.some((f) => f.startsWith('people/p-b/person.json: agent.key_fp')));
 });
+
+test('a vault file no rule knows is a warning, and only times that happened are checked against the clock', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'drift-vault-'));
+  const w = (p, x) => { mkdirSync(join(dir, dirname(p)), { recursive: true }); writeFileSync(join(dir, p), JSON.stringify(x)); };
+  w('manifest.json', { schema: 'crm.vault/1', owner: 'Owner A' });
+  w('crm/notes/x.json', { a: 1 });
+  w('app.json', { entry: 'index.html' });
+  w('drafts/d1.json', { v: 1 });
+  w('crm/decisions/o-1.json', { schema: 'crm.decision/1', org: 'o-1', question: 'Q?', options: [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], due: '2099-01-01T00:00:00Z', asked_at: '2099-01-01T00:00:00Z' });
+  const { notes } = await driftCheck({ vault: dir, sources: null });
+  const warn = notes.filter((n) => n.startsWith('warning:')).join('\n');
+  assert.match(warn, /crm\/notes\/x\.json matches no schema/);
+  assert.doesNotMatch(warn, /app\.json|drafts\//);
+  assert.match(warn, /asked_at 2099-01-01T00:00:00Z is ahead of the clock/);
+  assert.doesNotMatch(warn, /due 2099/);
+});

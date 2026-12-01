@@ -21,11 +21,12 @@ const schemas = Object.fromEntries(readdirSync(SCHEMAS).filter((n) => n.endsWith
 const KNOWN_OUTSIDE = ['crm.agent/1', 'crm.admin.team/1', 'crm.vault-app.demo/1', 'crm.proposal/1', 'demo.twin/1'];
 const known = new Set([...Object.keys(schemas), ...Object.values(schemas).flatMap((s) => s['x-crm'].read_as_same), ...KNOWN_OUTSIDE]);
 
-// Every ISO time in a record, with its field path (top level, and one level into objects and lists of objects).
+// Every time a record says something happened (fields named at or *_at), with its field path, two levels deep. A deadline
+// (due, needed_by, scheduled_for, next_step_due) is meant to be in the future, so it is not read here.
 function timesIn(rec, pre = '', depth = 0, out = []) {
   if (!rec || typeof rec !== 'object' || depth > 2) return out;
   for (const [k, x] of Object.entries(rec)) {
-    if (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/.test(x)) out.push([pre + k, x]);
+    if (typeof x === 'string' && /^(at|[a-z_]+_at)$/.test(k) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/.test(x)) out.push([pre + k, x]);
     else if (x && typeof x === 'object') timesIn(x, `${pre}${k}.`, depth + 1, out);
   }
   return out;
@@ -169,12 +170,18 @@ const RULES = [
   [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'],
 [/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'],
 ];
+// Files in a vault that are not records, so never reported as unknown: drafts (outbox v:1, the Email Cell's format),
+// the twin's mail, the team vault's own folders of prose and patches, and app.json (SG/Send's setting for the vault's app).
+const UNKNOWN_OK = [/^app\.json$/, /^drafts\//, /^sent\//, /^mail\//, /^history\//, /^patches\//, /^notes\//, /^send\//];
 if (vault) {
-  const ahead = [];
+  const ahead = [], unknown = [];
   const files = walk(vault, (n) => n.endsWith('.json')).map((f) => relative(vault, f));
   const counts = {};
   for (const p of files) {
-    let rule = RULES.find(([re]) => re.test(p)); if (!rule) continue;
+    let rule = RULES.find(([re]) => re.test(p));
+    // IssuesFS (via cl-1.crm.librarian): "If a node exists in the graph, it must exist in the O&T. Otherwise, it's either a
+    // gap in the O&T or drift in the extraction." A JSON file the rules do not know is named, as a warning, not skipped.
+    if (!rule) { if (!UNKNOWN_OK.some((re) => re.test(p))) unknown.push(p); continue; }
     let rec; try { rec = JSON.parse(readFileSync(join(vault, p), 'utf8')); } catch { found.push(`${p}: not JSON`); continue; }
     // A manifest names its own kind of vault: a CRM vault (crm.vault/1) or a personal vault (crm.personal/1).
     if (rule[1] === 'crm.vault/1' && schemas[rec.schema]?.['x-crm']?.path === 'manifest.json') rule = [rule[0], rec.schema];
@@ -189,6 +196,7 @@ if (vault) {
     for (const [f, t] of timesIn(rec)) if (Date.parse(t) > Date.now() + 120e3) ahead.push(`${p}: ${f} ${t} is ahead of the clock`);
   }
   if (ahead.length) notes.push(...ahead.map((x) => `warning: ${x}`));
+  if (unknown.length) notes.push(...unknown.map((x) => `warning: ${x} matches no schema (a gap in the ontology, or a writer's drift)`));
   notes.push(`vault ${vault}: ${Object.entries(counts).map(([k, n]) => `${n} ${k}`).join(', ') || 'no records'}`);
   // CRM-Item trailers (org-task0045 part 3): with --git <repository> and --vault-id, every trailer that names this vault
   // must name a record it holds. Reported, like the other vault findings.
