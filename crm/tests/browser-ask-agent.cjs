@@ -68,6 +68,10 @@ const SCRIPT = [
     const sent = JSON.stringify(await p.evaluate(() => window.__prompts));
     check(tag, 'page_view gave the board\'s agent view (crm.view/1 as Markdown)', /## Lead board|## Board/.test(sent) && /\| [a-z_]+ \|/.test(sent));
     check(tag, 'the tool protocol went to the model', /Reply with exactly one JSON object/.test(sent));
+    // open_page offers only the pages on this person's own menu (shown or under More) that have an agent view.
+    const menuIds = await p.$$eval('header.bar nav a[href^="#/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href').slice(2)).filter((x) => x !== 'me'))]);
+    const offered = ((sent.match(/page: string \(one of: ([a-z, -]+), or company\)/) || [])[1] || '').split(', ').filter(Boolean);
+    check(tag, 'open_page offers only the person\'s own menu pages', offered.length > 0 && offered.every((x) => menuIds.includes(x)) && !offered.includes('hot'));
     // A proposal: shown in words; Confirm only offers text to copy.
     await p.check('#ask-agent');
     await p.fill('#ask-q', 'Put tidying the stages on the board'); await p.click('#ask-go');

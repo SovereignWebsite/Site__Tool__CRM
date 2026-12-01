@@ -57,7 +57,9 @@ export function fillForm(p, doc = globalThis.document) {
 }
 
 export const GREET = 'Say hello to me in one or two sentences, and name the one or two things in this CRM that most need me today. Use crm_summary first.';
-export function siteAgent({ provider, getVault, getNow, getMe = () => '', getPageText, getView }) {
+// getPages (optional): () => the pages on the person's own menu, [{ id, title }], shown or under More. open_page offers only
+// those (and only ones with an agent view), so the agent never proposes a page the person's menu leaves out.
+export function siteAgent({ provider, getVault, getNow, getMe = () => '', getPageText, getView, getPages = null }) {
   const build = () => {
     const v = getVault();
     if (!v) return [];
@@ -67,7 +69,7 @@ export function siteAgent({ provider, getVault, getNow, getMe = () => '', getPag
       ...TOOLS.makeBrowserTools({ getPageText, hide, cap }),
       ...TOOLS.makeTaskTools({ v, crm: CRM, owner, by: `${owner || 'The person'} via cl-1.crm.llm browser agent`, hide, now: getNow }),
       // Pages it may propose to open: the menu's sections that have an agent view (the others are forms or empty).
-      ...TOOLS.makeNavTools({ pages: CRM.SECTIONS.filter((x) => CRM.VIEW_PAGES.includes(x.id)), filterKeys: { board: CRM.BOARD_FILTERS }, getVault }),
+      ...TOOLS.makeNavTools({ pages: ((getPages && getPages()) || CRM.SECTIONS).filter((x) => CRM.VIEW_PAGES.includes(x.id)), filterKeys: { board: CRM.BOARD_FILTERS }, getVault }),
       ...TOOLS.makeFormTools({ forms: formsForModel(), present: (id) => formOnPage(id), hide }),
     ];
   };

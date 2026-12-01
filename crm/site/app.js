@@ -1788,7 +1788,9 @@ function agentPageText() {
   // One field per line, so the agent's cap (capText, by rows and characters) trims rows, never the whole page.
   return JSON.stringify(askView(), null, 1);
 }
-const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () => NOW, getMe: () => me(), getPageText: agentPageText } });
+const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () => NOW, getMe: () => me(), getPageText: agentPageText,
+  // The person's own menu (shown and under More): open_page offers only these.
+  getPages: () => { try { const m = menuNow(); return [...m.items, ...m.more]; } catch { return null; } } } });
 
 // One draft, read only: who it is to, the subject and the text, and how it would be sent.
 function draftPage(person) {
