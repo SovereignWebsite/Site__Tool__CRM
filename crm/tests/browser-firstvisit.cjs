@@ -53,6 +53,9 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     check(/^Next for you Offer Example Security \(demo\) a four-week pilot\?/.test(nfy), `${width} Next for you: the decision is not first: ${nfy.slice(0, 160)}`);
     check(/After that Rotate the key of the vault \(demo\)\? Look at the lead board \(demo\)/.test(nfy), `${width} Next for you: "After that" is not the queue: ${nfy.slice(0, 260)}`);
     check(!/cannot finish/.test(nfy), `${width} Next for you: shows a task with no done_when`);
+    // The company cards: at most 5, overdue or due within 7 days, then All companies (N) on the Board (design, 19:51 UTC).
+    check((await p.locator('ul.cards > li.card').count()) <= 5, `${width} Today: more than 5 company cards`);
+    check(/^All companies \(\d+\) on the Board$/.test(((await p.textContent('.all-companies a[href="#/board"]').catch(() => '')) || '').trim()), `${width} Today: no "All companies (N) on the Board"`);
     // No decisions line: the decision is in Next for you (cl-1.crm.design, walk 09); Needs you does not repeat the queue.
     check(!(await p.$('.decisions-line')), `${width} Today: still has the decisions line`);
     const shown = await p.$$eval('.next-for-you .t, .next-for-you .nfy-after li', (els) => els.map((e) => e.textContent.trim()));
