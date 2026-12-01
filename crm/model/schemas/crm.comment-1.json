@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.comment-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.comment-1.json",
   "title": "crm.comment/1",
   "description": "A comment on a lead, task, initiative or decision. Never edited: replies, resolutions and call answers are new comments. Open blockers and open call requests are derived.",
   "x-crm": {
     "path": "crm/comments/<id>.json",
     "status": "current (org-task0025)",
-    "model": "commentFile, checkComment, commentsOn, openBlockers",
+    "model": "Site__Tool__CRM crm/model/crm.mjs commentFile, checkComment, commentsOn, openBlockers",
     "read_as_same": [],
     "key": "the file name"
   },

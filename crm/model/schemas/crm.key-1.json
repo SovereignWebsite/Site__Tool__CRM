@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.key-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.key-1.json",
   "title": "crm.key/1",
   "description": "A verified key. A person's pki.sgit.ai key, verified by QR or text and signed by the verifier. One per person.",
   "x-crm": {
     "path": "crm/keys/<person-id>.json",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs keyRecord",
+    "model": "Site__Tool__CRM crm/model/crm.mjs keyRecord",
     "read_as_same": [],
     "key": "the file name"
   },

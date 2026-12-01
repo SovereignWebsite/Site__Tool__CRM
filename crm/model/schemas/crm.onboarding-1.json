@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.onboarding-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.onboarding-1.json",
   "title": "crm.onboarding/1",
   "description": "An onboarding case. A site owner (no track) or a member (track member) being brought in. Holds no name or contact in a case vault. stage depends on track.",
   "x-crm": {
     "path": "crm/onboarding/<case-id>.json",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs onboardingFile, ONBOARDING_STAGES, MEMBER_STAGES, WAITS, TRACKS",
+    "model": "Site__Tool__CRM crm/model/crm.mjs onboardingFile, ONBOARDING_STAGES, MEMBER_STAGES, WAITS, TRACKS",
     "read_as_same": [],
     "key": "the file name"
   },

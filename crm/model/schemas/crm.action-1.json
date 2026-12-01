@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.action-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.action-1.json",
   "title": "crm.action/1",
   "description": "A logged action. Something done with a contact. direction: out (we reached out), in (they answered), none (a note). A bare date is read as 12:00 UTC.",
   "x-crm": {
     "path": "crm/actions/<id>.json",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs actionFile, ACTION_KINDS",
+    "model": "Site__Tool__CRM crm/model/crm.mjs actionFile, ACTION_KINDS",
     "read_as_same": [],
     "key": "the file name"
   },

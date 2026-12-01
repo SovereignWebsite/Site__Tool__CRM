@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.vault-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.vault-1.json",
   "title": "crm.vault/1",
   "description": "The vault manifest. Marks a CRM vault and sets its menu. Unknown section ids are skipped with a warning.",
   "x-crm": {
     "path": "manifest.json",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs newVaultFiles, sectionsFor, VAULT_SCHEMAS",
+    "model": "Site__Tool__CRM crm/model/crm.mjs newVaultFiles, sectionsFor, VAULT_SCHEMAS",
     "read_as_same": [
       "crm.demo/1"
     ],

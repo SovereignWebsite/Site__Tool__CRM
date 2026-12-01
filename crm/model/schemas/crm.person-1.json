@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.person-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.person-1.json",
   "title": "crm.person/1",
   "description": "A person. Someone at a company; with type, one of the team, an agent or a made-up person.",
   "x-crm": {
     "path": "people/<id>.json or people/<id>/person.json (the folder wins)",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs personFile, PERSON_TYPES",
+    "model": "Site__Tool__CRM crm/model/crm.mjs personFile, PERSON_TYPES",
     "read_as_same": [
       "demo.person/1"
     ],

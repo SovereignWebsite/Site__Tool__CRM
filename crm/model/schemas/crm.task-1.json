@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.task-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.task-1.json",
   "title": "crm.task/1",
   "description": "A task. A piece of the team's work: not a company, not a lead. waiting_on is a display name, with stage waiting.",
   "x-crm": {
     "path": "crm/tasks/<id>.json",
     "status": "current (org-task0015; initiative, owner_id, scheduled_for, tagged, history from org-task0025)",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs checkTask, taskFile, TASK_STAGES (patch B)",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkTask, taskFile, TASK_STAGES (patch B)",
     "read_as_same": [],
     "key": "the file name"
   },

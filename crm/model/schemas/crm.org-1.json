@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.org-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.org-1.json",
   "title": "crm.org/1",
   "description": "A company. An organisation the team deals with.",
   "x-crm": {
     "path": "orgs/<id>.json or orgs/<id>/org.json (the folder wins)",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs companyFiles, KINDS",
+    "model": "Site__Tool__CRM crm/model/crm.mjs companyFiles, KINDS",
     "read_as_same": [
       "demo.org/1"
     ],

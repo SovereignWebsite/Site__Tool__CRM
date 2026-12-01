@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.initiative-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.initiative-1.json",
   "title": "crm.initiative/1",
   "description": "A piece of work several leads and tasks serve. Leads join by lead.initiatives, tasks by task.initiative.",
   "x-crm": {
     "path": "crm/initiatives/<id>.json",
     "status": "current (org-task0025)",
-    "model": "initiativeFile, checkInitiative",
+    "model": "Site__Tool__CRM crm/model/crm.mjs initiativeFile, checkInitiative",
     "read_as_same": [],
     "key": "the file name"
   },

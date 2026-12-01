@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.link-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.link-1.json",
   "title": "crm.link/1",
   "description": "A linked thread. A mail thread tied to a company, and optionally a person at it.",
   "x-crm": {
     "path": "crm/links/<thread-id>.json",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs linkFile",
+    "model": "Site__Tool__CRM crm/model/crm.mjs linkFile",
     "read_as_same": [],
     "key": "the file name"
   },

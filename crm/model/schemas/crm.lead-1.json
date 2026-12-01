@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.lead-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.lead-1.json",
   "title": "crm.lead/1",
   "description": "A lead. A company's place in the pipeline. stage must be an id in crm/stages.json.",
   "x-crm": {
     "path": "crm/leads/<org-id>.json",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs companyFiles, leadEditFile, checkCrm",
+    "model": "Site__Tool__CRM crm/model/crm.mjs companyFiles, leadEditFile, checkCrm",
     "read_as_same": [],
     "key": "the file name"
   },

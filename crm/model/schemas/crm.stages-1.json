@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.stages-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.stages-1.json",
   "title": "crm.stages/1",
   "description": "The pipeline stages. Ordered; ids unique; at most one stage marked done (patch B).",
   "x-crm": {
     "path": "crm/stages.json",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs STAGES, newVaultFiles",
+    "model": "Site__Tool__CRM crm/model/crm.mjs STAGES, newVaultFiles",
     "read_as_same": [],
     "key": "the file name"
   },

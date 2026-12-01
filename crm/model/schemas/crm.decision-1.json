@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.decision-1.json",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.decision-1.json",
   "title": "crm.decision/1",
   "description": "A decision. A question with 2 to 6 options, about one company (org) or, with patch B, one task (task).",
   "x-crm": {
     "path": "crm/decisions/<org-or-task-id>.json",
     "status": "current",
-    "model": "AgentiCCells__Cell__Email work/crm.dev.a crm/model/crm.mjs checkDecision, answerFiles",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkDecision, answerFiles",
     "read_as_same": [],
     "key": "the file name"
   },
