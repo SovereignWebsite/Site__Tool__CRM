@@ -14,7 +14,7 @@ So the welcome comes once, on the first open of a vault in a browser, and speaks
 
 ## How a person arrives
 
-- From the You page (you-invitee state E, or Open on a saved vault): the first open of a vault in this browser lands on #/welcome; later opens land on the person's home (Today, or the board for the owner). The browser remembers the first open per vault (`crm.opened.<vault id>`), so nobody is sent to the welcome twice.
+- From the You page (me state E, or Open on a saved vault): the first open of a vault in this browser lands on #/welcome; later opens land on the person's home (Today, or the board for the owner). The browser remembers the first open per vault (`crm.opened.<vault id>`), so nobody is sent to the welcome twice.
 - In the demo, #/welcome opened directly shows the demo's welcome.
 
 ## States and what each shows

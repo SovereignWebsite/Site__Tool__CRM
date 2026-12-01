@@ -16,7 +16,7 @@ export const WHY_TEXT = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: '
 // pageView: their views are drawn here from what the human page says.
 export const AGENT_PAGES = ['today', 'decisions', 'people', 'board', 'follow-ups', 'welcome', 'me'];
 // The page record each page follows (crm/admin/page-workflows/<record>.json).
-export const RECORD_OF = { today: 'today', decisions: 'decisions', people: 'people', board: 'board', 'follow-ups': 'follow-ups', welcome: 'welcome', me: 'you-invitee' };
+export const RECORD_OF = { today: 'today', decisions: 'decisions', people: 'people', board: 'board', 'follow-ups': 'follow-ups', welcome: 'welcome', me: 'me' };
 
 const shortDay = (iso, now) => { const t = Date.parse(String(iso).length === 10 ? iso + 'T12:00:00Z' : iso); if (!t) return String(iso); const d = new Date(t), y = new Date(now).getUTCFullYear(); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getUTCFullYear() !== y ? { year: 'numeric' } : {}), timeZone: 'UTC' }); };
 const dueLabel = (due, now) => (String(due).length > 10 ? `${shortDay(due, now)}, ${String(due).slice(11, 16)} UTC` : shortDay(due, now));

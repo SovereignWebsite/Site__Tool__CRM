@@ -728,7 +728,7 @@ async function mePage() {
   const k = await ME.myKey(), list = await ME.vaults(), ja = JUST_ADDED; JUST_ADDED = null;
   OBS.setBrowser(k.fp);
   // An invitee who holds no vault yet sees only the steps: How it looks and Requests wait until a vault is open
-  // (cl-1.crm.onboarding, 1 Dec 2026, 16:37 UTC; sherpa walk 07; the you-invitee page record).
+  // (cl-1.crm.onboarding, 1 Dec 2026, 16:37 UTC; sherpa walk 07; the me page record, once you-invitee).
   const bare = profile() === 'invitee' && !list.length;
   const inv = inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
   const worked = ja && inv?.by ? `It worked: ${ja.vaults.map((v) => v.name).join(', ')} opened in my browser${inv.invite ? ' (' + inv.invite + ')' : ''}. Thank you.` : '';
