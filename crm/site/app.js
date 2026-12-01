@@ -1579,13 +1579,14 @@ function wireBoard() {
 // Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You and Requests are always
 // there. Open with a vault key is a quiet link on You (cl-1.crm.onboarding: an invitee never needs it).
 const SITE_PAGES = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
-function drawMenu() {
+function drawMenu(page = null) {
   const nav = document.querySelector('header.bar nav'); if (!nav) return;
   const manifest = MODE === 'demo' ? null : CRM_MANIFEST;
   // By profile (org-task0064, crm-ux-035): an owner sees Decisions, Today, Board, People; a member the vault's sections;
   // both then You. Requests is on You.
-  const nav2 = FV.navFor(profile(), sectionsFor(manifest).filter((x) => SITE_PAGES[x.id])), link = (x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`;
-  const html = nav2.items.map(link).join('\n') + (nav2.more.length ? `\n<details class="nav-more"><summary>More</summary>${nav2.more.map(link).join('')}</details>` : '');
+  // The markup is FV.menuHtml (org-task0044): More open, with aria-current, when the page is under it.
+  const nav2 = FV.navFor(profile(), sectionsFor(manifest).filter((x) => SITE_PAGES[x.id]));
+  const html = FV.menuHtml(nav2, { hrefs: SITE_PAGES, esc, current: page || 'today' });
   if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
 }
 
@@ -1749,7 +1750,7 @@ async function route() {
   const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
   if (V && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
     $('#main').innerHTML = await agentView(page, query, viewKind); $('#main').classList.remove('has-nfy');
-    drawMenu(); drawVaultHead(); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
+    drawMenu(page); drawVaultHead(); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page}`);
     return;
   }
@@ -1762,7 +1763,7 @@ async function route() {
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
-  drawMenu(); drawVaultHead(); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
+  drawMenu(page); drawVaultHead(); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
   if (page === 'open') wireOpen();
   wireActions();
   const moved = LAST_PATH !== null && LAST_PATH !== path; LAST_PATH = path;
