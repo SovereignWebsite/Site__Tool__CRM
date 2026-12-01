@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-01T12:13Z",
- "from": "AgentiCCells__Cell__Email 4ae375c",
+ "read": "2026-12-01T12:18Z",
+ "from": "AgentiCCells__Cell__Email 87ba9f5",
  "sessions_shown": false,
  "agents": [
   {
@@ -43,7 +43,7 @@
    "role": "Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.",
    "state": "active",
    "reports_to": "Dinis Cruz",
-   "updated": "2026-12-01T13:01Z",
+   "updated": "2026-12-01T13:21Z",
    "waiting_on": [
     {
      "what": "five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/)",
@@ -94,46 +94,46 @@
      "branch": "dev"
     }
    ],
-   "source": "Site__Agent__Conductor 25351af site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+   "source": "Site__Agent__Conductor b384d27 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
    "commits": [
+    {
+     "hash": "b384d27",
+     "time": "2026-12-01T12:16:05+00:00",
+     "subject": "cl-1.conductor.crm: admin and build section and /join/ live",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Agent__Conductor",
+     "branch": "dev"
+    },
+    {
+     "hash": "075faf5",
+     "time": "2026-12-01T12:14:32+00:00",
+     "subject": "crm/notes: for Angelo's agents: start at /join/ and write down where you get stuck",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
+    {
+     "hash": "7f4c29b",
+     "time": "2026-12-01T12:14:29+00:00",
+     "subject": "admin: Admin and build (team, repositories, how it works, Waiting on) and /join/, from cl-1.crm.admin-dev (933cd87), regenerated from public sources",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "Site__Tool__CRM",
+     "branch": "dev"
+    },
+    {
+     "hash": "c313d77",
+     "time": "2026-12-01T12:13:44+00:00",
+     "subject": "crm/site-admin: regenerated from full clones (7 open decisions, 11 agents, 8 repositories)",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.dev.a"
+    },
     {
      "hash": "25351af",
      "time": "2026-12-01T12:13:31+00:00",
      "subject": "cl-1.conductor.crm: decision pages for the mail vault, the LLM relay, the model and cap (so the public Waiting on panel lists them)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Agent__Conductor",
-     "branch": "dev"
-    },
-    {
-     "hash": "9476c46",
-     "time": "2026-12-01T12:12:55+00:00",
-     "subject": "cl-1.conductor.crm: token decision marked Decided",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Agent__Conductor",
-     "branch": "dev"
-    },
-    {
-     "hash": "a154d5f",
-     "time": "2026-12-01T12:12:46+00:00",
-     "subject": "cl-1.conductor.crm: due dates on open decisions; the token decision settled",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Agent__Conductor",
-     "branch": "dev"
-    },
-    {
-     "hash": "dd7a707",
-     "time": "2026-12-01T12:12:13+00:00",
-     "subject": "cl-1.conductor.crm: home page two ways in",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Agent__Conductor",
-     "branch": "dev"
-    },
-    {
-     "hash": "ac79efd",
-     "time": "2026-12-01T12:10:39+00:00",
-     "subject": "home: start here, two ways in (connect to one of our vaults, or try the demo); the app's demo says the same",
-     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-     "repo": "Site__Tool__CRM",
      "branch": "dev"
     }
    ],
@@ -172,12 +172,20 @@
    "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.admin-dev/agent.json",
    "commits": [
     {
+     "hash": "87ba9f5",
+     "time": "2026-12-01T12:18:05+00:00",
+     "subject": "crm/admin: Checks column without the GitHub API: live version.json and release tags per Pages site; gh api when given --gh; warn on a stale clone",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+     "repo": "AgentiCCells__Cell__Email",
+     "branch": "work/crm.admin-dev"
+    },
+    {
      "hash": "933cd87",
      "time": "2026-12-01T12:08:31+00:00",
      "subject": "crm/tests: admin test checks for the em dash by code point, so the file itself has none",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "0f2d178",
@@ -185,7 +193,7 @@
      "subject": "crm: admin and build section and the join guide, generated from public sources (for conductor.crm to land on Site__Tool__CRM)",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     },
     {
      "hash": "5589c57",
@@ -193,7 +201,7 @@
      "subject": "crm: cl-1.crm.admin-dev starts: plan for the admin and build section and the join guide (proposal); its public key and area",
      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
      "repo": "AgentiCCells__Cell__Email",
-     "branch": "work/crm.admin-dev"
+     "branch": "work/crm.dev.a"
     }
    ],
    "active": true,
@@ -220,7 +228,7 @@
      "branch": null
     }
    ],
-   "source": "AgentiCCells__Cell__Email work/crm.dev.a crm/team/cl-1.crm.llm/agent.json",
+   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.llm/agent.json",
    "commits": [
     {
      "hash": "916760d",
@@ -287,7 +295,7 @@
      "branch": null
     }
    ],
-   "source": "AgentiCCells__Cell__Email work/crm.dev.a crm/team/cl-1.crm.onboarding/agent.json",
+   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.onboarding/agent.json",
    "commits": [
     {
      "hash": "f443fb9",
@@ -354,7 +362,7 @@
      "branch": null
     }
    ],
-   "source": "AgentiCCells__Cell__Email work/crm.dev.a crm/team/cl-1.crm.vault-app/agent.json",
+   "source": "AgentiCCells__Cell__Email work/crm.admin-dev crm/team/cl-1.crm.vault-app/agent.json",
    "commits": [
     {
      "hash": "cf2be2a",
