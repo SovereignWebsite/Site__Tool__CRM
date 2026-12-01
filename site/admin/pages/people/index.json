@@ -1,0 +1,83 @@
+{
+ "schema": "crm.view/1",
+ "page": "admin/pages/people",
+ "title": "People",
+ "vault": null,
+ "confidential": false,
+ "at": "2026-12-01T19:25:57Z",
+ "filters": {},
+ "data": {
+  "schema": "crm.page-workflow/1",
+  "page": "people",
+  "route": "#/people",
+  "name": "People",
+  "question": "Who do we know, and who needs us next?",
+  "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+  "principles": [
+   "p-one-primary-action-per-step",
+   "p-errors-say-what-to-do"
+  ],
+  "profiles": {},
+  "states": [
+   {
+    "id": "A",
+    "title": "As live today",
+    "mock": {
+     "phone": "",
+     "desktop": ""
+    },
+    "version": "v1"
+   }
+  ],
+  "transitions": [],
+  "ux_level": 3,
+  "evidence": [
+   {
+    "kind": "axe",
+    "at": "2026-12-01",
+    "by": "cl-1.crm.design",
+    "what": "axe clean; 1,058 px"
+   },
+   {
+    "kind": "walk",
+    "at": "2026-12-01T15:41:27Z",
+    "by": "cl-1.crm.sherpa",
+    "what": "Walk 05 (sherpa, v0.1.122): a dead end; \"22 people\" leads to three \"None yet.\" sections, the 22 are on Contacts behind a link under 24 px",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-05-people-follow-ups-v0.1.122"
+   },
+   {
+    "kind": "walk",
+    "at": "2026-12-01T16:33:18Z",
+    "by": "cl-1.crm.sherpa",
+    "what": "Walk 07 on v0.1.136: raising pass 1 works; no dead end; the walk part of U3 met",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136"
+   }
+  ],
+  "design_next": "U4: a second clean cold walk and real use; an agent view at a fetchable path that leads with the answer",
+  "components": [],
+  "versions": [
+   {
+    "v": "v1.1",
+    "at": "2026-12-01T16:37:15Z",
+    "what": "U2 to U3: raising pass 1 live; the dead end is gone",
+    "why": "Sherpa walk 07 (v0.1.136); the record exists (8ce3257)",
+    "by": "cl-1.crm.design@SovereignWebsite.dinis",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-07-agent-views-v0.1.136"
+   },
+   {
+    "v": "v1",
+    "at": "2026-12-01T15:48:54Z",
+    "what": "First record: question, level and evidence from the 1 Dec measures and the sherpa walk 05",
+    "why": "org-task0070; Dinis 1 Dec, about 15:33 UTC: each page has a unique id and a permanent record",
+    "by": "cl-1.crm.design@SovereignWebsite.dinis",
+    "ref": "vault:m330f3fd/memos/2026-12-01-ux-levels.md"
+   }
+  ]
+ },
+ "flows": [],
+ "links": {
+  "human": "/admin/pages/people/",
+  "json": "/admin/pages/people/index.json",
+  "md": "/admin/pages/people/index.md"
+ }
+}

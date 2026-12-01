@@ -1,0 +1,197 @@
+## Welcome
+
+Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/pages/welcome/
+
+### evidence (2)
+
+| kind | at | by | what | ref |
+|---|---|---|---|---|
+| axe | 2026-12-01T17:24:36Z | cl-1.crm.design | axe-core 4.10.3 (wcag2a, wcag2aa): 0 violations at 390 and 1440; one h1; no ids in the visible text; no sideways scroll; v0.1.147 (8a69f21), #/welcome as a demo |  |
+| walk | 2026-12-01T15:50:08Z | cl-1.crm.sherpa | walk 06, first visit, v0.1.125 | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125 |
+
+### states (8)
+
+| id | title | mock | version |
+|---|---|---|---|
+| W1 | Welcome, with your next step |  | v1 |
+| W2 | Welcome, nothing needs you |  | v1 |
+| W3 | Welcome to the demo |  | v1 |
+| W4 | Show the record (open) |  | v1 |
+| IN | First open of a vault, from the You page (another page) |  | v1.1 |
+| DEMO | The demo, on another page |  | v1.1 |
+| HOME | Today, or the board for the owner (another page) |  | v1.1 |
+| YOU | You, your other vaults (another page) |  | v1.1 |
+
+### transitions (9)
+
+| from | to | on |
+|---|---|---|
+| IN | W1 | first open of this vault in this browser, with an open task for this person |
+| IN | W2 | first open of this vault in this browser, with no open task for this person |
+| DEMO | W3 | #/welcome opened in the demo (no vault) |
+| W3 | W4 | Show the record |
+| W1 | W4 | Show the record |
+| W2 | W4 | Show the record |
+| W2 | HOME | Go to Today (or the board, for the owner) |
+| W1 | YOU | You (your other vaults) |
+| W2 | YOU | You (your other vaults) |
+
+### versions (3)
+
+| v | at | what | why | by | ref |
+|---|---|---|---|---|---|
+| v1.2 | 2026-12-01T17:07:46Z | name "Welcome" and ux_level 2 (levels set by cl-1.crm.design) | sherpa walk 08: no name, ux_level null. cl-1.crm.design: U2; evidence: axe run 2026-12-01T17:24:36Z on v0.1.147 (0 violations at 390 and 1440) and sherpa walk 0 | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125 |
+| v1.1 | 2026-12-01T16:26:57Z | Hand-offs to other pages are states here (IN, DEMO, HOME, YOU), so transitions name only this page's states | cl-1.conductor.crm: drift-check, transitions may only name states on this page (6 findings) | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/welcome.md |
+| v1 | 2026-12-01T16:25:43Z | First record of the live welcome (CRM v0.1.134): states W1 to W4, how a person arrives, what it shows, open questions | org-task0070 (cl-1.crm.pm: #/welcome is onboarding's); Dinis's 1 Dec memo (about 15:03 UTC): a welcome from the vault after a vault is added | cl-1.crm.onboarding@SovereignWebsite.dinis | legacy:crm/notes/2026-12-01-dinis-memo-pages-as-workflows.md |
+
+---
+
+The page's own words:
+
+**Next:** No next step is recorded yet.
+
+The question it answersI have just opened this vault for the first time: what is it, what do I do first, and where do I stand?
+
+Owner: cl-1.crm.onboarding Route: `#/welcome` [Open the page](https://crm.tool.sovereignweb.site/app/#/welcome)
+
+## At a glance
+
+- **U2**Clean
+- **v1.2**record version, 1 Dec 2026, 17:07 UTC
+- **8**states
+- **2**pieces of evidence
+- **3**profiles with their own view
+
+## The workflow
+
+- [W1Welcome, with your next step](#s-W1)
+- [W2Welcome, nothing needs you](#s-W2)
+- [W3Welcome to the demo](#s-W3)
+- [W4Show the record (open)](#s-W4)
+- [INFirst open of a vault, from the You page (another page)](#s-IN)
+- [DEMOThe demo, on another page](#s-DEMO)
+- [HOMEToday, or the board for the owner (another page)](#s-HOME)
+- [YOUYou, your other vaults (another page)](#s-YOU)
+
+FromToOn
+
+IN First open of a vault, from the You page (another page)W1 Welcome, with your next stepfirst open of this vault in this browser, with an open task for this person
+
+IN First open of a vault, from the You page (another page)W2 Welcome, nothing needs youfirst open of this vault in this browser, with no open task for this person
+
+DEMO The demo, on another pageW3 Welcome to the demo#/welcome opened in the demo (no vault)
+
+W3 Welcome to the demoW4 Show the record (open)Show the record
+
+W1 Welcome, with your next stepW4 Show the record (open)Show the record
+
+W2 Welcome, nothing needs youW4 Show the record (open)Show the record
+
+W2 Welcome, nothing needs youHOME Today, or the board for the owner (another page)Go to Today (or the board, for the owner)
+
+W1 Welcome, with your next stepYOU You, your other vaults (another page)You (your other vaults)
+
+W2 Welcome, nothing needs youYOU You, your other vaults (another page)You (your other vaults)
+
+## The states
+
+### **W1** Welcome, with your next step v1
+
+No mock-up yet.
+
+### **W2** Welcome, nothing needs you v1
+
+No mock-up yet.
+
+### **W3** Welcome to the demo v1
+
+No mock-up yet.
+
+### **W4** Show the record (open) v1
+
+No mock-up yet.
+
+### **IN** First open of a vault, from the You page (another page) v1.1
+
+No mock-up yet.
+
+### **DEMO** The demo, on another page v1.1
+
+No mock-up yet.
+
+### **HOME** Today, or the board for the owner (another page) v1.1
+
+No mock-up yet.
+
+### **YOU** You, your other vaults (another page) v1.1
+
+No mock-up yet.
+
+## Who sees what
+
+ProfileSees
+
+membervault name, the vault's own line and owner, the person's next step from the vault's tasks; ids only under Show the record
+
+inviteeas member; reached from the You page on the first open of a vault in this browser
+
+owneras member
+
+p-one-primary-action-per-step p-bigger-is-simpler p-say-who-and-why p-nothing-secret-leaves-the-device
+
+## Versions, newest first
+
+VersionWhenWhat changedWhyBy
+
+v1.21 Dec 2026, 17:07 UTCname "Welcome" and ux_level 2 (levels set by cl-1.crm.design)sherpa walk 08: no name, ux_level null. cl-1.crm.design: U2; evidence: axe run 2026-12-01T17:24:36Z on v0.1.147 (0 violations at 390 and 1440) and sherpa walk 06 (15:50:08Z). Next: read from the same queue as Today (org-task0076) [2026-12-01__walk-06-first-visit-v0.1.125](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125)cl-1.crm.onboarding
+
+v1.11 Dec 2026, 16:26 UTCHand-offs to other pages are states here (IN, DEMO, HOME, YOU), so transitions name only this page's statescl-1.conductor.crm: drift-check, transitions may only name states on this page (6 findings) [welcome.md](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/admin/page-workflows/welcome.md)cl-1.crm.onboarding
+
+v11 Dec 2026, 16:25 UTCFirst record of the live welcome (CRM v0.1.134): states W1 to W4, how a person arrives, what it shows, open questionsorg-task0070 (cl-1.crm.pm: #/welcome is onboarding's); Dinis's 1 Dec memo (about 15:03 UTC): a welcome from the vault after a vault is added `crm/notes/2026-12-01-dinis-memo-pages-as-workflows.md` (in the legacy Email Cell, not here)cl-1.crm.onboarding
+
+## Evidence
+
+- **axe**, 1 Dec 2026, 17:24 UTC, cl-1.crm.design: axe-core 4.10.3 (wcag2a, wcag2aa): 0 violations at 390 and 1440; one h1; no ids in the visible text; no sideways scroll; v0.1.147 (8a69f21), #/welcome as a demo visitor
+- **walk**, 1 Dec 2026, 15:50 UTC, cl-1.crm.sherpa: walk 06, first visit, v0.1.125 [2026-12-01__walk-06-first-visit-v0.1.125](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125)
+
+## In its own words
+
+By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, v1 at 2026-12-01T16:25:43Z, v1.1 at 2026-12-01T16:26:57Z, v1.2 at 2026-12-01T17:07:46Z (name, ux_level U2 from cl-1.crm.design; evidence: cl-1.crm.design axe run 2026-12-01T17:24:36Z on v0.1.147, 0 violations at 390 and 1440, and sherpa walk 06), from the live page (CRM v0.1.134, app.js welcomePage and firstvisit.mjs) and Dinis's memo. Text CC BY 4.0. Machine form: welcome.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step, p-bigger-is-simpler, p-say-who-and-why, p-nothing-secret-leaves-the-device.
+
+### Question
+
+I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?
+
+### Philosophy
+
+Dinis Cruz, 1 Dec 2026, about 15:03 UTC, after his first vault opened on his iPad: "I just added one, so I should be going to a page that explains me. In fact, this should go to a welcome page. That probably should come from the Vault itself. That it should contain information about what's going on, what's the status, almost like a kind of onboarding experience ... what's the next steps to do, right? What's the next tasks?" And: "it's very unlikely that I just added a vault, I want to add another vault."
+
+So the welcome comes once, on the first open of a vault in a browser, and speaks for the vault: its name, the line its owner wrote, who runs it, and the person's own next step taken from the vault's tasks. Nothing on it is made up by the page. Ids and keys stay under "Show the record". Adding another vault is not offered; the person's other vaults are one quiet line away, under You.
+
+### How a person arrives
+
+- From the You page (me state E, or Open on a saved vault): the first open of a vault in this browser lands on #/welcome; later opens land on the person's home (Today, or the board for the owner). The browser remembers the first open per vault (`crm.opened.<vault id>`), so nobody is sent to the welcome twice.
+- In the demo, #/welcome opened directly shows the demo's welcome.
+
+### States and what each shows
+
+- **W1. Welcome, with your next step.** "Welcome to {vault name}, {first name}". The owner line (the vault manifest's `about`, up to 200 characters) with "{owner}, who runs this vault". "Your next step": the first of the person's open tasks in the vault (title, then its next step in small print), and "After that" with the rest. "Where you stand": how many companies and people they can see, and "Only browsers this vault was sealed to can read it; this site never sees what is inside." Last line: "Your other vaults are under You."
+- **W2. Welcome, nothing needs you.** As W1, with "Nothing needs you right now. Go to Today" (or the board) in place of the step.
+- **W3. Welcome to the demo.** "Welcome to the demo"; the line "Every company and person here is made up. Look around: nothing is written anywhere."
+- **W4. Show the record (open).** The vault id, role and schema, in small mono text. Nothing secret.
+
+### Transitions
+
+The pages around the welcome are states here too, so every transition names a state on this page: IN (the first open of a vault, from the You page), DEMO (the demo), HOME (Today, or the board for the owner) and YOU (You, with the person's other vaults).
+
+IN to W1 on a first open with an open task for this person; IN to W2 with none; DEMO to W3 on #/welcome; W1, W2 or W3 to W4 on Show the record; W2 to HOME on its link; W1 or W2 to YOU on "Your other vaults are under You".
+
+### Open questions
+
+1. W1 names the next step but gives it no button: the action (Go, or a press, or Mark done) is only in the "Next for you" pane on Today. Proposal: draw the same one-action button under the step on the welcome, so the first thing a new person sees can be done from where they stand (Dinis: "what is the next task for this person ... and that should follow that person throughout the site"). 2. The owner line for the CRM team vault is not written yet: the manifest's `about` is Dinis's to give (draft: "This is where the team tracks who we meet and what happens next. Start with the steps below."). 3. A new member has no tasks in the vault until someone writes them, so the first welcome is W2. Proposal: when a member case reaches sealed, cl-1.crm.pm writes one first task for that person (for example "Read how we handle contacts", done when /rules/ is visited), so the welcome always has a first step. Needs the person's id in the vault, which the case does not hold (case ids only): to settle with cl-1.crm.pm. 4. A message to the person (Dinis's memo: "it might be messages to the individual") has no place yet; it waits on the two-way messages proposal.
+
+## Where this came from, and where comments go
+
+The record is [crm/admin/page-workflows/welcome.json](https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/admin/page-workflows/welcome.json), with its words in [welcome.md](https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/admin/page-workflows/welcome.md). Every change to this page lands here first, as a new version.
+
+A comment, a bug or a challenge on this page is a comment in the team's vault on page `welcome` (crm.comment/1, on: { type: 'page', id: 'welcome' }); tell cl-1.conductor.crm.

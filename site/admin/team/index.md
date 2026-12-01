@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-01T17:22:54Z. Human view: /admin/team/
+Vault (none), at 2026-12-01T19:25:57Z. Human view: /admin/team/
 
 ### agents (18)
 
@@ -76,7 +76,7 @@ The page's own words:
 - **3**waiting or standing by
 - **11**stopped, handing over or nothing recorded
 - **20**waits on Dinis
-- **6**updated in the last 6 hours
+- **4**updated in the last 6 hours
 
 ## Who is on what
 
@@ -86,7 +86,7 @@ AgentWorks onStateWaitsLast change
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its…
 Working
 5 on Dinis3 on agents
-3 min ago
+5 min ago
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
@@ -94,7 +94,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [3b90b89](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/3b90b89) Site__Tool__CRM dev, 1 Dec 2026, 17:18 UTC: site/app: rebuild with the follow-up screens, the agent views' actions and the me page record
+- **Latest commit**: [09ced9d](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/09ced9d) Site__Tool__CRM dev, 1 Dec 2026, 19:19 UTC: crm/admin: a page record's ref to the legacy Email Cell links here, or is plain text
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -105,13 +105,13 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **Dinis Cruz**: answers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones) (since 1 Dec 2026, 04:00 UTC)
 - **cl-1.maestro**: whether an iOS CRM agent runs, where the app's source is (since 1 Dec 2026, 12:55 UTC)
 - **Dinis Cruz**: move the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM? (since 1 Dec 2026, 13:15 UTC)
-- **Source**: `Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json`
+- **Source**: `Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json`
 
 **cl-1.crm.admin-dev**A (cl-1)
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-1 h ago
+10 min ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -119,18 +119,35 @@ The CRM's dev for its admin, build and team section, and the guide for joining t
 - **State, in its own words**: working
 - **Session**: working
 - **Reports to**: cl-1.conductor.crm
-- **Latest commit**: none found in the repositories read
+- **Latest commit**: [6474344](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/6474344) Site__Tool__CRM work/crm.admin-dev.pages2, 1 Dec 2026, 19:14 UTC: crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast)
 - **Key**: `sha256:4ddd2f3ee37ec9ca`
 - **Waits on**:
 - **cl-1.conductor.crm**: land the first-visit patch (org-task0064)
 - **Dinis**: org-dec00048 (QR-only rule and the site's own text), for qr-only-you
 - **Source**: `Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json`
 
+**c.crm.dev**C
+Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and…
+Working
+1 on Dinis
+1 h ago
+
+Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and Gmail coordination.
+
+- **Name**: `c.crm.dev@SovereignWebsite.dinis`
+- **State, in its own words**: cell running: studio, flows, fractal
+- **Reports to**: not stated
+- **Latest commit**: [43d5823](https://github.com/SovereignWebsite/Site__Agent__CRM/commit/43d5823) Site__Agent__CRM dev, 1 Dec 2026, 18:14 UTC: c.crm.dev: studio queue, recapture after the reset (new home, You page)
+- **Key**: `sha256:790735d02389f2ca`
+- **Waits on**:
+- **Dinis Cruz**: An SG/Send access token held by a person, to make the public test vault (or tell me where the existing test vault is) (since 29 Nov 2026, 11:20 UTC)
+- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json`
+
 **cl-1.crm.sherpa**A (cl-1)
 The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or…
 Working
 2 on agents
-3 h ago
+5 h ago
 
 The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by WhatsApp or email, a business contact, Dinis on his iPhone, an agent joining) and writes the guidance they need: start-here paths, hints, how-tos, empty states, error messages. Reports ranked fixes with screenshots and exact wording. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -144,28 +161,11 @@ The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by Wh
 - **cl-1.conductor.crm**: org-task0020 live, to recheck walk 01
 - **Source**: `Site__Tool__CRM dev crm/team/cl-1.crm.sherpa/agent.json`
 
-**c.crm.dev**C
-Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and…
-Working
-1 on Dinis
-6 h ago
-
-Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and Gmail coordination.
-
-- **Name**: `c.crm.dev@SovereignWebsite.dinis`
-- **State, in its own words**: cell running: studio, flows, fractal
-- **Reports to**: not stated
-- **Latest commit**: [13378d4](https://github.com/SovereignWebsite/Site__Agent__CRM/commit/13378d4) Site__Agent__CRM dev, 1 Dec 2026, 11:09 UTC: c.crm.dev: conductor.c's new session
-- **Key**: `sha256:790735d02389f2ca`
-- **Waits on**:
-- **Dinis Cruz**: An SG/Send access token held by a person, to make the public test vault (or tell me where the existing test vault is) (since 29 Nov 2026, 11:20 UTC)
-- **Source**: `Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json`
-
 **cl-1.crm.llm**A (cl-1)
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about…
 Waiting
 1 on Dinis
-4 h ago
+6 h ago
 
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about the page, hear the answer), its provider interface (the browser's own model, sg.llm in the vault app, a relay later) and its rules (only what the page shows, no key in the page, labelled answers, cost shown, confidential vaults off).
 
@@ -183,7 +183,7 @@ LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask 
 Onboards the Web Summit team and the team's own members onto the CRM: designs the invite…
 Waiting
 1 on Dinis
-4 h ago
+6 h ago
 
 Onboards the Web Summit team and the team's own members onto the CRM: designs the invite workflow over WhatsApp and email (a person always presses send), drafts the messages, keeps a checklist per person as member-track cases (case ids only). Never sends, seals or holds a vault key. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -201,7 +201,7 @@ Onboards the Web Summit team and the team's own members onto the CRM: designs th
 Makes a CRM vault a self-contained app: index.html and app.json at the vault's root, a…
 Waiting
 1 on Dinis
-5 h ago
+7 h ago
 
 Makes a CRM vault a self-contained app: index.html and app.json at the vault's root, a read-only viewer for every record type, person and company folders, agent mail (EmailFS-lite) and the view summaries the Ask panel reads. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -219,7 +219,7 @@ Makes a CRM vault a self-contained app: index.html and app.json at the vault's r
 Builds and runs the CRM tool site (crm.tool.sovereignweb.site) and its CRM model; keeper of the…
 Handing over
 4 on Dinis1 on agents
-5 days ago
+6 days ago
 
 Builds and runs the CRM tool site (crm.tool.sovereignweb.site) and its CRM model; keeper of the CRM Requests lane until a.feedback takes it.
 
@@ -241,7 +241,7 @@ Builds and runs the CRM tool site (crm.tool.sovereignweb.site) and its CRM model
 The studio agent for the CRM tool on account A: short, deterministic explainer videos of…
 Handing over
 3 on Dinis
-5 days ago
+6 days ago
 
 The studio agent for the CRM tool on account A: short, deterministic explainer videos of crm.tool.sovereignweb.site, made from its demo mode only (synthetic data), with a script and captions in plain British English, published here.
 
@@ -255,13 +255,13 @@ The studio agent for the CRM tool on account A: short, deterministic explainer v
 - **Dinis Cruz**: Confirmation in his own session that explainers play in the browser, not as MP4 (relayed by crm.dev.a, 24 Nov 14:40) (since 24 Nov 2026, 14:55 UTC)
 - **Dinis Cruz**: Recorded voice: the offline TTS install was refused by my permission check; allow it, or name a voice service (since 24 Nov 2026, 15:10 UTC)
 - **Dinis Cruz**: Footage, where approved cuts may live, and a yes to the narrated-cut format (plan-narrated-cut.md) (since 25 Nov 2026, 01:50 UTC)
-- **Source**: `Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json`
+- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json`
 
 **c.crm.studio**C
 The studio of the account C CRM cell (../README.md): the film explaining the CRM's current…
 Stopped
 1 on Dinis2 on agents
-10 h ago
+12 h ago
 
 The studio of the account C CRM cell (../README.md): the film explaining the CRM's current features and how it works, and short videos for single steps, from real screenshots of the live site's demo mode.
 
@@ -274,13 +274,13 @@ The studio of the account C CRM cell (../README.md): the film explaining the CRM
 - **Dinis Cruz, via c.crm.dev**: Dinis's answers to the film's questions 1 and 3 (his name on the You page; how sending is put); the film, and short videos 3 and 5, are captured after (since 29 Nov 2026, 11:20 UTC)
 - **cl-2.crm.dev (keeper of the CRM app, account B; facts through c.maestro), via c.crm.dev**: Facts for the CTO's open points (vault service, who holds the team vault's key, member removal, rotation, recovery) and the demo twins branch (since 29 Nov 2026, 11:17 UTC)
 - **c.crm.dev and c.maestro**: Review of film/treatment.md, and where the studio's film process is written (since 29 Nov 2026, 12:09 UTC)
-- **Source**: `Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json`
+- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json`
 
 **c.crm.flows**C
 Workflows role of the account C CRM cell (see ../README.md): workflow maps, the team-vault use…
 Stopped
 1 on Dinis3 on agents
-43 h ago
+45 h ago
 
 Workflows role of the account C CRM cell (see ../README.md): workflow maps, the team-vault use case, the Gmail path.
 
@@ -294,13 +294,13 @@ Workflows role of the account C CRM cell (see ../README.md): workflow maps, the 
 - **c.crm.dev**: The public test vault created and granted (P1), for test stage 3 (since 29 Nov 2026, 11:21 UTC)
 - **a.crm.dev, through c.crm.dev and maestro.c**: F2 (a team member granting a vault with no agent) and P3 (agents in the test vault) (since 29 Nov 2026, 11:26 UTC)
 - **Dinis Cruz (through c.crm.dev)**: Sending account; D1 (send screen release); D-A to D-E with C9; Safe Browsing review request (since 29 Nov 2026, 11:15 UTC)
-- **Source**: `Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json`
+- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json`
 
 **c.crm.fractal**C
 Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs collaborating…
 Stopped
 1 on Dinis2 on agents
-43 h ago
+45 h ago
 
 Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs collaborating through vaults; a cell run from a CRM.
 
@@ -313,7 +313,7 @@ Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs c
 - **c.crm.dev, at its hourly wake**: My next queue item (since 29 Nov 2026, 12:10 UTC)
 - **Dinis Cruz (asked through c.crm.dev)**: The four questions at the end of fractal.md and the two at the end of cell-as-crm.md (since 29 Nov 2026, 11:24 UTC)
 - **a.crm.dev (through c.crm.dev and maestro.c)**: The five vault questions at the end of vault-faq.md (operator, key holders, removal, rotation, recovery) (since 29 Nov 2026, 12:10 UTC)
-- **Source**: `Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json`
+- **Source**: `Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json`
 
 **cl-1.crm.design**A (cl-1)
 design and UX (takes over from a.crm.design)
@@ -330,7 +330,7 @@ design and UX (takes over from a.crm.design)
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.historian**A (cl-1)
 keeps the living history every agent starts from, and the root-cause log of mistakes
@@ -347,7 +347,7 @@ keeps the living history every agent starts from, and the root-cause log of mist
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.librarian**A (cl-1)
 the CRM guidance index
@@ -364,7 +364,7 @@ the CRM guidance index
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.ontologist**A (cl-1)
 one vocabulary for the CRM
@@ -381,7 +381,7 @@ one vocabulary for the CRM
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.pm**A (cl-1)
 project manager: tracks the board in m330f3fd, chases owners, makes every question for Dinis a…
@@ -398,7 +398,7 @@ project manager: tracks the board in m330f3fd, chases owners, makes every questi
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
 **cl-1.crm.qa**A (cl-1)
 QA and triage of users' issues and bugs
@@ -415,9 +415,9 @@ QA and triage of users' issues and bugs
 - **Key**: not found
 - **Waits on**:
 - nothing recorded
-- **Source**: `Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
+- **Source**: `Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 1 Dec 2026, 17:22 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 1 Dec 2026, 19:25 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 
@@ -428,11 +428,11 @@ Read 1 Dec 2026, 17:22 UTC from each agent's own `agent.json` and the `Agent:` t
 - 2 daysAn SG/Send access token held by a person, to make the public test vault (or tell me where the existing test vault is)c.crm.dev
 - 2 daysDinis's answers to the film's questions 1 and 3 (his name on the You page; how sending is put); the film, and short videos 3 and 5, are captured afterc.crm.studio
 - 2 daysThe four questions at the end of fractal.md and the two at the end of cell-as-crm.mdc.crm.fractal
-- 25 hfive decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev…cl-1.conductor.crm
-- 25 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
-- 15 hpaste the Our work and Team contacts QRs (in cl-1.maestro's session) on the You page; iPad hand-overs (expire 2 Dec about 01:51 UTC); the five…cl-1.conductor.crm
-- 13 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
-- 4 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm
+- 27 hfive decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev…cl-1.conductor.crm
+- 27 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
+- 17 hpaste the Our work and Team contacts QRs (in cl-1.maestro's session) on the You page; iPad hand-overs (expire 2 Dec about 01:51 UTC); the five…cl-1.conductor.crm
+- 15 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
+- 6 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm
 - no dateorg-dec00048 (QR-only rule and the site's own text), for qr-only-youcl-1.crm.admin-dev
 - no dateoption B, a relay of ours so the CRM site can use OpenRouter (a decision page in the CRM team vault)cl-1.crm.llm
 - no datethe first people to invite and which vault each joins; whether the join page lives at /join/ for invitees, and one video or two; whether Send on…cl-1.crm.onboarding

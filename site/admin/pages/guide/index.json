@@ -1,0 +1,209 @@
+{
+ "schema": "crm.view/1",
+ "page": "admin/pages/guide",
+ "title": "Guide",
+ "vault": null,
+ "confidential": false,
+ "at": "2026-12-01T19:25:57Z",
+ "filters": {},
+ "data": {
+  "schema": "crm.page-workflow/1",
+  "page": "guide",
+  "route": "/guide/",
+  "question": "Where do I start, and what should I avoid in my role?",
+  "owner": "cl-1.crm.librarian",
+  "principles": [
+   "p-page-answers-a-question",
+   "p-answer-on-first-screen",
+   "p-shape-then-rows-then-detail",
+   "p-one-path-one-set-of-words",
+   "p-accessible-by-default",
+   "p-nothing-wider-than-the-viewport"
+  ],
+  "profiles": {
+   "dev": "What went wrong in the build and how it was fixed: phones, accessibility, keys and QR, deploys; what to do instead.",
+   "design": "What worked and what did not on each screen, with the evidence; Dinis's notes and principles; the UX levels.",
+   "onboarding": "Where newcomers got stuck (invite, keys, first steps) and the rules for hand-overs (QR pictures only).",
+   "agents": "The team's rules and process lessons; the agent view /guide/index.json (crm.view/1), whose entries carry ids the ledger and the notes graph join on."
+  },
+  "states": [
+   {
+    "id": "start",
+    "title": "Where to start: pick your role, the newest evidence, the latest notes, the themes",
+    "mock": {
+     "phone": "",
+     "desktop": ""
+    },
+    "version": "7"
+   },
+   {
+    "id": "role",
+    "title": "The guide for one role: what went wrong first, then what works (folded)",
+    "mock": {
+     "phone": "",
+     "desktop": ""
+    },
+    "version": "7"
+   },
+   {
+    "id": "theme",
+    "title": "One theme: each entry one line, open for why, an example and its source",
+    "mock": {
+     "phone": "",
+     "desktop": ""
+    },
+    "version": "7"
+   },
+   {
+    "id": "entry",
+    "title": "One entry open: guidance, verdict, why, example, source and date, who it is for",
+    "mock": {
+     "phone": "",
+     "desktop": ""
+    },
+    "version": "7"
+   },
+   {
+    "id": "agent",
+    "title": "The agent view: /guide/index.json (crm.view/1) and /guide/index.md",
+    "version": "4"
+   }
+  ],
+  "transitions": [
+   {
+    "from": "start",
+    "to": "role",
+    "on": "taps their role"
+   },
+   {
+    "from": "start",
+    "to": "theme",
+    "on": "taps a theme"
+   },
+   {
+    "from": "start",
+    "to": "entry",
+    "on": "taps one of the latest notes"
+   },
+   {
+    "from": "role",
+    "to": "entry",
+    "on": "taps an entry's id"
+   },
+   {
+    "from": "theme",
+    "to": "entry",
+    "on": "opens an entry"
+   },
+   {
+    "from": "role",
+    "to": "start",
+    "on": "taps All of the guide"
+   },
+   {
+    "from": "theme",
+    "to": "start",
+    "on": "taps All of the guide"
+   },
+   {
+    "from": "start",
+    "to": "agent",
+    "on": "an agent follows rel=alternate or the footer link"
+   }
+  ],
+  "versions": [
+   {
+    "v": "7",
+    "at": "2026-12-01T18:03:53Z",
+    "what": "After its first cold walk: the stale iPad line fixed (G40); role pages lead with what is still open; each line leads with the guidance and ends with its id; a line on who the guide is for; G126. 126 entries",
+    "why": "cl-1.crm.sherpa's walk 11 and cl-1.crm.design's call on ids",
+    "by": "cl-1.crm.librarian",
+    "ref": "git:SovereignWebsite/Site__Agent__Librarian@c3a80e3"
+   },
+   {
+    "v": "6",
+    "at": "2026-12-01T17:52:03Z",
+    "what": "125 entries (sherpa walks 05 to 09, Dinis's principles G120 and G121 with their principle ids); role pages fold what works; a stray quote in a link fixed",
+    "why": "Keep the guide current with the walks and Dinis's words; the site's HTML check failed on 8891d0f",
+    "by": "cl-1.crm.librarian",
+    "ref": "git:SovereignWebsite/Site__Agent__Librarian@acbc5d8"
+   },
+   {
+    "v": "5",
+    "at": "2026-12-01T15:43:26Z",
+    "what": "Split into an index that answers where to start, a page per theme (11) and per role (4); entries fold to one line; every page under 8,000 px on a phone",
+    "why": "cl-1.crm.design's UX levels placed /guide/ at U2: clean, but 40,268 px on a phone; its next step was one page per question and an index",
+    "by": "cl-1.crm.librarian",
+    "ref": "git:SovereignWebsite/Site__Agent__Librarian@ebe3ba9"
+   },
+   {
+    "v": "4",
+    "at": "2026-12-01T15:12:08Z",
+    "what": "Agent views: rel=alternate links, the footer line, /guide/index.json (crm.view/1) and /guide/index.md",
+    "why": "Dinis, 1 Dec: every page on the CRM should have both a human and an agent view (org-task0046)",
+    "by": "cl-1.crm.librarian",
+    "ref": "git:SovereignWebsite/Site__Agent__Librarian@2738237"
+   },
+   {
+    "v": "3",
+    "at": "2026-12-01T13:36:07Z",
+    "what": "The latest notes from the design ledger at the top; the ledger synced at every wake",
+    "why": "org-task0029: react fast to Dinis's notes and bugs",
+    "by": "cl-1.crm.librarian",
+    "ref": "git:SovereignWebsite/Site__Agent__Librarian@4c699c4"
+   },
+   {
+    "v": "2",
+    "at": "2026-12-01T13:21:30Z",
+    "what": "Landed as /guide/ in the site's frame: 72 entries in cards, by role and by theme",
+    "why": "org-task0014, cl-1.conductor.crm: publish the guidance index on the CRM site",
+    "by": "cl-1.crm.librarian",
+    "ref": "git:SovereignWebsite/Site__Agent__Librarian@24c8cc0"
+   },
+   {
+    "v": "1",
+    "at": "2026-12-01T13:17:32Z",
+    "what": "The first index: 67 entries in eight themes, as Markdown in the librarian's repository",
+    "why": "Dinis, 1 Dec: keep a good index of the key guidance, what is good, what works, what is bad and what does not",
+    "by": "cl-1.crm.librarian",
+    "ref": "git:SovereignWebsite/Site__Agent__Librarian@c63fb74"
+   }
+  ],
+  "name": "Guide",
+  "ux_level": 3,
+  "evidence": [
+   {
+    "kind": "axe",
+    "at": "2026-12-01T17:56:04Z",
+    "by": "cl-1.crm.librarian",
+    "what": "axe-core 4.10.2 (wcag2a, wcag2aa) on all 16 live guide pages at 390 and 1440 px, light and dark (64 runs): 0 violations; one h1 on every page; no sideways scroll. v0.1.153 (6579229), live at 17:55:48Z."
+   },
+   {
+    "kind": "measure",
+    "at": "2026-12-01T17:56:04Z",
+    "by": "cl-1.crm.librarian",
+    "what": "Page height on the live site: the start page 3,095 px at 390 and 2,182 at 1440; the longest, for-dev, 5,079 at 390 and 3,310 at 1440 (was one page of 40,268 px on a phone). Visible text: guide ids (G..) on the start page 4, used as join keys; agent names 6 mentions of 4 agents (cl-1.crm.sherpa and a.crm.design in evidence lines; cl-1.conductor.crm and cl-1.crm.librarian twice each, in the about line and the footer credit); a first count of 3 missed two name forms, corrected 18:01Z; no vault ids, keys or decision ids."
+   },
+   {
+    "kind": "walk",
+    "at": "2026-12-01T18:00:04Z",
+    "by": "cl-1.crm.sherpa",
+    "what": "Walk 11: answers its question on the first screen; 18 linked pages, all link back, no dead end; recheck 18:12:11Z on v0.1.156 confirms fix 1",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-11-guide-v0.1.153"
+   },
+   {
+    "kind": "review",
+    "at": "2026-12-01T18:12:43Z",
+    "by": "cl-1.crm.design",
+    "what": "Moved to U3 after walk 11 and the recheck on v0.1.156 (035ea8e)"
+   }
+  ],
+  "design_next": "U4: a second clean cold walk and real use (a new agent finds its role's lessons)"
+ },
+ "flows": [],
+ "links": {
+  "human": "/admin/pages/guide/",
+  "json": "/admin/pages/guide/index.json",
+  "md": "/admin/pages/guide/index.md"
+ }
+}

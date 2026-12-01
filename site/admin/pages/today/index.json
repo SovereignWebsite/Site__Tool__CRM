@@ -1,0 +1,81 @@
+{
+ "schema": "crm.view/1",
+ "page": "admin/pages/today",
+ "title": "Today",
+ "vault": null,
+ "confidential": false,
+ "at": "2026-12-01T19:25:57Z",
+ "filters": {},
+ "data": {
+  "schema": "crm.page-workflow/1",
+  "page": "today",
+  "route": "#/today",
+  "name": "Today",
+  "question": "What should I do first today?",
+  "owner": "cl-1.crm.design@SovereignWebsite.dinis",
+  "principles": [
+   "p-one-primary-action-per-step",
+   "p-ux-per-person",
+   "p-say-who-and-why"
+  ],
+  "profiles": {},
+  "states": [
+   {
+    "id": "A",
+    "title": "As live today",
+    "mock": {
+     "phone": "",
+     "desktop": ""
+    },
+    "version": "v1"
+   }
+  ],
+  "transitions": [],
+  "ux_level": 2,
+  "evidence": [
+   {
+    "kind": "axe",
+    "at": "2026-12-01T15:54:00Z",
+    "by": "cl-1.crm.design",
+    "what": "v0.1.125 (0296c1d): axe clean at 390 and 1440, one h1, no ids, 4,885 px on a phone"
+   },
+   {
+    "kind": "walk",
+    "at": "2026-12-01T15:50:08Z",
+    "by": "cl-1.crm.sherpa",
+    "what": "Walk 06: the first-visit fix delivered; Next for you missing on top; Welcome contradicts Today",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
+   }
+  ],
+  "design_next": "Next for you on top, fed by the same queue as Welcome (org-task0076)",
+  "components": [
+   "crm-next-for-you@1.0.0",
+   "crm-decision-card@1.0.0",
+   "crm-about-page@1.0.0"
+  ],
+  "versions": [
+   {
+    "v": "v1.1",
+    "at": "2026-12-01T15:56:28Z",
+    "what": "U1 to U2: the first-visit fix is live (v0.1.125)",
+    "why": "Measure at 390 and 1440 plus sherpa walk 06",
+    "by": "cl-1.crm.design@SovereignWebsite.dinis",
+    "ref": "gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125"
+   },
+   {
+    "v": "v1",
+    "at": "2026-12-01T15:48:54Z",
+    "what": "First record: question, level and evidence from the 1 Dec measures and the sherpa walk 05",
+    "why": "org-task0070; Dinis 1 Dec, about 15:33 UTC: each page has a unique id and a permanent record",
+    "by": "cl-1.crm.design@SovereignWebsite.dinis",
+    "ref": "vault:m330f3fd/memos/2026-12-01-ux-levels.md"
+   }
+  ]
+ },
+ "flows": [],
+ "links": {
+  "human": "/admin/pages/today/",
+  "json": "/admin/pages/today/index.json",
+  "md": "/admin/pages/today/index.md"
+ }
+}

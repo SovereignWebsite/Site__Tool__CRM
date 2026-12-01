@@ -4,7 +4,7 @@
  "title": "How the CRM is built, and who builds it",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T17:22:54Z",
+ "at": "2026-12-01T19:25:57Z",
  "filters": {},
  "data": {
   "agents": [
@@ -37,7 +37,7 @@
      "signing_fingerprint": "sha256:91255cd04b010447"
     },
     "repos": [],
-    "source": "Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json",
+    "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json",
     "commits": [],
     "wired": [
      {
@@ -124,44 +124,44 @@
       "branch": "dev"
      }
     ],
-    "source": "Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+    "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
-      "hash": "3b90b89",
-      "time": "2026-12-01T17:18:30+00:00",
-      "subject": "site/app: rebuild with the follow-up screens, the agent views' actions and the me page record",
+      "hash": "09ced9d",
+      "time": "2026-12-01T19:19:49+00:00",
+      "subject": "crm/admin: a page record's ref to the legacy Email Cell links here, or is plain text",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "4d6447a",
-      "time": "2026-12-01T17:18:08+00:00",
-      "subject": "site: llms.txt points agents at /app/agent/ and /join/ (sherpa walk 08)",
+      "hash": "e3c59c7",
+      "time": "2026-12-01T19:19:49+00:00",
+      "subject": "crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "574f0e1",
-      "time": "2026-12-01T17:17:55+00:00",
-      "subject": "crm: the You page's record is now page id me (renamed from you-invitee)",
+      "hash": "a4bfc07",
+      "time": "2026-12-01T19:19:48+00:00",
+      "subject": "crm/admin: the page records as pages, /admin/pages/ and /admin/pages/<page>/ (org-task0057, 0067)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "8b85419",
-      "time": "2026-12-01T17:16:54+00:00",
-      "subject": "crm/tests: draft_board_item's path follows the vault's layout (board/1)",
+      "hash": "bb64493",
+      "time": "2026-12-01T19:17:58+00:00",
+      "subject": "site/app: rebuild with a shared vault's picture carrying only the sealer's signing key, so it fits QR level M (org-task0081)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "597cbd4",
-      "time": "2026-12-01T17:16:50+00:00",
-      "subject": "crm/site: the lead follow-up screens, with design's words (org-task0025)",
+      "hash": "3e8f5c7",
+      "time": "2026-12-01T19:13:44+00:00",
+      "subject": "crm/site: a shared vault's picture carries only the sealer's signing key, so it fits QR level M (org-task0081)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
@@ -186,7 +186,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T17:18:30+00:00",
+    "last_activity": "2026-12-01T19:19:49+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -235,7 +235,40 @@
      }
     ],
     "source": "Site__Tool__CRM dev crm/team/cl-1.crm.admin-dev/agent.json",
-    "commits": [],
+    "commits": [
+     {
+      "hash": "6474344",
+      "time": "2026-12-01T19:14:19+00:00",
+      "subject": "crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast)",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.pages2"
+     },
+     {
+      "hash": "d46f2a9",
+      "time": "2026-12-01T19:12:49+00:00",
+      "subject": "crm/admin: a page record's ref to the legacy Email Cell links here, or is plain text",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.pages2"
+     },
+     {
+      "hash": "77dd16f",
+      "time": "2026-12-01T19:06:32+00:00",
+      "subject": "crm/admin: the page records as pages, /admin/pages/ and /admin/pages/<page>/ (org-task0057, 0067)",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.pages2"
+     },
+     {
+      "hash": "98bd275",
+      "time": "2026-12-01T18:53:03+00:00",
+      "subject": "crm/site: sherpa walk 08: Follow-ups and Lead board next steps, records with every key, QR picture on You",
+      "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.admin-dev.walk08"
+     }
+    ],
     "wired": [
      {
       "repo": "AgentiCCells/AgentiCCells__Cell__Email",
@@ -250,14 +283,17 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T15:40Z",
+    "last_activity": "2026-12-01T19:14:19+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
      "AgentiCCells/AgentiCCells__Cell__Email@work/crm.dev.a"
     ],
     "session_branch": "work/crm.admin-dev",
-    "pushed": [],
+    "pushed": [
+     "Site__Tool__CRM@work/crm.admin-dev.pages2",
+     "Site__Tool__CRM@work/crm.admin-dev.walk08"
+    ],
     "name_check": {
      "ok": true,
      "notes": []
@@ -274,7 +310,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -306,7 +342,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [],
     "has_session": true,
@@ -332,7 +368,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -448,7 +484,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -480,7 +516,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [],
     "has_session": true,
@@ -506,7 +542,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 95e8533 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor d3bf18b site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -687,8 +723,16 @@
      "signing_fingerprint": "sha256:790735d02389f2ca"
     },
     "repos": [],
-    "source": "Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json",
+    "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json",
     "commits": [
+     {
+      "hash": "43d5823",
+      "time": "2026-12-01T18:14:38+00:00",
+      "subject": "c.crm.dev: studio queue, recapture after the reset (new home, You page)",
+      "agent": "c.crm.dev@SovereignWebsite.dinis",
+      "repo": "Site__Agent__CRM",
+      "branch": "dev"
+     },
      {
       "hash": "13378d4",
       "time": "2026-12-01T11:09:14+00:00",
@@ -720,14 +764,6 @@
       "agent": "c.crm.dev@SovereignWebsite.dinis",
       "repo": "Site__Agent__CRM",
       "branch": "dev"
-     },
-     {
-      "hash": "7560fb7",
-      "time": "2026-12-01T07:21:45+00:00",
-      "subject": "c.crm.dev: recapture from v0.1.71 done; mirror from ea61bd1",
-      "agent": "c.crm.dev@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
      }
     ],
     "wired": [
@@ -744,7 +780,7 @@
     ],
     "has_session": true,
     "in_crm_team": false,
-    "last_activity": "2026-12-01T11:09:14+00:00",
+    "last_activity": "2026-12-01T18:14:38+00:00",
     "active": true,
     "session_status": null,
     "session_started_with": [],
@@ -791,7 +827,7 @@
      "signing_fingerprint": "sha256:ba3250cc830d11e6"
     },
     "repos": [],
-    "source": "Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json",
+    "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json",
     "commits": [
      {
       "hash": "9cbc148",
@@ -876,7 +912,7 @@
      "signing_fingerprint": "sha256:7e3fa12ebbe65394"
     },
     "repos": [],
-    "source": "Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json",
+    "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json",
     "commits": [
      {
       "hash": "a6d3ad0",
@@ -951,7 +987,7 @@
      "signing_fingerprint": "sha256:1494a45ac715b9db"
     },
     "repos": [],
-    "source": "Site__Agent__CRM 13378d4 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json",
+    "source": "Site__Agent__CRM 43d5823 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json",
     "commits": [
      {
       "hash": "ea61bd1",
@@ -1030,9 +1066,9 @@
     "host": "crm.tool.sovereignweb.site",
     "visibility": "public",
     "last": {
-     "hash": "3b90b89",
-     "time": "2026-12-01T17:18:30+00:00",
-     "subject": "site/app: rebuild with the follow-up screens, the agent views' actions and the me page record",
+     "hash": "e3c59c7",
+     "time": "2026-12-01T19:19:49+00:00",
+     "subject": "crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
     },
     "pushers": [
@@ -1045,38 +1081,106 @@
       {
        "workflow": "CRM tests",
        "branch": "dev",
-       "commit": "3b90b89",
+       "commit": "e3c59c7",
        "state": "in_progress",
-       "time": "2026-12-01T17:22:55Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46702453953"
+       "time": "2026-12-01T19:25:41Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46726165174"
       },
       {
        "workflow": "Signers",
        "branch": "dev",
-       "commit": "3b90b89",
-       "state": "in_progress",
-       "time": "2026-12-01T17:22:55Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46702453004"
+       "commit": "e3c59c7",
+       "state": "success",
+       "time": "2026-12-01T19:25:46Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46726165131"
       },
       {
        "workflow": "Pages",
        "branch": "dev",
-       "commit": "3b90b89",
-       "state": "pending",
-       "time": "2026-12-01T17:22:52Z",
-       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46702452934"
+       "commit": "e3c59c7",
+       "state": "in_progress",
+       "time": "2026-12-01T19:25:40Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46726165110"
       }
      ],
      "deploy": {
       "state": "deploying the latest push",
-      "version": "v0.1.146",
-      "commit": "bb6e923",
-      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46698820741",
-      "built": "2026-12-01T17:06:19.341Z"
+      "version": "v0.1.164",
+      "commit": "bb64493",
+      "run": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46724838839",
+      "built": "2026-12-01T19:18:55.833Z"
      },
      "why": null
     },
-    "source": "git, read 2026-12-01T17:22Z"
+    "source": "git, read 2026-12-01T19:25Z"
+   },
+   {
+    "repo": "SovereignWebsite/Site__Tool__CRM",
+    "branch": "work/crm.admin-dev.pages2",
+    "purpose": "CRM work branch",
+    "visibility": "public",
+    "last": {
+     "hash": "6474344",
+     "time": "2026-12-01T19:14:19+00:00",
+     "subject": "crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast)",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis"
+    },
+    "ahead": 3,
+    "ahead_of": "dev",
+    "pushers": [
+     "cl-1.crm.admin-dev@SovereignWebsite.dinis"
+    ],
+    "active": true,
+    "ci": {
+     "via": "gh api",
+     "runs": [
+      {
+       "workflow": "CRM tests",
+       "branch": "work/crm.admin-dev.pages2",
+       "commit": "6474344",
+       "state": "success",
+       "time": "2026-12-01T19:17:19Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46724015988"
+      }
+     ],
+     "deploy": null,
+     "why": null
+    },
+    "source": "git, read 2026-12-01T19:25Z"
+   },
+   {
+    "repo": "SovereignWebsite/Site__Tool__CRM",
+    "branch": "work/crm.admin-dev.walk08",
+    "purpose": "CRM work branch",
+    "visibility": "public",
+    "last": {
+     "hash": "98bd275",
+     "time": "2026-12-01T18:53:03+00:00",
+     "subject": "crm/site: sherpa walk 08: Follow-ups and Lead board next steps, records with every key, QR picture on You",
+     "agent": "cl-1.crm.admin-dev@SovereignWebsite.dinis"
+    },
+    "ahead": 1,
+    "ahead_of": "dev",
+    "pushers": [
+     "cl-1.crm.admin-dev@SovereignWebsite.dinis"
+    ],
+    "active": true,
+    "ci": {
+     "via": "gh api",
+     "runs": [
+      {
+       "workflow": "CRM tests",
+       "branch": "work/crm.admin-dev.walk08",
+       "commit": "98bd275",
+       "state": "success",
+       "time": "2026-12-01T18:56:21Z",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/actions/runs/46719926693"
+      }
+     ],
+     "deploy": null,
+     "why": null
+    },
+    "source": "git, read 2026-12-01T19:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__Conductor",
@@ -1085,10 +1189,10 @@
     "host": "conductor.agents.sovereignweb.site",
     "visibility": "public",
     "last": {
-     "hash": "95e8533",
-     "time": "2026-12-01T16:31:45+00:00",
-     "subject": "cl-1.conductor.studio: padel plays v0.7 option noted",
-     "agent": null
+     "hash": "d3bf18b",
+     "time": "2026-12-01T18:48:29+00:00",
+     "subject": "conductor.crm: now.md at 18:48 UTC",
+     "agent": "cl-1.conductor.crm@SovereignWebsite.dinis"
     },
     "pushers": [
      "cl-1.conductor.crm@SovereignWebsite.dinis"
@@ -1098,26 +1202,26 @@
      "via": "gh api",
      "runs": [
       {
-       "workflow": "Pages",
-       "branch": "dev",
-       "commit": "95e8533",
-       "state": "failure",
-       "time": "2026-12-01T16:32:05Z",
-       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46692280814"
-      },
-      {
        "workflow": "Signers",
        "branch": "dev",
-       "commit": "95e8533",
-       "state": "failure",
-       "time": "2026-12-01T16:32:14Z",
-       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46692280251"
+       "commit": "d3bf18b",
+       "state": "success",
+       "time": "2026-12-01T18:49:12Z",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46719129722"
+      },
+      {
+       "workflow": "Pages",
+       "branch": "dev",
+       "commit": "d3bf18b",
+       "state": "success",
+       "time": "2026-12-01T18:49:24Z",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/actions/runs/46719129710"
       }
      ],
      "deploy": null,
      "why": null
     },
-    "source": "git, read 2026-12-01T17:22Z"
+    "source": "git, read 2026-12-01T19:25Z"
    },
    {
     "repo": "SovereignWebsite/Site__Agent__CRM",
@@ -1126,9 +1230,9 @@
     "host": "crm.agents.sovereignweb.site",
     "visibility": "public",
     "last": {
-     "hash": "13378d4",
-     "time": "2026-12-01T11:09:14+00:00",
-     "subject": "c.crm.dev: conductor.c's new session",
+     "hash": "43d5823",
+     "time": "2026-12-01T18:14:38+00:00",
+     "subject": "c.crm.dev: studio queue, recapture after the reset (new home, You page)",
      "agent": "c.crm.dev@SovereignWebsite.dinis"
     },
     "pushers": [
@@ -1143,14 +1247,14 @@
      "runs": [],
      "deploy": {
       "state": "live at the head of dev",
-      "version": "v0.1.107",
-      "commit": "13378d4",
-      "run": "https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46633658480",
-      "built": "2026-12-01T11:09:29.374Z"
+      "version": "v0.1.108",
+      "commit": "43d5823",
+      "run": "https://github.com/SovereignWebsite/Site__Agent__CRM/actions/runs/46712452352",
+      "built": "2026-12-01T18:15:00.839Z"
      },
      "why": "GitHub API answered 403"
     },
-    "source": "git, read 2026-12-01T17:22Z"
+    "source": "git, read 2026-12-01T19:25Z"
    }
   ],
   "vaults": [
