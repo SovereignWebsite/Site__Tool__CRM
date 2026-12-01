@@ -278,21 +278,29 @@ function manifestWarnings(m) {
 // key says who a browser is (the person record's keys); the person then says the UX. Agents may propose only
 // UX_AGENT_FIELDS, and a person confirms every change (uxProposal); updated_by is who confirmed, proposed_by the agent.
 export const UX_PROFILES = ['invitee', 'member', 'owner', 'power'];
-export const UX_DESIGNS = ['day', 'board', 'thread', 'map', 'ledger'];
-export const UX_THEMES = ['auto', 'paper', 'night', 'contrast', 'ink', 'harbour'];
+// The app's own names are canonical (cl-1.crm.design, 1 Dec 2026, 20:39 UTC, via admin-dev (5)): the designs and themes
+// crm/site/app.js offers today. A value outside these lists is refused when written and ignored when read.
+export const UX_DESIGNS = ['day', 'board'];
+export const UX_THEMES = ['auto', 'day', 'board', 'ledger', 'map', 'night'];
 export const UX_DENSITY = ['comfortable', 'compact'];
 // Switches inside pages: a closed list, so a typo is refused instead of silently doing nothing.
 export const UX_FEATURES = ['ask', 'board_filters', 'add_company', 'import', 'decision_notes', 'requests', 'open_with_key', 'personal_vault'];
-// Pages a UX file may name: the menu's sections plus the pages that are not menu sections.
-export const UX_PAGES = [...SECTIONS.map((x) => x.id), 'me'];
+// Pages a UX file may list in sections: the menu's sections. You (me) is never listed: the app always adds it; it may be
+// a home.
+export const UX_PAGES = SECTIONS.map((x) => x.id);
 export const UX_AGENT_FIELDS = ['design', 'theme', 'home', 'sections', 'features', 'density', 'why'];
 const UX_FIELDS = ['schema', 'person', 'profile', ...UX_AGENT_FIELDS, 'updated_at', 'updated_by', 'proposed_by'];
-// Built-in profiles, used with no file (design's table): sections narrow the manifest's; features listed are off.
+// Built-in profiles, used with no file. They say what the app's menus say today (crm-ux-035, crm/site/firstvisit.mjs
+// navFor), so reading crm.ux/1 with no file changes nobody's menu (a test holds uxFor and navFor together):
+//   owner: decisions, today, board, people (fixed, as navFor's OWNER_NAV), nothing under More;
+//   member: the vault's menu, with import, threads and hot under More (navFor's MORE_IDS);
+//   invitee: no menu yet; power: the whole menu.
+// home, design, theme and density are null with no file: the app keeps its own (the design's home, the saved theme).
 export const UX_BUILT_IN = {
-  invitee: { home: 'me', sections: ['me', 'today'], off: ['ask', 'board_filters', 'add_company', 'import', 'requests', 'open_with_key', 'personal_vault'] },
-  member: { home: null, sections: null, off: ['import'] },
-  owner: { home: 'decisions', sections: ['decisions'], off: [] },
-  power: { home: null, sections: null, off: [] },
+  invitee: { sections: [], more: [], off: ['ask', 'board_filters', 'add_company', 'import', 'requests', 'open_with_key', 'personal_vault'] },
+  member: { sections: null, more: ['import', 'threads', 'hot'], off: ['import'] },
+  owner: { sections: ['decisions', 'today', 'board', 'people'], more: [], off: [] },
+  power: { sections: null, more: [], off: [] },
 };
 export function checkUx(v, u) {
   const e = [], people = new Set((v.people || []).map((p) => p.id));
@@ -305,7 +313,7 @@ export function checkUx(v, u) {
   if (u.density != null && !UX_DENSITY.includes(u.density)) e.push(`density is not ${UX_DENSITY.join(' or ')}`);
   if (u.sections != null) {
     if (!Array.isArray(u.sections) || u.sections.length > 12) e.push('sections is not a list of up to 12');
-    else { for (const x of u.sections) if (!UX_PAGES.includes(x)) e.push(`section ${x} is not a page`); if (new Set(u.sections).size !== u.sections.length) e.push('sections lists one twice'); }
+    else { for (const x of u.sections) if (x === 'me') e.push('section me is not listed: the app always adds You'); else if (!UX_PAGES.includes(x)) e.push(`section ${x} is not a page`); if (new Set(u.sections).size !== u.sections.length) e.push('sections lists one twice'); }
   }
   if (u.home != null && !(u.home === 'me' || (Array.isArray(u.sections) ? u.sections.includes(u.home) : UX_PAGES.includes(u.home)))) e.push(`home ${u.home} is not one of its sections, or me`);
   if (u.features != null) {
@@ -319,21 +327,28 @@ export function checkUx(v, u) {
   return e;
 }
 // What a person sees: home, sections (then more), features, design, theme, density, with notes for what was ignored.
-// opts.profile: the role's profile when there is no file (member by default).
+// home, design, theme and density are null where the file sets none: the app keeps its own. opts.profile: the role's
+// profile when there is no file (member by default).
 export function uxFor(v, personId, { profile = 'member' } = {}) {
   const file = (v.ux || []).find((u) => u?.person === personId) || null, notes = [];
-  const prof = file?.profile || profile, base = UX_BUILT_IN[prof] || UX_BUILT_IN.member;
-  const menu = sectionsFor(v.manifest).map((x) => x.id), has = new Set([...menu, 'me']);
-  const asked = file?.sections || (base.sections ? [...base.sections, ...menu.filter((x) => !base.sections.includes(x) && prof === 'owner')] : menu);
-  const sections = [];
-  for (const x of asked) { if (has.has(x)) { if (!sections.includes(x)) sections.push(x); } else notes.push(`section ${x} is not in this vault's menu; left out`); }
-  const more = menu.filter((x) => !sections.includes(x));
+  const prof = UX_PROFILES.includes(file?.profile) ? file.profile : UX_PROFILES.includes(profile) ? profile : 'member', base = UX_BUILT_IN[prof];
+  const menu = sectionsFor(v.manifest).map((x) => x.id);
+  let sections, more;
+  if (Array.isArray(file?.sections)) {
+    // A file narrows the vault's menu, never widens it: its sections that the menu has, in its order; the rest under More.
+    sections = [];
+    for (const x of file.sections) { if (menu.includes(x)) { if (!sections.includes(x)) sections.push(x); } else notes.push(`section ${x} is not in this vault's menu; left out`); }
+    more = menu.filter((x) => !sections.includes(x));
+  } else if (base.sections) { sections = [...base.sections]; more = [...base.more]; }
+  else { more = menu.filter((x) => base.more.includes(x)); sections = menu.filter((x) => !more.includes(x)); }
   const features = Object.fromEntries(UX_FEATURES.map((k) => [k, !base.off.includes(k)]));
-  for (const [k, b] of Object.entries(file?.features || {})) if (UX_FEATURES.includes(k)) features[k] = b;
-  let home = file?.home || base.home || sections[0] || 'today';
-  if (home !== 'me' && !sections.includes(home)) { notes.push(`home ${home} is not shown here; ${sections[0] || 'today'} instead`); home = sections[0] || 'today'; }
+  for (const [k, b] of Object.entries(file?.features || {})) if (UX_FEATURES.includes(k) && typeof b === 'boolean') features[k] = b; else notes.push(`feature ${k} ignored`);
+  // Read leniently: a value outside the lists falls back to the app's own default (null), with a note.
+  const pick = (k, list) => { const x = file?.[k]; if (x == null) return null; if (list.includes(x)) return x; notes.push(`${k} ${x} ignored`); return null; };
+  let home = file?.home ?? null;
+  if (home != null && home !== 'me' && !sections.includes(home)) { notes.push(`home ${home} is not shown here; the app's own home instead`); home = null; }
   return { person: personId, profile: prof, from: file ? `ux/${personId}.json` : `built-in ${prof}`, home, sections, more, features,
-    design: file?.design || 'day', theme: file?.theme || 'auto', density: file?.density || 'comfortable', why: file?.why || null, notes };
+    design: pick('design', UX_DESIGNS), theme: pick('theme', UX_THEMES), density: pick('density', UX_DENSITY), why: typeof file?.why === 'string' ? file.why : null, notes };
 }
 // A change to a person's UX, proposed by an agent or made by the person. An agent (proposed_by) may change only
 // UX_AGENT_FIELDS; profile, person and the manifest are never an agent's. by is the person who pressed Confirm.

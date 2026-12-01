@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as crm from '../model/crm.mjs';
+import { navFor } from '../site/firstvisit.mjs';
 
 const j = (x) => JSON.stringify(x);
 const AT = '2026-12-01T19:00:00Z';
@@ -16,7 +17,7 @@ const base = {
 // Design's two examples, with made-up ids.
 const owner = { schema: 'crm.ux/1', person: 'p-0000aaaa', profile: 'owner', design: 'board', theme: 'auto', home: 'decisions', sections: ['decisions', 'today', 'board', 'people'],
   features: { ask: true, board_filters: false, add_company: true, import: false, decision_notes: true }, density: 'comfortable', why: 'Decides and steers: decisions first, then what is due.', updated_at: AT, updated_by: 'p-0000aaaa' };
-const invitee = { schema: 'crm.ux/1', person: 'p-0000bbbb', profile: 'invitee', design: 'day', home: 'me', sections: ['me', 'today'], updated_at: AT, updated_by: 'p-0000aaaa', proposed_by: 'cl-1.crm.onboarding' };
+const invitee = { schema: 'crm.ux/1', person: 'p-0000bbbb', profile: 'invitee', design: 'day', home: 'me', sections: ['today'], updated_at: AT, updated_by: 'p-0000aaaa', proposed_by: 'cl-1.crm.onboarding' };
 
 test('crm.ux/1: both examples check out, and each rule refuses what it should', () => {
   const v = crm.readVault({ ...base, 'ux/p-0000aaaa.json': j(owner), 'ux/p-0000bbbb.json': j(invitee) });
@@ -30,6 +31,9 @@ test('crm.ux/1: both examples check out, and each rule refuses what it should', 
     [{ sections: ['today', 'nowhere'] }, /section nowhere is not a page/],
     [{ home: 'board', sections: ['today'] }, /home board is not one of its sections, or me/],
     [{ theme: 'neon' }, /theme is not/],
+    [{ theme: 'paper' }, /theme is not/],
+    [{ design: 'thread' }, /design is not/],
+    [{ sections: ['me', 'today'], home: 'me' }, /section me is not listed: the app always adds You/],
     [{ why: 'x'.repeat(201) }, /why is not plain text/],
     [{ updated_by: 'cl-1.crm.llm' }, /updated_by cl-1.crm.llm is not in people/],
   ]) assert.match(crm.checkUx(v, { ...owner, ...x }).join('; '), re, JSON.stringify(x));
@@ -44,10 +48,11 @@ test('uxFor narrows the vault menu, never widens it, and falls back to the built
   assert.match(a.notes.join(), /section outbox is not in this vault's menu/);
   assert.equal(a.features.import, false); assert.equal(a.features.ask, true);
   const b = crm.uxFor(v, 'p-0000bbbb', { profile: 'invitee' });
-  assert.equal(b.from, 'built-in invitee'); assert.equal(b.home, 'me'); assert.deepEqual(b.sections, ['me', 'today']);
+  assert.equal(b.from, 'built-in invitee'); assert.equal(b.home, null); assert.deepEqual(b.sections, []);
   assert.equal(b.features.add_company, false);
   const m = crm.uxFor(v, 'p-0000bbbb');
   assert.deepEqual(m.sections, ['today', 'board', 'people', 'decisions']); assert.equal(m.features.import, false);
+  assert.equal(m.home, null, 'no file: the app keeps its own home'); assert.equal(m.design, null); assert.equal(m.theme, null);
 });
 
 test('uxProposal: an agent proposes only the agreed fields; the person who confirmed is updated_by', () => {
@@ -60,4 +65,25 @@ test('uxProposal: an agent proposes only the agreed fields; the person who confi
   assert.throws(() => crm.uxProposal(v, 'p-0000bbbb', { features: { imprt: true } }, { by: 'p-0000bbbb', at: AT }), /feature imprt is not one of/);
   const v2 = crm.readVault({ ...base, [f.path]: f.text });
   assert.equal(crm.uxProposal(v2, 'p-0000bbbb', { theme: 'night' }, { by: 'p-0000bbbb', at: AT })[0].record.home, 'today', 'a change keeps the rest');
+});
+
+// cl-1.crm.design, 1 Dec 2026, 20:39 UTC (via admin-dev (5)): with no file, reading crm.ux/1 changes nobody's menu.
+test("with no file, uxFor gives the same menu as the app's navFor, for every built-in profile and menu", () => {
+  const menus = [undefined, [{ id: 'today' }, { id: 'board' }, { id: 'people' }, { id: 'decisions' }],
+    [{ id: 'today' }, { id: 'hot' }, { id: 'board' }, { id: 'import' }, { id: 'threads' }, { id: 'people' }]];
+  for (const sections of menus) for (const profile of ['owner', 'member', 'invitee']) {
+    const v = crm.readVault({ ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', ...(sections ? { sections } : {}) }) });
+    const u = crm.uxFor(v, 'p-0000bbbb', { profile }), n = navFor(profile, crm.sectionsFor(v.manifest));
+    assert.deepEqual(u.sections, n.items.map((x) => x.id).filter((x) => x !== 'me'), `${profile} ${JSON.stringify(sections)}: sections`);
+    assert.deepEqual(u.more, n.more.map((x) => x.id), `${profile} ${JSON.stringify(sections)}: more`);
+  }
+});
+
+test("read leniently: values outside the lists fall back to the app's default, with a note", () => {
+  const v = crm.readVault({ ...base, 'ux/p-0000aaaa.json': j({ ...owner, theme: 'paper', design: 'thread', features: { ask: false, add_compnay: true } }) });
+  assert.match(crm.checkCrm(v).join(), /theme is not/);
+  const u = crm.uxFor(v, 'p-0000aaaa');
+  assert.equal(u.theme, null); assert.equal(u.design, null); assert.equal(u.features.ask, false);
+  assert.match(u.notes.join('; '), /theme paper ignored.*design thread ignored|design thread ignored.*theme paper ignored/s);
+  assert.match(u.notes.join('; '), /feature add_compnay ignored/);
 });

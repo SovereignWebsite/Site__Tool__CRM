@@ -37,26 +37,23 @@
     "design": {
       "enum": [
         "day",
-        "board",
-        "thread",
-        "map",
-        "ledger"
+        "board"
       ]
     },
     "theme": {
       "enum": [
         "auto",
-        "paper",
-        "night",
-        "contrast",
-        "ink",
-        "harbour"
+        "day",
+        "board",
+        "ledger",
+        "map",
+        "night"
       ]
     },
     "home": {
       "type": "string",
       "minLength": 1,
-      "description": "one of its sections, or me"
+      "description": "one of its sections, or me; with none, the app keeps its own home (its design's)"
     },
     "sections": {
       "type": "array",
@@ -66,7 +63,7 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "page ids, in order; those the vault's menu lacks are left out at read time"
+      "description": "menu section ids, in order (never me: the app always adds You); those the vault's menu lacks are left out at read time"
     },
     "features": {
       "type": "object",
