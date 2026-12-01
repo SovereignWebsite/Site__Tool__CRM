@@ -144,3 +144,19 @@ test('a vault: ref names a file in a vault that is not a record', () => {
   assert.equal(crm.parseRef('vault:m330f3fd/../keys/x'), null);
   assert.equal(crm.parseRef('memos/2026-12-01-ux-levels.md'), null);
 });
+
+test('a gh: ref may name a folder, with no anchor', () => {
+  assert.deepEqual(crm.parseRef('gh:Owner/Repo/site/walks/2026-12-01__walk-05'), { kind: 'gh', owner: 'Owner', repo: 'Repo', path: 'site/walks/2026-12-01__walk-05' });
+  assert.equal(crm.formatRef(crm.parseRef('gh:Owner/Repo/docs/objectives.json#o-simpler')), 'gh:Owner/Repo/docs/objectives.json#o-simpler');
+  assert.equal(crm.formatRef(crm.parseRef('gh:Owner/Repo/site/walks/x')), 'gh:Owner/Repo/site/walks/x');
+  assert.equal(crm.parseRef('https://github.com/Owner/Repo/tree/dev/x'), null);
+});
+
+test('a vault link holds no key', () => {
+  const link = { vault_id: 'abcd1234', ref_id: 'lk-0123456789ab', label: 'CRM UI (made up)', pin: { mode: 'latest' }, description: 'The screens, linked read-only.' };
+  assert.deepEqual(crm.checkVaultLink(link), []);
+  assert.match(crm.checkVaultLink({ ...link, read_key: 'x' }).join(), /field read_key is not allowed/);
+  assert.match(crm.checkVaultLink({ ...link, description: 'key ' + 'A1b2'.repeat(10) }).join(), /key-shaped: refused/);
+  assert.match(crm.checkVaultLink({ ...link, pin: { mode: 'latest', commit: 'x' } }).join(), /pin is not/);
+  assert.match(crm.checkVaultLink({ ...link, ref_id: 'lk-x' }).join(), /ref_id is not/);
+});

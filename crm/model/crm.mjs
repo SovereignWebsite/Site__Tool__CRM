@@ -1552,6 +1552,26 @@ export function checkForYou(list) {
   return e;
 }
 
+// A linked vault (Vault of Vaults, cl-1.crm.vault-app, 1 Dec 2026): subvaults/<name>.link.json in a vault says another
+// vault is linked here read-only, e.g. the CRM's screens in their own vault. SG/Send's shape, named crm.vault-link/1 here:
+//   { vault_id, ref_id: 'lk-<12 hex>', label, pin: { mode: 'latest' }, description }
+// It never holds a key: the read key is kept by sgit under .vault/owner/ (ro-links.json), outside the records. Any other
+// field, or anything key-shaped in its text, is refused (cl-1.conductor.crm: "never holds anything but a read key", and
+// that key not even here).
+export const VAULT_LINK_PIN_MODES = ['latest'];
+export function checkVaultLink(x) {
+  const e = [], at = `vault link ${x?.ref_id ?? '?'}:`;
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return [`${at} not an object`];
+  for (const k of Object.keys(x)) if (!['vault_id', 'ref_id', 'label', 'pin', 'description'].includes(k)) e.push(`${at} field ${k} is not allowed (a link holds no key)`);
+  if (!/^[a-z0-9]{4,32}$/.test(x.vault_id || '')) e.push(`${at} vault_id is not a vault id`);
+  if (!/^lk-[0-9a-f]{12}$/.test(x.ref_id || '')) e.push(`${at} ref_id is not lk-<12 hex>`);
+  if (typeof x.label !== 'string' || !x.label.trim() || x.label.length > 80) e.push(`${at} label is not text of 1 to 80`);
+  if (x.description != null && (typeof x.description !== 'string' || x.description.length > 400)) e.push(`${at} description is not text of up to 400`);
+  if (!x.pin || typeof x.pin !== 'object' || Object.keys(x.pin).some((k) => k !== 'mode') || !VAULT_LINK_PIN_MODES.includes(x.pin.mode)) e.push(`${at} pin is not { mode: ${VAULT_LINK_PIN_MODES.join(' | ')} }`);
+  if (/sgit_|PRIVATE|[A-Za-z0-9_-]{32,}/.test(`${x.label ?? ''} ${x.description ?? ''}`)) e.push(`${at} its text holds something key-shaped: refused`);
+  return e;
+}
+
 // A recipient: a public key on the site to seal hand-overs to (site/data/recipients/<agent>.json; cl-1.conductor.crm, 1
 // Dec 2026). A recipient only, never a commit signer: the Signers gate reads site/keys/. Public keys as SPKI PEM; the
 // drift check recomputes both fingerprints (sha256 of the SPKI DER, first 16 hex) and refuses any private part.
@@ -2198,7 +2218,8 @@ export const REF_TYPES = ['org', 'lead', 'person', 'task', 'decision', 'initiati
 const REF_RE = {
   crm: /^crm:([a-z0-9]{4,32})\/([a-z]+)\/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$/,
   git: /^git:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)@([0-9a-f]{7,40})$/,
-  gh: /^gh:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_./-]+)#([A-Za-z0-9_.-]{1,80})$/,
+  // The #anchor is optional: a folder (a sherpa's walk) has none (cl-1.crm.design's page records, 1 Dec 2026).
+  gh: /^gh:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_./-]+?)(?:#([A-Za-z0-9_.-]{1,80}))?$/,
   // A file in a vault that is not a record (a memo, a note): vault:<vault id>/<path> (cl-1.crm.design's page records cite one).
   vault: /^vault:([a-z0-9]{4,32})\/([A-Za-z0-9_][A-Za-z0-9_./-]{0,200})$/,
 };
@@ -2207,11 +2228,11 @@ export function parseRef(s) {
   let m;
   if ((m = REF_RE.crm.exec(t)) && REF_TYPES.includes(m[2])) return { kind: 'crm', vault: m[1], type: m[2], id: m[3] };
   if ((m = REF_RE.git.exec(t))) return { kind: 'git', owner: m[1], repo: m[2], sha: m[3] };
-  if ((m = REF_RE.gh.exec(t)) && !m[3].includes('..')) return { kind: 'gh', owner: m[1], repo: m[2], path: m[3], anchor: m[4] };
+  if ((m = REF_RE.gh.exec(t)) && !m[3].includes('..')) return { kind: 'gh', owner: m[1], repo: m[2], path: m[3].replace(/\/$/, ''), ...(m[4] ? { anchor: m[4] } : {}) };
   if ((m = REF_RE.vault.exec(t)) && !m[2].includes('..')) return { kind: 'vault', vault: m[1], path: m[2] };
   return null;
 }
-export const formatRef = (r) => r.kind === 'crm' ? `crm:${r.vault}/${r.type}/${r.id}` : r.kind === 'git' ? `git:${r.owner}/${r.repo}@${r.sha}` : r.kind === 'gh' ? `gh:${r.owner}/${r.repo}/${r.path}#${r.anchor}` : r.kind === 'vault' ? `vault:${r.vault}/${r.path}` : null;
+export const formatRef = (r) => r.kind === 'crm' ? `crm:${r.vault}/${r.type}/${r.id}` : r.kind === 'git' ? `git:${r.owner}/${r.repo}@${r.sha}` : r.kind === 'gh' ? `gh:${r.owner}/${r.repo}/${r.path}${r.anchor ? '#' + r.anchor : ''}` : r.kind === 'vault' ? `vault:${r.vault}/${r.path}` : null;
 // The refs a commit message carries in CRM-Item trailers (the trailer block: the message's last paragraph).
 export function commitRefs(message) {
   const paras = String(message || '').replace(/\r\n?/g, '\n').trim().split(/\n\s*\n/), last = paras.at(-1) || '';

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.vault-link-1.json",
+  "title": "crm.vault-link/1",
+  "description": "Another vault linked here read-only (Vault of Vaults, cl-1.crm.vault-app). SG/Send's shape. It holds no key: the read key stays with sgit under .vault/owner/.",
+  "x-crm": {
+    "path": "subvaults/<name>.link.json",
+    "status": "current",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkVaultLink, VAULT_LINK_PIN_MODES",
+    "read_as_same": [],
+    "key": "ref_id"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "vault_id",
+    "ref_id",
+    "label",
+    "pin"
+  ],
+  "properties": {
+    "vault_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{4,32}$"
+    },
+    "ref_id": {
+      "type": "string",
+      "pattern": "^lk-[0-9a-f]{12}$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "latest"
+          ]
+        }
+      }
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 400
+    }
+  }
+}

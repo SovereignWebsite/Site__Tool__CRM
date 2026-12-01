@@ -132,6 +132,7 @@ if (model) {
   }
   if (m.UX_LEVELS && schemas['crm.page-workflow/1']) { const u = P('crm.page-workflow/1').ux_level; same('page UX levels (UX_LEVELS)', m.UX_LEVELS.map((l) => l.id), Array.from({ length: u.maximum - u.minimum + 1 }, (_, i) => u.minimum + i)); }
   if (m.EVIDENCE_KINDS && schemas['crm.page-workflow/1']) same('page evidence kinds (EVIDENCE_KINDS)', m.EVIDENCE_KINDS, P('crm.page-workflow/1').evidence.items.properties.kind.enum);
+  if (m.VAULT_LINK_PIN_MODES && schemas['crm.vault-link/1']) same('vault link pin modes (VAULT_LINK_PIN_MODES)', m.VAULT_LINK_PIN_MODES, P('crm.vault-link/1').pin.properties.mode.enum);
   if (m.PERSON_KEY_KINDS) same('person key kinds (PERSON_KEY_KINDS)', m.PERSON_KEY_KINDS, P('crm.person/1').keys.items.properties.kind.enum);
   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);
@@ -183,7 +184,7 @@ const RULES = [
   [/^me\/browsers\.json$/, 'crm.browsers/1'], [/^keys\/vaults\.json$/, 'crm.keychain/1'], [/^keys\/tokens\.json$/, 'crm.tokens/1'], [/^settings\.json$/, 'crm.settings/1'],
   [/^manifest\.json$/, 'crm.vault/1'], [/^orgs\/[^/]+\.json$|^orgs\/[^/]+\/org\.json$/, 'crm.org/1'], [/^people\/[^/]+\.json$|^people\/[^/]+\/person\.json$/, 'crm.person/1'],
   [/^crm\/stages\.json$/, 'crm.stages/1'], [/^crm\/leads\/[^/]+\.json$/, 'crm.lead/1'], [/^crm\/links\/[^/]+\.json$/, 'crm.link/1'], [/^crm\/actions\/[^/]+\.json$/, 'crm.action/1'],
-  [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'], [/^board\/tasks\/[^/]+\.json$/, 'crm.task/1'], [/^board\/decisions\/[^/]+\.json$/, 'crm.decision/1'],
+  [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'], [/^board\/tasks\/[^/]+\.json$/, 'crm.task/1'], [/^subvaults\/[^/]+\.link\.json$/, 'crm.vault-link/1'], [/^board\/decisions\/[^/]+\.json$/, 'crm.decision/1'],
 [/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'],
 ];
 // Files in a vault that are not records, so never reported as unknown: drafts (outbox v:1, the Email Cell's format),
@@ -191,7 +192,7 @@ const RULES = [
 // pm/ is cl-1.crm.pm's working folder (status.md, agent.json), its home while it has no repository (it asked, 1 Dec 2026).
 const UNKNOWN_OK = [/^app\.json$/, /^drafts\//, /^sent\//, /^mail\//, /^history\//, /^patches\//, /^notes\//, /^send\//, /^pm\//];
 if (vault) {
-  const ahead = [], unknown = [];
+  const ahead = [], unknown = [], mv = model ? await import(pathToFileURL(model).href) : null;
   const files = walk(vault, (n) => n.endsWith('.json')).map((f) => relative(vault, f));
   const counts = {};
   for (const p of files) {
@@ -208,6 +209,7 @@ if (vault) {
     const stem = p.replace(/\/(org|person)\.json$/, '').split('/').pop().replace(/\.json$/, '');
     if (key !== undefined && key !== stem) found.push(`${p}: key ${key} is not its file name`);
     for (const e of validate(s, rec)) found.push(`${p} (${rule[1]}): ${e}`);
+    if (rule[1] === 'crm.vault-link/1' && mv?.checkVaultLink) for (const e of mv.checkVaultLink(rec)) found.push(`${p}: ${e}`);
     // Times ahead of the clock (cl-1.crm.historian, RC-0005): a written time later than now (2 minutes' slack) was typed
     // as an estimate. A warning: it names the file, the field and the time.
     for (const [f, t] of timesIn(rec)) if (Date.parse(t) > Date.now() + 120e3) ahead.push(`${p}: ${f} ${t} is ahead of the clock`);
