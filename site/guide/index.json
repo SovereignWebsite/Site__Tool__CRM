@@ -232,6 +232,19 @@
     "theme": "Demo mode and \"which vault am I in?\""
    },
    {
+    "id": "G133",
+    "guidance": "A demo seen in a role has something of that role's in it",
+    "verdict": "bad, open (v0.1.201)",
+    "why": "In the demo seen as a member, Today says \"Nothing of yours needs anything now\", and every lead, follow-up and change belongs to Owner A, B or C. Seeing the team's work is part of a team CRM, so the sherpa does not count it as \"not theirs\"; but the member is shown a CRM with nothing of theirs in it. Suggested: give Sam one or two leads in the demo, so the member path shows \"Needs you\" working ([Walk17]).",
+    "example": "[today-member-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201/today-member-phone.jpg)",
+    "source": "[Walk17] (1 Dec)",
+    "for": [
+     "design",
+     "dev"
+    ],
+    "theme": "Demo mode and \"which vault am I in?\""
+   },
+   {
     "id": "G17",
     "guidance": "The first phone screen is the day's list, not the menu",
     "verdict": "good",
@@ -421,10 +434,10 @@
    {
     "id": "G122",
     "guidance": "Two pages never disagree about what needs you: the welcome's next step is Today's first item",
-    "verdict": "bad, fixed (v0.1.149)",
-    "why": "On v0.1.125 the demo welcome says \"Your next step: Nothing needs you right now. Go to Today\"; Today then says \"1 decision waits for you\" and \"Needs you, Owner A 4\". The prototype had the same fault and fixed it (walk 04, v3); the build did not carry the fix. Still so on v0.1.136. See also G24 (the board and the company page must agree). Fixed on v0.1.149: Welcome and Today both lead with \"Next for you: Offer Example Security (demo) a four-week pilot? ... Decide\", then the same \"After that\" ([Walk9]).",
-    "example": "[welcome-ipad.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/welcome-ipad.jpg), [today-ipad.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/today-ipad.jpg), now: [fresh-welcome-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/fresh-welcome-phone.jpg)",
-    "source": "[Walk6]; [Walk7] (1 Dec); [Walk9] (1 Dec)",
+    "verdict": "bad, the member case fixed (v0.1.201)",
+    "why": "On v0.1.125 the demo welcome says \"Your next step: Nothing needs you right now. Go to Today\"; Today then says \"1 decision waits for you\" and \"Needs you, Owner A 4\". The prototype had the same fault and fixed it (walk 04, v3); the build did not carry the fix. Still so on v0.1.136. See also G24 (the board and the company page must agree). Fixed on v0.1.149: Welcome and Today both lead with \"Next for you: Offer Example Security (demo) a four-week pilot? ... Decide\", then the same \"After that\" ([Walk9]). A new case for a member on v0.1.197: You says \"Next for you: Read the welcome\", while Today says \"Needs you, Sam Example 0. Nothing of yours needs anything now.\" with no Next for you ([Walk16]). Fixed on v0.1.201: Today opens with the same \"Next for you: Read the welcome\", and the zero badge is gone ([Walk17]).",
+    "example": "[welcome-ipad.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/welcome-ipad.jpg), [today-ipad.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125/today-ipad.jpg), now: [fresh-welcome-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-09-today-welcome-v0.1.149/fresh-welcome-phone.jpg), member now: [today-member-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201/today-member-phone.jpg)",
+    "source": "[Walk6]; [Walk7] (1 Dec); [Walk9] (1 Dec); [Walk16] (1 Dec); [Walk17] (1 Dec)",
     "for": [
      "design",
      "dev"
@@ -467,6 +480,34 @@
     "for": [
      "design",
      "dev"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G131",
+    "guidance": "A next step finishes when it is done: it opens a page made for it, and never leads back to itself",
+    "verdict": "bad, a fix on Site__Tool__CRM dev (8326858), not yet walked",
+    "why": "On v0.1.201 a member's \"Read the welcome\" opens #/welcome, the visitor's welcome (\"Your next step: Nothing needs you right now. Go to Today\"); Today still says \"Next for you: Read the welcome\", so the two pages send the member to each other and the step is never marked done: a dead end in the loop sense. Suggested: in the member view, #/welcome shows the member's welcome, and opening it marks the step done so Today moves on ([Walk17]). See also G117 (no dead end at the first tap). Site__Tool__CRM 8326858 marks the step done once the welcome is opened (rebuilt in ad2b454); not yet rechecked.",
+    "example": "[after-next-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201/after-next-phone.jpg)",
+    "source": "[Walk17] (1 Dec)",
+    "for": [
+     "dev",
+     "design",
+     "onboarding"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G132",
+    "guidance": "Show what comes after the next step, once there is more than one",
+    "verdict": "bad, open (v0.1.201)",
+    "why": "A member's Today and You on v0.1.201 show Next for you with no \"After that\", so the member cannot see the shape of the first visit. The workshop's Welcome piece shows \"After that\" with two items, and the owner's Welcome and Today lead with the same \"After that\" (G122) ([Walk17]).",
+    "example": "[today-member-desk.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201/today-member-desk.jpg)",
+    "source": "[Walk17] (1 Dec)",
+    "for": [
+     "design",
+     "dev",
+     "onboarding"
     ],
     "theme": "Today, the board and lists"
    },
@@ -1429,10 +1470,10 @@
    {
     "id": "G115",
     "guidance": "Show a reader only what belongs to their path: nothing that looks like a next step they cannot take",
-    "verdict": "bad, a new case (v0.1.136)",
-    "why": "On v0.1.112 an invitee waiting for Dinis's reply met \"Set up your vault\", asking for an SG/Send access token they do not have, right after being told \"there is no password\"; the page offered three things called a vault. Gone on v0.1.122 (crm-ux-028 fixed, walk 05). See also G103 (only the features this user needs). A new case on v0.1.136: after Send, the invitee's You page shows a settings block, How it looks (design, theme) and Requests, while they wait for Dinis's QR picture ([Walk7]).",
-    "example": "[1-setup-vault-on-invitee-You.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-04-v0.1.112/1-setup-vault-on-invitee-You.jpg)",
-    "source": "[Recheck4]; [Walk5] (1 Dec); [Walk7] (1 Dec)",
+    "verdict": "bad, the member case fixed (v0.1.201)",
+    "why": "On v0.1.112 an invitee waiting for Dinis's reply met \"Set up your vault\", asking for an SG/Send access token they do not have, right after being told \"there is no password\"; the page offered three things called a vault. Gone on v0.1.122 (crm-ux-028 fixed, walk 05). See also G103 (only the features this user needs). A new case on v0.1.136: after Send, the invitee's You page shows a settings block, How it looks (design, theme) and Requests, while they wait for Dinis's QR picture ([Walk7]). A new case for a member on v0.1.197: Today shows the visitor's box (\"Open my invitation\"), though a member already has a vault; More holds Hot list, the site-owner pipeline (\"1. Invited 2. QR sent 3. Uploads in ...\"), another job; and People only says \"Your 22 contacts are on Contacts\", next to Contacts in the same menu ([Walk16]). Fixed on v0.1.201: the box is gone, and the member's menu is Today, Lead board, Follow-ups, Contacts, Outbox, You (More: Import, Unlinked threads); Hot list is still reachable by its address ([Walk17]).",
+    "example": "[1-setup-vault-on-invitee-You.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-04-v0.1.112/1-setup-vault-on-invitee-You.jpg), member: [hot-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-16-member-first-visit-v0.1.197/hot-phone.jpg)",
+    "source": "[Recheck4]; [Walk5] (1 Dec); [Walk7] (1 Dec); [Walk16] (1 Dec); [Walk17] (1 Dec)",
     "for": [
      "design",
      "dev",
@@ -2044,6 +2085,14 @@
    "Walk15": [
     "cl-1.crm.sherpa, walk 15, the workshop pieces clean, v0.1.192",
     "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-15-workshop-v0.1.192/README.md"
+   ],
+   "Walk16": [
+    "cl-1.crm.sherpa, walk 16, a member's first visit, v0.1.197",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-16-member-first-visit-v0.1.197/README.md"
+   ],
+   "Walk17": [
+    "cl-1.crm.sherpa, walk 17, a member's first visit after walk 16's fixes, v0.1.201",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201/README.md"
    ]
   },
   "gaps": [
