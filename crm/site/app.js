@@ -1315,3 +1315,6 @@ loadDemo().then(async () => {
   }
   route();
 }).catch((e) => { $('#main').innerHTML = `<p class="warn">Could not load the demo: ${esc(e.message)}</p>`; });
+// Errors on the page, by the Error's name only (never its message), to the observability lane: on in demo, off for real users.
+addEventListener('error', (e) => OBS.record('error', { page: (location.hash.split('/')[1] || 'today').split('?')[0], error: e.error?.name }));
+addEventListener('unhandledrejection', (e) => OBS.record('error', { page: (location.hash.split('/')[1] || 'today').split('?')[0], error: e.reason?.name }));

@@ -21,7 +21,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const want = hash.slice(2).split(/[/?]/)[0] || 'today';
     await p.evaluate((h) => { location.hash = h; }, hash);
     // a synchronous check (an async one returns a promise, which is always truthy)
-    await p.waitForFunction((w) => window.__obs.pending().some((e) => e.page === '/' + w), want, { timeout: 10000 });
+    await p.waitForFunction((w) => window.__obs.pending().some((e) => e.page === '/#/' + w), want, { timeout: 10000 });
   };
   const pagehide = (p) => p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })));
 
@@ -34,8 +34,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const org = await p.evaluate(() => document.querySelector('a[href^="#/company/"]')?.getAttribute('href'));
     if (org) await visit(p, org + '?log=1');
     const ev = await obs(p, 'pending');
-    check(ev.some((e) => e.event === 'view' && e.page === '/today' && e.kind === 'app') && ev.some((e) => e.page === '/hot'), `views: ${JSON.stringify(ev)}`);
-    if (org) check(ev.some((e) => e.page === '/company'), 'no company view');
+    check(ev.some((e) => e.event === 'view' && e.page === '/#/today' && e.kind === 'app') && ev.some((e) => e.page === '/#/hot'), `views: ${JSON.stringify(ev)}`);
+    if (org) check(ev.some((e) => e.page === '/#/company'), 'no company view');
     const bad = await p.evaluate(async (list) => { const M = await import('./crm.mjs'); return list.flatMap((e) => M.checkEvent(e)); }, ev);
     check(bad.length === 0, 'checkEvent: ' + bad.join('; '));
     check(ev.every((e) => e.fp === 'none' && /^[0-9a-z._-]+$/.test(e.v) && !('reason' in e)), `not logged in: ${JSON.stringify(ev[0])}`);
@@ -56,8 +56,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const steps = await obs(p, 'pending'), fp = await p.evaluate(async () => (await (await import('./me.js')).myKey()).fp);
     for (const n of ['login', 'key-shown', 'copy-qr', 'share-opened', 'paste', 'open-fail']) check(steps.some((e) => e.event === n), `no ${n} step: ${steps.map((e) => e.event).join(', ')}`);
     const fail = steps.find((e) => e.event === 'open-fail');
-    check(fail?.reason === 'not-a-code' && fail.kind === 'onboarding' && fail.page === '/me', `open-fail: ${JSON.stringify(fail)}`);
-    check(steps.filter((e) => e.event !== 'view' || e.page === '/me').every((e) => e.invite === 'demo-0001'), 'the invite case id is missing on the invitee steps');
+    check(fail?.reason === 'not-a-code' && fail.kind === 'onboarding' && fail.page === '/#/me', `open-fail: ${JSON.stringify(fail)}`);
+    check(steps.filter((e) => e.event !== 'view' || e.page === '/#/me').every((e) => e.invite === 'demo-0001'), 'the invite case id is missing on the invitee steps');
     check(steps.some((e) => e.event === 'key-shown' && e.fp === fp), 'key-shown does not carry this browser\'s fingerprint');
     const bad2 = await p.evaluate(async (list) => { const M = await import('./crm.mjs'); return list.flatMap((e) => M.checkEvent(e)); }, steps);
     check(bad2.length === 0, 'checkEvent on the steps: ' + bad2.join('; '));
@@ -74,9 +74,10 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const ctx = await b.newContext(); const p = await ctx.newPage(); const posts = [];
     await ctx.route(/observe\/lane\.json$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(lane) }));
     await ctx.route(/api\/vault\/append\/write\//, (r) => { posts.push({ url: r.request().url(), body: r.request().postData() }); r.fulfill({ status: 200, body: '{}' }); });
-    p.on('pageerror', (e) => errors.push('page error ' + e.message));
+    p.on('pageerror', (e) => { if (!/must not be kept/.test(e.message)) errors.push('page error ' + e.message); }); // the test throws one on purpose
     await visit(p, '#/today'); await visit(p, '#/hot');
     await obs(p, 'record', 'open-fail'); // no reason given: the model's 'unknown'
+    await p.evaluate(() => { setTimeout(() => { throw new TypeError('a message that must not be kept'); }); }); await p.waitForTimeout(200);
     check(await obs(p, 'ready') === true, 'with a lane set, the batch was not sealed ahead');
     await pagehide(p); await p.waitForTimeout(800);
     check(posts.length === 1 && posts[0]?.url === 'https://dev.send.sgraph.ai/api/vault/append/write/obsv0001', `posts: ${JSON.stringify(posts.map((x) => x.url))}`);
@@ -88,9 +89,13 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       const c = Buffer.from(env.c, 'base64'), d = crypto.createDecipheriv('aes-256-gcm', aes, Buffer.from(env.i, 'base64'));
       d.setAuthTag(c.subarray(c.length - 16));
       const batch = JSON.parse(Buffer.concat([d.update(c.subarray(0, c.length - 16)), d.final()]).toString());
-      check(batch.events.some((e) => e.event === 'view' && e.page === '/hot') && batch.events.some((e) => e.event === 'open-fail' && e.reason === 'unknown'), `batch events: ${JSON.stringify(batch.events)}`);
+      check(batch.events.some((e) => e.event === 'view' && e.page === '/#/hot') && batch.events.some((e) => e.event === 'open-fail' && e.reason === 'unknown'), `batch events: ${JSON.stringify(batch.events)}`);
       check(batch.events.every((e) => e.schema === 'crm.event/1'), 'batch: not crm.event/1 records');
-      check(Object.keys(batch).join() === 'events', `batch keys: ${Object.keys(batch)}`);
+      check(Object.keys(batch).join() === 'schema,v,mode,events' && batch.schema === 'crm.event-batch/1' && batch.mode === 'demo', `batch keys: ${Object.keys(batch)}`);
+      const be = await p.evaluate(async (x) => (await import('./crm.mjs')).checkEventBatch(x), batch).catch((e) => ['page gone: ' + e.message]);
+      check(be.length === 0 || /page gone/.test(be[0]), 'checkEventBatch: ' + be.join('; '));
+      check(batch.events.some((e) => e.event === 'error' && e.error === 'TypeError') && !JSON.stringify(batch).includes('must not be kept'), 'the page error: not recorded by name, or its message was kept');
+      check(batch.events.every((e) => /^[0-9a-f]{16}$/.test(e.tab) && e.tab === batch.events[0].tab), 'tab ids');
     }
     await ctx.close();
   }
