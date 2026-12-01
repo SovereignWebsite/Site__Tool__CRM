@@ -62,7 +62,7 @@ test('a vouch is checked: its own key, scope, signature, signing fingerprint', (
 
 test('a decision names its decider, and waitingOn finds it by person', () => {
   const files = base();
-  files['crm/decisions/o-team.json'] = j({ schema: 'crm.decision/1', org: 'o-team', question: 'Pin the root?', options: [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], decider: 'p-root' });
+  files['crm/decisions/o-team.json'] = j({ schema: 'crm.decision/1', org: 'o-team', title: 'Who the team trusts starts from one key', question: 'Pin the root?', options: [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], decider: 'p-root' });
   const v = crm.readVault(files);
   assert.deepEqual(crm.crmWarnings(v), []);
   assert.equal(crm.waitingOn(v, { name: 'Root Example', person: 'p-root' }).counts.decision, 1);

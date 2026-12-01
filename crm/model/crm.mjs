@@ -14,6 +14,7 @@
 //   crm/initiatives/<id>.json                     crm.initiative/1  work several leads and tasks serve
 //   crm/comments/<id>.json                        crm.comment/1     a comment on a lead, task, initiative or decision; never edited
 //   crm/decisions/<org>.json | <task>.json        crm.decision/1    a decision about a company (org) or a task (task)
+//   crm/pages/<page>.json                         crm.page-workflow/1  a page of the site as a workflow: states, moves, versions
 //   drafts/<id>.json, drafts/<id>.approved.json   outbox v:1 and its sign-off; sent/ what the Email Cell sent
 //   mail/threads, mail/raw|clean/messages         the Email Cell's twin format v1
 //   mail/mailroom/<rcpt>/, mail/<alias>/inbox|done|outbox/<rcpt>/   agent mail, EmailFS-lite (.eml, optional .sig)
@@ -202,6 +203,7 @@ export function readVault(files, { vault_id = null } = {}) {
     vouches: under(files, 'crm/trust/'),
     initiatives: under(files, 'crm/initiatives/'),
     comments: under(files, 'crm/comments/'),
+    pages: under(files, 'crm/pages/'),
   };
 }
 
@@ -301,6 +303,12 @@ function recordWarnings(v) {
   const ppl = new Set(v.people.map((p) => p.id));
   for (const d of v.decisions || []) if (d?.decider != null && !ppl.has(d.decider)) w.push(`decision ${d.task ?? d.org}: decider ${d.decider} is no person here`);
   if (v.manifest?.trust_root?.person != null && !ppl.has(v.manifest.trust_root.person)) w.push(`manifest: trust_root.person ${v.manifest.trust_root.person} is no person here`);
+  // A decision's title (cl-1.crm.design's crm-ux-032, org-task0064, via cl-1.conductor.crm, 1 Dec 2026): a short line in
+  // plain words saying what changes for a person, with no ids in it. A warning now; required (an error) one version later.
+  for (const d of v.decisions || []) {
+    if (d?.answer || d?.closed) continue;
+    for (const m of decisionTitleProblems(d?.title)) w.push(`decision ${d?.task ?? d?.org}: ${m}`);
+  }
   // A person's devices (cl-1.crm.design and crm.ios, 1 Dec 2026): keys: [{ fp, kind: browser | ios, label, added_at }], so
   // a device can be matched to the person (and to a UX file). Public fingerprints only.
   for (const p of v.people || []) {
@@ -590,6 +598,7 @@ export function checkCrm(v) {
   for (const o of v.orgs || []) if (o?.crm != null) errors.push(...orgCrmErrors(v, o));
   for (const i of v.initiatives || []) errors.push(...checkInitiative(v, i));
   for (const c of v.comments || []) errors.push(...checkComment(v, c));
+  for (const pw of v.pages || []) errors.push(...checkPageWorkflow(pw));
   const tids = new Set();
   for (const t of v.tasks || []) {
     errors.push(...checkTask(v, t));
@@ -1260,6 +1269,23 @@ export function filterBoard(rows, f = {}, now = Date.now(), soon = 7) {
 const DECISION_ID = /^[a-z0-9-]{1,32}$/;
 const decisionKey = (d) => d?.task ?? d?.org;
 export const decisionFor = (v, id) => (v.decisions || []).find((d) => decisionKey(d) === id) || null;
+// What a decision's title must not hold: the ids people do not read (company and case ids, task ids, vault ids, keys'
+// fingerprints, agent names, refs, email addresses). DECISION_TITLE_MAX is a ceiling; aim for about 70 characters.
+export const DECISION_TITLE_MAX = 80;
+const TITLE_IDS = [
+  [/\b(?:org|person|case|demo)-[A-Za-z0-9]+/, 'a record id'], [/\btask\d{2,}\b/, 'a task id'],
+  [/\b(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{8}\b/, 'a vault id'], [/\bsha256:|\b[0-9a-f]{16,}\b/i, 'a fingerprint'],
+  [/\bcl-\d+\.[a-z]/, 'an agent name'], [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/, 'an agent name or email address'],
+  [/\b(?:crm|git|gh):\S/, 'a ref'],
+];
+export function decisionTitleProblems(title) {
+  const t = String(title ?? '').trim();
+  if (!t) return ['no title (a short line in plain words: what changes for a person)'];
+  const e = [];
+  if (t.length > DECISION_TITLE_MAX) e.push(`title is longer than ${DECISION_TITLE_MAX} characters (aim for about 70)`);
+  for (const [re, what] of TITLE_IDS) if (re.test(t)) e.push(`title holds ${what}; say it in words`);
+  return e;
+}
 export function checkDecision(v, d) {
   const e = [], where = `decision ${decisionKey(d) || '?'}`;
   if (!d || d.schema !== 'crm.decision/1') return [`${where}: not crm.decision/1`];
@@ -1484,18 +1510,79 @@ export function taskFromBoardItem(v, orgId, { at, id = String(orgId).replace(/^o
   return { files, remove };
 }
 
+// Every page is a workflow (Dinis Cruz, 1 Dec 2026, about 15:03 UTC: "every one of these UIs is now a mock-up, is now
+// basically a graph in its own ... the entire provenance of who created it, the different versions ... the comments on it
+// ... the philosophy of this page"; shape by cl-1.crm.design, org-task0057, asked by cl-1.conductor.crm).
+// crm/pages/<page>.json, crm.page-workflow/1:
+//   { schema, page (a plain lower-case id, the file name), route ('#/me' or '/admin/team/'), question (what the page answers
+//     for a person), owner (who keeps the page: an agent name or a person id), principles: [principle ids, p-...],
+//     profiles: { <profile id>: what this kind of person sees or needs }, states: [{ id, title, mock: { phone, desktop }
+//     (paths or links to the mock-ups), version (the v that last changed it) }], transitions: [{ from, to, on (what the
+//     person does) }], versions: [{ v, at, what, why, by, ref }], newest first }
+// Moves name states that exist; every state's version is listed; versions run newest first and v is never repeated.
+// Comments on a page are crm.comment/1 with on: { type: 'page', id: <page> }, so "any change here should go to this flow".
+const PAGE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions'];
+export function checkPageWorkflow(pw) {
+  const e = [], at = `page ${pw?.page ?? '?'}:`;
+  if (!pw || pw.schema !== 'crm.page-workflow/1') return [`${at} schema is not crm.page-workflow/1`];
+  for (const k of Object.keys(pw)) if (!PAGE_FIELDS.includes(k)) e.push(`${at} field ${k} is not known`);
+  if (!PAGE_ID.test(pw.page || '')) e.push(`${at} page is not a plain lower-case id`);
+  if (typeof pw.route !== 'string' || !/^(#\/|\/)[A-Za-z0-9/_.-]{0,120}$/.test(pw.route)) e.push(`${at} route is not a path (#/... or /...)`);
+  if (!String(pw.question || '').trim()) e.push(`${at} no question (what the page answers)`);
+  if (!String(pw.owner || '').trim()) e.push(`${at} no owner`);
+  if (!Array.isArray(pw.principles) || pw.principles.some((x) => !/^p-[a-z0-9-]{1,80}$/.test(x))) e.push(`${at} principles is not a list of principle ids (p-...)`);
+  if (!pw.profiles || typeof pw.profiles !== 'object' || Array.isArray(pw.profiles) || Object.keys(pw.profiles).some((k) => !PAGE_ID.test(k))) e.push(`${at} profiles is not an object keyed by plain ids`);
+  const vs = Array.isArray(pw.versions) ? pw.versions : [];
+  if (!vs.length) e.push(`${at} versions is not a non-empty list`);
+  const seenV = new Set();
+  vs.forEach((x, n) => {
+    const w = `${at} version ${x?.v ?? n}:`;
+    if (typeof x?.v !== 'string' || !/^[A-Za-z0-9._-]{1,32}$/.test(x.v)) e.push(`${w} v is not a version`);
+    else if (seenV.has(x.v)) e.push(`${w} listed twice`); else seenV.add(x.v);
+    if (!ISO.test(x?.at || '')) e.push(`${w} at is not an ISO time`);
+    else if (n > 0 && ISO.test(vs[n - 1]?.at || '') && Date.parse(x.at) > Date.parse(vs[n - 1].at)) e.push(`${w} is newer than the one before it (newest first)`);
+    for (const f of ['what', 'why', 'by']) if (!String(x?.[f] || '').trim()) e.push(`${w} no ${f}`);
+    if (x?.ref != null && !parseRef(x.ref)) e.push(`${w} ref is not a crm:, git: or gh: ref`);
+  });
+  const states = Array.isArray(pw.states) ? pw.states : [], ids = new Set();
+  if (!states.length) e.push(`${at} states is not a non-empty list`);
+  for (const st of states) {
+    const w = `${at} state ${st?.id ?? '?'}:`;
+    if (!PAGE_ID.test(st?.id || '')) e.push(`${w} id is not a plain lower-case id`);
+    else if (ids.has(st.id)) e.push(`${w} listed twice`); else ids.add(st.id);
+    if (!String(st?.title || '').trim()) e.push(`${w} no title`);
+    if (st?.mock != null && (typeof st.mock !== 'object' || Object.keys(st.mock).some((k) => !['phone', 'desktop'].includes(k) || typeof st.mock[k] !== 'string'))) e.push(`${w} mock is not { phone, desktop } paths`);
+    if (st?.version != null && !seenV.has(st.version)) e.push(`${w} version ${st.version} is not in versions`);
+  }
+  const tr = Array.isArray(pw.transitions) ? pw.transitions : (e.push(`${at} transitions is not a list`), []);
+  tr.forEach((t, n) => {
+    const w = `${at} transition ${n} (${t?.from} to ${t?.to}):`;
+    if (!ids.has(t?.from)) e.push(`${w} from is not a state here`);
+    if (!ids.has(t?.to)) e.push(`${w} to is not a state here`);
+    if (!String(t?.on || '').trim()) e.push(`${w} no on (what the person does)`);
+  });
+  return e;
+}
+export function pageWorkflowFile(pw) {
+  const rec = { ...pw, schema: 'crm.page-workflow/1' };
+  const errors = checkPageWorkflow(rec); if (errors.length) throw new Error(errors.join('; '));
+  return { path: `crm/pages/${rec.page}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' };
+}
+
 // Comments, initiatives, claims and telling people (org-task0025, cl-1.conductor.crm with cl-1.crm.ontologist, 1 Dec 2026).
 // crm/comments/<id>.json, crm.comment/1: { schema, id, on: { type, id }, kind, text, by, by_id?, at, tagged?, reply_to?, call? }
 // on.type is lead (id: the company id; a comment on a company is on its lead), task, initiative or decision (its key).
 // A comment is never edited: a reply, a resolution and a booked call are new comments. kind: comment; blocker (open until
 // a 'resolved' reply); call (asks for a call: call.with, call.slots?; a reply carrying call.booked books it); resolved.
 export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved'];
-export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision'];
+export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page'];
 export const INITIATIVE_STAGES = [{ id: 'open', name: 'Open' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' }];
 const targetExists = (v, on) => on?.type === 'lead' ? v.orgs.some((o) => o.id === on.id)
   : on?.type === 'task' ? (v.tasks || []).some((t) => t.id === on.id)
   : on?.type === 'initiative' ? (v.initiatives || []).some((i) => i.id === on.id)
-  : on?.type === 'decision' ? !!decisionFor(v, on.id) : false;
+  : on?.type === 'decision' ? !!decisionFor(v, on.id)
+  : on?.type === 'page' ? (v.pages || []).some((pw) => pw.page === on.id) : false;
 export function checkComment(v, c) {
   const e = [], at = `comment ${c?.id ?? '?'}:`;
   if (!c || c.schema !== 'crm.comment/1') return [`${at} schema is not crm.comment/1`];
@@ -1745,7 +1832,7 @@ export function viewMarkdown(view) {
 //   gh:<owner>/<repo>/<path>#<anchor>   a repository objective, e.g. gh:SovereignWebsite/Site__Tool__CRM/docs/objectives.json#crm-public
 // Commits carry a `CRM-Item: <ref>` trailer (one or more). Leads, tasks, initiatives, decisions and comments take an optional
 // refs: [<ref>] (additive). The objectives file is docs/objectives.json, crm.objectives/1, kept by each repository's keeper.
-export const REF_TYPES = ['org', 'lead', 'person', 'task', 'decision', 'initiative', 'comment', 'onboarding', 'action', 'link', 'key'];
+export const REF_TYPES = ['org', 'lead', 'person', 'task', 'decision', 'initiative', 'comment', 'onboarding', 'action', 'link', 'key', 'page'];
 const REF_RE = {
   crm: /^crm:([a-z0-9]{4,32})\/([a-z]+)\/([A-Za-z0-9][A-Za-z0-9_-]{0,63})$/,
   git: /^git:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)@([0-9a-f]{7,40})$/,
@@ -1772,7 +1859,7 @@ export function refExists(v, ref) {
   const has = { org: () => v.orgs.some((o) => o.id === r.id), lead: () => v.leads.some((l) => l.org === r.id), person: () => v.people.some((p) => p.id === r.id),
     task: () => (v.tasks || []).some((t) => t.id === r.id), decision: () => !!decisionFor(v, r.id), initiative: () => (v.initiatives || []).some((i) => i.id === r.id),
     comment: () => (v.comments || []).some((c) => c.id === r.id), onboarding: () => (v.onboarding || []).some((o) => o.case === r.id),
-    action: () => (v.actions || []).some((a) => a.id === r.id), link: () => v.links.some((k) => k.thread === r.id), key: () => (v.keys || []).some((k) => k.person === r.id) };
+    action: () => (v.actions || []).some((a) => a.id === r.id), page: () => (v.pages || []).some((pw) => pw.page === r.id), link: () => v.links.some((k) => k.thread === r.id), key: () => (v.keys || []).some((k) => k.person === r.id) };
   return has[r.type]();
 }
 // The records' own refs field: warnings first (change process). Shapes, and crm: refs into this vault that name nothing.
@@ -1892,7 +1979,7 @@ export function trustRootFile(v, { fp, code, person = '' }) {
 // These pages are built from public sources at build time (crm/scripts/build-admin.mjs), not from a vault: the build
 // writes site/<page>/index.json (crm.view/1) and index.md (viewMarkdown) beside index.html, with data the very object
 // the page renders from. vault is null and at is the build time. articles/<slug> is a view for each article.
-export const ADMIN_VIEW_PAGES = ['admin', 'admin/team', 'admin/map', 'admin/repos', 'admin/how', 'join', 'articles'];
+export const ADMIN_VIEW_PAGES = ['admin', 'admin/team', 'admin/map', 'admin/repos', 'admin/how', 'join', 'articles', 'guide'];
 export const isAdminViewPage = (page) => ADMIN_VIEW_PAGES.includes(page) || /^articles\/[a-z0-9][a-z0-9-]{0,80}$/.test(String(page || ''));
 export function adminView(page, data, { at, title = '', flows = [] } = {}) {
   if (!isAdminViewPage(page)) throw new Error(`no admin view for page ${page}`);

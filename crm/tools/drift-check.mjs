@@ -127,7 +127,7 @@ const RULES = [
   [/^manifest\.json$/, 'crm.vault/1'], [/^orgs\/[^/]+\.json$|^orgs\/[^/]+\/org\.json$/, 'crm.org/1'], [/^people\/[^/]+\.json$|^people\/[^/]+\/person\.json$/, 'crm.person/1'],
   [/^crm\/stages\.json$/, 'crm.stages/1'], [/^crm\/leads\/[^/]+\.json$/, 'crm.lead/1'], [/^crm\/links\/[^/]+\.json$/, 'crm.link/1'], [/^crm\/actions\/[^/]+\.json$/, 'crm.action/1'],
   [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'],
-[/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'],
+[/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'], [/^crm\/pages\/[^/]+\.json$/, 'crm.page-workflow/1'],
 ];
 if (vault) {
   const files = walk(vault, (n) => n.endsWith('.json')).map((f) => relative(vault, f));
@@ -139,7 +139,7 @@ if (vault) {
     if (rule[1] === 'crm.vault/1' && schemas[rec.schema]?.['x-crm']?.path === 'manifest.json') rule = [rule[0], rec.schema];
     const s = schemas[rule[1]]; counts[rule[1]] = (counts[rule[1]] || 0) + 1;
     // A record's key is its file name.
-    const key = { 'crm.org/1': rec.id, 'crm.person/1': rec.id, 'crm.lead/1': rec.org, 'crm.link/1': rec.thread, 'crm.action/1': rec.id, 'crm.key/1': rec.person, 'crm.onboarding/1': rec.case, 'crm.decision/1': rec.task ?? rec.org, 'crm.task/1': rec.id, 'crm.comment/1': rec.id, 'crm.vouch/1': String(rec.fp || '').replace(/^sha256:/, ''), 'crm.initiative/1': rec.id }[rule[1]];
+    const key = { 'crm.org/1': rec.id, 'crm.person/1': rec.id, 'crm.lead/1': rec.org, 'crm.link/1': rec.thread, 'crm.action/1': rec.id, 'crm.key/1': rec.person, 'crm.onboarding/1': rec.case, 'crm.decision/1': rec.task ?? rec.org, 'crm.task/1': rec.id, 'crm.comment/1': rec.id, 'crm.vouch/1': String(rec.fp || '').replace(/^sha256:/, ''), 'crm.initiative/1': rec.id, 'crm.page-workflow/1': rec.page }[rule[1]];
     const stem = p.replace(/\/(org|person)\.json$/, '').split('/').pop().replace(/\.json$/, '');
     if (key !== undefined && key !== stem) found.push(`${p}: key ${key} is not its file name`);
     for (const e of validate(s, rec)) found.push(`${p} (${rule[1]}): ${e}`);

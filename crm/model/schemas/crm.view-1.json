@@ -59,6 +59,14 @@
       "properties": {
         "human": {
           "type": "string"
+        },
+        "json": {
+          "type": "string",
+          "description": "the path of this view as JSON (index.json)"
+        },
+        "md": {
+          "type": "string",
+          "description": "the path of this view as Markdown (index.md)"
         }
       }
     },
