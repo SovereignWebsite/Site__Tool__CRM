@@ -26,14 +26,14 @@ test('uxWords and uxChangeWords say it in words, not JSON', () => {
   assert.match(uxWords(EX), /^UX for person-example-invitee \(invitee\)\.\nDesign: day\.\nTheme: auto\.\nHome page: me\.\nSections: me, today\./);
   assert.match(uxWords(EX), /Off: ask, board_filters, add_company, import, decision_notes\./);
   assert.equal(uxWords(null), 'No UX file yet: the CRM shows its usual pages.');
-  assert.equal(uxChangeWords(EX, { ...EX, design: 'board', features: { ...EX.features, ask: true } }), 'Design changes from day to board.\nTurns on: ask.');
+  assert.equal(uxChangeWords(EX, { ...EX, design: 'board', features: { ...EX.features, ask: true } }), 'Design changes from day to board.\nAdds: Ask.');
 });
 
 test('proposeUx: only the fields an agent may change, checked against the schema, and never a no-op', () => {
   const ok = proposeUx(EX, { design: 'board', sections: 'me, today, board', features: 'ask=on' }, { sections: SECTIONS, by: 'Pat Example via cl-1.crm.llm browser agent', now: NOW });
   assert.ok(ok.proposal);
   assert.equal(ok.proposal.path, 'ux/person-example-invitee.json');
-  assert.equal(ok.proposal.words, 'Design changes from day to board.\nSections change from me, today to me, today, board.\nTurns on: ask.');
+  assert.equal(ok.proposal.words, 'Design changes from day to board.\nSections change from me, today to me, today, board.\nAdds: Ask.');
   assert.equal(ok.proposal.after.person, 'person-example-invitee');
   assert.equal(ok.proposal.after.profile, 'invitee');
   assert.equal(ok.proposal.after.updated_by, 'Pat Example via cl-1.crm.llm browser agent');
@@ -81,7 +81,7 @@ test('with the CRM model: the proposal is the model\'s own crm.ux/1 (uxProposal)
   assert.equal(r.proposal.path, 'ux/person-example-invitee.json');
   assert.equal(r.proposal.after.updated_by, 'person-example-invitee', 'updated_by is the person who presses Confirm');
   assert.equal(r.proposal.after.proposed_by, 'cl-1.crm.llm@SovereignWebsite.dinis');
-  assert.equal(r.proposal.words, 'Design changes from not set to board.\nTurns off: ask.\nReason given: fewer pages');
+  assert.equal(r.proposal.words, 'Design changes from not set to board.\nHides: Ask.\nReason given: fewer pages');
   assert.match(proposeUxModel(v, CRM, 'person-example-invitee', { profile: 'power' }, { now: NOW }).error, /an agent may not change profile/);
   assert.match(proposeUxModel(v, CRM, 'person-example-invitee', { features: 'telepathy=on' }, { now: NOW }).error, /does not fit crm\.ux\/1: .*feature telepathy/);
   assert.match(proposeUxModel(v, CRM, 'person-nobody', { design: 'board' }, { now: NOW }).error, /does not fit crm\.ux\/1/);
@@ -90,4 +90,14 @@ test('with the CRM model: the proposal is the model\'s own crm.ux/1 (uxProposal)
   const out = await t.run({ theme: 'night' });
   assert.equal(out.proposal.after.proposed_by, 'cl-1.crm.llm@SovereignWebsite.dinis');
   assert.deepEqual(CRM.checkUx(v, out.proposal.after), []);
+});
+
+test('a proposal can add and hide features together, said in design\'s words; the full list goes into the file', async () => {
+  const CRM = await import('../model/crm.mjs');
+  const v = { people: [{ id: 'person-example-invitee', name: 'Example Invitee' }], ux: [{ schema: 'crm.ux/1', person: 'person-example-invitee', features: { import: true, board_filters: true }, updated_at: '2026-12-01T10:00:00Z', updated_by: 'person-example-invitee' }] };
+  const r = proposeUxModel(v, CRM, 'person-example-invitee', { features: 'ask=on, import=off' }, { now: NOW });
+  assert.ok(r.proposal, r.error);
+  assert.equal(r.proposal.words, 'Adds: Ask.\nHides: Import.');
+  assert.deepEqual(r.proposal.after.features, { import: false, board_filters: true, ask: true }, 'the full list, the untouched one kept');
+  assert.deepEqual(CRM.checkUx(v, r.proposal.after), []);
 });
