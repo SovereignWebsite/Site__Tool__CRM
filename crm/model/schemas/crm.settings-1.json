@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/model/schemas/crm.settings-1.json",
+  "title": "crm.settings/1",
+  "description": "The person's settings, following them across browsers.",
+  "x-crm": {
+    "path": "settings.json",
+    "status": "current (org-task0036)",
+    "model": "personalVaultFiles, checkPersonal",
+    "read_as_same": [],
+    "key": "the file name",
+    "vault": "the person's personal vault only"
+  },
+  "type": "object",
+  "required": [
+    "schema"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.settings/1"
+    },
+    "last_vault": {
+      "type": "string"
+    },
+    "design": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "string"
+    },
+    "today": {
+      "type": "object"
+    }
+  }
+}

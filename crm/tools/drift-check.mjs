@@ -36,13 +36,15 @@ if (model) {
   same('onboarding steps (ONBOARDING_STAGES)', m.ONBOARDING_STAGES.map((s) => s.id), P('crm.onboarding/1').stage['x-site-owner-track']);
   same('member steps (MEMBER_STAGES)', m.MEMBER_STAGES.map((s) => s.id), P('crm.onboarding/1').stage['x-member-track']);
   same('waits (WAITS)', m.WAITS, P('crm.onboarding/1').waits.enum);
-  if (m.VAULT_SCHEMAS) same('manifest schemas (VAULT_SCHEMAS)', Object.keys(m.VAULT_SCHEMAS).filter((s) => s !== 'demo.twin/1'), P('crm.vault/1').schema.enum);
+  if (m.VAULT_SCHEMAS) same('CRM manifest schemas (VAULT_SCHEMAS, writable)', Object.keys(m.VAULT_SCHEMAS).filter((s) => m.VAULT_SCHEMAS[s].writable), P('crm.vault/1').schema.enum);
   else notes.push('model has no VAULT_SCHEMAS yet (reader checks not landed)');
   if (m.COMMENT_KINDS) {
     same('comment kinds (COMMENT_KINDS)', m.COMMENT_KINDS, P('crm.comment/1').kind.enum);
     same('comment targets (COMMENT_TARGETS)', m.COMMENT_TARGETS, P('crm.comment/1').on.properties.type.enum);
     same('initiative stages (INITIATIVE_STAGES)', m.INITIATIVE_STAGES.map((s) => s.id), P('crm.initiative/1').stage.enum);
   }
+  if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
+  if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);
   if (m.TASK_STAGES) same('task stages (TASK_STAGES)', m.TASK_STAGES.map((s) => s.id), P('crm.task/1').stage.enum);
   else notes.push('model has no crm.task/1 yet (patch B not landed)');
 }
@@ -86,6 +88,7 @@ function validate(s, v, at = '') {
   return e;
 }
 const RULES = [
+  [/^me\/browsers\.json$/, 'crm.browsers/1'], [/^keys\/vaults\.json$/, 'crm.keychain/1'], [/^keys\/tokens\.json$/, 'crm.tokens/1'], [/^settings\.json$/, 'crm.settings/1'],
   [/^manifest\.json$/, 'crm.vault/1'], [/^orgs\/[^/]+\.json$|^orgs\/[^/]+\/org\.json$/, 'crm.org/1'], [/^people\/[^/]+\.json$|^people\/[^/]+\/person\.json$/, 'crm.person/1'],
   [/^crm\/stages\.json$/, 'crm.stages/1'], [/^crm\/leads\/[^/]+\.json$/, 'crm.lead/1'], [/^crm\/links\/[^/]+\.json$/, 'crm.link/1'], [/^crm\/actions\/[^/]+\.json$/, 'crm.action/1'],
   [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'],
@@ -95,8 +98,10 @@ if (vault) {
   const files = walk(vault, (n) => n.endsWith('.json')).map((f) => relative(vault, f));
   const counts = {};
   for (const p of files) {
-    const rule = RULES.find(([re]) => re.test(p)); if (!rule) continue;
+    let rule = RULES.find(([re]) => re.test(p)); if (!rule) continue;
     let rec; try { rec = JSON.parse(readFileSync(join(vault, p), 'utf8')); } catch { found.push(`${p}: not JSON`); continue; }
+    // A manifest names its own kind of vault: a CRM vault (crm.vault/1) or a personal vault (crm.personal/1).
+    if (rule[1] === 'crm.vault/1' && schemas[rec.schema]?.['x-crm']?.path === 'manifest.json') rule = [rule[0], rec.schema];
     const s = schemas[rule[1]]; counts[rule[1]] = (counts[rule[1]] || 0) + 1;
     // A record's key is its file name.
     const key = { 'crm.org/1': rec.id, 'crm.person/1': rec.id, 'crm.lead/1': rec.org, 'crm.link/1': rec.thread, 'crm.action/1': rec.id, 'crm.key/1': rec.person, 'crm.onboarding/1': rec.case, 'crm.decision/1': rec.task ?? rec.org, 'crm.task/1': rec.id, 'crm.comment/1': rec.id, 'crm.initiative/1': rec.id }[rule[1]];

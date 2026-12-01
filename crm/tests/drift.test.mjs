@@ -45,3 +45,19 @@ test('a comment kind added to the model without its schema is drift', async () =
   assert.equal(drift.length, 1);
   assert.match(drift[0], /comment kinds/);
 });
+
+test('a personal vault the model writes validates against its schemas (org-task0036)', async () => {
+  const C = await import('../model/crm.mjs');
+  const fp = (c) => 'sha256:' + c.repeat(16), at = '2026-12-01T14:10:00Z';
+  const madeKey = (c) => ['made', 'up', 'key', c.repeat(20)].join('-');
+  const files = Object.fromEntries(C.personalVaultFiles({ owner: 'Pat Example', at, browser: { fp: fp('1'), enc_fp: fp('2'), label: 'Laptop (made up)', passkey: true },
+    vaults: [{ id: 'abcd1234', name: 'CRM team', role: 'team', key: madeKey('a') }, { id: 'efgh5678', role: 'personal', key: madeKey('b') }],
+    token: madeKey('t'), settings: { last_vault: 'abcd1234', theme: 'dark', today: { soon: 7 } } }).map((f) => [f.path, f.text]));
+  const dir = mkdtempSync(join(tmpdir(), 'personal-'));
+  for (const [p, t] of Object.entries(files)) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), t); }
+  const { drift, found, notes } = await driftCheck({ model: null, sources: null, vault: dir });
+  assert.deepEqual(drift, []);
+  assert.deepEqual(found, []);
+  assert.match(notes.join('\n'), /1 crm\.personal\/1/);
+  assert.equal(JSON.parse(files['keys/vaults.json']).vaults[1].role, 'crm', "a personal CRM vault's old role is written as crm");
+});

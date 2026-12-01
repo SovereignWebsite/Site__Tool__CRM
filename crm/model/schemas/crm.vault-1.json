@@ -82,6 +82,10 @@
           }
         }
       }
+    },
+    "confidential": {
+      "type": "boolean",
+      "description": "the vault holds confidential data: opening it asks for the passkey afresh (org-task0035)"
     }
   }
 }

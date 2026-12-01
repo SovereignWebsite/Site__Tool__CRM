@@ -307,7 +307,7 @@ function recordWarnings(v) {
 //   settings.json      crm.settings/1  { schema, last_vault?, design?, theme?, today? }
 // No error or warning here ever quotes a key or a token.
 const FP = /^sha256:[0-9a-f]{16}$/, VAULT_ID = /^[a-z0-9]{8}$/;
-const KEY_ROLES = ['team', 'crm', 'twin'];
+export const KEY_ROLES = ['team', 'crm', 'twin'];
 export const keyRole = (r) => (r === 'personal' ? 'crm' : r); // the old 'personal' role of a personal CRM vault reads as 'crm'
 const pj = (x) => JSON.stringify(x, null, 2) + '\n';
 export function readPersonal(files) {
