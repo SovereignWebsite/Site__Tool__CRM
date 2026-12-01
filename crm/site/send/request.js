@@ -29,7 +29,13 @@ export async function seal(pem, text) {
 async function showAnswers() {
   const box = $('#replies'); box.innerHTML = '';
   let list = [];
-  try { const r = await fetch(`answers/${ID.bundle.signing_fingerprint.replace(':', '-')}.json`, { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {}
+  // answers/index.json lists the browsers that have answers; only those fetch their own file, so a browser with none
+  // makes no request that would 404 (QA-009, cl-1.crm.qa; the for/index.json pattern). The keeper adds a browser's
+  // fingerprint there when it writes that browser's first answer. By cl-1.crm.vault-app, 1 Dec 2026.
+  const fp = ID.bundle.signing_fingerprint.replace(':', '-');
+  let listed = false;
+  try { const r = await fetch('answers/index.json', { cache: 'no-store' }); if (r.ok) listed = ((await r.json()).fingerprints || []).includes(fp); } catch {}
+  if (listed) { try { const r = await fetch(`answers/${fp}.json`, { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {} }
   if (!list.length) { box.innerHTML = '<p class="muted">No answers yet. When the keeper answers, it appears here, readable only in this browser.</p>'; return; }
   for (const a of list.slice().reverse()) {
     const d = document.createElement('article'); d.className = 'reply';

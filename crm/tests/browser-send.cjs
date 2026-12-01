@@ -12,7 +12,8 @@ const pub = JSON.parse(fs.readFileSync(process.argv[3] || 'crm/team/keys/crm-dev
   const b = await chromium.launch(); const ctx = await b.newContext(); const errs = []; let posted = null;
   await ctx.route('**/send/inbox.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(inbox) }));
   await ctx.route('https://dev.send.sgraph.ai/**', async (r) => { posted = r.request().postDataJSON(); await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
-  const p = await ctx.newPage(); p.on('pageerror', (x) => errs.push(x.message)); p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errs.push(m.text()));
+  const p = await ctx.newPage(); p.on('pageerror', (x) => errs.push(x.message));
+  p.on('response', (r) => { if (r.status() >= 400 && /\/send\/answers\//.test(r.url())) errs.push(`${r.status()} ${r.url().replace(/^https?:\/\/[^/]+/, '')} (QA-009: a browser with no answers must not fetch its file)`); }); p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errs.push(m.text()));
   await p.goto('http://localhost:8765/send/'); await p.waitForSelector('#who'); await p.waitForTimeout(300); console.log('before login:', (await p.textContent('#who')).trim());
   await p.goto('http://localhost:8765/#/me'); await p.waitForSelector('#login'); await p.fill('#li-name', 'Test Person'); await p.click('#login button[type=submit]'); await p.waitForSelector('#mykey', { timeout: 60000 });
   await p.goto('http://localhost:8765/send/'); await p.waitForSelector('#form:not([hidden])'); console.log('after login:', await p.textContent('#who'));
