@@ -91,8 +91,8 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
     if (twinKey) await keep(id, 'vault:twin', twinKey); else await forget('vault:twin');
     if (token) await keep(id, 'token:sg-send', token); else await forget('token:sg-send');
   }
-  // A vault marked confidential asks for the passkey afresh (org-task0035); others were unlocked once for the tab.
-  if (m.crmManifest?.confidential === true) await ME.unlock({ fresh: true });
+  // A vault marked confidential asks for the passkey every time (org-task0035); others were unlocked once for the session.
+  if (m.crmManifest?.confidential === true) await ME.unlock({ step: true });
   CRMV = crmVault; CRM_MANIFEST = m.crmManifest; TOKEN = token || ''; PENDING = null;
   const synthetic = !!(v.manifest?.synthetic || m.crmManifest?.synthetic);
   FILES = m.files;
@@ -991,11 +991,21 @@ $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggl
 $('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
 loadDemo().then(async () => {
   addEventListener('hashchange', route);
-  // Reopen the vault this browser last had open (asking for the passkey once per tab, not on every load); the demo stays one press away.
+  // Reopen the vault this browser last had open: at once if the session is unlocked, else on an Unlock press; the demo stays one press away.
   const last = ME.lastVault();
   if (last && await ME.loggedIn()) {
     const v = (await ME.vaults()).find((x) => x.id === last);
-    if (v) { $('#banner').textContent = `Opening ${v.name}…`; try { await loadVault(await ME.vaultKey(last), null, false, () => {}, await ME.savedToken()); } catch (e) { await loadDemo(); $('#banner').textContent = `Could not reopen ${v.name} (${e.message}); showing the demo. Open it again from You.`; } }
+    if (v) {
+      const reopen = async () => { $('#banner').textContent = `Opening ${v.name}…`; try { await loadVault(await ME.vaultKey(last), null, false, () => {}, await ME.savedToken()); route(); } catch (e) { await loadDemo(); $('#banner').textContent = `Could not reopen ${v.name} (${e.message}); showing the demo. Open it again from You.`; route(); } };
+      // The shell and the vault's name first; the passkey only on a press, never by itself on load (org-task0035).
+      if (await ME.unlockedSession()) await reopen();
+      else {
+        const b = $('#banner'); b.textContent = `${v.name} is locked in this browser session. `;
+        const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'unlock-vault'; btn.textContent = `Unlock to open ${v.name}`;
+        btn.addEventListener('click', async () => { btn.disabled = true; try { await ME.unlock(); await reopen(); } catch (e) { btn.disabled = false; b.append(` (Not unlocked: ${e.message})`); } });
+        b.append(btn);
+      }
+    }
   }
   route();
 }).catch((e) => { $('#main').innerHTML = `<p class="warn">Could not load the demo: ${esc(e.message)}</p>`; });

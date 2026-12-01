@@ -1,4 +1,4 @@
-// Built by crm/scripts/build-site.mjs from team/keys/: the senders whose sealed codes this site opens.
+// Built by crm/scripts/build-site.mjs from crm/team/keys/: the senders whose sealed codes this site opens.
 export const TRUSTED = [
   {
     "label": "crm.dev.a@AgentiCCells.dinis",
