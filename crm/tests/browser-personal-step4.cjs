@@ -60,12 +60,12 @@ function fakeWebAuthn() {
   // on the page: forget a vault, with the service blocked
   await go(p, BASE + '#/me'); await settle(p, '#personal', '[data-forgetv="locl0001"]', '#pv-browsers');
   p.once('dialog', (d) => { check(/also taken out of your personal vault/.test(d.message()), `forget: confirm says "${d.message()}"`); d.accept(); });
-  await p.click('[data-forgetv="locl0001"]');
+  await p.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); await p.click('[data-forgetv="locl0001"]');
   await p.waitForFunction(() => /personal vault was not updated/.test(document.querySelector('#v-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
   check(/^Your personal vault was not updated \(/.test(await text('#v-status')), `forget: status "${await text('#v-status')}"`);
   check(!(await p.$('[data-forgetv="locl0001"]')), 'forget: the vault is still listed here');
   // Your browsers, Show them
-  await p.click('#pv-fold > summary'); await p.click('#pv-browsers summary'); await p.click('#pv-bshow');
+  await p.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); /* You keeps these under More once a vault is held (org-task0080) */ await p.click('#pv-fold > summary'); await p.click('#pv-browsers summary'); await p.click('#pv-bshow');
   await p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
   check(/^Not done: /.test(await text('#pv-status')), `Your browsers: status "${await text('#pv-status')}"`);
   const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, `page is ${sw} px wide`);

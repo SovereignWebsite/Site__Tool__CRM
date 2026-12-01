@@ -53,7 +53,7 @@ const AT = '2026-12-01T15:00:00Z';
   // the You page renders twice since its first-visit and design chooser (dev, 1 Dec 2026): wait for the controls, not the section
   await go(A.p, BASE + '#/me'); await settle(A.p, '#pv-load', '#pv-add-form');
   check(!!(await A.p.$('#pv-load')) && !!(await A.p.$('#pv-add-form')), 'A: no Bring my vaults or Add a browser');
-  await A.p.click('#pv-fold > summary'); await A.p.click('#pv-load');
+  await A.p.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); /* You keeps these under More once a vault is held (org-task0080) */ await A.p.click('#pv-fold > summary'); await A.p.click('#pv-load');
   await A.p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
   check(/^Not done: /.test(await text(A.p, '#pv-status')), `A: blocked service, status "${await text(A.p, '#pv-status')}"`);
   check(await A.p.$eval('#pv-load', (x) => !x.disabled).catch(() => false), 'A: Bring my vaults stays disabled after a failure');

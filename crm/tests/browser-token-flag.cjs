@@ -40,13 +40,13 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
   await go(on, BASE + '#/me'); await on.waitForSelector('#li-name'); await on.fill('#li-name', 'Pat Example'); await on.click('#login [type=submit]'); await on.waitForSelector('img.qr', { timeout: 30000 });
   await on.evaluate(async () => (await import('./me.js')).addVault(['sgit', 'private', 'vault', ''].join('_') + 'q'.repeat(24) + ':team0001', 'Team', null));
   await go(on, BASE + '#/me'); await settle(on, '#pv-fold', '#pv-setup');
-  await on.click('#pv-fold > summary'); await on.click('#pv-setup [type=submit]');
+  await on.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); /* You keeps these under More once a vault is held (org-task0080) */ await on.click('#pv-fold > summary'); await on.click('#pv-setup [type=submit]');
   await on.waitForFunction((t) => (document.querySelector('#pv-status')?.textContent || '') === t, NO_TOKEN, { timeout: 10000 }).catch(() => {});
   check(await text(on, '#pv-status') === NO_TOKEN && !(await on.$('#pv-token')), `on, set up with no token: "${await text(on, '#pv-status')}", field: ${!!(await on.$('#pv-token'))}`);
   // ON: a token kept, as a hand-over brings it: Set up goes on, still no field (the blocked service then says Not set up)
   await on.evaluate(async () => { const P = await import('./pki.js'); await P.keep(await P.existingIdentity(), 'token:sg-send', 'made-up-' + 'token'); });
   await go(on, BASE + '#/me'); await settle(on, '#pv-fold', '#pv-setup');
-  await on.click('#pv-fold > summary'); await on.click('#pv-setup [type=submit]');
+  await on.evaluate(() => { const m = document.querySelector('details.you-more'); if (m) m.open = true; }); /* You keeps these under More once a vault is held (org-task0080) */ await on.click('#pv-fold > summary'); await on.click('#pv-setup [type=submit]');
   await on.waitForFunction(() => /^Not set up: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
   check(/^Not set up: /.test(await text(on, '#pv-status')) && !(await on.$('#pv-token')), `on, set up with a kept token: "${await text(on, '#pv-status')}"`);
   await b.close();
