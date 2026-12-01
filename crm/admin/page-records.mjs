@@ -114,13 +114,13 @@ export const recordsData = (records) => ({ pages: [...records].sort((a, b) => St
 
 export const PAGES_CSS = `/* The page records (crm/admin/page-records.mjs), after cl-1.crm.design's mock-up. Colours from /policy/policy.css. */
 .pr-question { font-size: 1.15rem; font-weight: 600; max-width: 60ch; margin: 0 0 8px; }
-.pr-question small { display: block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+.pr-question small { display: block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .pr-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .pr-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1.5px solid currentColor; border-radius: 8px; font-weight: 600; text-decoration: none; }
 .pr-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .pr-tiles li { border: 1px solid; border-color: color-mix(in srgb, currentColor 20%, transparent); border-radius: 10px; padding: 10px 12px; }
 .pr-tiles b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-.pr-tiles span, .pr-muted { font-size: 0.875rem; opacity: 0.8; }
+.pr-tiles span, .pr-muted { font-size: 0.875rem; }
 .pr-flow { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .pr-node { display: grid; gap: 2px; min-width: 120px; padding: 8px 12px; border: 1.5px solid currentColor; border-radius: 10px; text-decoration: none; }
 .pr-node b, .pr-state h3 b { font-family: ui-monospace, Menlo, Consolas, monospace; }
