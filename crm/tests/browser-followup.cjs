@@ -24,7 +24,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const write = async (where) => {
       await p.waitForSelector('#pending');
       check(await p.$eval('#pending details.pending-files', (d) => !d.open).catch(() => false), `${width} ${where}: the files are not folded under a summary`);
-      await p.click('#w-go'); await p.waitForFunction(() => !document.querySelector('#pending'));
+      await p.click('#w-go'); await p.locator('#pending').waitFor({ state: 'detached' }); // a locator, not waitForFunction: CI's Playwright 1.49 polls that with eval, which the CSP refuses
     };
 
     // An open blocker on a company, marked resolved.
