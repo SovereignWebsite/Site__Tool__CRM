@@ -1,6 +1,6 @@
 ## How the CRM is built, and who builds it
 
-Vault (none), at 2026-12-01T16:43:11Z. Human view: /admin/
+Vault (none), at 2026-12-01T17:03:37Z. Human view: /admin/
 
 ### agents (18)
 
@@ -29,7 +29,7 @@ Vault (none), at 2026-12-01T16:43:11Z. Human view: /admin/
 
 | repo | branch | purpose | host | visibility | last | pushers | active |
 |---|---|---|---|---|---|---|---|
-| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | {"hash":"533c872","time":"2026-12-01T16:42:17+00:00","subject":"crm: the link rule beside the QR-only rule (Dinis, about 16:35 UTC)","agent":"cl-1.conductor.crm | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | {"hash":"71f3aa5","time":"2026-12-01T16:59:42+00:00","subject":"site/app: rebuild with the agent views as static files (org-task0079)","agent":"cl-1.conductor.c | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
 | SovereignWebsite/Site__Agent__Conductor | dev | conductor.crm's area: state, decisions, team | conductor.agents.sovereignweb.site | public | {"hash":"95e8533","time":"2026-12-01T16:31:45+00:00","subject":"cl-1.conductor.studio: padel plays v0.7 option noted","agent":null} | ["cl-1.conductor.crm@SovereignWebsite.dinis"] | true |
 | SovereignWebsite/Site__Agent__CRM | dev | account C's CRM agents and the explainers (crm.agents.sovereignweb.site) | crm.agents.sovereignweb.site | public | {"hash":"13378d4","time":"2026-12-01T11:09:14+00:00","subject":"c.crm.dev: conductor.c's new session","agent":"c.crm.dev@SovereignWebsite.dinis"} | ["c.crm.dev@SovereignWebsite.dinis","c.crm.studio@SovereignWebsite.dinis","c.crm.flows@SovereignWebsite.dinis","c.crm.fractal@SovereignWebsite.dinis"] | true |
 
@@ -63,7 +63,7 @@ The page's own words:
 
 **Next:** 7 decisions are waiting on Dinis (below). New to the team? Start at [Join the CRM team](https://crm.tool.sovereignweb.site/join/).
 
-Read 1 Dec 2026, 16:43 UTC. 18 agents on 2 accounts; 3 of 3 repository branches had a commit in the last 7 days.
+Read 1 Dec 2026, 17:03 UTC. 18 agents on 2 accounts; 3 of 3 repository branches had a commit in the last 7 days.
 
 ## Waiting on
 

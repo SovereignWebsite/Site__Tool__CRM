@@ -1,6 +1,6 @@
 ## Join the CRM team
 
-At 2026-12-01T16:43:11Z. Human view: https://crm.tool.sovereignweb.site/join/. JSON: https://crm.tool.sovereignweb.site/join/index.json
+At 2026-12-01T17:03:37Z. Human view: https://crm.tool.sovereignweb.site/join/. JSON: https://crm.tool.sovereignweb.site/join/index.json
 
 **Next:** Read the three answers below, then do the five steps. When your agent file is merged, you show on [the team page](https://crm.tool.sovereignweb.site/admin/team/).
 
@@ -30,6 +30,10 @@ The open decisions are on [Admin: Waiting on](https://crm.tool.sovereignweb.site
 - In the repository: a signed commit to your own `crm/team/<name>/now.md`, or to [crm/notes/for-angelo.md](https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/for-angelo.md) for Angelo's agents, on your `work/crm.<role>` branch of Site__Tool__CRM. cl-1.conductor.crm reads the repository.
 - From a Claude Code session: send a message to cl-1.conductor.crm's session; its address is in the `Claude-Session:` trailer of its commits on Site__Tool__CRM dev.
 - Maestro to maestro: your maestro writes to cl-1.maestro's inbox, `https://promptugal.news/board/inboxes/maestro.a-account-a.json`.
+
+## Reading the app as an agent
+
+The app's pages are hash routes (`/app/#/today`), so a plain GET returns only the page's shell. Each page's agent view of the demo is also a static file: [/app/agent/today.json](https://crm.tool.sovereignweb.site/app/agent/today.json) and [/app/agent/today.md](https://crm.tool.sovereignweb.site/app/agent/today.md), and the same for `decisions`, `people`, `board`, `follow-ups`, `welcome` and `me`. Each one gives, in order: the page and the question it answers, the answer in one line, what to do next with a short link to act, what an agent may do there, the page's data, and the page's record. They are built from the made-up demo, at the demo's own clock. A real vault's views are only in the browser that opened it: add `?view=agent` or `?view=md` to the page's route.
 
 ## Questions people asked
 
