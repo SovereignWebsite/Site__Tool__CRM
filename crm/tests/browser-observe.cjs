@@ -1,8 +1,9 @@
-// Browser check of the observability lane (crm/site/observe.js; Dinis Cruz's observability note, 1 Dec 2026). In the demo:
-// page views are recorded with the page's name only (no record id, no query), and nothing but the allowed fields; with the
-// lane unset (observe/lane.json is {}) nothing is sealed or sent. With a lane set (a test key made here, never kept), the
-// batch is sealed ahead and sent on pagehide to the append endpoint; the test opens it with its private key and checks it.
-// In vault mode (a real user's vault) nothing is recorded or sent while ON_FOR_REAL_USERS is off.
+// Browser check of the observability lane (crm/site/observe.js; Dinis Cruz's observability note, 1 Dec 2026; org-task0055).
+// In the demo: each event is a crm.event/1 the model's checkEvent passes; page views carry the page's path only (no record
+// id, no query); on You, an invitee's steps (login, key-shown, copy-qr, paste, open-fail with a reason) carry this browser's
+// fingerprint and the invite's case id. With the lane unset (observe/lane.json is {}) nothing is sealed or sent. With a
+// lane set (a test key made here, never kept), the batch is sealed ahead and sent on pagehide to the append endpoint; the
+// test opens it with its private key. In vault mode (a real user's vault) nothing is recorded or sent.
 //   node crm/tests/browser-observe.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
@@ -10,7 +11,6 @@ const crypto = require('crypto');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
-const ALLOWED = new Set(['kind', 'at', 'page', 'ms', 'name']);
 
 (async () => {
   const b = await chromium.launch();
@@ -21,7 +21,7 @@ const ALLOWED = new Set(['kind', 'at', 'page', 'ms', 'name']);
     const want = hash.slice(2).split(/[/?]/)[0] || 'today';
     await p.evaluate((h) => { location.hash = h; }, hash);
     // a synchronous check (an async one returns a promise, which is always truthy)
-    await p.waitForFunction((w) => window.__obs.pending().some((e) => e.page === w), want, { timeout: 10000 });
+    await p.waitForFunction((w) => window.__obs.pending().some((e) => e.page === '/' + w), want, { timeout: 10000 });
   };
   const pagehide = (p) => p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })));
 
@@ -34,12 +34,34 @@ const ALLOWED = new Set(['kind', 'at', 'page', 'ms', 'name']);
     const org = await p.evaluate(() => document.querySelector('a[href^="#/company/"]')?.getAttribute('href'));
     if (org) await visit(p, org + '?log=1');
     const ev = await obs(p, 'pending');
-    check(ev.some((e) => e.kind === 'view' && e.page === 'today') && ev.some((e) => e.page === 'hot'), `views: ${JSON.stringify(ev)}`);
-    if (org) check(ev.some((e) => e.page === 'company'), 'no company view');
-    check(ev.every((e) => Object.keys(e).every((k) => ALLOWED.has(k))), `fields outside the list: ${JSON.stringify(ev)}`);
+    check(ev.some((e) => e.event === 'view' && e.page === '/today' && e.kind === 'app') && ev.some((e) => e.page === '/hot'), `views: ${JSON.stringify(ev)}`);
+    if (org) check(ev.some((e) => e.page === '/company'), 'no company view');
+    const bad = await p.evaluate(async (list) => { const M = await import('./crm.mjs'); return list.flatMap((e) => M.checkEvent(e)); }, ev);
+    check(bad.length === 0, 'checkEvent: ' + bad.join('; '));
+    check(ev.every((e) => e.fp === 'none' && /^[0-9a-z._-]+$/.test(e.v) && !('reason' in e)), `not logged in: ${JSON.stringify(ev[0])}`);
     const id = org ? org.split('/').pop() : 'zzz';
     check(!JSON.stringify(ev).includes(id) && !JSON.stringify(ev).includes('log=1'), 'a record id or a query was recorded');
     check(await obs(p, 'ready') === false, 'with no lane set, a batch was sealed');
+    // the invitee's steps on You
+    await visit(p, '#/me?invite=demo-0001&by=Sam%20Organiser'); await p.waitForSelector('#li-name');
+    await p.fill('#li-name', 'Pat Example'); await p.click('#login [type=submit]'); await p.waitForSelector('img.qr', { timeout: 30000 });
+    await p.click('#copyqr').catch(() => {});
+    // step 2: send the key (WhatsApp opens in a new tab; closed here), which brings step 3, the paste box
+    const [pop] = await Promise.all([p.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), p.click('.send-key a')]);
+    if (pop) await pop.close().catch(() => {});
+    await p.waitForSelector('#rc-text', { state: 'visible', timeout: 10000 }).catch(() => {});
+    if (!(await p.isVisible('#rc-text'))) await p.evaluate(() => { const d = document.querySelector('#rc-text')?.closest('details'); if (d) d.open = true; });
+    await p.fill('#rc-text', 'not a code'); await p.click('#receive [type=submit]');
+    await p.waitForFunction(() => window.__obs.pending().some((e) => e.event === 'open-fail'), null, { timeout: 10000 }).catch(() => {});
+    const steps = await obs(p, 'pending'), fp = await p.evaluate(async () => (await (await import('./me.js')).myKey()).fp);
+    for (const n of ['login', 'key-shown', 'copy-qr', 'share-opened', 'paste', 'open-fail']) check(steps.some((e) => e.event === n), `no ${n} step: ${steps.map((e) => e.event).join(', ')}`);
+    const fail = steps.find((e) => e.event === 'open-fail');
+    check(fail?.reason === 'not-a-code' && fail.kind === 'onboarding' && fail.page === '/me', `open-fail: ${JSON.stringify(fail)}`);
+    check(steps.filter((e) => e.event !== 'view' || e.page === '/me').every((e) => e.invite === 'demo-0001'), 'the invite case id is missing on the invitee steps');
+    check(steps.some((e) => e.event === 'key-shown' && e.fp === fp), 'key-shown does not carry this browser\'s fingerprint');
+    const bad2 = await p.evaluate(async (list) => { const M = await import('./crm.mjs'); return list.flatMap((e) => M.checkEvent(e)); }, steps);
+    check(bad2.length === 0, 'checkEvent on the steps: ' + bad2.join('; '));
+    check(!JSON.stringify(steps).includes('Pat Example') && !JSON.stringify(steps).includes('not a code') && !JSON.stringify(steps).includes('Sam'), 'a name or free text was recorded');
     await pagehide(p); await p.waitForTimeout(300);
     check(posts.length === 0, `with no lane set, ${posts.length} posts`);
     await ctx.close();
@@ -54,7 +76,7 @@ const ALLOWED = new Set(['kind', 'at', 'page', 'ms', 'name']);
     await ctx.route(/api\/vault\/append\/write\//, (r) => { posts.push({ url: r.request().url(), body: r.request().postData() }); r.fulfill({ status: 200, body: '{}' }); });
     p.on('pageerror', (e) => errors.push('page error ' + e.message));
     await visit(p, '#/today'); await visit(p, '#/hot');
-    await obs(p, 'record', 'error'); // no fields: the name becomes "Error"
+    await obs(p, 'record', 'open-fail'); // no reason given: the model's 'unknown'
     check(await obs(p, 'ready') === true, 'with a lane set, the batch was not sealed ahead');
     await pagehide(p); await p.waitForTimeout(800);
     check(posts.length === 1 && posts[0]?.url === 'https://dev.send.sgraph.ai/api/vault/append/write/obsv0001', `posts: ${JSON.stringify(posts.map((x) => x.url))}`);
@@ -66,10 +88,9 @@ const ALLOWED = new Set(['kind', 'at', 'page', 'ms', 'name']);
       const c = Buffer.from(env.c, 'base64'), d = crypto.createDecipheriv('aes-256-gcm', aes, Buffer.from(env.i, 'base64'));
       d.setAuthTag(c.subarray(c.length - 16));
       const batch = JSON.parse(Buffer.concat([d.update(c.subarray(0, c.length - 16)), d.final()]).toString());
-      check(batch.mode === 'demo' && /^[0-9a-f]{16}$/.test(batch.tab) && Array.isArray(batch.events), `batch: ${JSON.stringify({ ...batch, events: batch.events?.length })}`);
-      check(batch.events.some((e) => e.kind === 'view' && e.page === 'hot') && batch.events.some((e) => e.kind === 'error' && e.name === 'Error'), `batch events: ${JSON.stringify(batch.events)}`);
-      check(batch.events.every((e) => Object.keys(e).every((k) => ALLOWED.has(k))), 'batch: fields outside the list');
-      check(Object.keys(batch).sort().join() === 'build,events,mode,sent_at,site,tab', `batch keys: ${Object.keys(batch)}`);
+      check(batch.events.some((e) => e.event === 'view' && e.page === '/hot') && batch.events.some((e) => e.event === 'open-fail' && e.reason === 'unknown'), `batch events: ${JSON.stringify(batch.events)}`);
+      check(batch.events.every((e) => e.schema === 'crm.event/1'), 'batch: not crm.event/1 records');
+      check(Object.keys(batch).join() === 'events', `batch keys: ${Object.keys(batch)}`);
     }
     await ctx.close();
   }
@@ -79,11 +100,11 @@ const ALLOWED = new Set(['kind', 'at', 'page', 'ms', 'name']);
     const ctx = await b.newContext(); const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push('page error ' + e.message));
     await visit(p, '#/today');
-    const r = await p.evaluate(async () => { const O = await import('./observe.js'); O.setMode('vault'); O.record('view', { page: 'today' }); return { on: O.isOn(), n: O.pending().length }; });
+    const r = await p.evaluate(async () => { const O = await import('./observe.js'); O.setMode('vault'); O.record('view', { page: 'today' }); O.record('login', { page: 'me' }); return { on: O.isOn(), n: O.pending().length }; });
     check(r.on === false && r.n === 0, `vault mode: ${JSON.stringify(r)}`);
     await ctx.close();
   }
   await b.close();
-  console.log(errors.length ? 'FAILED\n' + errors.join('\n') : 'OK: observe: demo views by page name only, nothing sent without a lane, sealed batch on pagehide opens with the keeper key, off in vault mode');
+  console.log(errors.length ? 'FAILED\n' + errors.join('\n') : 'OK: observe: crm.event/1 views and invitee steps (checkEvent clean, fp and case id, no names), nothing sent without a lane, sealed batch on pagehide opens with the keeper key, off in vault mode');
   process.exit(errors.length ? 1 : 0);
 })();
