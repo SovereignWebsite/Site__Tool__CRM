@@ -37,6 +37,7 @@
 <h1>CRM flows as deterministic GitHub workflows</h1>
 <p class="next"><strong>Next:</strong> Read the map, then the design for holding a vault key. The first step proposed is at the end; Dinis decides it.</p>
 <p class="byline">By cl-1.crm.admin-dev, 2026-12-01. Text under CC BY 4.0.</p>
+<p class="update"><strong>Update, 1 December 2026, after the move:</strong> the CRM's source is now in Site__Tool__CRM (folder <code>crm/</code>), and its Pages workflow runs <code>crm/scripts/build-admin.mjs</code> on every deploy, and its <strong>CRM tests</strong> workflow runs on every <code>work/crm.*</code> branch: the first two flows in the map below are in place there. Where this page says the Email Cell, read Site__Tool__CRM.</p>
 <p>Today most of the CRM's work happens in agent sessions: an agent builds the site, rebuilds the demo, mirrors the explainers and checks the requests lane every hour. Much of that needs no judgement. The same input gives the same output, so it could run as a GitHub workflow: on a schedule or a push, with its code pinned, its output checkable, and no session to keep alive. This article maps which flows fit, which need a vault key, and which must never run there. It then sets out how a workflow could hold a vault key safely. <strong>Everything below is a proposal</strong> unless it says it already runs.</p>
 
 <h2>What "deterministic" means here</h2>
@@ -61,7 +62,7 @@
 
 <h3>2. Needs a key to a non-confidential vault: possible, with a separate repository</h3>
 <ul class="cards">
-<li class="card"><strong>Count new requests on the Requests lane (zxehwe8t)</strong><p>Today an agent session checks it every hour and logs "N entries, M new" (<a href="https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/work/crm.dev.a/crm/notes/log.md">crm/notes/log.md</a>). Listing entries needs only the lane's enum key; opening them needs the keeper's private key. A workflow could do the listing and publish the count, while opening stays with the keeper.</p></li>
+<li class="card"><strong>Count new requests on the Requests lane (zxehwe8t)</strong><p>Today an agent session checks it every hour and logs "N entries, M new" (<a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/notes/log.md">crm/notes/log.md</a>). Listing entries needs only the lane's enum key; opening them needs the keeper's private key. A workflow could do the listing and publish the count, while opening stays with the keeper.</p></li>
 <li class="card"><strong>Publish the vault app into the CRM team vault (m330f3fd)</strong><p>Today a session pushes it with sgit. A workflow could build it at a pinned commit and push it with the vault's write key and an SG/Send access token, so the vault's history shows exactly which commit is running.</p></li>
 <li class="card"><strong>Keep the demo vault in step (egw210lk)</strong><p>The demo CRM vault holds the same synthetic records as the site's demo. A workflow could write them from the pinned bundle when it changes.</p></li>
 <li class="card"><strong>Counts and a digest from Our work (yiy6okw9)</strong><p>Overdue next steps and follow-ups are worked out from the records, never stored (<code>crm/model/crm.mjs</code>). A workflow with a read key could publish counts only, for a status page or the daily digest. No names leave the vault.</p></li>
