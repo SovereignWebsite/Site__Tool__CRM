@@ -323,6 +323,7 @@ function browserProblems(b, i) {
   if (b?.added_by_fp != null && !FP.test(b.added_by_fp)) e.push(`${who}: added_by_fp is not a fingerprint`);
   if (b?.passkey != null && typeof b.passkey !== 'boolean') e.push(`${who}: passkey is not true or false`);
   if (b?.revoked_at != null && !ISO.test(b.revoked_at)) e.push(`${who}: revoked_at is not an ISO time`);
+  if (b?.recovered_at != null && !ISO.test(b.recovered_at)) e.push(`${who}: recovered_at is not an ISO time`);
   return e;
 }
 function vaultEntryProblems(x, i) {
@@ -404,12 +405,17 @@ export function keychainFile(p, { add = [], remove = [], at }) {
 const activeBrowsers = (p) => (p.browsers?.browsers || []).filter((b) => !b.revoked_at);
 // me/browsers.json after adding a browser or revoking one. `by_fp` is the browser doing it (it must be on the list, not
 // revoked). The last browser that is not revoked cannot be revoked: that would leave only the recovery key.
-export function browserFile(p, { add = null, revoke = null, by_fp, at }) {
+// Recovery ({ add, recovery: true }): when every listed browser is lost, the browser that opened the vault with the
+// recovery key adds itself, with recovered_at and no added_by_fp (cl-1.crm.ontologist, 1 Dec 2026). Holding the vault key
+// is the proof, as that key can already write the vault; the page asks for the passkey first. Recovery only adds: once
+// listed, that browser removes the lost ones the usual way.
+export function browserFile(p, { add = null, revoke = null, by_fp, recovery = false, at }) {
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
-  if (!activeBrowsers(p).some((b) => b.fp === by_fp)) throw new Error('only a browser on this vault\'s list can change it');
+  if (recovery && (!add || revoke)) throw new Error('recovery only adds the browser that holds the recovery key');
+  if (!recovery && !activeBrowsers(p).some((b) => b.fp === by_fp)) throw new Error('only a browser on this vault\'s list can change it');
   let list = (p.browsers?.browsers || []).map((b) => ({ ...b }));
   if (add) {
-    const b = { fp: add.fp, enc_fp: add.enc_fp, label: String(add.label || '').trim().slice(0, 80), added_at: at, added_by_fp: by_fp, ...(add.passkey != null ? { passkey: !!add.passkey } : {}) };
+    const b = { fp: add.fp, enc_fp: add.enc_fp, label: String(add.label || '').trim().slice(0, 80), added_at: at, ...(recovery ? { recovered_at: at } : { added_by_fp: by_fp }), ...(add.passkey != null ? { passkey: !!add.passkey } : {}) };
     const bad = browserProblems(b, 0); if (bad.length) throw new Error(bad.join('; '));
     const had = list.find((x) => x.fp === b.fp);
     if (had && !had.revoked_at) throw new Error('that browser is already on the list');

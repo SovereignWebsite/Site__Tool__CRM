@@ -860,10 +860,17 @@ test('the personal vault: first files, checks, keychain, browsers, sealed keys o
   assert.deepEqual(p.keychain.vaults.map((v) => v.id), ['abcd1234', 'ijkl9012']);
   assert.deepEqual(C.checkPersonal(files), []);
   assert.throws(() => C.keychainFile(p, { add: [{ id: 'NOPE', role: 'team', key: 'x' }], at }), /not a vault id/);
-  // recovery: a fresh browser opens with the vault key and adds itself (from a browser on the list)
+  // recovery: every listed browser is lost; a fresh browser opened the vault with the recovery key and adds itself
   const fresh = { fp: fp('7'), enc_fp: fp('8'), label: 'New laptop (made up)' };
-  files['me/browsers.json'] = C.browserFile(p, { add: fresh, by_fp: phone.fp, at }).text;
+  assert.throws(() => C.browserFile(p, { add: fresh, by_fp: fresh.fp, at }), /only a browser on this vault's list/, 'not without recovery');
+  files['me/browsers.json'] = C.browserFile(p, { add: fresh, recovery: true, at }).text;
+  const rec = C.readPersonal(files).browsers.browsers.find((b) => b.fp === fresh.fp);
+  assert.equal(rec.recovered_at, '2026-12-01T14:00:00Z'); assert.equal(rec.added_by_fp, undefined);
   assert.equal(C.browserActive(C.readPersonal(files), fresh.fp), true);
+  assert.deepEqual(C.checkPersonal(files), []);
+  assert.throws(() => C.browserFile(C.readPersonal(files), { revoke: phone.fp, recovery: true, at }), /recovery only adds/);
+  files['me/browsers.json'] = C.browserFile(C.readPersonal(files), { revoke: phone.fp, by_fp: fresh.fp, at }).text;
+  assert.equal(C.browserActive(C.readPersonal(files), phone.fp), false, 'once listed, the recovered browser removes the lost one');
   // checks never quote a key or a token
   const broken = { ...files, 'keys/vaults.json': JSON.stringify({ schema: 'crm.keychain/1', vaults: [{ id: 'abcd1234', role: 'boss', key: madeKey('q'), added_at: 'soon' }] }), 'keys/tokens.json': JSON.stringify({ schema: 'crm.tokens/1', sg_send: { token: madeKey('z') } }) };
   const errs = C.checkPersonal(broken);
