@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.join-1.json",
+  "title": "crm.join/1",
+  "description": "A self-serve join: the invitee's public keys and typed name, signed by their browser and sealed to cl-1.crm.onboarding only (org-task0063). Never written to a repository or vault in the clear.",
+  "x-crm": {
+    "path": "sealed, appended to the onboarding lane (send/onboarding.json)",
+    "status": "current",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkJoin, joinCode, joinMatches",
+    "read_as_same": [],
+    "key": "none (lane entry)"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "at",
+    "by",
+    "name",
+    "bundle",
+    "site_version"
+  ],
+  "properties": {
+    "kind": {
+      "const": "crm.join/1"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "by": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "bundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "encrypt",
+        "sign",
+        "fingerprint",
+        "signing_fingerprint"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "encrypt": {
+          "type": "string",
+          "pattern": "^-{5}BEGIN PUBLIC KEY-{5}\\s+[A-Za-z0-9+/=\\s]+-{5}END PUBLIC KEY-{5}\\s*$"
+        },
+        "sign": {
+          "type": "string",
+          "pattern": "^-{5}BEGIN PUBLIC KEY-{5}\\s+[A-Za-z0-9+/=\\s]+-{5}END PUBLIC KEY-{5}\\s*$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{16}$"
+        },
+        "signing_fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{16}$"
+        }
+      }
+    },
+    "site_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,32}$"
+    }
+  }
+}

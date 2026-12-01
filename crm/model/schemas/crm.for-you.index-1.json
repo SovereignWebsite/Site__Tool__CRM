@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.for-you.index-1.json",
+  "title": "crm.for-you.index/1",
+  "description": "The browsers that have something waiting in For you: fingerprints only, so a browser with none fetches nothing.",
+  "x-crm": {
+    "path": "site/app/for/index.json in the site repository",
+    "status": "current",
+    "model": "Site__Tool__CRM crm/model/crm.mjs written by crm/tools/seal-decision.mjs",
+    "read_as_same": [],
+    "key": "none"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "fingerprints"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.for-you.index/1"
+    },
+    "about": {
+      "type": "string"
+    },
+    "fingerprints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256-[0-9a-f]{16}$"
+      }
+    }
+  }
+}

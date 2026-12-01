@@ -91,6 +91,13 @@ if (model) {
     }
     if (r.agent && n !== r.agent.split('@')[0] + '.json') drift.push(`${at}: not named after its agent (${r.agent.split('@')[0]}.json)`);
   }
+  // For you (crm.for-you/1, crm.for-you.index/1): what waits for each browser, sealed, under site/app/for/.
+  const fyDir = sources && join(sources, 'site', 'app', 'for');
+  if (m.checkForYou && fyDir && existsSync(fyDir)) for (const n of readdirSync(fyDir)) {
+    const f = join(fyDir, n, 'index.json'); if (!/^sha256-[0-9a-f]{16}$/.test(n) || !existsSync(f)) continue;
+    let x = null; try { x = JSON.parse(readFileSync(f, 'utf8')); } catch { drift.push(`site/app/for/${n}/index.json: not JSON`); continue; }
+    for (const e of m.checkForYou(x)) drift.push(`site/app/for/${n}/index.json: ${e}`);
+  }
   if (m.checkObjectives && sources) { const p = join(sources, 'docs', 'objectives.json'); if (existsSync(p)) { let doc = null; try { doc = JSON.parse(readFileSync(p, 'utf8')); } catch { drift.push('docs/objectives.json is not JSON'); } if (doc) for (const e of m.checkObjectives(doc)) drift.push(`docs/objectives.json: ${e}`); } }
   // Admin and public page views (org-task0046): once the build writes them (site/admin/index.json exists), every page in
   // ADMIN_VIEW_PAGES with an index.html, and every article, needs an index.json that is crm.view/1 for that page.
@@ -108,6 +115,7 @@ if (model) {
   if (m.DECISION_CLOSE_REASONS) same('decision close reasons (DECISION_CLOSE_REASONS)', m.DECISION_CLOSE_REASONS, P('crm.decision/1').closed.properties.reason.enum);
   if (m.EVENT_NAMES) { const E = P('crm.event/1'); same('event names (EVENT_NAMES)', m.EVENT_NAMES, E.event.enum); same('event reasons (EVENT_REASONS)', m.EVENT_REASONS, E.reason.enum); same('event platforms (EVENT_PLATFORMS)', m.EVENT_PLATFORMS, E.platform.enum); same('event browsers (EVENT_BROWSERS)', m.EVENT_BROWSERS, E.browser.enum); }
   if (m.EVENT_BATCH_MAX && schemas['crm.event-batch/1'] && P('crm.event-batch/1').events.maxItems !== m.EVENT_BATCH_MAX) drift.push(`event batch size: the model allows ${m.EVENT_BATCH_MAX}, the schema ${P('crm.event-batch/1').events.maxItems}`);
+  if (m.FOR_YOU_KINDS && schemas['crm.for-you/1']) same('for-you kinds (FOR_YOU_KINDS)', m.FOR_YOU_KINDS, P('crm.for-you/1').items.items.properties.kind.enum);
   if (m.PERSON_KEY_KINDS) same('person key kinds (PERSON_KEY_KINDS)', m.PERSON_KEY_KINDS, P('crm.person/1').keys.items.properties.kind.enum);
   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);
