@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.ux-1.json",
+  "title": "crm.ux/1",
+  "description": "A person's CRM UX: which sections they see and in what order, their home, design, theme, density and in-page features. It narrows the vault's menu (manifest.sections), never widens it. The browser's key says who the person is; this file says how their CRM looks. Agents may propose design, theme, home, sections, features, density and why; a person confirms every change.",
+  "x-crm": {
+    "path": "ux/<person id>.json",
+    "status": "current (org-task0044; cl-1.crm.design's spec)",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkUx, uxFor, uxProposal, UX_FEATURES, UX_AGENT_FIELDS",
+    "read_as_same": [],
+    "key": "person (the file name)"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "person"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.ux/1"
+    },
+    "person": {
+      "type": "string",
+      "minLength": 1,
+      "description": "a person id in people/ (checked by the model)"
+    },
+    "profile": {
+      "enum": [
+        "invitee",
+        "member",
+        "owner",
+        "power"
+      ],
+      "description": "a preset the rest refines; never set by an agent"
+    },
+    "design": {
+      "enum": [
+        "day",
+        "board",
+        "thread",
+        "map",
+        "ledger"
+      ]
+    },
+    "theme": {
+      "enum": [
+        "auto",
+        "paper",
+        "night",
+        "contrast",
+        "ink",
+        "harbour"
+      ]
+    },
+    "home": {
+      "type": "string",
+      "minLength": 1,
+      "description": "one of its sections, or me"
+    },
+    "sections": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "page ids, in order; those the vault's menu lacks are left out at read time"
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ask": {
+          "type": "boolean"
+        },
+        "board_filters": {
+          "type": "boolean"
+        },
+        "add_company": {
+          "type": "boolean"
+        },
+        "import": {
+          "type": "boolean"
+        },
+        "decision_notes": {
+          "type": "boolean"
+        },
+        "requests": {
+          "type": "boolean"
+        },
+        "open_with_key": {
+          "type": "boolean"
+        },
+        "personal_vault": {
+          "type": "boolean"
+        }
+      }
+    },
+    "density": {
+      "enum": [
+        "comfortable",
+        "compact"
+      ]
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "one plain sentence, shown on You under How it looks"
+    },
+    "updated_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "updated_by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "the person who pressed Confirm (a person id)"
+    },
+    "proposed_by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "the agent that proposed the change, if one did"
+    }
+  }
+}

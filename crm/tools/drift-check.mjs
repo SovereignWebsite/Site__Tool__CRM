@@ -119,6 +119,7 @@ if (model) {
   if (m.DECISION_CLOSE_REASONS) same('decision close reasons (DECISION_CLOSE_REASONS)', m.DECISION_CLOSE_REASONS, P('crm.decision/1').closed.properties.reason.enum);
   if (m.EVENT_NAMES) { const E = P('crm.event/1'); same('event names (EVENT_NAMES)', m.EVENT_NAMES, E.event.enum); same('event reasons (EVENT_REASONS)', m.EVENT_REASONS, E.reason.enum); same('event platforms (EVENT_PLATFORMS)', m.EVENT_PLATFORMS, E.platform.enum); same('event browsers (EVENT_BROWSERS)', m.EVENT_BROWSERS, E.browser.enum); }
   if (m.EVENT_BATCH_MAX && schemas['crm.event-batch/1'] && P('crm.event-batch/1').events.maxItems !== m.EVENT_BATCH_MAX) drift.push(`event batch size: the model allows ${m.EVENT_BATCH_MAX}, the schema ${P('crm.event-batch/1').events.maxItems}`);
+  if (m.UX_FEATURES && schemas['crm.ux/1']) { const u = P('crm.ux/1'); same('UX features (UX_FEATURES)', m.UX_FEATURES, Object.keys(u.features.properties)); same('UX profiles (UX_PROFILES)', m.UX_PROFILES, u.profile.enum); same('UX designs (UX_DESIGNS)', m.UX_DESIGNS, u.design.enum); same('UX themes (UX_THEMES)', m.UX_THEMES, u.theme.enum); same('UX density (UX_DENSITY)', m.UX_DENSITY, u.density.enum); }
   if (m.FOR_YOU_KINDS && schemas['crm.for-you/1']) same('for-you kinds (FOR_YOU_KINDS)', m.FOR_YOU_KINDS, P('crm.for-you/1').items.items.properties.kind.enum);
   // Edges (the IssuesFS note): every reference-like field of a vault record's schema is in EDGES, or in EDGE_EXEMPT.
   if (m.EDGES) {
@@ -188,7 +189,7 @@ const RULES = [
   [/^manifest\.json$/, 'crm.vault/1'], [/^orgs\/[^/]+\.json$|^orgs\/[^/]+\/org\.json$/, 'crm.org/1'], [/^people\/[^/]+\.json$|^people\/[^/]+\/person\.json$/, 'crm.person/1'],
   [/^crm\/stages\.json$/, 'crm.stages/1'], [/^crm\/leads\/[^/]+\.json$/, 'crm.lead/1'], [/^crm\/links\/[^/]+\.json$/, 'crm.link/1'], [/^crm\/actions\/[^/]+\.json$/, 'crm.action/1'],
   [/^crm\/keys\/[^/]+\.json$/, 'crm.key/1'], [/^crm\/onboarding\/[^/]+\.json$/, 'crm.onboarding/1'], [/^crm\/decisions\/[^/]+\.json$/, 'crm.decision/1'], [/^crm\/tasks\/[^/]+\.json$/, 'crm.task/1'], [/^board\/tasks\/[^/]+\.json$/, 'crm.task/1'], [/^subvaults\/[^/]+\.link\.json$/, 'crm.vault-link/1'], [/^board\/decisions\/[^/]+\.json$/, 'crm.decision/1'],
-[/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'],
+[/^crm\/trust\/[^/]+\.json$/, 'crm.vouch/1'],   [/^crm\/comments\/[^/]+\.json$/, 'crm.comment/1'], [/^ux\/[^/]+\.json$/, 'crm.ux/1'], [/^crm\/initiatives\/[^/]+\.json$/, 'crm.initiative/1'],
 ];
 // Files in a vault that are not records, so never reported as unknown: drafts (outbox v:1, the Email Cell's format),
 // the twin's mail, the team vault's own folders of prose and patches, and app.json (SG/Send's setting for the vault's app).

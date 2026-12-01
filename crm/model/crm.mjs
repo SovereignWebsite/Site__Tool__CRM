@@ -215,6 +215,7 @@ export function readVault(files, { vault_id = null } = {}) {
     vouches: under(files, 'crm/trust/'),
     initiatives: under(files, 'crm/initiatives/'),
     comments: under(files, 'crm/comments/'),
+    ux: under(files, 'ux/'),
   };
 }
 
@@ -271,6 +272,84 @@ function manifestWarnings(m) {
 // The manifest schemas this version knows (org-task0021, cl-1.crm.ontologist's spec): one table, used by the model, the site
 // (vault.js writes only to a writable one) and the vault app. crm.demo/1 is read as crm.vault/1 and never created; dropping it
 // is a data change for Dinis. demo.twin/1 is the shared made-up twin: shown, never written to.
+// A person's CRM UX (crm.ux/1, org-task0044; cl-1.crm.design's spec, agreed with cl-1.crm.ontologist, 1 Dec 2026, 18:19):
+// ux/<person id>.json, one per person, in the vault they work in. It narrows the vault's menu, never widens it: the
+// effective sections are the file's sections that the manifest has, in the file's order, then "More" with the rest. The
+// key says who a browser is (the person record's keys); the person then says the UX. Agents may propose only
+// UX_AGENT_FIELDS, and a person confirms every change (uxProposal); updated_by is who confirmed, proposed_by the agent.
+export const UX_PROFILES = ['invitee', 'member', 'owner', 'power'];
+export const UX_DESIGNS = ['day', 'board', 'thread', 'map', 'ledger'];
+export const UX_THEMES = ['auto', 'paper', 'night', 'contrast', 'ink', 'harbour'];
+export const UX_DENSITY = ['comfortable', 'compact'];
+// Switches inside pages: a closed list, so a typo is refused instead of silently doing nothing.
+export const UX_FEATURES = ['ask', 'board_filters', 'add_company', 'import', 'decision_notes', 'requests', 'open_with_key', 'personal_vault'];
+// Pages a UX file may name: the menu's sections plus the pages that are not menu sections.
+export const UX_PAGES = [...SECTIONS.map((x) => x.id), 'me'];
+export const UX_AGENT_FIELDS = ['design', 'theme', 'home', 'sections', 'features', 'density', 'why'];
+const UX_FIELDS = ['schema', 'person', 'profile', ...UX_AGENT_FIELDS, 'updated_at', 'updated_by', 'proposed_by'];
+// Built-in profiles, used with no file (design's table): sections narrow the manifest's; features listed are off.
+export const UX_BUILT_IN = {
+  invitee: { home: 'me', sections: ['me', 'today'], off: ['ask', 'board_filters', 'add_company', 'import', 'requests', 'open_with_key', 'personal_vault'] },
+  member: { home: null, sections: null, off: ['import'] },
+  owner: { home: 'decisions', sections: ['decisions'], off: [] },
+  power: { home: null, sections: null, off: [] },
+};
+export function checkUx(v, u) {
+  const e = [], people = new Set((v.people || []).map((p) => p.id));
+  if (!u || u.schema !== 'crm.ux/1') return ['schema is not crm.ux/1'];
+  for (const k of Object.keys(u)) if (!UX_FIELDS.includes(k)) e.push(`field ${k} is not allowed`);
+  if (!people.has(u.person)) e.push(`person ${u.person} is not in people/`);
+  if (u.profile != null && !UX_PROFILES.includes(u.profile)) e.push(`profile is not ${UX_PROFILES.join(', ')}`);
+  if (u.design != null && !UX_DESIGNS.includes(u.design)) e.push(`design is not ${UX_DESIGNS.join(', ')}`);
+  if (u.theme != null && !UX_THEMES.includes(u.theme)) e.push(`theme is not ${UX_THEMES.join(', ')}`);
+  if (u.density != null && !UX_DENSITY.includes(u.density)) e.push(`density is not ${UX_DENSITY.join(' or ')}`);
+  if (u.sections != null) {
+    if (!Array.isArray(u.sections) || u.sections.length > 12) e.push('sections is not a list of up to 12');
+    else { for (const x of u.sections) if (!UX_PAGES.includes(x)) e.push(`section ${x} is not a page`); if (new Set(u.sections).size !== u.sections.length) e.push('sections lists one twice'); }
+  }
+  if (u.home != null && !(u.home === 'me' || (Array.isArray(u.sections) ? u.sections.includes(u.home) : UX_PAGES.includes(u.home)))) e.push(`home ${u.home} is not one of its sections, or me`);
+  if (u.features != null) {
+    if (typeof u.features !== 'object' || Array.isArray(u.features)) e.push('features is not an object');
+    else for (const [k, b] of Object.entries(u.features)) { if (!UX_FEATURES.includes(k)) e.push(`feature ${k} is not one of ${UX_FEATURES.join(', ')}`); else if (typeof b !== 'boolean') e.push(`feature ${k} is not true or false`); }
+  }
+  if (u.why != null && (typeof u.why !== 'string' || !u.why.trim() || u.why.length > 200 || /[<>\u0000-\u001f]/.test(u.why))) e.push('why is not plain text of 1 to 200');
+  if (u.updated_at != null && !ISO.test(u.updated_at)) e.push('updated_at is not an ISO time');
+  if (u.updated_by != null && !people.has(u.updated_by)) e.push(`updated_by ${u.updated_by} is not in people/ (the person who confirmed)`);
+  if (u.proposed_by != null && (typeof u.proposed_by !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9.@_-]{0,119}$/.test(u.proposed_by))) e.push('proposed_by is not an agent name');
+  return e;
+}
+// What a person sees: home, sections (then more), features, design, theme, density, with notes for what was ignored.
+// opts.profile: the role's profile when there is no file (member by default).
+export function uxFor(v, personId, { profile = 'member' } = {}) {
+  const file = (v.ux || []).find((u) => u?.person === personId) || null, notes = [];
+  const prof = file?.profile || profile, base = UX_BUILT_IN[prof] || UX_BUILT_IN.member;
+  const menu = sectionsFor(v.manifest).map((x) => x.id), has = new Set([...menu, 'me']);
+  const asked = file?.sections || (base.sections ? [...base.sections, ...menu.filter((x) => !base.sections.includes(x) && prof === 'owner')] : menu);
+  const sections = [];
+  for (const x of asked) { if (has.has(x)) { if (!sections.includes(x)) sections.push(x); } else notes.push(`section ${x} is not in this vault's menu; left out`); }
+  const more = menu.filter((x) => !sections.includes(x));
+  const features = Object.fromEntries(UX_FEATURES.map((k) => [k, !base.off.includes(k)]));
+  for (const [k, b] of Object.entries(file?.features || {})) if (UX_FEATURES.includes(k)) features[k] = b;
+  let home = file?.home || base.home || sections[0] || 'today';
+  if (home !== 'me' && !sections.includes(home)) { notes.push(`home ${home} is not shown here; ${sections[0] || 'today'} instead`); home = sections[0] || 'today'; }
+  return { person: personId, profile: prof, from: file ? `ux/${personId}.json` : `built-in ${prof}`, home, sections, more, features,
+    design: file?.design || 'day', theme: file?.theme || 'auto', density: file?.density || 'comfortable', why: file?.why || null, notes };
+}
+// A change to a person's UX, proposed by an agent or made by the person. An agent (proposed_by) may change only
+// UX_AGENT_FIELDS; profile, person and the manifest are never an agent's. by is the person who pressed Confirm.
+export function uxProposal(v, personId, change, { by, at, proposed_by = null } = {}) {
+  at = ISO.test(at || '') ? isoSeconds(at) : at;
+  const old = (v.ux || []).find((u) => u?.person === personId) || null;
+  const bad = Object.keys(change || {}).filter((k) => !(proposed_by ? UX_AGENT_FIELDS : ['profile', ...UX_AGENT_FIELDS]).includes(k));
+  if (bad.length) throw new Error(`${proposed_by ? 'an agent may not change' : 'not a UX field'}: ${bad.join(', ')}`);
+  const u = { ...(old || { schema: 'crm.ux/1', person: personId }), ...change, updated_at: at, updated_by: by };
+  if (proposed_by) u.proposed_by = proposed_by; else delete u.proposed_by;
+  for (const k of Object.keys(u)) if (u[k] === null) delete u[k];
+  const errors = checkUx(v, u);
+  if (errors.length) throw new Error(errors.join('; '));
+  return [{ path: `ux/${personId}.json`, record: u, text: JSON.stringify(u, null, 2) + '\n', before: old }];
+}
+
 export const VAULT_SCHEMAS = { 'crm.vault/1': { writable: true }, 'crm.demo/1': { writable: true }, 'demo.twin/1': { writable: false }, 'crm.personal/1': { writable: false } };
 export const WRITABLE_SCHEMAS = Object.keys(VAULT_SCHEMAS).filter((k) => VAULT_SCHEMAS[k].writable);
 
@@ -615,6 +694,7 @@ export function checkCrm(v) {
     if (tids.has(t.id)) errors.push(`task ${t.id}: duplicate`);
     tids.add(t.id);
   }
+  for (const u of v.ux || []) errors.push(...checkUx(v, u).map((m) => `ux ${u?.person ?? '?'}: ${m}`));
   return errors;
 }
 
