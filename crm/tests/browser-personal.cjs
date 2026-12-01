@@ -46,7 +46,10 @@ function fakeWebAuthn() {
   await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me'); await p.waitForSelector('#personal');
   check(await text('#personal h2') === 'Set up your vault', `before: heading "${await text('#personal h2')}"`);
   check(!!(await p.$('#pv-setup')) && !(await p.$('#pv-token')), 'before: the form should use the kept token, not ask for one');
-  check(/org-dec00010/.test(await text('#personal .provisional')), 'before: not marked provisional');
+  check(!/org-dec|provisional/i.test(await text('main')), 'before: decision ids or "provisional" shown to the person');
+  check(await p.$eval('#pv-fold', (d) => !d.open).catch(() => false), 'before: not folded under Keep your vaults on a new browser');
+  check(await text('#pv-fold > summary') === 'Keep your vaults on a new browser', `before: fold says "${await text('#pv-fold > summary')}"`);
+  await p.click('#pv-fold > summary');
   await wide('You, before');
 
   // the page's own button: the vault service is blocked here, so it must fail plainly and stay usable
@@ -81,10 +84,18 @@ function fakeWebAuthn() {
   check(!JSON.stringify(r.pv).includes('zzzz'), 'crm.personal must hold no key');
 
   await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me'); await p.waitForSelector('#personal');
-  check(await text('#personal h2') === 'Your personal vault' && /pers0001/.test(await text('#personal')), `after: "${await text('#personal')}"`);
+  check(await text('#personal h2') === 'Your personal vault' && /Set up 2026-12-01/.test(await text('#personal')), `after: "${await text('#personal')}"`);
+  check(!/pers0001|org-dec|provisional/i.test(await text('main')), 'after: a vault id, decision id or "provisional" shown to the person');
   check(!(await p.$('#pv-setup')), 'after: the set-up form is still shown');
   await wide('You, after');
 
+  // the invitee path: no personal vault section at all
+  await p.goto(BASE + '#/me?invite=demo-0001&by=Sam%20Organiser'); await p.waitForSelector('main h1');
+  await p.evaluate(() => { try { localStorage.removeItem('crm.personal'); } catch {} });
+  await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me?invite=demo-0001&by=Sam%20Organiser'); await p.waitForSelector('main h1'); await p.waitForTimeout(300);
+  check(!(await p.$('#personal')) && !(await p.$('#pv-setup')), 'invitee path: the personal vault section is shown');
+  await p.evaluate(() => { try { sessionStorage.clear(); } catch {} });
+  await p.goto(BASE + '#/today'); await p.goto(BASE + '#/me'); await p.waitForSelector('#logout');
   p.once('dialog', (d) => d.accept());
   await p.click('#logout'); await p.waitForTimeout(800);
   check(!(await p.evaluate(() => localStorage.getItem('crm.personal'))), 'log out: crm.personal kept');

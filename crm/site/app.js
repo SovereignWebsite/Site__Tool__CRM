@@ -611,7 +611,7 @@ async function mePage() {
   ${list.length ? '' : stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`}</ul>
-  ${await personalSection()}
+  ${await personalSection(list, !!inv?.by || !!inv?.invite)}
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
   ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
   <p id="v-status" class="muted" role="status"></p>
@@ -649,46 +649,53 @@ async function syncPersonal({ add = [], remove = [], token = false } = {}) {
 }
 
 // Your personal vault (org-task0036 step 2). Provisional until org-dec00010 and org-dec00011 are decided.
-async function personalSection() {
+// The personal vault on You (org-task0036). Its design is PROVISIONAL until Dinis decides org-dec00010 (one personal vault
+// per person) and org-dec00011 (who holds the recovery key): that is said here, never to a person on the page. Hidden on the
+// invitee path (cl-1.crm.sherpa, recheck 04); for everyone else folded under "Keep your vaults on a new browser". Keys move
+// as QR pictures only (Dinis, 1 Dec 2026: "Hand-overs and keys move as QR pictures only. Never give a person a long link or
+// code text."): the recovery key and the sealed codes are shown as pictures to save, never as text.
+const qrSave = (text, name, alt) => { const src = ME.qrImage(text); return `<img src="${src}" alt="${esc(alt)}" class="qr"><p><a class="button quiet" href="${src}" download="${esc(name)}.gif">Save the picture</a></p>`; };
+const qrPick = (id, label) => `<label class="small">${esc(label)} <input id="${id}" type="file" accept="image/*"></label>`;
+async function personalSection(list, invited) {
   const pv = ME.personalVault(), made = PV_NEW, rot = PV_ROT, note = PV_NOTE; PV_NEW = null; PV_ROT = null; PV_NOTE = '';
-  const noteP = note ? `<p class="warn pv-note">${esc(note)}</p>` : '';
-  if (rot) return `<section class="pending" id="pv-rot"><h2>Your personal vault is replaced: ${esc(rot.id)}</h2>
-    <p>This is the new recovery key. The old one no longer opens your vaults' keys. This page will not show it again: copy it into your password manager now.</p>
-    <p><input id="pv-key" type="text" readonly value="${esc(rot.key)}" class="key" aria-label="New recovery key"> <button type="button" id="pv-copy" class="quiet">Copy</button></p>
-    ${rot.codes.map((c) => c.error ? `<p class="warn">${esc(c.label)}: ${esc(c.error)}</p>` : `<h3>For ${esc(c.label)}</h3><p class="small">Open this on that browser: You, Already have a personal vault, paste it. It works for 24 hours, only there.</p><img src="${ME.qrImage(c.qrText)}" alt="QR code of your new personal vault, sealed to ${esc(c.label)}" class="qr"><textarea rows="3" readonly spellcheck="false" aria-label="The sealed code for ${esc(c.label)}">${esc(c.qrText)}</textarea>`).join('')}
+  if (rot) return `<section class="pending" id="pv-rot"><h2>Your personal vault is replaced</h2>
+    <p>This picture is your new recovery key. The old one no longer opens your vaults' keys. This page will not show it again: save the picture somewhere only you can open, such as your password manager.</p>
+    ${qrSave(rot.key, 'recovery-key', 'QR picture of your new recovery key')}
+    ${rot.codes.map((c) => c.error ? `<p class="warn">${esc(c.label)}: ${esc(c.error)}</p>` : `<h3>For ${esc(c.label)}</h3><p class="small">Open this picture on that browser: You, Keep your vaults on a new browser, Already have a personal vault. It works for 24 hours, only there.</p>${qrSave(c.qrText, 'personal-vault-for-' + c.label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase(), `QR picture of your new personal vault, sealed to ${c.label}`)}`).join('')}
     <p class="small"><strong>What replacing does not do.</strong> A vault keeps its history, so a lost browser that held the old key can still read the old copy. ${rot.exposed.team_vaults.length ? `These vaults stay open to it until their keepers rotate them: ${rot.exposed.team_vaults.map(esc).join(', ')}.` : 'No vault keys were in the old copy.'} ${rot.exposed.token ? 'Your SG/Send access token too, until it is replaced at the vault service.' : ''}</p>
-    <p><button type="button" id="pv-done">I have saved it</button></p>${provisional}</section>`;
-  const provisional = '<p class="muted small provisional">Provisional: whether each person has one personal vault (org-dec00010) and how the recovery key is kept (org-dec00011) are still to be decided.</p>';
-  if (made) return `<section class="pending" id="pv-new"><h2>Your personal vault is set up: ${esc(made.id)}</h2>
-    <p>This is its recovery key. If you lose every browser on the list, it is the only way back to your vaults. This page will not show it again: copy it into your password manager now.</p>
-    <p><input id="pv-key" type="text" readonly value="${esc(made.key)}" class="key" aria-label="Recovery key"> <button type="button" id="pv-copy" class="quiet">Copy</button></p>
+    <p><button type="button" id="pv-done">I have saved it</button></p></section>`;
+  if (made) return `<section class="pending" id="pv-new"><h2>Your personal vault is set up</h2>
+    <p>This picture is its recovery key. If you lose every browser on your list, it is the only way back to your vaults. This page will not show it again: save the picture somewhere only you can open, such as your password manager.</p>
+    ${qrSave(made.key, 'recovery-key', 'QR picture of your recovery key')}
     <p class="small">It holds ${made.vaults} vault key${made.vaults === 1 ? '' : 's'}, this browser and your settings${made.token ? ', and your access token' : ''}.</p>
-    <p><button type="button" id="pv-done">I have saved it</button></p>${provisional}</section>`;
-  if (pv) return `<section class="personal" id="personal"><h2>Your personal vault</h2>${noteP}
-    <p>Set up ${esc(String(pv.created_at || '').slice(0, 10))}: <code>${esc(pv.id)}</code>. It keeps your vault keys, your browsers and your settings, encrypted; only you hold its key.</p>
+    <p><button type="button" id="pv-done">I have saved it</button></p></section>`;
+  if (invited && !pv) return '';
+  const noteP = note ? `<p class="warn pv-note">${esc(note)}</p>` : '';
+  const fold = (inner) => `<section class="personal" id="personal"><details id="pv-fold"${note ? ' open' : ''}><summary>Keep your vaults on a new browser</summary>${noteP}${inner}
+    <p id="pv-status" class="muted" role="status"></p></details></section>`;
+  if (pv) return fold(`<h2>Your personal vault</h2>
+    <p>Set up ${esc(String(pv.created_at || '').slice(0, 10))}. It keeps your vault keys, your browsers and your settings, encrypted; only you hold its key.</p>
     <p><button type="button" id="pv-load">Bring my vaults from it</button> <span class="muted small">puts the vault keys it keeps into this browser</span></p>
+    <details id="pv-add"><summary>Add a browser</summary>
+      <p class="small">On the new browser or device: open You and Log in; it shows a QR picture under 1. Choose that picture here. This browser seals your personal vault to it and adds it to your list.</p>
+      <form id="pv-add-form" class="open" autocomplete="off"><p>${qrPick('pv-add-pic', "The new browser's QR picture")}</p><textarea id="pv-add-key" rows="2" spellcheck="false" hidden aria-label="The new browser's key"></textarea>
+      <label>A name for it <input id="pv-add-name" type="text" placeholder="for example: iPad"></label><button type="submit">Seal my vault for it</button></form>
+      <div id="pv-add-out"></div></details>
     <details id="pv-browsers"><summary>Your browsers</summary><div id="pv-blist"><button type="button" id="pv-bshow" class="small">Show them</button></div></details>
     <details id="pv-rotate"><summary>Replace this vault (a browser is lost)</summary>
       <p class="small">First remove the lost browser under Your browsers. Replacing makes a new personal vault with your vault keys, settings and token, seals it to each browser still on your list, shows you a new recovery key once, and marks this one as moved. It asks for your passkey.</p>
-      <p><button type="button" id="pv-rotate-go">Replace my personal vault</button></p></details>
-    <details id="pv-add"><summary>Add a browser</summary>
-      <p class="small">On the new browser or device: open You, Log in, then Copy as text under 1. Paste it here. This browser seals your personal vault to it and adds it to your list.</p>
-      <form id="pv-add-form" class="open" autocomplete="off"><label>The new browser's key <textarea id="pv-add-key" rows="2" spellcheck="false" required></textarea></label>
-      <label>A name for it <input id="pv-add-name" type="text" placeholder="for example: iPad"></label><button type="submit">Seal my vault for it</button></form>
-      <div id="pv-add-out"></div></details>
-    <p id="pv-status" class="muted" role="status"></p>${provisional}</section>`;
-  const hasToken = await kept('token:sg-send').catch(() => false);
-  return `<section class="personal" id="personal"><h2>Set up your vault</h2>${noteP}
-    <p>One vault that is only yours. It keeps the keys to your vaults, the browsers you use and your settings, encrypted, so a new browser can get them back. You see its recovery key once.</p>
-    <form id="pv-setup" class="open" autocomplete="off">
-      ${hasToken ? '<p class="muted small">Your access token kept in this browser is used, and kept in the vault too.</p>' : '<label>SG/Send access token <input id="pv-token" type="password" spellcheck="false" required></label>'}
-      <button type="submit">Set up your vault</button></form>
-    <details id="pv-have"><summary>Already have a personal vault?</summary>
-      <form id="pv-code-form" class="open" autocomplete="off"><label>From another of your browsers: paste what it gave you <textarea id="pv-code" rows="2" spellcheck="false" required></textarea></label>
+      <p><button type="button" id="pv-rotate-go">Replace my personal vault</button></p></details>`);
+  const have = `<details id="pv-have"${list.length ? '' : ' open'}><summary>Already have a personal vault?</summary>
+      <form id="pv-code-form" class="open" autocomplete="off"><p class="small">From another of your browsers: choose the QR picture it made for this one.</p><p>${qrPick('pv-code-pic', 'The picture')}</p>
+      <textarea id="pv-code" rows="2" spellcheck="false" hidden aria-label="The sealed code"></textarea>
       <p id="pv-code-from" class="small" hidden></p>
       <label class="check"><input id="pv-mine" type="checkbox" required> My other browser's You page shows this same key, and I brought this from it</label><button type="submit">Open my personal vault</button></form>
-      <form id="pv-rec-form" class="open" autocomplete="off"><label>Lost every browser? Your recovery key <input id="pv-rec" type="password" spellcheck="false" required></label><button type="submit">Recover</button></form></details>
-    <p id="pv-status" class="muted" role="status"></p>${provisional}</section>`;
+      <form id="pv-rec-form" class="open" autocomplete="off"><p class="small">Lost every browser? Choose the picture of your recovery key.</p><p>${qrPick('pv-rec-pic', 'The picture')}</p><input id="pv-rec" type="password" spellcheck="false" hidden aria-label="Recovery key"><button type="submit">Recover</button></form></details>`;
+  if (!list.length) return fold(have);
+  return fold(`<h2>Set up your vault</h2>
+    <p>One vault that is only yours. It keeps the keys to your vaults, the browsers you use and your settings, encrypted, so a new browser can get them back. You see its recovery key once, as a picture to save.</p>
+    <form id="pv-setup" class="open" autocomplete="off"><div id="pv-token-slot"></div><button type="submit">Set up your vault</button></form>
+    ${have}`);
 }
 
 function importPage() {
@@ -873,6 +880,8 @@ function wireActions() {
   $('#pv-setup')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const st = (t, bad) => { const el = $('#pv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
+    // The token is asked for only once the person chose to set it up, and only if none is kept here.
+    if (!$('#pv-token') && !(await kept('token:sg-send').catch(() => false))) { $('#pv-token-slot').innerHTML = '<label>Your SG/Send access token, used once to make the vault <input id="pv-token" type="password" spellcheck="false" required></label>'; $('#pv-token').focus(); st('Your access token is needed once, to make the vault.'); return; }
     const token = ($('#pv-token')?.value || '').trim(); if ($('#pv-token')) $('#pv-token').value = '';
     const btn = ev.target.querySelector('button'); btn.disabled = true;
     try {
@@ -903,17 +912,22 @@ function wireActions() {
   };
   $('#pv-bshow')?.addEventListener('click', (ev) => pvBusy(ev.target, showBrowsers));
   $('#pv-add-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); pvBusy(ev.target.querySelector('button'), async () => {
+    if (!$('#pv-add-key').value.trim()) throw new Error("choose the new browser's QR picture first");
     const r = await ME.sealPersonalFor($('#pv-add-key').value, $('#pv-add-name').value);
     pvSt('Adding it to your list…');
     const { vault, p } = await openPersonal(await ME.personalKey());
     const f = browserFile(p, { add: r.browser, by_fp: (await ME.thisBrowser()).fp, at: nowIso() });
     await writeFiles(vault, await pvToken(p), [f]);
     $('#pv-add-key').value = '';
-    $('#pv-add-out').innerHTML = `<p><strong>${esc(r.browser.label)} added.</strong> Open this on that browser: You, Already have a personal vault, paste it. It works for 24 hours, only there.</p>
-      <img src="${ME.qrImage(r.qrText)}" alt="QR code of your personal vault, sealed to the new browser" class="qr">
-      <textarea rows="3" readonly spellcheck="false" aria-label="The sealed code as text">${esc(r.qrText)}</textarea>`;
+    $('#pv-add-out').innerHTML = `<p><strong>${esc(r.browser.label)} added.</strong> Open this picture on that browser: You, Keep your vaults on a new browser, Already have a personal vault. It works for 24 hours, only there.</p>
+      ${qrSave(r.qrText, 'personal-vault-for-' + r.browser.label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase(), 'QR picture of your personal vault, sealed to the new browser')}`;
     pvSt('');
   }); });
+  // QR pictures in, for the new browser's key, a sealed code and the recovery key (keys move as pictures only).
+  for (const [pic, field] of [['#pv-add-pic', '#pv-add-key'], ['#pv-code-pic', '#pv-code'], ['#pv-rec-pic', '#pv-rec']]) $(pic)?.addEventListener('change', async (ev) => {
+    const f = ev.target.files?.[0]; if (!f) return;
+    try { $(field).value = (await qrFromPicture(f)).trim(); $(field).dispatchEvent(new Event('input')); pvSt('Picture read.'); } catch (e) { pvSt('Not read: ' + e.message, true); }
+  });
   $('#pv-code')?.addEventListener('input', () => { const fp = ME.sealedFrom($('#pv-code').value), el = $('#pv-code-from'); if (!el) return; el.hidden = !fp; el.textContent = fp ? `Sealed by the browser with the key ${fp}. On that browser, You shows "This browser's key": check it is the same.` : ''; });
   $('#pv-rotate-go')?.addEventListener('click', (ev) => pvBusy(ev.target, async () => {
     await ME.unlock({ step: true });
@@ -931,6 +945,7 @@ function wireActions() {
     PV_ROT = { id: newId, key, codes, exposed: r.exposed }; route();
   }));
   $('#pv-code-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); pvBusy(ev.target.querySelector('button'), async () => {
+    if (!$('#pv-code').value.trim()) throw new Error('choose the picture your other browser made first');
     const o = await ME.openPersonalCode($('#pv-code').value);
     pvSt('Opening your personal vault…');
     const { p } = await openPersonal(o.key);
@@ -939,7 +954,8 @@ function wireActions() {
   }); });
   $('#pv-rec-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); pvBusy(ev.target.querySelector('button'), async () => {
     const key = $('#pv-rec').value.trim(); $('#pv-rec').value = '';
-    if (keyKind(key) !== 'vault') throw new Error('that does not look like a vault key (a read key cannot add this browser)');
+    if (!key) throw new Error('choose the picture of your recovery key first');
+    if (keyKind(key) !== 'vault') throw new Error('that picture is not a recovery key');
     await ME.unlock({ step: true });
     pvSt('Opening your personal vault…');
     const { vault, p } = await openPersonal(key), me = await ME.thisBrowser(), at = nowIso();

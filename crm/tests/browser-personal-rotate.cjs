@@ -83,11 +83,12 @@ const vk = (fill, id) => ['sgit', 'private', 'vault', ''].join('_') + fill.repea
 
   // on the page: who sealed a pasted code; Replace my personal vault asks the passkey, then says the service is blocked
   await B.p.goto(BASE + '#/today'); await B.p.goto(BASE + '#/me'); await B.p.waitForSelector('#personal');
-  await B.p.click('#pv-have summary'); await B.p.fill('#pv-code', rot.code);
+  await B.p.click('#pv-fold > summary'); await B.p.click('#pv-have summary');
+  await B.p.evaluate((c) => { const t = document.querySelector('#pv-code'); t.value = c; t.dispatchEvent(new Event('input')); }, rot.code); // as the picture reader fills it
   check((await text(B.p, '#pv-code-from')).includes(A.fp), `B: the pasted code does not show who sealed it: "${await text(B.p, '#pv-code-from')}"`);
-  await A.p.goto(BASE + '#/today'); await A.p.goto(BASE + '#/me'); await A.p.waitForSelector('#pv-rotate');
+  await A.p.goto(BASE + '#/today'); await A.p.goto(BASE + '#/me'); await A.p.waitForSelector('#pv-rotate', { state: 'attached' });
   const a0 = A.st.prompts;
-  await A.p.click('#pv-rotate summary'); await A.p.click('#pv-rotate-go');
+  await A.p.click('#pv-fold > summary'); await A.p.click('#pv-rotate summary'); await A.p.click('#pv-rotate-go');
   await A.p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
   check(A.st.prompts - a0 === 1, `Replace: ${A.st.prompts - a0} passkey prompts, want 1 (a step)`);
   check(/^Not done: /.test(await text(A.p, '#pv-status')), `Replace: status "${await text(A.p, '#pv-status')}"`);

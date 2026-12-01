@@ -64,7 +64,7 @@ function fakeWebAuthn() {
   check(/^Your personal vault was not updated \(/.test(await text('#v-status')), `forget: status "${await text('#v-status')}"`);
   check(!(await p.$('[data-forgetv="locl0001"]')), 'forget: the vault is still listed here');
   // Your browsers, Show them
-  await p.click('#pv-browsers summary'); await p.click('#pv-bshow');
+  await p.click('#pv-fold > summary'); await p.click('#pv-browsers summary'); await p.click('#pv-bshow');
   await p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
   check(/^Not done: /.test(await text('#pv-status')), `Your browsers: status "${await text('#pv-status')}"`);
   const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, `page is ${sw} px wide`);

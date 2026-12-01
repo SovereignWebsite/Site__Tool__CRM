@@ -51,7 +51,7 @@ const AT = '2026-12-01T15:00:00Z';
   // A's You page: Bring my vaults, Add a browser; Bring my vaults meets the blocked service and says so
   await A.p.goto(BASE + '#/today'); await A.p.goto(BASE + '#/me'); await A.p.waitForSelector('#personal');
   check(!!(await A.p.$('#pv-load')) && !!(await A.p.$('#pv-add-form')), 'A: no Bring my vaults or Add a browser');
-  await A.p.click('#pv-load');
+  await A.p.click('#pv-fold > summary'); await A.p.click('#pv-load');
   await A.p.waitForFunction(() => /^Not done: /.test(document.querySelector('#pv-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
   check(/^Not done: /.test(await text(A.p, '#pv-status')), `A: blocked service, status "${await text(A.p, '#pv-status')}"`);
   check(await A.p.$eval('#pv-load', (x) => !x.disabled).catch(() => false), 'A: Bring my vaults stays disabled after a failure');
