@@ -293,12 +293,14 @@ const UX_FIELDS = ['schema', 'person', 'profile', ...UX_AGENT_FIELDS, 'updated_a
 // Built-in profiles, used with no file. They say what the app's menus say today (crm-ux-035, crm/site/firstvisit.mjs
 // navFor), so reading crm.ux/1 with no file changes nobody's menu (a test holds uxFor and navFor together):
 //   owner: decisions, today, board, people (fixed, as navFor's OWNER_NAV), nothing under More;
-//   member: the vault's menu, with import, threads and hot under More (navFor's MORE_IDS);
+//   member: the vault's menu, with import and threads under More; never the hot list; People only under More, as "The
+//   team", when the vault has a team member or agent to show (cl-1.crm.design after the sherpa's walk 16, via
+//   cl-1.crm.admin-dev (6), 1 Dec 2026, 22:05 UTC);
 //   invitee: no menu yet; power: the whole menu.
 // home, design, theme and density are null with no file: the app keeps its own (the design's home, the saved theme).
 export const UX_BUILT_IN = {
   invitee: { sections: [], more: [], off: ['ask', 'board_filters', 'add_company', 'import', 'requests', 'open_with_key', 'personal_vault'] },
-  member: { sections: null, more: ['import', 'threads', 'hot'], off: ['import'] },
+  member: { sections: null, more: ['import', 'threads'], off: ['import'] },
   owner: { sections: ['decisions', 'today', 'board', 'people'], more: [], off: [] },
   power: { sections: null, more: [], off: [] },
 };
@@ -349,6 +351,15 @@ export function uxFor(v, personId, { profile = 'member' } = {}) {
   // no file, a member or power user whose vault's menu has no today gets it first; with a file that leaves it out, it is
   // added at the end. A vault that lists today keeps it where it is.
   if (!sections.includes('today') && (file ? Array.isArray(file.sections) : base.sections === null)) { if (file) sections.push('today'); else sections.unshift('today'); more = more.filter((x) => x !== 'today'); }
+  // A member's role decides what may appear at all, file or not (design after walk 16): never the hot list; People never in
+  // sections, and under More, last, only when the vault has someone of type team or agent (synthetic users alone do not).
+  if (prof === 'member') {
+    for (const x of ['hot', 'people']) if (file && (file.sections || []).includes(x)) notes.push(`section ${x} is not shown to a member${x === 'people' ? '; under More when the vault has a team' : ''}`);
+    const g = peopleByType(v), team = g.team.length + g.agent.length > 0;
+    sections = sections.filter((x) => x !== 'hot' && x !== 'people');
+    more = more.filter((x) => x !== 'hot' && x !== 'people');
+    if (team && menu.includes('people')) more.push('people');
+  }
   const features = Object.fromEntries(UX_FEATURES.map((k) => [k, !base.off.includes(k)]));
   for (const [k, b] of Object.entries(file?.features || {})) if (UX_FEATURES.includes(k) && typeof b === 'boolean') features[k] = b; else notes.push(`feature ${k} ignored`);
   // Read leniently: a value outside the lists falls back to the app's own default (null), with a note.
