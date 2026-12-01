@@ -613,11 +613,12 @@ function nextPane() { QUEUE = oneQueue(); return nextHost(); }
 // browser's own seen-state or any vault.
 const DEMO_MEMBER = 'Sam Example';
 // The demo member's steps (cl-1.crm.design after walk 17): the welcome, the Lead board, then its overdue follow-up. Each
-// finishes when its page is opened (done_when visited; target when it differs from the action's address).
+// finishes when its page is opened (done_when visited), and the follow-up when one is logged on that company in this tab
+// (done_when logged; sherpa walk 18: opening the form is not answering it).
 const DEMO_MEMBER_NEXT = [
   { id: 'demo:welcome', kind: 'demo', title: 'Read the welcome', why: 'Two minutes: who\'s here and what the team is doing', action: { label: 'Read the welcome', href: '#/welcome' }, done_when: { kind: 'visited' } },
   { id: 'demo:board', kind: 'demo', title: 'Look at the Lead board', why: 'Where each company is, and who is on it. Two of them are yours.', action: { label: 'Open the Lead board', href: '#/board' }, done_when: { kind: 'visited' } },
-  { id: 'lead:o06', kind: 'demo', title: 'Answer your first follow-up', why: 'Example Ventures (demo) is yours, and its next step is overdue.', action: { label: 'Log the follow-up', href: '#/company/o06?log=1' }, done_when: { kind: 'visited', target: '#/company/o06' } },
+  { id: 'lead:o06', kind: 'demo', title: 'Answer your first follow-up', why: 'Example Ventures (demo) is yours, and its next step is overdue.', action: { label: 'Log the follow-up', href: '#/company/o06?log=1' }, done_when: { kind: 'logged', org: 'o06' } },
 ];
 // The demo member's steps finish like anyone's (sherpa walk 17: Read the welcome looped): a visited step is done once its
 // page was opened in the member view. Kept in this tab only (sessionStorage), as the demo member keeps nothing.
@@ -625,7 +626,8 @@ const DM_SEEN = 'demo-member';
 const dmStore = () => { try { return sessionStorage; } catch { return null; } };
 function demoNextPane() {
   const st = dmStore(), seen = st ? FV.readSeen(st, DM_SEEN).visited : new Set();
-  QUEUE = DEMO_MEMBER_NEXT.filter((x) => !(x.done_when?.kind === 'visited' && seen.has(x.done_when.target || x.action.href)));
+  const logged = (org) => (V?.actions || []).some((a) => a?.org === org);
+  QUEUE = DEMO_MEMBER_NEXT.filter((x) => !((x.done_when?.kind === 'visited' && seen.has(x.action.href)) || (x.done_when?.kind === 'logged' && logged(x.done_when.org))));
   return nextHost();
 }
 function onNextAct(id) {
@@ -761,7 +763,8 @@ async function doPending() {
     try { await writeFiles(CRMV, token, p.files.map(({ path, text }) => ({ path, text }))); } catch (e) { $('#w-go').disabled = false; return st('Not written: ' + e.message, true); }
   }
   for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
-  V = readVault(FILES, { vault_id: V?.vault_id });
+  // In the demo's member view Sam's leads stay Sam's after a write (the overlay is laid again; the files stay as written).
+  V = readVault(MODE === 'demo' && demoMemberOn() ? demoMemberFiles(FILES) : FILES, { vault_id: V?.vault_id });
   // A hot-list change closes its form once written.
   if (location.hash.startsWith('#/hot?')) history.replaceState(null, '', '#/hot');
   PENDING = null; route();

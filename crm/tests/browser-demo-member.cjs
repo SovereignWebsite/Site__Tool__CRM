@@ -82,6 +82,18 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(/The rest is in the menu; your other vaults are under You\./.test(await text('main')), `${width} member: the welcome does not say where the rest is`);
     await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
     check(!/Read the welcome/.test(await text('main')) && /^Next for you Look at the Lead board/.test(await text('.next-for-you')), `${width} member: Today did not move on after the welcome`);
+    // Walk 18: the follow-up step finishes when one is logged, not when its form opens; Sam's leads stay Sam's after the write.
+    await go(p, BASE + '#/board'); await go(p, BASE + '#/today'); await p.locator('.next-for-you').waitFor();
+    check(/^Next for you Answer your first follow-up/.test(await text('.next-for-you')), `${width} member: Today's third step is "${(await text('.next-for-you')).slice(0, 80)}"`);
+    await go(p, BASE + '#/company/o06?log=1'); await p.locator('#a-sum').waitFor();
+    await go(p, BASE + '#/today'); await p.locator('.next-for-you').waitFor();
+    check(/^Next for you Answer your first follow-up/.test(await text('.next-for-you')), `${width} member: opening the form finished the follow-up step`);
+    await go(p, BASE + '#/company/o06?log=1'); await p.locator('#a-sum').waitFor();
+    await p.fill('#a-sum', 'Rang them after the summit (demo)'); await p.locator('#log-action').evaluate((f) => f.requestSubmit());
+    await p.locator('#w-go').click(); await p.locator('#w-go').waitFor({ state: 'detached' });
+    await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
+    check(!/Answer your first follow-up/.test(await text('main')), `${width} member: the follow-up step stays after one was logged`);
+    check(/Example Ventures \(demo\)/.test(await text('.dash-you')), `${width} member: Example Ventures is no longer Sam's after the write: ${(await text('.dash-you')).slice(0, 160)}`);
     // The role decides routes too: #/hot by address is not here for a member.
     await go(p, BASE + '#/hot'); check(await text('main h1') === 'That page is not here', `${width} member: #/hot shows "${await text('main h1')}"`);
     await go(p, BASE + '#/me'); await settle(p, '.demo-member');
