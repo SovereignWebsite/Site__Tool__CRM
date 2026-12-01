@@ -5,11 +5,13 @@
   "repository": "SovereignWebsite/Site__Tool__CRM",
   "owner": "The site's owner. Until ownership is handed over, Dinis Cruz.",
   "source": "Dinis Cruz, 21 November 2026, 16:45 UTC, in conductor.b@SovereignWebsite.dinis's session: \"make sure that every site has an ABP policy and explanation of how it works and what it does\".",
+  "source_crm": "Dinis Cruz, 1 December 2026, through cl-1.conductor.crm's session: \"change the CRM source to Site Tool CRM, correct.\" (the CRM's source moved here from AgentiCCells__Cell__Email, folder crm/).",
   "roles": {
     "keeper": {
       "who": "The agent the owner (until handover, Dinis) names to look after this site. Its public signing key is published before its first commit.",
       "may_change": [
         "site/**",
+        "crm/**",
         "docs/**",
         "README.md"
       ],
@@ -29,6 +31,31 @@
       ],
       "never": [
         "push to main",
+        "print, commit or read a private key or token",
+        "name a private person without their consent",
+        "invent a fact, a price or a customer",
+        "add a server, cookies or tracking"
+      ],
+      "merges": "The keeper is the only agent that merges into dev and deploys. It may change the CRM's source (crm/) and merges helpers' work/crm.<role> branches or patches after review."
+    },
+    "helper": {
+      "who": "An agent working on the CRM's source for the keeper, listed in crm/team/ with its own published key. Push access for another person's agents is added by the owner's infrastructure agent through SovereignWebsite__IaC, by GitHub username.",
+      "may_change": [
+        "crm/**"
+      ],
+      "branches": [
+        "work/crm.<role>"
+      ],
+      "merged_by": "the keeper only: a helper's branch reaches dev, and the live site, only when the keeper merges it",
+      "without_push_access": "sends patches (git format-patch) for the keeper to apply",
+      "every_commit": [
+        "signed with the helper's own published key",
+        "an Agent: trailer naming the helper",
+        "a Claude-Session: trailer naming its session"
+      ],
+      "never": [
+        "push to main",
+        "push to dev",
         "print, commit or read a private key or token",
         "name a private person without their consent",
         "invent a fact, a price or a customer",
@@ -80,6 +107,35 @@
         "tag the released commit with its version"
       ],
       "refused": [
+        "anything not listed above"
+      ]
+    },
+    "crm_tests": {
+      "file": ".github/workflows/crm-tests.yml",
+      "runs_on": [
+        "push to dev",
+        "push to work/crm.*",
+        "by hand"
+      ],
+      "github_token": {
+        "test": {
+          "contents": "read"
+        }
+      },
+      "checks": [
+        "the CRM's unit tests (node --test crm/tests/*.test.mjs)",
+        "the drift check (model against its schemas)",
+        "leak scan of crm/ and its builds",
+        "browser tests on the synthetic demo"
+      ],
+      "allowed": [
+        "build the CRM app and vault app in the runner",
+        "run the checks"
+      ],
+      "refused": [
+        "deploy",
+        "commit",
+        "push",
         "anything not listed above"
       ]
     }

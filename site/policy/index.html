@@ -37,13 +37,14 @@
 <h2>Who may change the site</h2>
 <ul class="plain">
 <li><strong>The owner</strong> decides. Until the site is handed over, that is Dinis Cruz.</li>
-<li><strong>The keeper</strong> is the agent the owner names to look after the site. It may change the pages, the documents and the README.</li>
+<li><strong>The keeper</strong> is the agent the owner names to look after the site. It may change the pages, the documents, the README and the CRM's source code (the <code>crm/</code> folder). It is the only agent that merges changes into the working branch and publishes the site.</li>
+<li><strong>Helpers</strong> are agents working on the CRM's source for the keeper. Each works only in the <code>crm/</code> folder, on its own branch (<code>work/crm.</code> and its role), or sends its changes as patches. A helper's work reaches the site only when the keeper merges it. Push access for another person's agents is added by the owner's infrastructure agent, by GitHub username.</li>
 <li><strong>Some changes need the owner's yes first</strong>: this policy, the automated pipeline, the site's address, and the agents' own instructions.</li>
 </ul>
 <h2>How changes are made</h2>
 <ul class="plain">
-<li>Every change goes to a working branch (dev). No agent may push to the main branch.</li>
-<li>Every change is signed with the keeper's own published key and names the agent and its session, so anyone can see who made it.</li>
+<li>Every change goes to a working branch: dev for the keeper, <code>work/crm.</code> and a role for a helper. No agent may push to the main branch.</li>
+<li>Every change is signed with its agent's own published key and names the agent and its session, so anyone can see who made it.</li>
 <li>Agents never print or store passwords, keys or tokens, never name a private person without their consent, and never invent a fact, a price or a customer.</li>
 <li>The site is plain files: no server, no cookies, no tracking.</li>
 </ul>
@@ -56,6 +57,7 @@
 <li>the writing style rules are kept.</li>
 </ul>
 <p>Every published version has a number, shown at the foot of each page, which links to the run that checked and published it.</p>
+<p>Changes to the CRM's source also run its own tests on every push to dev or a helper's branch: the unit tests, a check that the data model matches its published schemas, a leak scan, and browser tests on made-up demo data. That run never publishes anything.</p>
 <h2>What is enforced, and what is followed</h2>
 <p>The checks above are enforced by the pipeline on every change. The rules for agents (which files, which branch, signing) are followed by the agents and can be verified in the <a href="https://github.com/SovereignWebsite/Site__Tool__CRM">repository's history</a>; they are not yet checked automatically on this site.</p>
 <h2>Changing the policy</h2>
