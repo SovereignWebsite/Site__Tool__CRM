@@ -1,6 +1,6 @@
 ## Every page and the question it answers
 
-Vault (none), at 2026-12-01T21:18:49Z. Human view: /admin/pages/
+Vault (none), at 2026-12-01T22:59:50Z. Human view: /admin/pages/
 
 ### pages (13)
 
@@ -18,7 +18,7 @@ Vault (none), at 2026-12-01T21:18:49Z. Human view: /admin/pages/
 | guide | Guide | /guide/ | Where do I start, and what should I avoid in my role? | 3 | U3 Answers its question | v7 | U4: a second clean cold walk and real use (a new agent finds its role's lessons) |
 | people | People | #/people | Who do we know, and who needs us next? | 3 | U3 Answers its question | v1.1 | U4: a second clean cold walk and real use; an agent view at a fetchable path that leads with the answer |
 | today | Today | #/today | What should I do first today? | 3 | U3 Answers its question | v1.2 | U4: a second clean walk plus real use by a member (not the demo). Company cards: only overdue or due in 7 days, at most 5, then All companies (N) on the Board ( |
-| welcome | Welcome | #/welcome | I have just opened this vault for the first time: what is it, what do I do first, and where do I stand? | 3 | U3 Answers its question | v1.4 | Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU) |
+| welcome | Welcome | #/welcome | I have just opened this vault for the first time: what is it, what do I do first, and where do I stand? | 3 | U3 Answers its question | v1.5 | Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU) |
 
 ---
 
@@ -106,7 +106,7 @@ What should I do first today?U3v1.2U4: a second clean walk plus real use by a me
 
 `#/welcome`
 
-I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?U3v1.4Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)
+I have just opened this vault for the first time: what is it, what do I do first, and where do I stand?U3v1.5Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU)
 
 ## By UX level
 

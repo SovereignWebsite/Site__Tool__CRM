@@ -4,11 +4,11 @@
  "title": "Every agent, and what it is wired to",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T21:18:49Z",
+ "at": "2026-12-01T22:59:50Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.map/1",
-  "read": "2026-12-01T21:18Z",
+  "read": "2026-12-01T22:59Z",
   "sessions_shown": false,
   "sessions_checked": "2026-12-01T13:12Z",
   "sessions_checked_from": "account A (cl-1)",
@@ -70,6 +70,15 @@
      "cl-1.crm.qa@SovereignWebsite.dinis"
     ],
     "why": "Newly started, or its file has no updated time: check it has begun."
+   },
+   {
+    "kind": "idle",
+    "title": "Quiet for 2 to 5 days",
+    "agents": [
+     "c.crm.flows@SovereignWebsite.dinis",
+     "c.crm.fractal@SovereignWebsite.dinis"
+    ],
+    "why": "Ask what they wait on."
    },
    {
     "kind": "missing",
@@ -228,44 +237,44 @@
       "branch": "dev"
      }
     ],
-    "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
-      "hash": "b7bfbca",
-      "time": "2026-12-01T21:16:49+00:00",
-      "subject": "crm/workshop/decisions: walk 14, Review and answer goes to the first waiting decision; the team credit on the experiment page",
+      "hash": "7fdf705",
+      "time": "2026-12-01T22:58:40+00:00",
+      "subject": "crm/admin/page-workflows: welcome v1.5, the member profile after the partial graduation, with sherpa walks 14, 15 and 17",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "4e2f532",
-      "time": "2026-12-01T21:16:08+00:00",
-      "subject": "site/admin: regenerated (org-task0044 slice 1)",
+      "hash": "794b591",
+      "time": "2026-12-01T22:52:16+00:00",
+      "subject": "site/app: rebuild with the member's welcome, its first screen and closed folds",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "266d98b",
-      "time": "2026-12-01T21:13:55+00:00",
-      "subject": "site/app: rebuild with the person's CRM UX in the menu (org-task0044 slice 1)",
+      "hash": "9e33635",
+      "time": "2026-12-01T22:52:13+00:00",
+      "subject": "crm/site: the member's welcome, graduated in part: everything below the next step folded",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "1d72efb",
-      "time": "2026-12-01T21:07:31+00:00",
-      "subject": "crm/site: org-task0044 slice 1 prep, the menu rule as pure functions and the More fold's markup",
+      "hash": "937953e",
+      "time": "2026-12-01T22:47:47+00:00",
+      "subject": "site/app: rebuild with design's four changes after walk 17 (the member's welcome, queue and leads)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "36af9ef",
-      "time": "2026-12-01T21:07:31+00:00",
-      "subject": "crm/site: org-task0044 slice 1, the app reads a person's CRM UX (read only)",
+      "hash": "fd42a26",
+      "time": "2026-12-01T22:47:43+00:00",
+      "subject": "crm/site: after walk 17, the demo member's welcome, three steps, two leads of Sam's, and no #/hot",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
@@ -290,7 +299,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T21:16:49+00:00",
+    "last_activity": "2026-12-01T22:58:40+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -432,7 +441,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -464,7 +473,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [],
     "has_session": true,
@@ -490,7 +499,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -606,7 +615,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -638,7 +647,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [],
     "has_session": true,
@@ -664,7 +673,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {

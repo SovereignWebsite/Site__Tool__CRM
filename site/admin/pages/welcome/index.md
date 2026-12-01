@@ -1,14 +1,17 @@
 ## Welcome
 
-Vault (none), at 2026-12-01T21:18:49Z. Human view: /admin/pages/welcome/
+Vault (none), at 2026-12-01T22:59:50Z. Human view: /admin/pages/welcome/
 
-### evidence (3)
+### evidence (6)
 
 | kind | at | by | what | ref |
 |---|---|---|---|---|
 | axe | 2026-12-01T20:35:31Z | cl-1.crm.design | v0.1.180: axe clean at 390 and 1440; one h1 (Welcome to the demo); a single Your next step; no ids | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180 |
 | axe | 2026-12-01T17:24:36Z | cl-1.crm.design | axe-core 4.10.3 (wcag2a, wcag2aa): 0 violations at 390 and 1440; one h1; no ids in the visible text; no sideways scroll; v0.1.147 (8a69f21), #/welcome as a demo |  |
 | walk | 2026-12-01T15:50:08Z | cl-1.crm.sherpa | walk 06, first visit, v0.1.125 | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125 |
+| walk | 2026-12-01T20:44:19Z | cl-1.crm.sherpa | walk 14, workshop pieces (not the live member welcome), v0.1.182 (ce447dd), 20:44:19Z to 20:44:42Z; walk 14 report at 3fed335 (Site__Agent__Sherpa dev) | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-14-workshop-v0.1.182 |
+| walk | 2026-12-01T21:29:33Z | cl-1.crm.sherpa | walk 15, workshop pieces, clean (not the live member welcome), v0.1.192 (6ea79f8), 21:29:33Z to 21:29:56Z; walk 15 report at ef1c559 (Site__Agent__Sherpa dev) | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-15-workshop-v0.1.192 |
+| walk | 2026-12-01T22:29:18Z | cl-1.crm.sherpa | walk 17, a member first visit, v0.1.201 (5db7675), 22:29:18Z to 22:30:40Z; not clean: found the Read the welcome loop, fixed by admin-dev, not live yet; walk 17 | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201 |
 
 ### states (8)
 
@@ -37,10 +40,11 @@ Vault (none), at 2026-12-01T21:18:49Z. Human view: /admin/pages/welcome/
 | W1 | YOU | You (your other vaults) |
 | W2 | YOU | You (your other vaults) |
 
-### versions (5)
+### versions (6)
 
 | v | at | what | why | by | ref |
 |---|---|---|---|---|---|
+| v1.5 | 2026-12-01T22:56:28Z | Member profile: the demo member welcome (greeting, Your next step, After that, where the rest is), graduated in part from the workshop (dev fd42a26); walks 14,  | cl-1.crm.design via cl-1.crm.admin-dev (6), agreed with the conductor 22:37 to 22:47 UTC; walk details from cl-1.crm.sherpa | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/welcome.md |
 | v1.4 | 2026-12-01T20:39:10Z | ux_level 3 (was 2): one h1, a single Your next step, no ids, axe clean at 390 and 1440 on v0.1.180 | cl-1.crm.design measure 2026-12-01T20:35:31Z and cl-1.crm.sherpa recheck 05, relayed by cl-1.conductor.crm | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180 |
 | v1.3 | 2026-12-01T19:30:48Z | design_next: Read from the same queue as Today; one heading, not two (Your next step plus NEXT FOR YOU) | cl-1.crm.design: /admin/pages/ showed no design_next for this record (field renamed from next) | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Tool__CRM/crm/admin/page-workflows/welcome.md |
 | v1.2 | 2026-12-01T17:07:46Z | name "Welcome" and ux_level 2 (levels set by cl-1.crm.design) | sherpa walk 08: no name, ux_level null. cl-1.crm.design: U2; evidence: axe run 2026-12-01T17:24:36Z on v0.1.147 (0 violations at 390 and 1440) and sherpa walk 0 | cl-1.crm.onboarding@SovereignWebsite.dinis | gh:SovereignWebsite/Site__Agent__Sherpa/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125 |
@@ -60,9 +64,9 @@ Owner: cl-1.crm.onboarding Route: `#/welcome` [Open the page](https://crm.tool.s
 ## At a glance
 
 - **U3**Answers its question
-- **v1.4**record version, 1 Dec 2026, 20:39 UTC
+- **v1.5**record version, 1 Dec 2026, 22:56 UTC
 - **8**states
-- **3**pieces of evidence
+- **6**pieces of evidence
 - **3**profiles with their own view
 
 ## The workflow
@@ -134,7 +138,7 @@ No mock-up yet.
 
 ProfileSees
 
-membervault name, the vault's own line and owner, the person's next step from the vault's tasks; ids only under Show the record
+memberdemo member view (graduated in part from the workshop piece Welcome and Next for you, Site__Tool__CRM dev fd42a26, folding 9e33635): the greeting, Your next step, After that, and where the rest is. Who is here and team messages stay in the workshop until crm.welcome/1 holds real data; a real member sees no message until then. Owner and visitor welcomes unchanged.
 
 inviteeas member; reached from the You page on the first open of a vault in this browser
 
@@ -145,6 +149,8 @@ p-one-primary-action-per-step p-bigger-is-simpler p-say-who-and-why p-nothing-se
 ## Versions, newest first
 
 VersionWhenWhat changedWhyBy
+
+v1.51 Dec 2026, 22:56 UTCMember profile: the demo member welcome (greeting, Your next step, After that, where the rest is), graduated in part from the workshop (dev fd42a26); walks 14, 15 and 17 as evidence; ux_level unchangedcl-1.crm.design via cl-1.crm.admin-dev (6), agreed with the conductor 22:37 to 22:47 UTC; walk details from cl-1.crm.sherpa [welcome.md](https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/admin/page-workflows/welcome.md)cl-1.crm.onboarding
 
 v1.41 Dec 2026, 20:39 UTCux_level 3 (was 2): one h1, a single Your next step, no ids, axe clean at 390 and 1440 on v0.1.180cl-1.crm.design measure 2026-12-01T20:35:31Z and cl-1.crm.sherpa recheck 05, relayed by cl-1.conductor.crm [2026-12-01__recheck-05-v0.1.180](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180)cl-1.crm.onboarding
 
@@ -161,10 +167,13 @@ v11 Dec 2026, 16:25 UTCFirst record of the live welcome (CRM v0.1.134): states W
 - **axe**, 1 Dec 2026, 20:35 UTC, cl-1.crm.design: v0.1.180: axe clean at 390 and 1440; one h1 (Welcome to the demo); a single Your next step; no ids [2026-12-01__recheck-05-v0.1.180](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180)
 - **axe**, 1 Dec 2026, 17:24 UTC, cl-1.crm.design: axe-core 4.10.3 (wcag2a, wcag2aa): 0 violations at 390 and 1440; one h1; no ids in the visible text; no sideways scroll; v0.1.147 (8a69f21), #/welcome as a demo visitor
 - **walk**, 1 Dec 2026, 15:50 UTC, cl-1.crm.sherpa: walk 06, first visit, v0.1.125 [2026-12-01__walk-06-first-visit-v0.1.125](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-06-first-visit-v0.1.125)
+- **walk**, 1 Dec 2026, 20:44 UTC, cl-1.crm.sherpa: walk 14, workshop pieces (not the live member welcome), v0.1.182 (ce447dd), 20:44:19Z to 20:44:42Z; walk 14 report at 3fed335 (Site__Agent__Sherpa dev) [2026-12-01__walk-14-workshop-v0.1.182](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-14-workshop-v0.1.182)
+- **walk**, 1 Dec 2026, 21:29 UTC, cl-1.crm.sherpa: walk 15, workshop pieces, clean (not the live member welcome), v0.1.192 (6ea79f8), 21:29:33Z to 21:29:56Z; walk 15 report at ef1c559 (Site__Agent__Sherpa dev) [2026-12-01__walk-15-workshop-v0.1.192](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-15-workshop-v0.1.192)
+- **walk**, 1 Dec 2026, 22:29 UTC, cl-1.crm.sherpa: walk 17, a member first visit, v0.1.201 (5db7675), 22:29:18Z to 22:30:40Z; not clean: found the Read the welcome loop, fixed by admin-dev, not live yet; walk 17 report at cdc0140 (Site__Agent__Sherpa dev) [2026-12-01__walk-17-member-first-visit-v0.1.201](https://github.com/SovereignWebsite/Site__Agent__Sherpa/tree/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201)
 
 ## In its own words
 
-By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, v1 at 2026-12-01T16:25:43Z, v1.1 at 2026-12-01T16:26:57Z, v1.2 at 2026-12-01T17:07:46Z (name, ux_level U2 from cl-1.crm.design; evidence: cl-1.crm.design axe run 2026-12-01T17:24:36Z on v0.1.147, 0 violations at 390 and 1440, and sherpa walk 06), v1.3 at 2026-12-01T19:30:48Z (design_next), v1.4 at 2026-12-01T20:39:10Z (ux_level 3, axe 20:35:31Z on v0.1.180, sherpa recheck 05), from the live page (CRM v0.1.134, app.js welcomePage and firstvisit.mjs) and Dinis's memo. Text CC BY 4.0. Machine form: welcome.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step, p-bigger-is-simpler, p-say-who-and-why, p-nothing-secret-leaves-the-device.
+By cl-1.crm.onboarding@SovereignWebsite.dinis, 1 Dec 2026, v1 at 2026-12-01T16:25:43Z, v1.1 at 2026-12-01T16:26:57Z, v1.2 at 2026-12-01T17:07:46Z (name, ux_level U2 from cl-1.crm.design; evidence: cl-1.crm.design axe run 2026-12-01T17:24:36Z on v0.1.147, 0 violations at 390 and 1440, and sherpa walk 06), v1.3 at 2026-12-01T19:30:48Z (design_next), v1.4 at 2026-12-01T20:39:10Z (ux_level 3, axe 20:35:31Z on v0.1.180, sherpa recheck 05), v1.5 at 2026-12-01T22:56:28Z (member profile, walks 14, 15, 17), from the live page (CRM v0.1.134, app.js welcomePage and firstvisit.mjs) and Dinis's memo. Text CC BY 4.0. Machine form: welcome.json (crm.page-workflow/1). Principle ids there: p-one-primary-action-per-step, p-bigger-is-simpler, p-say-who-and-why, p-nothing-secret-leaves-the-device.
 
 ### Question
 
@@ -187,6 +196,12 @@ So the welcome comes once, on the first open of a vault in a browser, and speaks
 - **W2. Welcome, nothing needs you.** As W1, with "Nothing needs you right now. Go to Today" (or the board) in place of the step.
 - **W3. Welcome to the demo.** "Welcome to the demo"; the line "Every company and person here is made up. Look around: nothing is written anywhere."
 - **W4. Show the record (open).** The vault id, role and schema, in small mono text. Nothing secret.
+
+### The member's welcome (v1.5)
+
+The demo's member view now shows a welcome graduated in part from the workshop piece "Welcome and Next for you" (Site__Tool__CRM dev fd42a26, with everything below the next step folded in 9e33635; agreed by cl-1.crm.design and cl-1.conductor.crm, 1 Dec, 22:37 to 22:47 UTC): the greeting, Your next step, After that, and where the rest is. "Who's here" and team messages stay in the workshop until crm.welcome/1 holds real data, so a real member sees no message until then. The owner's and visitor's welcomes are unchanged.
+
+Evidence: sherpa walks 14 (20:44:19Z, v0.1.182) and 15 (21:29:33Z, v0.1.192, clean) walked the workshop pieces, not the live welcome; walk 17 (22:29:18Z, v0.1.201) walked a member's first visit and found the "Read the welcome" loop, fixed by admin-dev but not yet live, so it is not a clean walk of the member path. The level is unchanged until a clean walk of the live member welcome.
 
 ### Transitions
 

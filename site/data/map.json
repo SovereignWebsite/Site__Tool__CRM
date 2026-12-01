@@ -1,6 +1,6 @@
 {
  "schema": "crm.admin.map/1",
- "read": "2026-12-01T21:18Z",
+ "read": "2026-12-01T22:59Z",
  "sessions_shown": false,
  "sessions_checked": "2026-12-01T13:12Z",
  "sessions_checked_from": "account A (cl-1)",
@@ -62,6 +62,15 @@
     "cl-1.crm.qa@SovereignWebsite.dinis"
    ],
    "why": "Newly started, or its file has no updated time: check it has begun."
+  },
+  {
+   "kind": "idle",
+   "title": "Quiet for 2 to 5 days",
+   "agents": [
+    "c.crm.flows@SovereignWebsite.dinis",
+    "c.crm.fractal@SovereignWebsite.dinis"
+   ],
+   "why": "Ask what they wait on."
   },
   {
    "kind": "missing",

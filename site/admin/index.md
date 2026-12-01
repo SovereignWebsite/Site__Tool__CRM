@@ -1,6 +1,6 @@
 ## How the CRM is built, and who builds it
 
-Vault (none), at 2026-12-01T21:18:49Z. Human view: /admin/
+Vault (none), at 2026-12-01T22:59:50Z. Human view: /admin/
 
 ### agents (18)
 
@@ -64,26 +64,37 @@ Vault (none), at 2026-12-01T21:18:49Z. Human view: /admin/
 | Facts for the CTO's open points (vault service, who holds the team vault's key, member removal, rotation, recovery) and the demo twins branch | cl-2.crm.dev (keeper of the CRM app, account B; facts through c.maestro), via c.crm.dev | 2026-11-29T11:17Z |
 | Review of film/treatment.md, and where the studio's film process is written | c.crm.dev and c.maestro | 2026-11-29T12:09Z |
 
-### repos (17)
+### repos (28)
 
 | repo | branch | purpose | host | visibility | last | pushers | active |
 |---|---|---|---|---|---|---|---|
-| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: b7bfbca; time: 2026-12-01T21:16:49+00:00; subject: crm/workshop/decisions: walk 14, Review and answer goes to the first waiting decision; the team credit  | cl-1.conductor.crm@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: 7fdf705; time: 2026-12-01T22:58:40+00:00; subject: crm/admin/page-workflows: welcome v1.5, the member profile after the partial graduation, with sherpa wa | cl-1.conductor.crm@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.contacts-line | CRM work branch |  | public | hash: 8bd69d5; time: 2026-12-01T21:48:14+00:00; subject: crm/site: Contacts says in one line what it is, beside People; agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.contrast | CRM work branch |  | public | hash: 6453a61; time: 2026-12-01T20:14:59+00:00; subject: crm: the Board theme's accent to #a8401c, and the workshop's two contrast fixes (org-task0084); agent:  | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.decisions-walk14 | CRM work branch |  | public | hash: 8af6840; time: 2026-12-01T21:08:29+00:00; subject: crm/workshop/decisions: walk 14, Review and answer goes to the first waiting decision; the team credit  | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.demo-member-app | CRM work branch |  | public | hash: fe0c2d8; time: 2026-12-01T21:42:15+00:00; subject: crm/site: org-task0085, the demo seen as a member across the whole app; agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.demo-member-line | CRM work branch |  | public | hash: 62cab4b; time: 2026-12-01T21:30:42+00:00; subject: crm/site: org-task0044, the demo member's You says "Built-in for members"; agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover4 | CRM work branch |  | public | hash: 1be5645; time: 2026-12-01T19:22:39+00:00; subject: crm/team/cl-1.crm.admin-dev: hand-over from the fourth session; agent: cl-1.crm.admin-dev@SovereignWebs | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover5 | CRM work branch |  | public | hash: 35481a1; time: 2026-12-01T20:07:14+00:00; subject: crm/team/cl-1.crm.admin-dev: now, design's session as a link (the leak scan reads a bare id as a high-e | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.handover6 | CRM work branch |  | public | hash: f5d9579; time: 2026-12-01T20:42:13+00:00; subject: crm/team/cl-1.crm.admin-dev: hand-over, design's answer on 0044's built-in profiles and names (20:42 UT | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.member-menu2 | CRM work branch |  | public | hash: 2882fb1; time: 2026-12-01T22:12:47+00:00; subject: crm/site: walk 16, a member's menu: no Hot list; People only under More as "The team", with a team to s | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.member-path | CRM work branch |  | public | hash: 0dfba44; time: 2026-12-01T19:59:39+00:00; subject: crm/site: Today shows at most 5 companies, then All companies on the Board (org-task0080); agent: cl-1. | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.now6 | CRM work branch |  | public | hash: cbbd45e; time: 2026-12-01T21:32:17+00:00; subject: crm/team/cl-1.crm.admin-dev: now, the sixth session's notes (21:33 UTC); agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.now6b | CRM work branch |  | public | hash: c3ff2c9; time: 2026-12-01T22:23:11+00:00; subject: crm/team/cl-1.crm.admin-dev: now, the sixth session's notes after walk 16; agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.pages-counts | CRM work branch |  | public | hash: 234a663; time: 2026-12-01T20:16:38+00:00; subject: crm/admin: /admin/pages/ bar, one token per level with a dark value, each at least 3:1; agent: cl-1.crm | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.pages2 | CRM work branch |  | public | hash: 6474344; time: 2026-12-01T19:14:19+00:00; subject: crm/admin: /admin/pages/ muted text at full contrast (axe color-contrast); agent: cl-1.crm.admin-dev@So | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.today-members2 | CRM work branch |  | public | hash: 0bb4c21; time: 2026-12-01T21:26:57+00:00; subject: crm/site: org-task0085, Today for members: first in the menu when the vault has no today section; agent | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.ux-notoday | CRM work branch |  | public | hash: 7721d1b; time: 2026-12-01T21:17:46+00:00; subject: crm/site: org-task0044 slice 1, with no ux file the menu stays navFor's, even with no today section; ag | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.ux-slice1b | CRM work branch |  | public | hash: 2205c5c; time: 2026-12-01T21:04:51+00:00; subject: crm/site: org-task0044 slice 1, the app reads a person's CRM UX (read only); agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.walk08 | CRM work branch |  | public | hash: 98bd275; time: 2026-12-01T18:53:03+00:00; subject: crm/site: sherpa walk 08: Follow-ups and Lead board next steps, records with every key, QR picture on Y | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.walk13 | CRM work branch |  | public | hash: 85c3bcd; time: 2026-12-01T20:28:20+00:00; subject: crm/workshop: sherpa walk 13 on /workshop/, and two #/create demo guards (org-task0061, org-task0080);  | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.walk13b | CRM work branch |  | public | hash: b9ab891; time: 2026-12-01T20:36:33+00:00; subject: crm/workshop: The Board's Needs you line without brackets twice in a row (org-task0061); agent: cl-1.cr | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.walk16 | CRM work branch |  | public | hash: 8745ec2; time: 2026-12-01T22:02:07+00:00; subject: crm/site: walk 16, the demo member's Today: one queue, no visitor box, no zero badge, its name in the h | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.walk17 | CRM work branch |  | public | hash: a65f784; time: 2026-12-01T22:35:55+00:00; subject: crm/site: walk 17, the demo member's Read the welcome finishes once the welcome is opened; agent: cl-1. | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.walk17b | CRM work branch |  | public | hash: 1fc68a6; time: 2026-12-01T22:49:58+00:00; subject: crm/site: the member's welcome, graduated in part: everything below the next step folded; agent: cl-1.c | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.workshop-nit | CRM work branch |  | public | hash: bed2987; time: 2026-12-01T19:55:09+00:00; subject: crm/admin: the workshop frame's footer link reads "Back to \<name> in the workshop" (org-task0061); agen | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.workshop1 | CRM work branch |  | public | hash: 50da900; time: 2026-12-01T19:50:40+00:00; subject: crm/workshop: The Board's question, as cl-1.crm.design words it (org-task0061); agent: cl-1.crm.admin-d | cl-1.crm.admin-dev@SovereignWebsite.dinis | true |
-| SovereignWebsite/Site__Agent__Conductor | dev | conductor.crm's area: state, decisions, team | conductor.agents.sovereignweb.site | public | hash: b74f4d8; time: 2026-12-01T20:54:17+00:00; subject: conductor.crm: now.md and agent.json at 20:55 UTC (admin-dev (6)); agent: cl-1.conductor.crm@SovereignW | cl-1.conductor.crm@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Agent__Conductor | dev | conductor.crm's area: state, decisions, team | conductor.agents.sovereignweb.site | public | hash: 218589a; time: 2026-12-01T22:44:55+00:00; subject: Seed 1 files from SovereignWebsite__IaC (org-apply) | cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Agent__CRM | dev | account C's CRM agents and the explainers (crm.agents.sovereignweb.site) | crm.agents.sovereignweb.site | public | hash: 43d5823; time: 2026-12-01T18:14:38+00:00; subject: c.crm.dev: studio queue, recapture after the reset (new home, You page); agent: c.crm.dev@SovereignWebs | c.crm.dev@SovereignWebsite.dinis, c.crm.studio@SovereignWebsite.dinis, c.crm.flows@SovereignWebsite.dinis, c.crm.fractal@SovereignWebsite.dinis | true |
 
 ### vaults (5)
@@ -116,7 +127,7 @@ The page's own words:
 
 **Next:** 7 decisions are waiting on Dinis (below). New to the team? Start at [Join the CRM team](https://crm.tool.sovereignweb.site/join/).
 
-Read 1 Dec 2026, 21:18 UTC. 18 agents on 2 accounts; 17 of 17 repository branches had a commit in the last 7 days.
+Read 1 Dec 2026, 22:59 UTC. 18 agents on 2 accounts; 28 of 28 repository branches had a commit in the last 7 days.
 
 ## Waiting on
 
