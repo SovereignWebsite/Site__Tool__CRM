@@ -58,3 +58,18 @@ test('the drift check reads CRM-Item trailers from a repository and reports ones
   assert.ok(!found.some((f) => /t-1 names no record/.test(f)));
   assert.ok(notes.some((n) => /2 CRM-Item trailer/.test(n)));
 });
+
+test("a lead's refs are checked and indexed, and a board item's refs survive its move to a task (cl-1.crm.pm)", () => {
+  const f = files();
+  f['orgs/org-task0009/org.json'] = j({ schema: 'crm.org/1', id: 'org-task0009', name: 'Write the objectives', kind: 'other', added_by: 'Owner A', added_at: AT });
+  f['crm/leads/org-task0009.json'] = j({ schema: 'crm.lead/1', org: 'org-task0009', stage: 'new', owner: 'Owner A', refs: [OBJ, 'bad ref'], updated_at: AT });
+  const v = crm.readVault(f, { vault_id: 'abcd1234' });
+  assert.match(crm.crmWarnings(v).join('\n'), /lead org-task0009: "bad ref" is not a ref/);
+  assert.ok(crm.refIndex(v)[OBJ].includes('crm:abcd1234/lead/org-task0009'));
+  const { files: out } = crm.taskFromBoardItem(v, 'org-task0009', { at: AT });
+  assert.deepEqual(out[0].record.refs, [OBJ, 'bad ref']);
+  // taskFile keeps refs it is not given, and drops them when given an empty list.
+  const w = crm.readVault({ ...f, [out[0].path]: out[0].text }, { vault_id: 'abcd1234' });
+  assert.deepEqual(crm.taskFile(w, { ...out[0].record, stage: 'done', refs: undefined, at: AT })[0].record.refs, [OBJ, 'bad ref']);
+  assert.equal(crm.taskFile(w, { ...out[0].record, refs: [], at: AT })[0].record.refs, undefined);
+});
