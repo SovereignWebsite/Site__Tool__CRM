@@ -132,6 +132,17 @@ async function listAll() {
       if (isDir(e)) await walk(p + '/', depth + 1); else out.push({ path: p, size: e.size ?? null });
     }
   }
+  // The SG/App host's sg.vfs.list(prefix) is recursive (found 1 Dec 2026 on dev.vault.sgraph.ai: every entry under the
+  // prefix, full paths, folders ending in '/'): one call gives the whole tree. A host that lists one level is walked.
+  const top = await sg.vfs.list('').catch(() => sg.vfs.list('/'));
+  if ((top || []).some((e) => norm(e.path || e.name).replace(/\/$/, '').includes('/'))) {
+    for (const e of top) {
+      const p = norm(e.path || e.name).replace(/\/$/, '');
+      if (!p || seen.has(p) || /^(\.vault|\.sg_vault|subvaults|crm-ui-fallback)(\/|$)/.test(p)) continue;
+      seen.add(p); if (!isDir(e)) out.push({ path: p, size: e.size ?? null });
+    }
+    return out;
+  }
   await walk('', 0);
   return out;
 }

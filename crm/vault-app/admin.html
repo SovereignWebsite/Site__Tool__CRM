@@ -66,6 +66,26 @@ ul { padding-left: 20px; } li { margin: 4px 0; }
       }
       return kids;
     }
+    // The SG/App host's sg.vfs.list(prefix) is recursive (every entry under the prefix, full paths, folders ending in '/'):
+    // one call gives the whole tree. A host that lists one level is walked instead.
+    lists++;
+    var all = await sg.vfs.list('').catch(function () { return sg.vfs.list('/'); });
+    var norm = function (e) { return String(e.path || e.name || '').replace(/^\/+/, ''); };
+    if ((all || []).some(function (e) { return norm(e).replace(/\/$/, '').indexOf('/') >= 0; })) {
+      var seen = {}, kids = {};
+      all.forEach(function (e) {
+        var raw = norm(e), p = raw.replace(/\/$/, '');
+        if (!p || seen[p] || /^(\.vault|\.sg_vault)(\/|$)/.test(p)) return;
+        seen[p] = 1;
+        var parent = p.indexOf('/') < 0 ? '' : p.slice(0, p.lastIndexOf('/'));
+        if (/^subvaults\/[^/]+\//.test(p)) return; // inside a linked vault: its own tree
+        kids[parent] = (kids[parent] || 0) + 1;
+        if (isDir(e)) dirs.push({ path: p, kids: 0, linked: /^subvaults\/[^/]+$/.test(p) }); else files.push({ path: p, size: typeof e.size === 'number' ? e.size : null });
+      });
+      dirs.forEach(function (d) { d.kids = kids[d.path] || 0; });
+      return { files: files, dirs: dirs, lists: lists };
+    }
+    lists = 0;
     await go('', 0);
     return { files: files, dirs: dirs, lists: lists };
   }

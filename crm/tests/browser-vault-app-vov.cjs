@@ -26,11 +26,17 @@ function host([data, uiFiles, withSg]) {
   addEventListener('message', (e) => { if (e.data && e.data.type === 'sg-app-ready') window.__ready++; });
   if (!withSg) return;
   const files = { ...data, ...uiFiles };
+  // as the real SG/App host does (dev.vault.sgraph.ai, 1 Dec 2026): recursive, full paths, folders end in '/', the folder
+  // itself first; name equals path
   const list = async (prefix) => {
-    prefix = String(prefix || '').replace(/^\/+/, ''); window.__lists.push(prefix);
-    const kids = new Map();
-    for (const p of Object.keys(files)) if (p.startsWith(prefix)) { const rest = p.slice(prefix.length), name = rest.split('/')[0]; kids.set(name, rest.includes('/')); }
-    return [...kids].map(([name, dir]) => ({ name, path: prefix + name + (dir ? '/' : ''), dir, ...(dir ? {} : { size: files[prefix + name].length }) }));
+    prefix = String(prefix || '').replace(/^\/+/, '').replace(/([^/])$/, '$1/'); window.__lists.push(prefix);
+    const out = new Map();
+    for (const p of Object.keys(files)) if (p.startsWith(prefix)) {
+      const parts = p.split('/');
+      for (let i = 1; i < parts.length; i++) { const d = parts.slice(0, i).join('/') + '/'; if (d.startsWith(prefix) && !out.has(d)) out.set(d, { path: d, name: d, type: 'folder', size: 0 }); }
+      out.set(p, { path: p, name: p, type: 'file', size: files[p].length });
+    }
+    return [...out.values()];
   };
   const readText = async (p) => { p = String(p).replace(/^\/+/, ''); if (!(p in files)) throw new Error('No such file: ' + p); return files[p]; };
   window.sg = { vfs: { list, readText, read: async (p) => new TextEncoder().encode(await readText(p)).buffer }, app: { writable: false }, ui: { preview: async () => ({ ok: true }) },
@@ -56,7 +62,7 @@ function host([data, uiFiles, withSg]) {
   const a = await run('linked', both);
   check(a.from === 'subvaults/crm-ui/', `linked: loaded from ${a.from}`);
   check(/Data vault \(test\)/.test(a.text) && /Example Org|1\s*Companies|Companies 1/.test(a.text), `linked: the data vault not shown: "${a.text.slice(0, 160)}"`);
-  check(!a.lists.some((x) => /^(subvaults|crm-ui-fallback)/.test(x)), `linked: walked into ${a.lists.filter((x) => /^(subvaults|crm-ui-fallback)/.test(x))}`);
+  check(a.lists.length === 1, `linked: ${a.lists.length} listings, want 1 (the host's list is recursive)`);
   check(a.ready >= 1, 'linked: no sg-app-ready');
   check(!/\bAdmin\b/.test(a.text), 'linked: an Admin link without admin pages');
   const f = await run('fallback', { 'crm-ui-fallback/app.css': ui.css, 'crm-ui-fallback/app.js': ui.js });
@@ -72,7 +78,8 @@ function host([data, uiFiles, withSg]) {
   const ad = await run('admin page', {}, true, admin, withAdmin);
   check(/Vault admin/.test(ad.text) && /folders with one item/.test(ad.text) && /orgs\/org-task…\s*3/.test(ad.text), `admin: one-file folders: "${ad.text.slice(0, 300)}"`);
   check(/subvaults\/crm-ui\.link\.json/.test(ad.text) && /patches\/vault-app\/2026-12-01__x\.mbox/.test(ad.text) && /sgit cache add/.test(ad.text) && ad.ready >= 1, 'admin: links, patches, sgit or ready missing');
-  check(!ad.lists.some((x) => /^subvaults\/crm-ui\//.test(x)), 'admin: walked into the linked vault');
+  check(ad.lists.length === 1, `admin: ${ad.lists.length} listings, want 1`);
+  check(/\b11 files\b/.test(ad.text) || /(^| )1[0-2] files/.test(ad.text), `admin: file count: "${ad.text.slice(0, 260)}"`);
   await b.close();
   console.log(errors.length ? 'FAILED\n' + errors.join('\n') : 'OK: VoV loader: UI from subvaults/crm-ui renders the data vault and never walks the UI vault; fallback copy used when the link is missing; a plain message otherwise');
   process.exit(errors.length ? 1 : 0);
