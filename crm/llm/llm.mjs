@@ -249,22 +249,79 @@ export function isTeamQuestion(q) { return TEAM_WORDS.test(String(q || '')); }
 // few synonyms, scored by how many appear in an agent's name and role.
 const STOP = new Set('a an the and or of to for in on at by with is are was be who which what whom whose does do did can could should would agent agents team look looks after handle handles own owns work works responsible charge about me our us we you it this that there their them they his her its from as please tell make makes made do doing done get gets got run runs need needs'.split(' '));
 const SYNONYMS = { ux: ['ux', 'user experience', 'design', 'designer', 'usability', 'layout', 'look and feel'], ui: ['ui', 'interface', 'design', 'layout', 'page'], design: ['design', 'designer', 'ux', 'layout', 'theme'], llm: ['llm', 'model', 'ask panel', 'openrouter', 'ai'], ai: ['ai', 'llm', 'model'], video: ['video', 'explainer', 'studio', 'film'], admin: ['admin', 'build', 'team page'], vault: ['vault', 'sgit'], onboarding: ['onboarding', 'onboard', 'invite', 'join'], email: ['email', 'mail', 'gmail', 'outbox'] };
-export function searchTeam(team, question, { max = 5 } = {}) {
+function termsOf(question) {
   const words = String(question || '').toLowerCase().match(/[a-z0-9][a-z0-9.+-]*/g) || [];
   const singular = (w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
-  const terms = [...new Set(words.filter((w) => w.length > 1 && !STOP.has(w)).flatMap((w) => SYNONYMS[singular(w)] || SYNONYMS[w] || (singular(w) === w ? [w] : [w, singular(w)])))];
-  if (!terms.length || !team || !Array.isArray(team.agents)) return { terms, matches: [] };
-  const matches = team.agents.map((a) => {
-    const hay = `${a.name || ''} ${a.role || ''}`.toLowerCase();
-    const hits = terms.filter((t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(hay));
-    return { name: a.name, role: unsecret(a.role || ''), state: a.state || '', active: a.active !== false, hits, score: hits.length + (a.active !== false ? 0.1 : 0) };
-  }).filter((m) => m.hits.length).sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).slice(0, max);
+  return [...new Set(words.filter((w) => w.length > 1 && !STOP.has(w)).flatMap((w) => SYNONYMS[singular(w)] || SYNONYMS[w] || (singular(w) === w ? [w] : [w, singular(w)])))];
+}
+const wordIn = (t, hay) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(hay);
+
+// ---------- the site's other public data (cl-1.conductor.crm, 1 Dec 2026, after Dinis's note "The CRM at the heart": "who's
+// working on what, decisions do I need to do"). Both files are built by crm/scripts/build-admin.mjs from public sources. Only
+// what is listed goes: decisions by title and who decides (no contents), repositories by purpose, pushers and last change
+// (no CI runs, no vault list). ----------
+export const MAX_ROWS = 40;
+const txt = (x) => unsecret(String(x ?? ''));
+export function decisionRecords(d) {
+  if (!d || !Array.isArray(d.decisions)) return [];
+  return d.decisions.slice(0, MAX_ROWS).map((x) => ({ kind: 'decision', data: { title: txt(x.title), decides: txt(x.decides), waits: txt(x.blocked), since: x.since || '', due: x.due || '', state: x.state || '' } }));
+}
+export function repoRecords(r) {
+  if (!r || !Array.isArray(r.repos)) return [];
+  return r.repos.slice(0, MAX_ROWS).map((x) => ({ kind: 'repository', data: {
+    repo: txt(x.repo), branch: txt(x.branch), purpose: txt(x.purpose), active: x.active !== false,
+    pushers: (Array.isArray(x.pushers) ? x.pushers : []).slice(0, 12).map(txt),
+    last_change: x.last ? { time: x.last.time || '', subject: txt(x.last.subject), by: txt(x.last.agent) } : null,
+  } }));
+}
+
+// One definition per public data file. words: a question these words appear in ticks the source by itself. all: a question
+// that asks for the whole list (for example "what decisions are waiting?") lists it when no word matches.
+export const DATA_SOURCES = [
+  { id: 'team', url: TEAM_URL, schema: 'crm.admin.team/1', noun: 'the team', short: 'team data', count: (j) => j?.agents?.length || 0,
+    label: (n) => `Include the team's roles (${n} agents, from the site's public team data)`, records: (j) => teamRecords(j), words: TEAM_WORDS,
+    items: (j) => (j?.agents || []).map((a) => ({ name: a.name, hay: `${a.name || ''} ${a.role || ''}`, active: a.active !== false, show: `${txt(a.name)}${a.active === false ? ' (not active lately)' : ''}: ${txt(a.role)}` })),
+    none: 'No agent\'s role in the team data mentions', title: 'The team' },
+  { id: 'decisions', url: '/data/decisions.json', schema: 'crm.admin.decisions/1', noun: 'the decisions', short: 'decisions data', count: (j) => j?.decisions?.length || 0,
+    label: (n) => `Include the decisions (${n}, titles and who decides only)`, records: (j) => decisionRecords(j),
+    words: /\b(decisions?|decide[sd]?|deciding|waiting (?:on|for) (?:me|him|dinis)|blocked|blocking|approve|approval|pending|yes or no)\b/i,
+    all: /\b(decisions?|decide|waiting on me|pending)\b/i,
+    items: (j) => (j?.decisions || []).map((d) => ({ name: d.title, hay: `${d.title || ''} ${d.decides || ''} ${d.blocked || ''} ${d.state || ''}`, active: d.state !== 'closed' && d.state !== 'decided', show: `${txt(d.title)}: ${txt(d.decides)} decides; ${txt(d.blocked)} waits${d.due ? `; due ${d.due}` : ''} (${d.state || 'open'})` })),
+    none: 'No decision mentions', title: 'Decisions' },
+  { id: 'repos', url: '/data/repos.json', schema: 'crm.admin.repos/1', noun: 'the repositories', short: 'repository data', count: (j) => j?.repos?.length || 0,
+    label: (n) => `Include the repositories (${n}: who pushes where, and the last change)`, records: (j) => repoRecords(j),
+    words: /\b(repos?|repositor(?:y|ies)|branch(?:es)?|push(?:es|ed|ing)?|commits?|working on|deploy(?:s|ed)?|source code|last change|changed)\b/i,
+    items: (j) => (j?.repos || []).map((r) => ({ name: `${r.repo} ${r.branch}`, hay: `${r.repo || ''} ${r.branch || ''} ${r.purpose || ''} ${(r.pushers || []).join(' ')} ${r.last?.subject || ''} ${r.last?.agent || ''}`, active: r.active !== false,
+      show: `${txt(r.repo)} (${txt(r.branch)}): ${txt(r.purpose)}. Pushed by ${(r.pushers || []).map(txt).join(', ') || 'nobody yet'}${r.last ? `; last change ${String(r.last.time || '').slice(0, 16).replace('T', ' ')} by ${txt(r.last.agent)}: ${txt(r.last.subject)}` : ''}.` })),
+    none: 'No repository mentions', title: 'Repositories' },
+];
+export const dataSource = (id) => DATA_SOURCES.find((s) => s.id === id);
+
+export function searchData(source, json, question, { max = 5 } = {}) {
+  const terms = termsOf(question);
+  const items = json ? source.items(json) : [];
+  let matches = !terms.length ? [] : items.map((i) => {
+    const hits = terms.filter((t) => wordIn(t, i.hay.toLowerCase()));
+    return { ...i, hits, score: hits.length + (i.active ? 0.1 : 0) };
+  }).filter((m) => m.hits.length).sort((x, y) => y.score - x.score || String(x.name).localeCompare(String(y.name))).slice(0, max);
+  if (!matches.length && source.all && source.all.test(String(question || ''))) matches = items.filter((i) => i.active).slice(0, 10).map((i) => ({ ...i, hits: [], score: 0 }));
   return { terms, matches };
 }
-export function teamSearchText(result) {
-  if (!result.matches.length) return `No agent's role in the team data mentions ${result.terms.length ? result.terms.slice(0, 6).join(', ') : 'those words'}.`;
-  return result.matches.map((m) => `${m.name}${m.active ? '' : ' (not active lately)'}: ${m.role}`).join('\n\n');
+export function dataSearchText(source, result) {
+  if (!result.matches.length) return `${source.none} ${result.terms.length ? result.terms.slice(0, 6).join(', ') : 'those words'}.`;
+  return result.matches.map((m) => m.show).join('\n\n');
 }
+export function searchLabel(sources) {
+  const names = sources.map((s) => `${s.id === 'team' ? 'the team\'s roles' : s.noun} in ${s.url}`);
+  return `Not a model: a search of ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0]}, by the words of your question.`;
+}
+
+// The team's search, as before (org-task0002).
+export function searchTeam(team, question, opts) {
+  const r = searchData(dataSource('team'), team, question, opts);
+  return { terms: r.terms, matches: r.matches.map((m) => ({ name: m.name, show: m.show, active: m.active, hits: m.hits, score: m.score })) };
+}
+export function teamSearchText(result) { return dataSearchText(dataSource('team'), result); }
 export const TEAM_SEARCH_LABEL = 'Not a model: a search of the team\'s roles in /data/team.json, by the words of your question.';
 
 // One question, start to finish: builds the messages, calls the provider, labels the answer, logs the cost.

@@ -1,0 +1,10 @@
+{
+ "schema": "crm.admin.repos/1",
+ "read": "2026-12-01T12:00Z",
+ "active_days": 3,
+ "repos": [
+  { "repo": "Example/Site__Example__CRM", "branch": "dev", "purpose": "the example site and its source", "host": "crm.example.test", "visibility": "public", "last": { "hash": "abc1234", "time": "2026-12-01T11:30:00Z", "subject": "vault app: a new viewer", "agent": "x.design@Example.test" }, "pushers": ["x.conductor@Example.test", "x.design@Example.test"], "active": true, "ci": { "runs": [{ "state": "success" }] } },
+  { "repo": "Example/Site__Example__Studio", "branch": "dev", "purpose": "the explainer videos", "visibility": "public", "last": { "hash": "def5678", "time": "2026-11-20T09:00:00Z", "subject": "videos: first cut", "agent": "x.studio@Example.test" }, "pushers": ["x.studio@Example.test"], "active": false }
+ ],
+ "vaults": [{ "id": "zz00made", "purpose": "made up" }]
+}

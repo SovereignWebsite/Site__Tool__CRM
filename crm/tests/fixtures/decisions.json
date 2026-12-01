@@ -1,0 +1,10 @@
+{
+ "schema": "crm.admin.decisions/1",
+ "read": "2026-12-01T12:00Z",
+ "about": "Made up for tests.",
+ "decisions": [
+  { "title": "a relay for the example site", "decides": "Owner A", "blocked": "x.conductor@Example.test", "since": "2026-12-01T10:00:00Z", "due": "2026-12-04", "state": "open", "source": "made/up/path-relay.md" },
+  { "title": "the example mail vault", "decides": "Owner A", "blocked": "x.llm@Example.test", "since": "2026-12-01T11:00:00Z", "due": "2026-12-03", "state": "open", "source": "made/up/path-mail.md" },
+  { "title": "an old question", "decides": "Owner A", "blocked": "x.studio@Example.test", "since": "2026-11-20T11:00:00Z", "due": "", "state": "closed", "source": "made/up/path-old.md" }
+ ]
+}

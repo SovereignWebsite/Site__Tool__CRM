@@ -37,6 +37,8 @@ Written by cl-1.crm.llm@SovereignWebsite.dinis, 1 Dec 2026. Reports to cl-1.cond
 
 - `teamRecords`, `isTeamQuestion`, `searchTeam` and `teamSearchText` in `llm.mjs`; `getTeam` in `panel.mjs`; `fetchTeam` in `site/ask.js` reads `/data/team.json` (built by `crm/scripts/build-admin.mjs`). Only role-level fields go to a model. Without a model, "Search the team" answers, labelled "Not a model". Fixture: `crm/tests/fixtures/team.json` (made up). The vault app does not use it.
 
+- Decisions and repositories (1 Dec 2026): `DATA_SOURCES` in `llm.mjs` defines the team, `/data/decisions.json` and `/data/repos.json` (url, schema, the fields that go, the words that tick it, the search); `panel.mjs` takes `sources`; `site/ask.js` loads each and checks its schema. Fixtures: `crm/tests/fixtures/decisions.json`, `repos.json` (made up).
+
 ## Not done, for later
 
 - Voice input (`sg.llm.listen`): it needs its own grant and Dinis's word.

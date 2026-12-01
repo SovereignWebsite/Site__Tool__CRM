@@ -4,9 +4,10 @@
 // request leaves the page, no horizontal scroll.
 //   node crm/tests/browser-ask.cjs <out-folder>   (built site at http://localhost:8765)   By cl-1.crm.llm@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
 const { chromium } = require('playwright'); const S = process.argv[2];
-// The team's public roles, made up (crm/tests/fixtures/team.json), served where the live site serves /data/team.json.
-const TEAM = require('path').join(__dirname, 'fixtures', 'team.json');
-const withTeam = (p) => p.route('**/data/team.json', (r) => r.fulfill({ path: TEAM, contentType: 'application/json' }));
+// The site's public data, made up (crm/tests/fixtures/team.json, decisions.json, repos.json), served where the live site
+// serves /data/*.json.
+const FX = (n) => require('path').join(__dirname, 'fixtures', `${n}.json`);
+const withTeam = async (p) => { for (const n of ['team', 'decisions', 'repos']) await p.route(`**/data/${n}.json`, (r) => r.fulfill({ path: FX(n), contentType: 'application/json' })); };
 const STAND_IN = () => {
   window.__prompts = [];
   window.LanguageModel = {
@@ -111,6 +112,47 @@ const VOICES = () => {
     check('team, model', 'a page question leaves the team out', !(await p.$eval('#ask-team', (x) => x.checked)) && !/team member/.test(await p.textContent('#ask-sent')));
     await p.check('#ask-team'); await p.fill('#ask-q', 'Summarise the board again');
     check('team, model', 'ticked by hand, it stays ticked', await p.$eval('#ask-team', (x) => x.checked) && /team member/.test(await p.textContent('#ask-sent')));
+    await p.close();
+  }
+  // The decisions and the repositories (cl-1.conductor.crm, 1 Dec 2026): "which decisions are waiting on me?", "who is working on what?".
+  {
+    const p = await b.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 });
+    await withTeam(p); const outside = [];
+    p.on('request', (r) => { if (!r.url().startsWith('http://localhost:8765/')) outside.push(r.url()); });
+    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+    await p.goto('http://localhost:8765/#/people'); await p.waitForSelector('h1');
+    await p.click('#ask-toggle'); await p.waitForSelector('#ask-decisions:not([hidden])', { state: 'attached' }); await p.waitForSelector('.ask-src:has(#ask-repos):not([hidden])');
+    check('data, no model', 'offers all three, with their sizes', /Include the decisions \(3, titles and who decides only\)/.test(await p.textContent('.ask-src:has(#ask-decisions)')) && /Include the repositories \(2:/.test(await p.textContent('.ask-src:has(#ask-repos)')));
+    await p.fill('#ask-q', 'Which decisions are pending?');
+    check('data, no model', 'a decisions question ticks the decisions, and only them', await p.$eval('#ask-decisions', (x) => x.checked) && !(await p.$eval('#ask-repos', (x) => x.checked)) && !(await p.$eval('#ask-team', (x) => x.checked)));
+    check('data, no model', 'the button names what it searches', (await p.textContent('#ask-go')) === 'Search the decisions');
+    await p.click('#ask-go'); await p.waitForSelector('.ask-search');
+    const t = await p.textContent('.ask-search .ask-text');
+    check('data, no model', 'lists the open decisions, not the closed one', /^a relay for the example site: Owner A decides/.test(t) && t.includes('the example mail vault') && !t.includes('an old question'));
+    check('data, no model', 'labelled as a search of the decisions', /^Not a model: a search of the decisions in \/data\/decisions\.json/.test(await p.textContent('.ask-search .ask-label')));
+    await p.fill('#ask-q', 'Who is working on the vault app?');
+    check('data, no model', 'a who-is-working question ticks the team and the repositories', await p.$eval('#ask-team', (x) => x.checked) && await p.$eval('#ask-repos', (x) => x.checked));
+    await p.click('#ask-go'); await p.waitForFunction(() => document.querySelectorAll('.ask-search').length === 2);
+    const t2 = await p.$$eval('.ask-search .ask-text', (x) => x[1].textContent);
+    check('data, no model', 'answers from both, each under its heading', /Repositories:\nExample\/Site__Example__CRM \(dev\)/.test(t2) && /The team:/.test(t2));
+    check('data, no model', 'no request left the site', outside.length === 0);
+    if (S) await p.screenshot({ path: `${S}/ask-data-search.png` });
+    await p.close();
+  }
+  {
+    const p = await b.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 });
+    await withTeam(p);
+    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+    await p.addInitScript(STAND_IN); await p.addInitScript(VOICES);
+    await p.goto('http://localhost:8765/#/people'); await p.waitForSelector('h1');
+    await p.click('#ask-toggle'); await p.waitForSelector('.ask-src:has(#ask-repos):not([hidden])');
+    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.fill('#ask-q', 'What decisions are waiting on me?');
+    check('data, model', 'what is sent names the decisions data', /decision.*public .*decisions data/.test(await p.textContent('#ask-sent')));
+    await p.click('#ask-go');
+    await p.waitForFunction(() => /Written by a model/.test(document.querySelector('.ask-label')?.textContent || ''));
+    const sent = await p.evaluate(() => window.__prompts[0].init[1].content);
+    check('data, model', 'the model got the decisions by title and who decides, without source paths', sent.includes('[decision]') && sent.includes('a relay for the example site') && !sent.includes('made/up/'));
     await p.close();
   }
   console.log('errors:', errs); await b.close(); process.exit(bad || errs.length ? 1 : 0);

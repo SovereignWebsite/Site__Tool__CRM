@@ -162,3 +162,28 @@ test('the team: role-level records only, team questions spotted, and a labelled 
   assert.match(teamSearchText(searchTeam(team, 'who does payroll?')), /^No agent's role in the team data mentions payroll/);
   assert.match(TEAM_SEARCH_LABEL, /^Not a model/);
 });
+
+test('the decisions and the repositories: listed fields only, ticked by their words, and searched without a model', async () => {
+  const L = await import('../llm/llm.mjs');
+  const { readFileSync } = await import('node:fs');
+  const fx = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url), 'utf8'));
+  const dec = fx('decisions'), rep = fx('repos');
+  const d = L.decisionRecords(dec);
+  assert.equal(d.length, 3);
+  assert.deepEqual(Object.keys(d[0].data).sort(), ['decides', 'due', 'since', 'state', 'title', 'waits']);
+  assert.ok(!JSON.stringify(d).includes('made/up/'), 'no source paths');
+  const r = L.repoRecords(rep);
+  assert.deepEqual(Object.keys(r[0].data).sort(), ['active', 'branch', 'last_change', 'purpose', 'pushers', 'repo']);
+  assert.ok(!JSON.stringify(r).includes('zz00made') && !JSON.stringify(r).includes('success'), 'no vaults or CI runs');
+  const sd = L.dataSource('decisions'), sr = L.dataSource('repos');
+  assert.ok(sd.words.test('What decisions are waiting on me?') && sr.words.test('Who is working on the vault app?'));
+  assert.ok(!sd.words.test('Summarise this company') && !sr.words.test('Summarise this company'));
+  // "What decisions are waiting?" names no decision, so it lists the open ones; the closed one is left out.
+  const all = L.dataSearchText(sd, L.searchData(sd, dec, 'What decisions are waiting on me?'));
+  assert.match(all, /^a relay for the example site: Owner A decides; x\.conductor@Example\.test waits; due 2026-12-04 \(open\)/);
+  assert.ok(all.includes('the example mail vault') && !all.includes('an old question'));
+  assert.match(L.dataSearchText(sd, L.searchData(sd, dec, 'anything about the mail vault?')), /^the example mail vault/);
+  assert.match(L.dataSearchText(sr, L.searchData(sr, rep, 'who is working on the vault app?')), /^Example\/Site__Example__CRM \(dev\): .*last change 2026-12-01 11:30 by x\.design@Example\.test: vault app: a new viewer\.$/);
+  assert.match(L.dataSearchText(sr, L.searchData(sr, rep, 'who pushes payroll?')), /^No repository mentions/);
+  assert.equal(L.searchLabel([L.dataSource('team'), sd, sr]), 'Not a model: a search of the team\'s roles in /data/team.json, the decisions in /data/decisions.json and the repositories in /data/repos.json, by the words of your question.');
+});
