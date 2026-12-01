@@ -1842,3 +1842,15 @@ export function trustRootFile(v, { fp, code, person = '' }) {
   const m = { ...(v.manifest || {}), trust_root: { fp, code, ...(person ? { person } : {}) } };
   return [{ path: 'manifest.json', record: m, text: JSON.stringify(m, null, 2) + '\n' }];
 }
+
+// Agent views of the admin and public pages (org-task0046, cl-1.crm.admin-dev with cl-1.crm.ontologist, 1 Dec 2026).
+// These pages are built from public sources at build time (crm/scripts/build-admin.mjs), not from a vault: the build
+// writes site/<page>/index.json (crm.view/1) and index.md (viewMarkdown) beside index.html, with data the very object
+// the page renders from. vault is null and at is the build time. articles/<slug> is a view for each article.
+export const ADMIN_VIEW_PAGES = ['admin', 'admin/team', 'admin/map', 'admin/repos', 'admin/how', 'join', 'articles'];
+export const isAdminViewPage = (page) => ADMIN_VIEW_PAGES.includes(page) || /^articles\/[a-z0-9][a-z0-9-]{0,80}$/.test(String(page || ''));
+export function adminView(page, data, { at, title = '', flows = [] } = {}) {
+  if (!isAdminViewPage(page)) throw new Error(`no admin view for page ${page}`);
+  if (!(at = wIso(at))) throw new Error('needs the build time, as an ISO time');
+  return { schema: 'crm.view/1', page, title: title || page, vault: null, confidential: false, at, filters: {}, data, flows, links: { human: `/${page}/` } };
+}
