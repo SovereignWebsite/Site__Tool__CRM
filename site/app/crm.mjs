@@ -1394,6 +1394,10 @@ export function priorityProblems(pr) {
   if (!(SESSION_LINK.test(pr.ref || '') || parseRef(pr.ref))) e.push('ref is not a session link or a crm:, git:, gh: or vault: ref');
   return e;
 }
+// What counts as a priority (cl-1.crm.decisions, 1 Dec 2026, on org-dec00045 and 00046): the words must say that this
+// decision is urgent or comes first. A quote about the decision's subject, a bug report, or general urgency ("we really
+// need to streamline this") is not a priority, and setting one from it is inference. No field can check meaning, so this
+// is the writer's rule: when in doubt, leave it unset and ask the decider.
 export function priorityFile(v, key, { by, words, at, ref, clear = false }) {
   const d = decisionFor(v, key);
   if (!d) throw new Error(`no decision for ${key}`);
@@ -1931,7 +1935,7 @@ export function edgesOf(v, ref) {
 // Comments on a page are crm.comment/1 in a vault with on: { type: 'page', id: <page> }, so "any change here should go to
 // this flow". A vault cannot see the repository, so the id's shape is checked there and the drift check matches the files.
 const PAGE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions', 'name', 'ux_level', 'evidence', 'next', 'components'];
+const PAGE_FIELDS = ['schema', 'page', 'route', 'question', 'owner', 'principles', 'profiles', 'states', 'transitions', 'versions', 'name', 'ux_level', 'evidence', 'design_next', 'components'];
 // How well a page serves people (cl-1.crm.design's levels, from Dinis, 1 Dec 2026 about 15:33 UTC; asked by
 // cl-1.conductor.crm): ux_level U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary. A level
 // moves only on evidence: [{ kind, at, by, what, ref? }], where kind is axe (WCAG 2.1 A and AA at 390 and 1440 px), walk (a
@@ -1976,7 +1980,10 @@ export function checkPageWorkflow(pw) {
   }
   if (pw.ux_level != null && !UX_LEVELS.some((l) => l.id === pw.ux_level)) e.push(`${at} ux_level is not a number from 0 to 5`);
   if (pw.name != null && (typeof pw.name !== 'string' || !pw.name.trim() || pw.name.length > 80)) e.push(`${at} name is not text of 1 to 80`);
-  if (pw.next != null && (typeof pw.next !== 'string' || !pw.next.trim() || pw.next.length > 400)) e.push(`${at} next is not text of 1 to 400`);
+  // design_next: the design's next step for this page (was next until 1 Dec 2026; renamed so it is not read as the agent
+  // view's next, the person's next items: cl-1.crm.design and cl-1.crm.librarian both confused them).
+  if (pw.next !== undefined) e.push(`${at} next is now design_next (the design's next step; the agent view's next is the person's items)`);
+  if (pw.design_next != null && (typeof pw.design_next !== 'string' || !pw.design_next.trim() || pw.design_next.length > 400)) e.push(`${at} design_next is not text of 1 to 400`);
   if (pw.evidence != null && !Array.isArray(pw.evidence)) e.push(`${at} evidence is not a list of { kind, at, by, what } (one entry per check, walk or use)`);
   const ev = Array.isArray(pw.evidence) ? pw.evidence : [];
   ev.forEach((x, n) => {
