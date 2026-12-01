@@ -38,9 +38,14 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
     check(await p.$eval('#pending details.pending-files', (d) => !d.open).catch(() => false), `${width} Move: the file is not folded`);
     check(!(await p.isVisible('#pending pre')), `${width} Move: raw file text is visible`);
     await wide('Move confirm');
-    await p.click('#w-go'); await p.waitForSelector('.columns');
-    const now = await p.$eval(`li.bcard[data-org="${org}"]`, (li) => li.closest('section.col').getAttribute('aria-labelledby')).catch(() => null);
-    check(now === `col-${to}` && now !== from, `${width} Move: ${org} is in ${now}, not col-${to}`);
+    // Wait for the card itself to reach its new column (cl-1.crm.qa): '.columns' is already on the page before the write,
+    // so waiting for it did not wait at all. On a timeout, say what the page shows, so a flake names its own cause.
+    await p.click('#w-go');
+    const colOf = (o) => { const li = document.querySelector(`li.bcard[data-org="${o}"]`); return li ? li.closest('section.col')?.getAttribute('aria-labelledby') || 'no column' : 'gone'; };
+    const moved = await p.waitForFunction(([o, t]) => { const li = document.querySelector(`li.bcard[data-org="${o}"]`); return !!li && li.closest('section.col')?.getAttribute('aria-labelledby') === t; }, [org, `col-${to}`], { timeout: 10000 }).then(() => true, () => false);
+    const now = await p.evaluate(colOf, org).catch(() => null);
+    const why = moved ? '' : ` (after 10 s: pending panel ${await p.isVisible('#pending') ? 'still shown' : 'gone'}, status "${await text(p, '#w-status')}", ${await p.$$eval(`li.bcard[data-org="${org}"]`, (l) => l.length)} card(s) for ${org})`;
+    check(moved && now !== from, `${width} Move: ${org} is in ${now}, not col-${to}${why}`);
 
     await p.click('a.as-table'); await p.waitForSelector('table.grid');
     check(await p.evaluate(() => document.documentElement.dataset.design) === 'day', `${width}: Show as a table did not switch to The Day`);
