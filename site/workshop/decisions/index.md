@@ -1,6 +1,6 @@
 ## Decisions, with decisions made for you
 
-Vault (none), at 2026-12-01T21:15:04Z. Human view: /workshop/decisions/
+Vault (none), at 2026-12-01T21:18:49Z. Human view: /workshop/decisions/
 
 ### findings
 
@@ -13,6 +13,8 @@ The page's own words:
 **Next:** Try it below at each width and theme, then tell its owner what you found.
 
 Can you see which decisions are waiting for you, which were decided for you, and reverse one?
+
+Rules shown on every card: only reversible decisions can be delegated, and only to the recommended option; five agreeing backings from Security, the conductor, the PM, the maestro and the historian (an alternate stands in for the asker, the decider or a blocked agent), or it comes to you, as does a backer who has not answered in 24 hours; a 4-hour wait before it takes effect; "Decided for you" never looks like "You decided". Data shape from cl-1.crm.decisions' proposal 06 (the delegated block). Design: cl-1.crm.design, 1 Dec 2026.
 
 Trying Owner: cl-1.crm.design [All experiments](https://crm.tool.sovereignweb.site/workshop/)
 

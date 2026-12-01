@@ -4,11 +4,11 @@
  "title": "Every agent, and what it is wired to",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T21:15:04Z",
+ "at": "2026-12-01T21:18:49Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.map/1",
-  "read": "2026-12-01T21:15Z",
+  "read": "2026-12-01T21:18Z",
   "sessions_shown": false,
   "sessions_checked": "2026-12-01T13:12Z",
   "sessions_checked_from": "account A (cl-1)",
@@ -231,6 +231,22 @@
     "source": "Site__Agent__Conductor b74f4d8 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
+      "hash": "b7bfbca",
+      "time": "2026-12-01T21:16:49+00:00",
+      "subject": "crm/workshop/decisions: walk 14, Review and answer goes to the first waiting decision; the team credit on the experiment page",
+      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "dev"
+     },
+     {
+      "hash": "4e2f532",
+      "time": "2026-12-01T21:16:08+00:00",
+      "subject": "site/admin: regenerated (org-task0044 slice 1)",
+      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "dev"
+     },
+     {
       "hash": "266d98b",
       "time": "2026-12-01T21:13:55+00:00",
       "subject": "site/app: rebuild with the person's CRM UX in the menu (org-task0044 slice 1)",
@@ -250,22 +266,6 @@
       "hash": "36af9ef",
       "time": "2026-12-01T21:07:31+00:00",
       "subject": "crm/site: org-task0044 slice 1, the app reads a person's CRM UX (read only)",
-      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "4e70885",
-      "time": "2026-12-01T20:55:05+00:00",
-      "subject": "site/app: rebuild with the UX tool's hints from the model's lists (cl-1.crm.llm)",
-      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "d315780",
-      "time": "2026-12-01T20:54:52+00:00",
-      "subject": "crm/llm: the UX tool's hints come from the model's own lists",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
@@ -290,7 +290,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T21:13:55+00:00",
+    "last_activity": "2026-12-01T21:16:49+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [

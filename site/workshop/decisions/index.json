@@ -4,7 +4,7 @@
  "title": "Decisions, with decisions made for you",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T21:15:04Z",
+ "at": "2026-12-01T21:18:49Z",
  "filters": {},
  "data": {
   "schema": "crm.workshop.experiment/1",
@@ -25,7 +25,8 @@
   "moved_to": null,
   "dropped_because": null,
   "css": "piece.css",
-  "from": "cl-1.crm.design prototype decided-for-you.html (work/crm.design.workshop-prototypes 272a814)"
+  "from": "cl-1.crm.design prototype decided-for-you.html (work/crm.design.workshop-prototypes 272a814)",
+  "note": "Rules shown on every card: only reversible decisions can be delegated, and only to the recommended option; five agreeing backings from Security, the conductor, the PM, the maestro and the historian (an alternate stands in for the asker, the decider or a blocked agent), or it comes to you, as does a backer who has not answered in 24 hours; a 4-hour wait before it takes effect; \"Decided for you\" never looks like \"You decided\". Data shape from cl-1.crm.decisions' proposal 06 (the delegated block). Design: cl-1.crm.design, 1 Dec 2026."
  },
  "flows": [],
  "links": {

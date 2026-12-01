@@ -76,7 +76,6 @@
 .ws-dec .split .no { background: var(--signal); }
 .ws-dec .split .none { background: var(--muted); opacity: .45; }
 .ws-dec .opts { display: flex; flex-wrap: wrap; gap: 8px; }
-.ws-dec .note { font-size: 13px; color: var(--muted); max-width: 62ch; }
 @media (prefers-reduced-motion: no-preference) {
 .ws-dec .card { transition: border-color .2s ease; }
 }
