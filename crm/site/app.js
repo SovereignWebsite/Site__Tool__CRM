@@ -4,7 +4,7 @@
 // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
 // own key with the Email Cell's pki.js keep/recall, unedited.
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
-import { decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+import { nextForYou, decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
@@ -14,12 +14,14 @@ import * as OBS from './observe.js'; // the observability lane (crm.event/1): on
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES } from './crm.mjs';
+import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (iso) => (iso ? iso.slice(0, 10) : '–');
 let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
+let VAULT_ROLE = '', VAULT_ID = null; // the open vault's role in this browser's list and its id (org-task0064)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
 let PICKUP_TIMER = 0; // the 30 s check for a hand-over at for/<fp>/ while You is open
 let PV_NEW = null; // the personal vault just made: { id, key }, shown once on You, then dropped
@@ -53,12 +55,11 @@ function setMode(mode, label, synthetic) {
   $('#mode').textContent = 'Vault: ' + (mode === 'demo' ? 'Demo' : VAULT_NAME) + ' ▾';
   $('#mode').title = label + ' (press to switch vault)';
   $('#mode').className = 'mode' + (mode === 'vault' ? ' mode-vault' : '');
-  $('#banner').hidden = false;
-  $('#banner').textContent = mode === 'demo'
-    ? 'Synthetic demo: every company, person and email here is made up, at reserved example domains.'
-    : synthetic
-      ? `${VAULT_NAME} (${OPENED}), read in this browser only. Its manifest says it is synthetic.`
-      : `${VAULT_NAME} (${OPENED}), read in this browser only. Nothing is sent anywhere else.`;
+  // The yellow band is for the demo only; an open vault gets one quiet line in the footer (org-task0064, crm-ux-033).
+  $('#banner').hidden = mode !== 'demo';
+  $('#banner').textContent = mode === 'demo' ? 'Synthetic demo: every company, person and email here is made up, at reserved example domains.' : '';
+  const line = $('#foot-vault');
+  if (line) line.textContent = mode === 'demo' ? '' : synthetic ? `${VAULT_NAME} is read in this browser only. Its manifest says it is synthetic.` : `${VAULT_NAME} is read in this browser only. Nothing is sent anywhere else.`;
 }
 
 async function loadDemo() {
@@ -68,7 +69,7 @@ async function loadDemo() {
   V = readVault(FILES);
   // The demo's clock is the twin's, so "5 days" means the same on every visit.
   NOW = Date.parse(V.manifest.generated_at);
-  OPENED = null; CRMV = null; CRM_MANIFEST = null; TOKEN = ''; PENDING = null; VAULT_NAME = 'Demo';
+  OPENED = null; VAULT_ROLE = ''; VAULT_ID = null; CRMV = null; CRM_MANIFEST = null; TOKEN = ''; PENDING = null; VAULT_NAME = 'Demo';
   setMode('demo', 'Demo mode');
 }
 
@@ -105,7 +106,7 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   V = v;
   NOW = synthetic && v.manifest?.generated_at ? Date.parse(v.manifest.generated_at) : Date.now();
   OPENED = idOf(crmKey) + (twinKey ? ' + ' + idOf(twinKey) : '');
-  VAULT_NAME = m.crmManifest?.name || idOf(crmKey);
+  VAULT_NAME = m.crmManifest?.name || idOf(crmKey); VAULT_ID = idOf(crmKey); VAULT_ROLE = '';
   setMode('vault', 'Your vault' + (synthetic ? ' (synthetic)' : ''), synthetic);
   OBS.record('vault-opened', { page: 'today' }); // off for real users until Dinis answers org-dec00044 (observe.js)
 }
@@ -443,11 +444,11 @@ function todayPage(query = '') {
   const d = theDay(V, NOW, mineOnly ? { owner: me() } : {}), why = { overdue: 'Overdue', 'follow-up': 'Follow up', draft: 'Draft waiting', soon: 'Coming up' };
   const parts = [[d.counts.overdue, 'overdue'], [d.counts['follow-up'], d.counts['follow-up'] === 1 ? 'follow-up' : 'follow-ups'], [d.counts.draft, d.counts.draft === 1 ? 'draft to review' : 'drafts to review'], [d.counts.soon, 'coming up']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
-  return `<h1>Today</h1>
+  return `${nextPane()}<h1>Today</h1>
   ${MODE === 'demo' && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Invited to a team? Connect here</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
-  ${(() => { const q = openDecisions(); return q.length ? `<section class="decisions-waiting" aria-label="Decisions waiting"><h2>Decisions waiting: ${q.length}</h2><ul class="list">${q.map((x) => `<li><a href="${esc(decisionHref(x.id))}">${esc(x.d.question || x.name)}</a>${x.d.one_way ? ' <span class="badge">One way</span>' : ''} <span class="badge d-tier t-${esc(x.tier)}">${x.tier === 'now' ? 'Now' : x.tier === 'week' ? 'This week' : 'Later'}</span> <span class="muted small">${esc(x.name)}</span> ${dueText(x)}</li>`).join('')}</ul></section>` : ''; })()}
+  ${(() => { const l = FV.decisionsLine(profile(), openDecisions(), myPersonId()); return l ? `<p class="decisions-line">${esc(l.text)} <a href="${esc(l.href)}">Review</a></p>` : ''; })()}
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
@@ -463,6 +464,78 @@ function todayPage(query = '') {
     ${c.next_step ? `<p>Next: ${esc(c.next_step)}${c.next_step_due && !c.overdue ? ` <span class="small muted">(due ${shortDay(c.next_step_due)})</span>` : ''}</p>` : ''}
     <p class="card-actions">${draft ? `<a class="button" href="${esc(sendLink(draft.person))}" title="Read the draft before it is sent">Review the draft</a> <a class="button quiet" href="#/company/${esc(c.org)}?log=1">Log an action</a>` : `<a class="button" href="#/company/${esc(c.org)}?log=1">Log the follow-up</a>`}</p>
   </li>`; }).join('')}</ul>`;
+}
+
+// ===== The first visit (org-task0064; cl-1.crm.design's ledger crm-ux-030 to 035) =====
+// Who is reading: owner, member or invitee (firstvisit.mjs). The home a later open goes to follows the chosen design.
+const store = () => { try { return localStorage; } catch { return null; } };
+const profile = () => FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, name: myName(), vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext() });
+const homeRoute = () => DESIGNS.find((d) => d.id === design())?.home || '#/today';
+// The reader's person id in this vault: the person whose name is the one set in this browser (Owner A in the demo).
+const myPersonId = () => { const n = me().trim().toLowerCase(); return n ? (V?.people || []).find((p) => String(p.name || '').trim().toLowerCase() === n)?.id || null : null; };
+let SEEN_VAULT_CREATED = false; // whether this browser holds a personal vault, for done_when vault_created (refreshed in route)
+function nextList() {
+  const pid = myPersonId(); if (!pid || !V) return [];
+  return FV.nextItems(nextForYou(V, pid), { ...FV.readSeen(store(), VAULT_ID), vault_created: SEEN_VAULT_CREATED });
+}
+// Next for you (crm-ux-031): the current item with its one action, and the next two after it. Not drawn when nothing
+// actionable is left. A plain section at the top of Today and the welcome; wide screens float it beside the page (style.css).
+function nextPane() {
+  const q = nextList(); if (!q.length) return '';
+  const cur = q[0], act = FV.itemAction(cur), after = q.slice(1, 3);
+  const btn = act.kind === 'go' ? `<a class="button" href="${esc(act.href)}" data-next="${esc(cur.id)}">${esc(act.label)} <span aria-hidden="true">→</span></a>`
+    : act.kind === 'press' ? `<button type="button" class="button" data-next-press="${esc(act.target)}">${esc(act.label)} <span aria-hidden="true">→</span></button>`
+    : `<button type="button" class="button" data-mark-done="${esc(cur.id)}">Mark done</button>`;
+  return `<aside class="next-for-you" aria-labelledby="h-next"><h2 id="h-next">Next for you</h2>
+    <div class="nfy-cur"><p class="nfy-t">${esc(cur.title)}</p>${cur.next_step ? `<p class="small muted">${esc(cur.next_step)}</p>` : ''}${cur.due ? `<p class="small muted">Due ${esc(shortDay(cur.due))}</p>` : ''}<p>${btn}</p></div>
+    ${after.length ? `<div class="nfy-after"><p class="small">After that</p><ul>${after.map((a) => `<li>${esc(a.title)}</li>`).join('')}</ul></div>` : ''}</aside>`;
+}
+// Mark done: the task's own file, its stage moved to done (the model's TASK_STAGES), through the usual confirm and Write it.
+function askMarkDone(id) {
+  ask('Mark this done?', () => {
+    const path = `crm/tasks/${id}.json`, raw = FILES[path]; if (raw == null) throw new Error('no such task in this vault');
+    const t = JSON.parse(raw); t.stage = 'done'; t.updated_at = nowIso();
+    return [{ path, text: JSON.stringify(t, null, 2) + '\n' }];
+  }, `<p>Marked done: ${esc((V.tasks || []).find((x) => x.id === id)?.title || id)}.</p>`);
+}
+
+// The welcome (crm-ux-030), on a browser's first open of a vault: its name, its line, the next step, where you stand.
+// Ids and keys only under "Show the record". The steps are the vault's own tasks for this person (nextForYou), never
+// made up here.
+function welcomePage() {
+  const name = MODE === 'demo' ? 'the demo' : VAULT_NAME, first = me().split(/\s+/)[0] || '';
+  const about = MODE === 'demo' ? 'Every company and person here is made up. Look around: nothing is written anywhere.' : String(CRM_MANIFEST?.about || '').trim().slice(0, 200);
+  const q = nextList(), cur = q[0], rest = q.slice(1);
+  const owner = MODE === 'demo' ? '' : String(CRM_MANIFEST?.owner || '').trim();
+  return `<header class="welcome-head"><h1>Welcome to ${esc(name)}${first ? `, ${esc(first)}` : ''}</h1>${about ? `<p class="owner-line">${esc(about)}${owner ? `<small>${esc(owner)}, who runs this vault</small>` : ''}</p>` : ''}</header>
+  <section aria-labelledby="h-step"><h2 id="h-step">Your next step</h2>
+    ${cur ? `<div class="step current"><p class="nfy-t">${esc(cur.title)}</p>${cur.next_step ? `<p class="small muted">${esc(cur.next_step)}</p>` : ''}</div>${rest.length ? `<div class="later"><p class="small">After that</p><ul>${rest.map((s) => `<li>${esc(s.title)}</li>`).join('')}</ul></div>` : ''}`
+      : `<p>Nothing needs you right now. <a href="${esc(homeRoute())}">Go to ${homeRoute() === '#/board' ? 'the board' : 'Today'}</a></p>`}
+  </section>
+  <section aria-labelledby="h-stand"><h2 id="h-stand">Where you stand</h2><ul class="stand">
+    <li>You can see ${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'} and ${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}.</li>
+    ${MODE === 'demo' ? '<li>Nothing you do here is written anywhere.</li>' : '<li>Only browsers this vault was sealed to can read it; this site never sees what is inside.</li>'}</ul>
+    <details class="record"><summary>Show the record</summary><p class="small mono">${MODE === 'demo' ? 'synthetic demo bundle (demo/twin.json)' : `vault ${esc(OPENED || '')}${VAULT_ROLE ? ` · role ${esc(VAULT_ROLE)}` : ''}${CRM_MANIFEST?.schema ? ` · ${esc(CRM_MANIFEST.schema)}` : ''}`}</p></details></section>
+  <p class="muted">Your other vaults are under <a href="#/me">You</a>.</p>`;
+}
+
+// Decisions (crm-ux-031, 032): what waits for you, in plain titles; ids, refs and the decider only under "Show the record".
+// "Decided for you" (cl-1.crm.decisions' proposal 06, a delegated block) is drawn only when a decision carries one.
+function decisionsPage() {
+  const all = openDecisions(), pf = profile(), pid = myPersonId();
+  const q = pf === 'owner' ? all : all.filter((x) => pid && x.d.decider === pid);
+  const delegated = (V.decisions || []).filter((d) => d && d.delegated && typeof d.delegated === 'object');
+  const tier = (t) => (t === 'now' ? 'Now' : t === 'week' ? 'This week' : 'Later');
+  const record = (x) => `<details class="record"><summary>Show the record</summary><p class="small mono">${esc(x.id)}${x.d.decider ? ` · decider ${esc(x.d.decider)}` : ''}${x.d.asked_by ? ` · asked by ${esc(x.d.asked_by)}` : ''}${(x.d.refs || []).length ? ` · refs ${x.d.refs.map(esc).join(', ')}` : ''}</p></details>`;
+  return `<h1>Decisions</h1>
+  <p class="lead muted">${pf === 'owner' ? 'What only you can decide.' : 'Decisions that wait for you.'}</p>
+  <section class="decisions-waiting" aria-labelledby="h-wait"><h2 id="h-wait">Waiting for you <b>${q.length}</b></h2>
+  ${q.length ? `<ul class="d-cards">${q.map((x) => `<li class="d-card"><p class="d-top">${x.d.one_way ? '<span class="badge">One way</span> ' : ''}<span class="badge d-tier t-${esc(x.tier)}">${tier(x.tier)}</span> ${dueText(x)}</p>
+    <h3 class="d-q"><a href="${esc(decisionHref(x.id))}">${esc(FV.plainTitle(x.d))}</a></h3>
+    ${x.d.title && x.d.question && x.d.title !== x.d.question ? `<p class="small">${esc(x.d.question)}</p>` : ''}
+    <p class="small muted">About ${esc(x.name)}</p>${record(x)}</li>`).join('')}</ul>` : '<p class="muted">Nothing waits for you.</p>'}</section>
+  ${delegated.length ? `<section class="decided-for-you" aria-labelledby="h-for"><h2 id="h-for">Decided for you <b>${delegated.length}</b></h2><ul class="d-cards">${delegated.map((d) => { const o = (d.options || []).find((y) => y.id === d.delegated.option);
+    return `<li class="d-card delegated"><p class="d-top"><span class="badge">Decided for you</span></p><h3 class="d-q">${esc(FV.plainTitle(d))}</h3>${o ? `<p>Decided for you: <strong>${esc(o.label)}</strong>${o.then ? `. Then ${esc(o.then)}.` : ''}</p>` : ''}<details class="record"><summary>Show the record</summary><p class="small mono">${esc(d.task || d.org || '')}${d.delegated.by ? ` · by ${esc(d.delegated.by)}` : ''}${d.delegated.at ? ` · at ${esc(d.delegated.at)}` : ''}</p></details></li>`; }).join('')}</ul></section>` : ''}`;
 }
 
 function threadsPage() {
@@ -563,6 +636,8 @@ function stepper(now, by) {
 }
 const OPEN_LINK = '<p class="small open-link"><a href="#/open">Open with a vault key</a> <span class="muted">only if someone gave you a vault key directly; an invitee never needs it</span></p>';
 
+// Requests moved from the menu to You (org-task0064, crm-ux-035).
+const REQUESTS_LINK = '<p><a href="send/">Requests</a> <span class="muted small">ask the CRM\'s keeper for a change, contacts or a fix</span></p>';
 async function mePage() {
   const invited = inviteContext();
   const by0 = invited?.by || 'Dinis';
@@ -574,7 +649,7 @@ async function mePage() {
   <form id="login" class="open" autocomplete="off"><label>Your name (so ${esc(by0)} knows who sent it) <input id="li-name" value="${esc(myName())}" required></label><button type="submit">Make my key</button> <span id="form-error" class="warn"></span></form>
   <p class="small">Nothing leaves this browser; there is no password.</p>
   <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>
-  ${OPEN_LINK}`;
+  ${OPEN_LINK}${invited ? '' : designChooser() + REQUESTS_LINK}`;
   const k = await ME.myKey(), list = await ME.vaults(), ja = JUST_ADDED; JUST_ADDED = null;
   OBS.setBrowser(k.fp);
   const inv = inviteContext(), keyMsg = `My public key for the CRM${inv?.invite ? ' (' + inv.invite + ')' : ''}, from ${myName() || 'me'}. It is safe to share: only a code sealed to it can open anything.\n\n${k.text}`;
@@ -619,11 +694,13 @@ async function mePage() {
   ${list.length ? '' : stepper(keySent() ? 3 : 2, inv?.by || 'Dinis') + handover}
   <h2>Your vaults</h2>
   <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> <span class="muted small">${esc(v.id)} · added ${esc(v.added)}</span> <button type="button" class="small" data-openv="${esc(v.id)}">Open</button> <button type="button" class="small quiet" data-vaultapp="${esc(v.id)}" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <button type="button" class="small quiet" data-forgetv="${esc(v.id)}">Forget</button></li>`).join('') || `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`}</ul>
+  ${designChooser()}
   ${await personalSection(list, !!inv?.by || !!inv?.invite)}
   <p><a class="button" href="#/open#create">Start a personal CRM vault</a> <span class="muted small">for your own contacts, only yours</span></p>
   ${list.length ? `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>` : ''}
   <p id="v-status" class="muted" role="status"></p>
   ${OPEN_LINK}
+  ${REQUESTS_LINK}
   <p><button type="button" id="logout" class="quiet small">Log out of this browser</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
 }
 
@@ -894,7 +971,11 @@ function wireActions() {
     if (f.length) { e.preventDefault(); fromFiles(f); return; }
     if (e.target.closest && e.target.closest('textarea, input')) return; const t = e.clipboardData?.getData('text'); if (t && /pki\.sgit\.ai|m1\./.test(t)) { e.preventDefault(); openCode(t); } }); }
   for (const b of document.querySelectorAll('[data-openv]')) b.addEventListener('click', async () => { const st = (t, bad) => { $('#v-status').textContent = t; $('#v-status').className = bad ? 'warn' : 'muted'; };
-    try { const key = await ME.vaultKey(b.dataset.openv); await loadVault(key, null, false, st, await ME.savedToken()); ME.setLastVault(b.dataset.openv); location.hash = '#/today'; route(); } catch (e) { st('Could not open: ' + e.message, true); } });
+    try { const vid = b.dataset.openv, key = await ME.vaultKey(vid); await loadVault(key, null, false, st, await ME.savedToken()); ME.setLastVault(vid);
+      VAULT_ROLE = (await ME.vaults()).find((x) => x.id === vid)?.role || '';
+      // The first open of this vault in this browser goes to its welcome; later opens go home (crm-ux-030).
+      const first = FV.firstOpen(store(), vid); FV.markOpened(store(), vid);
+      location.hash = FV.landingFor(first, homeRoute()); route(); } catch (e) { st('Could not open: ' + e.message, true); } });
   for (const b of document.querySelectorAll('[data-vaultapp]')) b.addEventListener('click', async () => {
     // The vault app takes the key after '#', which a browser never sends to a server. Opened in a new tab, without an opener.
     try { const key = await ME.vaultKey(b.dataset.vaultapp); const bare = String(key).replace(/^sgit_private_vault_/, ''); window.open(`https://dev.vault.sgraph.ai/en-gb/#${bare}`, '_blank', 'noopener'); }
@@ -1092,6 +1173,8 @@ function drawTrail(trail) {
 // Five ways to see the CRM (Dinis Cruz, 1 Dec 2026: "5 very different ways to see this and different color schemes,
 // including the night one, dark mode"), after a.crm.design's five designs. Kept in this browser only.
 const THEME_KEY = 'crm.theme', THEMES = ['auto', 'day', 'board', 'ledger', 'map', 'night'];
+// The theme moved from the top bar to You, beside How it looks (org-task0064, crm-ux-035).
+const THEME_NAMES = { auto: 'Auto (Day or Night)', day: 'Day', board: 'Board', ledger: 'Ledger', map: 'Map', night: 'Night' };
 function savedTheme() { try { const t = localStorage.getItem(THEME_KEY); return THEMES.includes(t) ? t : 'auto'; } catch { return 'auto'; } }
 function applyTheme(t) {
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
@@ -1122,7 +1205,8 @@ function setDesign(id) { try { localStorage.setItem(DESIGN_KEY, id); } catch {} 
 // The design chooser, for the You page ("How it looks"): one card per design, each with its north.
 function designChooser() {
   return `<section class="how-it-looks" aria-labelledby="h-design"><h2 id="h-design">How it looks</h2>
-  <fieldset class="designs"><legend>Design: what comes first</legend>${DESIGNS.map((d) => `<label class="design-card${design() === d.id ? ' on' : ''}"><input type="radio" name="design" value="${esc(d.id)}"${design() === d.id ? ' checked' : ''}> <b>${esc(d.name)}</b><span>${esc(d.north)}</span></label>`).join('')}</fieldset></section>`;
+  <fieldset class="designs"><legend>Design: what comes first</legend>${DESIGNS.map((d) => `<label class="design-card${design() === d.id ? ' on' : ''}"><input type="radio" name="design" value="${esc(d.id)}"${design() === d.id ? ' checked' : ''}> <b>${esc(d.name)}</b><span>${esc(d.north)}</span></label>`).join('')}</fieldset>
+  <p class="theme-pick"><label for="theme">Theme</label> <select id="theme">${THEMES.map((t) => `<option value="${t}"${savedTheme() === t ? ' selected' : ''}>${esc(THEME_NAMES[t])}</option>`).join('')}</select></p></section>`;
 }
 
 // Days since the last contact, in words a person reads at a glance.
@@ -1185,23 +1269,24 @@ function wireBoard() {
 // the current vault that we're in"): manifest.sections, read by sectionsFor (the model, shared with the vault app).
 // Sections this site has no page for yet (inbox, calendar, drive, files) are left out; You and Requests are always
 // there. Open with a vault key is a quiet link on You (cl-1.crm.onboarding: an invitee never needs it).
-const SITE_PAGES = { today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
+const SITE_PAGES = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
 function drawMenu() {
   const nav = document.querySelector('header.bar nav'); if (!nav) return;
   const manifest = MODE === 'demo' ? null : CRM_MANIFEST;
-  const items = sectionsFor(manifest).filter((x) => SITE_PAGES[x.id]).map((x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`);
-  const html = items.join('\n') + '\n<a href="#/me">You</a>\n<a href="send/">Requests</a>';
+  // By profile (org-task0064, crm-ux-035): an owner sees Decisions, Today, Board, People; a member the vault's sections;
+  // both then You. Requests is on You.
+  const items = FV.navFor(profile(), sectionsFor(manifest).filter((x) => SITE_PAGES[x.id])).map((x) => `<a href="${SITE_PAGES[x.id]}">${esc(x.title)}</a>`);
+  const html = items.join('\n');
   if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
 }
 
 // The open vault, large, on every page: the whole CRM is about the vault that is loaded (Dinis Cruz, 1 Dec 2026).
 function drawVaultHead() {
   const el = $('#vaulthead'); if (!el || !V) return;
-  const name = MODE === 'demo' ? 'Demo CRM' : VAULT_NAME;
-  const owner = MODE === 'demo' ? 'made-up data' : CRM_MANIFEST?.owner ? 'owner ' + CRM_MANIFEST.owner : '';
+  const name = MODE === 'demo' ? 'Demo CRM' : VAULT_NAME, warns = MODE === 'demo' ? [] : crmWarnings(V);
   el.hidden = false;
-  const about = MODE === 'demo' ? '' : String(CRM_MANIFEST?.about || '').trim().slice(0, 200), warns = MODE === 'demo' ? [] : crmWarnings(V);
-  el.innerHTML = `<p class="vh-name">${esc(name)}</p>${about ? `<p class="vh-about">${esc(about)}</p>` : ''}<p class="vh-meta">${MODE === 'demo' ? 'synthetic demo' : `vault ${esc(OPENED || '')}`}${owner ? ' · ' + esc(owner) : ''} · <a href="#/board">${V.orgs.length} ${V.orgs.length === 1 ? 'company' : 'companies'}</a> · <a href="#/people">${V.people.length} ${V.people.length === 1 ? 'person' : 'people'}</a>${SYNTHETIC && MODE !== 'demo' ? ' · marked synthetic' : ''} · <a href="#/me">switch vault</a></p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`;
+  // The vault's name only (org-task0064, crm-ux-033): its id and owner are under Show the record on the welcome.
+  el.innerHTML = `<p class="vh-name">${esc(name)}</p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`;
   document.title = `${name} · CRM`;
 }
 
@@ -1306,10 +1391,13 @@ async function route() {
   const [, page, id] = path.split('/');
   OBS.setInvite(inviteContext()?.invite);
   OBS.record('view', { page: page || 'today' }); // the page's name only, never the id or the query
-  const body = page === 'open' ? await openPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
+  if (page) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you)
+  if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
+  const body = page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage() : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : board();
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body;
+  $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
-  drawMenu(); drawVaultHead(); drawTrail(stepTrail(page || 'today', id, query));
+  drawMenu(); drawVaultHead(); const trail = stepTrail(page || 'today', id, query); drawTrail(FV.isTopPage(page) ? [] : trail); // recorded on top pages, drawn below them
   if (page === 'open') wireOpen();
   wireActions();
   if (PENDING) $('#pending')?.scrollIntoView();
@@ -1321,8 +1409,16 @@ async function route() {
 
 $('#me')?.addEventListener('click', askName); showName();
 applyTheme(savedTheme());
-$('#theme')?.addEventListener('change', (e) => { const t = THEMES.includes(e.target.value) ? e.target.value : 'auto'; try { localStorage.setItem(THEME_KEY, t); } catch {} applyTheme(t); });
+document.addEventListener('change', (e) => { if (e.target.id !== 'theme') return; const t = THEMES.includes(e.target.value) ? e.target.value : 'auto'; try { localStorage.setItem(THEME_KEY, t); } catch {} applyTheme(t); });
 document.addEventListener('submit', (e) => { if (e.target.id !== 'board-search') return; e.preventDefault(); location.hash = boardHref({ ...boardQuery(), q: e.target.q.value.trim() }); });
+// Next for you (org-task0064): a press on any button with an id counts for done_when clicked; the pane's own buttons
+// press their target, or prepare Mark done.
+document.addEventListener('click', (e) => {
+  const mark = e.target.closest?.('[data-mark-done]'); if (mark) { askMarkDone(mark.dataset.markDone); return; }
+  const press = e.target.closest?.('[data-next-press]');
+  if (press) { const t = document.getElementById(press.dataset.nextPress); FV.noteSeen(store(), VAULT_ID, 'clicked', press.dataset.nextPress); if (t && t !== press) t.click(); else route(); return; }
+  const b = e.target.closest?.('button[id]'); if (b) FV.noteSeen(store(), VAULT_ID, 'clicked', b.id);
+});
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
 $('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
 loadDemo().then(async () => {
@@ -1332,7 +1428,7 @@ loadDemo().then(async () => {
   if (last && await ME.loggedIn()) {
     const v = (await ME.vaults()).find((x) => x.id === last);
     if (v) {
-      const reopen = async () => { $('#banner').textContent = `Opening ${v.name}…`; try { await loadVault(await ME.vaultKey(last), null, false, () => {}, await ME.savedToken()); route(); } catch (e) { await loadDemo(); $('#banner').textContent = `Could not reopen ${v.name} (${e.message}); showing the demo. Open it again from You.`; route(); } };
+      const reopen = async () => { $('#banner').textContent = `Opening ${v.name}…`; try { await loadVault(await ME.vaultKey(last), null, false, () => {}, await ME.savedToken()); VAULT_ROLE = v.role || ''; route(); } catch (e) { await loadDemo(); $('#banner').textContent = `Could not reopen ${v.name} (${e.message}); showing the demo. Open it again from You.`; route(); } };
       // The shell and the vault's name first; the passkey only on a press, never by itself on load (org-task0035).
       if (await ME.unlockedSession()) await reopen();
       else {

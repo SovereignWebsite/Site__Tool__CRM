@@ -22,11 +22,11 @@
     "fingerprint": "sha256:7e8dbc7668df8c1d",
     "signing_fingerprint": "sha256:4ddd2f3ee37ec9ca"
   },
-  "state": "waiting",
+  "state": "working",
   "waiting_on": [
-    "cl-1.conductor.crm: land org-task0022, org-task0026, org-task0024 and the menu labels (one patch)",
-    "Dinis: session links on the CRM site (left out until he says)"
+    "cl-1.conductor.crm: land the first-visit patch (org-task0064)",
+    "Dinis: org-dec00048 (QR-only rule and the site's own text), for qr-only-you"
   ],
-  "updated": "2026-12-01T14:30Z",
-  "session": "https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4"
+  "updated": "2026-12-01T15:40Z",
+  "session": "https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF"
 }

@@ -1,5 +1,5 @@
 // Browser check of answering a decision in the demo (cl-1.crm.sherpa, walk 02; org-task0024), at 390 and 320 px:
-// Today lists the decision waiting with its date, the board row has a "Question for you" badge, the note comes before
+// Today has one decisions line, the Decisions page lists the decision with its date, the board row has a "Question for you" badge, the note comes before
 // the answer buttons, the confirm step is a plain summary with the files folded, and Write it records the answer.
 //   node crm/tests/browser-decision.cjs [out-folder]   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
@@ -19,14 +19,22 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     p.on('pageerror', (e) => errors.push(`${width}: page error ${e.message}`));
     const wide = async (where) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width} ${where}: page is ${sw} px wide`); };
 
+    // Today never lists decisions (org-task0064): the owner gets one line linking to the Decisions page.
     await p.goto(BASE + '#/today'); await p.waitForSelector('h1');
+    check(!(await p.$('.decisions-waiting')), `${width} Today: still lists decisions`);
+    const line = ((await p.textContent('.decisions-line').catch(() => '')) || '').trim();
+    check(/^1 decision waits for you\. Review$/.test(line), `${width} Today: the decisions line says "${line}"`);
+    check(!!(await p.$('.decisions-line a[href="#/decisions"]')), `${width} Today: Review does not link to #/decisions`);
+    await wide('Today');
+    await p.goto(BASE + '#/decisions'); await p.waitForSelector('h1');
     const waiting = await p.$('.decisions-waiting');
-    check(!!waiting, `${width} Today: no "Decisions waiting"`);
+    check(!!waiting, `${width} Decisions: no "Waiting for you"`);
     const href = waiting ? await waiting.$eval('a', (a) => a.getAttribute('href')) : null;
     const org = href ? href.split('/').pop() : null;
     // The demo runs on its own clock (the twin's generated_at), so its decision is due but not yet overdue there.
-    check(waiting && /needed by/.test(await waiting.textContent()), `${width} Today: the decision's date is not shown`);
-    await wide('Today');
+    check(waiting && /needed by/.test(await waiting.textContent()), `${width} Decisions: the decision's date is not shown`);
+    check(waiting && !/\bo0\d\b/.test((await waiting.textContent()).replace(/Show the record[\s\S]*$/, '')), `${width} Decisions: an id shows outside Show the record`);
+    await wide('Decisions');
 
     await p.goto(BASE + '#/board'); await p.waitForSelector('table.grid');
     check(await p.$(`a.badge.q-wait[href="#/company/${org}"]`) !== null, `${width} board: no "Question for you" badge for ${org}`);
@@ -61,8 +69,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       for (const k of Object.keys(bundle.files)) if (k.startsWith('crm/decisions/')) { const d = JSON.parse(bundle.files[k]); d.due = '2026-11-01'; bundle.files[k] = JSON.stringify(d); }
       await r.fulfill({ response: res, body: JSON.stringify(bundle) });
     });
-    await p.goto(BASE + '#/today'); await p.waitForSelector('.decisions-waiting');
-    check(/overdue/.test(await p.textContent('.decisions-waiting')), 'overdue: Today does not say overdue');
+    await p.goto(BASE + '#/decisions'); await p.waitForSelector('.decisions-waiting');
+    check(/overdue/.test(await p.textContent('.decisions-waiting')), 'overdue: Decisions does not say overdue');
     const href = await p.$eval('.decisions-waiting a', (a) => a.getAttribute('href'));
     await p.goto(BASE + '#/board'); await p.waitForSelector('table.grid');
     check(!!(await p.$('a.badge.q-overdue')), 'overdue: no overdue badge on the board');
@@ -86,13 +94,13 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       f['crm/decisions/task0902.json'] = JSON.stringify({ schema: 'crm.decision/1', synthetic: true, task: 'task0902', question: 'The merged one (demo)?', options: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }], asked_by: 'Owner B', asked_at: at, closed: { reason: 'merged', into: 'task0901', by: 'Owner B', at } });
       await r.fulfill({ response: res, body: JSON.stringify(bundle) });
     });
-    await p.goto(BASE + '#/today'); await p.waitForSelector('.decisions-waiting');
+    await p.goto(BASE + '#/decisions'); await p.waitForSelector('.decisions-waiting');
     const list = await p.textContent('.decisions-waiting');
-    check(/Parked or Paused \(demo\)\?/.test(list), 'task decision: not on Today');
-    check(!/The merged one/.test(list), 'closed decision: still on Today');
-    check(/One way/.test(list), 'one way: no mark on Today');
-    check(/(Now|This week|Later)/.test(list), 'tier: not shown on Today');
-    check(!!(await p.$('.decisions-waiting a[href="#/decision/task0901"]')), 'task decision: Today does not link to #/decision/task0901');
+    check(/Parked or Paused \(demo\)\?/.test(list), 'task decision: not on Decisions');
+    check(!/The merged one/.test(list), 'closed decision: still on Decisions');
+    check(/One way/.test(list), 'one way: no mark on Decisions');
+    check(/(Now|This week|Later)/.test(list), 'tier: not shown on Decisions');
+    check(!!(await p.$('.decisions-waiting a[href="#/decision/task0901"]')), 'task decision: Decisions does not link to #/decision/task0901');
     await p.goto(BASE + '#/decision/task0901'); await p.waitForSelector('#decide');
     check(/Pick the glossary words \(demo\)/.test(await p.textContent('h1')), 'task decision page: not named after the task');
     await p.click('#decide button[value="parked"]'); await p.waitForSelector('#pending');
@@ -100,7 +108,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.goto(BASE + '#/decision/task0902'); await p.waitForSelector('.decision');
     check(/Merged/.test(await p.textContent('.decision')) && /Not an answer/.test(await p.textContent('.decision')), 'closed decision: not shown as merged, not an answer');
     check(!(await p.$('#decide')), 'closed decision: still has answer buttons');
-    await p.goto(BASE + '#/today'); await p.waitForSelector('.decisions-waiting');
+    await p.goto(BASE + '#/decisions'); await p.waitForSelector('.decisions-waiting');
     const href = await p.$eval('.decisions-waiting a[href^="#/company/"]', (a) => a.getAttribute('href'));
     await p.goto(BASE + href); await p.waitForSelector('.decision');
     const text = await p.textContent('.decision');
