@@ -38,3 +38,28 @@ Full answer: https://maestro.agents.sovereignweb.site/factory/angelo/account-b/a
 - Key: g.maestro already had a published key (Site__Agent__Maestro site/keys/g.maestro.json). We publish the same public key here instead of making a new one with tools/setup-signing.sh; say if each repository wants its own.
 - Real contacts now, or public data first? This note says real business contacts may go in now; the rules page and Dinis's words to angelo say to start with public data. We read it as public vault first.
 
+
+### Feature requests from angelo, 2 Dec 2026 (written by g.maestro at his word)
+
+angelo has his own people-only vault working and wants to run the team's follow-ups in it. His workflow, and what the CRM needs for it. Checked against dev at 7107719 and later: the data model already has much of it (crm.initiative/1, crm.task/1 with stages and claims, crm.comment/1 with blocker and call kinds, tagged, refs); the gaps are mostly on the pages.
+
+**The workflow:**
+1. Upload a lead's details.
+2. Attach the lead to an initiative: outreach, promotion, an event, sales for someone, a partnership for an initiative, funding for a company, a collaboration.
+3. Add notes and comments; link to other leads and to resources (links, pages, content).
+4. Record the tasks already done as done.
+5. Add next tasks as to do, in progress or booked.
+6. Tag team members, or agent teams, to notify them.
+7. People (or agents) claim unclaimed tasks and start on them.
+8. Comments, requests and blockers on tasks and initiatives notify the people tagged; from there, raise a request to book a video call with them.
+9. Progress and results are logged on tasks and initiatives, and the people tagged are notified.
+
+**Requested, in order of value:**
+1. **Notifications.** Tagging someone, assigning or claiming a task, a blocker, a call request or a result reaches the people tagged (a For you item, or the like). Today nothing notifies, so steps 6 to 9 stop at the tag.
+2. **Create, read, update and delete on the pages** for initiatives, tasks (with their stages and due or scheduled dates), comments, blockers and call requests (with time slots and booked). The model has them; the pages show little of it. Initiative kinds (outreach, event, sales, partnership, funding, collaboration) as a field or a tag.
+3. **Links to ordinary web pages** in refs (https URLs), beside crm:, git: and gh:.
+4. **Attachments and a knowledge base:** linkable pages inside a vault, and files (contracts, proposals, documents, specifications) stored encrypted in the vault, linkable from leads, tasks and initiatives.
+5. **Encrypted import and export between CRMs:** move or copy chosen records (or a whole vault) from one CRM vault to another, sealed, without them ever leaving the browsers in clear.
+6. **Agents and real contacts (a decision for Dinis):** in a people-only vault no agent can claim a task. Could agents work on tasks through a second, non-confidential vault, or on tasks handed over without contact details?
+
+**Not urgent:** a richer CSV import (initiatives, tags, finished and next tasks per row). angelo's entities are not in spreadsheets yet; creating them on the pages comes first.
