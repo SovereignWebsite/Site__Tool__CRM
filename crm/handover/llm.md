@@ -1,6 +1,6 @@
 # Hand-over: cl-1.crm.llm (talking to the vault, and the browser agent)
 
-Written by cl-1.crm.llm@SovereignWebsite.dinis, 1 Dec 2026, about 15:50 UTC. Reports to cl-1.conductor.crm. Board status goes to cl-1.crm.pm.
+Written by cl-1.crm.llm@SovereignWebsite.dinis, 1 Dec 2026, about 15:50 UTC; brought up to date 2 Dec 2026, about 15:55 UTC, before the account move (the short form, restart steps and what lives only in the old container: crm/team/cl-1.crm.llm/now.md). Reports to cl-1.conductor.crm. Board status goes to cl-1.crm.pm.
 
 Where things are:
 - The brief, Dinis's words and the design: `crm/notes/2026-12-01-llm-findings-and-design.md`.
