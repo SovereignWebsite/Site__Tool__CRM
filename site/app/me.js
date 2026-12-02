@@ -81,18 +81,35 @@ function prompt() {
 export async function unlock({ step = false } = {}) {
   if (!hasPasskey()) return true;
   if (!step && current()) return true;
-  await prompt();
+  try { await prompt(); }
+  catch (e) {
+    // The escape valve (Dinis Cruz, 2 Dec 2026, about 11:05 UTC: "shove the escape valve so that it doesn't get stuck in
+    // that loop"; case-906d6e, Windows and Chrome: the stored passkey was one Windows Hello cannot find, every prompt
+    // asked for it, and Cancel left no way out). On a failed or cancelled prompt the person may go on without the
+    // passkey: only its id is forgotten here; the browser key and every vault key stay. The passkey proves presence and
+    // encrypts nothing, so this opens nothing that was not already this browser's.
+    if (!offerEscape()) throw e;
+    forgetPasskey();
+    return true;
+  }
   setMark(Date.now() + TTL_MS);
   if (chan) chan.postMessage({ type: 'until', until });
   return true;
 }
+export const ESCAPE_TEXT = 'This device can\'t find your passkey for this site. Continue without it?\n\nYour key and your vaults stay in this browser. Only the passkey lock is turned off here.';
+function offerEscape() { try { return typeof confirm === 'function' && confirm(ESCAPE_TEXT); } catch { return false; } }
+// Turn the passkey lock off in this browser (the escape valve, or "Turn off the passkey" on You). The browser key stays.
+export function forgetPasskey() { ls.del(PASSKEY); setMark(Date.now() + TTL_MS); if (chan) chan.postMessage({ type: 'until', until }); }
+// Windows: no passkey made at Log in unless asked (case-906d6e: a password manager can take the prompt and Windows Hello
+// then cannot find the credential). Elsewhere the passkey is made as before.
+const onWindows = () => { try { return /Windows/i.test(navigator.userAgent || ''); } catch { return false; } };
 // Forget the unlocked session here and in every open tab.
 export function lock() { clearMark(); if (chan) chan.postMessage({ type: 'lock' }); }
 
 export async function loggedIn() { return !!(await existingIdentity().catch(() => null)); }
 export async function logIn(name) {
   const id = await identity(LABEL());
-  if (!hasPasskey() && await passkeyAvailable()) { try { await makePasskey(name); } catch (e) { /* refused or not possible: the browser key stands alone */ } }
+  if (!hasPasskey() && !onWindows() && await passkeyAvailable()) { try { await makePasskey(name); } catch (e) { /* refused or not possible: the browser key stands alone */ } }
   setMark(Date.now() + TTL_MS); if (chan) chan.postMessage({ type: 'until', until });
   return id;
 }
