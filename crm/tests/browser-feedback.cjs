@@ -45,10 +45,10 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.setInputFiles('#fb-file', file);
     await p.locator('#fb-thumbs img').waitFor();
     const dims = await p.$eval('#fb-thumbs img', (i) => new Promise((r) => { const im = new Image(); im.onload = () => r([im.naturalWidth, im.naturalHeight]); im.src = i.src; }));
-    check(Math.max(...dims) <= 1600 && Math.max(...dims) >= 1500, `${width}: the picture was not shrunk to 1600 px (${dims})`);
-    check(await text('#fb-count') === '1 of 5' && await text('#fb-live') === 'Screenshot added (1 of 5)' && await p.getAttribute('#fb-thumbs img', 'alt') === 'Screenshot 1', `${width}: count "${await text('#fb-count')}", live "${await text('#fb-live')}"`);
+    check(Math.max(...dims) === 1280, `${width}: the picture was not shrunk to 1280 px (${dims})`);
+    check(await text('#fb-count') === '1 of 3' && await text('#fb-live') === 'Screenshot added (1 of 3)' && await p.getAttribute('#fb-thumbs img', 'alt') === 'Screenshot 1', `${width}: count "${await text('#fb-count')}", live "${await text('#fb-live')}"`);
     await p.click('[data-fb-remove="0"]');
-    check((await p.$$('#fb-thumbs li')).length === 0 && await text('#fb-count') === '0 of 5', `${width}: Remove did not take the picture away`);
+    check((await p.$$('#fb-thumbs li')).length === 0 && await text('#fb-count') === '0 of 3', `${width}: Remove did not take the picture away`);
     // Send with no words, then with words (no transport yet: nothing is sent, and it says so).
     await p.fill('#fb-text', ''); await p.click('#fb-send');
     check(/^Write what happened, or what would help\./.test(await text('#fb-live')), `${width}: empty Send says "${await text('#fb-live')}"`);
@@ -62,7 +62,47 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.click('#fb-cancel'); await p.locator('#fb-dialog').waitFor({ state: 'detached' });
     await ctx.close();
   }
+  // Sending (vault-app's envelope v3): with no key it says so; with a key it signs, seals once to every recipient in
+  // feedback/recipients.json and appends to the lane in send/inbox.json (made up here: vault and token; the append is answered in the test, so nothing leaves).
+  { const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+    await ctx.route(/sgraph\.ai/, (r) => r.abort());
+    await ctx.route('**/send/inbox.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ endpoint: 'https://dev.send.sgraph.ai', vault_id: 'madeup01', append_token: 'made-up-append-token', recipient: { encrypt: 'NOT USED' } }) }));
+    let posted = null, status = 200;
+    await ctx.route('https://dev.send.sgraph.ai/api/vault/append/write/**', async (r) => { posted = { url: r.request().url(), body: JSON.parse(r.request().postData() || '{}') }; await r.fulfill({ status, contentType: 'application/json', body: '{}' }); });
+    const p = await ctx.newPage(); p.setDefaultTimeout(30000); p.on('pageerror', (e) => errors.push(`send: page error ${e.message}`));
+    const text = async (sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+    const recipients = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '_build', 'site', 'feedback', 'recipients.json'), 'utf8')).recipients;
+    await go(p, BASE + '#/today'); await settle(p, 'header.bar nav a[href="#/me"]');
+    await p.click('#fb-open'); await p.locator('#fb-dialog[open]').waitFor();
+    await p.locator('#fb-to', { hasText: 'Goes to:' }).waitFor();
+    check(await text('#fb-to') === 'Goes to: Dinis Cruz, cl-1.conductor.crm, cl-1.crm.pm.', `send: who it goes to "${await text('#fb-to')}"`);
+    await p.fill('#fb-text', 'Made-up feedback, no key yet.'); await p.click('#fb-send');
+    await p.locator('#fb-live', { hasText: 'Not sent' }).waitFor();
+    check(/^Not sent: make your key on You first/.test(await text('#fb-live')) && posted === null, `send, no key: "${await text('#fb-live')}"`);
+    await p.click('#fb-cancel'); await p.locator('#fb-dialog').waitFor({ state: 'detached' });
+    await p.goto(BASE + '#/me'); await p.waitForSelector('#li-name'); await p.fill('#li-name', 'Pat Example'); await p.click('#login [type=submit]'); await p.waitForSelector('img.qr', { timeout: 30000 });
+    await go(p, BASE + '#/today'); await settle(p, 'header.bar nav a[href="#/me"]');
+    // The inbox refuses once: everything is kept and it says why.
+    status = 500;
+    await p.click('#fb-open'); await p.locator('#fb-dialog[open]').waitFor();
+    await p.fill('#fb-text', 'The board is slow on my phone (made up).');
+    await p.setInputFiles('#fb-file', path.join(tmp, 'big-1440.png')); await p.locator('#fb-thumbs img').waitFor();
+    await p.click('#fb-send'); await p.locator('#fb-live', { hasText: 'Not sent' }).waitFor();
+    check(/^Not sent: the inbox answered 500\. Everything is kept; press Send to try again\.$/.test(await text('#fb-live')) && (await p.$$('#fb-thumbs img')).length === 1, `send, refused: "${await text('#fb-live')}"`);
+    status = 200; posted = null;
+    await p.click('#fb-send'); await p.locator('.fb-sent').waitFor().catch(async () => errors.push('send: live says ' + await text('#fb-live')));
+    check(await text('.fb-sent') === "Sent to Dinis and the team's agents. Replies appear on You under Replies." && await p.evaluate(() => document.activeElement?.id) === 'fb-close', `send: after sending "${await text('.fb-sent')}"`);
+    check(posted?.url === 'https://dev.send.sgraph.ai/api/vault/append/write/madeup01' && posted.body.append_token === 'made-up-append-token', `send: posted to ${posted?.url}`);
+    const env = posted ? JSON.parse(Buffer.from(posted.body.payload, 'base64').toString()) : {};
+    check(env.v === 3 && env.to?.map((x) => x.fp).join(',') === recipients.map((r) => r.enc_fp).join(',') && !JSON.stringify(env).includes('slow on my phone'), `send: not a v3 envelope to every recipient (${JSON.stringify(env.to?.map((x) => x.fp))})`);
+    await p.click('#fb-close'); await p.locator('#fb-dialog').waitFor({ state: 'detached' });
+    await p.click('#fb-open'); await p.locator('#fb-dialog[open]').waitFor();
+    check(await p.$eval('#fb-text', (t) => t.value) === '', 'send: the draft was not cleared');
+    await p.click('#fb-cancel');
+    await go(p, BASE + '#/me'); await settle(p, '.your-feedback');
+    check(/^Your feedback ?The board is slow on my phone \(made up\)\. · \d{4}-\d\d-\d\d · 1 picture/.test(await text('.your-feedback')), `send: You says "${await text('.your-feedback')}"`);
+    await ctx.close(); }
   await b.close(); fs.rmSync(tmp, { recursive: true, force: true });
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-feedback (button, dialog, note, shrink, count, remove, no words, no transport, Esc and focus, draft; 390 and 1440)');
+  console.log('PASS: browser-feedback (button, dialog, note, shrink, count, remove, no words, Esc and focus, draft at 390 and 1440; sending: no key, refused, sealed v3 to every recipient, Your feedback)');
 })().catch((e) => { console.error(e); process.exit(2); });

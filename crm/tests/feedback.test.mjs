@@ -33,7 +33,8 @@ test('the dialog: Dinis\'s note above the screenshots, verbatim; the people-only
 test('the message: words required, at most five pictures, alt text defaults', () => {
   const c = FB.sentWith({ hash: '#/today' });
   assert.throws(() => FB.feedbackMessage({ text: '  ', context: c }), /write what happened/);
-  assert.throws(() => FB.feedbackMessage({ text: 'x', pictures: Array(6).fill({ type: 'image/webp', data: 'AA' }), context: c }), /at most 5/);
+  assert.throws(() => FB.feedbackMessage({ text: 'x', pictures: Array(4).fill({ type: 'image/webp', data: 'AA' }), context: c }), /at most 3/);
+  assert.equal(FB.fitsTogether([700000, 700000], 100000), true); assert.equal(FB.fitsTogether([700000, 700000], 300000), false); // 1.5 MB in all
   const m = FB.feedbackMessage({ text: ' The board is slow. ', pictures: [{ type: 'image/webp', data: 'AA' }], context: c, from: 'Pat Example' });
   assert.equal(m.type, 'crm.feedback/v1'); assert.equal(m.text, 'The board is slow.'); assert.equal(m.pictures[0].alt, 'Screenshot 1');
 });
@@ -45,4 +46,17 @@ test('the draft and Your feedback, kept in this browser', () => {
   assert.equal(FB.sentList(s)[0].first, 'First line');
   assert.match(FB.yourFeedbackHtml(FB.sentList(s)), /<h2 id="h-your-feedback">Your feedback<\/h2>.*First line.*2026-12-02 · 2 pictures/s);
   assert.equal(FB.yourFeedbackHtml([]), '');
+});
+
+test('who it goes to, and the signed request (vault-app limits, envelope v3)', async () => {
+  const { LIMITS } = await import('../site/feedback-seal.mjs');
+  assert.equal(FB.MAX_PICTURES, LIMITS.pictures); assert.equal(FB.MAX_TOTAL, LIMITS.picturesBytes);
+  assert.equal(FB.recipientsLine([{ kind: 'person', name: 'dinis.cruz' }, { kind: 'agent', name: 'cl-1.conductor.crm@SovereignWebsite.dinis' }, { kind: 'agent', name: 'cl-1.crm.pm' }]), 'Goes to: Dinis Cruz, cl-1.conductor.crm, cl-1.crm.pm.');
+  assert.equal(FB.recipientsLine([]), '');
+  const message = FB.feedbackMessage({ text: 'Made up', context: { route: '#/today' }, from: 'Pat Example' });
+  const bundle = { signing_fingerprint: 'sha256:aa', fingerprint: 'sha256:bb', encrypt: 'E', sign: 'S', label: 'L', secret: 'never' };
+  const r = FB.signedRequest({ message, sig: 'SIG', bundle, site: 'https://crm.example', at: '2026-12-02T14:00:00Z' });
+  assert.equal(r.type, 'crm.feedback/v1'); assert.equal(r.signed.sig, 'SIG'); assert.equal(r.signed.key, 'sha256:aa');
+  assert.deepEqual(JSON.parse(r.items_json), message); assert.equal(r.signed.bundle.secret, undefined);
+  assert.equal(FB.b64(new TextEncoder().encode('hi')), 'aGk=');
 });

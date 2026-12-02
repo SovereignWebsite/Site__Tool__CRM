@@ -16,8 +16,9 @@ import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
 import { boardMigration, boardLayout, TASK_STAGES, joinCode } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
-import * as FV from './firstvisit.mjs';
-import * as FB_ from './feedback.mjs'; // Feedback with pasted screenshots (org-task0089) // the first visit: profile, menu, welcome, Next for you (org-task0064)
+import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
+import * as FB_ from './feedback.mjs'; // Feedback with pasted screenshots (org-task0089)
+import * as SEAL from './feedback-seal.mjs'; // its envelope to many recipients (vault-app)
 import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
 import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Show it is you, Waiting, Ready (org-task0063)
 import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
@@ -895,6 +896,7 @@ async function mePage(query) {
   <p id="v-status" class="muted" role="status"></p>
   ${OPEN_LINK}
   ${bare ? '' : REQUESTS_LINK}
+  ${FB_.yourFeedbackHtml(FB_.sentList(localStorage))}
   <p class="you-foot"><button type="button" id="logout" class="linkish small">Log out</button> <span class="muted small">removes the vault keys kept here; your vaults themselves are not touched</span></p>`;
   // With a vault held (the me record's states M and MM; cl-1.crm.design crm-ux-037 to 039; org-task0080): Next for you,
   // Your vaults, a closed More fold, Log out at the foot. Make a new vault only for a browser that holds an access token.
@@ -1953,11 +1955,30 @@ document.addEventListener('click', (e) => {
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
 // ===== Feedback with pasted screenshots (org-task0089; cl-1.crm.design's spec; Dinis Cruz, 2 Dec 2026) =====
 // A Feedback button in the header on every page (on phones: the drawer's last item and a small fixed button), opening a
-// dialog: the words, Dinis's note above the screenshots, up to five pictures shrunk in the browser, and the "Sent with it"
-// line. FB_TRANSPORT signs and seals the message to Dinis and the agents' published keys; until cl-1.conductor.crm settles
-// the envelope, the size limit and where the recipients come from, it is null and nothing is sent (the page says so and
-// keeps the words and pictures).
-const FB_TRANSPORT = null;
+// dialog: the words, Dinis's note above the screenshots, up to three pictures shrunk in the browser, who it goes to, and
+// the "Sent with it" line. Sending (vault-app's feedback-seal.mjs, agreed 2 Dec 14:04 UTC): signed with this browser's
+// key as Requests is, sealed once to every key in feedback/recipients.json (envelope v3), appended to the lane in
+// send/inbox.json, whose own recipient is never used. Where either file is missing nothing is sent, and the page says so.
+async function fbSetup() {
+  try {
+    const [r, c] = await Promise.all([fetch('feedback/recipients.json', { cache: 'no-store' }), fetch('send/inbox.json', { cache: 'no-store' })]);
+    if (!r.ok || !c.ok) return null;
+    const recipients = ((await r.json()).recipients || []).filter((x) => x?.encrypt), cfg = await c.json();
+    return recipients.length && cfg?.endpoint && cfg?.vault_id && cfg?.append_token ? { recipients, cfg } : null;
+  } catch { return null; }
+}
+async function fbTransport(setup, message) {
+  const fit = SEAL.picturesFit(FB.pictures.map((p) => p.bytes)); if (!fit.ok) throw new Error(fit.why);
+  const id = await existingIdentity().catch(() => null);
+  if (!id) throw new Error("make your key on You first: feedback is signed with this browser's key");
+  const items_json = JSON.stringify(message);
+  const sig = FB_.b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, new TextEncoder().encode(items_json)));
+  const request = FB_.signedRequest({ message, sig, bundle: id.bundle, site: location.origin, at: new Date().toISOString() });
+  const { payload } = await SEAL.sealToMany(setup.recipients, JSON.stringify(request)); // err.tooBig carries its own words
+  const { endpoint, vault_id, append_token } = setup.cfg;
+  const res = await fetch(`${endpoint}/api/vault/append/write/${encodeURIComponent(vault_id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ append_token, payload }) }).catch(() => { throw new Error('the inbox could not be reached. Check you are online'); });
+  if (!res.ok) throw new Error(res.status === 413 ? 'too big for one message. Remove a picture or use a smaller one' : res.status === 507 ? 'the inbox is full until it is read' : `the inbox answered ${res.status}`);
+}
 const FB = { pictures: [], opener: null };
 $('#ask-toggle')?.insertAdjacentHTML('afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open>Feedback</button>');
 document.body.insertAdjacentHTML('beforeend', '<button type="button" class="fb-fab" data-fb-open>Feedback</button>');
@@ -1971,7 +1992,7 @@ function fbThumbs() {
 async function fbAdd(files) {
   for (const f of files) {
     if (FB.pictures.length >= FB_.MAX_PICTURES) { fbLive(`At most ${FB_.MAX_PICTURES} screenshots.`); return; }
-    try { FB.pictures.push({ ...(await FB_.shrink(f)), alt: '' }); fbThumbs(); fbLive(`Screenshot added (${FB.pictures.length} of ${FB_.MAX_PICTURES})`); }
+    try { const s = await FB_.shrink(f); if (!FB_.fitsTogether(FB.pictures.map((x) => x.bytes), s.bytes)) { URL.revokeObjectURL(s.url); fbLive(FB_.TOO_LARGE_TOGETHER); return; } FB.pictures.push({ ...s, alt: '' }); fbThumbs(); fbLive(`Screenshot added (${FB.pictures.length} of ${FB_.MAX_PICTURES})`); }
     catch (e) { fbLive(e.message === FB_.TOO_LARGE ? FB_.TOO_LARGE : 'That is not a picture this page can read.'); }
   }
 }
@@ -1981,6 +2002,7 @@ async function openFeedback(opener) {
   document.body.insertAdjacentHTML('beforeend', FB_.dialogHtml({ peopleOnly: fbPeopleOnly(), context, draft: FB_.readDraft(sessionStorage) }));
   const dlg = $('#fb-dialog'); dlg.showModal(); $('#fb-text').focus();
   fbVersion().then((v) => { context.version = v; const w = $('#fb-with'); if (w) w.textContent = FB_.sentWithLine(context); });
+  const setupP = fbSetup(); setupP.then((s) => { const t = $('#fb-to'); if (t && s) t.textContent = FB_.recipientsLine(s.recipients); });
   dlg.addEventListener('close', () => { dlg.remove(); FB.pictures = []; const o = FB.opener, seen = (el) => !!el?.getClientRects?.().length; (seen(o) ? o : [$('#menu-toggle'), $('.fb-fab')].find(seen))?.focus?.(); }); // from the drawer, which closes: back to the menu button
   $('#fb-text').addEventListener('input', (e) => FB_.keepDraft(sessionStorage, e.target.value));
   dlg.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file' && /^image\//.test(i.type)).map((i) => i.getAsFile()).filter(Boolean); if (f.length) { e.preventDefault(); fbAdd(f); } });
@@ -1997,10 +2019,11 @@ async function openFeedback(opener) {
   dlg.addEventListener('input', (e) => { const a = e.target.closest('[data-fb-alt]'); if (a && FB.pictures[+a.dataset.fbAlt]) FB.pictures[+a.dataset.fbAlt].alt = a.value; });
   $('#fb-send').addEventListener('click', async (ev) => {
     let msg; try { msg = FB_.feedbackMessage({ text: $('#fb-text').value, pictures: FB.pictures, context, from: me() }); } catch (e) { fbLive(e.message.replace(/^./, (c) => c.toUpperCase()) + '.'); $('#fb-text').focus(); return; }
-    if (!FB_TRANSPORT) { fbLive('Not sent: feedback is still being set up. Your words and pictures are kept here; use Requests on You meanwhile.'); return; }
+    const setup = await setupP;
+    if (!setup) { fbLive('Not sent: feedback is still being set up. Your words and pictures are kept here; use Requests on You meanwhile.'); return; }
     ev.target.disabled = true; fbLive('Signing, sealing and sending…');
     try {
-      await FB_TRANSPORT(msg);
+      await fbTransport(setup, msg);
       FB_.noteSent(localStorage, { text: msg.text, pictures: msg.pictures.length, at: new Date().toISOString() }); FB_.keepDraft(sessionStorage, '');
       $('#fb-form').innerHTML = FB_.sentHtml(); $('#fb-close').focus();
     } catch (e) { ev.target.disabled = false; fbLive(`Not sent: ${e.message}. Everything is kept; press Send to try again.`); }
