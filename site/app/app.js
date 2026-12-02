@@ -1548,7 +1548,7 @@ function wireActions() {
     catch (e) { $('#ct-status').textContent = 'Not kept: ' + e.message; } });
   // Add a person in one step (org-task0088, design): the company is matched by name, or made with them.
   $('#add-one-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName();
-    ask('Add this person?', () => CV_.personWithCompany(CV(), { name: $('#ap-name').value, email: $('#ap-email').value, company: $('#ap-company').value, met: $('#ap-met').value }, { companyFiles, personFile, newId, owner: me(), at: nowIso() })); });
+    ask('Add this person?', () => CV_.personWithCompany(CV(), { name: $('#ap-name').value, email: $('#ap-email').value, company: $('#ap-company').value, met: $('#ap-met').value, link: $('#ap-link').value }, { companyFiles, personFile, newId, owner: me(), at: nowIso() })); });
   $('#add-person')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this person?', () => personFile(V, { id: newId('p'), name: $('#p-name').value, email: $('#p-email').value, type: $('#p-type').value, twin: $('#p-twin').value, role: $('#p-role').value, met: $('#p-met').value, org: ev.target.dataset.org, by: me(), at: nowIso() })); });
   $('#nk-copy')?.addEventListener('click', () => { $('#nk').select(); navigator.clipboard?.writeText($('#nk').value).catch(() => {}); });
   $('#nk-done')?.addEventListener('click', () => { NEWKEY = null; route(); });
