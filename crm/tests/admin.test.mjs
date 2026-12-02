@@ -108,3 +108,11 @@ test('every admin page has an agent view beside it: crm.view/1 JSON and Markdown
   for (const [p, t] of Object.entries(files)) if (p.endsWith('.md')) assert.ok(!/(^|[^\\`])<b>/.test(t), `${p} has raw HTML`);
   assert.equal(htmlToMd('<h2>A</h2><ul><li><a href="/join/">Join</a></li><li><code>x</code></li></ul>'), '## A\n\n- [Join](https://crm.tool.sovereignweb.site/join/)\n- `x`\n');
 });
+
+test('the Ask panel: on /admin/how/ only, once, before </body> (org-task0059 step 3)', async () => {
+  const { renderPages, ASK_LINE } = await import('../admin/pages.mjs');
+  const pages = renderPages({ team: { read: '2026-12-01T10:00Z', agents: [] }, repos: { read: '2026-12-01T10:00Z', active_days: 7, repos: [], vaults: [] }, decisions: { decisions: [] }, map: { read: '2026-12-01T10:00Z', idle_days: 2, old_days: 5, cleanup: [] }, at: '2026-12-01T10:00:00Z' });
+  const how = pages['admin/how/index.html'];
+  assert.equal(how.split(ASK_LINE).length - 1, 1); assert.match(how, new RegExp(`${ASK_LINE.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\n</body>`));
+  for (const [p, html] of Object.entries(pages)) if (p !== 'admin/how/index.html' && p.endsWith('.html')) assert.ok(!html.includes('ask-public.js'), `${p} has the Ask line`);
+});

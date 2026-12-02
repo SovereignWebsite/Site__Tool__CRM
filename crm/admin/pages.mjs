@@ -28,7 +28,10 @@ const SOURCE = `${GH}/SovereignWebsite/Site__Tool__CRM/tree/dev/crm`;
 // A commit not yet on any remote branch (build-admin's markUnpushed) is shown, not linked: GitHub has no page for it yet.
 export const commitLink = (c) => c.pushed === false ? `<code>${esc(c.hash)}</code> <span class="muted">(not pushed)</span>` : `<a href="${esc(repoUrl(c.repo))}/commit/${esc(c.hash)}"><code>${esc(c.hash)}</code></a>`;
 
-export function page({ path, title, description, mark, h1, next, body, wide = false, css = null, script = null }) {
+// ask: the Ask panel on this page (cl-1.crm.llm's /app/ask-public.js, org-task0059 step 3): one same-origin module before
+// </body>, which adds one button and fetches nothing until it is pressed. Turned on page by page.
+export const ASK_LINE = '<script type="module" src="/app/ask-public.js"></script>';
+export function page({ path, title, description, mark, h1, next, body, wide = false, css = null, script = null, ask = false }) {
   const url = `${SITE}${path}`;
   const t = `${title}: CRM`;
   return `<!doctype html>
@@ -74,7 +77,7 @@ export function page({ path, title, description, mark, h1, next, body, wide = fa
 ${body}
 </main>
 <footer class="admin-foot"><p>Made by <code>crm/scripts/build-admin.mjs</code> (Site__Tool__CRM, branch dev) from public sources only. Kept by cl-1.conductor.crm; built by cl-1.crm.admin-dev.</p>
-<p class="agent-view">For agents: this page as <a href="${path}index.json">JSON</a> (crm.view/1) or <a href="${path}index.md">Markdown</a>.</p></footer>
+<p class="agent-view">For agents: this page as <a href="${path}index.json">JSON</a> (crm.view/1) or <a href="${path}index.md">Markdown</a>.</p></footer>${ask ? `\n${ASK_LINE}` : ''}
 </body>
 </html>
 `;
@@ -212,7 +215,7 @@ ${r.ahead === null || r.ahead === undefined ? '' : `<dt>Ahead</dt><dd>${r.ahead}
 
 function howPage() {
   return page({
-    path: '/admin/how/', title: 'How it works', mark: 'Admin and build', h1: 'How a change reaches the live site',
+    path: '/admin/how/', title: 'How it works', mark: 'Admin and build', h1: 'How a change reaches the live site', ask: true, // the first page with Ask (cl-1.crm.llm)
     description: 'The CRM\'s build, its checks, how a change goes from a helper\'s branch to the live site, and how every commit is signed.',
     next: 'Before you send a change, run the checks in step 4 on your own clone.',
     body: `<h2>Where the code lives</h2>
