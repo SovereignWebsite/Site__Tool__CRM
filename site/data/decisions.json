@@ -1,13 +1,13 @@
 {
  "schema": "crm.admin.decisions/1",
- "read": "2026-12-01T23:14Z",
+ "read": "2026-12-02T13:29Z",
  "about": "Open decisions by title, who decides and who waits. No contents.",
  "decisions": [
   {
    "title": "a.feedback's access requests",
    "decides": "Dinis Cruz",
    "blocked": "cl-1.conductor.crm",
-   "since": "2026-11-30T15:40:38+00:00",
+   "since": "2026-12-01T11:07:27+00:00",
    "due": "2026-12-02",
    "state": "open",
    "source": "Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/a-feedback-access.md"
@@ -25,7 +25,7 @@
    "title": "cl-2.crm.dev's case-vault design",
    "decides": "Dinis Cruz",
    "blocked": "cl-1.conductor.crm",
-   "since": "2026-11-30T15:40:38+00:00",
+   "since": "2026-12-01T11:07:27+00:00",
    "due": "2026-12-03",
    "state": "open",
    "source": "Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/case-vault.md"
@@ -34,7 +34,7 @@
    "title": "condition 4 for real contacts",
    "decides": "Dinis Cruz",
    "blocked": "cl-1.conductor.crm",
-   "since": "2026-11-30T15:40:38+00:00",
+   "since": "2026-12-01T11:07:27+00:00",
    "due": null,
    "state": "decided",
    "source": "Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/condition-4.md"
@@ -61,7 +61,7 @@
    "title": "an SG/Send access token for cl-2.crm.dev",
    "decides": "Dinis Cruz",
    "blocked": "cl-1.conductor.crm",
-   "since": "2026-11-30T15:44:07+00:00",
+   "since": "2026-12-01T11:07:27+00:00",
    "due": null,
    "state": "decided",
    "source": "Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/sgsend-token-cl-2.md"
@@ -70,7 +70,7 @@
    "title": "the Share button",
    "decides": "Dinis Cruz",
    "blocked": "cl-1.conductor.crm",
-   "since": "2026-11-30T15:40:38+00:00",
+   "since": "2026-12-01T11:07:27+00:00",
    "due": "2026-12-03",
    "state": "open",
    "source": "Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/share-button.md"
@@ -79,7 +79,7 @@
    "title": "rotate the zxehwe8t enum key",
    "decides": "Dinis Cruz",
    "blocked": "cl-1.conductor.crm",
-   "since": "2026-11-30T15:40:38+00:00",
+   "since": "2026-12-01T11:07:27+00:00",
    "due": "2026-12-02",
    "state": "open",
    "source": "Site__Agent__Conductor site/factory/dinis-cruz/cl-1/conductor.crm/decisions/zxehwe8t-rotation.md"
