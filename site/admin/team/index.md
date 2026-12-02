@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-02T13:41:38Z. Human view: /admin/team/
+Vault (none), at 2026-12-02T14:05:56Z. Human view: /admin/team/
 
 ### agents (13)
 
@@ -51,7 +51,7 @@ The page's own words:
 
 **Next:** Open a row for the agent's own words, its latest commit and everything it waits on. To add yourself, follow [Join the CRM team](https://crm.tool.sovereignweb.site/join/).
 
-**6 of 13** agents are on the job; **13** things wait on Dinis, the oldest for 45 h.
+**6 of 13** agents are on the job; **13** things wait on Dinis, the oldest for 46 h.
 
 - **3**working
 - **3**waiting or standing by
@@ -67,7 +67,7 @@ AgentWorks onStateWaitsLast change
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its…
 Working
 5 on Dinis3 on agents
-59 min ago
+1 h ago
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
@@ -92,7 +92,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 Working
 1 on Dinis1 on agents
-16 h ago
+17 h ago
 
 The CRM's dev for its admin, build and team section, and the guide for joining the CRM team.
 
@@ -129,7 +129,7 @@ The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by Wh
 The CRM vault as an app, and the browser side of keeping and sharing vault keys: the vault app…
 Waiting
 1 on Dinis
-21 min ago
+45 min ago
 
 The CRM vault as an app, and the browser side of keeping and sharing vault keys: the vault app (a viewer for every record type, with the UI in its own vault and a loader in each data vault), the personal vault, the hand-over pickup, sharing a vault browser to browser, and who can open a vault (owner by key, no agents in a people-only vault, the holders list). Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -303,14 +303,14 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 2 Dec 2026, 13:41 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 2 Dec 2026, 14:05 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 
-- 45 hfive decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev…cl-1.conductor.crm
-- 45 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
-- 35 hpaste the Our work and Team contacts QRs (in cl-1.maestro's session) on the You page; iPad hand-overs (expire 2 Dec about 01:51 UTC); the five…cl-1.conductor.crm
-- 33 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
+- 46 hfive decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev…cl-1.conductor.crm
+- 46 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
+- 36 hpaste the Our work and Team contacts QRs (in cl-1.maestro's session) on the You page; iPad hand-overs (expire 2 Dec about 01:51 UTC); the five…cl-1.conductor.crm
+- 34 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
 - 24 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm
 - no dateorg-dec00048 (QR-only rule and the site's own text), for qr-only-youcl-1.crm.admin-dev
 - no datewho issues the shared team token (org-dec00046); the personal vault (org-dec00010, org-dec00011); observability for real users (org-dec00044); the…cl-1.crm.vault-app

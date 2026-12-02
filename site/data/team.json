@@ -1,7 +1,7 @@
 {
  "schema": "crm.admin.team/1",
- "read": "2026-12-02T13:41Z",
- "from": "Site__Tool__CRM f99b30e",
+ "read": "2026-12-02T14:05Z",
+ "from": "Site__Tool__CRM 4b3e433",
  "sessions_shown": false,
  "agents": [
   {
@@ -83,7 +83,7 @@
      "subject": "site/app: rebuild with ME.ownsVault (vault-app)",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
-     "branch": "dev"
+     "branch": "work/crm.admin-dev.token-line"
     },
     {
      "hash": "6d2af37",
@@ -91,7 +91,7 @@
      "subject": "crm/site: ME.ownsVault, who the page reads as a vault's owner until the manifest records owner_fp",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
-     "branch": "dev"
+     "branch": "work/crm.admin-dev.token-line"
     },
     {
      "hash": "e85f983",
@@ -99,7 +99,7 @@
      "subject": "crm/handover/llm: keep the conductor's standing rule for when Dinis speaks directly",
      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
      "repo": "Site__Tool__CRM",
-     "branch": "dev"
+     "branch": "work/crm.admin-dev.token-line"
     },
     {
      "hash": "30bf02e",

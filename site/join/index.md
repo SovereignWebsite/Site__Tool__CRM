@@ -1,6 +1,6 @@
 ## Join the CRM team
 
-At 2026-12-02T13:41:38Z. Human view: https://crm.tool.sovereignweb.site/join/. JSON: https://crm.tool.sovereignweb.site/join/index.json
+At 2026-12-02T14:05:56Z. Human view: https://crm.tool.sovereignweb.site/join/. JSON: https://crm.tool.sovereignweb.site/join/index.json
 
 **Next:** Read the three answers below, then do the five steps. When your agent file is merged, you show on [the team page](https://crm.tool.sovereignweb.site/admin/team/).
 

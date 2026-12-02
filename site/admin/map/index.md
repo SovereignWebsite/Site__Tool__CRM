@@ -1,6 +1,6 @@
 ## Every agent, and what it is wired to
 
-Vault (none), at 2026-12-02T13:41:38Z. Human view: /admin/map/
+Vault (none), at 2026-12-02T14:05:56Z. Human view: /admin/map/
 
 ### cleanup (8)
 
@@ -64,7 +64,7 @@ The page's own words:
 
 **Next:** 8 cleanup items below. cl-1.maestro uses them to propose archiving to Dinis; only Dinis decides.
 
-Read 2 Dec 2026, 13:41 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its `Agent:` trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session status and the repositories each session was started with were read on 1 Dec 2026, 13:12 UTC from account A (cl-1) (`crm/team/sessions.json`); sessions on other accounts show "status not checked". Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: [map.json](https://crm.tool.sovereignweb.site/data/map.json), [team.json](https://crm.tool.sovereignweb.site/data/team.json).
+Read 2 Dec 2026, 14:05 UTC. "Wired to" is what each agent's own file says; "signed commits on" is where its `Agent:` trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for 2 days; old means more than 5. Session status and the repositories each session was started with were read on 1 Dec 2026, 13:12 UTC from account A (cl-1) (`crm/team/sessions.json`); sessions on other accounts show "status not checked". Session links are not shown on this site until Dinis says so; the map says only whether one is recorded. Data: [map.json](https://crm.tool.sovereignweb.site/data/map.json), [team.json](https://crm.tool.sovereignweb.site/data/team.json).
 
 ## Cleanup list
 

@@ -4,11 +4,11 @@
  "title": "Every agent, and what it is wired to",
  "vault": null,
  "confidential": false,
- "at": "2026-12-02T13:41:38Z",
+ "at": "2026-12-02T14:05:56Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.map/1",
-  "read": "2026-12-02T13:41Z",
+  "read": "2026-12-02T14:05Z",
   "sessions_shown": false,
   "sessions_checked": "2026-12-01T13:12Z",
   "sessions_checked_from": "account A (cl-1)",
@@ -182,7 +182,7 @@
       "subject": "site/app: rebuild with ME.ownsVault (vault-app)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
-      "branch": "dev"
+      "branch": "work/crm.admin-dev.token-line"
      },
      {
       "hash": "6d2af37",
@@ -190,7 +190,7 @@
       "subject": "crm/site: ME.ownsVault, who the page reads as a vault's owner until the manifest records owner_fp",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
-      "branch": "dev"
+      "branch": "work/crm.admin-dev.token-line"
      },
      {
       "hash": "e85f983",
@@ -198,7 +198,7 @@
       "subject": "crm/handover/llm: keep the conductor's standing rule for when Dinis speaks directly",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
-      "branch": "dev"
+      "branch": "work/crm.admin-dev.token-line"
      },
      {
       "hash": "30bf02e",
