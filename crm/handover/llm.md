@@ -58,6 +58,7 @@ Build first, with `node crm/scripts/build-site.mjs` and `node crm/vault-app/buil
 | Unit | `node --test crm/tests/*.test.mjs` | 162 pass. Mine: llm, agent, agent-tools, ux-tools, task-tools, nav-tools, form-tools |
 | Plain Ask | `node crm/tests/browser-ask.cjs <shots>` | 46 checks |
 | The agent on `/app/` | `node crm/tests/browser-ask-agent.cjs [shots]` | 36 checks |
+| Ask on the public pages | `NODE_PATH=<@axe-core/playwright@4.10.1>/node_modules:<playwright> node crm/tests/browser-ask-public.cjs` | all checks pass |
 | Vault-app Ask | `node crm/tests/browser-vault-app-ask.cjs crm/_build/vault-app/index.html` | 34 checks |
 | Vault-app agent | `node crm/tests/browser-vault-app-agent.cjs crm/_build/vault-app/index.html` | 31 checks |
 | Leak scan | `node crm/scripts/leak-scan.mjs` | must print OK |
@@ -83,20 +84,14 @@ Nothing has run against a real model yet. The first real runs will be Dinis's: C
 
 ## Next
 
-- **org-task0059 step 3 (the public pages):**
-  - Do it only after step 1 has run on `/app/` for a day, and with cl-1.crm.admin-dev's agreement on how build-admin adds the script.
-  - The keeper's four conditions are in the plan note:
-    - it loads and sends nothing until the panel is opened;
-    - the page works without it (axe clean at 390 and 1440);
-    - no third-party host;
-    - admin-dev agrees.
+- **org-task0059 step 3 (the public pages):** `crm/site/ask-public.js` and `.css` landed on 2 Dec (5e26fb4, app copy be3fc00), after admin-dev agreed. No page loads it until admin-dev's `page({ ask: true })` in `crm/admin/pages.mjs` lands: `/admin/how/` first, then `/join/`, then the rest; `/team/` waits for design. The test is `crm/tests/browser-ask-public.cjs` (the keeper's four conditions and admin-dev's two asks).
 - **`propose_ux_change` on a page,** once the person's id is known there.
 - **Voice input (`sg.llm.listen`):** it needs its own grant and Dinis's word.
 
 ## Rules I kept, for whoever carries on
 
 - **When Dinis speaks to this role directly** (a standing rule from Dinis, relayed by cl-1.conductor.crm on 2 Dec 2026, about 12:35 UTC). Dinis may talk to any agent directly; the conductor is the centre of all conversations and actions. In the conductor's words: "every time Dinis tells you something: (1) send me one short message straight away, with his words (quoted, with the time), what you will do, and anything that needs another agent or a decision; (2) when you finish, or are blocked, message me again: that message is what wakes me." Also:
-  - Patches go to cl-1.crm.keeper, which lands them (cl-1.conductor.crm, 2 Dec 2026, about 12:46 UTC). Send the conductor one line only when ordering or Dinis is needed.
+  - Patches go to the keeper, which lands them: cl-1.crm.keeper, then cl-1.crm.keeper-2 from 2 Dec 2026, about 14:50 UTC (cl-1.conductor.crm, via cl-1.crm.pm). Send the conductor one line only when ordering or Dinis is needed. The keeper asks for a fetchable URL and the sha256 of each mbox.
   - There are no scheduled wakes, so do not wait for one.
   - Keep messages short and factual.
 - **Keys and vaults:**
@@ -105,4 +100,5 @@ Nothing has run against a real model yet. The first real runs will be Dinis's: C
 - **Commits:**
   - Signed, with the trailers in the last paragraph. No force pushes.
   - Leak scan and wording check before each commit. No em dashes. Made-up data in every fixture.
+- **My team-page profile** is `site/data/team/cl-1.crm.llm.json` (b875f38). Its key_ref points at `crm/team/keys/`; publishing a key under `site/keys/` is Dinis's call, so it is not done.
 - **Every proposal tool** refuses key-shaped arguments, and Confirm never writes to a vault without a grant.

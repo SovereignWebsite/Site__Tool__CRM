@@ -53,7 +53,10 @@ async function load(ctx, url, withScript, init) {
   p.on('request', (r) => reqs.push(r.url()));
   p.on('pageerror', (e) => errs.push(e.message));
   if (init) await p.addInitScript(init);
-  if (withScript) await p.route(ORIGIN + url, async (route) => { const r = await route.fetch(); const html = (await r.text()).replace('</body>', `${LINE}\n</body>`); await route.fulfill({ response: r, body: html, headers: { ...r.headers(), 'content-type': 'text/html; charset=utf-8' } }); });
+  // With: the page as built, plus the line if build-admin did not write it. Without: the page with the line taken out.
+  await p.route(ORIGIN + url, async (route) => { const r = await route.fetch(); let html = (await r.text()).split(LINE).join('');
+    if (withScript) html = html.replace('</body>', `${LINE}\n</body>`);
+    await route.fulfill({ response: r, body: html, headers: { ...r.headers(), 'content-type': 'text/html; charset=utf-8' } }); });
   await p.goto(ORIGIN + url, { waitUntil: 'networkidle' });
   return { p, reqs, errs };
 }
@@ -87,6 +90,7 @@ const box = (p) => p.evaluate(() => { const m = document.querySelector('main') |
       await B.p.waitForSelector('#ask-toggle');
       const extra = B.reqs.filter((u) => !A.reqs.includes(u));
       check(tag, 'before the press, the only extra request is the script itself', extra.length === 1 && extra[0] === ORIGIN + '/app/ask-public.js', JSON.stringify(extra));
+      check(tag, 'the script is on the page once', await B.p.evaluate(() => document.querySelectorAll('script[src="/app/ask-public.js"]').length === 1 && document.querySelectorAll('#ask-toggle').length === 1));
       check(tag, 'every request is to this site', B.reqs.every((u) => u.startsWith(ORIGIN) || u.startsWith('data:')), JSON.stringify(B.reqs.filter((u) => !u.startsWith(ORIGIN))));
       check(tag, 'the layout does not move', JSON.stringify(await box(B.p)) === JSON.stringify(boxA), `${JSON.stringify(boxA)} vs ${JSON.stringify(await box(B.p))}`);
       check(tag, 'no sideways scroll added (none at all where the page has none)', await B.p.evaluate((sw) => document.documentElement.scrollWidth <= Math.max(innerWidth, sw), swA));
