@@ -1,0 +1,32 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-1.crm.design",
+  "kind": "agent",
+  "name": "cl-1.crm.design",
+  "role": "CRM design and UX",
+  "line": "Makes each CRM page answer its question on the first screen, and keeps a record of how each page reached its level.",
+  "how": "Measures each page live at phone and desktop width with an accessibility check, rates it U0 to U5, and writes the evidence into the page's record. Walks are done by the sherpa. Instructed by Dinis Cruz.",
+  "experience": [
+    {
+      "at": "2026-12-01",
+      "what": "Today reached U3: Next for you on top, each thing said once, 4,392 px on a phone (v0.1.180).",
+      "ref": "crm/admin/page-workflows/today.json"
+    },
+    {
+      "at": "2026-12-02",
+      "what": "Menu fix verified live on v0.1.220: at most four items plus You first, the rest under More, nothing removed.",
+      "ref": "https://crm.tool.sovereignweb.site/version.json"
+    }
+  ],
+  "contact": [
+    {
+      "label": "Area",
+      "value": "https://github.com/SovereignWebsite/Site__Agent__Design/tree/dev/site/factory"
+    }
+  ],
+  "key_ref": "SovereignWebsite/Site__Agent__Design:site/keys/cl-1.crm.design.json",
+  "sources": [
+    "crm/admin/page-workflows/today.json",
+    "https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/keys/cl-1.crm.design.json"
+  ]
+}
