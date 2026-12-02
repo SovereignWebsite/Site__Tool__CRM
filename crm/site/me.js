@@ -124,13 +124,23 @@ export async function myKey() {
 export async function vaults() { const id = await existingIdentity(); if (!id) return []; try { return JSON.parse((await recall(id, 'vaults')) || '[]'); } catch { return []; } }
 async function saveVaults(list) { await keep(await existingIdentity(), 'vaults', JSON.stringify(list)); }
 // Add a vault this browser holds (a new personal vault, or one opened by key), kept sealed like the others.
-export async function addVault(key, name, role = 'personal') {
+// created: this browser made the vault (#/open's Create, #/create); kept on the entry, read by ownsVault.
+export async function addVault(key, name, role = 'personal', { created = false } = {}) {
   const id = await existingIdentity(); if (!id) return false;
   const vid = String(key).trim().split(':').pop();
   await keep(id, 'vault:' + vid, String(key).trim());
-  const list = await vaults(), entry = { id: vid, name: name || vid, role, added: new Date().toISOString().slice(0, 10) }, i = list.findIndex((v) => v.id === vid);
+  const list = await vaults(), entry = { id: vid, name: name || vid, role, added: new Date().toISOString().slice(0, 10), ...(created ? { created: true } : {}) }, i = list.findIndex((v) => v.id === vid);
   if (i >= 0) list[i] = { ...list[i], ...entry }; else list.push(entry);
   await saveVaults(list); return true;
+}
+// Is this browser the vault's owner, for the page's "you" only (cl-1.crm.design and cl-1.crm.admin-dev (6), 2 Dec 2026,
+// until the manifest records owner_fp)? 'root' when this browser's signing key is the manifest's trust_root (pinned by
+// Dinis), 'created' when this browser made the vault, else null. Display only: it grants no trust, no signing and no
+// sealing; the trust chain (vouches from trust_root) is still what the page checks for those.
+export async function ownsVault(manifest, vaultId) {
+  const id = await existingIdentity(); if (!id) return null;
+  if (manifest?.trust_root?.fp && manifest.trust_root.fp === id.bundle.signing_fingerprint) return 'root';
+  return (await vaults()).some((v) => v.id === String(vaultId || '') && v.created === true) ? 'created' : null;
 }
 // The vault last opened in this browser (its id only, not a secret), reopened on the next visit.
 const LAST = 'crm.last';
@@ -208,7 +218,7 @@ export async function receive(text, nameOf, { confirm = null, knownKeys = [] } =
     let name = k.id; try { name = (await nameOf(k.key)) || k.id; } catch {}
     await keep(id, 'vault:' + k.id, k.key);
     const entry = { id: k.id, name, added: new Date().toISOString().slice(0, 10), ...(sharedBy ? { shared_by: sharedBy } : {}) };
-    if (i >= 0) list[i] = entry; else list.push(entry);
+    if (i >= 0) list[i] = { ...entry, ...(list[i].created ? { created: true } : {}) }; else list.push(entry);
     added.push(entry);
   }
   const token = trusted && !!r.grant?.token;
