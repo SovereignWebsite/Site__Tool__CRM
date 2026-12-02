@@ -79,7 +79,7 @@ test('the pages: index, profiles, llms.txt and agent views; nothing invented, no
   assert.match(p, /<h2 id="h-tm-ws">Web Summit 2026<\/h2>/); assert.match(p, /<h2 id="h-tm-exp">Experience<\/h2>/); assert.doesNotMatch(p, /How they work/); // no "how": no section
   assert.match(p, /<li>Profile: https:\/\/example\.com\/sam\?a=1&amp;b=&quot;2&quot;<\/li>/); // a quote in it: text, not a link
   assert.match(p, /<li>CV: <a href="https:\/\/example\.com\/cv\?a=1&amp;b=2" rel="noopener">/);
-  assert.match(p, /href="https:\/\/pki\.sgit\.ai\/register\/#sha256:0123456789abcdef"/);
+  assert.match(p, /Key record: <code>sha256:0123456789abcdef<\/code> in the <a href="https:\/\/pki\.sgit\.ai\/" rel="noopener">pki\.sgit\.ai<\/a> register/); assert.doesNotMatch(p, /pki\.sgit\.ai\/register/); // no page that answers 404
   assert.match(p, /Listed with Sam Example's yes, 2 Dec 2026\./);
   assert.match(a, /What it did/); assert.match(a, /How it works/); assert.doesNotMatch(a, /Web Summit/);
   assert.match(a, /<figure class="tm-qr" role="img" aria-label="QR picture of cl-9\.crm\.example&#39;s public key"><svg/);
