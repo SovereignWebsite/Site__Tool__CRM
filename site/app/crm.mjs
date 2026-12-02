@@ -2661,7 +2661,8 @@ export function checkObjectives(doc) {
 // which becomes a trusted element"). One vouch per KEY (agreed with cl-1.conductor.crm: an agent's keys end with its
 // sessions), so beside crm.key/1 (a person's current key, verified in person) and in the same shape:
 // crm/trust/<signing fingerprint, hex only>.json, crm.vouch/1:
-//   { schema, person, kind: 'human' | 'agent', code (the key's k1 code), fp (signing), enc_fp, level: 'verified' | 'trusted',
+//   { schema, person, kind: 'person' | 'agent' ('human' until 2 Dec 2026, renamed to match the pki.sgit.ai register and
+//     crm.holders/1; no vouch file had been written), code (the key's k1 code), fp (signing), enc_fp, level: 'verified' | 'trusted',
 //     scope: ['seal', 'sign', 'member', 'vouch'] (what the vouch lets the key do), source? (a ref: where the key is
 //     published), verified_by (a name), at, verifier (the voucher's k1 code), verifier_fp, revoked_at?, sig }
 // sig: the voucher's signature over the record without sig, as crm.key/1's. The model checks the shape and the chain;
@@ -2669,6 +2670,7 @@ export function checkObjectives(doc) {
 // Dinis himself. A key is trusted when an unrevoked vouch at level trusted names it, made by the root or by a key the
 // root vouched for with scope vouch (two steps at most).
 export const VOUCH_SCOPES = ['seal', 'sign', 'member', 'vouch'];
+export const VOUCH_KINDS = ['person', 'agent'];
 const fpHex = (fp) => String(fp || '').replace(/^sha256:/, '');
 function trustRootErrors(r) {
   const e = [];
@@ -2683,7 +2685,8 @@ export function checkVouch(v, x) {
   if (!FPK.test(x.fp || '') || !FPK.test(x.enc_fp || '') || !K1.test(x.code || '')) e.push(`${at} not a key in its shape`);
   if (x.fp && x.fp === x.enc_fp) e.push(`${at} fp and enc_fp are the same: fp is the SIGNING fingerprint`);
   if (!v.people.some((p) => p.id === x.person)) e.push(`${at} no such person ${x.person}`);
-  if (!['human', 'agent'].includes(x.kind)) e.push(`${at} kind is not human or agent`);
+  if (x.kind === 'human') e.push(`${at} kind human is now person`);
+  else if (!VOUCH_KINDS.includes(x.kind)) e.push(`${at} kind is not person or agent`);
   if (!['verified', 'trusted'].includes(x.level)) e.push(`${at} level is not verified or trusted`);
   if (!Array.isArray(x.scope) || x.scope.some((s) => !VOUCH_SCOPES.includes(s))) e.push(`${at} scope is not a list of ${VOUCH_SCOPES.join(', ')}`);
   if (x.source != null && !parseRef(x.source)) e.push(`${at} source is not a ref`);

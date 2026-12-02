@@ -14,7 +14,7 @@ import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs';
 import { checkBundle, canonicalBytes, verifyStatement, b64 } from './vendor/pki/v0.2.28/keys.js';
 import { parseKeyCode, parseQrText, parseCode, keyCode, compose, codeOf, qrSealed } from './vendor/pki/v0.2.28/message.js';
 import { seal as sealEnvelope, unb64, fingerprint as fingerprintOf, verifyBytes, parseEnvelope, pem, unb64url } from './vendor/pki/v0.2.28/keys.js';
-import { browserActive, acceptsSealedFrom, checkJoin, joinCode } from './crm.mjs';
+import { browserActive, acceptsSealedFrom, checkJoin, joinCode, isVaultOwner, holderKind, holdersAdd } from './crm.mjs';
 
 const LABEL = () => 'CRM tool, ' + location.host;
 const PASSKEY = 'crm.passkey';          // the credential id (not a secret), in this browser only
@@ -137,8 +137,11 @@ export async function addVault(key, name, role = 'personal', { created = false }
 // until the manifest records owner_fp)? 'root' when this browser's signing key is the manifest's trust_root (pinned by
 // Dinis), 'created' when this browser made the vault, else null. Display only: it grants no trust, no signing and no
 // sealing; the trust chain (vouches from trust_root) is still what the page checks for those.
+// Since the manifest has owner_fp (org-task0088, cl-1.crm.ontologist's isVaultOwner): a vault that names its owner's key
+// is owned only by that key ('owner'); the rules below are for a vault made before it.
 export async function ownsVault(manifest, vaultId) {
   const id = await existingIdentity(); if (!id) return null;
+  if (manifest?.owner_fp != null) return isVaultOwner(manifest, { fp: id.bundle.signing_fingerprint }) ? 'owner' : null;
   if (manifest?.trust_root?.fp && manifest.trust_root.fp === id.bundle.signing_fingerprint) return 'root';
   return (await vaults()).some((v) => v.id === String(vaultId || '') && v.created === true) ? 'created' : null;
 }
@@ -311,8 +314,14 @@ async function sealKeyFor(id, to, key, { subject = PERSONAL_SUBJECT, text = `You
 // Share a vault this browser holds (org-task0081, "Share it"): seal its key to another person's browser key (their QR
 // text or k1 code), signed by this browser, with this browser's public key inside so their receive can check who sealed
 // it and show the fingerprint to compare. A step. Not the personal vault. On since Dinis answered org-dec00058 (both); off only where the flag narrows it. Returns { code, qrText, to } (good for 24 hours).
+// With v (the open vault, readVault's) it also keeps the vault's "who can open it" (org-task0088): holderKind says whether
+// the key is a person's or an agent's (TRUSTED, the register, a vouch or key record in v, or maker: 'person' | 'agent');
+// a vault for people only (manifest access 'people', the default) is never sealed to an agent's key; when nothing says,
+// it throws with err.ask = true and seals nothing, and the page asks the maker. It then also returns holders: the
+// crm/holders.json file (holdersAdd) for the page to write. Without v, as before (an older caller), and no holders.
 export const VAULT_SUBJECT = 'crm vault key';
-export async function sealVaultFor(text, vaultId, name = '') {
+const HOLDER_NAME_OK = /^(?!.*(?:@|:\/\/|[<>]))[^\u0000-\u001f\u007f]{1,80}$/;
+export async function sealVaultFor(text, vaultId, name = '', { v = null, maker = null, register = [], holderName = '' } = {}) {
   const id = await existingIdentity(); if (!id) throw new Error('log in first');
   let q = null; try { q = parseQrText(String(text).trim()); } catch { /* a bare k1 code inside other text */ }
   if (q && q.kind !== 'key') throw new Error("that is a sealed code, not a browser's public key");
@@ -323,11 +332,23 @@ export async function sealVaultFor(text, vaultId, name = '') {
   if (!shareFrom().some((x) => x === 'known' || x === 'confirm')) throw new Error('sharing a vault from this browser is turned off here');
   vaultId = String(vaultId || '');
   if (!VID.test(vaultId) || vaultId === personalVault()?.id) throw new Error(vaultId === personalVault()?.id ? 'the personal vault is only yours: it is not shared' : 'not a vault id');
+  let kind = null;
+  if (v) {
+    const access = v.manifest?.access ?? 'people';
+    const k = holderKind(v, to.signing_fingerprint, { trusted: TRUSTED, register, maker });
+    if (k.kind === 'agent' && access === 'people') throw new Error(`this vault is for people only, and that key is an agent's (${k.from === 'maker' ? 'you said so' : 'from ' + k.from}): not shared`);
+    if (k.ask) throw Object.assign(new Error('say whether this key is a person or an agent before sharing'), { ask: true });
+    kind = k.kind;
+  }
   await unlock({ step: true });
   const key = await recall(id, 'vault:' + vaultId).catch(() => null); if (!key) throw new Error('this browser does not hold that vault');
-  const label = String(name || (await vaults()).find((v) => v.id === vaultId)?.name || 'a CRM vault').replace(/[\u0000-\u001f<>]/g, '').slice(0, 80);
+  const label = String(name || (await vaults()).find((x) => x.id === vaultId)?.name || 'a CRM vault').replace(/[\u0000-\u001f<>]/g, '').slice(0, 80);
   const sealed = await sealKeyFor(id, to, key, { subject: VAULT_SUBJECT, text: `The key to the CRM vault "${label}", from ${LABEL()}:\n${key}\nSealed by this browser's signing key: ${signerCode(id)}` });
-  return { ...sealed, to: to.signing_fingerprint };
+  if (!v) return { ...sealed, to: to.signing_fingerprint };
+  const hn = String(holderName || to.label || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const holders = holdersAdd(v, { fp: to.signing_fingerprint, kind, name: HOLDER_NAME_OK.test(hn) ? hn : kind === 'agent' ? 'an agent' : 'a team member' },
+    { at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), by_fp: id.bundle.signing_fingerprint });
+  return { ...sealed, to: to.signing_fingerprint, kind, holders };
 }
 // The browser a pasted personal code says sealed it (a fingerprint, not a secret), for the person to compare, or ''.
 export function sealedFrom(text) { try { const q = parseQrText(String(text).trim()); return q.kind === 'sealed' ? q.from || '' : ''; } catch { return ''; } }
