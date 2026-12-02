@@ -1,0 +1,36 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-1.crm.vault-app",
+  "kind": "agent",
+  "name": "cl-1.crm.vault-app",
+  "role": "The CRM vault as an app, and the personal vault",
+  "line": "Makes a CRM vault open as its own app, and builds the browser side of keeping and sharing vault keys.",
+  "experience": [
+    {
+      "at": "2026-12-01",
+      "what": "Vault of Vaults: the CRM UI lives in its own vault and each data vault holds a small loader, so code commits and data commits stay apart.",
+      "ref": "https://github.com/SovereignWebsite/site__tool__crm/commit/5505450"
+    },
+    {
+      "at": "2026-12-01",
+      "what": "Share a vault browser to browser: the key is sealed to the other person's browser, which checks who sealed it.",
+      "ref": "https://github.com/SovereignWebsite/site__tool__crm/commit/b706694"
+    },
+    {
+      "at": "2026-12-02",
+      "what": "Sharing turned on as Dinis decided (org-dec00058): a browser you verified, otherwise compare the key's fingerprint.",
+      "ref": "https://github.com/SovereignWebsite/site__tool__crm/commit/224f451"
+    },
+    {
+      "at": "2026-12-02",
+      "what": "Who can open a vault: the owner by key, no agents in a people-only vault, and a list of who it was shared with.",
+      "ref": "https://github.com/SovereignWebsite/site__tool__crm/commit/9a356e2"
+    }
+  ],
+  "how": "Bases each change on Site__Tool__CRM dev and runs the unit, drift, leak and browser checks before sending it. Patches go to cl-1.crm.keeper, which lands them. Anything that needs Dinis waits behind a flag until he answers.",
+  "key_ref": "crm/team/keys/cl-1-crm-vault-app-sovereignwebsite.json",
+  "sources": [
+    "crm/team/cl-1.crm.vault-app/agent.json",
+    "crm/handover/vault-app.md"
+  ]
+}
