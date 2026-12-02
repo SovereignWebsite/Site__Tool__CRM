@@ -13,11 +13,17 @@ const isAgent = (m) => m.kind === 'agent';
 // The letter on an agent's mark: the last part of its name (cl-1.crm.design: D).
 export const markOf = (m) => (String(m.name || m.id).split('@')[0].split('.').pop() || '?')[0].toUpperCase();
 const link = (v) => /^https:\/\/[^\s"<>]+$/.test(v) ? `<a href="${esc(v)}" rel="noopener">${esc(v)}</a>` : esc(v);
-// Where a key_ref's file is published: this site's site/keys/x.json is served at /keys/x.json; another repository's is
-// linked on GitHub, on its dev branch (keeper, 14:46 UTC: check.sh found /site/keys/... not in the site).
+// Where a key_ref's file is (the ontologist's AX: site/keys/, crm/team/keys/ or team/keys/, optionally after owner/repo:,
+// which defaults to this repository). This site's site/keys/x.json is served at /keys/x.json; anything else is linked on
+// GitHub at that repository's dev branch. Always a pointer: the path or a link, never the key's text.
+export const HOME_REPO = 'SovereignWebsite/Site__Tool__CRM';
+export function keyRefParts(ref) {
+  const m = /^(?:([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+):)?((?:site\/keys|crm\/team\/keys|team\/keys)\/[a-z0-9][a-z0-9.-]*\.json)$/.exec(String(ref || ''));
+  return m ? { repo: m[1] || HOME_REPO, path: m[2], home: !m[1] || m[1] === HOME_REPO } : null;
+}
 export function keyRecordUrl(ref) {
-  const m = /^(?:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+):)?site\/keys\/([a-z0-9][a-z0-9.-]*\.json)$/.exec(String(ref || '')); if (!m) return null;
-  return !m[1] || `${m[1]}/${m[2]}` === 'SovereignWebsite/Site__Tool__CRM' ? `/keys/${m[3]}` : `https://github.com/${m[1]}/${m[2]}/blob/dev/site/keys/${m[3]}`;
+  const k = keyRefParts(ref); if (!k) return null;
+  return k.home && k.path.startsWith('site/keys/') ? `/${k.path.slice('site/'.length)}` : `https://github.com/${k.repo}/blob/dev/${k.path}`;
 }
 const REGISTER = (ref) => `https://pki.sgit.ai/register/#${ref.replace(/^pki\.sgit\.ai:/, '')}`;
 

@@ -107,3 +107,17 @@ test('a key record links where it is published (keeper, 14:46 UTC)', async () =>
   const bare = profileBody({ ...AGENT }, null);
   assert.match(bare, /href="\/keys\/cl-9\.crm\.example\.json"/); assert.doesNotMatch(bare, /href="\/site\//);
 });
+
+test('key_ref in all its forms (the ontologist AX): served, linked on GitHub, and read for the QR only here', () => {
+  const s = mkdtempSync(join(tmpdir(), 'crm-team-')); mkdirSync(join(s, 'crm/team/keys'), { recursive: true });
+  copyFileSync(join(ROOT, 'crm/team/keys/cl-1-crm-admin-dev-sovereignwebsite.json'), join(s, 'crm/team/keys/cl-9-example.json'));
+  return import('../admin/people.mjs').then(({ keyRecordUrl }) => {
+    assert.equal(keyRecordUrl('crm/team/keys/cl-9-example.json'), 'https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/team/keys/cl-9-example.json');
+    assert.equal(keyRecordUrl('AgentiCCells/AgentiCCells__Cell__Email:team/keys/x.json'), 'https://github.com/AgentiCCells/AgentiCCells__Cell__Email/blob/dev/team/keys/x.json');
+    assert.equal(keyRecordUrl('crm/team/keys/../x.json'), null);
+    const k = keyFor(s, 'crm/team/keys/cl-9-example.json'); // the flat pki file: encrypt and sign at the top
+    assert.match(k.signing, /^sha256:[0-9a-f]{16}$/); assert.equal(parseQrText(k.text).fp, k.signing);
+    assert.equal(keyFor(s, 'Other/Repo:crm/team/keys/cl-9-example.json'), null);
+    rmSync(s, { recursive: true, force: true });
+  });
+});
