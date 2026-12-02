@@ -48,6 +48,17 @@ const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu
       // org-task0088 (b): Add your first contact's Add a company lands on the board with its form open and focused.
       await go(p, BASE + '#/board?add=1'); await settle(p, '#add-org');
       check(await p.$eval('#add-org', (f) => f.closest('details').open) && await p.evaluate(() => document.activeElement?.id) === 'o-name', `${width} #/board?add=1: the Add a company form is not open with focus in it`);
+      // Add a person in one step (design, 13:11 UTC): #/contacts?add=1 opens the form, focused; a new company is made with them.
+      await go(p, BASE + '#/contacts?add=1'); await settle(p, '#add-one-form');
+      check(await p.$eval('#add-one', (d) => d.open) && await p.evaluate(() => document.activeElement?.id) === 'ap-name', `${width} #/contacts?add=1: the Add a person form is not open with focus in it`);
+      await p.fill('#ap-name', 'Ana Example (made up)'); await p.fill('#ap-email', `ana.${width}@example.com`); await p.fill('#ap-company', 'Example Summit Co (made up)'); await p.fill('#ap-met', 'Web Summit, day one');
+      await p.locator('#add-one-form [type=submit]').click(); await p.locator('#pending').waitFor();
+      const pend = await text(p, '#pending');
+      check(pend.includes('orgs/') && pend.includes('crm/leads/') && pend.includes('people/'), `${width} add a person: not the company, its lead and the person: "${pend.slice(0, 200)}"`);
+      await p.click('#w-go'); await p.locator('#w-go').waitFor({ state: 'detached' });
+      await go(p, BASE + '#/contacts'); await settle(p, 'main table');
+      const tbl = await text(p, 'main table');
+      check(tbl.includes('Ana Example (made up)') && tbl.includes('Example Summit Co (made up)'), `${width} add a person: not in Contacts with the new company`);
       await go(p, BASE + '#/me'); await settle(p, '.ux-line');
       check(await text(p, '.ux-line') === 'Built-in for owners', `${width} no file: You's line "${await text(p, '.ux-line')}"`);
       check(await p.evaluate(() => document.documentElement.dataset.design) === 'day' && !(await p.evaluate(() => document.documentElement.dataset.theme)), `${width} no file: design or theme changed`);
