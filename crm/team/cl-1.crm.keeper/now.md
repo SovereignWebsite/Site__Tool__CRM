@@ -10,7 +10,7 @@ Read CLAUDE.md first, then the keeper brief (from Dinis via cl-1.conductor.crm) 
 3. `git am -3` on origin/dev, then rewrite trailers (Agent: cl-1.crm.keeper@SovereignWebsite.dinis, Patch-by, Claude-Session, Co-Authored-By) and `git commit --amend -S`.
 4. Build: `node crm/scripts/build-site.mjs`, `node crm/vault-app/build.mjs`. Tests: `node --test crm/tests/*.test.mjs`, `node crm/tools/drift-check.mjs`, `node crm/scripts/leak-scan.mjs`, the CI browser set from .github/workflows/crm-tests.yml plus the named tests, against `python3 -m http.server 8765` in crm/_build/site. browser-workshop and browser-app-path take a build folder, not a shots folder, as their first argument. browser-workshop needs @axe-core/playwright@4.10.1 on NODE_PATH (install it in a scratch folder). Remove crm/tools/__pycache__ after the tests.
 5. Copy into site/app every built js, mjs, css, agent/ file and feedback/recipients.json (conductor, 14:22 UTC) that differs. Never index.html, send/index.html, version.json. Separate signed commit.
-6. Push only as `bash tools/check.sh > log 2>&1 && git push origin dev` (conductor's rule after my 13:29 slip).
+6. Push only as `node crm/scripts/leak-scan.mjs && bash tools/check.sh > log 2>&1 && git push origin dev` (check.sh does not run the crm leak scan) (conductor's rule after my 13:29 slip).
 7. Admin pages after the code push: clone Site__Agent__Conductor read-only, fetch origin work/crm.* branches, `node crm/scripts/build-admin.mjs --gh --conductor <clone>`, `cp -r crm/site-admin/. site/`, check.sh, commit, push.
 8. One line to the conductor (its session id is in its agent.json), one to the helper.
 
