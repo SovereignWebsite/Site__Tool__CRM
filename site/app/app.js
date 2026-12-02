@@ -1398,7 +1398,7 @@ function wireActions() {
   if (!window.__crmPaste) { window.__crmPaste = true; document.addEventListener('paste', (e) => { if (!location.hash.startsWith('#/me') || !$('#drop')) return; const f = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter(Boolean);
     if (f.length) { e.preventDefault(); fromFiles(f); return; }
     if (e.target.closest && e.target.closest('textarea, input')) return; const t = e.clipboardData?.getData('text'); if (t && /pki\.sgit\.ai|m1\./.test(t)) { e.preventDefault(); openCode(t); } }); }
-  for (const b of document.querySelectorAll('[data-openv]')) b.addEventListener('click', async () => { const st = (t, bad) => { $('#v-status').textContent = t; $('#v-status').className = bad ? 'warn' : 'muted'; };
+  for (const b of document.querySelectorAll('[data-openv]')) b.addEventListener('click', async () => { const st = (t, bad) => { const el = $('#v-status') || $('#cv-status') || (() => { const p = document.createElement('p'); p.id = 'v-status'; p.setAttribute('role', 'status'); b.insertAdjacentElement('afterend', p); return p; })(); el.textContent = t; el.className = bad ? 'warn' : 'muted'; };
     try { const vid = b.dataset.openv, key = await ME.vaultKey(vid); await loadVault(key, null, false, st, await ME.savedToken()); ME.setLastVault(vid);
       VAULT_ROLE = (await ME.vaults()).find((x) => x.id === vid)?.role || '';
       // The first open of this vault in this browser goes to its welcome; later opens go home (crm-ux-030).
