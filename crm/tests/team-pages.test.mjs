@@ -147,3 +147,18 @@ test('design 15:07 UTC: refs as short links, the QR for a key in another reposit
   const { PEOPLE_CSS } = await import('../admin/people.mjs');
   assert.match(PEOPLE_CSS, /\.tm-nav\{display:flex;flex-wrap:wrap/); assert.doesNotMatch(PEOPLE_CSS, /\.tm-nav\{[^}]*overflow-x/);
 });
+
+test('a ref that does not answer is shown as text, and logged; offline, nothing is asked (keeper (2), 15:13 UTC)', async () => {
+  const { deadRefs } = await import('../scripts/build-admin.mjs');
+  const m = { ...AGENT, experience: [{ at: '2026-12-02', what: 'Made up.', ref: 'gh:Example/Repo/gone.md' }, { at: '2026-12-02', what: 'Made up.', ref: 'crm/model/crm.mjs' }], sources: ['gh:Example/Repo/gone.md'] };
+  const asked = [], log = [], people = [{ member: m, key: null }];
+  await deadRefs(people, { offline: true, head: async (u) => { asked.push(u); return { status: 200 }; } });
+  assert.equal(asked.length, 0); assert.equal(people[0].dead, undefined);
+  await deadRefs(people, { log: (s) => log.push(s), head: async (u) => { asked.push(u); return { status: /gone/.test(u) ? 404 : 200 }; } });
+  assert.equal(asked.length, 2); // each address asked once
+  assert.deepEqual(people[0].dead, ['https://github.com/Example/Repo/blob/dev/gone.md']);
+  assert.match(log.join('\n'), /cl-9\.crm\.example: https:\/\/github\.com\/Example\/Repo\/blob\/dev\/gone\.md does not answer, shown as text/);
+  const html = profileBody(m, null, { dead: people[0].dead });
+  assert.doesNotMatch(html, /href="https:\/\/github\.com\/Example\/Repo/); assert.match(html, /\(gh:Example\/Repo\/gone\.md\)/);
+  assert.match(html, /<a href="https:\/\/github\.com\/SovereignWebsite\/Site__Tool__CRM\/blob\/dev\/crm\/model\/crm\.mjs" rel="noopener" title="crm\/model\/crm\.mjs">crm\.mjs<\/a>/);
+});
