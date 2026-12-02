@@ -82,6 +82,11 @@ test('Add a person in one step: an existing company by name, or a new one made w
   assert.equal(fresh[2].record.org, fresh[0].record.id);
   assert.throws(() => CV.personWithCompany(v, { name: 'Cy', email: 'cy@example.com', company: ' ' }, ids), /type the company/);
   assert.throws(() => CV.personWithCompany(v, { name: 'Cy', email: 'not an email', company: 'Example Bank (made up)' }, ids), /not an email/);
+  // No email (7b9de7f): a name, a company and a profile link are enough.
+  const noMail = CV.personWithCompany(v, { name: 'Di Example', company: 'Example Bank (made up)', link: 'https://www.example.com/in/di-example' }, ids);
+  assert.equal(noMail[0].record.link, 'https://www.example.com/in/di-example'); assert.deepEqual(noMail[0].record.emails, []);
+  assert.throws(() => CV.personWithCompany(v, { name: 'Ed', company: 'Example Bank (made up)', link: 'http://example.com' }, ids), /not an https address/);
+  assert.doesNotMatch(CV.personForm([]), /id="ap-email" type="email" required/);
   assert.doesNotMatch(CV.personForm(['<img src=x>']), /<img/);
 });
 
