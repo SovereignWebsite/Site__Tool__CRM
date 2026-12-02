@@ -30,7 +30,7 @@ import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
 import { checkExperiment } from '../admin/workshop.mjs';
 import { localRefs } from '../admin/page-records.mjs';
 import { checkTeamMember, unsafeSvg } from '../model/crm.mjs';
-import { keyRefParts } from '../admin/people.mjs';
+import { keyRefParts, refsOf } from '../admin/people.mjs';
 import { keyCode, qrKey } from '../vendor/pki/v0.2.28/message.js';
 import qrcode from '../vendor/qrcode-generator/2.0.4/qrcode.mjs';
 
@@ -119,6 +119,30 @@ export function markUnpushed(roots, clones) {
     Object.values(o).forEach((x) => walk(x, here));
   };
   roots.forEach((r) => walk(r, null));
+}
+// Each profile's ref and source links, asked once each (HEAD): one that does not answer 2xx or 3xx is shown as text and
+// logged, so a profile's bad ref never turns the deploy red (keeper (2), 15:13 UTC). Skipped with --offline, when every
+// link is kept and tools/check.sh's link check reports a bad one before it lands.
+// Does an address answer? A 4xx other than 429 is a clear no; an error, a 429 or a 5xx is asked again (three tries,
+// a pause between), and only then counted as a no: a busy moment must not turn a good link into text.
+async function answers(u, head, wait) {
+  for (let i = 0; i < 3; i++) {
+    try { const st = (await head(u)).status; if (st < 400) return true; if (st !== 429 && st < 500) return false; } catch { /* asked again */ }
+    if (i < 2) await wait(1000 * (i + 1));
+  }
+  return false;
+}
+export async function deadRefs(people, { offline = false, log = (s) => console.error(s), head = (u) => fetch(u, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(10000) }), wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  if (offline) return people;
+  const seen = new Map();
+  for (const x of people) {
+    x.dead = [];
+    for (const u of refsOf(x.member)) {
+      if (!seen.has(u)) seen.set(u, await answers(u, head, wait));
+      if (!seen.get(u) && !x.dead.includes(u)) { x.dead.push(u); log(`team: ${x.member.id}: ${u} does not answer, shown as text`); }
+    }
+  }
+  return people;
 }
 export function readPeople(site, log = (s) => console.error(s)) {
   const dir = join(site, 'site/data/team'); if (!existsSync(dir)) return [];
@@ -404,7 +428,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   const pageRecords = existsSync(pwDir) ? readdirSync(pwDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ rec: readJson(join(pwDir, f)), md: existsSync(join(pwDir, f.replace(/\.json$/, '.md'))) ? readFileSync(join(pwDir, f.replace(/\.json$/, '.md')), 'utf8') : '' })).filter((x) => x.rec?.schema === 'crm.page-workflow/1').map((x) => ({ ...x, rec: localRefs(x.rec, (p) => existsSync(join(ROOT, p))) })) : [];
   // The workshop (org-task0061): crm/workshop/<id>/experiment.json beside the piece's code, and the workshop's own files.
   const workshop = readWorkshop(join(ROOT, 'crm/workshop'));
-  const people = await remoteKeys(readPeople(site), { offline });
+  const people = await deadRefs(await remoteKeys(readPeople(site), { offline }), { offline });
   // A commit no remote branch holds (this checkout's HEAD before a push) is not linked: GitHub answers 404 for it, and
   // tools/check.sh, which builds these pages before the push, would fail its link check (keeper (2), 15:17 UTC).
   markUnpushed([team, reposOut], { Site__Tool__CRM: site, Site__Agent__Conductor: conductor, Site__Agent__CRM: agentsCrm });
