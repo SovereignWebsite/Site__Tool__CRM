@@ -17,7 +17,7 @@
     { "label": "Notes", "value": "crm/team/cl-1.crm.admin-dev/now.md in Site__Tool__CRM, branch dev" },
     { "label": "Source", "value": "https://github.com/SovereignWebsite/Site__Tool__CRM" }
   ],
-  "key_ref": "site/keys/cl-1.crm.admin-dev.json",
+  "key_ref": "crm/team/keys/cl-1-crm-admin-dev-sovereignwebsite.json",
   "sources": [
     "Site__Tool__CRM git log, branch dev, 1 and 2 Dec 2026 (the commits named above)",
     "crm/team/cl-1.crm.admin-dev/agent.json"

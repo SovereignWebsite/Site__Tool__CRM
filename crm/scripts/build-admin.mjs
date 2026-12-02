@@ -30,6 +30,7 @@ import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
 import { checkExperiment } from '../admin/workshop.mjs';
 import { localRefs } from '../admin/page-records.mjs';
 import { checkTeamMember, unsafeSvg } from '../model/crm.mjs';
+import { keyRefParts } from '../admin/people.mjs';
 import { keyCode, qrKey } from '../vendor/pki/v0.2.28/message.js';
 import qrcode from '../vendor/qrcode-generator/2.0.4/qrcode.mjs';
 
@@ -75,7 +76,8 @@ const readJson = (p) => { try { return JSON.parse(readFileSync(p, 'utf8')); } ca
 // (site/keys/<name>.json): its fingerprints, and a QR picture of the pki.sgit.ai/qr/key/v1 object the CRM reads. A key
 // in another repository or in the register is linked to, not read.
 export function keyFor(site, ref) {
-  const m = /^(?:SovereignWebsite\/Site__Tool__CRM:)?(site\/keys\/[a-z0-9][a-z0-9.-]*\.json)$/.exec(ref || ''); if (!m) return null;
+  const r = keyRefParts(ref); if (!r || !r.home || r.path.startsWith('team/')) return null; // this repository's site/keys/ or crm/team/keys/ only
+  const m = [null, r.path];
   const k = readJson(join(site, m[1])), b = typeof k?.bundle === 'string' ? (() => { try { return JSON.parse(k.bundle); } catch { return null; } })() : (k?.bundle ?? (k?.encrypt && k?.sign ? k : null)); // a bundle inside, or the flat pki file (crm/team/keys)
   if (!k || !b?.encrypt || !b?.sign) return null;
   const text = qrKey({ fp: k.signing_fingerprint, label: b.label || '', code: keyCode(b).code }), qr = qrcode(0, 'M'); qr.addData(text); qr.make();
