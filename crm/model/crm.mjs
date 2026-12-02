@@ -1871,6 +1871,78 @@ export function checkRecipient(r) {
 }
 export const pemDer = (pem) => String(pem || '').replace(/-{5}[^-]+-{5}/g, '').replace(/\s+/g, '');
 
+// A team member's public profile (crm.team-member/1, org-task0090; cl-1.crm.design's spec, agreed with cl-1.crm.ontologist,
+// 2 Dec 2026, 13:17 UTC): site/data/team/<id>.json, public and static, one per person or agent on the team page. id is the
+// agent's name before the @ (for example cl-1.crm.ontologist), or a short slug for a person.
+//   { schema, id, kind: 'person' | 'agent', name, role, line?, photo?: { file, credit }, web_summit?, experience?: [{ at, what,
+//     ref }], how?, contact?: [{ label, value, consent? }], quote?, key_ref, consent?, sources: [ref, ...] }
+// It is not a second directory: key_ref points at the key's record in the pki.sgit.ai register (pki.sgit.ai:sha256:<16 hex>)
+// or a published key file (site/keys/<name>.json, optionally after owner/repo:), and never copies a key. Everything is
+// public, so: a person is listed only on their own yes (consent { by, at }), and each of a person's contacts carries the
+// same; a photo carries its credit; every profile cites at least one source; each experience entry has a ref (a commit, a
+// walk or a record). No session links anywhere (the agents' llm view asked). Text is plain: no markup, no links in names.
+export const TEAM_KINDS = ['person', 'agent'];
+const TEAM_FIELDS = ['schema', 'id', 'kind', 'name', 'role', 'line', 'photo', 'web_summit', 'experience', 'how', 'contact', 'quote', 'key_ref', 'consent', 'sources'];
+const TEAM_PLAIN = /^(?!.*(?:@|:\/\/|[<>]))[^\u0000-\u001f\u007f]+$/;
+const TEAM_TEXT = /^(?!.*[<>])[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/;
+const TEAM_KEY_REF = /^(?:pki\.sgit\.ai:sha256:[0-9a-f]{16}|(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+:)?site\/keys\/[a-z0-9][a-z0-9.-]*\.json)$/;
+const TEAM_DAY = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z)?$/;
+const TEAM_SESSION_LINK = /claude\.ai\/code\/session|session_[0-9A-Za-z]{12,}/;
+export function checkTeamMember(t) {
+  const e = [], at = `team member ${t?.id ?? '?'}:`;
+  if (!t || t.schema !== 'crm.team-member/1') return [`${at} schema is not crm.team-member/1`];
+  for (const k of Object.keys(t)) if (!TEAM_FIELDS.includes(k)) e.push(`${at} field ${k} is not known`);
+  if (!/^[a-z0-9][a-z0-9.-]{0,63}$/.test(t.id || '')) e.push(`${at} id is not a short name (lower case, digits, dots, dashes)`);
+  if (!TEAM_KINDS.includes(t.kind)) e.push(`${at} kind is not person or agent`);
+  const text = (f, max, re, need) => {
+    const x = t[f];
+    if (x == null) { if (need) e.push(`${at} no ${f}`); return; }
+    if (typeof x !== 'string' || !x.trim() || x.trim() !== x || x.length > max || !re.test(x)) e.push(`${at} ${f} is not plain text of 1 to ${max} characters`);
+  };
+  text('name', 80, TEAM_PLAIN, true); text('role', 120, TEAM_PLAIN, true); text('line', 200, TEAM_TEXT, false);
+  text('web_summit', 300, TEAM_TEXT, false); text('how', 600, TEAM_TEXT, false); text('quote', 300, TEAM_TEXT, false);
+  const consentOk = (c) => c && typeof c === 'object' && !Array.isArray(c) && Object.keys(c).every((k) => ['by', 'at'].includes(k))
+    && typeof c.by === 'string' && c.by.trim() && TEAM_PLAIN.test(c.by) && TEAM_DAY.test(c.at || '');
+  if (t.consent != null && !consentOk(t.consent)) e.push(`${at} consent is not { by, at }`);
+  if (t.kind === 'person' && t.consent == null) e.push(`${at} no consent: a person is listed only on their own yes`);
+  if (t.photo != null) {
+    const p = t.photo;
+    if (!p || typeof p !== 'object' || Object.keys(p).some((k) => !['file', 'credit'].includes(k))) e.push(`${at} photo is not { file, credit }`);
+    else {
+      if (!/^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:png|jpe?g|webp)$/.test(p.file || '')) e.push(`${at} photo.file is not an image path`);
+      if (typeof p.credit !== 'string' || !p.credit.trim()) e.push(`${at} photo needs its credit`);
+    }
+  }
+  if (t.experience != null) {
+    if (!Array.isArray(t.experience)) e.push(`${at} experience is not a list`);
+    else t.experience.forEach((x, n) => {
+      const w = `${at} experience ${n + 1}:`;
+      if (!x || typeof x !== 'object' || Object.keys(x).some((k) => !['at', 'what', 'ref'].includes(k))) { e.push(`${w} is not { at, what, ref }`); return; }
+      if (!TEAM_DAY.test(x.at || '')) e.push(`${w} at is not a day or an ISO time`);
+      if (typeof x.what !== 'string' || !x.what.trim() || x.what.length > 300 || !TEAM_TEXT.test(x.what)) e.push(`${w} what is not plain text of 1 to 300 characters`);
+      if (typeof x.ref !== 'string' || !x.ref.trim() || x.ref.length > 300) e.push(`${w} no ref (a commit, a walk or a record)`);
+    });
+  }
+  if (t.contact != null) {
+    if (!Array.isArray(t.contact)) e.push(`${at} contact is not a list`);
+    else t.contact.forEach((c, n) => {
+      const w = `${at} contact ${n + 1}:`;
+      if (!c || typeof c !== 'object' || Object.keys(c).some((k) => !['label', 'value', 'consent'].includes(k))) { e.push(`${w} is not { label, value, consent? }`); return; }
+      if (typeof c.label !== 'string' || !c.label.trim() || c.label.length > 40) e.push(`${w} label is not text of 1 to 40`);
+      if (typeof c.value !== 'string' || !c.value.trim() || c.value.length > 200) e.push(`${w} value is not text of 1 to 200`);
+      if (c.consent != null && !consentOk(c.consent)) e.push(`${w} consent is not { by, at }`);
+      if (t.kind === 'person' && c.consent == null) e.push(`${w} a person's contact needs their consent { by, at }`);
+    });
+  }
+  if (!TEAM_KEY_REF.test(t.key_ref || '')) e.push(`${at} key_ref is not pki.sgit.ai:sha256:<16 hex> or a site/keys/<name>.json path`);
+  if (!Array.isArray(t.sources) || !t.sources.length) e.push(`${at} sources is not a list of at least one`);
+  else t.sources.forEach((s, n) => { if (typeof s !== 'string' || !s.trim() || s.length > 300) e.push(`${at} source ${n + 1} is not text of 1 to 300`); });
+  const all = JSON.stringify(t);
+  if (TEAM_SESSION_LINK.test(all)) e.push(`${at} holds a session link: refused (public file)`);
+  if (/PRIVATE|BEGIN PUBLIC KEY/.test(all)) e.push(`${at} holds a key: refused (point at it with key_ref)`);
+  return e;
+}
+
 export function checkTask(v, t) {
   const e = [], at = `task ${t?.id ?? '?'}:`;
   if (!t || t.schema !== 'crm.task/1') return [`${at} schema is not crm.task/1`];

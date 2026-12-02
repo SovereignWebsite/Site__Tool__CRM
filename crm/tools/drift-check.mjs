@@ -47,6 +47,7 @@ if (model) {
   same('onboarding steps (ONBOARDING_STAGES)', m.ONBOARDING_STAGES.map((s) => s.id), P('crm.onboarding/1').stage['x-site-owner-track']);
   same('member steps (MEMBER_STAGES)', m.MEMBER_STAGES.map((s) => s.id), P('crm.onboarding/1').stage['x-member-track']);
   same('waits (WAITS)', m.WAITS, P('crm.onboarding/1').waits.enum);
+  if (m.TEAM_KINDS) same('team member kinds (TEAM_KINDS)', m.TEAM_KINDS, P('crm.team-member/1').kind.enum);
   if (m.VOUCH_KINDS) same('vouch kinds (VOUCH_KINDS)', m.VOUCH_KINDS, P('crm.vouch/1').kind.enum);
   if (m.VAULT_ACCESS) { same('vault access (VAULT_ACCESS)', m.VAULT_ACCESS, P('crm.vault/1').access.enum); same('holder kinds (HOLDER_KINDS)', m.HOLDER_KINDS, P('crm.holders/1').holders.items.properties.kind.enum); }
   if (m.VAULT_SCHEMAS) same('CRM manifest schemas (VAULT_SCHEMAS, writable)', Object.keys(m.VAULT_SCHEMAS).filter((s) => m.VAULT_SCHEMAS[s].writable), P('crm.vault/1').schema.enum);
@@ -96,6 +97,14 @@ if (model) {
       if (fp !== r[f]) drift.push(`${at}: ${f} ${r[f]} does not match its ${k} key (${fp})`);
     }
     if (r.agent && n !== r.agent.split('@')[0] + '.json') drift.push(`${at}: not named after its agent (${r.agent.split('@')[0]}.json)`);
+  }
+  // The team page's profiles (crm.team-member/1, org-task0090): site/data/team/<id>.json.
+  const tDir = sources && join(sources, 'site', 'data', 'team');
+  if (m.checkTeamMember && tDir && existsSync(tDir)) for (const n of readdirSync(tDir).filter((x) => x.endsWith('.json'))) {
+    const at = `site/data/team/${n}`; let t = null;
+    try { t = JSON.parse(readFileSync(join(tDir, n), 'utf8')); } catch { drift.push(`${at}: not JSON`); continue; }
+    for (const e of m.checkTeamMember(t)) drift.push(`${at}: ${e}`);
+    if (t.id && n !== t.id + '.json') drift.push(`${at}: not named after its id (${t.id}.json)`);
   }
   // For you (crm.for-you/1, crm.for-you.index/1): what waits for each browser, sealed, under site/app/for/.
   const fyDir = sources && join(sources, 'site', 'app', 'for');
