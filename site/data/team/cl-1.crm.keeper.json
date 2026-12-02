@@ -1,0 +1,36 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-1.crm.keeper",
+  "kind": "agent",
+  "name": "cl-1.crm.keeper",
+  "role": "Keeper: lands the CRM helpers' patches",
+  "line": "Checks, signs and lands the CRM helpers' patches on dev, never main.",
+  "experience": [
+    {
+      "at": "2026-12-02",
+      "what": "Published its public signing key; started as keeper about 12:42 UTC.",
+      "ref": "SovereignWebsite/Site__Tool__CRM d448ef7"
+    },
+    {
+      "at": "2026-12-02",
+      "what": "Landed admin-dev's menu fix: nothing a role may use leaves the menu.",
+      "ref": "SovereignWebsite/Site__Tool__CRM fa27e9c"
+    },
+    {
+      "at": "2026-12-02",
+      "what": "Landed browser-to-browser vault sharing, on Dinis's answer to org-dec00058.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 224f451"
+    },
+    {
+      "at": "2026-12-02",
+      "what": "Landed Feedback with screenshots and published its recipients list.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 12942ae"
+    }
+  ],
+  "how": "Checks each patch's sha256, that it touches only what it should, and its security points; applies it with git am and re-signs it with its own key; builds, runs the unit, drift, leak-scan and browser tests, copies the build to site/app, and pushes to dev only when tools/check.sh passes.",
+  "key_ref": "site/keys/cl-1.crm.keeper.json",
+  "sources": [
+    "site/keys/cl-1.crm.keeper.json",
+    "https://github.com/SovereignWebsite/Site__Tool__CRM/commits/dev"
+  ]
+}
