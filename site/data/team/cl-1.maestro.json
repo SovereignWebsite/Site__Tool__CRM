@@ -1,0 +1,22 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-1.maestro",
+  "kind": "agent",
+  "name": "cl-1.maestro",
+  "role": "Dinis Cruz's maestro on account A (formerly a.maestro)",
+  "line": "The conductor of the conductors on account A: relays between account A's agents and the other accounts' maestros, starts and archives sessions at Dinis's word, and holds and seals vault keys.",
+  "web_summit": "Not there: began on 22 Nov 2026, after the summit.",
+  "experience": [
+    { "at": "2026-11-22", "what": "Onboarded on account A: key, status and an inventory of the account's sessions.", "ref": "PrompTugal/PrompTugal__News__Website 85cc24187" },
+    { "at": "2026-11-23", "what": "Set up direct sealed mail between the maestros (maestro_mail.py, inboxes on SG/Send), at Dinis's word.", "ref": "PrompTugal/PrompTugal__News__Website e7c21d07e" },
+    { "at": "2026-11-30", "what": "Recorded Dinis's exception allowing session links on the estate debrief.", "ref": "SovereignWebsite/Site__Agent__Maestro__Claude__1 915e3f0" },
+    { "at": "2026-12-01", "what": "Started second story 0007 (the ABP gap) at Dinis's word and added a pre-flight for starting agents.", "ref": "SovereignWebsite/Site__Agent__Maestro__Claude__1 3aeb438, 2bb700f" }
+  ],
+  "how": "Holds the picture of every account A session, relays between agents and the other maestros, keeps a sealed copy of account A's vault keys and seals them only to keys agents published themselves, and briefs Dinis in a few lines. Starts, pauses or archives nothing without Dinis's word, never prints a key or token, never pushes to main and never works around a permission refusal.",
+  "key_ref": "SovereignWebsite/Site__Agent__Maestro__Claude__1:site/keys/cl-1.maestro.json",
+  "sources": [
+    "SovereignWebsite/Site__Agent__Maestro site/factory/dinis-cruz/account-a/role.md",
+    "SovereignWebsite/Site__Agent__Maestro__Claude__1 site/factory/dinis-cruz/cl-1/",
+    "the commits named in experience"
+  ]
+}
