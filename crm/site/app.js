@@ -29,7 +29,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const day = (iso) => (iso ? iso.slice(0, 10) : '–');
 let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
-let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
+let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('owner', 'root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
 // The access token comes with the hand-over (Dinis Cruz, about 16:57 UTC 1 Dec 2026, via cl-1.crm.onboarding: the token
 // "you should had received already from the other QR code, so this is a bug"; org-dec00045/46): the sealed hand-over
