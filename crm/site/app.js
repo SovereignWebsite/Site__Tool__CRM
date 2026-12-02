@@ -16,7 +16,8 @@ import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
 import { boardMigration, boardLayout, TASK_STAGES, joinCode } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
-import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
+import * as FV from './firstvisit.mjs';
+import * as FB_ from './feedback.mjs'; // Feedback with pasted screenshots (org-task0089) // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
 import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Show it is you, Waiting, Ready (org-task0063)
 import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
@@ -913,6 +914,7 @@ async function mePage(query) {
   <ul class="list vaults">${list.map((v) => { const where = CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), share = !dm && where.tone !== 'warn' && v.id !== ME.personalVault()?.id;
     return `<li><strong>${esc(v.name)}</strong>${!dm && v.created === true ? ` <span class="muted small holders">${esc(CV_.holdersLine(CV_.sharedWith(store(), v.id)))}</span>` : ''} ${openBtn(v)}${share ? ` <a class="button small quiet share-it" href="#/create?share=${esc(v.id)}">Share it</a>` : ''}${CV_.whereHtml(where, v.id)}</li>`; }).join('')}</ul>
   ${dm ? (hasToken ? '<p><a class="button quiet" href="#/create?demo=member">Make a new vault</a></p>' : '') : '<p><a class="button you-primary" href="#/create">Make a new vault</a></p>'}
+  ${dm ? '' : FB_.yourFeedbackHtml(FB_.sentList(localStorage))}
   <p id="v-status" class="muted" role="status"></p>
   <details class="you-more"><summary>More</summary>
     ${dm ? `<section class="ux-demo" aria-labelledby="h-ux-demo"><h2 id="h-ux-demo">How it looks</h2><p class="muted small ux-line">${esc(FV.uxLine(null, 'member'))}</p></section>` : designChooser()}
@@ -1736,7 +1738,7 @@ function drawMenu(page = null) {
   // both then You. Requests is on You.
   // From the person's UX (org-task0044): FV.menuFor's rules, FV.menuHtml's markup (More open, with aria-current, when
   // the page is under it). With no UX file this is navFor's menu.
-  const html = FV.menuHtml(menuNow(), { hrefs: SITE_PAGES, esc, current: page || 'today' });
+  const html = FV.menuHtml(menuNow(), { hrefs: SITE_PAGES, esc, current: page || 'today' }) + '\n<button type="button" class="fb-nav" data-fb-open>Feedback</button>'; // the drawer's last item on phones (org-task0089)
   if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
 }
 
@@ -1949,6 +1951,62 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest?.('button[id]'); if (b && !document.querySelector('.demo-member')) FV.noteSeen(store(), VAULT_ID, 'clicked', b.id);
 });
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
+// ===== Feedback with pasted screenshots (org-task0089; cl-1.crm.design's spec; Dinis Cruz, 2 Dec 2026) =====
+// A Feedback button in the header on every page (on phones: the drawer's last item and a small fixed button), opening a
+// dialog: the words, Dinis's note above the screenshots, up to five pictures shrunk in the browser, and the "Sent with it"
+// line. FB_TRANSPORT signs and seals the message to Dinis and the agents' published keys; until cl-1.conductor.crm settles
+// the envelope, the size limit and where the recipients come from, it is null and nothing is sent (the page says so and
+// keeps the words and pictures).
+const FB_TRANSPORT = null;
+const FB = { pictures: [], opener: null };
+$('#ask-toggle')?.insertAdjacentHTML('afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open>Feedback</button>');
+document.body.insertAdjacentHTML('beforeend', '<button type="button" class="fb-fab" data-fb-open>Feedback</button>');
+const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
+async function fbVersion() { try { const v = (await (await fetch('/version.json', { cache: 'no-store' })).json()).commit; return /^[A-Za-z0-9._-]{1,32}$/.test(v || '') ? v : 'unknown'; } catch { return 'unknown'; } } // the commit, as me.js and observe.js read it
+const fbLive = (t) => { const el = $('#fb-live'); if (el) el.textContent = t; };
+function fbThumbs() {
+  $('#fb-thumbs').innerHTML = FB.pictures.map(FB_.thumbHtml).join('');
+  $('#fb-count').textContent = `${FB.pictures.length} of ${FB_.MAX_PICTURES}`;
+}
+async function fbAdd(files) {
+  for (const f of files) {
+    if (FB.pictures.length >= FB_.MAX_PICTURES) { fbLive(`At most ${FB_.MAX_PICTURES} screenshots.`); return; }
+    try { FB.pictures.push({ ...(await FB_.shrink(f)), alt: '' }); fbThumbs(); fbLive(`Screenshot added (${FB.pictures.length} of ${FB_.MAX_PICTURES})`); }
+    catch (e) { fbLive(e.message === FB_.TOO_LARGE ? FB_.TOO_LARGE : 'That is not a picture this page can read.'); }
+  }
+}
+async function openFeedback(opener) {
+  $('#fb-dialog')?.remove(); FB.pictures = []; FB.opener = opener || document.activeElement;
+  const context = FB_.sentWith({ hash: location.hash, version: 'checking…', width: innerWidth, height: innerHeight, dark: matchMedia('(prefers-color-scheme: dark)').matches || ['night', 'map'].includes(document.documentElement.dataset.theme), profile: profile(), at: new Date().toISOString() });
+  document.body.insertAdjacentHTML('beforeend', FB_.dialogHtml({ peopleOnly: fbPeopleOnly(), context, draft: FB_.readDraft(sessionStorage) }));
+  const dlg = $('#fb-dialog'); dlg.showModal(); $('#fb-text').focus();
+  fbVersion().then((v) => { context.version = v; const w = $('#fb-with'); if (w) w.textContent = FB_.sentWithLine(context); });
+  dlg.addEventListener('close', () => { dlg.remove(); FB.pictures = []; const o = FB.opener, seen = (el) => !!el?.getClientRects?.().length; (seen(o) ? o : [$('#menu-toggle'), $('.fb-fab')].find(seen))?.focus?.(); }); // from the drawer, which closes: back to the menu button
+  $('#fb-text').addEventListener('input', (e) => FB_.keepDraft(sessionStorage, e.target.value));
+  dlg.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file' && /^image\//.test(i.type)).map((i) => i.getAsFile()).filter(Boolean); if (f.length) { e.preventDefault(); fbAdd(f); } });
+  const zone = $('#fb-zone');
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); fbAdd([...(e.dataTransfer?.files || [])]); });
+  $('#fb-choose').addEventListener('click', () => $('#fb-file').click());
+  $('#fb-file').addEventListener('change', (e) => { fbAdd([...(e.target.files || [])]); e.target.value = ''; });
+  dlg.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-fb-remove]'); if (rm) { const i = +rm.dataset.fbRemove; URL.revokeObjectURL(FB.pictures[i]?.url || ''); FB.pictures.splice(i, 1); fbThumbs(); fbLive(`Screenshot removed (${FB.pictures.length} of ${FB_.MAX_PICTURES})`); return; }
+    if (e.target.closest('#fb-cancel, #fb-close')) dlg.close();
+  });
+  dlg.addEventListener('input', (e) => { const a = e.target.closest('[data-fb-alt]'); if (a && FB.pictures[+a.dataset.fbAlt]) FB.pictures[+a.dataset.fbAlt].alt = a.value; });
+  $('#fb-send').addEventListener('click', async (ev) => {
+    let msg; try { msg = FB_.feedbackMessage({ text: $('#fb-text').value, pictures: FB.pictures, context, from: me() }); } catch (e) { fbLive(e.message.replace(/^./, (c) => c.toUpperCase()) + '.'); $('#fb-text').focus(); return; }
+    if (!FB_TRANSPORT) { fbLive('Not sent: feedback is still being set up. Your words and pictures are kept here; use Requests on You meanwhile.'); return; }
+    ev.target.disabled = true; fbLive('Signing, sealing and sending…');
+    try {
+      await FB_TRANSPORT(msg);
+      FB_.noteSent(localStorage, { text: msg.text, pictures: msg.pictures.length, at: new Date().toISOString() }); FB_.keepDraft(sessionStorage, '');
+      $('#fb-form').innerHTML = FB_.sentHtml(); $('#fb-close').focus();
+    } catch (e) { ev.target.disabled = false; fbLive(`Not sent: ${e.message}. Everything is kept; press Send to try again.`); }
+  });
+}
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-fb-open]'); if (b) { document.body.classList.remove('menu-open'); openFeedback(b); } });
 // More, as a dropdown (org-task0087): the button opens and closes its panel; Esc, a click outside and choosing an item
 // close it, and focus goes back to the button (except when an item was chosen: the page then takes focus).
 function moreOpen(open, { focus = false } = {}) {
