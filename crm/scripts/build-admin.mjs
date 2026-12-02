@@ -29,7 +29,7 @@ import { guideViews } from '../admin/views.mjs';
 import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
 import { checkExperiment } from '../admin/workshop.mjs';
 import { localRefs } from '../admin/page-records.mjs';
-import { checkTeamMember } from '../model/crm.mjs';
+import { checkTeamMember, unsafeSvg } from '../model/crm.mjs';
 import { keyCode, qrKey } from '../vendor/pki/v0.2.28/message.js';
 import qrcode from '../vendor/qrcode-generator/2.0.4/qrcode.mjs';
 
@@ -86,6 +86,8 @@ export function readPeople(site, log = (s) => console.error(s)) {
   return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => {
     const m = readJson(join(dir, f)), errs = m ? checkTeamMember(m) : ['not JSON'];
     if (!errs.length && `${m.id}.json` !== f) errs.push(`named ${f}, not after its id`);
+    // An agent's picture (picture { file, alt, text }): there, and no script in it (the model's unsafeSvg), or the profile is left out.
+    if (!errs.length && m.picture) { const pf = join(dir, m.picture.file); if (!existsSync(pf)) errs.push(`picture ${m.picture.file} is not there`); else if (unsafeSvg(readFileSync(pf, 'utf8'))) errs.push(`picture ${m.picture.file} holds script: refused`); }
     if (errs.length) { log(`team: site/data/team/${f} left out: ${errs.join('; ')}`); return []; }
     return [{ member: m, key: keyFor(site, m.key_ref) }];
   });

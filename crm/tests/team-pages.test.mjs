@@ -30,14 +30,33 @@ function site() {
   w('sam-example.json', PERSON); w('cl-9.crm.example.json', AGENT);
   w('no-yes.json', { ...PERSON, id: 'no-yes', consent: undefined }); // a person without their yes
   w('wrong-name.json', { ...AGENT, id: 'cl-9.crm.other' }); // not named after its id
+  // Agents' pictures (picture { file, alt, text }): a plain SVG is kept; one with script, or missing, leaves the profile out.
+  writeFileSync(join(s, 'site/data/team/cl-9.crm.pic.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>');
+  writeFileSync(join(s, 'site/data/team/cl-9.crm.bad.svg'), '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>');
+  const pic = (id, file) => ({ ...AGENT, id, name: id, picture: { file, alt: 'How it works, made up', text: 'A made-up picture, in words.' } });
+  w('cl-9.crm.pic.json', pic('cl-9.crm.pic', 'cl-9.crm.pic.svg'));
+  w('cl-9.crm.bad.json', pic('cl-9.crm.bad', 'cl-9.crm.bad.svg'));
+  w('cl-9.crm.gone.json', pic('cl-9.crm.gone', 'cl-9.crm.gone.svg'));
   return s;
 }
+
+test("an agent's picture: shown with <img> and in words; script or a missing file leaves the profile out", () => {
+  const s = site(), log = [];
+  const people = readPeople(s, (x) => log.push(x));
+  assert.ok(people.some((x) => x.member.id === 'cl-9.crm.pic') && !people.some((x) => /bad|gone/.test(x.member.id)));
+  assert.match(log.join('\n'), /cl-9\.crm\.bad\.json left out: picture cl-9\.crm\.bad\.svg holds script: refused/);
+  assert.match(log.join('\n'), /cl-9\.crm\.gone\.json left out: picture cl-9\.crm\.gone\.svg is not there/);
+  const html = peopleFiles(people)['team/cl-9.crm.pic/index.html'];
+  assert.match(html, /<h2 id="h-tm-pic">In one picture<\/h2><figure class="tm-pic"><img src="\/data\/team\/cl-9\.crm\.pic\.svg" alt="How it works, made up"><\/figure><p>A made-up picture, in words\.<\/p>/);
+  assert.doesNotMatch(peopleFiles(people)['team/cl-9.crm.example/index.html'], /tm-pic"/);
+  rmSync(s, { recursive: true, force: true });
+});
 
 test('readPeople: checked files only, each with its key', () => {
   const s = site(), log = [];
   const people = readPeople(s, (x) => log.push(x));
-  assert.deepEqual(people.map((x) => x.member.id).sort(), ['cl-9.crm.example', 'sam-example']);
-  assert.equal(log.length, 2); assert.match(log.join('\n'), /no-yes\.json left out: .*no consent/); assert.match(log.join('\n'), /wrong-name\.json left out: named wrong-name\.json, not after its id/);
+  assert.deepEqual(people.map((x) => x.member.id).sort(), ['cl-9.crm.example', 'cl-9.crm.pic', 'sam-example']);
+  assert.equal(log.length, 4); assert.match(log.join('\n'), /no-yes\.json left out: .*no consent/); assert.match(log.join('\n'), /wrong-name\.json left out: named wrong-name\.json, not after its id/);
   const agent = people.find((x) => x.member.kind === 'agent');
   assert.match(agent.key.signing, /^sha256:[0-9a-f]{16}$/); assert.match(agent.key.qr, /^<svg/);
   const q = parseQrText(agent.key.text); assert.equal(q.kind, 'key'); assert.equal(q.fp, agent.key.signing); // what the CRM reads when it is scanned

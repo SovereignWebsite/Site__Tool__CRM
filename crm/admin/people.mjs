@@ -59,6 +59,8 @@ export function profileBody(m, key = null) {
   const agent = isAgent(m), secs = [];
   const sec = (id, h, html) => { secs.push([id, h]); return `<section class="tm-sec" id="${id}" aria-labelledby="h-${id}"><h2 id="h-${id}">${h}</h2>${html}</section>`; };
   const parts = [];
+  // An agent's own infographic, shown with <img> (no script in it runs), and the same in words under it.
+  if (agent && m.picture?.file) parts.push(sec('tm-pic', 'In one picture', `<figure class="tm-pic"><img src="/data/team/${esc(m.picture.file)}" alt="${esc(m.picture.alt)}"></figure><p>${esc(m.picture.text)}</p>`));
   if (!agent && m.web_summit) parts.push(sec('tm-ws', 'Web Summit 2026', `<p>${esc(m.web_summit)}</p>`));
   if (m.experience?.length) parts.push(sec('tm-exp', agent ? 'What it did' : 'Experience', `<ul class="tm-list">${m.experience.map((x) =>
     `<li><span class="muted small">${day(x.at)}</span><br>${esc(x.what)} <span class="muted small">(${esc(x.ref)})</span></li>`).join('')}</ul>`));
@@ -175,6 +177,8 @@ export const PEOPLE_CSS = `/* /team/ (crm/admin/people.mjs), after cl-1.crm.desi
 .tm-lead{color:var(--muted);font-size:1.1em}
 .tm{--tm-line:#dcd9d0;--tm-panel:#fff;--tm-acc:#1f5f8b;--tm-acc-bg:#e5eef5;--tm-agent:#6b4fa0;--tm-agent-bg:#efeaf7;--tm-muted:#5d6068}
 @media (prefers-color-scheme:dark){.tm{--tm-line:#33373d;--tm-panel:#1d2024;--tm-acc:#7fb6dd;--tm-acc-bg:#1c2c38;--tm-agent:#b9a2e3;--tm-agent-bg:#2a2336;--tm-muted:#a3a6ad}}
+.tm{overflow-wrap:anywhere;min-width:0}
+.tm-nav{max-width:100%}
 .tm .muted{color:var(--tm-muted)}
 .tm-sec{padding:20px 0;border-bottom:1px solid var(--tm-line)}
 .tm-sec:last-child{border-bottom:0}
@@ -200,5 +204,6 @@ export const PEOPLE_CSS = `/* /team/ (crm/admin/people.mjs), after cl-1.crm.desi
 .tm-qr svg{display:block;width:100%;height:auto}
 .tm code{overflow-wrap:anywhere}
 .tm-src{padding-left:20px}
+.tm-pic{margin:0 0 12px;max-width:560px}.tm-pic img{display:block;width:100%;height:auto}
 @media (max-width:560px){.tm-hero,.tm-share{grid-template-columns:1fr}}
 `;
