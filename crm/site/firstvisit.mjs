@@ -102,7 +102,33 @@ export function menuFor(profile, ux, usable, { team = false } = {}) {
   if (profile === 'owner') for (const x of OWNER_NAV) if (!ids.includes(x.id) && !more.includes(x.id)) more.push(x.id);
   if (member && team && (usable || []).some((x) => x?.id === 'people')) { titles.set('people', TEAM_TITLE); more.push('people'); }
   const item = (id) => ({ id, title: titles.get(id) || (id === 'today' ? 'Today' : id) });
-  return { items: [...ids.map(item), { id: 'me', title: 'You' }], more: more.map(item) };
+  return keepAll(profile, { items: [...ids.map(item), { id: 'me', title: 'You' }], more: more.map(item) }, usable, { team });
+}
+// Nothing a role may use ever leaves the menu; it can only move under More (Dinis Cruz, 2 Dec 2026, via cl-1.crm.design
+// and cl-1.conductor.crm, org-task0087: "all the other things should still show up ... they shouldn't be the first ones
+// that are visible ... it should be easy to find"). The pages a role may use: every section the vault's menu lists that
+// this site has a page for, and an owner's four (OWNER_NAV) whatever the manifest says; never the Hot list for a member
+// (the site owner's pipeline, design after walk 16); People for a member only as "The team" when there is a team to show
+// (otherwise it only points to Contacts). The first row holds at most FIRST_ROW pages plus You; the rest go under More,
+// after what is already there, in the vault's order.
+export const FIRST_ROW = 4;
+export function mayUse(profile, usable, { team = false } = {}) {
+  if (profile === 'invitee') return [];
+  const ids = (usable || []).map((x) => x?.id).filter((id) => typeof id === 'string' && MENU_HREFS[id] && id !== 'me');
+  if (profile === 'owner') for (const x of OWNER_NAV) if (!ids.includes(x.id)) ids.push(x.id);
+  return ids.filter((id) => !(profile === 'member' && (MEMBER_NEVER.includes(id) || (id === 'people' && !team))));
+}
+export function keepAll(profile, menu, usable, opts = {}) {
+  if (profile === 'invitee') return { items: [], more: [] };
+  const titles = new Map((usable || []).filter((x) => x && typeof x.id === 'string').map((x) => [x.id, x.title || x.id]));
+  if (profile === 'owner') for (const x of OWNER_NAV) titles.set(x.id, x.title);
+  if (profile === 'member') titles.set('people', TEAM_TITLE);
+  const you = menu.items.filter((x) => x.id === 'me');
+  let items = menu.items.filter((x) => x.id !== 'me'), more = [...menu.more];
+  const shown = new Set([...items, ...more].map((x) => x.id));
+  for (const id of mayUse(profile, usable, opts)) if (!shown.has(id)) { more.push({ id, title: titles.get(id) || id }); shown.add(id); }
+  if (items.length > FIRST_ROW) { more = [...items.slice(FIRST_ROW), ...more]; items = items.slice(0, FIRST_ROW); }
+  return { items: [...items, ...(you.length ? you : [{ id: 'me', title: 'You' }])], more };
 }
 // The pages this site has, by menu id (the app's menu and the agent views share it).
 export const MENU_HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
@@ -115,14 +141,16 @@ export function homeFor(ux, items, fallback) {
   const ok = new Set((items || []).map((x) => x.id));
   return typeof ux?.home === 'string' && ok.has(ux.home) ? ux.home : fallback;
 }
-// The menu's markup. hrefs maps an id to its page; esc escapes text for HTML. More (cl-1.crm.design's spec): a native
-// details/summary at the end of the menu, which is also the phone drawer; open, with aria-current="page" on the link,
-// when the current page is under it; absent when more is empty.
+// The menu's markup. hrefs maps an id to its page; esc escapes text for HTML. More (cl-1.crm.design, org-task0087, after
+// Dinis's screenshot on 2 Dec): a real dropdown, a button with aria-expanded and a panel that floats under it without
+// pushing the layout (wired in app.js: Esc, a click outside and choosing an item close it, focus back to the button). In
+// the phone drawer the panel is always listed, after the first row, under a "More" label. The button is marked when the
+// current page is under it, and that link carries aria-current; absent when more is empty.
 export function menuHtml(menu, { hrefs, esc, current = null }) {
   const link = (x) => `<a href="${esc(hrefs[x.id])}"${x.id === current ? ' aria-current="page"' : ''}>${esc(x.title)}</a>`;
   const ok = (x) => typeof hrefs[x.id] === 'string';
-  const items = menu.items.filter(ok), more = menu.more.filter(ok), open = more.some((x) => x.id === current);
-  return items.map(link).join('\n') + (more.length ? `\n<details class="nav-more"${open ? ' open' : ''}><summary>More</summary>${more.map(link).join('')}</details>` : '');
+  const items = menu.items.filter(ok), more = menu.more.filter(ok), here = more.some((x) => x.id === current);
+  return items.map(link).join('\n') + (more.length ? `\n<div class="nav-more${here ? ' here' : ''}"><button type="button" class="nav-more-btn" aria-expanded="false" aria-controls="nav-more-panel">More</button><div class="nav-more-panel" id="nav-more-panel" hidden><p class="nav-more-h">More</p>${more.map(link).join('')}</div></div>` : '');
 }
 // The design and theme a UX asks for, each only if it is on the model's list (designs, themes); null means the browser's
 // own choice, so an unknown value never breaks the page.
