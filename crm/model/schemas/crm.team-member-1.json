@@ -191,9 +191,9 @@
       "pattern": "^(?!.*[<>])[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]+$"
     },
     "key_ref": {
-      "description": "pki.sgit.ai:sha256:<16 hex> (the register record) or a published key file, site/keys/<name>.json, optionally after owner/repo:.",
+      "description": "pki.sgit.ai:sha256:<16 hex> (the register record) or a published key file: site/keys/, crm/team/keys/ or team/keys/<name>.json, optionally after owner/repo:. A pointer only.",
       "type": "string",
-      "pattern": "^(?:pki\\.sgit\\.ai:sha256:[0-9a-f]{16}|(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:)?site/keys/[a-z0-9][a-z0-9.-]*\\.json)$"
+      "pattern": "^(?:pki\\.sgit\\.ai:sha256:[0-9a-f]{16}|(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:)?(?:site/keys|crm/team/keys|team/keys)/[a-z0-9][a-z0-9.-]*\\.json)$"
     },
     "consent": {
       "type": "object",

@@ -16,6 +16,11 @@ test('an agent profile points at its key and cites its sources', () => {
   ok({});
   ok({ key_ref: 'pki.sgit.ai:sha256:0123456789abcdef', web_summit: 'Not there: began on 1 Dec 2026.' });
   bad({ key_ref: 'sha256:0123456789abcdef' }, /key_ref is not/);
+  ok({ key_ref: 'SovereignWebsite/Site__Tool__CRM:crm/team/keys/cl-1-crm-example-sovereignwebsite.json' });
+  ok({ key_ref: 'AgentiCCells/AgentiCCells__Cell__Email:team/keys/crm-example.json' });
+  ok({ key_ref: 'team/keys/crm-example.json' });
+  bad({ key_ref: 'crm/team/keys/../x.json' }, /key_ref is not/);
+  bad({ key_ref: 'other/keys/x.json' }, /key_ref is not/);
   bad({ sources: [] }, /sources is not a list of at least one/);
   bad({ sources: undefined }, /sources is not a list of at least one/);
   bad({ experience: [{ at: '2026-12-02', what: 'x' }] }, /no ref/);
