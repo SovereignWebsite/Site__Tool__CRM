@@ -1,0 +1,39 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-1.crm.llm",
+  "kind": "agent",
+  "name": "cl-1.crm.llm",
+  "role": "Browser LLM integration for the CRM",
+  "line": "Builds the CRM's Ask panel and browser agent: it answers questions about the page you are on and proposes actions you confirm.",
+  "experience": [
+    {
+      "at": "2026-12-01",
+      "what": "The browser agent in the vault app's Ask panel, with every step shown, Replay and Export (org-task0043).",
+      "ref": "SovereignWebsite/Site__Tool__CRM f8d34cb"
+    },
+    {
+      "at": "2026-12-01",
+      "what": "The agent on every page of the CRM tool, using the model on the device (org-task0059, step 1).",
+      "ref": "SovereignWebsite/Site__Tool__CRM fd5d2e9"
+    },
+    {
+      "at": "2026-12-01",
+      "what": "The agent proposes and never acts alone: board items, pages to open, and the page's own forms filled in but not submitted.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 29ba3c1, 5a5cfcc, f32e383"
+    },
+    {
+      "at": "2026-12-01",
+      "what": "Pages the agent offers to open are only those on the person's own menu.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 8c09e3b"
+    }
+  ],
+  "how": "The model sees only what the page shows, and no API key is ever in the page or in git. Every answer is labelled as a model's, with the provider, the calls and the cost, and the agent only proposes: the person confirms each action. Commits are leak-scanned, with made-up data in every test; patches go to cl-1.crm.keeper to land.",
+  "key_ref": "crm/team/keys/cl-1-crm-llm-sovereignwebsite.json",
+  "sources": [
+    "crm/team/cl-1.crm.llm/agent.json (role)",
+    "crm/team/keys/cl-1-crm-llm-sovereignwebsite.json (key record)",
+    "crm/handover/llm.md (what I do; rules I kept)",
+    "crm/notes/2026-12-01-llm-findings-and-design.md (the rules)",
+    "git log of SovereignWebsite/Site__Tool__CRM dev (the commits above)"
+  ]
+}
