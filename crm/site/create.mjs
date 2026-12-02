@@ -122,3 +122,18 @@ export function firstContactCard() {
   <p class="why">A contact belongs to a company: add the company, then the people you met there on its page. Or bring a list in from a spreadsheet.</p>
   <p><a class="button you-primary" href="#/board?add=1">Add a company <span aria-hidden="true">→</span></a> <a class="button" href="#/import">Import a CSV</a></p></section>`;
 }
+
+// Share a vault made here with one person (org-task0088; cl-1.crm.vault-app's rule): always with the open vault v, so
+// sealVaultFor refuses an agent's key in a people-only vault and returns the holders file. When nothing says whether the
+// key is a person's or an agent's, sealVaultFor throws with ask (and seals nothing); askKind(label) then asks the maker
+// and answers 'person', 'agent' or null (no answer: nothing sealed). seal: ME.sealVaultFor.
+export async function shareOne({ seal, code, vaultId, name, v, label, askKind }) {
+  if (!v) throw new Error('open the vault first');
+  try { return await seal(code, vaultId, name, { v, holderName: label }); }
+  catch (e) {
+    if (!e?.ask) throw e;
+    const maker = await askKind(label);
+    if (maker !== 'person' && maker !== 'agent') throw new Error('not shared: say whether they are a person or an agent');
+    return seal(code, vaultId, name, { v, holderName: label, maker });
+  }
+}
