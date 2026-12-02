@@ -903,8 +903,8 @@ async function mePage(query) {
   ${added}
   ${dm ? '' : '<section id="pickup" class="pending" hidden aria-live="polite"></section>'}
   <h2>Your vaults</h2>
-  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong> ${openBtn(v)}${CV_.whereHtml(CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
-  ${hasToken ? `<p><a class="button quiet" href="${dm ? '#/create?demo=member' : '#/create'}">Make a new vault</a></p>` : ''}
+  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong>${!dm && v.created === true ? ` <span class="muted small holders">${esc(CV_.holdersLine(CV_.sharedWith(store(), v.id)))}</span>` : ''} ${openBtn(v)}${CV_.whereHtml(CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
+  ${dm ? (hasToken ? '<p><a class="button quiet" href="#/create?demo=member">Make a new vault</a></p>' : '') : '<p><a class="button you-primary" href="#/create">Make a new vault</a></p>'}
   <p id="v-status" class="muted" role="status"></p>
   <details class="you-more"><summary>More</summary>
     ${dm ? `<section class="ux-demo" aria-labelledby="h-ux-demo"><h2 id="h-ux-demo">How it looks</h2><p class="muted small ux-line">${esc(FV.uxLine(null, 'member'))}</p></section>` : designChooser()}
@@ -1121,7 +1121,7 @@ async function createPage(query) {
   if (!sid) return CV_.nameScreen({ hasToken: await kept('token:sg-send').catch(() => false), loggedIn: await ME.loggedIn(), noToken: NO_TOKEN });
   const v = (await ME.vaults()).find((x) => x.id === sid);
   if (!v) return `<h1>Share it</h1><p>This browser does not hold that vault. <a href="#/me">Back to You</a></p>`;
-  if (CREATE?.vault?.id !== sid) CREATE = { vault: { id: v.id, name: v.name, role: v.role }, added: [], codes: null };
+  if (CREATE?.vault?.id !== sid) CREATE = { vault: { id: v.id, name: v.name, role: v.role, created: v.created === true }, added: [], codes: null };
   if (q.get('where')) return CV_.whereScreen({ vault: CREATE.vault, where: CV_.whereItLives(v, CV_.sharedWith(store(), v.id), { inKeys: !!ME.personalVault() }) });
   const known = (V?.keys || []).filter((k) => k?.code && k.fp && k.fp !== MY_FP && !CV_.sharedWith(store(), sid).some((x) => x.fp === k.fp))
     .map((k) => ({ fp: k.fp, code: k.code, label: (V.people || []).find((p) => p.id === k.person)?.name || k.label || 'someone' }));
@@ -1140,9 +1140,12 @@ function wireCreate() {
     const name = $('#cv-name').value.trim(); if (!name) return;
     $('#cv-make').disabled = true; st('Making your vault…');
     try {
-      const token = await ME.savedToken(); if (!token) throw new Error(NO_TOKEN);
-      const { key } = await createCrmVault(token, newVaultFiles({ owner: myName() || 'me', at: nowIso(), name }), { name });
+      const saved = await ME.savedToken(), typed = $('#cv-token')?.value.trim() || '', token = saved || typed;
+      if (!token) throw new Error(NO_TOKEN);
+      // People only (org-task0088): the manifest says confidential; no agent is given its key.
+      const { key } = await createCrmVault(token, CV_.peopleOnly(newVaultFiles({ owner: myName() || 'me', at: nowIso(), name })), { name });
       await ME.addVault(key, name, 'crm', { created: true }); // made here: ownsVault reads this browser as its owner
+      if (!saved && typed) { const id = await existingIdentity(); if (id) await keep(id, 'token:sg-send', typed); } // asked once, kept locked to the key
       CREATE = null; location.hash = `#/create?share=${encodeURIComponent(String(key).trim().split(':').pop())}`; // the id, as addVault keeps it
     } catch (e) { $('#cv-make').disabled = false; st('Not made: ' + e.message, true); }
   });
