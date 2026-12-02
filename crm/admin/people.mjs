@@ -25,7 +25,6 @@ export function keyRecordUrl(ref) {
   const k = keyRefParts(ref); if (!k) return null;
   return k.home && k.path.startsWith('site/keys/') ? `/${k.path.slice('site/'.length)}` : `https://github.com/${k.repo}/blob/dev/${k.path}`;
 }
-const REGISTER = (ref) => `https://pki.sgit.ai/register/#${ref.replace(/^pki\.sgit\.ai:/, '')}`;
 
 // People first, then agents; each by name.
 export function ordered(members) {
@@ -53,7 +52,7 @@ ${grid('Agents', 'tm-agents', agents, 'No agent profiles yet.')}</div>`;
 function shareHtml(m, key) {
   const who = isAgent(m) ? 'this agent' : 'them';
   const fps = key ? `<p>Fingerprint <code>${esc(key.fp)}</code>${key.signing ? `<br>Signing <code>${esc(key.signing)}</code>` : ''}</p>` : '';
-  const record = /^pki\.sgit\.ai:/.test(m.key_ref) ? `<a href="${esc(REGISTER(m.key_ref))}" rel="noopener">Open the key's record in the register</a>`
+  const record = /^pki\.sgit\.ai:/.test(m.key_ref) ? `Key record: <code>${esc(m.key_ref.replace(/^pki\.sgit\.ai:/, ''))}</code> in the <a href="https://pki.sgit.ai/" rel="noopener">pki.sgit.ai</a> register` // no per-record page there yet (keeper (2), 15:04 UTC: /register/ answers 404), so the fingerprint as text
     : `Key record: <a href="${esc(keyRecordUrl(m.key_ref))}"><code>${esc(m.key_ref)}</code></a>`;
   const people = isAgent(m) ? ' People-only vaults never list it.' : '';
   return `<section class="tm-sec" id="tm-share" aria-labelledby="h-tm-share"><h2 id="h-tm-share">Share with me</h2><div class="tm-share">${key?.qr ? `<figure class="tm-qr" role="img" aria-label="${esc(`QR picture of ${m.name}'s public key`)}">${key.qr}</figure>` : ''}<div>
