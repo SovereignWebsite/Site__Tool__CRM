@@ -58,3 +58,11 @@ test('org-task0088: a vault made here is for people only, its row says who holds
   assert.match(CV.whereScreen({ vault: { id: 'w1', name: 'W', created: true }, where: CV.whereItLives({ id: 'w1', role: 'crm' }) }), /No agent has its key\./);
   assert.doesNotMatch(CV.whereScreen({ vault: { id: 'w1', name: 'W' }, where: CV.whereItLives({ id: 'w1', role: 'crm' }) }), /No agent has its key/);
 });
+
+test('org-task0088 (b): Add your first contact, in Next for you\'s place, with Add a company first and Import a CSV', () => {
+  const c = CV.firstContactCard();
+  assert.match(c, /class="next-for-you first-contact"/);
+  assert.match(c, /<p class="t">Add your first contact<\/p>/);
+  assert.match(c, /<a class="button you-primary" href="#\/board\?add=1">Add a company/);
+  assert.match(c, /<a class="button" href="#\/import">Import a CSV<\/a>/);
+});

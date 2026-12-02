@@ -113,3 +113,13 @@ export function whereScreen({ vault, where }) {
   ${vault.created ? `<p class="people-only">${esc(PEOPLE_ONLY)}</p><p class="small muted">${esc(PEOPLE_ONLY_SMALL)}</p>` : ''}
   <p><button type="button" class="big you-primary" data-openv="${esc(vault.id)}">Open ${esc(vault.name)}</button></p>`;
 }
+
+// "Add your first contact" (cl-1.crm.design, org-task0088 (b)): at the top of Today in a vault with no companies yet,
+// the first thing a new vault asks for. A contact belongs to a company here, so the first press adds the company (the
+// board's Add a company form, opened), and the people are then added on its page; or a list comes in from a CSV.
+export function firstContactCard() {
+  return `<section class="next-for-you first-contact" aria-labelledby="h-first"><h2 id="h-first" class="lbl">Next for you</h2>
+  <p class="t">Add your first contact</p>
+  <p class="why">A contact belongs to a company: add the company, then the people you met there on its page. Or bring a list in from a spreadsheet.</p>
+  <p><a class="button you-primary" href="#/board?add=1">Add a company <span aria-hidden="true">→</span></a> <a class="button" href="#/import">Import a CSV</a></p></section>`;
+}
