@@ -12,7 +12,7 @@ Read CLAUDE.md first, then the keeper brief (from Dinis via cl-1.conductor.crm) 
 5. Copy into site/app every built js, mjs, css, agent/ file and feedback/recipients.json (conductor, 14:22 UTC) that differs. Never index.html, send/index.html, version.json. Separate signed commit.
 6. Push only as `bash tools/check.sh > log 2>&1 && git push origin dev` (conductor's rule after my 13:29 slip).
 7. Admin pages after the code push: clone Site__Agent__Conductor read-only, fetch origin work/crm.* branches, `node crm/scripts/build-admin.mjs --gh --conductor <clone>`, `cp -r crm/site-admin/. site/`, check.sh, commit, push.
-8. One line to the conductor (session_018yvwtQfoigL4kHFQ2yfQJv), one to the helper.
+8. One line to the conductor (its session id is in its agent.json), one to the helper.
 
 ## Open at hand-over
 
