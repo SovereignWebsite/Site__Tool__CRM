@@ -97,3 +97,34 @@ test('the token line and Change token: one plain line, a masked field, never the
   assert.match(chg, /id="ct-token" type="password"/); assert.doesNotMatch(chg, /value=/);
   assert.match(CV.nameScreen({ hasToken: false, loggedIn: true, noToken: 'x' }), /Your access token lets this browser save vaults to the server/);
 });
+
+// Who Share it offers (Dinis, about 15:35 UTC 2 Dec 2026: "which should include Angelo"; design's 15:45 spec). Made up.
+const code = (n) => `k1.${'A'.repeat(100 + n)}.${'B'.repeat(60)}.${'C'.repeat(4)}`;
+const fp = (n) => `sha256:${String(n).repeat(16).slice(0, 16)}`;
+test('Share it offers every key this browser knows, merged by fingerprint, with where each is known from', () => {
+  const team = { people: [{ id: 'p1', name: 'Angelo Example', type: 'person' }, { id: 'p2', name: 'An Agent', type: 'agent' }],
+    keys: [{ person: 'p1', fp: fp(1), code: code(1) }, { person: 'p2', fp: fp(2), code: code(2) }, { person: 'p1', fp: 'sha256:bad', code: code(3) }] };
+  const fromTeamVault = CV.keysOfVault(team, 'CRM team');
+  assert.deepEqual(fromTeamVault.map((k) => [k.name, k.kind, k.from[0]]), [['Angelo Example', 'person', 'in CRM team'], ['An Agent', 'agent', 'in CRM team']]);
+  const page = CV.teamKnown([{ id: 'cl-9.x', name: 'cl-9.x', kind: 'agent', fp: fp(3), code: code(3) }, { id: 'a', name: 'Angelo E', kind: 'person', fp: fp(1), code: code(1) }, { id: 'bad', kind: 'robot', fp: fp(4), code: code(4) }]);
+  assert.equal(page.length, 2);
+  const all = CV.mergeKnown(fromTeamVault, page);
+  const angelo = all.find((k) => k.fp === fp(1));
+  assert.equal(angelo.name, 'Angelo Example'); assert.deepEqual(angelo.from, ['in CRM team', 'on the team page']);
+  // A people-only vault: no agents, not this browser, not someone it is already shared with; by name.
+  assert.deepEqual(CV.offerList(all, { myFp: fp(9), shared: [], peopleOnly: true }).map((k) => k.label), ['Angelo Example']);
+  assert.deepEqual(CV.offerList(all, { myFp: fp(1), peopleOnly: false }).map((k) => k.label), ['An Agent', 'cl-9.x']);
+  assert.deepEqual(CV.offerList(all, { shared: [{ fp: fp(1) }], peopleOnly: true }), []);
+  // An agent on any source stays an agent.
+  assert.equal(CV.mergeKnown([{ fp: fp(5), code: code(5), name: 'X', kind: 'person', from: ['in A'] }], [{ fp: fp(5), code: code(5), name: 'X', kind: 'agent', from: ['in B'] }])[0].kind, 'agent');
+});
+test('Share it: a tick row each, nobody ticked, where from and the fingerprint start; a search box past 6; no agents line', () => {
+  const known = CV.offerList(CV.mergeKnown(Array.from({ length: 7 }, (_, i) => ({ fp: fp(i + 1), code: code(i), name: `Person ${i + 1} <b>`, kind: 'person', from: ['in CRM team'] }))), { peopleOnly: true });
+  const html = CV.shareScreen({ vault: { id: 'v1', name: 'Follow-ups', created: true }, known, shareFrom: true });
+  assert.equal((html.match(/name="cv-who"/g) || []).length, 7); assert.doesNotMatch(html, /name="cv-who"[^>]* checked/);
+  assert.match(html, /Person 1 &lt;b&gt;<\/span> <span class="small muted">Person · in CRM team · <code>11111111<\/code>/);
+  assert.match(html, /id="cv-search"/); assert.match(html, /Agents can&#39;t be added to a people-only vault\./);
+  const few = CV.shareScreen({ vault: { id: 'v1', name: 'F', created: true }, known: known.slice(0, 6), shareFrom: true });
+  assert.doesNotMatch(few, /cv-search/);
+  assert.match(CV.shareScreen({ vault: { id: 'v1', name: 'F', created: true }, known: [], shareFrom: true }), /Nobody yet\. Add someone by their QR picture\./);
+});

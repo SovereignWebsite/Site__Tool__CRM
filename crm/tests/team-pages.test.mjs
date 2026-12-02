@@ -87,6 +87,10 @@ test('the pages: index, profiles, llms.txt and agent views; nothing invented, no
   assert.match(all['team/llms.txt'], /- \[Sam Example\]\(https:\/\/crm\.tool\.sovereignweb\.site\/team\/sam-example\/index\.md\): person, Organiser \(made up\)/);
   for (const [f, body] of Object.entries(all)) assert.doesNotMatch(String(body), /session_[0-9A-Za-z]{12,}|claude\.ai\/code\/session/, `${f} holds a session link`);
   assert.equal(JSON.parse(all['team/cl-9.crm.example/index.json']).data.key.qr, undefined);
+  // team/keys.json: the public keys Share it offers, each as its QR carries it (fingerprint and k1 code), with name and kind.
+  const tk = JSON.parse(all['team/keys.json']);
+  assert.equal(tk.schema, 'crm.team-keys/1'); assert.deepEqual(tk.keys.map((k) => [k.id, k.kind]), [['cl-9.crm.example', 'agent'], ['cl-9.crm.pic', 'agent']]); // Sam's key is in the register: not read
+  assert.match(tk.keys[0].fp, /^sha256:[0-9a-f]{16}$/); assert.match(tk.keys[0].code, /^k1\./); assert.doesNotMatch(all['team/keys.json'], /PRIVATE|session/);
   rmSync(s, { recursive: true, force: true });
 });
 

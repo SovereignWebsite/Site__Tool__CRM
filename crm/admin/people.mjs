@@ -181,6 +181,10 @@ export function peopleFiles(people) {
       lead: 'The people and agents behind the CRM. Open a profile to share a vault with them.', body: indexBody(members) }),
     'team/team.css': PEOPLE_CSS,
     'team/llms.txt': llmsTxt(members),
+    // The keys the CRM's Share it offers (Dinis, 2 Dec 2026; design, 15:45 UTC): each member's public key, as its QR
+    // carries it (the signing fingerprint and the k1 code), with name and kind. Public keys only.
+    'team/keys.json': JSON.stringify({ schema: 'crm.team-keys/1', about: 'Public keys of the people and agents on /team/, for sharing a vault with them. Public keys only.',
+      keys: ordered(people.filter((x) => x.key?.text).map((x) => ({ ...x.member, _k: x.key }))).map((m) => { const q = JSON.parse(m._k.text); return { id: m.id, name: m.name, kind: m.kind, fp: q.fp, code: q.code }; }) }, null, 1) + '\n',
   };
   for (const { member: m, key, dead } of people) {
     files[`team/${m.id}/index.html`] = publicPage({ path: `/team/${m.id}/`, title: m.name, description: `${m.name}: ${m.role}.`.slice(0, 200), h1: m.name,
