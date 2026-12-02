@@ -58,11 +58,21 @@ export function nameScreen({ hasToken, loggedIn, noToken, demo = false }) {
   <p class="small muted">Step 1 of 3. A vault is where your team keeps its companies and contacts, shared with the people you choose. Only you and the people you share it with can open it; no agent has its key.</p>
   <form id="cv-form" class="open" autocomplete="off">
     <label>Its name <input id="cv-name" required maxlength="60" placeholder="for example: Web Summit follow-ups"></label>
-    ${hasToken ? '' : `<label>The team's SG/Send access token <input id="cv-token" type="password" spellcheck="false" required autocomplete="off"></label>
-    <p class="small muted">Needed once to make a vault. It is kept in this browser, locked to your key. ${esc(noToken.replace(/^This browser has no access token yet\. /, ''))}</p>`}
+    ${hasToken ? '' : `<label>Access token <input id="cv-token" type="password" spellcheck="false" required autocomplete="off"></label>
+    <p class="small muted">${esc(TOKEN_LINE)} ${esc(noToken.replace(/^This browser has no access token yet\. /, ''))}</p>`}
     <p><button type="submit" class="big you-primary" id="cv-make">Make it</button></p>
     <p id="cv-status" class="muted" role="status"></p>
   </form>`;
+}
+
+// The one line beside an access-token field (cl-1.crm.design, 13:08 UTC). The token is never shown back, logged or put
+// in an address; it is kept locked to this browser's key.
+export const TOKEN_LINE = 'Your access token lets this browser save vaults to the server; it stays on this device.';
+export function changeTokenSection(hasToken) {
+  return `<details class="add" id="change-token"><summary>${hasToken ? 'Change token' : 'Add an access token'}</summary><form id="ct-form" class="open" autocomplete="off">
+    <label>Access token <input id="ct-token" type="password" spellcheck="false" required autocomplete="off"></label>
+    <p class="small muted">${esc(TOKEN_LINE)}${hasToken ? ' The new one replaces the one kept here.' : ''}</p>
+    <p><button type="submit">Keep it</button> <span id="ct-status" class="muted" role="status"></span></p></form></details>`;
 }
 
 // Screen 2. known: [{ fp, label, code }] people whose keys this browser knows (verified keys in the open vault); added:

@@ -917,6 +917,7 @@ async function mePage(query) {
     ${dm ? `<section class="ux-demo" aria-labelledby="h-ux-demo"><h2 id="h-ux-demo">How it looks</h2><p class="muted small ux-line">${esc(FV.uxLine(null, 'member'))}</p></section>` : designChooser()}
     ${dm ? '' : await personalSection(list, !!inv?.by || !!inv?.invite)}
     ${dm ? '' : `<details class="add"><summary>Add another vault (from someone else)</summary>${handover}</details>`}
+    ${dm ? '' : CV_.changeTokenSection(hasToken)}
     ${OPEN_LINK}
     ${REQUESTS_LINK}
     ${!dm && V && canEdit() && myPersonId() ? DV.devicesSection(V.people.find((p) => p.id === myPersonId()), MY_FP) : ''}
@@ -1540,6 +1541,10 @@ function wireActions() {
       const rec = await ME.signKeyRecord(keyRecord(V, { person: pid, ...got, how: $(`[data-keyhow="${pid}"]`).value, verified_by: me(), verified_at: nowIso(), ...mine }));
       ask(`Record ${V.people.find((p) => p.id === pid)?.name}'s key?`, () => ({ files: [keyFile(rec)], note: `Key ${rec.fp}${rec.label ? ` (${rec.label})` : ''}, signed for by you (${rec.verifier_fp}).` }));
     } catch (e) { err.className = 'warn'; err.textContent = 'Not added: ' + e.message; } });
+  // Change token (design, 13:08 UTC): kept locked to this browser's key, never shown back or logged.
+  $('#ct-form')?.addEventListener('submit', async (ev) => { ev.preventDefault(); const f = $('#ct-token'), t = f.value.trim(); f.value = ''; if (!t) return;
+    try { const id = await existingIdentity(); if (!id) throw new Error('log in first'); await keep(id, 'token:sg-send', t); $('#ct-status').textContent = 'Kept in this browser.'; }
+    catch (e) { $('#ct-status').textContent = 'Not kept: ' + e.message; } });
   // Add a person in one step (org-task0088, design): the company is matched by name, or made with them.
   $('#add-one-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName();
     ask('Add this person?', () => CV_.personWithCompany(CV(), { name: $('#ap-name').value, email: $('#ap-email').value, company: $('#ap-company').value, met: $('#ap-met').value }, { companyFiles, personFile, newId, owner: me(), at: nowIso() })); });
