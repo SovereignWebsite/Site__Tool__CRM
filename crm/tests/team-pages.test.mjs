@@ -1,0 +1,79 @@
+// /team/ (org-task0090): profiles read from site/data/team/, checked, rendered as static pages with a QR of the key.
+// Made-up people and agents only; the agent's key file is a copy of a published public key (no secret in it).
+// By cl-1.crm.admin-dev, 2 Dec 2026. Apache-2.0.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readPeople, keyFor } from '../scripts/build-admin.mjs';
+import { peopleFiles, peopleData, markOf, ordered, profileBody } from '../admin/people.mjs';
+import { page } from '../admin/pages.mjs';
+import { parseQrText } from '../vendor/pki/v0.2.28/message.js';
+import { views } from '../admin/views.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const PERSON = { schema: 'crm.team-member/1', id: 'sam-example', kind: 'person', name: 'Sam Example', role: 'Organiser (made up)', line: 'Runs the stand (made up).',
+  web_summit: 'Ran the stand on day one (made up).', experience: [{ at: '2025-01-01', what: 'Organiser, Example Co (made up)', ref: 'walk 01 (made up)' }],
+  contact: [{ label: 'Profile', value: 'https://example.com/sam?a=1&b="2"', consent: { by: 'Sam Example', at: '2026-12-02' } }, { label: 'CV', value: 'https://example.com/cv?a=1&b=2', consent: { by: 'Sam Example', at: '2026-12-02' } }],
+  quote: 'Made-up words.', key_ref: 'pki.sgit.ai:sha256:0123456789abcdef', consent: { by: 'Sam Example', at: '2026-12-02' }, sources: ['A made-up note, 2 Dec 2026'] };
+const AGENT = { schema: 'crm.team-member/1', id: 'cl-9.crm.example', kind: 'agent', name: 'cl-9.crm.example', role: 'An example agent (made up)', line: 'Does made-up things.',
+  experience: [{ at: '2026-12-02', what: 'Made a made-up page.', ref: 'commit 0000000 (made up)' }], how: 'Reads, then writes (made up).',
+  contact: [{ label: 'Repo', value: 'SovereignWebsite/Site__Example (made up)' }], key_ref: 'site/keys/cl-9.crm.example.json', sources: ['crm/team (made up)'] };
+
+function site() {
+  const s = mkdtempSync(join(tmpdir(), 'crm-team-'));
+  mkdirSync(join(s, 'site/data/team'), { recursive: true }); mkdirSync(join(s, 'site/keys'), { recursive: true });
+  copyFileSync(join(ROOT, 'site/keys/cl-1.crm.pm.json'), join(s, 'site/keys/cl-9.crm.example.json'));
+  const w = (f, o) => writeFileSync(join(s, 'site/data/team', f), JSON.stringify(o));
+  w('sam-example.json', PERSON); w('cl-9.crm.example.json', AGENT);
+  w('no-yes.json', { ...PERSON, id: 'no-yes', consent: undefined }); // a person without their yes
+  w('wrong-name.json', { ...AGENT, id: 'cl-9.crm.other' }); // not named after its id
+  return s;
+}
+
+test('readPeople: checked files only, each with its key', () => {
+  const s = site(), log = [];
+  const people = readPeople(s, (x) => log.push(x));
+  assert.deepEqual(people.map((x) => x.member.id).sort(), ['cl-9.crm.example', 'sam-example']);
+  assert.equal(log.length, 2); assert.match(log.join('\n'), /no-yes\.json left out: .*no consent/); assert.match(log.join('\n'), /wrong-name\.json left out: named wrong-name\.json, not after its id/);
+  const agent = people.find((x) => x.member.kind === 'agent');
+  assert.match(agent.key.signing, /^sha256:[0-9a-f]{16}$/); assert.match(agent.key.qr, /^<svg/);
+  const q = parseQrText(agent.key.text); assert.equal(q.kind, 'key'); assert.equal(q.fp, agent.key.signing); // what the CRM reads when it is scanned
+  assert.equal(people.find((x) => x.member.kind === 'person').key, null); // a register record is linked to, not read
+  assert.equal(keyFor(s, 'Other/Repo:site/keys/cl-9.crm.example.json'), null);
+  rmSync(s, { recursive: true, force: true });
+});
+
+test('the pages: index, profiles, llms.txt and agent views; nothing invented, nothing unescaped, no session links', () => {
+  const s = site(); const people = readPeople(s, () => {});
+  const files = peopleFiles(people, page);
+  const all = { ...files, ...views(files, peopleData(people), '2026-12-02T14:00:00Z') };
+  assert.ok(all['team/index.html'] && all['team/sam-example/index.html'] && all['team/cl-9.crm.example/index.html'] && all['team/team.css']);
+  assert.ok(all['team/index.md'] && all['team/sam-example/index.md'] && all['team/cl-9.crm.example/index.json']);
+  const idx = all['team/index.html'];
+  assert.ok(idx.indexOf('Sam Example') < idx.indexOf('cl-9.crm.example')); // people first
+  assert.match(idx, /<meta name="twitter:card"/);
+  const p = all['team/sam-example/index.html'], a = all['team/cl-9.crm.example/index.html'];
+  assert.match(p, /<h2 id="h-tm-ws">Web Summit 2026<\/h2>/); assert.match(p, /<h2 id="h-tm-exp">Experience<\/h2>/); assert.doesNotMatch(p, /How they work/); // no "how": no section
+  assert.match(p, /<li>Profile: https:\/\/example\.com\/sam\?a=1&amp;b=&quot;2&quot;<\/li>/); // a quote in it: text, not a link
+  assert.match(p, /<li>CV: <a href="https:\/\/example\.com\/cv\?a=1&amp;b=2" rel="noopener">/);
+  assert.match(p, /href="https:\/\/pki\.sgit\.ai\/register\/#sha256:0123456789abcdef"/);
+  assert.match(p, /Listed with Sam Example's yes, 2 Dec 2026\./);
+  assert.match(a, /What it did/); assert.match(a, /How it works/); assert.doesNotMatch(a, /Web Summit/);
+  assert.match(a, /<figure class="tm-qr" role="img" aria-label="QR picture of cl-9\.crm\.example&#39;s public key"><svg/);
+  assert.match(a, /People-only vaults never list it\./);
+  assert.match(all['team/llms.txt'], /- \[Sam Example\]\(https:\/\/crm\.tool\.sovereignweb\.site\/team\/sam-example\/index\.md\): person, Organiser \(made up\)/);
+  for (const [f, body] of Object.entries(all)) assert.doesNotMatch(String(body), /session_[0-9A-Za-z]{12,}|claude\.ai\/code\/session/, `${f} holds a session link`);
+  assert.equal(JSON.parse(all['team/cl-9.crm.example/index.json']).data.key.qr, undefined);
+  rmSync(s, { recursive: true, force: true });
+});
+
+test('marks, order, and a profile with only what is required', () => {
+  assert.equal(markOf({ name: 'cl-1.crm.design@SovereignWebsite.dinis' }), 'D');
+  assert.deepEqual(ordered([AGENT, PERSON]).map((m) => m.kind), ['person', 'agent']);
+  const bare = profileBody({ ...AGENT, line: undefined, experience: undefined, how: undefined, contact: undefined }, null);
+  assert.doesNotMatch(bare, /What it did|How it works|Contact|tm-nav/);
+  assert.match(bare, /Share with me/); assert.match(bare, /Sources/);
+});
