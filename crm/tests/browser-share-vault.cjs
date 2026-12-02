@@ -32,7 +32,7 @@ function fakeWebAuthn() {
   const fpOf = (p) => p.evaluate(async () => (await (await import('./pki.js')).existingIdentity()).bundle.signing_fingerprint);
   const aFp = await fpOf(A), bQr = await qrOf(B), aQr = await qrOf(A);
   await A.evaluate(async ({ k }) => (await import('./me.js')).addVault(k, 'Team', null), { k: key('q', 'team0001') });
-  const seal = (vid) => A.evaluate(async ({ q, vid }) => { try { return await (await import('./me.js')).sealVaultFor(q, vid, 'Team'); } catch (e) { return { error: e.message }; } }, { q: bQr, vid });
+  const seal = (vid) => A.evaluate(async ({ q, vid }) => { try { const M = await import('./crm.mjs'); const v = M.readVault(Object.fromEntries(M.newVaultFiles({ owner: 'Pat', at: '2026-12-02T12:00:00Z', name: 'Team' }).map((x) => [x.path, x.text]))); return await (await import('./me.js')).sealVaultFor(q, vid, 'Team', { v, maker: 'person' }); } catch (e) { return { error: e.message }; } }, { q: bQr, vid });
   // Dinis's answer (org-dec00058, both): with no flag all three modes are on; the flag only narrows
   const modes = (v) => A.evaluate(async (v) => { if (v == null) localStorage.removeItem('crm.flag.share-from'); else localStorage.setItem('crm.flag.share-from', v); return (await import('./me.js')).shareFrom().join(); }, v);
   check(await modes(null) === 'keeper,known,confirm', `default modes: ${await modes(null)}`);

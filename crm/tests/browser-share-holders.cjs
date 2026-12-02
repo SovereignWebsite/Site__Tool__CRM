@@ -6,7 +6,7 @@
 //   the maker says person: sealed, and holders is a crm.holders/1 file that checks (kind person, the name given, by A);
 //   the maker says agent, or the register says agent while the maker says person: refused, nothing sealed;
 // - access 'people-and-agents': an agent is sealed and listed as an agent;
-// - without v: sealed as before, no holders.
+// - without v: refused before any passkey prompt, nothing sealed.
 // Keys are made up, built from parts; the vault service is never called.
 //   node crm/tests/browser-share-holders.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 2 Dec 2026. Apache-2.0.
@@ -58,10 +58,11 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
   check(/for people only/.test(regAgent.error || '') && /register/.test(regAgent.error || ''), `register says agent, maker says person: ${JSON.stringify(regAgent)}`);
   const both = await seal({ maker: 'agent', holderName: 'an <b>agent' }, mk(aFp, 'people-and-agents'));
   check(both.ok && both.kind === 'agent' && both.holders?.holders?.[0]?.kind === 'agent' && both.holders.holders[0].name === 'an agent' && both.problems?.length === 0, `people and agents, an agent: ${JSON.stringify(both).slice(0, 300)}`);
-  // without v, as before
-  const plain = await A.p.evaluate(async (q) => { const r = await (await import('./me.js')).sealVaultFor(q, 'wsfu0001', 'Web Summit follow-ups'); return { ok: !!r.qrText, holders: 'holders' in r }; }, bQr);
-  check(plain.ok && !plain.holders, `without v: ${JSON.stringify(plain)}`);
+  // without v: refused, nothing sealed (no path may skip the "no agents" check)
+  const p1 = A.prompts();
+  const plain = await A.p.evaluate(async (q) => { try { const r = await (await import('./me.js')).sealVaultFor(q, 'wsfu0001', 'Web Summit follow-ups'); return { ok: !!r.qrText }; } catch (e) { return { error: e.message }; } }, bQr);
+  check(/open the vault first/.test(plain.error || '') && !plain.ok && A.prompts() === p1, `without v: ${JSON.stringify(plain)}`);
   await b.close();
-  console.log(errors.length ? 'FAILED\n' + errors.join('\n') : 'OK: share holders: owner by owner_fp, people-only asks then seals a person and lists them, refuses an agent (maker or register), people-and-agents lists an agent, without v as before');
+  console.log(errors.length ? 'FAILED\n' + errors.join('\n') : 'OK: share holders: owner by owner_fp, people-only asks then seals a person and lists them, refuses an agent (maker or register), people-and-agents lists an agent, without v refused');
   process.exit(errors.length ? 1 : 0);
 })();

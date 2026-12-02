@@ -30,7 +30,7 @@ function fakeWebAuthn() {
     const aFp = await A.p.evaluate(async () => (await (await import('./pki.js')).existingIdentity()).bundle.signing_fingerprint);
     const groups = aFp.replace('sha256:', '').toUpperCase().match(/.{4}/g).join(' ');
     await A.p.evaluate(async ({ k }) => (await import('./me.js')).addVault(k, 'Web Summit follow-ups (made up)', 'crm', { created: true }), { k: key('q', 'made0001') });
-    const s = await A.p.evaluate(async ({ q }) => { try { return await (await import('./me.js')).sealVaultFor(q, 'made0001', 'Web Summit follow-ups (made up)'); } catch (e) { return { error: e.message }; } }, { q: bQr });
+    const s = await A.p.evaluate(async ({ q }) => { try { const M = await import('./crm.mjs'); const v = M.readVault(Object.fromEntries(M.newVaultFiles({ owner: 'Pat', at: '2026-12-02T12:00:00Z', name: 'Web Summit follow-ups (made up)' }).map((x) => [x.path, x.text]))); return await (await import('./me.js')).sealVaultFor(q, 'made0001', 'Web Summit follow-ups (made up)', { v, maker: 'person' }); } catch (e) { return { error: e.message }; } }, { q: bQr });
     check(!!s.qrText, `${width} sealVaultFor: ${JSON.stringify(s).slice(0, 160)}`);
     // B already has one vault, so You shows its list and More; the paste box is under More, Add another vault.
     await B.p.evaluate(async ({ k }) => (await import('./me.js')).addVault(k, 'Team (made up)', null), { k: key('w', 'team0001') });
