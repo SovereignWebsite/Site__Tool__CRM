@@ -31,7 +31,12 @@ AX 6b204ed (ontologist); admin-dev: 7de343f, 32dedc8, f5acecc (/team/ key links 
 ## Open
 
 - HELD for Dinis: admin-dev's ask-how2, 81707ee (branch work/crm.admin-dev.ask-how2, on bbf1cd3, patch sha256 9b8fc46d...6925c1008, full hash from admin-dev). It turns the public Ask panel on, on /admin/how/ first. The conductor's order: do not land it until he passes on Dinis's yes to a public Ask on the live site. Superseded and not to land: 99a3cde.
+- For Dinis, not done: the historian (via the PM, 15:53 UTC) suggests marking site/keys/cl-1.crm.keeper.json (the first keeper's key) as ended, since its session is over. A change in site/keys is Dinis's call, so it was not made; cl-1.crm.keeper-2.json would need the same once this session ends. The conductor had already moved account and did not get this.
 - Nothing else is waiting with the keeper.
+
+## Landed after the hand-over above (about 15:55 to 16:00 UTC)
+
+The agents' hand-overs, ahead of code, as the conductor asked: design 2ed081f (crm/team/cl-1.crm.design/now.md and restart.md, written from its inline copy, both sha256 matched), onboarding af675e9 (a9267e0), llm 3a9a998 (8fe63fc), vault-app 912c65c. Then the librarian's guide, 31ac732 (Site__Agent__Librarian 97d0584, 134 entries, walk 18). The authors' sessions had moved account before the one-line confirmations could reach them; this list is the record.
 - Local branches in keeper-2's container (they go with it; all are landed or superseded, so nothing is lost): keeper2/held-ask-how (= 81707ee, also on origin), keeper2/held-checksh, keeper2/held-nav, keeper2/held-design3b, keeper2/held-onboarding (all landed), keeper2/key-publish (787730e, the refused key replacement, dropped).
 
 ## Mistakes to avoid
