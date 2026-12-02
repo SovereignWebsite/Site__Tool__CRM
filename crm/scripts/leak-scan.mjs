@@ -94,6 +94,14 @@ const ALLOW = [
   // The vault app inlines the team's public signing keys (SPKI, base64) for its signature badge; teamKeys() in
   // crm/vault-app/build.mjs refuses a key file with a private part or a fingerprint that does not match.
   ['crm/_build/vault-app/index.html', 'long high-entropy string', 'public signing keys of crm/team/keys/, inlined'],
+  // Feedback's recipients (org-task0089, org-dec00060): Dinis's pki.sgit.ai register record, its signed statements
+  // copied unchanged (public key bundle and signatures; no private part, no inbox token), checked by the build with
+  // directory.js readRecord and trustFrom from a pinned root (crm/tools/feedback-recipients.mjs). One file per person.
+  ['crm/team/register/sha256-db7f79fdd87e030a.json', 'public key outside team/keys', 'Dinis\'s register record: public key bundle'],
+  ['crm/team/register/sha256-db7f79fdd87e030a.json', 'long high-entropy string', 'Dinis\'s register record: public keys and statement signatures'],
+  // The built list of feedback's recipients: the public encryption keys of the people and agents above, for the page.
+  ['crm/_build/site/feedback/recipients.json', 'public key outside team/keys', 'feedback recipients\' public keys, built by build-site.mjs'],
+  ['crm/_build/site/feedback/recipients.json', 'long high-entropy string', 'the same public keys, as PEM text'],
 ];
 const allowed = (path, kind) => ALLOW.some(([p, k]) => p === path && k === kind);
 

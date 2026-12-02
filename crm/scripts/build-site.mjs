@@ -6,13 +6,15 @@
 // Site__Tool__CRM on 1 Dec 2026 (cl-1.conductor.crm). Apache-2.0.
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { readVault, uxFor, sectionsFor } from '../model/crm.mjs';
 import * as FV from '../site/firstvisit.mjs';
 import * as AV from '../site/agentview.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// Read once when this module loads (the record check is async; buildSite stays synchronous for its callers).
+const FEEDBACK = await (await import(pathToFileURL(join(ROOT, 'crm/tools/feedback-recipients.mjs')))).buildRecipients(ROOT);
 export function buildSite(out = join(ROOT, 'crm/_build/site')) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -30,6 +32,15 @@ export function buildSite(out = join(ROOT, 'crm/_build/site')) {
   // already issued) and cl-2.crm.dev, its successor (30 Nov 2026).
   const TRUSTED = ['crm-dev-a-agenticcells', 'cl-2-crm-dev-sovereignwebsite', 'cl-1-maestro-sovereignwebsite'].map((n) => { const b = JSON.parse(readFileSync(join(ROOT, `crm/team/keys/${n}.json`), 'utf8')); return { label: b.agent || b.label, bundle: { v: b.v, encrypt: b.encrypt, sign: b.sign, label: b.label, fingerprint: b.fingerprint, signing_fingerprint: b.signing_fingerprint } }; });
   writeFileSync(join(out, 'trusted.js'), `// Built by crm/scripts/build-site.mjs from crm/team/keys/: the senders whose sealed codes this site opens.\nexport const TRUSTED = ${JSON.stringify(TRUSTED, null, 2)};\n`);
+  // Feedback's recipients (org-task0089; Dinis, org-dec00060: Dinis and the team's agents): people checked from their
+  // pki.sgit.ai record against the pinned root, agents from crm/team/keys/. Public keys only. A missing or failing entry is
+  // left out and named here, never silently (crm/tools/feedback-recipients.mjs).
+  {
+    const fb = FEEDBACK;
+    mkdirSync(join(out, 'feedback'), { recursive: true });
+    writeFileSync(join(out, 'feedback/recipients.json'), JSON.stringify({ about: fb.about, pinned_root: fb.pinned_root, recipients: fb.recipients }, null, 2) + '\n');
+    for (const x of fb.skipped) console.warn(`feedback recipients: left out ${x}`);
+  }
   let version = 'dev';
   try { version = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch {}
   // mail.dev.a's sign-off functions, unedited, pinned to a commit (crm/vendor/cell-signoff/<commit>/README.md).

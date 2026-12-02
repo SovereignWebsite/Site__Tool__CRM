@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Read the CRM's requests inbox: list new appended entries with the enum key, open each with the keeper's private key,
 # check the sender's signature over items_json against the public key in the request, and write each request to a
-# folder outside any repository (mode 600). Prints one line per request; prints no key.
+# folder outside any repository (mode 600). Prints one line per request; prints no key. Opens the v2 envelope (one
+# recipient) and feedback's v3 (many recipients, crm/tools/envelope_v3.py).
 #   python3 -I crm/tools/drain-inbox.py --vault-id <id> --enum-file <f> --key-dir ~/.sg-send/keys/<fp dir>
 #        --passphrase-file <f> --out <folder outside the repo>
 # API shape from a.maestro (msg 24 Nov 2026, 13:28 UTC): POST /api/vault/append/list|fetch/<id>, header
@@ -10,6 +11,8 @@ import argparse, base64, json, os, sys, urllib.request
 from sgit_ai.crypto.PKI__Crypto import PKI__Crypto
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from envelope_v3 import envelope, open_v3  # feedback's v3 envelope, one append for many recipients (cl-1.crm.vault-app, 2 Dec 2026)
 HOST = 'https://dev.send.sgraph.ai'
 a = argparse.ArgumentParser()
 for k in ['vault-id', 'enum-file', 'key-dir', 'passphrase-file', 'out']: a.add_argument('--' + k, required=True)
@@ -47,8 +50,11 @@ for i in range(0, len(new), 20):
     for f in files:
         try:
             env = base64.b64decode(f['content']).decode()
-            d = c.hybrid_decrypt(priv, env); text = d.get('plaintext') if isinstance(d, dict) else d
-            text = text.decode() if isinstance(text, bytes) else text
+            e3 = envelope(env)
+            if e3 and e3.get('v') == 3: text = open_v3(priv, e3)
+            else:
+                d = c.hybrid_decrypt(priv, env); text = d.get('plaintext') if isinstance(d, dict) else d
+                text = text.decode() if isinstance(text, bytes) else text
             req = json.loads(text)
         except Exception as e:
             print(f"{f['file_id']}: could not open ({type(e).__name__})"); seen.add(f['file_id']); continue

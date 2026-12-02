@@ -1,0 +1,120 @@
+{
+  "about": "dinis.cruz's pki.sgit.ai register record: its signed statements, copied unchanged from https://pki.sgit.ai/directory/index.json. The build checks the signatures; this copy is not trusted on its own.",
+  "fp": "sha256:db7f79fdd87e030a",
+  "pulled_at": "2026-12-02T13:59:54Z",
+  "statements": [
+    {
+      "v": 1,
+      "type": "identity",
+      "registry": "pki.sgit.ai",
+      "record": "sha256:db7f79fdd87e030a",
+      "signer": "sha256:db7f79fdd87e030a",
+      "created_at": "2026-10-22T14:14:45Z",
+      "body": {
+        "kind": "person",
+        "name": "dinis.cruz",
+        "about": "",
+        "bundle": {
+          "v": 1,
+          "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA5FxM1q81lHlz1VLE0NNy\nb6BBN8QyOULDP4NE1o2Lizjpa2HBypSeHPznaCG4r7Oj5EVFP6hU5WARs27bTJ4N\nLyUDKagK9BLa5J0i3iU8NvIw2WYp31kBqTSGXMBVpiEAonpdjQJijDeEtyM+UP+v\n72bh+l5hOL5vpd8XAwSQozjddX7djp1qsQHEhkS6W87jYkvKmqarTy3LdUw03yCB\nggyRPrPddI+vuAd4p9EWH5VVGEKtTPZqVkSpQYjhfnruSq0vjDEd84yZklMguLD4\nTkiq7kTcJQoRjlur4e8ItFXOEvYD9LxyTj1tuxfERvMnXvRXjC6clVuI9cv7/xv1\nZtG5Ktpg4WwXjk4yiYnViIO4adruqu2u9VAW9uSJsRCTKp8yPnCNgWBjvEhASmhq\nf1aDiulSe1GxVXBQNtgJx/Nf4JuxRtZHiN8yTPfY2ScPF8M6hKA/wAVgJJc6wogO\nqylvvh/cFzNyXUisl1l79p70dZOtG0CF0w8TtPNuqX9vf5yef6P1yPFcN1C7oXCg\nZxkfLY2c+wZyfDz+TCPKqtuM6kjAnfeK5rm+zXlPTpYJJe1FNspFHHZcqvR4KVtw\ndEuMZlmiDkaJWBjzrm1zaGTcH3cyZJafzPrCMA/PCVYXTA0i8SFrn6oxbq2nGeHJ\nJnL/O28ugyQz3qio5jdUAsUCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+          "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEU0Khy4R9u1HpVoSNfZ0/Sd9+a6NK\n1o1xs1hPDd+B/dk/xMAwc+qzWP15JU3TCk9hQ4/ipeWal2KnvbDpVDK4Nw==\n-----END PUBLIC KEY-----\n",
+          "label": "dinis.cruz",
+          "fingerprint": "sha256:d642edaf9176db9f",
+          "signing_fingerprint": "sha256:db7f79fdd87e030a"
+        },
+        "private_key_published": false
+      },
+      "sig": "4a/jt3mWwa2/0TnQDdCxkAkupPmt58VqKRfpaDF0XiotRQk3kl0l7RdzxIivn2/frjeVuHT2zW/s6gmoSJj8lw=="
+    },
+    {
+      "v": 1,
+      "type": "link",
+      "registry": "pki.sgit.ai",
+      "record": "sha256:db7f79fdd87e030a",
+      "signer": "sha256:db7f79fdd87e030a",
+      "created_at": "2026-10-22T14:30:06Z",
+      "body": {
+        "to": "sha256:a0f2ccfe07781213",
+        "method": "operates",
+        "on": "2026-10-22",
+        "until": "2026-10-29"
+      },
+      "sig": "aL024CotJqM3KoTmu+KsjHMCc2Z6ZrfR17AajVmjpYDfq+OYpcCxgCpgQmsb3tlp7byGXjv2BjZMbWBRPjDhcw=="
+    },
+    {
+      "v": 1,
+      "type": "link",
+      "registry": "pki.sgit.ai",
+      "record": "sha256:db7f79fdd87e030a",
+      "signer": "sha256:db7f79fdd87e030a",
+      "created_at": "2026-10-22T20:19:07Z",
+      "body": {
+        "to": "sha256:a0f2ccfe07781213",
+        "method": "operates",
+        "on": "2026-10-22",
+        "until": "2026-10-29"
+      },
+      "sig": "z4d6Fvdvs3rTtMhDmEoys/FNsILv+M75si3IVhJzVC4+5ksknh06xWNf+xhJv63rbTNtMvuB1QQWQk9WpRhzCg=="
+    },
+    {
+      "v": 1,
+      "type": "link",
+      "registry": "pki.sgit.ai",
+      "record": "sha256:db7f79fdd87e030a",
+      "signer": "sha256:db7f79fdd87e030a",
+      "created_at": "2026-10-23T13:33:34Z",
+      "body": {
+        "to": "sha256:956934e47063ceaa",
+        "method": "operates",
+        "on": "2026-10-23",
+        "until": "2026-10-30"
+      },
+      "sig": "JSar3/+rv1HHzsqkLObUKFhNe3NKJnhCWVutQJ8nhVxDZVubX6Eyxep/ILhqo+SKwhWClkFi6XRQw9v/rUv6Og=="
+    },
+    {
+      "v": 1,
+      "type": "link",
+      "registry": "pki.sgit.ai",
+      "record": "sha256:db7f79fdd87e030a",
+      "signer": "sha256:db7f79fdd87e030a",
+      "created_at": "2026-10-23T21:57:04Z",
+      "body": {
+        "to": "sha256:a0f2ccfe07781213",
+        "method": "operates",
+        "on": "2026-10-23",
+        "until": "2026-10-30"
+      },
+      "sig": "GHEcT6M/leWT0vQaXAlncuNroWqzdkB2P5G2qQPa5St4/HrbG8ScHZON6CmfCRDxbysdLSJ3TNlRB94XXOUKBA=="
+    },
+    {
+      "v": 1,
+      "type": "link",
+      "registry": "pki.sgit.ai",
+      "record": "sha256:db7f79fdd87e030a",
+      "signer": "sha256:db7f79fdd87e030a",
+      "created_at": "2026-11-04T11:09:55Z",
+      "body": {
+        "to": "sha256:a0f2ccfe07781213",
+        "method": "operates",
+        "on": "2026-11-04",
+        "until": "2026-11-11"
+      },
+      "sig": "Cb3VywHaZld9m5LD5sydakVkcRLjwJ38Kw1aBXRZGuFKnBXgC5jgYLd8uMllCd2zySJGTTlBHQ5XynnDplAQ8w=="
+    },
+    {
+      "v": 1,
+      "type": "link",
+      "registry": "pki.sgit.ai",
+      "record": "sha256:db7f79fdd87e030a",
+      "signer": "sha256:db7f79fdd87e030a",
+      "created_at": "2026-11-23T13:58:02Z",
+      "body": {
+        "to": "sha256:eefbe996d9c67a7c",
+        "method": "operates",
+        "on": "2026-11-23",
+        "until": "2026-11-30"
+      },
+      "sig": "MnWzjLR5OXmNB8yDNHQ3YKLeTgqJoVWUThj4tNLO9mdJZwGo7kq8DAQq4Si+Z75PFWDrmWD46hPg1nJOSOWvyg=="
+    }
+  ]
+}

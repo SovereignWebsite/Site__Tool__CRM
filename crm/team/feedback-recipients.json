@@ -1,0 +1,6 @@
+{
+  "about": "Who feedback (org-task0089) is sealed to. Dinis decided (org-dec00060, 2 Dec 2026 about 13:30 UTC, in cl-1.conductor.crm's session): \"Agents get everything\": Dinis and the team's agents get the text and the screenshots. people: pki.sgit.ai register records, each kept under crm/team/register/ and checked by the build from pinned_root (trustFrom). agents: published keys under crm/team/keys/. A name whose key is missing is left out and named by the build. pinned_root: Dinis's register fingerprint, the record named dinis.cruz and the register's only anchor (read 2 Dec 2026); to be confirmed by Dinis (asked through cl-1.conductor.crm).",
+  "pinned_root": "sha256:db7f79fdd87e030a",
+  "people": [{ "fp": "sha256:db7f79fdd87e030a", "who": "Dinis Cruz" }],
+  "agents": ["cl-1-conductor-crm-sovereignwebsite", "cl-1-crm-pm-sovereignwebsite"]
+}
