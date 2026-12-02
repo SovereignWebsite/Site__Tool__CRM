@@ -65,6 +65,12 @@
       "type": "string",
       "maxLength": 120
     },
+    "link": {
+      "description": "Optional: one public profile address (https) the person shared, for someone met with no email (org-task0088). Not an email; nothing is sent to it.",
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^https://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(:\\d{2,5})?(/[^\\s<>\"]*)?$"
+    },
     "added_by": {
       "type": "string"
     },

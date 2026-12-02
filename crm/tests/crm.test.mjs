@@ -180,6 +180,14 @@ test('adding companies and people: the exact files, and refusals', async () => {
   const [p] = personFile(v2, { id: 'p-01020304', name: 'Ana Example', email: 'Ana@Newco.Example.com', role: 'CTO', org: 'o-0a0b0c0d', by: 'Owner A', at });
   assert.deepEqual(p.record, { schema: 'crm.person/1', id: 'p-01020304', name: 'Ana Example', first: 'Ana', emails: ['ana@newco.example.com'], org: 'o-0a0b0c0d', role: 'CTO', added_by: 'Owner A', added_at: at });
   assert.throws(() => personFile(v2, { id: 'x', name: 'A', email: 'nope', org: 'o-0a0b0c0d', at }), /not an email/);
+  // Met at a summit with a name, a company and a profile link but no email (org-task0088, 2 Dec 2026).
+  const [q] = personFile(v2, { id: 'p-05060708', name: 'Bea Example', email: '', link: 'https://profiles.example.com/bea', org: 'o-0a0b0c0d', met: 'Example summit', by: 'Owner A', at });
+  assert.deepEqual(q.record.emails, []);
+  assert.equal(q.record.link, 'https://profiles.example.com/bea');
+  assert.deepEqual(checkCrm(readVault({ ...twin(), [org.path]: org.text, [lead.path]: lead.text, [q.path]: q.text })), []);
+  assert.throws(() => personFile(v2, { id: 'x', name: 'A', link: 'http://profiles.example.com/a', org: 'o-0a0b0c0d', at }), /not an https address/);
+  assert.throws(() => personFile(v2, { id: 'x', name: 'A', link: 'javascript:alert(1)', org: 'o-0a0b0c0d', at }), /not an https address/);
+  assert.throws(() => personFile(readVault({ ...twin(), [org.path]: org.text, [q.path]: q.text }), { id: 'x', name: 'B', link: 'https://profiles.example.com/bea', org: 'o-0a0b0c0d', at }), /already someone's link/);
   assert.throws(() => personFile(v2, { id: 'x', name: 'A', email: 'ana.costa@analytics.example.com', org: 'o01', at }), /already here/);
   assert.throws(() => personFile(v2, { id: 'x', name: 'A', email: 'a@b.example.com', org: 'o99', at }), /no such company/);
   const board = leadBoard(readVault({ ...twin(), [org.path]: org.text, [lead.path]: lead.text, [p.path]: p.text }), NOW);

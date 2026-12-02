@@ -1009,20 +1009,28 @@ export function intoFolder(v, kind, id) {
   const now = paths?.get(id) || `${dir}/${id}.json`, to = `${dir}/${id}/${leaf}.json`;
   return now === to ? { files: [], remove: [] } : { files: [{ path: to, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }], remove: [now] };
 }
-export function personFile(v, { id, name, email, org, role = '', met = '', type = '', twin = '', alias = '', by, at }) {
+// Email is optional (cl-1.crm.admin-dev (6), 2 Dec 2026, org-task0088: people met at a summit often give a name and a company,
+// or a profile link, but no email). link: one public profile address (https), for example the page they shared; it is
+// not an email and nothing is sent to it. A person with no email gets no drafts (the email draft says so), and the import still
+// asks for an email for anyone not of type team.
+export const PERSON_LINK = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?::\d{2,5})?(?:\/[^\s<>"]*)?$/i;
+export function personFile(v, { id, name, email, org, role = '', met = '', type = '', twin = '', alias = '', link = '', by, at }) {
   alias = String(alias || '').trim().toLowerCase();
   if (alias && !ALIAS.test(alias)) throw new Error(`"${alias}" is not a mailbox name (role.team or name.human)`);
   name = String(name || '').trim(); email = String(email || '').trim().toLowerCase(); type = String(type || '').trim().toLowerCase(); twin = String(twin || '').trim().toLowerCase();
   if (!name) throw new Error('a person needs a name');
   if (type && !PERSON_TYPES.includes(type)) throw new Error(`unknown type ${type} (team, agent, synthetic or member)`);
-  if (!(type === 'team' && !email) && !EMAIL.test(email)) throw new Error(`"${email}" is not an email address`);
-  if (type === 'synthetic' && !RESERVED.test(email)) throw new Error(`a synthetic person's email must be on example.com, example.net, example.org or .invalid`);
+  if (email && !EMAIL.test(email)) throw new Error(`"${email}" is not an email address`);
+  if (type === 'synthetic' && email && !RESERVED.test(email)) throw new Error(`a synthetic person's email must be on example.com, example.net, example.org or .invalid`);
+  link = String(link || '').trim();
+  if (link && (link.length > 300 || !PERSON_LINK.test(link))) throw new Error(`"${link}" is not an https address`);
+  if (link && v.people.some((p) => p.link === link)) throw new Error(`${link} is already someone's link here`);
   if (twin && !(EMAIL.test(twin) && RESERVED.test(twin))) throw new Error(`a twin inbox must be on a reserved example domain`);
   if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
   if (email && v.people.some((p) => (p.emails || []).map((e) => e.toLowerCase()).includes(email))) throw new Error(`${email} is already here`);
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   const first = name.split(/\s+/)[0];
-  const person = { schema: 'crm.person/1', id, name, first, emails: email ? [email] : [], org, ...(type ? { type } : {}), ...(twin ? { twin } : {}), ...(alias ? { alias } : {}), ...(role ? { role: String(role).trim() } : {}), ...(String(met || '').trim() ? { met: String(met).trim().slice(0, 120) } : {}), added_by: by, added_at: at };
+  const person = { schema: 'crm.person/1', id, name, first, emails: email ? [email] : [], org, ...(type ? { type } : {}), ...(twin ? { twin } : {}), ...(alias ? { alias } : {}), ...(role ? { role: String(role).trim() } : {}), ...(String(met || '').trim() ? { met: String(met).trim().slice(0, 120) } : {}), ...(link ? { link } : {}), added_by: by, added_at: at };
   return [{ path: personPath(v, id), record: person, text: JSON.stringify(person, null, 2) + '\n' }];
 }
 
