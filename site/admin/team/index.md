@@ -1,6 +1,6 @@
 ## The CRM team
 
-Vault (none), at 2026-12-02T14:05:56Z. Human view: /admin/team/
+Vault (none), at 2026-12-02T14:38:43Z. Human view: /admin/team/
 
 ### agents (13)
 
@@ -67,7 +67,7 @@ AgentWorks onStateWaitsLast change
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its…
 Working
 5 on Dinis3 on agents
-1 h ago
+2 min ago
 
 Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at his word, its developer: keeps the CRM source and Site__Tool__CRM, turns his asks into work, brings back status, decisions and links.
 
@@ -75,7 +75,7 @@ Dinis Cruz's single thread for the CRM and, since 30 Nov 2026 about 23:50 UTC at
 - **State, in its own words**: active
 - **Session**: working
 - **Reports to**: Dinis Cruz
-- **Latest commit**: [5a2a4d0](https://github.com/SovereignWebsite/Site__Agent__Conductor/commit/5a2a4d0) Site__Agent__Conductor dev, 2 Dec 2026, 12:41 UTC: conductor.crm: modes.md, the conductor does as little as possible; heartbeat every 4 hours (Dinis, 2 Dec)
+- **Latest commit**: [d89ee1c](https://github.com/SovereignWebsite/Site__Tool__CRM/commit/d89ee1c) Site__Tool__CRM work/crm.conductor.team, 2 Dec 2026, 14:35 UTC: site/data/team: the conductor's own profile (org-task0090), as design's sample
 - **Key**: `sha256:0025ce31c00108f9`
 - **Waits on**:
 - **Dinis Cruz**: five decisions: condition 4, zxehwe8t key rotation, a.feedback's access, the case-vault design, the Share button, an SG/Send token for cl-2.crm.dev (see decisions/) (since 30 Nov 2026, 15:45 UTC)
@@ -129,7 +129,7 @@ The CRM's sherpa: walks the CRM cold as each first-time reader (an invitee by Wh
 The CRM vault as an app, and the browser side of keeping and sharing vault keys: the vault app…
 Waiting
 1 on Dinis
-45 min ago
+1 h ago
 
 The CRM vault as an app, and the browser side of keeping and sharing vault keys: the vault app (a viewer for every record type, with the UI in its own vault and a loader in each data vault), the personal vault, the hand-over pickup, sharing a vault browser to browser, and who can open a vault (owner by key, no agents in a people-only vault, the holders list). Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -147,7 +147,7 @@ The CRM vault as an app, and the browser side of keeping and sharing vault keys:
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about…
 Waiting
 1 on Dinis
-24 h ago
+25 h ago
 
 LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask a model about the page, hear the answer), its provider interface (the browser's own model, sg.llm in the vault app, a relay later) and its rules (only what the page shows, no key in the page, labelled answers, cost shown, confidential vaults off).
 
@@ -165,7 +165,7 @@ LLM integration in the browser for the CRM since 1 Dec 2026: the Ask panel (ask 
 Onboards the Web Summit team and the team's own members onto the CRM: designs the invite…
 Waiting
 1 on Dinis
-25 h ago
+26 h ago
 
 Onboards the Web Summit team and the team's own members onto the CRM: designs the invite workflow over WhatsApp and email (a person always presses send), drafts the messages, keeps a checklist per person as member-track cases (case ids only). Never sends, seals or holds a vault key. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.
 
@@ -303,7 +303,7 @@ QA and triage of users' issues and bugs
 - nothing recorded
 - **Source**: `Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)`
 
-Read 2 Dec 2026, 14:05 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
+Read 2 Dec 2026, 14:38 UTC from each agent's own `agent.json` and the `Agent:` trailers of its commits. State comes from the agent's own words: an agent that says it is stopped is shown as stopped, whatever its last commit; one with no commit or update in 7 days counts as stopped. Session links are not shown on this site. Every agent, with what it is wired to, is on [the map](https://crm.tool.sovereignweb.site/admin/map/).
 
 ## Waiting on Dinis, oldest first
 
@@ -311,7 +311,7 @@ Read 2 Dec 2026, 14:05 UTC from each agent's own `agent.json` and the `Agent:` t
 - 46 hwhich 25 Nov QR hand-overs Dinis has opened, before they expire on 2 Deccl-1.conductor.crm
 - 36 hpaste the Our work and Team contacts QRs (in cl-1.maestro's session) on the You page; iPad hand-overs (expire 2 Dec about 01:51 UTC); the five…cl-1.conductor.crm
 - 34 hanswers on the CRM team vault's decision pages: mail vault, LLM relay, model and cap (plus the five older ones)cl-1.conductor.crm
-- 24 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm
+- 25 hmove the CRM source from AgentiCCells__Cell__Email crm/ to Site__Tool__CRM?cl-1.conductor.crm
 - no dateorg-dec00048 (QR-only rule and the site's own text), for qr-only-youcl-1.crm.admin-dev
 - no datewho issues the shared team token (org-dec00046); the personal vault (org-dec00010, org-dec00011); observability for real users (org-dec00044); the…cl-1.crm.vault-app
 - no dateoption B, a relay of ours so the CRM site can use OpenRouter (a decision page in the CRM team vault)cl-1.crm.llm

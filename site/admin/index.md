@@ -1,6 +1,6 @@
 ## How the CRM is built, and who builds it
 
-Vault (none), at 2026-12-02T14:05:56Z. Human view: /admin/
+Vault (none), at 2026-12-02T14:38:43Z. Human view: /admin/
 
 ### agents (13)
 
@@ -45,11 +45,11 @@ Vault (none), at 2026-12-02T14:05:56Z. Human view: /admin/
 | Dinis: transfer of the vault keys this session holds to the new session's key (ids in restart.md) |  |  |
 | mail.dev.a: twin inboxes per address (inboxes/\<address>/), when building resumes |  |  |
 
-### repos (66)
+### repos (70)
 
 | repo | branch | purpose | host | visibility | last | pushers | active |
 |---|---|---|---|---|---|---|---|
-| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: 4b3e433; time: 2026-12-02T14:04:59+00:00; subject: site/app: rebuild (version stamp only); agent: cl-1.crm.keeper@SovereignWebsite.dinis | cl-1.crm.keeper@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | dev | the live site, crm.tool.sovereignweb.site (Pages from dev), and the CRM's source in crm/: only cl-1.conductor.crm merges here and deploys | crm.tool.sovereignweb.site | public | hash: d34a0ca; time: 2026-12-02T14:37:43+00:00; subject: site/app: rebuild (version stamp only); agent: cl-1.crm.keeper@SovereignWebsite.dinis | cl-1.crm.keeper@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev | helper: this admin section and the join guide |  | public | hash: 7b5b818; time: 2026-12-01T16:45:57+00:00; subject: crm/site: You shows only the steps to an invitee with no vault yet; agent: cl-1.crm.admin-dev@Sovereign | cl-1.crm.admin-dev@SovereignWebsite.dinis, cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.3 | CRM work branch |  | public | hash: 7478233; time: 2026-12-01T17:22:24+00:00; subject: crm/site: Your devices on You: add your iPhone's key from its picture (org-task0066); agent: cl-1.crm.a | cl-1.crm.admin-dev@SovereignWebsite.dinis, cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.add-person | CRM work branch |  | public | hash: 8153202; time: 2026-12-02T13:36:29+00:00; subject: crm/site: Add a person in one step, the company picked or made with them; agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
@@ -63,6 +63,7 @@ Vault (none), at 2026-12-02T14:05:56Z. Human view: /admin/
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.demo-reads | CRM work branch |  | public | hash: ac638f5; time: 2026-12-01T19:00:36+00:00; subject: crm/team: cl-1.crm.admin-dev now: the queue at 19:00 UTC; the third session's id spelt right (RC-0010); | cl-1.crm.admin-dev@SovereignWebsite.dinis, cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.done-note | CRM work branch |  | public | hash: 5b3d2c1; time: 2026-12-01T23:19:55+00:00; subject: crm/site: walk 18, the demo member's follow-up says "Done. In the demo nothing is saved."; agent: cl-1. | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.feedback | CRM work branch |  | public | hash: 0d3fca3; time: 2026-12-02T14:01:55+00:00; subject: crm/site: Feedback with pasted screenshots (org-task0089), sending not yet wired; agent: cl-1.crm.admin | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.feedback-wire | CRM work branch |  | public | hash: 34b8b50; time: 2026-12-02T14:20:43+00:00; subject: crm/site: Feedback sends, sealed to Dinis and the agents; 3 pictures, 1.5 MB in all; agent: cl-1.crm.ad | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.feedback2 | CRM work branch |  | public | hash: acbfee3; time: 2026-12-02T14:04:18+00:00; subject: crm/site: Feedback with pasted screenshots (org-task0089), sending not yet wired; agent: cl-1.crm.admin | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.first-contact | CRM work branch |  | public | hash: e5577db; time: 2026-12-02T13:09:06+00:00; subject: crm/site: org-task0088 (b), Add your first contact at the top of Today in a vault with no companies; ag | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.fixes | CRM work branch |  | public | hash: daacc5e; time: 2026-12-01T18:33:44+00:00; subject: crm/site: an unknown route is "That page is not here"; each move starts at the top; the h1 first on Tod | cl-1.crm.admin-dev@SovereignWebsite.dinis, cl-1.conductor.crm@SovereignWebsite.dinis | true |
@@ -93,6 +94,8 @@ Vault (none), at 2026-12-02T14:05:56Z. Human view: /admin/
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.share-maker | CRM work branch |  | public | hash: ed4785f; time: 2026-12-02T13:26:35+00:00; subject: crm/site: org-task0088, #/create shares a vault only with it open: no agent key in a people-only vault, | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.share-panel | CRM work branch |  | public | hash: d01ae8b; time: 2026-12-02T13:40:10+00:00; subject: crm/site: Check who shared this, a panel in the page instead of the browser's confirm; agent: cl-1.crm. | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.share-receive | CRM work branch |  | public | hash: f85e797; time: 2026-12-02T13:14:37+00:00; subject: crm/site: org-task0088 (c), a vault shared browser to browser opens on You; agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.team | CRM work branch |  | public | hash: 1da51b5; time: 2026-12-02T14:32:30+00:00; subject: crm/admin: /team/, a public profile for each person and agent (org-task0090, slice 1); agent: cl-1.crm. | cl-1.crm.admin-dev | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.team-public | CRM work branch |  | public | hash: bb8b3be; time: 2026-12-02T14:36:33+00:00; subject: crm/admin: /team/ in the public shell; admin-dev's own profile; agent: cl-1.crm.admin-dev | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.today-members | CRM work branch |  | public | hash: d0cc9e4; time: 2026-12-01T21:21:05+00:00; subject: crm/site: org-task0085, Today for members: first in the menu when the vault has no today section; agent | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.today-members2 | CRM work branch |  | public | hash: 0bb4c21; time: 2026-12-01T21:26:57+00:00; subject: crm/site: org-task0085, Today for members: first in the menu when the vault has no today section; agent | cl-1.crm.admin-dev | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.token-line | CRM work branch |  | public | hash: ea29337; time: 2026-12-02T13:44:07+00:00; subject: crm/site: the access token's one line on #/create, and Change token under You's More; agent: cl-1.crm.a | cl-1.crm.admin-dev | true |
@@ -112,6 +115,7 @@ Vault (none), at 2026-12-02T14:05:56Z. Human view: /admin/
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.workshop-nit | CRM work branch |  | public | hash: bed2987; time: 2026-12-01T19:55:09+00:00; subject: crm/admin: the workshop frame's footer link reads "Back to \<name> in the workshop" (org-task0061); agen | cl-1.crm.admin-dev@SovereignWebsite.dinis, cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.workshop1 | CRM work branch |  | public | hash: 50da900; time: 2026-12-01T19:50:40+00:00; subject: crm/workshop: The Board's question, as cl-1.crm.design words it (org-task0061); agent: cl-1.crm.admin-d | cl-1.crm.admin-dev@SovereignWebsite.dinis, cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.admin-dev.you | CRM work branch |  | public | hash: 92aff10; time: 2026-12-01T18:16:23+00:00; subject: crm/site: the demo member's You reads nothing of the real browser; agent: cl-1.crm.admin-dev@SovereignW | cl-1.crm.admin-dev@SovereignWebsite.dinis, cl-1.conductor.crm@SovereignWebsite.dinis | true |
+| SovereignWebsite/Site__Tool__CRM | work/crm.conductor.team | CRM work branch |  | public | hash: d89ee1c; time: 2026-12-02T14:35:29+00:00; subject: site/data/team: the conductor's own profile (org-task0090), as design's sample; agent: cl-1.conductor.c | cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Tool__CRM | work/crm.design.workshop-prototypes | CRM work branch |  | public | hash: 272a814; time: 2026-12-01T19:30:04+00:00; subject: crm/team/cl-1.crm.design/workshop: design's /workshop/ prototypes, reference only (org-task0061); agent | cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Agent__Conductor | dev | conductor.crm's area: state, decisions, team | conductor.agents.sovereignweb.site | public | hash: 5a2a4d0; time: 2026-12-02T12:41:44+00:00; subject: conductor.crm: modes.md, the conductor does as little as possible; heartbeat every 4 hours (Dinis, 2 De | cl-1.conductor.crm@SovereignWebsite.dinis | true |
 | SovereignWebsite/Site__Agent__CRM | dev | account C's CRM agents and the explainers (crm.agents.sovereignweb.site) | crm.agents.sovereignweb.site | public |  |  | false |
@@ -146,7 +150,7 @@ The page's own words:
 
 **Next:** 7 decisions are waiting on Dinis (below). New to the team? Start at [Join the CRM team](https://crm.tool.sovereignweb.site/join/).
 
-Read 2 Dec 2026, 14:05 UTC. 13 agents on 1 accounts; 65 of 66 repository branches had a commit in the last 7 days.
+Read 2 Dec 2026, 14:38 UTC. 13 agents on 1 accounts; 69 of 70 repository branches had a commit in the last 7 days.
 
 ## Waiting on
 

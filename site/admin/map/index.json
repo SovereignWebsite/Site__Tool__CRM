@@ -4,11 +4,11 @@
  "title": "Every agent, and what it is wired to",
  "vault": null,
  "confidential": false,
- "at": "2026-12-02T14:05:56Z",
+ "at": "2026-12-02T14:38:43Z",
  "filters": {},
  "data": {
   "schema": "crm.admin.map/1",
-  "read": "2026-12-02T14:05Z",
+  "read": "2026-12-02T14:38Z",
   "sessions_shown": false,
   "sessions_checked": "2026-12-01T13:12Z",
   "sessions_checked_from": "account A (cl-1)",
@@ -169,6 +169,14 @@
     "source": "Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
+      "hash": "d89ee1c",
+      "time": "2026-12-02T14:35:29+00:00",
+      "subject": "site/data/team: the conductor's own profile (org-task0090), as design's sample",
+      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+      "repo": "Site__Tool__CRM",
+      "branch": "work/crm.conductor.team"
+     },
+     {
       "hash": "5a2a4d0",
       "time": "2026-12-02T12:41:44+00:00",
       "subject": "conductor.crm: modes.md, the conductor does as little as possible; heartbeat every 4 hours (Dinis, 2 Dec)",
@@ -199,14 +207,6 @@
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "work/crm.admin-dev.token-line"
-     },
-     {
-      "hash": "30bf02e",
-      "time": "2026-12-02T12:34:35+00:00",
-      "subject": "conductor.crm: modes.md, the real-time conductor mode beside the scheduled one (Dinis, 2 Dec)",
-      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-      "repo": "Site__Agent__Conductor",
-      "branch": "dev"
      }
     ],
     "wired": [
@@ -228,7 +228,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-02T12:41:44+00:00",
+    "last_activity": "2026-12-02T14:35:29+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -264,6 +264,7 @@
      "Site__Tool__CRM@work/crm.admin-dev.workshop-nit",
      "Site__Tool__CRM@work/crm.admin-dev.workshop1",
      "Site__Tool__CRM@work/crm.admin-dev.you",
+     "Site__Tool__CRM@work/crm.conductor.team",
      "Site__Tool__CRM@work/crm.design.workshop-prototypes",
      "Site__Tool__CRM@dev",
      "Site__Agent__Conductor@dev"
