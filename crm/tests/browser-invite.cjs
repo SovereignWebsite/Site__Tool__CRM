@@ -28,11 +28,13 @@ const step = async (p) => text(p, 'ol.stepper li[aria-current="step"]');
     check((await p.$$('ol.stepper li')).length === 3 && /^1 Make your key$/.test(await step(p)), `${width} invite: stepper at "${await step(p)}"`);
     check(!(await p.isVisible('#banner')) && !(await p.isVisible('#vaulthead')) && !(await p.isVisible('#me')), `${width} invite: the demo frame or Set your name shows`);
     check(await text(p, '#login [type=submit]') === 'Make my key', `${width} invite: the button says "${await text(p, '#login [type=submit]')}"`);
-    check(/so Sam Organiser knows who sent it/.test(await text(p, '#login label')), `${width} invite: the name field does not say why`);
+    check(/^Your full name \(so Sam Organiser knows who sent it\)/.test(await text(p, "#login label")), `${width} invite: the name field does not ask for the full name and say why`);
     await wide('invite, no key yet');
 
     await p.fill('#li-name', 'Pat Example'); await p.click('#login [type=submit]'); await p.waitForSelector('img.qr', { timeout: 30000 });
     check(/^2 Send it to Sam Organiser$/.test(await step(p)), `${width} You: stepper at "${await step(p)}"`);
+    // What joining lists, one line above the key's picture (Dinis, 2 Dec: "Joining is the yes"; onboarding's words).
+    check(await p.$eval('img.qr', (i) => !!i.previousElementSibling?.classList.contains('join-listing')) && /^Joining lists you on the team page: your full name, your role/.test(await text(p, '.join-listing')), `${width} You: no listing line above the key's picture`);
     // An invitee with no vault yet sees only the steps (cl-1.crm.onboarding, 16:37 UTC; sherpa walk 07).
     check(!(await p.$('section.how-it-looks')), `${width} You: How it looks shows before a vault is open`);
     check(!(await p.$('a[href="send/"]')), `${width} You: Requests shows before a vault is open`);

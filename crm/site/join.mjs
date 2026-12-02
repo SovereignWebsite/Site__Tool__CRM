@@ -19,6 +19,11 @@ export function clearStep(storage) { try { storage?.removeItem(KEY); } catch {} 
 // Does this invite take the self-serve route? Only an invite that says to=onboarding.
 export const selfServe = (invite) => invite?.to === 'onboarding';
 
+// What joining lists (Dinis Cruz, 2 Dec 2026, about 13:03 and 13:12 UTC: "Joining is the yes"; the words agreed by
+// cl-1.crm.onboarding with cl-1.crm.design at 13:13 UTC). Shown above the key's picture on the join page and beside Send
+// my key. Plain text, no markup. Nobody is listed until this is live and the members who joined before were told.
+export const JOIN_LISTING = 'Joining lists you on the team page: your full name, your role, a photo if Dinis has one, and your key\'s public part, so the team can share vaults with you. Nothing else about you is listed, and you can ask to be taken off.';
+
 // S, F and W. by: who invited (Dinis by default). code: joinCode of this browser's signing fingerprint. qr: a data URL of
 // the fingerprint's QR picture. now and step.at: for W's "after 24 hours" line.
 export function joinSection({ step, by = 'Dinis', code = '', qr = '', now = Date.now(), checked = '' }) {
@@ -40,6 +45,7 @@ export function joinSection({ step, by = 'Dinis', code = '', qr = '', now = Date
   }
   return `<section class="join join-send" id="join" aria-labelledby="h-join"><h2 id="h-join">Send my key</h2>
     <p><button type="button" class="big you-primary" id="join-send">Send my key</button></p>
+    <p class="small muted join-listing">${JOIN_LISTING}</p>
     <p>It goes to ${who}'s onboarding assistant, sealed so only it can read it.</p>
     <p id="join-status" class="muted" role="status"></p></section>`;
 }

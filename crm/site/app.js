@@ -833,7 +833,7 @@ async function mePage(query) {
   ${stepper(1, by0)}
   <h2>Step 1 of 3: make your key</h2>
   <p>Your key is this browser's own. Its private half never leaves this browser and cannot be copied out. If this device has a passkey (Touch ID, Face ID, Windows Hello), the page also makes one for this site and asks for it before it uses any vault key.</p>
-  <form id="login" class="open" autocomplete="off"><label>Your name (so ${esc(by0)} knows who sent it) <input id="li-name" value="${esc(myName())}" required></label><button type="submit">Make my key</button> <span id="form-error" class="warn"></span></form>
+  <form id="login" class="open" autocomplete="off"><label>Your full name (so ${esc(by0)} knows who sent it) <input id="li-name" value="${esc(myName())}" required></label><button type="submit">Make my key</button> <span id="form-error" class="warn"></span></form>
   <p class="small">Nothing leaves this browser; there is no password.</p>
   <p class="muted small">${(await ME.passkeyAvailable()) ? 'This device can use a passkey.' : 'This device has no passkey: the key is tied to this browser only.'}</p>
   ${OPEN_LINK}${invited ? '' : designChooser() + REQUESTS_LINK}`;
@@ -856,6 +856,7 @@ async function mePage(query) {
     <section class="give">
       <h2>Step 2 of 3: send your key to ${esc(inv?.by || 'Dinis')}</h2>
       <p>Send your key to ${esc(inv?.by || 'Dinis')} on WhatsApp or by email. It is public: only a sealed code made for this browser can open anything.</p>
+      ${inv?.by || inv?.invite ? `<p class="join-listing">${esc(JN.JOIN_LISTING)}</p>` : ''}
       <img src="${k.qr}" alt="QR code of this browser's public key" class="qr">
       <p class="send-key"><a class="button" href="${esc(waLink(inv?.wa, keyMsg))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> <a class="button quiet" href="${esc(mailLink(inv?.mail, 'My CRM key' + (inv?.invite ? ' (' + inv.invite + ')' : ''), keyMsg))}">Send by email</a></p>
       ${inv?.wa ? '' : `<p class="small wa-note">WhatsApp opens: choose ${esc(inv?.by || 'Dinis')} and press send.</p>`}
