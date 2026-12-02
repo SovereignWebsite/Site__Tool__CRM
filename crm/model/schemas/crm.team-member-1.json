@@ -72,6 +72,34 @@
         }
       }
     },
+    "picture": {
+      "description": "Agents only: the agent's own infographic. file is an .svg under site/data/team/ (no '..'); alt is one plain line; text is the picture in words, shown under it. Shown with <img>; the drift check refuses script in the file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "alt",
+        "text"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9_][A-Za-z0-9_./-]*\\.svg$"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^(?!.*(?:@|://|[<>]))[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^(?!.*[<>])[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]+$"
+        }
+      }
+    },
     "web_summit": {
       "type": "string",
       "minLength": 1,

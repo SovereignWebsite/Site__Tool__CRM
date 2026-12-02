@@ -105,6 +105,11 @@ if (model) {
     try { t = JSON.parse(readFileSync(join(tDir, n), 'utf8')); } catch { drift.push(`${at}: not JSON`); continue; }
     for (const e of m.checkTeamMember(t)) drift.push(`${at}: ${e}`);
     if (t.id && n !== t.id + '.json') drift.push(`${at}: not named after its id (${t.id}.json)`);
+    if (t.picture && typeof t.picture.file === 'string' && !/\.\./.test(t.picture.file)) {
+      const pf = join(tDir, t.picture.file);
+      if (!existsSync(pf)) drift.push(`${at}: picture ${t.picture.file} is not there`);
+      else if (m.unsafeSvg && m.unsafeSvg(readFileSync(pf, 'utf8'))) drift.push(`${at}: picture ${t.picture.file} holds script: refused`);
+    }
   }
   // For you (crm.for-you/1, crm.for-you.index/1): what waits for each browser, sealed, under site/app/for/.
   const fyDir = sources && join(sources, 'site', 'app', 'for');

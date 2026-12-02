@@ -38,6 +38,21 @@ test("a person is listed only on their own yes, and so is each of their contacts
   assert.match(crm.checkTeamMember(person({ contact: [{ label: 'Email', value: 'x', consent: { by: 'Owner A', at: '2026-12-02' }, note: 'x' }] })).join(), /is not \{ label, value, consent\? \}/);
 });
 
+test("an agent's picture: an .svg beside the profile, a line of alt text and the picture in words", () => {
+  const pic = { file: 'cl-1.crm.example.svg', alt: 'How work flows through the example agent', text: 'A request comes in, the agent writes a patch, and its keeper lands it.' };
+  assert.deepEqual(crm.checkTeamMember(agent({ picture: pic })), []);
+  const bad = (x, re) => assert.match(crm.checkTeamMember(agent(x)).join('\n'), re);
+  bad({ picture: { ...pic, file: '../x.svg' } }, /picture.file is not an .svg path/);
+  bad({ picture: { ...pic, file: '/x.svg' } }, /picture.file is not an .svg path/);
+  bad({ picture: { ...pic, file: 'x.png' } }, /picture.file is not an .svg path/);
+  bad({ picture: { ...pic, text: undefined } }, /picture.text is not the picture in words/);
+  bad({ picture: { ...pic, alt: '<b>x</b>' } }, /picture.alt is not one plain line/);
+  bad({ picture: { ...pic, href: 'x' } }, /picture is not \{ file, alt, text \}/);
+  assert.match(crm.checkTeamMember(person({ picture: pic })).join(), /picture is for an agent's profile only/);
+  assert.equal(crm.unsafeSvg('<svg><rect width="1"/></svg>'), false);
+  for (const x of ['<svg><script>x</script></svg>', '<svg onload="x()"></svg>', '<svg><a href="javascript:x()"/></svg>', '<svg><foreignObject/></svg>']) assert.equal(crm.unsafeSvg(x), true, x);
+});
+
 test('the drift check reads site/data/team and checks each file name', async () => {
   const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
@@ -48,10 +63,19 @@ test('the drift check reads site/data/team and checks each file name', async () 
   writeFileSync(join(dir, 'cl-1.crm.example.json'), JSON.stringify(agent()));
   writeFileSync(join(dir, 'owner-a.json'), JSON.stringify(person({ consent: undefined })));
   writeFileSync(join(dir, 'wrong.json'), JSON.stringify(agent()));
+  const pic = (file) => ({ file, alt: 'A picture', text: 'The picture in words.' });
+  writeFileSync(join(dir, 'cl-1.crm.good.json'), JSON.stringify(agent({ id: 'cl-1.crm.good', picture: pic('good.svg') })));
+  writeFileSync(join(dir, 'good.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>');
+  writeFileSync(join(dir, 'cl-1.crm.bad.json'), JSON.stringify(agent({ id: 'cl-1.crm.bad', picture: pic('bad.svg') })));
+  writeFileSync(join(dir, 'bad.svg'), '<svg onload="x()"></svg>');
+  writeFileSync(join(dir, 'cl-1.crm.gone.json'), JSON.stringify(agent({ id: 'cl-1.crm.gone', picture: pic('gone.svg') })));
   const { drift } = await driftCheck({ sources: src });
   const d = drift.filter((x) => x.includes('site/data/team'));
   assert.ok(!d.some((x) => x.startsWith('site/data/team/cl-1.crm.example.json')), d.join('\n'));
   assert.ok(d.some((x) => /owner-a\.json: .*no consent/.test(x)), d.join('\n'));
   assert.ok(d.some((x) => /wrong\.json: not named after its id/.test(x)), d.join('\n'));
+  assert.ok(!d.some((x) => x.startsWith('site/data/team/cl-1.crm.good.json')), d.join('\n'));
+  assert.ok(d.some((x) => /cl-1\.crm\.bad\.json: picture bad\.svg holds script: refused/.test(x)), d.join('\n'));
+  assert.ok(d.some((x) => /cl-1\.crm\.gone\.json: picture gone\.svg is not there/.test(x)), d.join('\n'));
   assert.ok(!drift.some((x) => /team member kinds/.test(x)), 'model and schema agree');
 });

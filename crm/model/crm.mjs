@@ -1890,11 +1890,18 @@ export const pemDer = (pem) => String(pem || '').replace(/-{5}[^-]+-{5}/g, '').r
 // same; a photo carries its credit; every profile cites at least one source; each experience entry has a ref (a commit, a
 // walk or a record). No session links anywhere (the agents' llm view asked). Text is plain: no markup, no links in names.
 export const TEAM_KINDS = ['person', 'agent'];
-const TEAM_FIELDS = ['schema', 'id', 'kind', 'name', 'role', 'line', 'photo', 'web_summit', 'experience', 'how', 'contact', 'quote', 'key_ref', 'consent', 'sources'];
+// picture (agents only; cl-1.crm.admin-dev (6), 2 Dec 2026, 14:35 UTC): the agent's own infographic, { file, alt, text }.
+// file is an .svg beside the profile (under site/data/team/, no '..'); alt one plain line; text the picture in words, shown
+// under it, so nothing is only in the picture. The page shows it with <img>, so no script in it runs; the drift check also
+// opens the file and refuses script, event handlers and javascript: links all the same.
+const TEAM_FIELDS = ['schema', 'id', 'kind', 'name', 'role', 'line', 'photo', 'picture', 'web_summit', 'experience', 'how', 'contact', 'quote', 'key_ref', 'consent', 'sources'];
 const TEAM_PLAIN = /^(?!.*(?:@|:\/\/|[<>]))[^\u0000-\u001f\u007f]+$/;
 const TEAM_TEXT = /^(?!.*[<>])[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/;
 const TEAM_KEY_REF = /^(?:pki\.sgit\.ai:sha256:[0-9a-f]{16}|(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+:)?site\/keys\/[a-z0-9][a-z0-9.-]*\.json)$/;
+const TEAM_PICTURE_FILE = /^(?!\/)(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]*\.svg$/;
 const TEAM_DAY = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z)?$/;
+// An SVG for the team page holds no script: no <script>, no on...= handler, no javascript: link, no foreignObject.
+export const unsafeSvg = (text) => /<script\b|\son[a-z]+\s*=|javascript:|<foreignObject\b/i.test(String(text || ''));
 const TEAM_SESSION_LINK = /claude\.ai\/code\/session|session_[0-9A-Za-z]{12,}/;
 export function checkTeamMember(t) {
   const e = [], at = `team member ${t?.id ?? '?'}:`;
@@ -1919,6 +1926,16 @@ export function checkTeamMember(t) {
     else {
       if (!/^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:png|jpe?g|webp)$/.test(p.file || '')) e.push(`${at} photo.file is not an image path`);
       if (typeof p.credit !== 'string' || !p.credit.trim()) e.push(`${at} photo needs its credit`);
+    }
+  }
+  if (t.picture != null) {
+    const p = t.picture;
+    if (t.kind !== 'agent') e.push(`${at} picture is for an agent's profile only`);
+    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some((k) => !['file', 'alt', 'text'].includes(k))) e.push(`${at} picture is not { file, alt, text }`);
+    else {
+      if (!TEAM_PICTURE_FILE.test(p.file || '')) e.push(`${at} picture.file is not an .svg path under site/data/team/`);
+      if (typeof p.alt !== 'string' || !p.alt.trim() || p.alt.length > 200 || !TEAM_PLAIN.test(p.alt)) e.push(`${at} picture.alt is not one plain line of 1 to 200 characters`);
+      if (typeof p.text !== 'string' || !p.text.trim() || p.text.length > 2000 || !TEAM_TEXT.test(p.text)) e.push(`${at} picture.text is not the picture in words (1 to 2000 characters, no markup)`);
     }
   }
   if (t.experience != null) {
