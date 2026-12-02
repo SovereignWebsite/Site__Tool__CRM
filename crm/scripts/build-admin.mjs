@@ -30,7 +30,7 @@ import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
 import { checkExperiment } from '../admin/workshop.mjs';
 import { localRefs } from '../admin/page-records.mjs';
 import { checkTeamMember, unsafeSvg } from '../model/crm.mjs';
-import { keyRefParts } from '../admin/people.mjs';
+import { keyRefParts, refsOf } from '../admin/people.mjs';
 import { keyCode, qrKey } from '../vendor/pki/v0.2.28/message.js';
 import qrcode from '../vendor/qrcode-generator/2.0.4/qrcode.mjs';
 
@@ -96,6 +96,30 @@ export async function remoteKeys(people, { offline = false, get = (u) => fetch(u
     if (x.key) continue;
     const r = keyRefParts(x.member.key_ref); if (!r || r.home) continue;
     try { const res = await get(`https://raw.githubusercontent.com/${r.repo}/dev/${r.path}`); if (res.ok) x.key = keyFromJson(await res.json(), `${r.repo}:${r.path}`); } catch { /* the link stays */ }
+  }
+  return people;
+}
+// Each profile's ref and source links, asked once each (HEAD): one that does not answer 2xx or 3xx is shown as text and
+// logged, so a profile's bad ref never turns the deploy red (keeper (2), 15:13 UTC). Skipped with --offline, when every
+// link is kept and tools/check.sh's link check reports a bad one before it lands.
+// Does an address answer? A 4xx other than 429 is a clear no; an error, a 429 or a 5xx is asked again (three tries,
+// a pause between), and only then counted as a no: a busy moment must not turn a good link into text.
+async function answers(u, head, wait) {
+  for (let i = 0; i < 3; i++) {
+    try { const st = (await head(u)).status; if (st < 400) return true; if (st !== 429 && st < 500) return false; } catch { /* asked again */ }
+    if (i < 2) await wait(1000 * (i + 1));
+  }
+  return false;
+}
+export async function deadRefs(people, { offline = false, log = (s) => console.error(s), head = (u) => fetch(u, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(10000) }), wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  if (offline) return people;
+  const seen = new Map();
+  for (const x of people) {
+    x.dead = [];
+    for (const u of refsOf(x.member)) {
+      if (!seen.has(u)) seen.set(u, await answers(u, head, wait));
+      if (!seen.get(u) && !x.dead.includes(u)) { x.dead.push(u); log(`team: ${x.member.id}: ${u} does not answer, shown as text`); }
+    }
   }
   return people;
 }
@@ -383,7 +407,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   const pageRecords = existsSync(pwDir) ? readdirSync(pwDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ rec: readJson(join(pwDir, f)), md: existsSync(join(pwDir, f.replace(/\.json$/, '.md'))) ? readFileSync(join(pwDir, f.replace(/\.json$/, '.md')), 'utf8') : '' })).filter((x) => x.rec?.schema === 'crm.page-workflow/1').map((x) => ({ ...x, rec: localRefs(x.rec, (p) => existsSync(join(ROOT, p))) })) : [];
   // The workshop (org-task0061): crm/workshop/<id>/experiment.json beside the piece's code, and the workshop's own files.
   const workshop = readWorkshop(join(ROOT, 'crm/workshop'));
-  const people = await remoteKeys(readPeople(site), { offline });
+  const people = await deadRefs(await remoteKeys(readPeople(site), { offline }), { offline });
   for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, workshop, people, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither

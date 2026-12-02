@@ -37,8 +37,10 @@ export function refUrl(ref) {
   if (/^(?!.*\.\.)[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+\.[A-Za-z0-9]+$/.test(r)) return `https://github.com/${HOME_REPO}/blob/dev/${r}`;
   return null;
 }
-export function refHtml(ref, { short = false } = {}) {
-  const url = refUrl(ref); if (!url) return esc(ref);
+// dead: addresses the build found not to answer (build-admin's deadRefs), shown as text so a bad ref never breaks the site.
+export const refsOf = (m) => [...(m.experience || []).map((x) => x.ref), ...(m.sources || [])].map(refUrl).filter(Boolean);
+export function refHtml(ref, { short = false, dead = [] } = {}) {
+  const url = refUrl(ref); if (!url || dead.includes(url)) return esc(ref);
   const name = short ? (String(ref).replace(/\/+$/, '').split(/[/:]/).pop() || ref) + (/\/$/.test(ref) ? '/' : '') : ref;
   return `<a href="${esc(url)}" rel="noopener"${short && name !== ref ? ` title="${esc(ref)}"` : ''}>${esc(name)}</a>`;
 }
@@ -77,7 +79,7 @@ function shareHtml(m, key) {
 ${fps}<p>${key?.qr ? 'Or, without a camera: ' : ''}${record}</p></div></div></section>`;
 }
 
-export function profileBody(m, key = null) {
+export function profileBody(m, key = null, { dead = [] } = {}) {
   const agent = isAgent(m), secs = [];
   const sec = (id, h, html) => { secs.push([id, h]); return `<section class="tm-sec" id="${id}" aria-labelledby="h-${id}"><h2 id="h-${id}">${h}</h2>${html}</section>`; };
   const parts = [];
@@ -85,11 +87,11 @@ export function profileBody(m, key = null) {
   if (agent && m.picture?.file) parts.push(sec('tm-pic', 'In one picture', `<figure class="tm-pic"><img src="/data/team/${esc(m.picture.file)}" alt="${esc(m.picture.alt)}"></figure><p>${esc(m.picture.text)}</p>`));
   if (!agent && m.web_summit) parts.push(sec('tm-ws', 'Web Summit 2026', `<p>${esc(m.web_summit)}</p>`));
   if (m.experience?.length) parts.push(sec('tm-exp', agent ? 'What it did' : 'Experience', `<ul class="tm-list">${m.experience.map((x) =>
-    `<li><span class="muted small">${day(x.at)}</span><br>${esc(x.what)} <span class="muted small">(${refHtml(x.ref, { short: true })})</span></li>`).join('')}</ul>`));
+    `<li><span class="muted small">${day(x.at)}</span><br>${esc(x.what)} <span class="muted small">(${refHtml(x.ref, { short: true, dead })})</span></li>`).join('')}</ul>`));
   if (m.how) parts.push(sec('tm-how', agent ? 'How it works' : 'How they work', `<p>${esc(m.how)}</p>`));
   if (m.quote || m.contact?.length) parts.push(sec('tm-contact', 'Contact', `${m.quote ? `<blockquote>${esc(m.quote)}</blockquote>` : ''}${m.contact?.length ? `<ul class="tm-list">${m.contact.map((c) => `<li>${esc(c.label)}: ${link(c.value)}</li>`).join('')}</ul>` : ''}`));
   const share = shareHtml(m, key); secs.push(['tm-share', 'Share with me']);
-  const sources = sec('tm-src', 'Sources', `<ol class="tm-src">${m.sources.map((s) => `<li>${refHtml(s)}</li>`).join('')}</ol>
+  const sources = sec('tm-src', 'Sources', `<ol class="tm-src">${m.sources.map((s) => `<li>${refHtml(s, { dead })}</li>`).join('')}</ol>
 <p class="muted small">This profile is also at <a href="index.md">index.md</a> and <a href="index.json">index.json</a> for agents.${m.consent ? ` Listed with ${esc(m.consent.by)}'s yes, ${day(m.consent.at)}.` : ''}</p>`);
   const nav = secs.length > 2 ? `<nav class="tm-nav" aria-label="On this page">${secs.map(([id, h]) => `<a href="#${id}">${h}</a>`).join('')}</nav>` : '';
   return `<div class="tm">${nav}
@@ -180,9 +182,9 @@ export function peopleFiles(people) {
     'team/team.css': PEOPLE_CSS,
     'team/llms.txt': llmsTxt(members),
   };
-  for (const { member: m, key } of people) {
+  for (const { member: m, key, dead } of people) {
     files[`team/${m.id}/index.html`] = publicPage({ path: `/team/${m.id}/`, title: m.name, description: `${m.name}: ${m.role}.`.slice(0, 200), h1: m.name,
-      lead: `<a href="/team/">The team</a> · ${m.kind === 'agent' ? 'Agent' : 'Person'}`, body: profileBody(m, key) });
+      lead: `<a href="/team/">The team</a> · ${m.kind === 'agent' ? 'Agent' : 'Person'}`, body: profileBody(m, key, { dead: dead || [] }) });
   }
   return files;
 }
