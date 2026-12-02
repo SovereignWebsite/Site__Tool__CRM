@@ -166,3 +166,13 @@ test('a ref that does not answer is shown as text, and logged; offline, nothing 
   await deadRefs(flaky, { wait: async () => {}, head: async () => { n++; if (n === 1) throw new Error('reset'); return { status: n === 2 ? 503 : 200 }; } });
   assert.equal(n, 3); assert.deepEqual(flaky[0].dead, []);
 });
+
+test("a ref in this repository is looked up in the checkout; GitHub's 403 is a busy moment, asked again (keeper (2), 15:31 UTC)", async () => {
+  const { deadRefs } = await import('../scripts/build-admin.mjs');
+  const m = { ...AGENT, experience: [{ at: '2026-12-02', what: 'Made up.', ref: 'crm/model/crm.mjs' }, { at: '2026-12-02', what: 'Made up.', ref: 'crm/gone.json' }], sources: ['gh:Example/Repo/x.md'] };
+  const asked = [], people = [{ member: m, key: null }]; let n = 0;
+  await deadRefs(people, { wait: async () => {}, local: (p) => p === 'crm/model/crm.mjs',
+    head: async (u) => { asked.push(u); n++; return { status: n === 1 ? 403 : 200 }; } });
+  assert.deepEqual(asked, ['https://raw.githubusercontent.com/Example/Repo/dev/x.md', 'https://raw.githubusercontent.com/Example/Repo/dev/x.md']); // only another repository goes over HTTP, on raw
+  assert.deepEqual(people[0].dead, ['https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/gone.json']); // not in the checkout
+});
