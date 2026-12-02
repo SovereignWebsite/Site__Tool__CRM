@@ -318,7 +318,7 @@ async function sealKeyFor(id, to, key, { subject = PERSONAL_SUBJECT, text = `You
 // the key is a person's or an agent's (TRUSTED, the register, a vouch or key record in v, or maker: 'person' | 'agent');
 // a vault for people only (manifest access 'people', the default) is never sealed to an agent's key; when nothing says,
 // it throws with err.ask = true and seals nothing, and the page asks the maker. It then also returns holders: the
-// crm/holders.json file (holdersAdd) for the page to write. Without v, as before (an older caller), and no holders.
+// crm/holders.json file (holdersAdd) for the page to write. v is required: without it, it throws and seals nothing.
 export const VAULT_SUBJECT = 'crm vault key';
 const HOLDER_NAME_OK = /^(?!.*(?:@|:\/\/|[<>]))[^\u0000-\u001f\u007f]{1,80}$/;
 export async function sealVaultFor(text, vaultId, name = '', { v = null, maker = null, register = [], holderName = '' } = {}) {
@@ -332,8 +332,11 @@ export async function sealVaultFor(text, vaultId, name = '', { v = null, maker =
   if (!shareFrom().some((x) => x === 'known' || x === 'confirm')) throw new Error('sharing a vault from this browser is turned off here');
   vaultId = String(vaultId || '');
   if (!VID.test(vaultId) || vaultId === personalVault()?.id) throw new Error(vaultId === personalVault()?.id ? 'the personal vault is only yours: it is not shared' : 'not a vault id');
+  // the open vault is required (org-task0088; agreed with cl-1.crm.admin-dev (6), 2 Dec 2026): without it the "no agents"
+  // check and the holders list cannot run, so no path may seal a vault key without them
+  if (!v || !v.manifest) throw new Error('open the vault first: sharing it needs the vault, to keep who can open it');
   let kind = null;
-  if (v) {
+  {
     const access = v.manifest?.access ?? 'people';
     const k = holderKind(v, to.signing_fingerprint, { trusted: TRUSTED, register, maker });
     if (k.kind === 'agent' && access === 'people') throw new Error(`this vault is for people only, and that key is an agent's (${k.from === 'maker' ? 'you said so' : 'from ' + k.from}): not shared`);
@@ -344,7 +347,6 @@ export async function sealVaultFor(text, vaultId, name = '', { v = null, maker =
   const key = await recall(id, 'vault:' + vaultId).catch(() => null); if (!key) throw new Error('this browser does not hold that vault');
   const label = String(name || (await vaults()).find((x) => x.id === vaultId)?.name || 'a CRM vault').replace(/[\u0000-\u001f<>]/g, '').slice(0, 80);
   const sealed = await sealKeyFor(id, to, key, { subject: VAULT_SUBJECT, text: `The key to the CRM vault "${label}", from ${LABEL()}:\n${key}\nSealed by this browser's signing key: ${signerCode(id)}` });
-  if (!v) return { ...sealed, to: to.signing_fingerprint };
   const hn = String(holderName || to.label || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   const holders = holdersAdd(v, { fp: to.signing_fingerprint, kind, name: HOLDER_NAME_OK.test(hn) ? hn : kind === 'agent' ? 'an agent' : 'a team member' },
     { at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), by_fp: id.bundle.signing_fingerprint });

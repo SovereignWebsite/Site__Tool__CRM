@@ -481,7 +481,8 @@ function peoplePage() {
 function contactsPage() {
   // One line on what Contacts is, beside People (cl-1.crm.design, 21:45 UTC, before the member's walk).
   return `<h1>Contacts</h1>
-  <p class="muted">Everyone in this vault, with their company, email threads and when we were last in touch. People shows the team, our agents and synthetic users.</p><div class="scroll"><table class="grid"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Key</th><th>Threads</th><th>Last contact</th></tr></thead>
+  <p class="muted">Everyone in this vault, with their company, email threads and when we were last in touch. People shows the team, our agents and synthetic users.</p>
+  ${canEdit() ? CV_.personForm(CV().orgs.map((o) => o.name).sort((a, b) => a.localeCompare(b))) : ''}<div class="scroll"><table class="grid"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Key</th><th>Threads</th><th>Last contact</th></tr></thead>
   <tbody>${contacts(V).map((p) => `<tr><td>${esc(p.name)}</td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name)}</a></td><td>${esc(p.role || '')}</td><td>${esc(p.email)}</td><td>${p.key_fp ? `<span class="badge key" data-keycheck="${esc(p.id)}" title="${esc(p.key_fp)}">Key ${esc(short(p.key_fp))}: checking…</span>` : '<span class="muted small">none</span>'}</td><td class="num">${p.threads}</td><td>${day(p.last_contact)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -1298,7 +1299,15 @@ function wireActions() {
       // A vault shared browser to browser (org-task0088 (c); Dinis answered org-dec00058 "both": known first, confirm
       // otherwise; cl-1.crm.vault-app's receive rules): a sender whose key this browser already verified in the open
       // vault opens at once; any other asks the person, never automatically, to compare the key with the sender.
-      const confirmSender = async ({ groups }) => window.confirm(`Sealed by a browser this page does not know (key ${groups}).\n\nOpen it only if the person who shared it sent you this picture: compare the key with them by phone or in person.\n\nOpen it?`);
+      // In the page, never a browser dialog (cl-1.crm.design, 13:17 UTC): resolves true only on "Open it".
+      const confirmSender = ({ groups }) => new Promise((resolve) => {
+        const at = $('#rc-status') || $('#main h1'); if (!at) return resolve(false);
+        at.insertAdjacentHTML(at.id === 'rc-status' ? 'beforebegin' : 'afterend', CV_.checkSenderPanel(groups));
+        const box = document.querySelector('.check-sender'), done = (yes) => { box.remove(); document.removeEventListener('keydown', esc_); resolve(yes); };
+        const esc_ = (e) => { if (e.key === 'Escape') done(false); };
+        box.addEventListener('click', (e) => { const b = e.target.closest('[data-sender]'); if (b) done(b.dataset.sender === 'yes'); });
+        document.addEventListener('keydown', esc_); box.scrollIntoView({ block: 'nearest' }); box.querySelector('[data-sender="no"]').focus();
+      });
       try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name, { confirm: confirmSender, knownKeys: MODE === 'vault' ? (V?.keys || []) : [] });
         if (!r.added.length && r.kept?.length) { const mine = await ME.vaults(); for (const k of r.kept) failed.push(`you already have ${mine.find((v) => v.id === k)?.name || 'that vault'}: kept yours`); continue; }
         if (!r.added.length) { OBS.record('open-fail', { page: 'me', reason: 'no-key' }); failed.push(why(`from ${r.from}, but there was no vault key in it`)); continue; }
@@ -1531,6 +1540,9 @@ function wireActions() {
       const rec = await ME.signKeyRecord(keyRecord(V, { person: pid, ...got, how: $(`[data-keyhow="${pid}"]`).value, verified_by: me(), verified_at: nowIso(), ...mine }));
       ask(`Record ${V.people.find((p) => p.id === pid)?.name}'s key?`, () => ({ files: [keyFile(rec)], note: `Key ${rec.fp}${rec.label ? ` (${rec.label})` : ''}, signed for by you (${rec.verifier_fp}).` }));
     } catch (e) { err.className = 'warn'; err.textContent = 'Not added: ' + e.message; } });
+  // Add a person in one step (org-task0088, design): the company is matched by name, or made with them.
+  $('#add-one-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName();
+    ask('Add this person?', () => CV_.personWithCompany(CV(), { name: $('#ap-name').value, email: $('#ap-email').value, company: $('#ap-company').value, met: $('#ap-met').value }, { companyFiles, personFile, newId, owner: me(), at: nowIso() })); });
   $('#add-person')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this person?', () => personFile(V, { id: newId('p'), name: $('#p-name').value, email: $('#p-email').value, type: $('#p-type').value, twin: $('#p-twin').value, role: $('#p-role').value, met: $('#p-met').value, org: ev.target.dataset.org, by: me(), at: nowIso() })); });
   $('#nk-copy')?.addEventListener('click', () => { $('#nk').select(); navigator.clipboard?.writeText($('#nk').value).catch(() => {}); });
   $('#nk-done')?.addEventListener('click', () => { NEWKEY = null; route(); });
@@ -1911,6 +1923,7 @@ async function route() {
   if (PENDING) $('#pending')?.scrollIntoView();
   else if (part && document.getElementById(`${part}-head`)) document.getElementById(`${part}-head`).scrollIntoView();
   else if (page === 'company' && /(^|&)log=1/.test(query || '')) { $('#log-action')?.scrollIntoView(); $('#a-sum')?.focus(); }
+  else if (page === 'contacts' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-one'); if (d) { d.open = true; d.scrollIntoView(); $('#ap-name')?.focus(); } }
   else if (page === 'board' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-org')?.closest('details'); if (d) { d.open = true; d.scrollIntoView(); $('#o-name')?.focus(); } }
   else if (moved) { window.scrollTo(0, 0); const h = $('#main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
   document.body.classList.remove('menu-open');
