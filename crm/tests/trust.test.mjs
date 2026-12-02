@@ -16,7 +16,7 @@ const base = () => ({
   'people/p-helper/person.json': j({ schema: 'crm.person/1', id: 'p-helper', name: 'helper.agent', emails: [], org: 'o-team', type: 'agent' }),
   'people/p-guest/person.json': j({ schema: 'crm.person/1', id: 'p-guest', name: 'Guest Example', emails: ['guest@example.org'], org: 'o-team' }),
 });
-const vouch = (v, who, c, f, level, scope, by) => crm.vouchFile({ ...crm.vouchRecord(v, { person: who, kind: who === 'p-guest' ? 'human' : 'agent', code: code(c), fp: fp(f), enc_fp: fp({ b: 'c', d: 'e', f: '0' }[f]), level, scope, verified_by: by.name, at: AT, verifier: by.code, verifier_fp: by.fp }), sig: 'made-up-signature' });
+const vouch = (v, who, c, f, level, scope, by) => crm.vouchFile({ ...crm.vouchRecord(v, { person: who, kind: who === 'p-guest' ? 'person' : 'agent', code: code(c), fp: fp(f), enc_fp: fp({ b: 'c', d: 'e', f: '0' }[f]), level, scope, verified_by: by.name, at: AT, verifier: by.code, verifier_fp: by.fp }), sig: 'made-up-signature' });
 
 test('a vouch by the root is trusted; through a key the root lets vouch, two steps; otherwise not', () => {
   const files = base(); let v = crm.readVault(files);
@@ -57,6 +57,8 @@ test('a vouch is checked: its own key, scope, signature, signing fingerprint', (
   assert.throws(() => crm.vouchRecord(v, { ...ok, scope: ['everything'] }), /scope/);
   assert.throws(() => crm.vouchRecord(v, { ...ok, enc_fp: fp('b') }), /SIGNING fingerprint/);
   assert.throws(() => crm.vouchRecord(v, { ...ok, person: 'p-nobody' }), /no such person/);
+  assert.throws(() => crm.vouchRecord(v, { ...ok, kind: 'human' }), /kind human is now person/);
+  assert.throws(() => crm.vouchRecord(v, { ...ok, kind: 'robot' }), /kind is not person or agent/);
   assert.ok(crm.checkVouch(v, crm.vouchRecord(v, ok)).some((e) => /not signed/.test(e)), 'an unsigned record does not check');
 });
 

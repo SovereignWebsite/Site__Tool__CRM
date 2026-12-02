@@ -65,6 +65,6 @@ test("a key's kind: agent if any source says so, person if one says person, else
   assert.equal(crm.holderKind(v, BOT, { register: reg('agent', { revoked: { at: AT } }) }).ask, true, 'revoked records are not read');
   const vk = { ...v, people: [{ id: 'p-bot', type: 'agent' }], keys: [{ person: 'p-bot', fp: BOT }] };
   assert.deepEqual(crm.holderKind(vk, BOT), { kind: 'agent', from: 'key', ask: false });
-  const vv = { ...v, vouches: [{ fp: BOT, kind: 'human' }] };
+  const vv = { ...v, vouches: [{ fp: BOT, kind: 'person' }] };
   assert.equal(crm.holderKind(vv, BOT).kind, 'person');
 });
