@@ -34,7 +34,7 @@ test('the three screens: one action each, no token field, the short link on each
   assert.match(CV.whereScreen({ vault: v, where: CV.whereItLives({ id: 'v1', role: 'crm' }) }), /<h1>Where it lives<\/h1>[\s\S]*Open Our leads/);
 });
 
-test('share-from is off by default: step 2 names who to ask Dinis for, and seals nothing', () => {
+test('share-from narrowed to the keeper (testing only; on as shipped, org-dec00058): step 2 names who to ask, and seals nothing', () => {
   const v = { id: 'v1', name: 'Our leads' };
   assert.equal(CV.canShare(['keeper']), false); assert.equal(CV.canShare([]), false); assert.equal(CV.canShare(null), false);
   assert.equal(CV.canShare(['keeper', 'known']), true); assert.equal(CV.canShare(['confirm']), true);

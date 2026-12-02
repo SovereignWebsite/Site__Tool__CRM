@@ -4,7 +4,8 @@
 // gets A's fingerprint in groups and says yes, the vault comes in, marked shared by A, with no token; a key B already
 // holds for that vault is not replaced; a code from A after B verified A's key (a crm.key/1 record B signed) opens with no
 // confirm; an unsigned code is refused even with confirm. sealVaultFor refuses the personal vault and a vault A does not
-// hold. Held behind crm.flag.share-from until Dinis answers org-dec00058: off, sealVaultFor throws and receive is keeper only. All keys are made up, built from parts. The vault service is blocked.
+// hold. On by default since Dinis answered org-dec00058 (both); crm.flag.share-from can only narrow it: 'keeper' makes
+// sealVaultFor throw and receive keeper only, and a value cannot widen past his answer. All keys are made up, built from parts. The vault service is blocked.
 //   node crm/tests/browser-share-vault.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
@@ -32,10 +33,16 @@ function fakeWebAuthn() {
   const aFp = await fpOf(A), bQr = await qrOf(B), aQr = await qrOf(A);
   await A.evaluate(async ({ k }) => (await import('./me.js')).addVault(k, 'Team', null), { k: key('q', 'team0001') });
   const seal = (vid) => A.evaluate(async ({ q, vid }) => { try { return await (await import('./me.js')).sealVaultFor(q, vid, 'Team'); } catch (e) { return { error: e.message }; } }, { q: bQr, vid });
-  // held until org-dec00058: with the flag off on A, sealVaultFor throws and seals nothing
+  // Dinis's answer (org-dec00058, both): with no flag all three modes are on; the flag only narrows
+  const modes = (v) => A.evaluate(async (v) => { if (v == null) localStorage.removeItem('crm.flag.share-from'); else localStorage.setItem('crm.flag.share-from', v); return (await import('./me.js')).shareFrom().join(); }, v);
+  check(await modes(null) === 'keeper,known,confirm', `default modes: ${await modes(null)}`);
+  check(await modes('keeper') === 'keeper' && await modes('keeper,known') === 'keeper,known' && await modes('confirm') === 'keeper,confirm', 'the flag does not narrow as asked');
+  check(await modes('bogus,everyone') === 'keeper', `the flag widened or kept an unknown mode: ${await modes('bogus,everyone')}`);
+  // narrowed to the keeper on A, sealVaultFor throws and seals nothing; on B, receive is keeper only
+  await flag('keeper', A); await flag('keeper');
   const sOff = await seal('team0001');
-  check(/not on yet/.test(sOff.error || '') && !sOff.qrText && !sOff.code, `flag off, sealVaultFor: ${JSON.stringify(sOff).slice(0, 120)}`);
-  await flag('known,confirm', A);
+  check(/turned off here/.test(sOff.error || '') && !sOff.qrText && !sOff.code, `narrowed, sealVaultFor: ${JSON.stringify(sOff).slice(0, 120)}`);
+  await flag('', A);
   const s1 = await seal('team0001');
   check(s1.qrText && s1.to === (await fpOf(B)), `sealVaultFor: ${JSON.stringify(s1).slice(0, 120)}`);
   check(/does not hold/.test((await seal('none0001')).error || ''), 'sealVaultFor sealed a vault A does not hold');
@@ -52,7 +59,7 @@ function fakeWebAuthn() {
   // held until org-dec00058: with the flag off, confirm and a verified key are not offered; keeper only
   const off = await recv(s1.qrText, { answer: true });
   check(/does not know .*refused/.test(off.error || '') && off.shown === null, `flag off, confirm: ${JSON.stringify(off).slice(0, 160)}`);
-  await flag('known,confirm');
+  await flag('');
   const r0 = await recv(s1.qrText, {});
   check(/does not know .*refused/.test(r0.error || ''), `no confirm: ${JSON.stringify(r0)}`);
   const r1 = await recv(s1.qrText, { answer: false });
@@ -80,10 +87,10 @@ function fakeWebAuthn() {
   // a record signed by someone else (here: A vouching for itself) is not enough
   const self = await A.evaluate(async () => { const ME = await import('./me.js'), P = await import('./pki.js'), id = await P.existingIdentity(), v = await ME.myVerifier();
     const t = await ME.readTheirKey(P.publicQrText(id)); return ME.signKeyRecord({ schema: 'crm.key/1', person: 'person-pat00001', code: t.code, fp: t.fp, enc_fp: t.enc_fp, label: 'Pat', how: 'qr', verified_by: 'Pat', verified_at: '2026-12-01T17:45:00Z', ...v }); });
-  await flag('');
+  await flag('keeper');
   const offKnown = await recv((await seal('othr0001')).qrText, { known: [rec] });
-  check(/refused/.test(offKnown.error || ''), `flag off, verified key let in: ${JSON.stringify(offKnown).slice(0, 160)}`);
-  await flag('known,confirm');
+  check(/refused/.test(offKnown.error || ''), `narrowed to keeper, verified key let in: ${JSON.stringify(offKnown).slice(0, 160)}`);
+  await flag('');
   const r5 = await recv(s3.qrText, { known: [self] });
   check(/refused/.test(r5.error || ''), `a record A signed for itself let it in: ${JSON.stringify(r5).slice(0, 160)}`);
   // an unsigned code is refused even with confirm
@@ -97,6 +104,6 @@ function fakeWebAuthn() {
   await A.evaluate(async ({ k }) => (await import('./me.js')).addVault(k, 'Mine', null), { k: key('t', 'pers0001') });
   check(/only yours/.test((await seal('pers0001')).error || ''), 'sealVaultFor sealed the personal vault');
   await b.close();
-  console.log(errors.length ? 'FAILED\n' + errors.join('\n') : 'OK: share a vault: flag off, no sealing and keeper only; refused without confirm, not opened on no, fingerprint shown in groups, in on yes with no token, a held key kept, a key B verified opens, a self-signed record and an unsigned code refused, the personal vault not shared');
+  console.log(errors.length ? 'FAILED\n' + errors.join('\n') : 'OK: share a vault: on by default (keeper, known, confirm), the flag only narrows, narrowed means no sealing and keeper only; refused without confirm, not opened on no, fingerprint shown in groups, in on yes with no token, a held key kept, a key B verified opens, a self-signed record and an unsigned code refused, the personal vault not shared');
   process.exit(errors.length ? 1 : 0);
 })();

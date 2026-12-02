@@ -164,11 +164,17 @@ export const otherBrowser = (to, mine) => `This code was made for another browse
 //   signatures must check against it, so the fingerprint they compare is the one that signed. Vault keys only.
 // A key from a browser that is not TRUSTED never replaces a key this browser already holds for that vault, and any
 // access token in it is dropped. Without confirm, an unknown sender is refused as before.
-// HELD until Dinis answers org-dec00058 ("Who may hand a vault key to another browser?", recommended keeper now, known
-// later): only 'keeper' is on. localStorage crm.flag.share-from = 'known', 'confirm' or 'known,confirm' turns the others
-// on in one browser, for testing. To land his answer, set SHARE_FROM_DEFAULT.
-const SHARE_FROM_DEFAULT = ['keeper'];
-export const shareFrom = () => { try { const f = String(localStorage.getItem('crm.flag.share-from') || '').split(',').map((x) => x.trim()).filter((x) => ['known', 'confirm'].includes(x)); return [...new Set([...SHARE_FROM_DEFAULT, ...f])]; } catch { return [...SHARE_FROM_DEFAULT]; } };
+// Dinis's answer to org-dec00058 ("Who may hand a vault key to another browser?"), about 12:31 UTC 2 Dec 2026, in
+// cl-1.conductor.crm's session: "Both: known, else confirm". All three are on. localStorage crm.flag.share-from can only
+// narrow this, for testing (for example 'keeper' or 'keeper,known'); it never widens past his answer. The keeper is always on.
+const SHARE_FROM_DEFAULT = ['keeper', 'known', 'confirm'];
+export const shareFrom = () => {
+  try {
+    const raw = localStorage.getItem('crm.flag.share-from'); if (raw == null || raw === '') return [...SHARE_FROM_DEFAULT];
+    const f = String(raw).split(',').map((x) => x.trim());
+    return SHARE_FROM_DEFAULT.filter((x) => x === 'keeper' || f.includes(x));
+  } catch { return [...SHARE_FROM_DEFAULT]; }
+};
 export const groupsOf = (fp) => String(fp || '').replace(/^sha256:/, '').toUpperCase().match(/.{1,4}/g)?.join(' ') || '';
 async function knownSigner(signer, knownKeys = []) {
   for (const rec of knownKeys || []) {
@@ -304,7 +310,7 @@ async function sealKeyFor(id, to, key, { subject = PERSONAL_SUBJECT, text = `You
 }
 // Share a vault this browser holds (org-task0081, "Share it"): seal its key to another person's browser key (their QR
 // text or k1 code), signed by this browser, with this browser's public key inside so their receive can check who sealed
-// it and show the fingerprint to compare. A step. Not the personal vault. Off while crm.flag.share-from is off (org-dec00058). Returns { code, qrText, to } (good for 24 hours).
+// it and show the fingerprint to compare. A step. Not the personal vault. On since Dinis answered org-dec00058 (both); off only where the flag narrows it. Returns { code, qrText, to } (good for 24 hours).
 export const VAULT_SUBJECT = 'crm vault key';
 export async function sealVaultFor(text, vaultId, name = '') {
   const id = await existingIdentity(); if (!id) throw new Error('log in first');
@@ -313,8 +319,8 @@ export async function sealVaultFor(text, vaultId, name = '') {
   const to = await parseKeyCode(q ? q.code : text); if (!to) throw new Error('no public key found in that text');
   if (q && q.fp !== to.signing_fingerprint) throw new Error('the key does not match its fingerprint');
   if (to.signing_fingerprint === id.bundle.signing_fingerprint) throw new Error("that is this browser's own key");
-  // held with receive's modes until Dinis answers org-dec00058: no browser seals a vault key while only the keeper may hand one over
-  if (!shareFrom().some((x) => x === 'known' || x === 'confirm')) throw new Error('sharing a vault from this browser is not on yet: it waits for Dinis (org-dec00058)');
+  // no browser seals a vault key while only the keeper may hand one over (only when the flag narrows it, for testing)
+  if (!shareFrom().some((x) => x === 'known' || x === 'confirm')) throw new Error('sharing a vault from this browser is turned off here');
   vaultId = String(vaultId || '');
   if (!VID.test(vaultId) || vaultId === personalVault()?.id) throw new Error(vaultId === personalVault()?.id ? 'the personal vault is only yours: it is not shared' : 'not a vault id');
   await unlock({ step: true });
