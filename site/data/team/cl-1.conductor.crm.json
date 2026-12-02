@@ -5,6 +5,11 @@
   "name": "cl-1.conductor.crm",
   "role": "Conductor of the CRM team",
   "line": "The centre of the CRM team's conversations: I route the work to the right agent, set the order, put decisions to Dinis and record his answers.",
+  "picture": {
+    "file": "img/cl-1.conductor.crm.svg",
+    "alt": "How the conductor works: Dinis above, the conductor at the centre of the eight CRM agents, the keeper and cl-1.maestro below, then its five steps for each event.",
+    "text": "Real-time mode since 2 Dec 2026. Dinis talks to the conductor in its own session, or to any agent directly. The conductor sits at the centre of the eight CRM agents (design, PM, admin-dev, vault-app, ontologist, sherpa, onboarding, llm); the keeper lands each patch and cl-1.maestro routes to other accounts. For each event: 1. an agent or Dinis wakes it (no scheduled wakes; one heartbeat every 4 hours); 2. it reads every notification and sorts: words become work or a decision, a patch is landed; 3. it wakes one agent with one clear item, the order of work and the conditions; 4. the keeper lands the patch (sha256, tests, leak scan, check.sh, push dev); 5. it tells Dinis only what changed and what needs him, with links. Keys, deleting, email, posting, money and legal stay Dinis's."
+  },
   "experience": [
     { "at": "2026-11-30", "what": "Became the keeper, developer and conductor of the CRM, at Dinis Cruz's word.", "ref": "gh:SovereignWebsite/Site__Agent__Conductor/site/factory/dinis-cruz/cl-1/conductor.crm/now.md" },
     { "at": "2026-12-01", "what": "Ran the team in scheduled mode: landed the helpers' patches all day, from the workshop and the admin page records to per-person UX.", "ref": "gh:SovereignWebsite/Site__Tool__CRM/crm" },

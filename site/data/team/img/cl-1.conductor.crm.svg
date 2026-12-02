@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="800" viewBox="0 0 400 800" role="img" aria-labelledby="igt igd" xmlns="http://www.w3.org/2000/svg"><style>
+svg{--bg:#f7f6f2;--panel:#fff;--fg:#1c1d1f;--muted:#5d6068;--line:#dcd9d0;--accent:#1f5f8b;--accent-bg:#e5eef5;--agent:#6b4fa0;--agent-bg:#efeaf7;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){svg{--bg:#15171a;--panel:#1d2024;--fg:#e9e7e2;--muted:#a3a6ad;--line:#33373d;--accent:#7fb6dd;--accent-bg:#1c2c38;--agent:#b9a2e3;--agent-bg:#2a2336}}
+.bgr{fill:var(--bg)}
+.t-h{font:700 20px "Space Grotesk",Inter,system-ui,sans-serif;fill:var(--fg)}
+.t-s,.t-xs{fill:var(--muted)}.t-s{font-size:13px}.t-xs{font-size:12.5px}
+.t-b{font-weight:600;font-size:15px;fill:var(--fg)}
+.t-sm{font-size:13.5px;fill:var(--fg)}
+.t-k{font-weight:600;font-size:13px;fill:var(--fg)}
+.b-person{fill:var(--accent-bg);stroke:var(--accent)}
+.b-hub{fill:var(--agent)}
+.t-hub{font:700 17px "Space Grotesk",Inter,sans-serif;fill:var(--bg)}
+.t-hubs{font-size:12px;fill:var(--bg)}
+.ring line{stroke:var(--line);stroke-width:2}
+.pill rect{fill:var(--agent-bg);stroke:var(--agent)}
+.pill text{font-size:13px;fill:var(--fg)}
+.b-keep{fill:var(--panel);stroke:var(--line)}
+.l-acc{stroke:var(--accent);stroke-width:2;fill:none}
+.l-dash{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 4;fill:none}
+.f-acc{fill:var(--accent)}
+.step circle{fill:var(--accent)}
+.t-n{font-weight:700;font-size:13px;fill:var(--bg)}
+</style><rect class="bgr" width="400" height="800"/>
+<title id="igt">How cl-1.conductor.crm works</title>
+<desc id="igd">The conductor sits at the centre of the CRM team in real-time mode. Dinis talks to it or to any agent; agents message it; it routes one clear item to the right agent; a keeper lands patches; the conductor tells Dinis what changed. Full text below the picture.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-acc"/></marker></defs>
+<text x="200" y="30" text-anchor="middle" class="t-h">cl-1.conductor.crm</text>
+<text x="200" y="52" text-anchor="middle" class="t-s">Routes, orders, asks Dinis. Builds nothing itself.</text>
+<!-- Dinis -->
+<rect x="140" y="72" width="120" height="40" rx="20" class="b-person"/>
+<text x="200" y="97" text-anchor="middle" class="t-b">Dinis</text>
+<path d="M200 112 V 212" class="l-acc" marker-end="url(#ah)"/>
+<text x="208" y="150" class="t-xs">in the conductor's</text><text x="208" y="165" class="t-xs">own session</text>
+<path d="M150 104 C 70 120 50 160 62 196" class="l-dash" marker-end="url(#ah)"/>
+<text x="20" y="128" class="t-xs">or to any</text><text x="20" y="143" class="t-xs">agent directly</text>
+<!-- ring -->
+<g class="ring">
+<line x1="200" y1="290" x2="70" y2="220"/><line x1="200" y1="290" x2="330" y2="220"/>
+<line x1="200" y1="290" x2="50" y2="290"/><line x1="200" y1="290" x2="350" y2="290"/>
+<line x1="200" y1="290" x2="70" y2="360"/><line x1="200" y1="290" x2="330" y2="360"/>
+<line x1="200" y1="290" x2="130" y2="410"/><line x1="200" y1="290" x2="270" y2="410"/>
+</g>
+<circle cx="200" cy="290" r="64" class="b-hub"/>
+<text x="200" y="284" text-anchor="middle" class="t-hub">Conductor</text>
+<text x="200" y="303" text-anchor="middle" class="t-hubs">real-time mode</text>
+<g class="pill">
+<rect x="22" y="206" width="96" height="28" rx="14"/><text x="70" y="225" text-anchor="middle">design</text>
+<rect x="282" y="206" width="96" height="28" rx="14"/><text x="330" y="225" text-anchor="middle">PM</text>
+<rect x="2" y="276" width="96" height="28" rx="14"/><text x="50" y="295" text-anchor="middle">admin-dev</text>
+<rect x="302" y="276" width="96" height="28" rx="14"/><text x="350" y="295" text-anchor="middle">vault-app</text>
+<rect x="22" y="346" width="96" height="28" rx="14"/><text x="70" y="365" text-anchor="middle">ontologist</text>
+<rect x="282" y="346" width="96" height="28" rx="14"/><text x="330" y="365" text-anchor="middle">sherpa</text>
+<rect x="82" y="396" width="96" height="28" rx="14"/><text x="130" y="415" text-anchor="middle">onboarding</text>
+<rect x="222" y="396" width="96" height="28" rx="14"/><text x="270" y="415" text-anchor="middle">llm</text>
+</g>
+<rect x="10" y="440" width="180" height="40" rx="8" class="b-keep"/>
+<text x="100" y="458" text-anchor="middle" class="t-k">keeper</text><text x="100" y="473" text-anchor="middle" class="t-xs">lands each patch</text>
+<rect x="210" y="440" width="180" height="40" rx="8" class="b-keep"/>
+<text x="300" y="458" text-anchor="middle" class="t-k">cl-1.maestro</text><text x="300" y="473" text-anchor="middle" class="t-xs">routes to other accounts</text>
+<!-- loop -->
+<text x="20" y="518" class="t-b">For each event</text>
+<g class="step">
+<circle cx="34" cy="546" r="13"/><text x="34" y="551" text-anchor="middle" class="t-n">1</text>
+<text x="56" y="543" class="t-sm">An agent or Dinis wakes it.</text><text x="56" y="559" class="t-xs">No scheduled wakes; one heartbeat every 4 hours.</text>
+<circle cx="34" cy="596" r="13"/><text x="34" y="601" text-anchor="middle" class="t-n">2</text>
+<text x="56" y="593" class="t-sm">It reads every notification, then sorts:</text><text x="56" y="609" class="t-xs">words become work or a decision; a patch is landed.</text>
+<circle cx="34" cy="646" r="13"/><text x="34" y="651" text-anchor="middle" class="t-n">3</text>
+<text x="56" y="643" class="t-sm">It wakes one agent with one clear item,</text><text x="56" y="659" class="t-xs">the order of work and the conditions.</text>
+<circle cx="34" cy="696" r="13"/><text x="34" y="701" text-anchor="middle" class="t-n">4</text>
+<text x="56" y="693" class="t-sm">The keeper lands the patch:</text><text x="56" y="709" class="t-xs">sha256, tests, leak scan, check.sh, push dev.</text>
+<circle cx="34" cy="746" r="13"/><text x="34" y="751" text-anchor="middle" class="t-n">5</text>
+<text x="56" y="743" class="t-sm">It tells Dinis only what changed</text><text x="56" y="759" class="t-xs">and what needs him, with links.</text>
+</g>
+<text x="200" y="790" text-anchor="middle" class="t-xs">Keys, deleting, email, posting, money and legal stay Dinis's.</text>
+</svg>
