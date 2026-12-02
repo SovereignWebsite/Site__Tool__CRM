@@ -16,13 +16,14 @@ export function personByKey(v, fp) {
   if (k?.person) return k.person;
   return (v.people || []).find((p) => Array.isArray(p?.keys) && p.keys.some((x) => x && x.fp === fp))?.id || null;
 }
-// owns: me.js ownsVault's answer for this browser ('root', 'created' or null; cl-1.crm.vault-app, display only).
+// owns: me.js ownsVault's answer for this browser ('owner' by the manifest's owner_fp, 'root', 'created' or null;
+// cl-1.crm.vault-app, display only).
 // A real vault that records no owner (no trust_root, no owner_fp) reads as "power" (Dinis Cruz, 2 Dec 2026, via
 // cl-1.conductor.crm and cl-1.crm.design: the first users are power users; nothing is hidden), never a bare member.
 export function profileFor({ mode = 'demo', manifest = null, vaultRole = '', invited = false, fp = null, v = null, owns = null } = {}) {
   if (mode === 'demo') return invited ? 'invitee' : 'owner';
   if (vaultRole === 'crm' || vaultRole === 'personal' || manifest?.schema === 'crm.personal/1') return 'owner';
-  if (owns === 'root' || owns === 'created') return 'owner';
+  if (owns === 'owner' || owns === 'root' || owns === 'created') return 'owner';
   const root = manifest?.trust_root;
   if (fp && root && typeof root === 'object') {
     if (root.fp === fp) return 'owner';

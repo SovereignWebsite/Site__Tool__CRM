@@ -29,7 +29,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const day = (iso) => (iso ? iso.slice(0, 10) : '–');
 let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
-let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
+let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('owner', 'root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
 // The access token comes with the hand-over (Dinis Cruz, about 16:57 UTC 1 Dec 2026, via cl-1.crm.onboarding: the token
 // "you should had received already from the other QR code, so this is a bug"; org-dec00045/46): the sealed hand-over
@@ -515,7 +515,9 @@ function todayPage(query = '') {
   const allLink = `<a href="#/board">All companies (${d.total}) on the Board</a>`;
   const switcher = me() ? `<p class="filters" role="group" aria-label="Whose companies"><a href="#/today"${mineOnly ? '' : ' class="on" aria-current="true"'}>Everyone</a> <a href="#/today?who=mine"${mineOnly ? ' class="on" aria-current="true"' : ''}>Mine (${esc(me())})</a></p>` : '';
   // One queue for the demo member too: Today's Next for you is You's (sherpa walk 16); no visitor box for a member who is in.
-  return `<h1>Today</h1>${demoMemberOn() ? demoNextPane() : nextPane()}
+  // A vault with no companies yet starts with Add your first contact (org-task0088 (b)), in Next for you's place.
+  const empty = MODE === 'vault' && canEdit() && !CV().orgs.length;
+  return `<h1>Today</h1>${empty ? CV_.firstContactCard() : demoMemberOn() ? demoNextPane() : nextPane()}
   ${MODE === 'demo' && !demoMemberOn() && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
@@ -1887,6 +1889,7 @@ async function route() {
   if (PENDING) $('#pending')?.scrollIntoView();
   else if (part && document.getElementById(`${part}-head`)) document.getElementById(`${part}-head`).scrollIntoView();
   else if (page === 'company' && /(^|&)log=1/.test(query || '')) { $('#log-action')?.scrollIntoView(); $('#a-sum')?.focus(); }
+  else if (page === 'board' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-org')?.closest('details'); if (d) { d.open = true; d.scrollIntoView(); $('#o-name')?.focus(); } }
   else if (moved) { window.scrollTo(0, 0); const h = $('#main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
   document.body.classList.remove('menu-open');
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);
