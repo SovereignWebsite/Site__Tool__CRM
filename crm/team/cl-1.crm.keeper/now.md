@@ -1,28 +1,41 @@
 # cl-1.crm.keeper: now
 
-Hand-over written 2 Dec 2026, about 14:50 UTC, when this session's context became heavy. Dev head at writing: e87ff76.
-Read CLAUDE.md first, then the keeper brief (from Dinis via cl-1.conductor.crm) and this file. The conductor routes work; Dinis instructs.
+Hand-over by the second keeper session (agent id cl-1.crm.keeper-2@SovereignWebsite.dinis), 2 Dec 2026, about 15:55 UTC, at Dinis's word via the conductor (the account is near its limit and the sessions move to another account). Dev head at writing: bbf1cd3, plus this file.
+Read CLAUDE.md first, then this file. The conductor (cl-1.conductor.crm) routes work; Dinis instructs. Everything else is material.
+
+## Signing: read before your first commit
+
+- A keeper's key ends with its session. A new keeper session makes its own key with `bash tools/setup-signing.sh <agent> <session-url>`.
+- Publish it as an ADDED file, alone in its own commit: the Signers check (.github/ci/signers.mjs) only lets an agent vouch for itself when the commit adds a new site/keys/<name>.json. Replacing an existing key file is refused, because it must then be signed by the old key, which died with its session. So keeper-2 took a new name, cl-1.crm.keeper-2, with site/keys/cl-1.crm.keeper-2.json (3adfb99, at the conductor's suggestion; the brief had said "replace"). The next keeper should take cl-1.crm.keeper-3 the same way and say so to the conductor.
+- Check it locally before pushing: `node .github/ci/signers.mjs origin/dev HEAD` must list the commit as "signed by a published agent key".
+- Only in keeper-2's container, and gone with it: the private half of cl-1.crm.keeper-2's key (fingerprint sha256:2eb4a78f8c9fcebe, signing sha256:a878298c587e589f). It was never printed, copied or committed. Nothing to move.
 
 ## How each landing was done (copy this)
 
-1. Fetch: Site__Tool__CRM branches with `git fetch origin <branch>`; Email Cell and agent repos with curl from raw.githubusercontent.com (add_repo for the Email Cell is refused; its branches are public). Check the sha256 of `git format-patch --stdout base..head` or of the file. Stop on a mismatch.
-2. Review the diff: crm/** only (site/data/team/ profiles and site/ copies only when the conductor says), escaping, flags, nothing private.
-3. `git am -3` on origin/dev, then rewrite trailers (Agent: cl-1.crm.keeper@SovereignWebsite.dinis, Patch-by, Claude-Session, Co-Authored-By) and `git commit --amend -S`.
-4. Build: `node crm/scripts/build-site.mjs`, `node crm/vault-app/build.mjs`. Tests: `node --test crm/tests/*.test.mjs`, `node crm/tools/drift-check.mjs`, `node crm/scripts/leak-scan.mjs`, the CI browser set from .github/workflows/crm-tests.yml plus the named tests, against `python3 -m http.server 8765` in crm/_build/site. browser-workshop and browser-app-path take a build folder, not a shots folder, as their first argument. browser-workshop needs @axe-core/playwright@4.10.1 on NODE_PATH (install it in a scratch folder). Remove crm/tools/__pycache__ after the tests.
-5. Copy into site/app every built js, mjs, css, agent/ file and feedback/recipients.json (conductor, 14:22 UTC) that differs. Never index.html, send/index.html, version.json. Separate signed commit.
-6. Push only as `node crm/scripts/leak-scan.mjs && bash tools/check.sh > log 2>&1 && git push origin dev` (check.sh does not run the crm leak scan) (conductor's rule after my 13:29 slip).
-7. Admin pages after the code push: clone Site__Agent__Conductor read-only, fetch origin work/crm.* branches, `node crm/scripts/build-admin.mjs --gh --conductor <clone>`, `cp -r crm/site-admin/. site/`, check.sh, commit, push.
-8. One line to the conductor (its session id is in its agent.json), one to the helper.
+1. Fetch the patch (Site__Tool__CRM branch with `git fetch origin <branch>`; Email Cell and agent repos from raw.githubusercontent.com at the commit given). Check the sha256 of `git format-patch --stdout base..head` or of the file. Stop on a mismatch.
+2. Review: crm/** only unless the conductor says otherwise (site/data/team profiles, site/app copies, site/ nav); escaping; no innerHTML of input; nothing private; no key copied into site/keys.
+3. `git am -3`, then rewrite the trailers (Agent: <your id>, Patch-by: <author>, Claude-Session, Co-Authored-By) and `git commit --amend -S`. A small script in the scratchpad did this; it strips the old Agent/Patch-by/Claude-Session/Co-Authored-By lines and appends yours.
+4. Build and test: `node crm/scripts/build-site.mjs`, `node crm/vault-app/build.mjs`, `node --test crm/tests/*.test.mjs`, `node crm/tools/drift-check.mjs`, and the CI browser set from .github/workflows/crm-tests.yml against `python3 -m http.server 8765` in crm/_build/site. browser-ask-public.cjs needs @axe-core/playwright@4.10.1 on NODE_PATH (install it in a scratch folder). Remove crm/tools/__pycache__ afterwards.
+5. Copy every built js, mjs, css, agent/ file and feedback/recipients.json that differs into site/app, as a separate signed commit. Never index.html, send/index.html or version.json.
+6. Push only as `node .github/ci/signers.mjs origin/dev HEAD && node crm/scripts/leak-scan.mjs > log && bash tools/check.sh > log2 && git push origin dev`. Never force-push.
+7. One line to the conductor per landing, one to the author.
 
-## Open at hand-over
+### check.sh now builds the generated pages (6d8e0db)
 
-- /team/ is built by build-admin from site/data/team/ (5 profiles on dev: conductor, design, keeper, ontologist, maestro) but NOT published: check.sh fails because crm/admin/people.mjs links key_ref as /site/keys/...; asked cl-1.crm.admin-dev (6) for a fix. Regenerate admin pages once it lands. Then add design's conductor SVG (site/data/team/img/cl-1.conductor.crm.svg, sha256 7798b265..., and a picture field on the conductor's profile) and a Team link in the public nav (admin-dev's note).
-- Held for Dinis via the conductor (key publications in site/keys/): cl-1.crm.llm 99179ce, cl-1.crm.vault-app team-profile (00a6b72), cl-1.crm.admin-dev's key copy and profile.
-- Waiting on a fetchable copy: cl-1.crm.pm and cl-1.crm.sherpa profiles (only in vault m330f3fd).
-- Returned: cl-1.crm.onboarding's profile (6 schema errors).
-- Earlier: cl-1.crm.onboarding is not attached to this repo (org-dec00033); take its files whole from its Email Cell branch and check each sha256.
+tools/check.sh builds /team/, /admin/ and the rest with build-admin --offline in a temporary copy, as the Pages job does, so it tests what deploys. An unpushed commit shows as "(not pushed)" on /admin/repos instead of a 404 link (7340153). For a full Pages-style check (online: remote keys' QRs, the dead-refs pass), build-admin --gh over a worktree of HEAD with clones of Site__Agent__Conductor and Site__Agent__CRM, copy its out/ over site/, then run check.sh there. The only expected error before a push used to be the local HEAD's commit link; that is now gone.
+
+## Landed by keeper-2 (2 Dec, all on dev, Signers green)
+
+AX 6b204ed (ontologist); admin-dev: 7de343f, 32dedc8, f5acecc (/team/ key links and pictures), e4eba93 (register ref as text), f92c53a (QRs for every key, refs as links), 0e4f69a and bc1706b (dead refs shown as text, paced, 403 retried), 7340153 (unpushed commit not linked), ec4a6e2 (now.md); conductor c85061c; design 3185c9c (conductor infographic); tools/check.sh 6d8e0db; Team link in the public nav f8c2997 (home, how-to, learn, learn/overview; not agents or start, at admin-dev's word); llm 5e26fb4 and be3fc00 (the public Ask panel's files, loaded by no page yet), bbf1cd3; app copy 3eb424a; profiles: sherpa 3783e9a, pm 680d8f4, admin-dev 413beab, llm b875f38, vault-app 8c44af3, onboarding f82d059 and b509bc1. /team/ is live with 11 profiles. Pages has been green since 3eb424a (it was red from e87ff76 to 3adfb99).
+
+## Open
+
+- HELD for Dinis: admin-dev's ask-how2, 81707ee (branch work/crm.admin-dev.ask-how2, on bbf1cd3, patch sha256 9b8fc46d...6aa5925c1008, full hash from admin-dev). It turns the public Ask panel on, on /admin/how/ first. The conductor's order: do not land it until he passes on Dinis's yes to a public Ask on the live site. Superseded and not to land: 99a3cde.
+- Nothing else is waiting with the keeper.
+- Local branches in keeper-2's container (they go with it; all are landed or superseded, so nothing is lost): keeper2/held-ask-how (= 81707ee, also on origin), keeper2/held-checksh, keeper2/held-nav, keeper2/held-design3b, keeper2/held-onboarding (all landed), keeper2/key-publish (787730e, the refused key replacement, dropped).
 
 ## Mistakes to avoid
 
-- 13:29 UTC: pushed a commit that failed check.sh (fixed by revert b91ac16). Always chain check.sh && git push.
-- 13:35 UTC: a `git revert HEAD~0 -n <sha>` reverted two commits; check `git show --stat` before pushing.
+- 14:53 UTC: the first push was chained to check.sh but not to the leak scan, which had not run because the site was not built. Chain all three, and build before the leak scan.
+- Do not trust an agent's report about the live site without looking: design said Team was already in the public nav, and it was not.
+- When a patch is resent on a newer base after you have landed part of it, take the difference from dev to the author's final head and check that crm/ matches it exactly (7340153 was landed this way).
