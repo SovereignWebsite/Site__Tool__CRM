@@ -1,0 +1,30 @@
+{
+  "about": "Who feedback is sealed to (org-dec00060: Dinis and the team's agents, text and screenshots). Public keys only. Built from crm/team/feedback-recipients.json.",
+  "pinned_root": "sha256:db7f79fdd87e030a",
+  "recipients": [
+    {
+      "kind": "person",
+      "name": "dinis.cruz",
+      "fp": "sha256:db7f79fdd87e030a",
+      "enc_fp": "sha256:d642edaf9176db9f",
+      "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA5FxM1q81lHlz1VLE0NNy\nb6BBN8QyOULDP4NE1o2Lizjpa2HBypSeHPznaCG4r7Oj5EVFP6hU5WARs27bTJ4N\nLyUDKagK9BLa5J0i3iU8NvIw2WYp31kBqTSGXMBVpiEAonpdjQJijDeEtyM+UP+v\n72bh+l5hOL5vpd8XAwSQozjddX7djp1qsQHEhkS6W87jYkvKmqarTy3LdUw03yCB\nggyRPrPddI+vuAd4p9EWH5VVGEKtTPZqVkSpQYjhfnruSq0vjDEd84yZklMguLD4\nTkiq7kTcJQoRjlur4e8ItFXOEvYD9LxyTj1tuxfERvMnXvRXjC6clVuI9cv7/xv1\nZtG5Ktpg4WwXjk4yiYnViIO4adruqu2u9VAW9uSJsRCTKp8yPnCNgWBjvEhASmhq\nf1aDiulSe1GxVXBQNtgJx/Nf4JuxRtZHiN8yTPfY2ScPF8M6hKA/wAVgJJc6wogO\nqylvvh/cFzNyXUisl1l79p70dZOtG0CF0w8TtPNuqX9vf5yef6P1yPFcN1C7oXCg\nZxkfLY2c+wZyfDz+TCPKqtuM6kjAnfeK5rm+zXlPTpYJJe1FNspFHHZcqvR4KVtw\ndEuMZlmiDkaJWBjzrm1zaGTcH3cyZJafzPrCMA/PCVYXTA0i8SFrn6oxbq2nGeHJ\nJnL/O28ugyQz3qio5jdUAsUCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+      "from": "pki.sgit.ai register, the pinned root itself"
+    },
+    {
+      "kind": "agent",
+      "name": "cl-1.conductor.crm@SovereignWebsite.dinis",
+      "fp": "sha256:0025ce31c00108f9",
+      "enc_fp": "sha256:05abade5ac28a55c",
+      "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEApmK0mWCVjbaDPOvujEqD\nHClmte+wO5/FGKV28w62wOSg3vOtY9uT6ckxDBa23WNzTx8xSteJdE5I0KXY5a1S\nI0QlG8gtlY9WFojcQ/eLmScCG0Tt3R5jG3UgiDR6/kP9C4+qlvSO8aSzai2UJy2O\nzahfgXf/pooGPOiuPKtDIPStNO2ZL2smBti3kr5Mtnf5A6NS3zZOG2gEvB3OePEN\nrEqyzDBDG9mJvow2iTLN9uVGNxm6EJLxSnPhfJaMPKp0RrTE2uKdIXDRX/YnHPri\n0U/PtKs4IWYpUGMg2yPLLUJhqdkuby1hKGcYZ81ysgzPNMZZ/ge47etmTFJZyhe+\ntRm8yFRG10WCBB83w5+y3HC1gC8J/GboKwGjL+QdmLscuAvj1Wnk4zlLHhRjZyFU\nbP8FakXVyi7cOqZW3PW04r/9vhu9X3PcP5eaQ0bJNBOSj06G6XrJcAa0XJa6JnKl\nphCN+8EQ8rmA6XyQ1yu79RJnMmNb+mbMtnE3iPloMDbiElM57T0WEXxGygkQcC+U\nX5vA2+w3aGJBI7gZtUWMVcmqvflIl7TcOIpqncVcSA3XYB0lgI0NS8rj/6JqfBu2\nUqLEoawjnZ7bJyC21AmEvIcHtUhV5WmyX1z8MNZItlFqMuPs3Quqh6CwhzeJDGh7\nudSX/RrN2YfUxVeEqIQ8Fh0CAwEAAQ==\n-----END PUBLIC KEY-----\n",
+      "from": "crm/team/keys/cl-1-conductor-crm-sovereignwebsite.json"
+    },
+    {
+      "kind": "agent",
+      "name": "cl-1.crm.pm",
+      "fp": "sha256:dec86755dbf3d979",
+      "enc_fp": "sha256:62a5b4cc94fd721f",
+      "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAsnbY5zgBNUHYGOYn/jQK\nrvUHh+2mODVs/si7IJaCo4xnK3zxFgs/7wIJ1/1lNgJbsnCMKLcXuTnEjQ2El09/\nntIhAkG2aiRwmwrh5aoZgp08DHvdUHSDC5ATX6m5do7UqOa0lofxB/LDRDnx5T5x\n4+F1Hi2ewJJF2y4kDsKufTLwMzhmha0l/LOFCxYv9ofJ/kdl0Cnj4OkkdzpuBdkA\nCJ1v7Ns+dUxGDGB05i3HSydIrJp9BBMMoWtLbGbirdv1h2WUko0e651jZHvrT95/\nffvA1yNaiibxLHBFPDDindo3MCHGW2zyI5CptnHPFagM+F7zDOkL74fjoqzFrdXN\nOaz9q/+6KMWgf5l2klqgPpJlxd9oHgrDT59Z3KzJgvSDfhjrcqUoUJRGQF7LSlXg\npr4eLKapnClEzUuX0CI75l4/V4/uQOWtVa4YxBqwj5sgRfGjos1V7jdx3gexeMJ9\nmnUTzDgCnAPK8GHVmjMP14hyb1I8SGX40UsHDgciOVsl5gPaqnqQ7TZcs1T5Cr2b\nSL4dRXjDSFnxz1twKAGN+Si+Al/H6RrSREhkpJHEV0cNFRXio17mrd16CKfo9cpi\ntlcMgvAZb79d1bPH+ej4U3VQiGPgve0sjuV0eET9sNbVzMfDW7IkhyPThTfkAsq1\ntx8oZqdYVvCXyccI77gETckCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+      "from": "crm/team/keys/cl-1-crm-pm-sovereignwebsite.json"
+    }
+  ]
+}
