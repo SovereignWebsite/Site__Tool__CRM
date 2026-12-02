@@ -1,12 +1,11 @@
 ## Every page and the question it answers
 
-Vault (none), at 2026-12-02T13:29:14Z. Human view: /admin/pages/
+Vault (none), at 2026-12-01T23:14:15Z. Human view: /admin/pages/
 
-### pages (14)
+### pages (13)
 
 | page | name | route | question | ux_level | level | version | design_next |
 |---|---|---|---|---|---|---|---|
-| team | The team | /team/ | Who is on the team, and how do I share a vault with them? | 0 | U0 Broken | v1 | U1: built by admin-dev (6) via the keeper after the vault flow (B b, c); people content from Dinis, agent content from each agent; every fact has a source; sect |
 | me | You | #/me | How do I get into the team's CRM from this device, safely, in under two minutes? | 0 | U0 Broken | v1.8 | Invitee: QR-only (waits on org-dec00048). Member: a cold walk of #/me?demo=member, now live on v0.1.165. Make a new vault from the demo member's You goes to #/c |
 | admin | Admin home | /admin/ | What needs the team now? | 2 | U2 Clean | v1 | Put the one thing that needs the team on the first screen |
 | articles | Articles | /articles/ | Which ideas shape this CRM, and why? | 2 | U2 Clean | v1 | A cold walk; each article says what it changed |
@@ -27,15 +26,9 @@ The page's own words:
 
 **Next:** Open a page to see its workflow, versions and evidence.
 
-14 pages: 2 at U0, 8 at U2, 4 at U3
+13 pages: 1 at U0, 8 at U2, 4 at U3
 
 PageThe question it answersLevelVersionNext
-
-[The team](https://crm.tool.sovereignweb.site/admin/pages/team/)
-
-`/team/`
-
-Who is on the team, and how do I share a vault with them?U0v1U1: built by admin-dev (6) via the keeper after the vault flow (B b, c); people content from Dinis, agent content from each agent; every fact has a source; sections with nothing are left out.
 
 [You](https://crm.tool.sovereignweb.site/admin/pages/me/)
 
@@ -121,4 +114,4 @@ U0 Broken, U1 Works, U2 Clean, U3 Answers its question, U4 Proven, U5 Exemplary.
 
 - **U3 Answers its question** (4): [Guide](https://crm.tool.sovereignweb.site/admin/pages/guide/), [People](https://crm.tool.sovereignweb.site/admin/pages/people/), [Today](https://crm.tool.sovereignweb.site/admin/pages/today/), [Welcome](https://crm.tool.sovereignweb.site/admin/pages/welcome/)
 - **U2 Clean** (8): [Admin home](https://crm.tool.sovereignweb.site/admin/pages/admin/), [Articles](https://crm.tool.sovereignweb.site/admin/pages/articles/), [Decisions](https://crm.tool.sovereignweb.site/admin/pages/decisions/), [Follow-ups](https://crm.tool.sovereignweb.site/admin/pages/follow-ups/), [Home](https://crm.tool.sovereignweb.site/admin/pages/home/), [Join (for agents)](https://crm.tool.sovereignweb.site/admin/pages/join/), [Lead board](https://crm.tool.sovereignweb.site/admin/pages/board/), [The team](https://crm.tool.sovereignweb.site/admin/pages/admin-team/)
-- **U0 Broken** (2): [The team](https://crm.tool.sovereignweb.site/admin/pages/team/), [You](https://crm.tool.sovereignweb.site/admin/pages/me/)
+- **U0 Broken** (1): [You](https://crm.tool.sovereignweb.site/admin/pages/me/)
