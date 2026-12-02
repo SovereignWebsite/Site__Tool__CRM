@@ -1299,7 +1299,15 @@ function wireActions() {
       // A vault shared browser to browser (org-task0088 (c); Dinis answered org-dec00058 "both": known first, confirm
       // otherwise; cl-1.crm.vault-app's receive rules): a sender whose key this browser already verified in the open
       // vault opens at once; any other asks the person, never automatically, to compare the key with the sender.
-      const confirmSender = async ({ groups }) => window.confirm(`Sealed by a browser this page does not know (key ${groups}).\n\nOpen it only if the person who shared it sent you this picture: compare the key with them by phone or in person.\n\nOpen it?`);
+      // In the page, never a browser dialog (cl-1.crm.design, 13:17 UTC): resolves true only on "Open it".
+      const confirmSender = ({ groups }) => new Promise((resolve) => {
+        const at = $('#rc-status') || $('#main h1'); if (!at) return resolve(false);
+        at.insertAdjacentHTML(at.id === 'rc-status' ? 'beforebegin' : 'afterend', CV_.checkSenderPanel(groups));
+        const box = document.querySelector('.check-sender'), done = (yes) => { box.remove(); document.removeEventListener('keydown', esc_); resolve(yes); };
+        const esc_ = (e) => { if (e.key === 'Escape') done(false); };
+        box.addEventListener('click', (e) => { const b = e.target.closest('[data-sender]'); if (b) done(b.dataset.sender === 'yes'); });
+        document.addEventListener('keydown', esc_); box.scrollIntoView({ block: 'nearest' }); box.querySelector('[data-sender="no"]').focus();
+      });
       try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name, { confirm: confirmSender, knownKeys: MODE === 'vault' ? (V?.keys || []) : [] });
         if (!r.added.length && r.kept?.length) { const mine = await ME.vaults(); for (const k of r.kept) failed.push(`you already have ${mine.find((v) => v.id === k)?.name || 'that vault'}: kept yours`); continue; }
         if (!r.added.length) { OBS.record('open-fail', { page: 'me', reason: 'no-key' }); failed.push(why(`from ${r.from}, but there was no vault key in it`)); continue; }

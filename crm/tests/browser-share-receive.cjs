@@ -1,6 +1,7 @@
 // Browser check of opening a vault shared browser to browser on the You page (org-task0088 (c); Dinis answered
 // org-dec00058 "both": known first, confirm otherwise; cl-1.crm.vault-app's receive rules). A seals a vault it holds to
-// B's key; B pastes the code on You. Dismissing the question opens nothing; accepting it adds the vault, which then reads
+// B's key; B pastes the code on You. The question is a panel in the page (Check who shared this, the key in groups, focus
+// on Don't open). Don't open opens nothing; Open it adds the vault, which then reads
 // as shared by A; pasting it again says B already has it and kept its own. The question names the key's groups and
 // asks B to compare it with the sender. All keys are made up, built from parts; the vault service is blocked.
 //   node crm/tests/browser-share-receive.cjs   (built site at http://localhost:8765, or CRM_BASE)
@@ -37,15 +38,20 @@ function fakeWebAuthn() {
     const paste = async (answer) => {
       await go(B.p, BASE + '#/me'); await settle(B.p, 'details.you-more', '#rc-text');
       await B.p.$eval('details.you-more', (d) => { d.open = true; }); await B.p.$eval('#rc-text', (t) => { for (let d = t.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true; });
-      let shown = null;
-      B.p.once('dialog', async (d) => { shown = d.message(); if (answer) await d.accept(); else await d.dismiss(); });
+      // The question is a panel in the page (design, 13:17 UTC), with focus on "Don't open".
       await B.p.fill('#rc-text', s.qrText); await B.p.locator('#receive [type=submit]').click();
+      await B.p.locator('.check-sender').waitFor();
+      const shown = ((await B.p.textContent('.check-sender')) || '').replace(/\s+/g, ' ').trim();
+      const focus = await B.p.evaluate(() => document.activeElement?.dataset?.sender || '');
+      check(focus === 'no', `${width} the panel's focus is not on Don't open ("${focus}")`);
+      await B.p.click(`.check-sender [data-sender="${answer ? 'yes' : 'no'}"]`);
+      check(!(await B.p.$('.check-sender')), `${width} the panel stays after an answer`);
       return () => shown;
     };
     // Dismissed: nothing opens, and the question named the key's groups.
     let shown = await paste(false);
     await B.p.locator('#rc-status, .warn').filter({ hasText: /did not confirm who sent it/ }).first().waitFor({ state: 'attached' });
-    check(new RegExp(`key ${groups}`).test(shown() || '') && /compare the key with them by phone or in person/.test(shown() || ''), `${width} the question: "${shown()}"`);
+    check(/^Check who shared this/.test(shown() || '') && (shown() || '').includes(groups) && /Compare this with the person who shared it, by phone or in person\./.test(shown() || ''), `${width} the panel: "${shown()}"`);
     check(!(await B.p.evaluate(async () => (await (await import('./me.js')).vaults()).some((v) => v.id === 'made0001'))), `${width} dismissed, but the vault came in`);
     // Accepted: the vault comes in, shared by A.
     shown = await paste(true);
