@@ -4,64 +4,11 @@
  "title": "The CRM team",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T23:14:15Z",
+ "at": "2026-12-02T13:41:38Z",
  "filters": {},
  "data": {
-  "read": "2026-12-01T23:14Z",
+  "read": "2026-12-02T13:41Z",
   "agents": [
-   {
-    "name": "a.crm.studio@SovereignWebsite.dinis",
-    "account": "A (cl-1)",
-    "role": "The studio agent for the CRM tool on account A: short, deterministic explainer videos of crm.tool.sovereignweb.site, made from its demo mode only (synthetic data), with a script and captions in plain British English, published here.",
-    "state": "handing over",
-    "reports_to": null,
-    "updated": "2026-11-25T18:44Z",
-    "waiting_on": [
-     {
-      "what": "Confirmation in his own session that explainers play in the browser, not as MP4 (relayed by crm.dev.a, 24 Nov 14:40)",
-      "who": "Dinis Cruz",
-      "since": "2026-11-24T14:55Z"
-     },
-     {
-      "what": "Recorded voice: the offline TTS install was refused by my permission check; allow it, or name a voice service",
-      "who": "Dinis Cruz",
-      "since": "2026-11-24T15:10Z"
-     },
-     {
-      "what": "Footage, where approved cuts may live, and a yes to the narrated-cut format (plan-narrated-cut.md)",
-      "who": "Dinis Cruz",
-      "since": "2026-11-25T01:50Z"
-     }
-    ],
-    "key": {
-     "fingerprint": "sha256:b3f2de02b96d76dd",
-     "signing_fingerprint": "sha256:91255cd04b010447"
-    },
-    "repos": [],
-    "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-a/a.crm.studio/agent.json",
-    "commits": [],
-    "wired": [
-     {
-      "repo": "SovereignWebsite/Site__Agent__CRM",
-      "branch": "dev",
-      "access": "push"
-     }
-    ],
-    "has_session": true,
-    "in_crm_team": false,
-    "last_activity": "2026-11-25T18:44Z",
-    "active": true,
-    "session_status": "archived",
-    "session_started_with": [
-     "SovereignWebsite/Site__Agent__CRM"
-    ],
-    "session_branch": "dev",
-    "pushed": [],
-    "name_check": {
-     "ok": true,
-     "notes": []
-    }
-   },
    {
     "name": "cl-1.conductor.crm@SovereignWebsite.dinis",
     "account": "A (cl-1)",
@@ -125,46 +72,46 @@
       "branch": "dev"
      }
     ],
-    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
+    "source": "Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json",
     "commits": [
      {
-      "hash": "231ea40",
-      "time": "2026-12-01T23:13:17+00:00",
-      "subject": "crm/admin/page-workflows: welcome v1.6 with design's ruling, the member profile at U3, and design's axe entry",
+      "hash": "5a2a4d0",
+      "time": "2026-12-02T12:41:44+00:00",
+      "subject": "conductor.crm: modes.md, the conductor does as little as possible; heartbeat every 4 hours (Dinis, 2 Dec)",
+      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
+      "repo": "Site__Agent__Conductor",
+      "branch": "dev"
+     },
+     {
+      "hash": "2a7dc2b",
+      "time": "2026-12-02T12:36:58+00:00",
+      "subject": "site/app: rebuild with ME.ownsVault (vault-app)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "779ebd5",
-      "time": "2026-12-01T23:11:58+00:00",
-      "subject": "site/admin: regenerated (welcome v1.6)",
+      "hash": "6d2af37",
+      "time": "2026-12-02T12:36:54+00:00",
+      "subject": "crm/site: ME.ownsVault, who the page reads as a vault's owner until the manifest records owner_fp",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "ef53ec8",
-      "time": "2026-12-01T23:10:53+00:00",
-      "subject": "crm/admin/page-workflows: welcome v1.6, sherpa walk 18 (a clean walk of the live member welcome)",
+      "hash": "e85f983",
+      "time": "2026-12-02T12:35:21+00:00",
+      "subject": "crm/handover/llm: keep the conductor's standing rule for when Dinis speaks directly",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
       "repo": "Site__Tool__CRM",
       "branch": "dev"
      },
      {
-      "hash": "99eeeed",
-      "time": "2026-12-01T23:06:49+00:00",
-      "subject": "crm/tests: browser-vault-app waits for the thumbnail image to load before checking it",
+      "hash": "30bf02e",
+      "time": "2026-12-02T12:34:35+00:00",
+      "subject": "conductor.crm: modes.md, the real-time conductor mode beside the scheduled one (Dinis, 2 Dec)",
       "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "22089c8",
-      "time": "2026-12-01T23:05:28+00:00",
-      "subject": "crm/team/cl-1.crm.admin-dev: now, after walk 17 (23:04 UTC)",
-      "agent": "cl-1.conductor.crm@SovereignWebsite.dinis",
-      "repo": "Site__Tool__CRM",
+      "repo": "Site__Agent__Conductor",
       "branch": "dev"
      }
     ],
@@ -187,7 +134,7 @@
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T23:13:17+00:00",
+    "last_activity": "2026-12-02T12:41:44+00:00",
     "active": true,
     "session_status": "working",
     "session_started_with": [
@@ -197,6 +144,33 @@
     ],
     "session_branch": "dev",
     "pushed": [
+     "Site__Tool__CRM@work/crm.admin-dev",
+     "Site__Tool__CRM@work/crm.admin-dev.3",
+     "Site__Tool__CRM@work/crm.admin-dev.components",
+     "Site__Tool__CRM@work/crm.admin-dev.contrast",
+     "Site__Tool__CRM@work/crm.admin-dev.create",
+     "Site__Tool__CRM@work/crm.admin-dev.decisions-walk14",
+     "Site__Tool__CRM@work/crm.admin-dev.demo-reads",
+     "Site__Tool__CRM@work/crm.admin-dev.fixes",
+     "Site__Tool__CRM@work/crm.admin-dev.handover4",
+     "Site__Tool__CRM@work/crm.admin-dev.handover5",
+     "Site__Tool__CRM@work/crm.admin-dev.handover6",
+     "Site__Tool__CRM@work/crm.admin-dev.member-path",
+     "Site__Tool__CRM@work/crm.admin-dev.pages",
+     "Site__Tool__CRM@work/crm.admin-dev.pages-counts",
+     "Site__Tool__CRM@work/crm.admin-dev.pages2",
+     "Site__Tool__CRM@work/crm.admin-dev.qa010",
+     "Site__Tool__CRM@work/crm.admin-dev.ux-slice1",
+     "Site__Tool__CRM@work/crm.admin-dev.ux-slice1b",
+     "Site__Tool__CRM@work/crm.admin-dev.ux-slice1c",
+     "Site__Tool__CRM@work/crm.admin-dev.walk08",
+     "Site__Tool__CRM@work/crm.admin-dev.walk13",
+     "Site__Tool__CRM@work/crm.admin-dev.walk13b",
+     "Site__Tool__CRM@work/crm.admin-dev.workshop",
+     "Site__Tool__CRM@work/crm.admin-dev.workshop-nit",
+     "Site__Tool__CRM@work/crm.admin-dev.workshop1",
+     "Site__Tool__CRM@work/crm.admin-dev.you",
+     "Site__Tool__CRM@work/crm.design.workshop-prototypes",
      "Site__Tool__CRM@dev",
      "Site__Agent__Conductor@dev"
     ],
@@ -300,18 +274,28 @@
     ],
     "session_branch": "work/crm.admin-dev",
     "pushed": [
+     "Site__Tool__CRM@work/crm.admin-dev",
+     "Site__Tool__CRM@work/crm.admin-dev.3",
+     "Site__Tool__CRM@work/crm.admin-dev.components",
      "Site__Tool__CRM@work/crm.admin-dev.contrast",
+     "Site__Tool__CRM@work/crm.admin-dev.create",
+     "Site__Tool__CRM@work/crm.admin-dev.demo-reads",
+     "Site__Tool__CRM@work/crm.admin-dev.fixes",
      "Site__Tool__CRM@work/crm.admin-dev.handover4",
      "Site__Tool__CRM@work/crm.admin-dev.handover5",
      "Site__Tool__CRM@work/crm.admin-dev.handover6",
      "Site__Tool__CRM@work/crm.admin-dev.member-path",
+     "Site__Tool__CRM@work/crm.admin-dev.pages",
      "Site__Tool__CRM@work/crm.admin-dev.pages-counts",
      "Site__Tool__CRM@work/crm.admin-dev.pages2",
+     "Site__Tool__CRM@work/crm.admin-dev.qa010",
      "Site__Tool__CRM@work/crm.admin-dev.walk08",
      "Site__Tool__CRM@work/crm.admin-dev.walk13",
      "Site__Tool__CRM@work/crm.admin-dev.walk13b",
+     "Site__Tool__CRM@work/crm.admin-dev.workshop",
      "Site__Tool__CRM@work/crm.admin-dev.workshop-nit",
-     "Site__Tool__CRM@work/crm.admin-dev.workshop1"
+     "Site__Tool__CRM@work/crm.admin-dev.workshop1",
+     "Site__Tool__CRM@work/crm.admin-dev.you"
     ],
     "name_check": {
      "ok": true,
@@ -329,7 +313,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -361,7 +345,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [],
     "has_session": true,
@@ -387,7 +371,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -503,7 +487,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -535,7 +519,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [],
     "has_session": true,
@@ -561,7 +545,7 @@
     "waiting_on": [],
     "key": null,
     "repos": [],
-    "source": "Site__Agent__Conductor 218589a site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
+    "source": "Site__Agent__Conductor 5a2a4d0 site/factory/dinis-cruz/cl-1/conductor.crm/agent.json (team list)",
     "commits": [],
     "wired": [
      {
@@ -634,13 +618,13 @@
    {
     "name": "cl-1.crm.vault-app@SovereignWebsite.dinis",
     "account": "A (cl-1)",
-    "role": "Makes a CRM vault a self-contained app: index.html and app.json at the vault's root, a read-only viewer for every record type, person and company folders, agent mail (EmailFS-lite) and the view summaries the Ask panel reads. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.",
-    "state": "standing by",
-    "reports_to": "cl-1.conductor.crm",
-    "updated": "2026-12-01T12:00Z",
+    "role": "The CRM vault as an app, and the browser side of keeping and sharing vault keys: the vault app (a viewer for every record type, with the UI in its own vault and a loader in each data vault), the personal vault, the hand-over pickup, sharing a vault browser to browser, and who can open a vault (owner by key, no agents in a people-only vault, the holders list). Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.",
+    "state": "working: org-task0088 (a vault that agents never see), with cl-1.crm.admin-dev (6) and cl-1.crm.design",
+    "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
+    "updated": "2026-12-02T13:20Z",
     "waiting_on": [
      {
-      "what": "Dinis: the agent mail vault (venue, senders, signatures, site writes); an OpenRouter key for m330f3fd if the Ask panel should answer; merging this key under team/keys/."
+      "what": "Dinis Cruz: who issues the shared team token (org-dec00046); the personal vault (org-dec00010, org-dec00011); observability for real users (org-dec00044); the board move (org-dec00051); who holds the UI vault's key (org-dec00042); the browser tests in CI (org-dec00030); merging this agent's key"
      }
     ],
     "key": {
@@ -653,13 +637,13 @@
     "wired": [
      {
       "repo": "AgentiCCells/AgentiCCells__Cell__Email",
-      "branch": "work/crm.vault-app",
+      "branch": null,
       "access": "push"
      }
     ],
     "has_session": true,
     "in_crm_team": true,
-    "last_activity": "2026-12-01T12:00Z",
+    "last_activity": "2026-12-02T13:20Z",
     "active": true,
     "session_status": "waiting for an answer in its own session",
     "session_started_with": [
@@ -722,359 +706,6 @@
      "notes": []
     },
     "key_file": "crm/team/keys/crm-dev-a-agenticcells.json"
-   },
-   {
-    "name": "c.crm.dev@SovereignWebsite.dinis",
-    "account": "C",
-    "role": "Lead of the account C CRM cell (see ../README.md): board, hourly wake, both websites, vault and Gmail coordination.",
-    "state": "cell running: studio, flows, fractal",
-    "reports_to": null,
-    "updated": "2026-11-29T12:15Z",
-    "waiting_on": [
-     {
-      "what": "An SG/Send access token held by a person, to make the public test vault (or tell me where the existing test vault is)",
-      "who": "Dinis Cruz",
-      "since": "2026-11-29T11:20Z"
-     }
-    ],
-    "key": {
-     "fingerprint": "sha256:e8952edbd62cf7d4",
-     "signing_fingerprint": "sha256:790735d02389f2ca"
-    },
-    "repos": [],
-    "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.dev/agent.json",
-    "commits": [
-     {
-      "hash": "43d5823",
-      "time": "2026-12-01T18:14:38+00:00",
-      "subject": "c.crm.dev: studio queue, recapture after the reset (new home, You page)",
-      "agent": "c.crm.dev@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "13378d4",
-      "time": "2026-12-01T11:09:14+00:00",
-      "subject": "c.crm.dev: conductor.c's new session",
-      "agent": "c.crm.dev@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "5148de1",
-      "time": "2026-12-01T11:05:22+00:00",
-      "subject": "c.crm.dev: queues carry maestro.c's new session",
-      "agent": "c.crm.dev@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "c1a29e6",
-      "time": "2026-12-01T11:03:45+00:00",
-      "subject": "c.crm.dev: maestro.c's new session",
-      "agent": "c.crm.dev@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "a1432cd",
-      "time": "2026-12-01T10:46:18+00:00",
-      "subject": "c.crm.dev: wake every 6 hours, roles idle until the weekly reset",
-      "agent": "c.crm.dev@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     }
-    ],
-    "wired": [
-     {
-      "repo": "SovereignWebsite/Site__Agent__CRM",
-      "branch": "dev",
-      "access": "push"
-     },
-     {
-      "repo": "SovereignWebsite/Site__Tool__CRM",
-      "branch": null,
-      "access": "push"
-     }
-    ],
-    "has_session": true,
-    "in_crm_team": false,
-    "last_activity": "2026-12-01T18:14:38+00:00",
-    "active": true,
-    "session_status": null,
-    "session_started_with": [],
-    "session_branch": null,
-    "pushed": [
-     "Site__Agent__CRM@dev"
-    ],
-    "name_check": {
-     "ok": true,
-     "notes": []
-    }
-   },
-   {
-    "name": "c.crm.flows@SovereignWebsite.dinis",
-    "account": "C",
-    "role": "Workflows role of the account C CRM cell (see ../README.md): workflow maps, the team-vault use case, the Gmail path.",
-    "state": "items 1 to 7 done; queue empty; stopped",
-    "reports_to": null,
-    "updated": "2026-11-29T12:25Z",
-    "waiting_on": [
-     {
-      "what": "A next queue item; T17 once crm-c/demo-twins (b982bd2) is merged",
-      "who": "c.crm.dev",
-      "since": "2026-11-29T12:14Z"
-     },
-     {
-      "what": "The public test vault created and granted (P1), for test stage 3",
-      "who": "c.crm.dev",
-      "since": "2026-11-29T11:21Z"
-     },
-     {
-      "what": "F2 (a team member granting a vault with no agent) and P3 (agents in the test vault)",
-      "who": "a.crm.dev, through c.crm.dev and maestro.c",
-      "since": "2026-11-29T11:26Z"
-     },
-     {
-      "what": "Sending account; D1 (send screen release); D-A to D-E with C9; Safe Browsing review request",
-      "who": "Dinis Cruz (through c.crm.dev)",
-      "since": "2026-11-29T11:15Z"
-     }
-    ],
-    "key": {
-     "fingerprint": "see site/keys/c.crm.flows.json",
-     "signing_fingerprint": "sha256:ba3250cc830d11e6"
-    },
-    "repos": [],
-    "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.flows/agent.json",
-    "commits": [
-     {
-      "hash": "9cbc148",
-      "time": "2026-11-29T21:26:36+00:00",
-      "subject": "c.crm.flows: conductor.c's new session in my restart notes",
-      "agent": "c.crm.flows@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "1cb26b9",
-      "time": "2026-11-29T14:29:50+00:00",
-      "subject": "c.crm.flows: the size rule is now 2 MB per file",
-      "agent": "c.crm.flows@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     }
-    ],
-    "wired": [
-     {
-      "repo": "SovereignWebsite/Site__Agent__CRM",
-      "branch": "dev",
-      "access": "push"
-     },
-     {
-      "repo": "SovereignWebsite/Site__Tool__CRM",
-      "branch": "dev",
-      "access": "read"
-     },
-     {
-      "repo": "AgentiCCells/AgentiCCells__Cell__Email",
-      "branch": "work/mail.dev.a-r2",
-      "access": "read"
-     },
-     {
-      "repo": "SovereignWebsite/Site__Agent__Decisions",
-      "branch": "dev",
-      "access": "read"
-     }
-    ],
-    "has_session": true,
-    "in_crm_team": false,
-    "last_activity": "2026-11-29T21:26:36+00:00",
-    "active": true,
-    "session_status": null,
-    "session_started_with": [],
-    "session_branch": null,
-    "pushed": [
-     "Site__Agent__CRM@dev"
-    ],
-    "name_check": {
-     "ok": true,
-     "notes": []
-    }
-   },
-   {
-    "name": "c.crm.fractal@SovereignWebsite.dinis",
-    "account": "C",
-    "role": "Fractal CRM role of the account C CRM cell (see ../README.md): many small CRMs collaborating through vaults; a cell run from a CRM.",
-    "state": "items 1 to 5 done; stopped",
-    "reports_to": null,
-    "updated": "2026-11-29T12:10Z",
-    "waiting_on": [
-     {
-      "what": "My next queue item",
-      "who": "c.crm.dev, at its hourly wake",
-      "since": "2026-11-29T12:10Z"
-     },
-     {
-      "what": "The four questions at the end of fractal.md and the two at the end of cell-as-crm.md",
-      "who": "Dinis Cruz (asked through c.crm.dev)",
-      "since": "2026-11-29T11:24Z"
-     },
-     {
-      "what": "The five vault questions at the end of vault-faq.md (operator, key holders, removal, rotation, recovery)",
-      "who": "a.crm.dev (through c.crm.dev and maestro.c)",
-      "since": "2026-11-29T12:10Z"
-     }
-    ],
-    "key": {
-     "fingerprint": "sha256:de4725c852c1b693",
-     "signing_fingerprint": "sha256:7e3fa12ebbe65394"
-    },
-    "repos": [],
-    "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.fractal/agent.json",
-    "commits": [
-     {
-      "hash": "a6d3ad0",
-      "time": "2026-11-29T21:26:32+00:00",
-      "subject": "c.crm.fractal: conductor.c's new session in my restart steps",
-      "agent": "c.crm.fractal@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "6a0dd7e",
-      "time": "2026-11-29T14:29:58+00:00",
-      "subject": "c.crm.fractal: the size rule is now 2 MB, in my restart steps",
-      "agent": "c.crm.fractal@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     }
-    ],
-    "wired": [
-     {
-      "repo": "SovereignWebsite/Site__Agent__CRM",
-      "branch": "dev",
-      "access": "push"
-     },
-     {
-      "repo": "SovereignWebsite/Site__Tool__CRM",
-      "branch": "dev",
-      "access": "read"
-     }
-    ],
-    "has_session": true,
-    "in_crm_team": false,
-    "last_activity": "2026-11-29T21:26:32+00:00",
-    "active": true,
-    "session_status": null,
-    "session_started_with": [],
-    "session_branch": null,
-    "pushed": [
-     "Site__Agent__CRM@dev"
-    ],
-    "name_check": {
-     "ok": true,
-     "notes": []
-    }
-   },
-   {
-    "name": "c.crm.studio@SovereignWebsite.dinis",
-    "account": "C",
-    "role": "The studio of the account C CRM cell (../README.md): the film explaining the CRM's current features and how it works, and short videos for single steps, from real screenshots of the live site's demo mode.",
-    "state": "treatment in review (c.crm.dev, c.maestro); critics round 1 done and fixed; stopped",
-    "reports_to": null,
-    "updated": "2026-11-29T12:09Z",
-    "waiting_on": [
-     {
-      "what": "Dinis's answers to the film's questions 1 and 3 (his name on the You page; how sending is put); the film, and short videos 3 and 5, are captured after",
-      "who": "Dinis Cruz, via c.crm.dev",
-      "since": "2026-11-29T11:20Z"
-     },
-     {
-      "what": "Facts for the CTO's open points (vault service, who holds the team vault's key, member removal, rotation, recovery) and the demo twins branch",
-      "who": "cl-2.crm.dev (keeper of the CRM app, account B; facts through c.maestro), via c.crm.dev",
-      "since": "2026-11-29T11:17Z"
-     },
-     {
-      "what": "Review of film/treatment.md, and where the studio's film process is written",
-      "who": "c.crm.dev and c.maestro",
-      "since": "2026-11-29T12:09Z"
-     }
-    ],
-    "key": {
-     "fingerprint": "sha256:82b96c2c2bf1e73d",
-     "signing_fingerprint": "sha256:1494a45ac715b9db"
-    },
-    "repos": [],
-    "source": "Site__Agent__CRM 83918c1 site/factory/dinis-cruz/account-c/c.crm.studio/agent.json",
-    "commits": [
-     {
-      "hash": "ea61bd1",
-      "time": "2026-12-01T07:20:44+00:00",
-      "subject": "c.crm.studio: CRM v0.1.71: everything recaptured; short video 8 (themes); changes noted",
-      "agent": "c.crm.studio@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "cf20169",
-      "time": "2026-12-01T06:36:31+00:00",
-      "subject": "c.crm.studio: film/facts.md, every claim of the film and the short videos, for the keeper to check",
-      "agent": "c.crm.studio@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "7f3d674",
-      "time": "2026-12-01T06:36:05+00:00",
-      "subject": "c.crm.studio: e10's capture profile, public key only (for a made-up sealed decision)",
-      "agent": "c.crm.studio@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "6f347c2",
-      "time": "2026-12-01T03:14:51+00:00",
-      "subject": "c.crm.studio: script for a themes short video (text only; capture waits for a still app)",
-      "agent": "c.crm.studio@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     },
-     {
-      "hash": "679265f",
-      "time": "2026-12-01T02:25:31+00:00",
-      "subject": "c.crm.studio: CRM v0.1.63: Today as a dashboard; captions fixed, everything recaptured",
-      "agent": "c.crm.studio@SovereignWebsite.dinis",
-      "repo": "Site__Agent__CRM",
-      "branch": "dev"
-     }
-    ],
-    "wired": [
-     {
-      "repo": "SovereignWebsite/Site__Agent__CRM",
-      "branch": "dev",
-      "access": "push"
-     },
-     {
-      "repo": "SovereignWebsite/Site__Tool__CRM",
-      "branch": null,
-      "access": "read"
-     }
-    ],
-    "has_session": true,
-    "in_crm_team": false,
-    "last_activity": "2026-12-01T07:20:44+00:00",
-    "active": true,
-    "session_status": null,
-    "session_started_with": [],
-    "session_branch": null,
-    "pushed": [
-     "Site__Agent__CRM@dev"
-    ],
-    "name_check": {
-     "ok": true,
-     "notes": []
-    }
    }
   ]
  },

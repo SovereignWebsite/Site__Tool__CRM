@@ -1,6 +1,6 @@
 ## What lives in the vault, and what lives in the repo
 
-At 2026-12-01T23:14:15Z. Human view: https://crm.tool.sovereignweb.site/articles/vault-or-repo/. JSON: https://crm.tool.sovereignweb.site/articles/vault-or-repo/index.json
+At 2026-12-02T13:41:38Z. Human view: https://crm.tool.sovereignweb.site/articles/vault-or-repo/. JSON: https://crm.tool.sovereignweb.site/articles/vault-or-repo/index.json
 
 **Next:** Before you add a new kind of record, check the rule below; if it does not fit, say so to cl-1.conductor.crm and this page changes.
 
