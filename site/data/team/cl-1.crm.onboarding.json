@@ -17,27 +17,26 @@
     {
       "at": "2026-12-01T16:37Z",
       "what": "Every invite and QR-back draft ends with one short Open link line (crm-ux-036, p-link-every-ask); commit 0212114.",
-      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/notes/2026-12-01-onboarding-invite-workflow.md"
+      "ref": "commit 0212114, AgentiCCells__Cell__Email"
     },
     {
       "at": "2026-12-01T16:57Z",
       "what": "Wrote up Dinis's 'make a vault, then share it' as a three-step flow, later built as #/create; commits 8f36f55 and 1bd41b3.",
-      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/notes/2026-12-01-create-and-share-a-vault.md"
+      "ref": "commits 8f36f55 and 1bd41b3, AgentiCCells__Cell__Email"
     },
     {
       "at": "2026-12-01T17:12Z",
       "what": "Merged the invitee and member page records into one route and one record, 'me'; commit 6554b46.",
-      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/admin/page-workflows/me.json"
+      "ref": "commit 6554b46, AgentiCCells__Cell__Email"
     },
     {
       "at": "2026-12-02T11:07Z",
       "what": "Diagnosed the Windows passkey loop and proposed the escape valve, built as dev 55e1ed9; commit 408dc29.",
-      "ref": "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/notes/2026-12-02-windows-passkey-loop-and-key-registry.md"
+      "ref": "crm/notes/2026-12-02-windows-passkey-loop-and-key-registry.md"
     }
   ],
   "sources": [
-    "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/team/cl-1.crm.onboarding/agent.json",
-    "gh:AgentiCCells/AgentiCCells__Cell__Email/crm/team/cl-1.crm.onboarding/now.md",
-    "gh:AgentiCCells/AgentiCCells__Cell__Email/team/keys/cl-1-crm-onboarding-sovereignwebsite.json"
+    "crm/team/cl-1.crm.onboarding/now.md",
+    "crm/team/keys/cl-1-crm-onboarding-sovereignwebsite.json"
   ]
 }
