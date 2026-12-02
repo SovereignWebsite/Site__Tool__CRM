@@ -875,7 +875,7 @@ async function mePage(query) {
       <p id="rc-status" class="muted" role="status"></p>
     </section>
   </div>`;
-  const keyLine = dm ? `<p class="muted small">The demo member's key: <code>${esc(k.fp)}</code> (made up).</p>` : `<p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.</p>`;
+  const keyLine = dm ? `<p class="muted small">The demo member's key: <code>${esc(k.fp)}</code> (made up).</p>` : `<p class="muted small">This browser's key: <code>${esc(k.fp)}</code>. ${ME.hasPasskey() ? 'Locked with a passkey.' : 'No passkey on this device: the key is tied to this browser.'} Its private half never leaves this browser.${ME.hasPasskey() ? ' <button type="button" id="passkey-off" class="linkish small">Turn off the passkey</button>' : ''}</p>`;
   if (!list.length) return `<h1>You${myName() ? ': ' + esc(myName()) : ''}</h1>
   ${added}
   <section id="pickup" class="pending" hidden aria-live="polite"></section>
@@ -1459,6 +1459,8 @@ function wireActions() {
   }); });
   $('#pv-copy')?.addEventListener('click', () => { $('#pv-key').select(); navigator.clipboard?.writeText($('#pv-key').value).catch(() => {}); });
   $('#pv-done')?.addEventListener('click', () => route());
+  // The escape valve on You (Dinis Cruz, 2 Dec 2026; case-906d6e): turn the passkey lock off in this browser.
+  $('#passkey-off')?.addEventListener('click', () => { if (confirm('Turn off the passkey in this browser? Your key and your vaults stay here; only the passkey lock is removed.')) { ME.forgetPasskey(); route(); } });
   $('#logout')?.addEventListener('click', async () => { if (confirm('Log out of this browser? The vault keys kept here are removed.')) { await ME.logOut(); JN.clearStep(store()); await loadDemo(); location.hash = '#/me'; route(); } });
   $('#i-file')?.addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (f) $('#i-text').value = await f.text(); });
   $('#import')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); ask('Import these?', () => {
