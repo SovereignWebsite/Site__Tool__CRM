@@ -44,3 +44,17 @@ test('share-from narrowed to the keeper (testing only; on as shipped, org-dec000
   assert.match(off, /id="cv-skip">Next: where it lives</);
   assert.match(CV.shareScreen({ vault: v }), /Ask Dinis to share this vault with them\. Nobody else has a key in it yet/);
 });
+
+test('org-task0088: a vault made here is for people only, its row says who holds it, and no token means a field, not a dead end', () => {
+  const files = CV.peopleOnly([{ path: 'manifest.json', text: JSON.stringify({ schema: 'crm.vault/1', name: 'Web Summit follow-ups (made up)' }) }, { path: 'crm/stages.json', text: '{}' }]);
+  assert.equal(JSON.parse(files[0].text).confidential, true);
+  assert.equal(files[1].text, '{}', 'only the manifest changes');
+  assert.equal(CV.holdersLine([]), 'Only you · no agents');
+  assert.equal(CV.holdersLine([{ fp: 'sha256:1111222233334444', label: 'Bo' }]), 'You and 1 person · no agents');
+  assert.equal(CV.holdersLine([{}, {}]), 'You and 2 people · no agents');
+  const noTok = CV.nameScreen({ hasToken: false, loggedIn: true, noToken: 'This browser has no access token yet. It comes with the QR picture you were sent: ask for a new one.' });
+  assert.match(noTok, /id="cv-name"/); assert.match(noTok, /id="cv-token" type="password"/); assert.match(noTok, /It comes with the QR picture you were sent/);
+  assert.doesNotMatch(CV.nameScreen({ hasToken: true, loggedIn: true, noToken: 'x' }), /cv-token/);
+  assert.match(CV.whereScreen({ vault: { id: 'w1', name: 'W', created: true }, where: CV.whereItLives({ id: 'w1', role: 'crm' }) }), /No agent has its key\./);
+  assert.doesNotMatch(CV.whereScreen({ vault: { id: 'w1', name: 'W' }, where: CV.whereItLives({ id: 'w1', role: 'crm' }) }), /No agent has its key/);
+});
