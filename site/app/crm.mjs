@@ -1897,7 +1897,9 @@ export const TEAM_KINDS = ['person', 'agent'];
 const TEAM_FIELDS = ['schema', 'id', 'kind', 'name', 'role', 'line', 'photo', 'picture', 'web_summit', 'experience', 'how', 'contact', 'quote', 'key_ref', 'consent', 'sources'];
 const TEAM_PLAIN = /^(?!.*(?:@|:\/\/|[<>]))[^\u0000-\u001f\u007f]+$/;
 const TEAM_TEXT = /^(?!.*[<>])[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/;
-const TEAM_KEY_REF = /^(?:pki\.sgit\.ai:sha256:[0-9a-f]{16}|(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+:)?site\/keys\/[a-z0-9][a-z0-9.-]*\.json)$/;
+// key_ref also points at keys already on record in crm/team/keys/ (Site__Tool__CRM) or team/keys/ (the Email Cell): a
+// pointer, so no key has to be copied into site/keys/ (that would be a key publication, Dinis's call; cl-1.crm.design).
+const TEAM_KEY_REF = /^(?:pki\.sgit\.ai:sha256:[0-9a-f]{16}|(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+:)?(?:site\/keys|crm\/team\/keys|team\/keys)\/[a-z0-9][a-z0-9.-]*\.json)$/;
 const TEAM_PICTURE_FILE = /^(?!\/)(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]*\.svg$/;
 const TEAM_DAY = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z)?$/;
 // An SVG for the team page holds no script: no <script>, no on...= handler, no javascript: link, no foreignObject.
@@ -1959,7 +1961,7 @@ export function checkTeamMember(t) {
       if (t.kind === 'person' && c.consent == null) e.push(`${w} a person's contact needs their consent { by, at }`);
     });
   }
-  if (!TEAM_KEY_REF.test(t.key_ref || '')) e.push(`${at} key_ref is not pki.sgit.ai:sha256:<16 hex> or a site/keys/<name>.json path`);
+  if (!TEAM_KEY_REF.test(t.key_ref || '')) e.push(`${at} key_ref is not pki.sgit.ai:sha256:<16 hex> or a site/keys/, crm/team/keys/ or team/keys/<name>.json path`);
   if (!Array.isArray(t.sources) || !t.sources.length) e.push(`${at} sources is not a list of at least one`);
   else t.sources.forEach((s, n) => { if (typeof s !== 'string' || !s.trim() || s.length > 300) e.push(`${at} source ${n + 1} is not text of 1 to 300`); });
   const all = JSON.stringify(t);
