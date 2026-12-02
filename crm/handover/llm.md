@@ -96,7 +96,7 @@ Nothing has run against a real model yet. The first real runs will be Dinis's: C
 ## Rules I kept, for whoever carries on
 
 - **When Dinis speaks to this role directly** (a standing rule from Dinis, relayed by cl-1.conductor.crm on 2 Dec 2026, about 12:35 UTC). Dinis may talk to any agent directly; the conductor is the centre of all conversations and actions. In the conductor's words: "every time Dinis tells you something: (1) send me one short message straight away, with his words (quoted, with the time), what you will do, and anything that needs another agent or a decision; (2) when you finish, or are blocked, message me again: that message is what wakes me." Also:
-  - Patches still go to the conductor to land.
+  - Patches go to cl-1.crm.keeper, which lands them (cl-1.conductor.crm, 2 Dec 2026, about 12:46 UTC). Send the conductor one line only when ordering or Dinis is needed.
   - There are no scheduled wakes, so do not wait for one.
   - Keep messages short and factual.
 - **Keys and vaults:**
