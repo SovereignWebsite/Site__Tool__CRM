@@ -19,9 +19,11 @@ const builtIn = (profile, usable) => profile === 'owner'
 // The member built-in as crm-ux-035 had it before walk 16 (hot under More, people in the list): menuFor still gives navFor.
 const OLD_MORE = ['import', 'threads', 'hot'];
 
-test('no file: the menu is identical to navFor for owner, member and invitee', () => {
+// With no file the menu is navFor's, with everything else the role may use added under More (org-task0087: keepAll).
+const full = (p, usable, opts = {}) => FV.keepAll(p, FV.navFor(p, usable, opts), usable, opts);
+test('no file: the menu is navFor\'s, with the rest the role may use under More, for owner, member and invitee', () => {
   for (const usable of [ALL, MEMBER, NO_TODAY]) for (const p of ['owner', 'member', 'invitee']) {
-    assert.deepEqual(FV.menuFor(p, builtIn(p, usable), usable), FV.navFor(p, usable), `${p} on ${usable.length} sections`);
+    assert.deepEqual(FV.menuFor(p, builtIn(p, usable), usable), full(p, usable), `${p} on ${usable.length} sections`);
   }
 });
 
@@ -32,7 +34,7 @@ test('no file: the model\'s uxFor gives navFor\'s menu', { skip: !modelLanded &&
   for (const sections of [ALL, MEMBER, NO_TODAY]) {
     const v = crm.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: sections.map((x) => ({ id: x.id, title: x.title })) }) });
     const usable = crm.sectionsFor(v.manifest).filter((x) => HREFS[x.id]);
-    for (const p of ['owner', 'member', 'invitee']) assert.deepEqual(FV.menuFor(p, crm.uxFor(v, 'p-0000aaaa', { profile: p }), usable), FV.navFor(p, usable), p);
+    for (const p of ['owner', 'member', 'invitee']) assert.deepEqual(FV.menuFor(p, crm.uxFor(v, 'p-0000aaaa', { profile: p }), usable), full(p, usable), p);
   }
 });
 
@@ -40,7 +42,7 @@ test('the menu rule: Today and You kept, unusable pages skipped, More in file or
   const ux = { from: 'ux/p-0000aaaa.json', sections: ['board', 'me', 'calendar', 'board', 'people'], more: ['threads', 'nowhere', 'people', 'import', 'threads'] };
   const m = FV.menuFor('member', ux, MEMBER);
   assert.deepEqual(m.items.map((x) => x.id), ['board', 'today', 'me'], 'people and calendar are not usable here; Today added at the end; You last');
-  assert.deepEqual(m.more.map((x) => x.id), ['threads', 'import']);
+  assert.deepEqual(m.more.map((x) => x.id), ['threads', 'import', 'contacts'], 'Contacts, which the file left out, stays reachable under More');
   assert.deepEqual(FV.menuFor('member', { from: 'ux/p-0000aaaa.json', sections: 'board', more: { a: 1 } }, MEMBER).items.map((x) => x.id), ['today', 'me'], 'a broken file still gives Today and You');
   assert.deepEqual(FV.menuFor('member', null, []).items.map((x) => x.id), ['today', 'me'], 'no file: navFor\'s menu, Today first (org-task0085)');
   assert.deepEqual(FV.navFor('member', NO_TODAY).items.map((x) => x.id), ['today', 'board', 'me'], 'Today for members: first when the vault has none');
@@ -58,14 +60,14 @@ test('home: the UX\'s home only if it is in the menu, else the profile\'s defaul
   assert.equal(FV.homeFor({ home: 7 }, items, 'today'), 'today');
 });
 
-test('menuHtml: More is a details fold, open with aria-current on the current page, absent when empty; all escaped', () => {
-  const m = FV.menuFor('member', { from: 'ux/p.json', sections: ['board'], more: ['threads', 'import'] }, MEMBER);
+test('menuHtml: More is a dropdown button and a panel, marked when the page is under it, absent when empty; all escaped', () => {
+  const m = { items: [{ id: 'board', title: 'T board' }, { id: 'me', title: 'You' }], more: [{ id: 'threads', title: 'T threads' }, { id: 'import', title: 'T import' }] };
   const shut = FV.menuHtml(m, { hrefs: HREFS, esc, current: 'board' });
   assert.match(shut, /<a href="#\/board" aria-current="page">T board<\/a>/);
-  assert.match(shut, /<details class="nav-more"><summary>More<\/summary><a href="#\/threads">T threads<\/a><a href="#\/import">T import<\/a><\/details>$/);
-  const open = FV.menuHtml(m, { hrefs: HREFS, esc, current: 'import' });
-  assert.match(open, /<details class="nav-more" open><summary>More<\/summary><a href="#\/threads">T threads<\/a><a href="#\/import" aria-current="page">/);
-  assert.doesNotMatch(FV.menuHtml(FV.menuFor('member', { sections: ['board'] }, MEMBER), { hrefs: HREFS, esc }), /details/);
+  assert.match(shut, /<div class="nav-more"><button type="button" class="nav-more-btn" aria-expanded="false" aria-controls="nav-more-panel">More<\/button><div class="nav-more-panel" id="nav-more-panel" hidden><p class="nav-more-h">More<\/p><a href="#\/threads">T threads<\/a><a href="#\/import">T import<\/a><\/div><\/div>$/);
+  const here = FV.menuHtml(m, { hrefs: HREFS, esc, current: 'import' });
+  assert.match(here, /<div class="nav-more here"><button[^>]*>More<\/button><div class="nav-more-panel" id="nav-more-panel" hidden><p class="nav-more-h">More<\/p><a href="#\/threads">T threads<\/a><a href="#\/import" aria-current="page">/);
+  assert.doesNotMatch(FV.menuHtml({ items: m.items, more: [] }, { hrefs: HREFS, esc }), /nav-more/);
   const hostile = [{ id: 'board', title: '<img src=x onerror=alert(1)>' }, { id: '"><script>', title: 'x' }];
   const h = FV.menuHtml(FV.menuFor('member', { sections: ['board', '"><script>'] }, hostile), { hrefs: HREFS, esc });
   assert.doesNotMatch(h, /<img|<script|"><|onerror="/);
@@ -106,8 +108,42 @@ test('walk 16: a member never gets the Hot list; People only under More as "The 
       assert.ok(!m.items.some((x) => x.id === 'people'), `menuFor: People not in the main list (${ux.from})`);
       assert.equal(m.more.some((x) => x.id === 'people' && x.title === 'The team'), team, `menuFor: The team only with a team (${ux.from})`);
     }
-    assert.deepEqual(FV.menuFor('member', builtIn('member', ALL), ALL, { team }), n, 'no file: menuFor gives navFor');
+    assert.deepEqual(FV.menuFor('member', builtIn('member', ALL), ALL, { team }), FV.keepAll('member', n, ALL, { team }), 'no file: menuFor gives navFor, with the rest under More');
   }
   assert.deepEqual(FV.navFor('owner', ALL, { team: false }).items.map((x) => x.id), ['decisions', 'today', 'board', 'people', 'me'], 'the owner keeps People');
   assert.ok(FV.navFor('power', ALL).items.some((x) => x.id === 'hot') || FV.navFor('power', ALL).more.some((x) => x.id === 'hot'), 'power is unchanged');
+});
+
+// org-task0087 (Dinis Cruz, 2 Dec 2026, via cl-1.crm.design and cl-1.conductor.crm): nothing a role may use ever leaves the
+// menu, it can only move under More; the first row holds at most four pages and You. navFor as it was before slice 1
+// (crm-ux-035 at 6e0afd9), to compare against: the owner's four, or the vault's sections with import, threads and hot
+// under More. The two exceptions are design's: no Hot list for a member, and People for a member only with a team.
+const beforeSlice1 = (p, usable) => p === 'invitee' ? [] : p === 'owner' ? ['decisions', 'today', 'board', 'people', 'me'] : [...usable.map((x) => x.id), 'me'];
+// A real team vault's manifest shape (made-up titles): its own name for the board, every page the site has, in its order.
+const REAL = [{ id: 'today' }, { id: 'board', title: 'Work board' }, { id: 'follow-ups' }, { id: 'people' }, { id: 'hot' }, { id: 'contacts' }, { id: 'outbox' }, { id: 'import' }, { id: 'threads' }, { id: 'decisions' }];
+test('nothing a role may use leaves the menu: what was reachable before slice 1 is reachable now, first row at most four and You', () => {
+  const j = JSON.stringify;
+  for (const sections of [REAL, ALL, MEMBER, NO_TODAY]) for (const team of [false, true]) {
+    const v = crm.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections }) });
+    const usable = crm.sectionsFor(v.manifest).filter((x) => HREFS[x.id]);
+    for (const p of ['owner', 'member', 'power', 'invitee']) {
+      const m = FV.menuFor(p, crm.uxFor(v, 'p-0000aaaa', { profile: p }), usable, { team });
+      const now = new Set([...m.items, ...m.more].map((x) => x.id));
+      const lost = beforeSlice1(p, usable).filter((id) => !now.has(id) && !(p === 'member' && (id === 'hot' || (id === 'people' && !team))));
+      assert.deepEqual(lost, [], `${p}, team ${team}, on ${sections.length} sections: lost ${lost.join(', ')}`);
+      for (const id of FV.mayUse(p, usable, { team })) assert.ok(now.has(id), `${p}: ${id} may be used but is not in the menu`);
+      assert.ok(m.items.filter((x) => x.id !== 'me').length <= FV.FIRST_ROW, `${p}: first row has ${m.items.length}`);
+      assert.equal(new Set([...m.items, ...m.more].map((x) => x.id)).size, m.items.length + m.more.length, `${p}: a page twice`);
+    }
+  }
+  // The real vault shape, by profile (made-up names): the board keeps the vault's own name for a member.
+  const v = crm.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: REAL }) });
+  const usable = crm.sectionsFor(v.manifest).filter((x) => HREFS[x.id]);
+  const row = (p) => FV.menuFor(p, crm.uxFor(v, 'p-0000aaaa', { profile: p }), usable).items.map((x) => x.title).join(', ');
+  assert.equal(row('owner'), 'Decisions, Today, Lead board, People, You');
+  assert.equal(row('member'), 'Today, Work board, Follow-ups, Contacts, You');
+  // A file cannot take a page away either: what it leaves out goes under More.
+  const f = FV.menuFor('member', { from: 'ux/p.json', sections: ['board'] }, usable);
+  assert.deepEqual(f.items.map((x) => x.id), ['board', 'today', 'me']);
+  assert.ok(['follow-ups', 'contacts', 'outbox', 'import', 'threads', 'decisions'].every((id) => f.more.some((x) => x.id === id)));
 });

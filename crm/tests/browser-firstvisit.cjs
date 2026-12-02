@@ -41,7 +41,7 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     const wide = async (where) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width} ${where}: page is ${sw} px wide`); };
 
     await p.goto(BASE + '#/today'); await p.waitForSelector('.next-for-you', { timeout: 15000 });
-    const menu = await p.$$eval('header.bar nav a', (as) => as.map((a) => a.textContent.trim()));
+    const menu = await p.$$eval('header.bar nav > a', (as) => as.map((a) => a.textContent.trim())); // the first row; the rest is under More (org-task0087)
     check(menu.join(',') === 'Decisions,Today,Lead board,People,You', `${width} menu: ${menu.join(', ')}`);
     check(!(await p.$('header.bar #theme')), `${width} the theme is still in the top bar`);
     check((await p.textContent('#vaulthead')).trim() === 'Demo CRM', `${width} header: "${(await p.textContent('#vaulthead')).trim()}"`);
