@@ -45,6 +45,9 @@ const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu
       check((await menuOf(p)).join(',') === 'Decisions,Today,Lead board,People,You', `${width} no file: menu ${(await menuOf(p)).join(', ')}`);
       // org-task0087: nothing the owner may use leaves the menu; the demo's other sections are under More.
       check((await moreOf(p)).join(',') === 'Hot list,Follow-ups,Contacts,Outbox,Import,Unlinked threads', `${width} no file: More ${(await moreOf(p)).join(', ')}`);
+      // org-task0088 (b): Add your first contact's Add a company lands on the board with its form open and focused.
+      await go(p, BASE + '#/board?add=1'); await settle(p, '#add-org');
+      check(await p.$eval('#add-org', (f) => f.closest('details').open) && await p.evaluate(() => document.activeElement?.id) === 'o-name', `${width} #/board?add=1: the Add a company form is not open with focus in it`);
       await go(p, BASE + '#/me'); await settle(p, '.ux-line');
       check(await text(p, '.ux-line') === 'Built-in for owners', `${width} no file: You's line "${await text(p, '.ux-line')}"`);
       check(await p.evaluate(() => document.documentElement.dataset.design) === 'day' && !(await p.evaluate(() => document.documentElement.dataset.theme)), `${width} no file: design or theme changed`);
