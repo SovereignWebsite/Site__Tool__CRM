@@ -5,12 +5,16 @@
 // sends anything. Every value drawn is escaped. By cl-1.crm.admin-dev, 2 Dec 2026. Apache-2.0.
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export const MAX_PICTURES = 5;
-export const MAX_SIDE = 1600;
+import { LIMITS } from './feedback-seal.mjs'; // vault-app's limits, from the append service's own (max_inline_payload 4,400,000)
+export const MAX_PICTURES = LIMITS.pictures;
+export const MAX_SIDE = 1280;
+export const QUALITY = 0.75;
+export const MAX_TOTAL = LIMITS.picturesBytes; // all pictures together, as shrunk (vault-app, 14:06 UTC)
 export const MAX_BYTES = 1024 * 1024;
 export const NOTE = "Please don't share data in screenshots: no contacts, emails or other private details. Your message and screenshots go to Dinis and the team's agents.";
 export const PEOPLE_ONLY_NOTE = 'This vault is people-only. Screenshots of it will reach the agents too.';
 export const TOO_LARGE = 'That picture is too large, even shrunk. Try a smaller part of the screen.';
+export const TOO_LARGE_TOGETHER = 'These pictures are too large together. Remove one or use a smaller part of the screen.';
 export const SENT = "Sent to Dinis and the team's agents. Replies appear on You under Replies.";
 export const DRAFT_KEY = 'crm.feedback.draft';
 export const LIST_KEY = 'crm.feedback.sent';
@@ -37,11 +41,12 @@ export function dialogHtml({ peopleOnly = false, context, draft = '' }) {
     <p class="fb-note">${esc(NOTE)}</p>
     ${peopleOnly ? `<p class="fb-note warn">${esc(PEOPLE_ONLY_NOTE)}</p>` : ''}
     <div class="fb-zone" id="fb-zone">
-      <p>Paste a screenshot (Ctrl+V or Cmd+V), drop one here, or choose a file.</p>
+      <p>Paste a screenshot (Ctrl+V or Cmd+V), drop one here, or choose a file. Up to ${MAX_PICTURES}.</p>
       <p><button type="button" class="small" id="fb-choose">Choose a photo</button> <input id="fb-file" class="vh" type="file" accept="image/*" multiple aria-label="Choose a photo" tabindex="-1"></p>
     </div>
     <p class="small muted" id="fb-count">0 of ${MAX_PICTURES}</p>
     <ul class="fb-thumbs" id="fb-thumbs"></ul>
+    <p class="small muted" id="fb-to"></p>
     <p class="small muted fb-with"><b>Sent with it:</b> <span id="fb-with">${esc(sentWithLine(context))}</span></p>
     <p id="fb-live" class="small" role="status" aria-live="polite"></p>
     <p class="fb-acts"><button type="button" id="fb-send">Send</button> <button type="button" class="quiet" id="fb-cancel">Cancel</button></p>
@@ -78,7 +83,7 @@ export function yourFeedbackHtml(list) {
   <p class="small muted">Replies appear on You under Replies.</p></section>`;
 }
 
-// Shrink a picture in the browser: at most MAX_SIDE px on the long side, WebP 0.8 (JPEG 0.8 where WebP is not made);
+// Shrink a picture in the browser: at most MAX_SIDE px on the long side, WebP 0.75 (JPEG 0.75 where WebP is not made);
 // refused if still over MAX_BYTES. Returns { type, data (base64), url (for the thumbnail), bytes }.
 export async function shrink(file, { maxSide = MAX_SIDE, maxBytes = MAX_BYTES } = {}) {
   if (!file || !/^image\//.test(file.type || '')) throw new Error('that is not a picture');
@@ -86,10 +91,20 @@ export async function shrink(file, { maxSide = MAX_SIDE, maxBytes = MAX_BYTES } 
   const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
   const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
   cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-  const blobOf = (type) => new Promise((res) => cv.toBlob(res, type, 0.8));
+  const blobOf = (type) => new Promise((res) => cv.toBlob(res, type, QUALITY));
   let blob = await blobOf('image/webp');
   if (!blob || blob.type !== 'image/webp') blob = await blobOf('image/jpeg');
   if (!blob || blob.size > maxBytes) throw new Error(TOO_LARGE);
   const buf = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   return { type: blob.type, data: btoa(s), url: URL.createObjectURL(blob), bytes: blob.size };
 }
+// Whether one more picture of `bytes` still fits with those already chosen (design, 14:05 UTC: 1.5 MB in all).
+export const fitsTogether = (sizes, bytes, max = MAX_TOTAL) => sizes.reduce((a, b) => a + b, 0) + bytes <= max;
+// Who it goes to, from feedback/recipients.json (vault-app writes it at build time): "Dinis Cruz, cl-1.conductor.crm, ...".
+export const recipientName = (r) => r?.kind === 'person' ? String(r.name || '').split(/[._ ]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') : String(r?.name || '').replace(/@.*/, '');
+export const recipientsLine = (list = []) => list.length ? `Goes to: ${list.map(recipientName).filter(Boolean).join(', ')}.` : '';
+// The signed request, as Requests makes it: items_json is the feedback message; sig is over items_json.
+export const signedRequest = ({ message, sig, bundle, site, at }) => ({ type: 'crm.feedback/v1', site, sent_at: at, from: message.from || '(no name set)',
+  signed: { key: bundle.signing_fingerprint, alg: 'ECDSA-P256-SHA256-P1363', sig, bundle: { encrypt: bundle.encrypt, sign: bundle.sign, label: bundle.label, fingerprint: bundle.fingerprint, signing_fingerprint: bundle.signing_fingerprint } },
+  items_json: JSON.stringify(message) });
+export const b64 = (bytes) => { const u = new Uint8Array(bytes); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
