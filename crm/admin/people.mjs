@@ -13,6 +13,12 @@ const isAgent = (m) => m.kind === 'agent';
 // The letter on an agent's mark: the last part of its name (cl-1.crm.design: D).
 export const markOf = (m) => (String(m.name || m.id).split('@')[0].split('.').pop() || '?')[0].toUpperCase();
 const link = (v) => /^https:\/\/[^\s"<>]+$/.test(v) ? `<a href="${esc(v)}" rel="noopener">${esc(v)}</a>` : esc(v);
+// Where a key_ref's file is published: this site's site/keys/x.json is served at /keys/x.json; another repository's is
+// linked on GitHub, on its dev branch (keeper, 14:46 UTC: check.sh found /site/keys/... not in the site).
+export function keyRecordUrl(ref) {
+  const m = /^(?:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+):)?site\/keys\/([a-z0-9][a-z0-9.-]*\.json)$/.exec(String(ref || '')); if (!m) return null;
+  return !m[1] || `${m[1]}/${m[2]}` === 'SovereignWebsite/Site__Tool__CRM' ? `/keys/${m[3]}` : `https://github.com/${m[1]}/${m[2]}/blob/dev/site/keys/${m[3]}`;
+}
 const REGISTER = (ref) => `https://pki.sgit.ai/register/#${ref.replace(/^pki\.sgit\.ai:/, '')}`;
 
 // People first, then agents; each by name.
@@ -42,7 +48,7 @@ function shareHtml(m, key) {
   const who = isAgent(m) ? 'this agent' : 'them';
   const fps = key ? `<p>Fingerprint <code>${esc(key.fp)}</code>${key.signing ? `<br>Signing <code>${esc(key.signing)}</code>` : ''}</p>` : '';
   const record = /^pki\.sgit\.ai:/.test(m.key_ref) ? `<a href="${esc(REGISTER(m.key_ref))}" rel="noopener">Open the key's record in the register</a>`
-    : `Key record: <a href="/${esc(m.key_ref.replace(/^[^:]+:/, ''))}"><code>${esc(m.key_ref)}</code></a>`;
+    : `Key record: <a href="${esc(keyRecordUrl(m.key_ref))}"><code>${esc(m.key_ref)}</code></a>`;
   const people = isAgent(m) ? ' People-only vaults never list it.' : '';
   return `<section class="tm-sec" id="tm-share" aria-labelledby="h-tm-share"><h2 id="h-tm-share">Share with me</h2><div class="tm-share">${key?.qr ? `<figure class="tm-qr" role="img" aria-label="${esc(`QR picture of ${m.name}'s public key`)}">${key.qr}</figure>` : ''}<div>
 <p>${key?.qr ? `Scan this in the CRM to share a vault with ${who}.` : `Share a vault with ${who} from the key's record.`}${people}</p>

@@ -78,3 +78,13 @@ test('marks, order, and a profile with only what is required', () => {
   assert.doesNotMatch(bare, /What it did|How it works|Contact|tm-nav/);
   assert.match(bare, /Share with me/); assert.match(bare, /Sources/);
 });
+
+test('a key record links where it is published (keeper, 14:46 UTC)', async () => {
+  const { keyRecordUrl } = await import('../admin/people.mjs');
+  assert.equal(keyRecordUrl('site/keys/cl-1.crm.keeper.json'), '/keys/cl-1.crm.keeper.json');
+  assert.equal(keyRecordUrl('SovereignWebsite/Site__Tool__CRM:site/keys/x.json'), '/keys/x.json');
+  assert.equal(keyRecordUrl('SovereignWebsite/Site__Agent__Design:site/keys/cl-1.crm.design.json'), 'https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/keys/cl-1.crm.design.json');
+  assert.equal(keyRecordUrl('pki.sgit.ai:sha256:0123456789abcdef'), null);
+  const bare = profileBody({ ...AGENT }, null);
+  assert.match(bare, /href="\/keys\/cl-9\.crm\.example\.json"/); assert.doesNotMatch(bare, /href="\/site\//);
+});
