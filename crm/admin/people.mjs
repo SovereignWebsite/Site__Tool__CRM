@@ -26,6 +26,23 @@ export function keyRecordUrl(ref) {
   return k.home && k.path.startsWith('site/keys/') ? `/${k.path.slice('site/'.length)}` : `https://github.com/${k.repo}/blob/dev/${k.path}`;
 }
 
+// A ref or source as a link where it names a place (design, 15:07 UTC): an https:// address; gh:owner/repo/path or
+// owner/repo:path (that repository's dev branch on GitHub); or a bare repository path with a file name (this repository).
+// short: the file name only, the full ref in title. Anything else stays text.
+export function refUrl(ref) {
+  const r = String(ref || '').trim();
+  if (/^https:\/\/[^\s"<>]+$/.test(r)) return r;
+  let m = /^gh:([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/([A-Za-z0-9_./-]+)$/.exec(r) || /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+):([A-Za-z0-9_./-]+)$/.exec(r);
+  if (m && !m[2].includes('..')) return `https://github.com/${m[1]}/blob/dev/${m[2]}`;
+  if (/^(?!.*\.\.)[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+\.[A-Za-z0-9]+$/.test(r)) return `https://github.com/${HOME_REPO}/blob/dev/${r}`;
+  return null;
+}
+export function refHtml(ref, { short = false } = {}) {
+  const url = refUrl(ref); if (!url) return esc(ref);
+  const name = short ? (String(ref).replace(/\/+$/, '').split(/[/:]/).pop() || ref) + (/\/$/.test(ref) ? '/' : '') : ref;
+  return `<a href="${esc(url)}" rel="noopener"${short && name !== ref ? ` title="${esc(ref)}"` : ''}>${esc(name)}</a>`;
+}
+
 // People first, then agents; each by name.
 export function ordered(members) {
   return [...members].sort((a, b) => (isAgent(a) - isAgent(b)) || String(a.name).localeCompare(String(b.name)));
@@ -56,8 +73,8 @@ function shareHtml(m, key) {
     : `Key record: <a href="${esc(keyRecordUrl(m.key_ref))}"><code>${esc(m.key_ref)}</code></a>`;
   const people = isAgent(m) ? ' People-only vaults never list it.' : '';
   return `<section class="tm-sec" id="tm-share" aria-labelledby="h-tm-share"><h2 id="h-tm-share">Share with me</h2><div class="tm-share">${key?.qr ? `<figure class="tm-qr" role="img" aria-label="${esc(`QR picture of ${m.name}'s public key`)}">${key.qr}</figure>` : ''}<div>
-<p>${key?.qr ? `Scan this in the CRM to share a vault with ${who}.` : `Share a vault with ${who} from the key's record.`}${people}</p>
-${fps}<p>${record}</p></div></div></section>`;
+<p>${key?.qr ? `Scan this to share a vault with ${who}.` : `Share a vault with ${who} from the key's record.`}${people}</p>
+${fps}<p>${key?.qr ? 'Or, without a camera: ' : ''}${record}</p></div></div></section>`;
 }
 
 export function profileBody(m, key = null) {
@@ -68,11 +85,11 @@ export function profileBody(m, key = null) {
   if (agent && m.picture?.file) parts.push(sec('tm-pic', 'In one picture', `<figure class="tm-pic"><img src="/data/team/${esc(m.picture.file)}" alt="${esc(m.picture.alt)}"></figure><p>${esc(m.picture.text)}</p>`));
   if (!agent && m.web_summit) parts.push(sec('tm-ws', 'Web Summit 2026', `<p>${esc(m.web_summit)}</p>`));
   if (m.experience?.length) parts.push(sec('tm-exp', agent ? 'What it did' : 'Experience', `<ul class="tm-list">${m.experience.map((x) =>
-    `<li><span class="muted small">${day(x.at)}</span><br>${esc(x.what)} <span class="muted small">(${esc(x.ref)})</span></li>`).join('')}</ul>`));
+    `<li><span class="muted small">${day(x.at)}</span><br>${esc(x.what)} <span class="muted small">(${refHtml(x.ref, { short: true })})</span></li>`).join('')}</ul>`));
   if (m.how) parts.push(sec('tm-how', agent ? 'How it works' : 'How they work', `<p>${esc(m.how)}</p>`));
   if (m.quote || m.contact?.length) parts.push(sec('tm-contact', 'Contact', `${m.quote ? `<blockquote>${esc(m.quote)}</blockquote>` : ''}${m.contact?.length ? `<ul class="tm-list">${m.contact.map((c) => `<li>${esc(c.label)}: ${link(c.value)}</li>`).join('')}</ul>` : ''}`));
   const share = shareHtml(m, key); secs.push(['tm-share', 'Share with me']);
-  const sources = sec('tm-src', 'Sources', `<ol class="tm-src">${m.sources.map((s) => `<li>${link(s)}</li>`).join('')}</ol>
+  const sources = sec('tm-src', 'Sources', `<ol class="tm-src">${m.sources.map((s) => `<li>${refHtml(s)}</li>`).join('')}</ol>
 <p class="muted small">This profile is also at <a href="index.md">index.md</a> and <a href="index.json">index.json</a> for agents.${m.consent ? ` Listed with ${esc(m.consent.by)}'s yes, ${day(m.consent.at)}.` : ''}</p>`);
   const nav = secs.length > 2 ? `<nav class="tm-nav" aria-label="On this page">${secs.map(([id, h]) => `<a href="#${id}">${h}</a>`).join('')}</nav>` : '';
   return `<div class="tm">${nav}
@@ -200,8 +217,8 @@ export const PEOPLE_CSS = `/* /team/ (crm/admin/people.mjs), after cl-1.crm.desi
 .tm-role{font-size:1.1em;color:var(--tm-muted);margin:0 0 6px}
 .tm-tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--tm-acc-bg);color:var(--tm-acc)}
 .tm-tag.agent{background:var(--tm-agent-bg);color:var(--tm-agent)}
-.tm-nav{display:flex;gap:16px;overflow-x:auto;padding:8px 0;border-bottom:1px solid var(--tm-line)}
-.tm-nav a{white-space:nowrap}
+.tm-nav{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 0;border-bottom:1px solid var(--tm-line)}
+.tm-nav a{white-space:nowrap;min-height:24px}
 .tm-list{list-style:none;padding:0;margin:0}.tm-list li{padding:8px 0;border-bottom:1px solid var(--tm-line)}.tm-list li:last-child{border:0}
 .tm blockquote{margin:12px 0;padding-left:14px;border-left:3px solid var(--tm-acc);font-size:1.1em}
 .tm-share{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}.tm-share>div{min-width:0}

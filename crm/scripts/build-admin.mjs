@@ -75,13 +75,29 @@ const readJson = (p) => { try { return JSON.parse(readFileSync(p, 'utf8')); } ca
 // a file that fails is left out and said so. The key comes from the published key file key_ref names in this checkout
 // (site/keys/<name>.json): its fingerprints, and a QR picture of the pki.sgit.ai/qr/key/v1 object the CRM reads. A key
 // in another repository or in the register is linked to, not read.
-export function keyFor(site, ref) {
-  const r = keyRefParts(ref); if (!r || !r.home || r.path.startsWith('team/')) return null; // this repository's site/keys/ or crm/team/keys/ only
-  const m = [null, r.path];
-  const k = readJson(join(site, m[1])), b = typeof k?.bundle === 'string' ? (() => { try { return JSON.parse(k.bundle); } catch { return null; } })() : (k?.bundle ?? (k?.encrypt && k?.sign ? k : null)); // a bundle inside, or the flat pki file (crm/team/keys)
-  if (!k || !b?.encrypt || !b?.sign) return null;
+// The key's fingerprints and QR from a published key file's JSON: a bundle inside, or the flat pki file (crm/team/keys).
+export function keyFromJson(k, file) {
+  if (!k || typeof k !== 'object' || /PRIVATE/.test(JSON.stringify(k))) return null;
+  const b = typeof k.bundle === 'string' ? (() => { try { return JSON.parse(k.bundle); } catch { return null; } })() : (k.bundle ?? (k.encrypt && k.sign ? k : null));
+  if (!b?.encrypt || !b?.sign) return null;
   const text = qrKey({ fp: k.signing_fingerprint, label: b.label || '', code: keyCode(b).code }), qr = qrcode(0, 'M'); qr.addData(text); qr.make();
-  return { fp: k.fingerprint || null, signing: k.signing_fingerprint || null, file: m[1], text, qr: qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) };
+  return { fp: k.fingerprint || null, signing: k.signing_fingerprint || null, file, text, qr: qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) };
+}
+// This repository's site/keys/ or crm/team/keys/ file, from the checkout.
+export function keyFor(site, ref) {
+  const r = keyRefParts(ref); if (!r || !r.home || r.path.startsWith('team/')) return null;
+  return keyFromJson(readJson(join(site, r.path)), r.path);
+}
+// Another repository's published key file, read from its dev branch on GitHub (design, 15:07 UTC: every profile's
+// Share with me carries the QR). Public files only; skipped with --offline, when the profile keeps its link alone.
+export async function remoteKeys(people, { offline = false, get = (u) => fetch(u, { signal: AbortSignal.timeout(10000) }) } = {}) {
+  if (offline) return people;
+  for (const x of people) {
+    if (x.key) continue;
+    const r = keyRefParts(x.member.key_ref); if (!r || r.home) continue;
+    try { const res = await get(`https://raw.githubusercontent.com/${r.repo}/dev/${r.path}`); if (res.ok) x.key = keyFromJson(await res.json(), `${r.repo}:${r.path}`); } catch { /* the link stays */ }
+  }
+  return people;
 }
 export function readPeople(site, log = (s) => console.error(s)) {
   const dir = join(site, 'site/data/team'); if (!existsSync(dir)) return [];
@@ -367,7 +383,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   const pageRecords = existsSync(pwDir) ? readdirSync(pwDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ rec: readJson(join(pwDir, f)), md: existsSync(join(pwDir, f.replace(/\.json$/, '.md'))) ? readFileSync(join(pwDir, f.replace(/\.json$/, '.md')), 'utf8') : '' })).filter((x) => x.rec?.schema === 'crm.page-workflow/1').map((x) => ({ ...x, rec: localRefs(x.rec, (p) => existsSync(join(ROOT, p))) })) : [];
   // The workshop (org-task0061): crm/workshop/<id>/experiment.json beside the piece's code, and the workshop's own files.
   const workshop = readWorkshop(join(ROOT, 'crm/workshop'));
-  const people = readPeople(site);
+  const people = await remoteKeys(readPeople(site), { offline });
   for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, workshop, people, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither

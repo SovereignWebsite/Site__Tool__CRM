@@ -121,3 +121,29 @@ test('key_ref in all its forms (the ontologist AX): served, linked on GitHub, an
     rmSync(s, { recursive: true, force: true });
   });
 });
+
+test('design 15:07 UTC: refs as short links, the QR for a key in another repository, a nav that wraps', async () => {
+  const { refHtml, refUrl } = await import('../admin/people.mjs');
+  const { remoteKeys } = await import('../scripts/build-admin.mjs');
+  assert.equal(refHtml('crm/admin/page-workflows/today.json', { short: true }), '<a href="https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/admin/page-workflows/today.json" rel="noopener" title="crm/admin/page-workflows/today.json">today.json</a>');
+  assert.equal(refUrl('gh:SovereignWebsite/Site__Agent__Conductor/site/factory/x/now.md'), 'https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/x/now.md');
+  assert.equal(refUrl('SovereignWebsite/Site__Agent__Design:site/keys/d.json'), 'https://github.com/SovereignWebsite/Site__Agent__Design/blob/dev/site/keys/d.json');
+  assert.match(refHtml('https://example.com/a/b/', { short: true }), />b\/<\/a>$/);
+  assert.equal(refHtml('commits 328e1a5 and 7158905', { short: true }), 'commits 328e1a5 and 7158905');
+  assert.equal(refUrl('crm/../x.json'), null); assert.equal(refHtml('<b>x</b>'), '&lt;b&gt;x&lt;/b&gt;');
+  // A key in another repository: fetched from its dev branch (public), the QR made from it; offline, the link alone.
+  const pm = JSON.parse((await import('node:fs')).readFileSync(join(ROOT, 'site/keys/cl-1.crm.pm.json'), 'utf8'));
+  const urls = [], people = [{ member: { ...AGENT, key_ref: 'SovereignWebsite/Site__Agent__Example:site/keys/x.json' }, key: null }];
+  await remoteKeys(people, { offline: true, get: async (u) => { urls.push(u); return { ok: true, json: async () => pm }; } });
+  assert.equal(people[0].key, null); assert.equal(urls.length, 0);
+  await remoteKeys(people, { get: async (u) => { urls.push(u); return { ok: true, json: async () => pm }; } });
+  assert.deepEqual(urls, ['https://raw.githubusercontent.com/SovereignWebsite/Site__Agent__Example/dev/site/keys/x.json']);
+  assert.match(people[0].key.qr, /^<svg/); assert.equal(parseQrText(people[0].key.text).fp, pm.signing_fingerprint);
+  const priv = [{ member: { ...AGENT, key_ref: 'O/R:site/keys/y.json' }, key: null }];
+  await remoteKeys(priv, { get: async () => ({ ok: true, json: async () => ({ ...pm, note: '-----BEGIN PRIVATE KEY-----' }) }) });
+  assert.equal(priv[0].key, null); // anything holding a private key is refused
+  const html = profileBody(people[0].member, people[0].key);
+  assert.match(html, /Scan this to share a vault with this agent\./); assert.match(html, /Or, without a camera: Key record: <a href="https:\/\/github\.com\/SovereignWebsite\/Site__Agent__Example\/blob\/dev\/site\/keys\/x\.json">/);
+  const { PEOPLE_CSS } = await import('../admin/people.mjs');
+  assert.match(PEOPLE_CSS, /\.tm-nav\{display:flex;flex-wrap:wrap/); assert.doesNotMatch(PEOPLE_CSS, /\.tm-nav\{[^}]*overflow-x/);
+});
