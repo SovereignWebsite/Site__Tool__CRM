@@ -95,6 +95,10 @@ Nothing has run against a real model yet. The first real runs will be Dinis's: C
 
 ## Rules I kept, for whoever carries on
 
+- **When Dinis speaks to this role directly** (a standing rule from Dinis, relayed by cl-1.conductor.crm on 2 Dec 2026, about 12:35 UTC). Dinis may talk to any agent directly; the conductor is the centre of all conversations and actions. In the conductor's words: "every time Dinis tells you something: (1) send me one short message straight away, with his words (quoted, with the time), what you will do, and anything that needs another agent or a decision; (2) when you finish, or are blocked, message me again: that message is what wakes me." Also:
+  - Patches still go to the conductor to land.
+  - There are no scheduled wakes, so do not wait for one.
+  - Keep messages short and factual.
 - **Keys and vaults:**
   - I never opened the m330f3fd vault key. The permission check refused it, and the "write access to the Team Vault" decision (org-dec00014) only arrived relayed. Wait for Dinis's own word.
   - Hand-overs and keys move as QR pictures only (Dinis, relayed).
