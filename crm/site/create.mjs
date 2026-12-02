@@ -53,11 +53,14 @@ export function nameScreen({ hasToken, loggedIn, noToken, demo = false }) {
     <p><button type="submit" class="big you-primary" id="cv-make">Make it</button></p>
   </fieldset></form>`;
   if (!loggedIn) return `<h1>Make a vault</h1><p>First make your key on <a href="#/me">You</a>; the vault is kept locked to it.</p>`;
-  if (!hasToken) return `<h1>Make a vault</h1><p class="warn">${esc(noToken)}</p><p><a href="#/me">Back to You</a></p>`;
+  // org-task0088 (Dinis Cruz, 2 Dec 2026: "I don't seem to have here the ability to create a new vault"): a browser with
+  // no access token kept is asked for it here, once, instead of being turned away; it is then kept, locked to its key.
   return `<h1>Name your vault</h1>
-  <p class="small muted">Step 1 of 3. A vault is where your team keeps its companies and contacts, shared with the people you choose.</p>
+  <p class="small muted">Step 1 of 3. A vault is where your team keeps its companies and contacts, shared with the people you choose. Only you and the people you share it with can open it; no agent has its key.</p>
   <form id="cv-form" class="open" autocomplete="off">
-    <label>Its name <input id="cv-name" required maxlength="60" placeholder="for example: Our leads"></label>
+    <label>Its name <input id="cv-name" required maxlength="60" placeholder="for example: Web Summit follow-ups"></label>
+    ${hasToken ? '' : `<label>The team's SG/Send access token <input id="cv-token" type="password" spellcheck="false" required autocomplete="off"></label>
+    <p class="small muted">Needed once to make a vault. It is kept in this browser, locked to your key. ${esc(noToken.replace(/^This browser has no access token yet\. /, ''))}</p>`}
     <p><button type="submit" class="big you-primary" id="cv-make">Make it</button></p>
     <p id="cv-status" class="muted" role="status"></p>
   </form>`;
@@ -88,10 +91,25 @@ export function shareScreen({ vault, known = [], added = [], codes = null, share
   <p><button type="button" class="big you-primary" id="cv-share"${all.length ? '' : ' disabled'}>Share with ${all.length} ${all.length === 1 ? 'person' : 'people'}</button> <button type="button" class="quiet" id="cv-skip">Not now</button></p>`;
 }
 
+// A vault made at #/create is for people only (cl-1.crm.design, org-task0088): the app never gives its key to an agent.
+// The manifest says confidential, so it asks for the passkey on each open, has no public read link, and the agent views
+// and the Ask panel's model are kept from it. files: newVaultFiles' output; the manifest is the one changed.
+export function peopleOnly(files) {
+  return files.map((f) => { if (f.path !== 'manifest.json') return f; const m = JSON.parse(f.text); m.confidential = true; return { ...f, text: JSON.stringify(m, null, 2) + '\n' }; });
+}
+export const PEOPLE_ONLY = 'Only you and the people you share it with can open it. No agent has its key.';
+export const PEOPLE_ONLY_SMALL = 'This app never gives the key to an agent. Anyone you share it with could still pass it on.';
+// Who holds a vault made here, for its row on You: "You and 1 person · no agents", or "Only you · no agents".
+export function holdersLine(shared = []) {
+  const n = shared.length;
+  return `${n ? `You and ${n} ${n === 1 ? 'person' : 'people'}` : 'Only you'} · no agents`;
+}
+
 // Screen 3.
 export function whereScreen({ vault, where }) {
   return `<h1>Where it lives</h1>
   <p class="small muted">Step 3 of 3. <strong>${esc(vault.name)}</strong></p>
   ${whereHtml(where, vault.id)}
+  ${vault.created ? `<p class="people-only">${esc(PEOPLE_ONLY)}</p><p class="small muted">${esc(PEOPLE_ONLY_SMALL)}</p>` : ''}
   <p><button type="button" class="big you-primary" data-openv="${esc(vault.id)}">Open ${esc(vault.name)}</button></p>`;
 }

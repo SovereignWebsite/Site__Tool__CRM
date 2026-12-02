@@ -29,10 +29,10 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const A = await browser('Pat Example'), B = await browser('Bo Example');
     const p = A.p, text = async (sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 
-    // No token: where it comes from, no field.
-    await go(p, BASE + '#/create');
-    check(/no access token yet\. It comes with the QR picture you were sent/.test(await text('main')), `${width} no token: "${await text('main')}"`);
-    check(!(await p.$('#cv-name')) && !(await p.$('input[type=password]')), `${width} no token: a field shows`);
+    // No token (org-task0088): the form asks for it once, beside the name, and says where it comes from; never a dead end.
+    await go(p, BASE + '#/create'); await settle(p, '#cv-name');
+    check(await text('main h1') === 'Name your vault' && !!(await p.$('#cv-token[type=password]')), `${width} no token: no name and token fields`);
+    check(/It comes with the QR picture you were sent/.test(await text('main')) && /no agent has its key/.test(await text('main')), `${width} no token: "${await text('main')}"`);
     // A token (made up), the service blocked: Make it fails in plain words.
     await p.evaluate(async () => { const PKI = await import('./pki.js'); await PKI.keep(await PKI.existingIdentity(), 'token:sg-send', 'made-up-' + 'token'); });
     await go(p, BASE + '#/create'); await settle(p, '#cv-name');

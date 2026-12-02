@@ -1,6 +1,6 @@
 // Browser check of You once a vault is held (org-task0080; the me record's states M and MM; cl-1.crm.design crm-ux-037 to
 // 039), at 390 and 1440 px: the h1, Your vaults with one Open each, More closed and holding the rest, Log out at the foot.
-// Without an access token there is no "Make a new vault" and no "Start a personal CRM vault"; with one, "Make a new vault"
+// "Make a new vault" is always the primary button (org-task0088); no "Start a personal CRM vault"; with a token, "Make a new vault"
 // shows. #/open#create opens on its create part, never the Lead board. Vault keys and the token are made up; the vault
 // service is never called.
 //   node crm/tests/browser-you-member.cjs   (built site at http://localhost:8765)
@@ -40,10 +40,11 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     for (const sel of ['section.how-it-looks', '#personal', 'a[href="#/open"]', 'a[href="send/"]', '[data-forgetv]', '[data-vaultapp]'])
       check(await p.$eval(sel, (x) => !!x.closest('details.you-more')).catch(() => false), `${width} M: ${sel} is not inside More`);
     check(!(await p.$('a[href="#/open#create"]')) && !/Start a personal CRM vault/.test(await text('main')), `${width} M: "Start a personal CRM vault" still shows`);
-    check(!(await p.$('a[href="#/create"]')), `${width} M: "Make a new vault" shows without a token`);
+    // Make a new vault is the primary button for every real browser (org-task0088); #/create asks for a token if needed.
+    check(await text('a.you-primary[href="#/create"]') === 'Make a new vault', `${width} M: no primary "Make a new vault"`);
     check(await p.$eval('#logout', (x) => !x.closest('details') && x.closest('.you-foot') && x.textContent.trim() === 'Log out').catch(() => false), `${width} M: Log out is not a link at the foot`);
     const visible = await p.$$eval('main button, main a.button', (xs) => xs.filter((x) => x.checkVisibility()).map((x) => x.textContent.trim()));
-    check(JSON.stringify(visible) === JSON.stringify(['Decide →', 'Open', 'Open', 'Share it', 'Log out']), `${width} M: visible choices ${JSON.stringify(visible)}`);
+    check(JSON.stringify(visible) === JSON.stringify(['Decide →', 'Open', 'Open', 'Share it', 'Make a new vault', 'Log out']), `${width} M: visible choices ${JSON.stringify(visible)}`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width} M: page is ${sw} px wide`);
 
     // MM: More opens on a press.

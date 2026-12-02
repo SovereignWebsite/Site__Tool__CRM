@@ -614,6 +614,8 @@ pre.agent-view { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px
 /* People with no team, agents or synthetic users: one line and a full-size button to Contacts (org-task0068). */
 .people-empty { margin: 16px 0; font-size: 17px; }
 a.button.you-primary { min-height: 44px; display: inline-flex; align-items: center; }
+/* The page's one primary action as a link (Make a new vault on You, org-task0088): filled, like a primary button. */
+a.button.you-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
 /* QA-002 via cl-1.crm.design (org-task0076): on short screens (under 700 px tall) only the name row and Ask stay at the
    top; the menu scrolls away with the page, so the sticky part stays under a fifth of an iPhone SE's height. */
 @media (max-height: 699px) {
