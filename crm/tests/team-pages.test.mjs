@@ -48,13 +48,14 @@ test('readPeople: checked files only, each with its key', () => {
 
 test('the pages: index, profiles, llms.txt and agent views; nothing invented, nothing unescaped, no session links', () => {
   const s = site(); const people = readPeople(s, () => {});
-  const files = peopleFiles(people, page);
+  const files = peopleFiles(people);
   const all = { ...files, ...views(files, peopleData(people), '2026-12-02T14:00:00Z') };
   assert.ok(all['team/index.html'] && all['team/sam-example/index.html'] && all['team/cl-9.crm.example/index.html'] && all['team/team.css']);
   assert.ok(all['team/index.md'] && all['team/sam-example/index.md'] && all['team/cl-9.crm.example/index.json']);
   const idx = all['team/index.html'];
   assert.ok(idx.indexOf('Sam Example') < idx.indexOf('cl-9.crm.example')); // people first
   assert.match(idx, /<meta name="twitter:card"/);
+  assert.doesNotMatch(idx, /Admin and build|class="next"/); assert.match(idx, /<a href="\/team\/" aria-current="page">Team<\/a>/); // the public shell (design, 14:36 UTC)
   const p = all['team/sam-example/index.html'], a = all['team/cl-9.crm.example/index.html'];
   assert.match(p, /<h2 id="h-tm-ws">Web Summit 2026<\/h2>/); assert.match(p, /<h2 id="h-tm-exp">Experience<\/h2>/); assert.doesNotMatch(p, /How they work/); // no "how": no section
   assert.match(p, /<li>Profile: https:\/\/example\.com\/sam\?a=1&amp;b=&quot;2&quot;<\/li>/); // a quote in it: text, not a link

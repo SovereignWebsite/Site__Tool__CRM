@@ -75,18 +75,84 @@ export function llmsTxt(members) {
     `- [${m.name}](https://crm.tool.sovereignweb.site/team/${m.id}/index.md): ${m.kind}, ${m.role}${m.line ? `. ${m.line}` : ''}`).join('\n')}\n`;
 }
 
-// The files for /team/, given build-admin's page() shell: { path: content }. people: [{ member, key }].
-export function peopleFiles(people, page) {
+// The public pages' shell (design, 14:36 UTC: /team/ is for people outside the team too): the public header with Team in
+// its nav, no admin nav and no "Next:" line; the public footer. The same share card and agent-view links as every page.
+const SITE = 'https://crm.tool.sovereignweb.site';
+export function publicPage({ path, title, description, h1, lead = '', body }) {
+  const url = `${SITE}${path}`, t = `${title}: CRM`, img = `${SITE}/assets/share/card-1200x630.jpg`;
+  return `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(t)}</title>
+<meta name="description" content="${esc(description)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="${url}">
+<meta property="og:title" content="${esc(t)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(t)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${img}">
+<link rel="canonical" href="${url}">
+<link rel="alternate" type="application/json" href="${path}index.json" title="Agent view (JSON, crm.view/1)">
+<link rel="alternate" type="text/markdown" href="${path}index.md" title="Agent view (Markdown)">
+<link rel="stylesheet" href="/policy/policy.css">
+<link rel="stylesheet" href="/app/brand/site-frame.css">
+<link rel="stylesheet" href="/team/team.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="/">CRM</a>
+  <nav class="own" aria-label="This site">
+    <a href="/app/">Open the CRM</a>
+    <a href="/learn/">Learn</a>
+    <a href="/how-to/">How to</a>
+    <a href="/team/"${path === '/team/' ? ' aria-current="page"' : ''}>Team</a>
+    <a href="/app/#/me">Open my invitation</a>
+  </nav>
+</header>
+<main id="main" class="tm-main">
+<h1>${esc(h1)}</h1>
+${lead ? `<p class="tm-lead">${lead}</p>` : ''}
+${body}
+</main>
+<footer>
+<nav class="site-links" aria-label="About this site">
+  <a href="/app/#/me">Open my invitation</a>
+  <a href="/agents/">Use with your AI</a>
+  <a href="/admin/">How this site was made</a>
+  <a href="/policy/">How this site is governed</a>
+</nav>
+<p class="agent-view">For agents: this page as <a href="${path}index.json">JSON</a> or <a href="${path}index.md">Markdown</a>, and the whole team in <a href="/team/llms.txt">llms.txt</a>.</p>
+A sovereign website, made with the <a href="https://sovereignwebsite.org/">open pattern</a>. Source: <a href="https://github.com/SovereignWebsite/Site__Tool__CRM">github.com/SovereignWebsite/Site__Tool__CRM</a>.
+</footer>
+</body>
+</html>
+`;
+}
+
+// The files for /team/: { path: content }. people: [{ member, key }].
+export function peopleFiles(people) {
   const members = people.map((x) => x.member);
   const files = {
-    'team/index.html': page({ path: '/team/', title: 'The team', description: 'The people and agents behind the CRM, each with a public profile and a key to share a vault with.', mark: 'Team', h1: 'The team',
-      next: 'open a profile to see what they do, and to share a vault with them.', body: indexBody(members), css: '/team/team.css' }),
+    'team/index.html': publicPage({ path: '/team/', title: 'The team', description: 'The people and agents behind the CRM, each with a public profile and a key to share a vault with.', h1: 'The team',
+      lead: 'The people and agents behind the CRM. Open a profile to share a vault with them.', body: indexBody(members) }),
     'team/team.css': PEOPLE_CSS,
     'team/llms.txt': llmsTxt(members),
   };
   for (const { member: m, key } of people) {
-    files[`team/${m.id}/index.html`] = page({ path: `/team/${m.id}/`, title: m.name, description: `${m.name}: ${m.role}.`.slice(0, 200), mark: m.kind === 'agent' ? 'Agent' : 'Person', h1: m.name,
-      next: `scan the key under Share with me to share a vault with ${m.kind === 'agent' ? 'this agent' : 'them'}, or go back to <a href="/team/">the team</a>.`, body: profileBody(m, key), css: '/team/team.css' });
+    files[`team/${m.id}/index.html`] = publicPage({ path: `/team/${m.id}/`, title: m.name, description: `${m.name}: ${m.role}.`.slice(0, 200), h1: m.name,
+      lead: `<a href="/team/">The team</a> · ${m.kind === 'agent' ? 'Agent' : 'Person'}`, body: profileBody(m, key) });
   }
   return files;
 }
@@ -99,6 +165,8 @@ export function peopleData(people) {
 }
 
 export const PEOPLE_CSS = `/* /team/ (crm/admin/people.mjs), after cl-1.crm.design's mock. Colours from /policy/policy.css where it has them. */
+.tm-main{max-width:880px;margin:0 auto;padding:0 16px 32px}
+.tm-lead{color:var(--muted);font-size:1.1em}
 .tm{--tm-line:#dcd9d0;--tm-panel:#fff;--tm-acc:#1f5f8b;--tm-acc-bg:#e5eef5;--tm-agent:#6b4fa0;--tm-agent-bg:#efeaf7;--tm-muted:#5d6068}
 @media (prefers-color-scheme:dark){.tm{--tm-line:#33373d;--tm-panel:#1d2024;--tm-acc:#7fb6dd;--tm-acc-bg:#1c2c38;--tm-agent:#b9a2e3;--tm-agent-bg:#2a2336;--tm-muted:#a3a6ad}}
 .tm .muted{color:var(--tm-muted)}
