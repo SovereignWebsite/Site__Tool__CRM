@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAsnbY5zgBNUHYGOYn/jQK\nrvUHh+2mODVs/si7IJaCo4xnK3zxFgs/7wIJ1/1lNgJbsnCMKLcXuTnEjQ2El09/\nntIhAkG2aiRwmwrh5aoZgp08DHvdUHSDC5ATX6m5do7UqOa0lofxB/LDRDnx5T5x\n4+F1Hi2ewJJF2y4kDsKufTLwMzhmha0l/LOFCxYv9ofJ/kdl0Cnj4OkkdzpuBdkA\nCJ1v7Ns+dUxGDGB05i3HSydIrJp9BBMMoWtLbGbirdv1h2WUko0e651jZHvrT95/\nffvA1yNaiibxLHBFPDDindo3MCHGW2zyI5CptnHPFagM+F7zDOkL74fjoqzFrdXN\nOaz9q/+6KMWgf5l2klqgPpJlxd9oHgrDT59Z3KzJgvSDfhjrcqUoUJRGQF7LSlXg\npr4eLKapnClEzUuX0CI75l4/V4/uQOWtVa4YxBqwj5sgRfGjos1V7jdx3gexeMJ9\nmnUTzDgCnAPK8GHVmjMP14hyb1I8SGX40UsHDgciOVsl5gPaqnqQ7TZcs1T5Cr2b\nSL4dRXjDSFnxz1twKAGN+Si+Al/H6RrSREhkpJHEV0cNFRXio17mrd16CKfo9cpi\ntlcMgvAZb79d1bPH+ej4U3VQiGPgve0sjuV0eET9sNbVzMfDW7IkhyPThTfkAsq1\ntx8oZqdYVvCXyccI77gETckCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+  "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE78cmGG3hj+S7C4o0B95+ghHxjKYO\nAqtM3d/DF4PPON1A273ekgV5tf1L+s380zMpofe6BX0jliKQgE8Ekq6c9w==\n-----END PUBLIC KEY-----\n",
+  "label": "cl-1.crm.pm",
+  "fingerprint": "sha256:62a5b4cc94fd721f",
+  "signing_fingerprint": "sha256:dec86755dbf3d979"
+}
