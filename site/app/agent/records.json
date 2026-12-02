@@ -65,12 +65,6 @@
   "question": "Who do we know, and who needs us next?",
   "ux_level": 3
  },
- "team": {
-  "route": "/team/",
-  "name": "The team",
-  "question": "Who is on the team, and how do I share a vault with them?",
-  "ux_level": 0
- },
  "today": {
   "route": "#/today",
   "name": "Today",
