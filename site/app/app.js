@@ -1278,7 +1278,12 @@ function wireActions() {
       st.textContent = items.length > 1 ? `Opening ${i + 1} of ${items.length}…` : 'Opening…';
       const why = (m) => (items.length > 1 ? `${it.label}: ${m}` : m); // one code: the reason alone, no "the text:" in front
       if (it.error) { failed.push(why(it.error)); continue; }
-      try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name);
+      // A vault shared browser to browser (org-task0088 (c); Dinis answered org-dec00058 "both": known first, confirm
+      // otherwise; cl-1.crm.vault-app's receive rules): a sender whose key this browser already verified in the open
+      // vault opens at once; any other asks the person, never automatically, to compare the key with the sender.
+      const confirmSender = async ({ groups }) => window.confirm(`Sealed by a browser this page does not know (key ${groups}).\n\nOpen it only if the person who shared it sent you this picture: compare the key with them by phone or in person.\n\nOpen it?`);
+      try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name, { confirm: confirmSender, knownKeys: MODE === 'vault' ? (V?.keys || []) : [] });
+        if (!r.added.length && r.kept?.length) { const mine = await ME.vaults(); for (const k of r.kept) failed.push(`you already have ${mine.find((v) => v.id === k)?.name || 'that vault'}: kept yours`); continue; }
         if (!r.added.length) { OBS.record('open-fail', { page: 'me', reason: 'no-key' }); failed.push(why(`from ${r.from}, but there was no vault key in it`)); continue; }
         OBS.record('open-ok', { page: 'me' });
         for (const v of r.added) if (!all.some((x) => x.id === v.id)) all.push(v);
