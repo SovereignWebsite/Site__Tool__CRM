@@ -1145,7 +1145,8 @@ function wireCreate() {
       const saved = await ME.savedToken(), typed = $('#cv-token')?.value.trim() || '', token = saved || typed;
       if (!token) throw new Error(NO_TOKEN);
       // People only (org-task0088): the manifest says confidential; no agent is given its key.
-      const { key } = await createCrmVault(token, CV_.peopleOnly(newVaultFiles({ owner: myName() || 'me', at: nowIso(), name })), { name });
+      const ownerFp = (await existingIdentity())?.bundle?.signing_fingerprint || null; // owner_fp: ownsVault then reads this browser as owner
+      const { key } = await createCrmVault(token, CV_.peopleOnly(newVaultFiles({ owner: myName() || 'me', at: nowIso(), name, owner_fp: ownerFp, access: 'people' })), { name });
       await ME.addVault(key, name, 'crm', { created: true }); // made here: ownsVault reads this browser as its owner
       if (!saved && typed) { const id = await existingIdentity(); if (id) await keep(id, 'token:sg-send', typed); } // asked once, kept locked to the key
       CREATE = null; location.hash = `#/create?share=${encodeURIComponent(String(key).trim().split(':').pop())}`; // the id, as addVault keeps it
@@ -1165,16 +1166,28 @@ function wireCreate() {
   for (const c of document.querySelectorAll('input[name="cv-who"]')) c.addEventListener('change', count);
   $('#cv-share')?.addEventListener('click', async (ev) => {
     const all = [...(CREATE.known || []), ...CREATE.added], picked = [...document.querySelectorAll('input[name="cv-who"]:checked')].map((c) => all[+c.value]).filter(Boolean);
-    ev.target.disabled = true; st('Sealing…');
-    const codes = [], done = [], failed = [];
+    ev.target.disabled = true; st('Opening the vault…');
+    // Always with the open vault (org-task0088, cl-1.crm.vault-app): a people-only vault is never sealed to an agent's key,
+    // and who holds it goes in its crm/holders.json. Nothing is sealed if the vault cannot be opened or written.
+    let vault, files, v, token;
+    try {
+      token = await ME.savedToken(); if (!token) throw new Error(NO_TOKEN);
+      vault = await openVault(await ME.vaultKey(CREATE.vault.id)); files = await readAll(vault); v = readVault(files);
+    } catch (e) { ev.target.disabled = false; return st('Not shared: could not open the vault (' + (e?.message || e) + ').', true); }
+    st('Sealing…');
+    const askKind = async (label) => (window.confirm(`Is ${label} a person?\n\nOK: a person. Cancel: an agent, which this vault is not shared with.`) ? 'person' : 'agent');
+    const codes = [], done = [], failed = []; let holders = null;
     for (const p of picked) {
       try {
         const who = await ME.readTheirKey(p.code).catch(() => null), label = p.label && p.label !== 'Someone' ? p.label : who?.label || p.label || 'Someone';
-        const r = await ME.sealVaultFor(p.code, CREATE.vault.id, CREATE.vault.name); // vault-app's: { code, qrText, to: their fingerprint }
+        const r = await CV_.shareOne({ seal: ME.sealVaultFor, code: p.code, vaultId: CREATE.vault.id, name: CREATE.vault.name, v, label, askKind }); // { code, qrText, to, kind, holders }
         codes.push({ label, src: shareQr(r.qrText) }); done.push({ fp: r.to, label });
+        // the next person's holders file builds on this one
+        if (r.holders?.[0]) { holders = r.holders[0]; files = { ...files, [holders.path]: holders.text }; v = readVault(files); }
       }
       catch (e) { failed.push(`${p.label}: ${e?.message || e}`); }
     }
+    if (holders) { try { await writeFiles(vault, token, [{ path: holders.path, text: holders.text }]); } catch (e) { failed.push(`who holds it was not saved in the vault: ${e?.message || e}`); } }
     if (done.length) CV_.noteShared(store(), CREATE.vault.id, done);
     if (!codes.length) { ev.target.disabled = false; return st('Not shared. ' + failed.join('; '), true); }
     CREATE.codes = codes; CREATE.added = []; route();
