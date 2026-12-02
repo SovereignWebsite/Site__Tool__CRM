@@ -158,3 +158,13 @@ export function personForm(orgNames = []) {
     <label>Where you met <span class="muted">(optional)</span> <input id="ap-met" maxlength="200" placeholder="for example: Web Summit, day one"></label>
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
 }
+
+// "Check who shared this" (cl-1.crm.design, 13:17 UTC): shown in the page, never a browser dialog, when a vault comes
+// from a browser this page does not know. The sender's key in 4-character groups, large; one line; "Open it" and
+// "Don't open", with focus on "Don't open" (the page puts it there). "Don't open" keeps nothing.
+export function checkSenderPanel(groups) {
+  return `<section class="check-sender" role="group" aria-labelledby="h-check-sender"><h2 id="h-check-sender">Check who shared this</h2>
+  <p class="key-groups" aria-label="The key that shared it">${esc(groups)}</p>
+  <p>Compare this with the person who shared it, by phone or in person.</p>
+  <p><button type="button" data-sender="yes">Open it</button> <button type="button" class="quiet" data-sender="no">Don't open</button></p></section>`;
+}

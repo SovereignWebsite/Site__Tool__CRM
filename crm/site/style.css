@@ -653,3 +653,8 @@ button.linkish { background: none; border: 0; padding: 0; min-height: 44px; colo
 .cv-who { margin: 4px 0 12px; }
 main h1[tabindex="-1"]:focus { outline: none; }
 code.not-here { overflow-wrap: anywhere; }
+
+/* Check who shared this (org-task0088, design): the sender's key, large, to compare by phone or in person. */
+.check-sender { border: 2px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+.check-sender h2 { margin-top: 0; }
+.check-sender .key-groups { font: 600 22px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; word-spacing: .3em; overflow-wrap: anywhere; }
