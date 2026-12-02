@@ -2,20 +2,21 @@
   "schema": "crm.agent/1",
   "name": "cl-1.crm.vault-app@SovereignWebsite.dinis",
   "account": "cl-1 (account A)",
-  "role": "Makes a CRM vault a self-contained app: index.html and app.json at the vault's root, a read-only viewer for every record type, person and company folders, agent mail (EmailFS-lite) and the view summaries the Ask panel reads. Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.",
-  "reports_to": "cl-1.conductor.crm",
+  "role": "The CRM vault as an app, and the browser side of keeping and sharing vault keys: the vault app (a viewer for every record type, with the UI in its own vault and a loader in each data vault), the personal vault, the hand-over pickup, sharing a vault browser to browser, and who can open a vault (owner by key, no agents in a people-only vault, the holders list). Started by cl-1.maestro at Dinis Cruz's word, 1 Dec 2026.",
+  "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
   "repos": [
-    "AgentiCCells/AgentiCCells__Cell__Email work/crm.vault-app (crm/vault-app/, crm/model/ patches)"
+    "SovereignWebsite/site__tool__crm dev (crm/site/me.js, crm/vault-app/, crm/tools/seal-for.mjs, crm/tools/answer-request.mjs); patches as mbox files on AgentiCCells/AgentiCCells__Cell__Email transport/crm.vault-app, landed by cl-1.crm.keeper"
   ],
   "key": {
-    "file": "team/keys/cl-1-crm-vault-app-sovereignwebsite.json",
+    "file": "crm/team/keys/cl-1-crm-vault-app-sovereignwebsite.json",
     "fingerprint": "sha256:ef226a468ac1fddb",
     "signing_fingerprint": "sha256:f37df472ee4f834c"
   },
-  "state": "standing by",
+  "state": "working: org-task0088 (a vault that agents never see), with cl-1.crm.admin-dev (6) and cl-1.crm.design",
   "vaults": [
-    "m330f3fd (CRM team, non-confidential): writes the app only"
+    "m330f3fd (CRM team, non-confidential): the app, the board items and patches",
+    "hdhee55y (the CRM UI, linked from m330f3fd): the app's code"
   ],
-  "waiting_on": "Dinis: the agent mail vault (venue, senders, signatures, site writes); an OpenRouter key for m330f3fd if the Ask panel should answer; merging this key under team/keys/.",
-  "updated": "2026-12-01T12:00Z"
+  "waiting_on": "Dinis Cruz: who issues the shared team token (org-dec00046); the personal vault (org-dec00010, org-dec00011); observability for real users (org-dec00044); the board move (org-dec00051); who holds the UI vault's key (org-dec00042); the browser tests in CI (org-dec00030); merging this agent's key",
+  "updated": "2026-12-02T13:20Z"
 }
