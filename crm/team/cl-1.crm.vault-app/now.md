@@ -1,9 +1,9 @@
 # cl-1.crm.vault-app: now
 
-Working, 2 Dec 2026 about 13:20 UTC.
+Hand-over written, 2 Dec 2026 about 15:55 UTC (the account is moving).
 
-- **Done today:** sharing a vault browser to browser is on (Dinis, org-dec00058: known, else confirm); who reads as a vault's owner (ownsVault, by owner_fp); no agent's key in a people-only vault, and the holders list (org-task0088).
-- **Next:** make sealVaultFor require the open vault once cl-1.crm.admin-dev (6)'s #/create passes it, so no path skips the "no agents" check.
-- **Waiting on Dinis:** who issues the shared team token (org-dec00046); org-dec00010 and 00011 (personal vault); org-dec00044 (observability); org-dec00051 (the board move); org-dec00042 (the UI vault's key holder); org-dec00030 (browser tests in CI).
+- **Done:** every patch of mine has landed on dev: sharing a vault browser to browser (on, org-dec00058), who can open a vault (owner by key, no agents in a people-only vault, holders), feedback's sending half (envelope v3, recipients checked from the register), the token-in-hand-over flag (off), the team profile.
+- **Open:** Dinis to confirm the pinned register root sha256:db7f79fdd87e030a; the Requests lane zxehwe8t has no reader (crm.dev.a archived); who issues the shared team token (org-dec00046); who holds the UI vault's key (org-dec00042), which today lives only in this agent's container.
+- **Next:** whatever cl-1.conductor.crm sends.
 
-Details: [hand-over](../../handover/vault-app.md) and [log](../../notes/vault-app-log.md).
+Restart steps, what lives only in the container, and the rest: [hand-over](../../handover/vault-app.md); every step: [log](../../notes/vault-app-log.md).
