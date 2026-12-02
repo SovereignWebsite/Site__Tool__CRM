@@ -13,10 +13,9 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const SITE_ME = 'https://crm.tool.sovereignweb.site/app/#/me';
 const KEY = (vid) => `crm.shared.${vid}`;
 
-// Browser-to-browser share is held until Dinis decides who may hand a vault's key to another browser (org-dec00058): a
-// receiving browser opens only codes signed by the keepers. me.js shareFrom() says which modes are on (the vault app's one
-// switch, localStorage crm.flag.share-from; for testing 'known,confirm'); sealVaultFor seals only with 'known' or 'confirm'.
-// Off: step 2 names who to ask Dinis for.
+// Browser-to-browser share is on: Dinis answered org-dec00058 "Both: known, else confirm" (about 12:31 UTC 2 Dec 2026).
+// me.js shareFrom() says which modes are on; localStorage crm.flag.share-from can only narrow them, for testing (for
+// example 'keeper'). sealVaultFor seals only with 'known' or 'confirm'. Narrowed to the keeper: step 2 names who to ask.
 export const canShare = (modes = []) => (modes || []).some((m) => m === 'known' || m === 'confirm');
 
 // Who else holds a vault this browser made: [{ fp, label, at }], kept in this browser (not secret: fingerprints and names).
