@@ -14,7 +14,7 @@ test('profile: the demo is the owner\'s view; an invite link in the demo is an i
 test('profile: a personal vault, or this browser\'s key as the trust root or the root person\'s key, is owner; never a typed name', () => {
   const fp = 'sha256:0123456789abcdef', other = 'sha256:fedcba9876543210';
   assert.equal(FV.profileFor({ mode: 'vault', vaultRole: 'crm' }), 'owner');
-  assert.equal(FV.profileFor({ mode: 'vault', manifest: { owner: 'Dinis Cruz' }, name: 'Dinis Cruz' }), 'member');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { owner: 'Dinis Cruz' }, name: 'Dinis Cruz' }), 'power', 'a typed name is never proof; a vault with no recorded owner reads as power');
   assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp } }, fp }), 'owner');
   assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp: other } }, fp }), 'member');
   const v = { keys: [{ person: 'pa01', fp }], people: [{ id: 'pb02', keys: [{ fp: other }] }] };
@@ -22,7 +22,11 @@ test('profile: a personal vault, or this browser\'s key as the trust root or the
   assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp: 'sha256:1111111111111111', person: 'pb02' } }, fp: other, v }), 'owner');
   assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { person: 'pb02' } }, fp, v }), 'member');
   assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp } }, fp: '' }), 'member');
-  assert.equal(FV.profileFor({ mode: 'vault', vaultRole: 'team' }), 'member');
+  assert.equal(FV.profileFor({ mode: 'vault', vaultRole: 'team' }), 'power', 'a team vault with no trust_root and no owner_fp: power, nothing hidden');
+  assert.equal(FV.profileFor({ mode: 'vault', vaultRole: 'team', manifest: { owner_fp: other }, fp }), 'member', 'an owner is recorded and it is not this browser');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp: other } }, fp, owns: 'created' }), 'owner', 'made in this browser (ownsVault)');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: {}, owns: 'root' }), 'owner');
+  assert.equal(FV.profileFor({ mode: 'vault', manifest: { trust_root: { fp: other } }, fp, owns: 'nonsense' }), 'member', 'only root or created count');
   assert.equal(FV.personByKey(v, other), 'pb02');
   assert.equal(FV.personByKey(v, ''), null);
 });

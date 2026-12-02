@@ -16,14 +16,19 @@ export function personByKey(v, fp) {
   if (k?.person) return k.person;
   return (v.people || []).find((p) => Array.isArray(p?.keys) && p.keys.some((x) => x && x.fp === fp))?.id || null;
 }
-export function profileFor({ mode = 'demo', manifest = null, vaultRole = '', invited = false, fp = null, v = null } = {}) {
+// owns: me.js ownsVault's answer for this browser ('root', 'created' or null; cl-1.crm.vault-app, display only).
+// A real vault that records no owner (no trust_root, no owner_fp) reads as "power" (Dinis Cruz, 2 Dec 2026, via
+// cl-1.conductor.crm and cl-1.crm.design: the first users are power users; nothing is hidden), never a bare member.
+export function profileFor({ mode = 'demo', manifest = null, vaultRole = '', invited = false, fp = null, v = null, owns = null } = {}) {
   if (mode === 'demo') return invited ? 'invitee' : 'owner';
   if (vaultRole === 'crm' || vaultRole === 'personal' || manifest?.schema === 'crm.personal/1') return 'owner';
+  if (owns === 'root' || owns === 'created') return 'owner';
   const root = manifest?.trust_root;
   if (fp && root && typeof root === 'object') {
     if (root.fp === fp) return 'owner';
     if (root.person && personByKey(v, fp) === root.person) return 'owner';
   }
+  if (!(root && typeof root === 'object') && !manifest?.owner_fp) return 'power';
   return 'member';
 }
 
@@ -115,7 +120,8 @@ export const FIRST_ROW = 4;
 export function mayUse(profile, usable, { team = false } = {}) {
   if (profile === 'invitee') return [];
   const ids = (usable || []).map((x) => x?.id).filter((id) => typeof id === 'string' && MENU_HREFS[id] && id !== 'me');
-  if (profile === 'owner') for (const x of OWNER_NAV) if (!ids.includes(x.id)) ids.push(x.id);
+  // An owner or a power user may use every page this site has (nothing hidden): the vault's own first, then the rest.
+  if (profile === 'owner' || profile === 'power') for (const id of [...OWNER_NAV.map((x) => x.id), ...Object.keys(MENU_HREFS)]) if (id !== 'me' && !ids.includes(id)) ids.push(id);
   return ids.filter((id) => !(profile === 'member' && (MEMBER_NEVER.includes(id) || (id === 'people' && !team))));
 }
 export function keepAll(profile, menu, usable, opts = {}) {
@@ -123,6 +129,7 @@ export function keepAll(profile, menu, usable, opts = {}) {
   const titles = new Map((usable || []).filter((x) => x && typeof x.id === 'string').map((x) => [x.id, x.title || x.id]));
   if (profile === 'owner') for (const x of OWNER_NAV) titles.set(x.id, x.title);
   if (profile === 'member') titles.set('people', TEAM_TITLE);
+  for (const [id, t] of Object.entries(MENU_TITLES)) if (!titles.has(id)) titles.set(id, t);
   const you = menu.items.filter((x) => x.id === 'me');
   let items = menu.items.filter((x) => x.id !== 'me'), more = [...menu.more];
   const shown = new Set([...items, ...more].map((x) => x.id));
@@ -131,6 +138,8 @@ export function keepAll(profile, menu, usable, opts = {}) {
   return { items: [...items, ...(you.length ? you : [{ id: 'me', title: 'You' }])], more };
 }
 // The pages this site has, by menu id (the app's menu and the agent views share it).
+// The pages' own names, for a page the vault's menu does not list (sectionsFor gives the rest).
+export const MENU_TITLES = { decisions: 'Decisions', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads' };
 export const MENU_HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
 // The menu a person sees, from the model's uxFor (or null) and the vault's sections (the model's sectionsFor).
 export const myMenu = (profile, ux, sections, opts = {}) => menuFor(profile, ux, (sections || []).filter((x) => MENU_HREFS[x?.id]), opts);
@@ -161,7 +170,7 @@ export function lookFor(ux, { designs = [], themes = [] } = {}) {
 // The one read-only line on You (rule 4): "How it looks for you: <design>, <theme>. <why>" from a file, or "Built-in for
 // members" (owners, invitees) with none. Plain text; the caller escapes it. labels maps a design or theme to its name.
 export function uxLine(ux, profile, { designs = [], themes = [], labels = {} } = {}) {
-  const who = { owner: 'owners', invitee: 'invitees', member: 'members', power: 'members' }[profile] || 'members';
+  const who = { owner: 'owners', invitee: 'invitees', member: 'members', power: 'power users' }[profile] || 'members';
   if (!ux || !String(ux.from || '').startsWith('ux/')) return `Built-in for ${who}`;
   const look = lookFor(ux, { designs, themes }), name = (x) => labels[x] || (x ? x[0].toUpperCase() + x.slice(1) : '');
   const parts = [look.design, look.theme].filter(Boolean).map(name);
