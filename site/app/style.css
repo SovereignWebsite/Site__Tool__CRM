@@ -408,7 +408,7 @@ html[data-theme="map"] { color-scheme: dark; --bg: #0f2233; --fg: #eef3f7; --mut
   --raise: #132b40; --accent-soft: #23405a; --warn-soft: #4a2420; --brass: #f0c66e; --brass-soft: #3d3420; --sky: #8fd0ff; --sky-soft: #183a55; --band: #e3b45a; --band-ink: #0f2233; --focus: #8fd0ff;
   --serif: ui-serif, Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
 html[data-theme="map"] body { background-image: linear-gradient(var(--chip) 1px, transparent 1px), linear-gradient(90deg, var(--chip) 1px, transparent 1px); background-size: 32px 32px; }
-html[data-theme="map"] button:not(.quiet):not(.mode) { color: var(--bg); }
+html[data-theme="map"] button:not(.quiet):not(.mode):not(.nav-more-btn) { color: var(--bg); }
 html[data-theme="map"] .bar-fill { background: var(--accent); }
 
 /* Night: the dark mode. */
@@ -595,9 +595,21 @@ details.step3 > summary { cursor: pointer; font-weight: 600; min-height: 44px; d
 pre.agent-view { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--chip); max-width: 100%; box-sizing: border-box; }
 .agent-view-links { margin-top: 32px; }
 /* The member menu's More fold (org-task0064, crm-ux-035): Import, Unlinked threads and Hot list. */
-.nav-more { position: relative; }
-.nav-more > summary { cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; padding: 2px 6px; color: var(--muted); }
-.nav-more[open] > a { display: flex; min-height: 40px; align-items: center; padding: 2px 6px; }
+/* More: a dropdown that floats under its button, never pushing the bar (org-task0087); in the phone drawer, a listed group. */
+.nav-more { position: relative; display: inline-flex; }
+.nav-more-btn { min-height: 40px; padding: 6px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.nav-more-btn::after { content: " \25BE"; }
+.nav-more-btn[aria-expanded="true"], .nav-more.here .nav-more-btn { color: var(--fg); background: var(--chip); }
+.nav-more-panel { position: absolute; top: 100%; right: 0; z-index: 30; min-width: 13rem; display: flex; flex-direction: column; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.nav-more-panel[hidden] { display: none; }
+.bar nav .nav-more-panel a { display: flex; min-height: 40px; padding: 6px 10px; white-space: nowrap; }
+.nav-more-h { display: none; }
+@media (max-width: 640px) {
+  .nav-more { display: block; }
+  .nav-more-btn { display: none; }
+  .nav-more-panel, .nav-more-panel[hidden] { display: flex; position: static; min-width: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
+  .nav-more-h { display: block; margin: 10px 6px 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+}
 .challenged h2 b { margin-left: 6px; }
 /* People with no team, agents or synthetic users: one line and a full-size button to Contacts (org-task0068). */
 .people-empty { margin: 16px 0; font-size: 17px; }

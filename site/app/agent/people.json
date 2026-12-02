@@ -34,7 +34,38 @@
     "route": "#/me"
    }
   ],
-  "more": []
+  "more": [
+   {
+    "id": "hot",
+    "title": "Hot list",
+    "route": "#/hot"
+   },
+   {
+    "id": "follow-ups",
+    "title": "Follow-ups",
+    "route": "#/follow-ups"
+   },
+   {
+    "id": "contacts",
+    "title": "Contacts",
+    "route": "#/contacts"
+   },
+   {
+    "id": "outbox",
+    "title": "Outbox",
+    "route": "#/outbox"
+   },
+   {
+    "id": "import",
+    "title": "Import",
+    "route": "#/import"
+   },
+   {
+    "id": "threads",
+    "title": "Unlinked threads",
+    "route": "#/threads"
+   }
+  ]
  },
  "next": [
   {

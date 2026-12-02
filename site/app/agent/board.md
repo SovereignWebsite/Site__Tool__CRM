@@ -6,7 +6,7 @@ Question this page answers: Where is each lead, and what moves it on?
 
 Page: #/board
 
-Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me)
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me), More: Hot list (#/hot), Follow-ups (#/follow-ups), Contacts (#/contacts), Outbox (#/outbox), Import (#/import), Unlinked threads (#/threads)
 
 ## Next
 

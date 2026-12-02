@@ -6,7 +6,7 @@ Question this page answers: What is waiting for me to decide, and what was decid
 
 Page: #/decisions
 
-Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me)
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me), More: Hot list (#/hot), Follow-ups (#/follow-ups), Contacts (#/contacts), Outbox (#/outbox), Import (#/import), Unlinked threads (#/threads)
 
 ## Next
 

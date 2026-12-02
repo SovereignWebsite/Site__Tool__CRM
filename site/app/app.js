@@ -1901,6 +1901,20 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest?.('button[id]'); if (b && !document.querySelector('.demo-member')) FV.noteSeen(store(), VAULT_ID, 'clicked', b.id);
 });
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
+// More, as a dropdown (org-task0087): the button opens and closes its panel; Esc, a click outside and choosing an item
+// close it, and focus goes back to the button (except when an item was chosen: the page then takes focus).
+function moreOpen(open, { focus = false } = {}) {
+  const btn = document.querySelector('.nav-more-btn'), panel = document.getElementById('nav-more-panel'); if (!btn || !panel) return;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false'); panel.hidden = !open;
+  if (open) panel.querySelector('a')?.focus(); else if (focus) btn.focus();
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('.nav-more-btn');
+  if (btn) { moreOpen(btn.getAttribute('aria-expanded') !== 'true'); return; }
+  if (e.target.closest?.('.nav-more-panel a')) { moreOpen(false); return; }
+  if (!e.target.closest?.('.nav-more')) moreOpen(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.nav-more-btn[aria-expanded="true"]')) moreOpen(false, { focus: true }); });
 $('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
 loadDemo().then(async () => {
   addEventListener('hashchange', route);
