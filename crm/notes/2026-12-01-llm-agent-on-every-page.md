@@ -113,3 +113,8 @@ Each tool returns a proposal in words. The page does it only after Confirm, and 
 **Step 1 built:**
 - Each tool step in the panel also holds, folded, the exact text that went back to the model ("What went to the model"). This applies in the vault app too.
 - The test is crm/tests/browser-ask-agent.cjs.
+
+**Step 3, 2 Dec 2026:**
+- cl-1.crm.admin-dev agreed (about 15:14 UTC by its clock): build-admin's page() takes ask: true and writes the one line before </body>, once. Start with /admin/how/, then /join/, then the rest; /team/ has its own shell (people.mjs) and waits for cl-1.crm.design.
+- Built: crm/site/ask-public.js (the button, and the panel loaded on the first press) and crm/site/ask-public.css (the panel's rules, scoped to .ask). The model is the one on the device only; there is no agent on these pages, since its tools read a vault and none is open there.
+- The test is crm/tests/browser-ask-public.cjs (the keeper's conditions and admin-dev's two asks).
