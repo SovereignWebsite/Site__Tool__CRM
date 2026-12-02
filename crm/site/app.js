@@ -898,6 +898,9 @@ async function mePage(query) {
   const hasToken = dm ? dmToken : await kept('token:sg-send').catch(() => false);
   const dmBar = dm ? `<section class="demo-member" aria-label="Demo"><p class="small"><strong>This is a demo of a member's You page.</strong> The person, the key and the vault are made up, and nothing is kept.
     ${dmToken ? '<a href="#/me?demo=member">Without one</a>' : '<a href="#/me?demo=member&amp;token=1">With an access token</a>'} · <a href="#/me?demo=owner">Back to your own You</a></p></section>` : '';
+  // A quiet Share it on every vault this browser holds (cl-1.conductor.crm, from onboarding's live check, 2 Dec 2026:
+  // Dinis must share vaults he was given, not only ones he made); the amber where-line already carries one; never the
+  // personal vault, which is only this person's.
   const openBtn = (v) => dm ? '<a class="button small" href="#/today">Open</a>' : MODE === 'vault' && VAULT_ID === v.id ? '<span class="badge ok">Open now</span>' : `<button type="button" class="small" data-openv="${esc(v.id)}">Open</button>`;
   return `<h1>You${dm ? `: ${DEMO_MEMBER} (demo)` : myName() ? ': ' + esc(myName()) : ''}</h1>
   ${dm ? demoNextPane() : nextPane()}
@@ -905,7 +908,8 @@ async function mePage(query) {
   ${added}
   ${dm ? '' : '<section id="pickup" class="pending" hidden aria-live="polite"></section>'}
   <h2>Your vaults</h2>
-  <ul class="list vaults">${list.map((v) => `<li><strong>${esc(v.name)}</strong>${!dm && v.created === true ? ` <span class="muted small holders">${esc(CV_.holdersLine(CV_.sharedWith(store(), v.id)))}</span>` : ''} ${openBtn(v)}${CV_.whereHtml(CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), v.id)}</li>`).join('')}</ul>
+  <ul class="list vaults">${list.map((v) => { const where = CV_.whereItLives(v, dm ? [] : CV_.sharedWith(store(), v.id), { inKeys: !dm && !!ME.personalVault() }), share = !dm && where.tone !== 'warn' && v.id !== ME.personalVault()?.id;
+    return `<li><strong>${esc(v.name)}</strong>${!dm && v.created === true ? ` <span class="muted small holders">${esc(CV_.holdersLine(CV_.sharedWith(store(), v.id)))}</span>` : ''} ${openBtn(v)}${share ? ` <a class="button small quiet share-it" href="#/create?share=${esc(v.id)}">Share it</a>` : ''}${CV_.whereHtml(where, v.id)}</li>`; }).join('')}</ul>
   ${dm ? (hasToken ? '<p><a class="button quiet" href="#/create?demo=member">Make a new vault</a></p>' : '') : '<p><a class="button you-primary" href="#/create">Make a new vault</a></p>'}
   <p id="v-status" class="muted" role="status"></p>
   <details class="you-more"><summary>More</summary>
