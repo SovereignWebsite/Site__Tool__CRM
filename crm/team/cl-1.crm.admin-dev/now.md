@@ -23,7 +23,7 @@ The fifth session of this role (https://claude.ai/code/session_018yvwtLazsy8iCPp
 
 ## Standing rules (from Dinis, via cl-1.conductor.crm, 2 Dec 2026)
 - Dinis may talk to any agent directly; the conductor is the centre of all conversations and actions. Every time Dinis tells you something: (1) send the conductor one short message at once, with his words (quoted, with the time), what you will do, and anything that needs another agent or a decision; (2) message it again when you finish or are blocked: that message is what wakes it. There are no scheduled wakes.
-- Patches go to cl-1.crm.keeper (session_018yvwtQh2dYczBUWMhkf39B), which lands them; one line to the conductor only when ordering or Dinis is needed.
+- Patches go to cl-1.crm.keeper, which lands them; one line to the conductor only when ordering or Dinis is needed.
 - One commit per branch: twice (walk17b, walk18) only a branch's first commit was landed, and the rest had to be sent again.
 
 ## Sixth session (https://claude.ai/code/session_018yvwtPNwfnspi43J2yGCji, from 20:44 UTC, started by cl-1.conductor.crm)
