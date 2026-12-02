@@ -29,7 +29,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const day = (iso) => (iso ? iso.slice(0, 10) : '–');
 let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
-let VAULT_ROLE = '', VAULT_ID = null; // the open vault's role in this browser's list and its id (org-task0064)
+let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
 // The access token comes with the hand-over (Dinis Cruz, about 16:57 UTC 1 Dec 2026, via cl-1.crm.onboarding: the token
 // "you should had received already from the other QR code, so this is a bug"; org-dec00045/46): the sealed hand-over
@@ -48,7 +48,7 @@ const NAME_KEY = 'crm.name';
 const myName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } };
 const setMyName = (n) => { try { localStorage.setItem(NAME_KEY, n); } catch {} };
 // The demo seen as a member is always the demo member, whatever name this browser keeps (sherpa walk 16).
-const me = () => (demoMemberOn() ? DEMO_MEMBER : myName() || (MODE === 'demo' ? 'Owner A' : CRM_MANIFEST?.owner || ''));
+const me = () => (demoMemberOn() ? DEMO_MEMBER : (MODE === 'vault' && OWNS && String(CRM_MANIFEST?.owner || '').trim()) || myName() || (MODE === 'demo' ? 'Owner A' : CRM_MANIFEST?.owner || ''));
 const today = () => new Date(MODE === 'demo' ? NOW : Date.now()).toISOString().slice(0, 10);
 const idOf = (key) => (String(key).trim().match(/:([a-z0-9]{4,32})$/) || [])[1] || '?';
 // The Email Cell's send screen, where a draft is reviewed and sent. In demo mode it opens the same
@@ -85,7 +85,7 @@ async function loadDemo() {
   V = readVault(FILES);
   // The demo's clock is the twin's, so "5 days" means the same on every visit.
   NOW = Date.parse(V.manifest.generated_at);
-  OPENED = null; VAULT_ROLE = ''; VAULT_ID = null; CRMV = null; CRM_MANIFEST = null; TOKEN = ''; PENDING = null; VAULT_NAME = 'Demo';
+  OPENED = null; VAULT_ROLE = ''; VAULT_ID = null; OWNS = null; CRMV = null; CRM_MANIFEST = null; TOKEN = ''; PENDING = null; VAULT_NAME = 'Demo';
   DM_APPLIED = false;
   setMode('demo', 'Demo mode');
 }
@@ -124,6 +124,7 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   NOW = synthetic && v.manifest?.generated_at ? Date.parse(v.manifest.generated_at) : Date.now();
   OPENED = idOf(crmKey) + (twinKey ? ' + ' + idOf(twinKey) : '');
   VAULT_NAME = m.crmManifest?.name || idOf(crmKey); VAULT_ID = idOf(crmKey); VAULT_ROLE = '';
+  OWNS = await ME.ownsVault(m.crmManifest, VAULT_ID).catch(() => null); // who reads as the owner (vault-app's rule)
   setMode('vault', 'Your vault' + (synthetic ? ' (synthetic)' : ''), synthetic);
   OBS.record('vault-opened', { page: 'today' }); // off for real users until Dinis answers org-dec00044 (observe.js)
 }
@@ -199,7 +200,7 @@ function wireOpen() {
       const { key } = await createCrmVault(token, newVaultFiles({ owner, at: nowIso(), name }), { name });
       st('Opening it…');
       await loadVault(key, null, remember, st, token);
-      if (await ME.loggedIn()) { await ME.addVault(key, name, 'personal'); ME.setLastVault(key.split(':').pop()); }
+      if (await ME.loggedIn()) { await ME.addVault(key, name, 'personal', { created: true }); ME.setLastVault(key.split(':').pop()); }
       NEWKEY = key; location.hash = '#/today'; route();
     } catch (e) { st('Not made: ' + e.message, true); }
   });
@@ -577,7 +578,7 @@ function drawDemoBand() {
   if (demoMemberOn()) { const html = `${esc(text)} You are seeing it as a member, ${esc(DEMO_MEMBER)} (demo). <a href="#/today?demo=owner">See it as the owner</a>`; if (b.innerHTML !== html) b.innerHTML = html; b.dataset.member = '1'; }
   else if (b.dataset.member) { b.textContent = text; delete b.dataset.member; }
 }
-const profile = () => { const pf = FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext(), fp: MY_FP, v: V }); return pf === 'owner' && demoMemberOn() ? 'member' : pf; };
+const profile = () => { const pf = FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext(), fp: MY_FP, v: V, owns: MODE === 'vault' ? OWNS : null }); return pf === 'owner' && demoMemberOn() ? 'member' : pf; };
 // The person's UX home if their menu has it (org-task0044, design's rule 3), else the design's home.
 const homeRoute = () => { const h = FV.homeFor(myUx(), menuNow().items, null); return (h && FV.MENU_HREFS[h]) || DESIGNS.find((d) => d.id === design())?.home || '#/today'; };
 // The reader's person id in this vault: the person whose key is this browser's; in the demo only, by name (Owner A).
@@ -1141,7 +1142,7 @@ function wireCreate() {
     try {
       const token = await ME.savedToken(); if (!token) throw new Error(NO_TOKEN);
       const { key } = await createCrmVault(token, newVaultFiles({ owner: myName() || 'me', at: nowIso(), name }), { name });
-      await ME.addVault(key, name, 'crm');
+      await ME.addVault(key, name, 'crm', { created: true }); // made here: ownsVault reads this browser as its owner
       CREATE = null; location.hash = `#/create?share=${encodeURIComponent(String(key).trim().split(':').pop())}`; // the id, as addVault keeps it
     } catch (e) { $('#cv-make').disabled = false; st('Not made: ' + e.message, true); }
   });

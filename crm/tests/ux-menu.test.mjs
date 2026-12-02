@@ -49,7 +49,7 @@ test('the menu rule: Today and You kept, unusable pages skipped, More in file or
   assert.deepEqual(FV.menuFor('member', { from: 'built-in member', sections: ['board', 'people'], more: ['hot'] }, NO_TODAY).items.map((x) => x.id), ['today', 'board', 'me'], 'before the model adds it: Today first all the same');
   assert.deepEqual(FV.menuFor('invitee', ux, MEMBER), { items: [], more: [] }, 'no menu for an invitee until a vault is open');
   assert.equal(FV.menuFor('owner', ux, ALL).items[0].title, 'Lead board', 'the owner keeps the menu\'s own names');
-  assert.deepEqual(FV.menuFor('owner', { from: 'ux/p.json', sections: ['board'], more: ['hot'] }, S(['today', 'board', 'hot'])).more.map((x) => x.id), ['hot', 'decisions', 'people'], 'an owner keeps Decisions and People under More');
+  assert.deepEqual(FV.menuFor('owner', { from: 'ux/p.json', sections: ['board'], more: ['hot'] }, S(['today', 'board', 'hot'])).more.map((x) => x.id), ['hot', 'decisions', 'people', 'follow-ups', 'contacts', 'outbox', 'import', 'threads'], 'an owner keeps Decisions and People, and every other page, under More');
 });
 
 test('home: the UX\'s home only if it is in the menu, else the profile\'s default', () => {
@@ -146,4 +146,22 @@ test('nothing a role may use leaves the menu: what was reachable before slice 1 
   const f = FV.menuFor('member', { from: 'ux/p.json', sections: ['board'] }, usable);
   assert.deepEqual(f.items.map((x) => x.id), ['board', 'today', 'me']);
   assert.ok(['follow-ups', 'contacts', 'outbox', 'import', 'threads', 'decisions'].every((id) => f.more.some((x) => x.id === id)));
+});
+
+// org-task0087 (0): the real CRM team vault's manifest shape as the conductor gave it (no values): sections today, board,
+// people, follow-ups, inbox, files; no trust_root, no owner_fp. A browser that is not its maker reads it as "power", and
+// nothing is hidden: the vault's own pages first, then every other page this site has under More.
+test('a real team vault with no recorded owner reads as power, and its menu hides nothing', () => {
+  const j = JSON.stringify;
+  const manifest = { schema: 'crm.vault/1', synthetic: false, name: 'Team vault (made up)', owner: 'Owner A (made up)', created_at: '2026-11-20T10:00:00Z', created_by: 'p-0000aaaa', about: 'Made up.', confidential: false,
+    sections: [{ id: 'today' }, { id: 'board', title: 'Work board' }, { id: 'people' }, { id: 'follow-ups' }, { id: 'inbox' }, { id: 'files' }] };
+  const p = FV.profileFor({ mode: 'vault', manifest, vaultRole: 'team', fp: 'sha256:0123456789abcdef' });
+  assert.equal(p, 'power');
+  const v = crm.readVault({ 'manifest.json': j(manifest) });
+  const m = FV.myMenu(p, crm.uxFor(v, null, { profile: p }), crm.sectionsFor(v.manifest), { team: true });
+  assert.deepEqual(m.items.map((x) => x.title), ['Today', 'Work board', 'People', 'Follow-ups', 'You']);
+  assert.deepEqual(m.more.map((x) => x.title), ['Decisions', 'Hot list', 'Contacts', 'Outbox', 'Import', 'Unlinked threads']);
+  assert.equal(FV.uxLine(null, p), 'Built-in for power users');
+  // Made in this browser, or its key is the trust root: owner.
+  assert.equal(FV.profileFor({ mode: 'vault', manifest, vaultRole: 'team', owns: 'created' }), 'owner');
 });
