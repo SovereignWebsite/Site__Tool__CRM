@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide for dev: CRM</title>
-<meta name="description" content="The CRM guide for dev: 92 entries, what went wrong first.">
+<meta name="description" content="The CRM guide for dev: 93 entries, what went wrong first.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRM">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/for-dev/">
 <meta property="og:title" content="Guide for dev: CRM">
-<meta property="og:description" content="The CRM guide for dev: 92 entries, what went wrong first.">
+<meta property="og:description" content="The CRM guide for dev: 93 entries, what went wrong first.">
 <meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="CRM">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guide for dev: CRM">
-<meta name="twitter:description" content="The CRM guide for dev: 92 entries, what went wrong first.">
+<meta name="twitter:description" content="The CRM guide for dev: 93 entries, what went wrong first.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/for-dev/">
 <link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
@@ -40,7 +40,7 @@
 <h1>The guide for dev</h1>
 <p class="next"><strong>Next:</strong> start with what is still open; each entry opens on its theme page with why, an example and its source.</p>
 <p><a href="/guide/">All of the guide</a></p>
-<h2 id="open">Still open (25)</h2>
+<h2 id="open">Still open (23)</h2>
 <ul class="plain">
 <li><a href="/guide/trust-safety-and-the-rules/#g06">No API key in the page</a> <span class="tag">does not work</span> <span class="tag">G06</span></li>
 <li><a href="/guide/today-the-board-and-lists/#g24">The board and the company page must agree on status</a> <span class="tag">bad</span> <span class="tag">G24</span></li>
@@ -64,12 +64,10 @@
 <li><a href="/guide/today-the-board-and-lists/#g118">On a phone, the first row of the answer is on the first screen</a> <span class="tag">bad, one change from U3</span> <span class="tag">G118</span></li>
 <li><a href="/guide/today-the-board-and-lists/#g119">A breadcrumb follows the menu</a> <span class="tag">bad, fixed on top pages (v0.1.125)</span> <span class="tag">G119</span></li>
 <li><a href="/guide/how-the-agents-work/#g124">An agent view can be fetched without a browser, leads with the page's answer, and says how to act</a> <span class="tag">bad, mostly fixed (v0.1.159)</span> <span class="tag">G124</span></li>
-<li><a href="/guide/today-the-board-and-lists/#g131">A next step finishes when it is done: it opens a page made for it, and never leads back to itself</a> <span class="tag">bad, a fix on Site__Tool__CRM dev (8326858), not yet walked</span> <span class="tag">G131</span></li>
-<li><a href="/guide/today-the-board-and-lists/#g132">Show what comes after the next step, once there is more than one</a> <span class="tag">bad, open (v0.1.201)</span> <span class="tag">G132</span></li>
-<li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g133">A demo seen in a role has something of that role's in it</a> <span class="tag">bad, open (v0.1.201)</span> <span class="tag">G133</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g134">A step is done when its action is done, not when its page opens</a> <span class="tag">bad, open (v0.1.207)</span> <span class="tag">G134</span></li>
 </ul>
-<h2 id="fixed">Lessons (fixed) (29)</h2>
-<details><summary>Show the 29 lessons</summary><ul class="plain">
+<h2 id="fixed">Lessons (fixed) (32)</h2>
+<details><summary>Show the 32 lessons</summary><ul class="plain">
 <li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g14">After a reload, reopen the last vault; never drop back to the demo</a> <span class="tag">bad, fixed</span> <span class="tag">G14</span></li>
 <li><a href="/guide/today-the-board-and-lists/#g18">Today: one card per company with every reason that applies</a> <span class="tag">does not work, fixed</span> <span class="tag">G18</span></li>
 <li><a href="/guide/today-the-board-and-lists/#g20">Say each status once ("Overdue · since 21 Nov")</a> <span class="tag">bad, fixed</span> <span class="tag">G20</span></li>
@@ -99,6 +97,9 @@
 <li><a href="/guide/design-direction-and-brand/#g128">A prototype opens in the design it was made for</a> <span class="tag">bad, fixed (v0.1.182)</span> <span class="tag">G128</span></li>
 <li><a href="/guide/today-the-board-and-lists/#g129">Two counts of the same thing on one page agree, or say why they differ</a> <span class="tag">bad, fixed (v0.1.182)</span> <span class="tag">G129</span></li>
 <li><a href="/guide/today-the-board-and-lists/#g130">A button's words say where it goes: "answer" leads to what waits for an answer</a> <span class="tag">bad, fixed (v0.1.192)</span> <span class="tag">G130</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g131">A next step finishes when it is done: it opens a page made for it, and never leads back to itself</a> <span class="tag">bad, fixed (v0.1.207)</span> <span class="tag">G131</span></li>
+<li><a href="/guide/today-the-board-and-lists/#g132">Show what comes after the next step, once there is more than one</a> <span class="tag">bad, fixed (v0.1.207)</span> <span class="tag">G132</span></li>
+<li><a href="/guide/demo-mode-and-which-vault-am-i-in/#g133">A demo seen in a role has something of that role's in it</a> <span class="tag">bad, fixed (v0.1.207)</span> <span class="tag">G133</span></li>
 </ul></details>
 <h2 id="works">What works, principles and rules (38)</h2>
 <details><summary>Show the 38 entries</summary><ul class="plain">
