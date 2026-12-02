@@ -99,6 +99,27 @@ export async function remoteKeys(people, { offline = false, get = (u) => fetch(u
   }
   return people;
 }
+// Mark every commit object ({ repo, hash }) found in `roots` with pushed: false when the clone it came from has it on
+// no remote branch (this checkout's HEAD before a push). Read with git only; nothing is fetched.
+export function markUnpushed(roots, clones) {
+  const known = new Map();
+  const onRemote = (cwd, hash) => {
+    const k = `${cwd}:${hash}`;
+    if (!known.has(k)) known.set(k, git(cwd, 'branch', '-r', '--contains', hash) !== '');
+    return known.get(k);
+  };
+  const walk = (o, repo) => { // repo: the nearest one named above, for a commit that does not name its own
+    if (Array.isArray(o)) { o.forEach((x) => walk(x, repo)); return; }
+    if (!o || typeof o !== 'object') return;
+    const here = typeof o.repo === 'string' ? o.repo : repo;
+    if (typeof o.hash === 'string' && /^[0-9a-f]{7,40}$/.test(o.hash)) {
+      const cwd = clones[String(here || '').split('/').pop()];
+      if (cwd && !onRemote(cwd, o.hash)) o.pushed = false;
+    }
+    Object.values(o).forEach((x) => walk(x, here));
+  };
+  roots.forEach((r) => walk(r, null));
+}
 export function readPeople(site, log = (s) => console.error(s)) {
   const dir = join(site, 'site/data/team'); if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => {
@@ -384,6 +405,9 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   // The workshop (org-task0061): crm/workshop/<id>/experiment.json beside the piece's code, and the workshop's own files.
   const workshop = readWorkshop(join(ROOT, 'crm/workshop'));
   const people = await remoteKeys(readPeople(site), { offline });
+  // A commit no remote branch holds (this checkout's HEAD before a push) is not linked: GitHub answers 404 for it, and
+  // tools/check.sh, which builds these pages before the push, would fail its link check (keeper (2), 15:17 UTC).
+  markUnpushed([team, reposOut], { Site__Tool__CRM: site, Site__Agent__Conductor: conductor, Site__Agent__CRM: agentsCrm });
   for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, workshop, people, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither
