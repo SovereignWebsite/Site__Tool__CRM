@@ -32,7 +32,7 @@ async function context(b, width, ux) {
 // The demo's menu without the file's sections, in its order; then Decisions, which an owner always keeps.
 const MORE = 'Hot list,Follow-ups,Contacts,People,Outbox,Import,Unlinked threads,Decisions';
 const menuOf = (p) => p.$$eval('header.bar nav > a', (as) => as.map((a) => a.textContent.trim()));
-const moreOf = (p) => p.$$eval('header.bar nav details.nav-more > a', (as) => as.map((a) => a.textContent.trim()));
+const moreOf = (p) => p.$$eval('header.bar nav .nav-more-panel a', (as) => as.map((a) => a.textContent.trim()));
 const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu-toggle')) await p.click('.menu-toggle'); };
 
@@ -43,7 +43,8 @@ const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu
     { const { ctx, p } = await context(b, width, null);
       await go(p, BASE + '#/today'); await settle(p, 'header.bar nav a[href="#/me"]');
       check((await menuOf(p)).join(',') === 'Decisions,Today,Lead board,People,You', `${width} no file: menu ${(await menuOf(p)).join(', ')}`);
-      check(!(await p.$('header.bar nav details.nav-more')), `${width} no file: a More fold is drawn`);
+      // org-task0087: nothing the owner may use leaves the menu; the demo's other sections are under More.
+      check((await moreOf(p)).join(',') === 'Hot list,Follow-ups,Contacts,Outbox,Import,Unlinked threads', `${width} no file: More ${(await moreOf(p)).join(', ')}`);
       await go(p, BASE + '#/me'); await settle(p, '.ux-line');
       check(await text(p, '.ux-line') === 'Built-in for owners', `${width} no file: You's line "${await text(p, '.ux-line')}"`);
       check(await p.evaluate(() => document.documentElement.dataset.design) === 'day' && !(await p.evaluate(() => document.documentElement.dataset.theme)), `${width} no file: design or theme changed`);
@@ -51,18 +52,38 @@ const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu
 
     // Owner with a file.
     { const { ctx, p } = await context(b, width, UX);
-      await go(p, BASE + '#/today'); await settle(p, 'header.bar nav a[href="#/me"]', 'header.bar nav details.nav-more');
+      await go(p, BASE + '#/today'); await settle(p, 'header.bar nav a[href="#/me"]', 'header.bar nav .nav-more-btn');
       check((await menuOf(p)).join(',') === 'Lead board,Today,You', `${width} file: menu ${(await menuOf(p)).join(', ')}`);
       check((await moreOf(p)).join(',') === MORE, `${width} file: More ${(await moreOf(p)).join(', ')}`);
-      check(!(await p.$eval('header.bar nav details.nav-more', (d) => d.open)), `${width} file: More open on Today`);
+      check(await p.getAttribute('.nav-more-btn', 'aria-expanded') === 'false' && await p.$eval('#nav-more-panel', (el) => el.hidden), `${width} file: More open on Today`);
+      // The dropdown (org-task0087): opens over the page without moving it; Esc, a click outside and an item close it.
+      if (width >= 641) {
+        const barH = async () => p.$eval('header.bar', (el) => Math.round(el.getBoundingClientRect().height));
+        const mainY = async () => p.$eval('main', (el) => Math.round(el.getBoundingClientRect().top));
+        const [h0, y0] = [await barH(), await mainY()];
+        await p.click('.nav-more-btn');
+        check(await p.getAttribute('.nav-more-btn', 'aria-expanded') === 'true' && await p.isVisible('#nav-more-panel a[href="#/hot"]'), `${width} dropdown: does not open`);
+        check(await p.evaluate(() => document.activeElement?.closest('#nav-more-panel') != null), `${width} dropdown: focus is not in the panel`);
+        check(await barH() === h0 && await mainY() === y0, `${width} dropdown: opening it moved the bar (${h0} to ${await barH()}) or the page`);
+        if (OUT) await p.screenshot({ path: path.join(OUT, `ux-dropdown-${width}.png`) });
+        await p.keyboard.press('Escape');
+        check(await p.getAttribute('.nav-more-btn', 'aria-expanded') === 'false' && !(await p.isVisible('#nav-more-panel')), `${width} dropdown: Esc did not close it`);
+        check(await p.evaluate(() => document.activeElement?.classList.contains('nav-more-btn')), `${width} dropdown: focus did not go back to More`);
+        await p.click('.nav-more-btn'); await p.click('main h1');
+        check(!(await p.isVisible('#nav-more-panel')), `${width} dropdown: a click outside did not close it`);
+      }
       check(await p.getAttribute('header.bar nav > a[href="#/today"]', 'aria-current') === 'page', `${width} file: Today not marked current`);
       check(!(await p.$('header.bar nav a[href*="calendar"]')), `${width} file: a link to a page this site does not have`);
       check(await p.evaluate(() => document.documentElement.dataset.design) === 'board', `${width} file: design is not the file's (board)`);
       check(!(await p.evaluate(() => document.documentElement.dataset.theme)), `${width} file: an unknown theme was applied`);
-      await go(p, BASE + '#/decisions'); await settle(p, 'header.bar nav details.nav-more[open]');
+      await go(p, BASE + '#/decisions'); await settle(p, 'header.bar nav .nav-more.here');
       await opener(p, width);
-      check(await p.getAttribute('header.bar nav details.nav-more > a[href="#/decisions"]', 'aria-current') === 'page', `${width} file: Decisions under More not marked current`);
-      check(await p.isVisible('header.bar nav details.nav-more > a[href="#/decisions"]'), `${width} file: Decisions under More not visible`);
+      if (width >= 641) await p.click('.nav-more-btn');
+      check(await p.getAttribute('#nav-more-panel a[href="#/decisions"]', 'aria-current') === 'page', `${width} file: Decisions under More not marked current`);
+      check(await p.isVisible('#nav-more-panel a[href="#/decisions"]'), `${width} file: Decisions under More not visible`);
+      // The phone drawer lists everything: the first row, then the rest under a "More" label, with no dropdown button.
+      if (width < 641) check(await p.isVisible('.nav-more-h') && !(await p.isVisible('.nav-more-btn')), `${width} drawer: no More label, or the dropdown button shows`);
+      if (width >= 641) { await p.click('#nav-more-panel a[href="#/hot"]'); await p.locator('main h1', { hasText: 'Hot list' }).waitFor(); check(!(await p.isVisible('#nav-more-panel')), `${width} dropdown: choosing an item did not close it`); }
       if (OUT) await p.screenshot({ path: path.join(OUT, `ux-more-${width}.png`) });
       await go(p, BASE + '#/me'); await settle(p, '.ux-line');
       check(await text(p, '.ux-line') === 'How it looks for you: The Board. <img src=x id=pwned> Deals first (made up).', `${width} file: You's line "${await text(p, '.ux-line')}"`);
@@ -79,7 +100,7 @@ const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu
     // Invitee (an invite link in the demo): no menu.
     { const { ctx, p } = await context(b, width, null);
       await go(p, BASE + '#/me?invite=demo-0001&by=Sam%20Organiser'); await settle(p, '#li-name');
-      check((await menuOf(p)).length === 0 && !(await p.$('header.bar nav details')), `${width} invitee: menu ${(await menuOf(p)).join(', ')}`);
+      check((await menuOf(p)).length === 0 && !(await p.$('header.bar nav .nav-more')), `${width} invitee: menu ${(await menuOf(p)).join(', ')}`);
       await ctx.close(); }
   }
   await b.close();
