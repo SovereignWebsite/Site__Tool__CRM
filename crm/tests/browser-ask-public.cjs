@@ -53,7 +53,9 @@ async function load(ctx, url, withScript, init) {
   p.on('request', (r) => reqs.push(r.url()));
   p.on('pageerror', (e) => errs.push(e.message));
   if (init) await p.addInitScript(init);
-  if (withScript) await p.route(ORIGIN + url, async (route) => { const r = await route.fetch(); const html = (await r.text()).replace('</body>', `${LINE}\n</body>`); await route.fulfill({ response: r, body: html, headers: { ...r.headers(), 'content-type': 'text/html; charset=utf-8' } }); });
+  // Without: the page with the line taken out (a page build-admin already writes it on, page({ ask: true }), too); with:
+  // exactly one line before </body> (admin-dev, 2 Dec 2026, once /admin/how/ carried it).
+  await p.route(ORIGIN + url, async (route) => { const r = await route.fetch(); const bare = (await r.text()).split(`${LINE}\n`).join('').split(LINE).join(''); const html = withScript ? bare.replace('</body>', `${LINE}\n</body>`) : bare; await route.fulfill({ response: r, body: html, headers: { ...r.headers(), 'content-type': 'text/html; charset=utf-8' } }); });
   await p.goto(ORIGIN + url, { waitUntil: 'networkidle' });
   return { p, reqs, errs };
 }
