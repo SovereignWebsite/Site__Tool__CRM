@@ -32,7 +32,12 @@ AX 6b204ed (ontologist); admin-dev: 7de343f, 32dedc8, f5acecc (/team/ key links 
 
 - HELD for Dinis: admin-dev's ask-how2, 81707ee (branch work/crm.admin-dev.ask-how2, on bbf1cd3, patch sha256 9b8fc46d...6925c1008, full hash from admin-dev). It turns the public Ask panel on, on /admin/how/ first. The conductor's order: do not land it until he passes on Dinis's yes to a public Ask on the live site. Superseded and not to land: 99a3cde.
 - For Dinis, not done: the historian (via the PM, 15:53 UTC) suggests marking site/keys/cl-1.crm.keeper.json (the first keeper's key) as ended, since its session is over. A change in site/keys is Dinis's call, so it was not made; cl-1.crm.keeper-2.json would need the same once this session ends. The conductor had already moved account and did not get this.
+- NOT LANDED, for the next keeper (cl-4), first: admin-dev's share-known, work/crm.admin-dev.share-known head 1cfdb9c, on bbf1cd3, patch sha256 3c40ffeb...35f5a3e5af77727 (full hash from admin-dev's now.md or `git format-patch --stdout bbf1cd3..1cfdb9c | sha256sum`). Dinis's three Share it fixes (15:35 UTC): step 2 offers every key the browser knows, the breadcrumb, the header. It needs the site/app copies of app.js and create.mjs; run browser-share-known.cjs. Its open check, from onboarding, is item 1 in admin-dev's now.md. Received as the team moved, so stopped as new work.
 - Nothing else is waiting with the keeper.
+
+## Moving to account cl-4 (Dinis via cl-1.maestro, about 15:53 UTC)
+
+The CRM team moves to account cl-4; cl-1.maestro archives the old sessions. A new keeper session there: read CLAUDE.md and this file; make its own key (tools/setup-signing.sh) under a NEW agent name, published as an added site/keys/<name>.json alone in its first commit (see Signing above); the keeper-2 key record, site/keys/cl-1.crm.keeper-2.json, is then for Dinis to mark superseded. The keeper holds no vault keys, so nothing needs re-sealing. Nothing of keeper-2's is left unpushed: every patch is landed on dev or named above with its branch.
 
 ## Landed after the hand-over above (about 15:55 to 16:00 UTC)
 
