@@ -11,13 +11,18 @@ wf=.github/workflows/pages.yml
 grep -q "SWS_GATE: '1'" "$wf" && export SWS_GATE=1
 grep -q "SWS_OWN_SITE: '1'" "$wf" && export SWS_OWN_SITE=1
 step() { printf '\n== %s\n' "$1"; }
-step build;            node .github/ci/build.mjs
+# The generated pages (/admin/, /join/, /articles/, /team/ and site/data/*.json) are built the way pages.yml builds them,
+# with crm/scripts/build-admin.mjs over site/, but in a temporary copy (offline: no API calls, no clones), so nothing
+# generated is committed and check.sh checks what deploys.
+g=$(mktemp -d); t=''; trap 'rm -rf "$g" ${t:+"$t"}' EXIT
+step "generated pages"; cp -r site "$g/site"; node crm/scripts/build-admin.mjs --offline --out "$g/out" >/dev/null; cp -r "$g/out/." "$g/site/"
+step build;            (cd "$g" && node "$OLDPWD/.github/ci/build.mjs") && rm -rf _site && mv "$g/_site" _site
 step "link previews";  node .github/ci/share-check.mjs _site
 step quality;          node .github/ci/quality.mjs _site
 step "html validity";  npx --yes html-validate@8.24.0 --config .github/ci/htmlvalidate.json "_site/**/*.html"
 if [ "${1:-}" = --fast ]; then printf '\nAll checks passed except accessibility (skipped).\n'; exit 0; fi
 step accessibility
-t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+t=$(mktemp -d)
 pw=$(node -p 'require("path").dirname(require.resolve("playwright/package.json"))' 2>/dev/null || true)
 (cd "$t" && npm init -y >/dev/null && npm install --no-save --no-audit --no-fund --loglevel=error @axe-core/playwright@4.10.1 $([ -n "$pw" ] || echo playwright@1.49.1))
 if [ -n "$pw" ]; then rm -rf "$t/node_modules/playwright"; ln -s "$pw" "$t/node_modules/playwright"; fi
