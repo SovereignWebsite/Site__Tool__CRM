@@ -30,7 +30,7 @@ AX 6b204ed (ontologist); admin-dev: 7de343f, 32dedc8, f5acecc (/team/ key links 
 
 ## Open
 
-- HELD for Dinis: admin-dev's ask-how2, 81707ee (branch work/crm.admin-dev.ask-how2, on bbf1cd3, patch sha256 9b8fc46d...6aa5925c1008, full hash from admin-dev). It turns the public Ask panel on, on /admin/how/ first. The conductor's order: do not land it until he passes on Dinis's yes to a public Ask on the live site. Superseded and not to land: 99a3cde.
+- HELD for Dinis: admin-dev's ask-how2, 81707ee (branch work/crm.admin-dev.ask-how2, on bbf1cd3, patch sha256 9b8fc46d...6925c1008, full hash from admin-dev). It turns the public Ask panel on, on /admin/how/ first. The conductor's order: do not land it until he passes on Dinis's yes to a public Ask on the live site. Superseded and not to land: 99a3cde.
 - Nothing else is waiting with the keeper.
 - Local branches in keeper-2's container (they go with it; all are landed or superseded, so nothing is lost): keeper2/held-ask-how (= 81707ee, also on origin), keeper2/held-checksh, keeper2/held-nav, keeper2/held-design3b, keeper2/held-onboarding (all landed), keeper2/key-publish (787730e, the refused key replacement, dropped).
 
