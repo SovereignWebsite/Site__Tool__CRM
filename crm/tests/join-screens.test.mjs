@@ -34,3 +34,9 @@ test('S, F, W and R, in the record\'s words; names are escaped', () => {
   assert.match(JN.readyHtml('Sam'), /Sam confirmed it's you\..*Open your vault/s);
   assert.doesNotMatch(JN.joinSection({ step: { step: 'send' }, by: '<b>x</b>' }), /<b>x/);
 });
+
+test('what joining lists, in plain words, beside Send my key', () => {
+  assert.match(JN.JOIN_LISTING, /^Joining lists you on the team page: your full name, your role, a photo if Dinis has one, and your key's public part/);
+  assert.match(JN.JOIN_LISTING, /you can ask to be taken off\.$/);
+  assert.ok(JN.joinSection({ step: { step: 'send' }, by: 'Sam' }).includes(`<p class="small muted join-listing">${JN.JOIN_LISTING}</p>`));
+});
