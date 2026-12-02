@@ -34,6 +34,17 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await go(p, BASE + '#/create'); await settle(p, '#cv-name');
     check(await text('main h1') === 'Name your vault' && !!(await p.$('#cv-token[type=password]')), `${width} no token: no name and token fields`);
     check(/It comes with the QR picture you were sent/.test(await text('main')) && /no agent has its key/.test(await text('main')), `${width} no token: "${await text('main')}"`);
+    check(/Your access token lets this browser save vaults to the server; it stays on this device\./.test(await text('main')), `${width} no token: not the token line`);
+    // Change token on You, under More (design, 13:08 UTC): kept, the field cleared, never shown back.
+    await p.evaluate(async () => (await import('./me.js')).addVault(['sgit', 'private', 'vault', ''].join('_') + 'z'.repeat(24) + ':keep0001', 'Kept (made up)', null));
+    await go(p, BASE + '#/me'); await settle(p, 'details.you-more', '#change-token');
+    await p.$eval('#change-token', (d) => { d.closest('details.you-more').open = true; d.open = true; });
+    check(await text('#change-token summary') === 'Add an access token', `${width} You: "${await text('#change-token summary')}"`);
+    await p.fill('#ct-token', 'made-up-' + 'token'); await p.click('#ct-form [type=submit]');
+    await p.locator('#ct-status').filter({ hasText: 'Kept in this browser.' }).waitFor({ state: 'attached' });
+    check(await p.$eval('#ct-token', (i) => i.value) === '' && !(await text('main')).includes('made-up-token'), `${width} You: the token shows after keeping it`);
+    check(await p.evaluate(async () => (await import('./pki.js')).kept('token:sg-send')), `${width} You: the token was not kept`);
+    await p.evaluate(async () => { const P = await import('./pki.js'); await P.forget('token:sg-send'); await (await import('./me.js')).forgetVault('keep0001'); });
     // A token (made up), the service blocked: Make it fails in plain words.
     await p.evaluate(async () => { const PKI = await import('./pki.js'); await PKI.keep(await PKI.existingIdentity(), 'token:sg-send', 'made-up-' + 'token'); });
     await go(p, BASE + '#/create'); await settle(p, '#cv-name');

@@ -84,3 +84,11 @@ test('Add a person in one step: an existing company by name, or a new one made w
   assert.throws(() => CV.personWithCompany(v, { name: 'Cy', email: 'not an email', company: 'Example Bank (made up)' }, ids), /not an email/);
   assert.doesNotMatch(CV.personForm(['<img src=x>']), /<img/);
 });
+
+test('the token line and Change token: one plain line, a masked field, never the token itself', () => {
+  assert.equal(CV.TOKEN_LINE, 'Your access token lets this browser save vaults to the server; it stays on this device.');
+  const add = CV.changeTokenSection(false), chg = CV.changeTokenSection(true);
+  assert.match(add, /<summary>Add an access token<\/summary>/); assert.match(chg, /<summary>Change token<\/summary>/);
+  assert.match(chg, /id="ct-token" type="password"/); assert.doesNotMatch(chg, /value=/);
+  assert.match(CV.nameScreen({ hasToken: false, loggedIn: true, noToken: 'x' }), /Your access token lets this browser save vaults to the server/);
+});
