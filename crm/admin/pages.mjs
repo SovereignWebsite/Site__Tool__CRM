@@ -8,6 +8,7 @@ import { teamModel, waitWho, waitWhat, ago, TEAM_CSS } from './team.mjs';
 import { views } from './views.mjs';
 import { recordPage, recordsIndex, recordsData, PAGES_CSS } from './page-records.mjs';
 import { workshopFiles, workshopData } from './workshop.mjs';
+import { peopleFiles, peopleData } from './people.mjs';
 
 const SITE = 'https://crm.tool.sovereignweb.site';
 const GH = 'https://github.com';
@@ -433,6 +434,8 @@ export function renderPages(data) {
     } : {}),
     // The workshop (org-task0061): /workshop/, /workshop/<id>/ and its frame, from crm/workshop/.
     ...(data.workshop?.experiments?.length ? workshopFiles(data.workshop.experiments, data.workshop.files || {}, page) : {}),
+    // The team (org-task0090): /team/, /team/<id>/ and llms.txt, from site/data/team/ (people.mjs).
+    ...(data.people?.length ? peopleFiles(data.people, page) : {}),
   };
   // The agent view beside each page (views.mjs): for the pages drawn from data, the same objects they render from.
   const { team = {}, repos = {}, decisions = {}, map = {} } = data;
@@ -443,6 +446,7 @@ export function renderPages(data) {
     'admin/repos': repos,
     ...(data.pageRecords?.length ? { 'admin/pages': recordsData(data.pageRecords.map((x) => x.rec)), ...Object.fromEntries(data.pageRecords.map(({ rec }) => [`admin/pages/${rec.page}`, rec])) } : {}),
     ...(data.workshop?.experiments?.length ? { workshop: workshopData(data.workshop.experiments), ...Object.fromEntries(data.workshop.experiments.map((x) => [`workshop/${x.id}`, x])) } : {}),
+    ...(data.people?.length ? peopleData(data.people) : {}),
     articles: { articles: ARTICLES.map((a) => ({ slug: a.slug, title: a.title, author: a.author, date: a.date, summary: a.summary, human: `/articles/${a.slug}/`, json: `/articles/${a.slug}/index.json` })) },
   };
   const at = data.at || new Date().toISOString().replace(/\.\d+Z$/, 'Z');
