@@ -47,6 +47,7 @@ if (model) {
   same('onboarding steps (ONBOARDING_STAGES)', m.ONBOARDING_STAGES.map((s) => s.id), P('crm.onboarding/1').stage['x-site-owner-track']);
   same('member steps (MEMBER_STAGES)', m.MEMBER_STAGES.map((s) => s.id), P('crm.onboarding/1').stage['x-member-track']);
   same('waits (WAITS)', m.WAITS, P('crm.onboarding/1').waits.enum);
+  if (m.VAULT_ACCESS) { same('vault access (VAULT_ACCESS)', m.VAULT_ACCESS, P('crm.vault/1').access.enum); same('holder kinds (HOLDER_KINDS)', m.HOLDER_KINDS, P('crm.holders/1').holders.items.properties.kind.enum); }
   if (m.VAULT_SCHEMAS) same('CRM manifest schemas (VAULT_SCHEMAS, writable)', Object.keys(m.VAULT_SCHEMAS).filter((s) => m.VAULT_SCHEMAS[s].writable), P('crm.vault/1').schema.enum);
   else notes.push('model has no VAULT_SCHEMAS yet (reader checks not landed)');
   if (m.COMMENT_KINDS) {

@@ -14,6 +14,7 @@
 //   crm/initiatives/<id>.json                     crm.initiative/1  work several leads and tasks serve
 //   crm/comments/<id>.json                        crm.comment/1     a comment on a lead, task, initiative or decision; never edited
 //   crm/decisions/<org>.json | <task>.json        crm.decision/1    a decision about a company (org) or a task (task)
+//   crm/holders.json                              crm.holders/1     who the vault's key was shared with (org-task0088)
 //   drafts/<id>.json, drafts/<id>.approved.json   outbox v:1 and its sign-off; sent/ what the Email Cell sent
 //   mail/threads, mail/raw|clean/messages         the Email Cell's twin format v1
 //   mail/mailroom/<rcpt>/, mail/<alias>/inbox|done|outbox/<rcpt>/   agent mail, EmailFS-lite (.eml, optional .sig)
@@ -216,6 +217,7 @@ export function readVault(files, { vault_id = null } = {}) {
     initiatives: under(files, 'crm/initiatives/'),
     comments: under(files, 'crm/comments/'),
     ux: under(files, 'ux/'),
+    holders: files['crm/holders.json'] ? json(files['crm/holders.json']) : null,
   };
 }
 
@@ -247,6 +249,8 @@ function manifestErrors(m) {
   const e = [];
   if (!m) return e;
   if (m.about != null && typeof m.about !== 'string') e.push('manifest: about is not text');
+  if (m.owner_fp != null && !/^sha256:[0-9a-f]{16}$/.test(m.owner_fp)) e.push('manifest: owner_fp is not a signing fingerprint');
+  if (m.access != null && !['people', 'people-and-agents'].includes(m.access)) e.push('manifest: access is not people or people-and-agents');
   if (m.sections != null) {
     if (!Array.isArray(m.sections)) e.push('manifest: sections is not a list');
     else m.sections.forEach((x, i) => {
@@ -729,6 +733,7 @@ export function checkCrm(v) {
     tids.add(t.id);
   }
   for (const u of v.ux || []) errors.push(...checkUx(v, u).map((m) => `ux ${u?.person ?? '?'}: ${m}`));
+  if (v.holders != null) errors.push(...checkHolders(v, v.holders));
   return errors;
 }
 
@@ -1023,13 +1028,94 @@ export function personFile(v, { id, name, email, org, role = '', met = '', type 
 
 // A new CRM vault's first files: its manifest (which marks it as a CRM vault the page may write to)
 // and the stages.
-export function newVaultFiles({ owner, at, name = '' }) {
+// owner_fp: the making browser's signing fingerprint; access: 'people' unless the maker chose agents too (org-task0088).
+export function newVaultFiles({ owner, at, name = '', owner_fp = null, access = 'people' }) {
   if (!owner) throw new Error('a CRM vault needs an owner name');
-  const manifest = { schema: 'crm.vault/1', synthetic: false, ...(name ? { name } : {}), owner, created_at: at, created_by: 'CRM tool site (crm.tool.sovereignweb.site)', twin: null };
+  if (owner_fp != null && !FPK.test(owner_fp)) throw new Error('owner_fp is not a signing fingerprint');
+  if (!VAULT_ACCESS.includes(access)) throw new Error(`access is not ${VAULT_ACCESS.join(' or ')}`);
+  const manifest = { schema: 'crm.vault/1', synthetic: false, ...(name ? { name } : {}), owner, ...(owner_fp ? { owner_fp } : {}), access, created_at: at, created_by: 'CRM tool site (crm.tool.sovereignweb.site)', twin: null };
   return [
     { path: 'manifest.json', text: JSON.stringify(manifest, null, 2) + '\n' },
     { path: 'crm/stages.json', text: JSON.stringify({ schema: 'crm.stages/1', stages: STAGES }, null, 2) + '\n' },
   ];
+}
+
+// Who holds a vault's key (org-task0088, make a vault and share it with chosen people; cl-1.crm.design's request, agreed
+// with cl-1.crm.vault-app, 2 Dec 2026). Sharing stays off until Dinis answers org-dec00058.
+// On the manifest (crm.vault/1):
+//   owner_fp: the signing fingerprint of the browser that made the vault. "You are the owner" is read by owner_fp; a vault
+//     made before it has none, and then the owner name is read as before (isVaultOwner).
+//   access: 'people' (the default for a new vault) or 'people-and-agents': whether the maker may share the key with agents.
+// crm/holders.json, crm.holders/1 { schema, holders: [{ fp, kind: 'person' | 'agent', name, added_at, added_by_fp }] }:
+// appended by the maker's page after each seal (holdersAdd), so You can say "You and 1 person · no agents" (holderCounts).
+// fp is the holder's signing fingerprint; the maker is not listed. A vault for people only lists no agent.
+// The limit, in the design's own small print: "no agents" is kept by this app, not by cryptography; anyone holding the key
+// could pass it on. The file records who the vault was shared with, nothing more.
+export const VAULT_ACCESS = ['people', 'people-and-agents'];
+export const HOLDER_KINDS = ['person', 'agent'];
+const HOLDER_FIELDS = ['fp', 'kind', 'name', 'added_at', 'added_by_fp'];
+const HOLDER_NAME = /^(?!.*(?:@|:\/\/|[<>]))[^\u0000-\u001f\u007f]{1,80}$/;
+export function isVaultOwner(manifest, { fp = null, name = null } = {}) {
+  if (!manifest) return false;
+  if (manifest.owner_fp != null) return !!fp && manifest.owner_fp === fp;
+  return !!name && typeof manifest.owner === 'string' && manifest.owner === name;
+}
+export function checkHolders(v, h) {
+  const e = [];
+  if (!h || h.schema !== 'crm.holders/1') return ['holders: schema is not crm.holders/1'];
+  for (const k of Object.keys(h)) if (!['schema', 'holders'].includes(k)) e.push(`holders: field ${k} is not known`);
+  if (!Array.isArray(h.holders)) return [...e, 'holders: holders is not a list'];
+  const seen = new Set(), access = v?.manifest?.access ?? 'people';
+  h.holders.forEach((x, n) => {
+    const at = `holder ${x?.fp ?? n + 1}:`;
+    if (!x || typeof x !== 'object' || Array.isArray(x)) { e.push(`${at} not an object`); return; }
+    for (const k of Object.keys(x)) if (!HOLDER_FIELDS.includes(k)) e.push(`${at} field ${k} is not known`);
+    if (!FPK.test(x.fp || '')) e.push(`${at} fp is not a signing fingerprint`);
+    else if (seen.has(x.fp)) e.push(`${at} listed twice`); else seen.add(x.fp);
+    if (!HOLDER_KINDS.includes(x.kind)) e.push(`${at} kind is not person or agent`);
+    else if (x.kind === 'agent' && access === 'people') e.push(`${at} an agent, but this vault is for people only (manifest access)`);
+    if (typeof x.name !== 'string' || x.name.trim() !== x.name || !HOLDER_NAME.test(x.name)) e.push(`${at} name is not plain text of 1 to 80 characters (no address, link or markup)`);
+    if (!ISO.test(x.added_at || '')) e.push(`${at} added_at is not an ISO time`);
+    if (!FPK.test(x.added_by_fp || '')) e.push(`${at} added_by_fp is not a signing fingerprint`);
+    if (x.fp && v?.manifest?.owner_fp === x.fp) e.push(`${at} is the owner, who is not listed`);
+  });
+  return e;
+}
+// The file after one more seal: the old list with this holder added (or its entry replaced, if the fp is there already).
+export function holdersAdd(v, { fp, kind, name }, { at, by_fp }) {
+  const old = v?.holders || null;
+  const h = { fp, kind, name: String(name || '').trim(), added_at: at, added_by_fp: by_fp };
+  const rec = { schema: 'crm.holders/1', holders: [...(old?.holders || []).filter((x) => x?.fp !== fp), h] };
+  const errs = checkHolders(v, rec);
+  if (errs.length) throw new Error(errs.join('; '));
+  return [{ path: 'crm/holders.json', record: rec, text: JSON.stringify(rec, null, 2) + '\n', before: old }];
+}
+// For You: how many others hold the key, by kind (the reader's own fp is left out).
+export function holderCounts(v, meFp = null) {
+  const hs = (v?.holders?.holders || []).filter((x) => x && x.fp !== meFp);
+  return { people: hs.filter((x) => x.kind === 'person').length, agents: hs.filter((x) => x.kind === 'agent').length };
+}
+// Is a key a person's or an agent's? Agent when any source says so: the senders' TRUSTED list (agents' keys), the
+// register (pki.sgit.ai directory records: identity.body.kind), a crm.vouch/1 here (kind agent), a crm.key/1 here whose
+// person is of type agent, or the maker's own answer. Person when a source says person and none says agent. Nothing
+// says: { kind: null, ask: true }, and the page asks the maker. Agent wins a disagreement, so "no agents" errs safe.
+export function holderKind(v, fp, { trusted = [], register = [], maker = null } = {}) {
+  const says = [];
+  if (trusted.some((t) => (t?.bundle?.signing_fingerprint ?? t?.signing_fingerprint) === fp)) says.push(['agent', 'trusted']);
+  for (const r of register || []) if (r?.fp === fp && !r.revoked && !r.fixture) {
+    const k = (r.statements || []).find((s) => s?.type === 'identity')?.body?.kind;
+    if (k === 'agent' || k === 'person') says.push([k, 'register']);
+  }
+  for (const x of v?.vouches || []) if (x?.fp === fp && !x.revoked_at) says.push([x.kind === 'agent' ? 'agent' : 'person', 'vouch']);
+  for (const k of v?.keys || []) if (k?.fp === fp) {
+    const p = (v.people || []).find((q) => q?.id === k.person);
+    if (p) says.push([p.type === 'agent' ? 'agent' : 'person', 'key']);
+  }
+  if (HOLDER_KINDS.includes(maker)) says.push([maker, 'maker']);
+  const a = says.find(([k]) => k === 'agent'), p = says.find(([k]) => k === 'person');
+  if (a) return { kind: 'agent', from: a[1], ask: false };
+  if (p) return { kind: 'person', from: p[1], ask: false };
+  return { kind: null, from: null, ask: true };
 }
 
 // Verified keys (Dinis Cruz, 24 Nov 2026: "When I give you a QR code, you should be actually connecting that QR code

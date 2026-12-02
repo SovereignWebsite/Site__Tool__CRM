@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.holders-1.json",
+  "title": "crm.holders/1",
+  "description": "Who a vault's key was shared with, appended by the maker's page after each seal (org-task0088). The maker is not listed. A record of sharing, not a lock: anyone holding the key could pass it on.",
+  "x-crm": {
+    "path": "crm/holders.json",
+    "status": "current",
+    "model": "Site__Tool__CRM crm/model/crm.mjs checkHolders, holdersAdd, holderCounts, holderKind, isVaultOwner",
+    "read_as_same": [],
+    "key": "the vault (one file)"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "holders"
+  ],
+  "properties": {
+    "schema": {
+      "const": "crm.holders/1"
+    },
+    "holders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fp",
+          "kind",
+          "name",
+          "added_at",
+          "added_by_fp"
+        ],
+        "properties": {
+          "fp": {
+            "description": "The holder's signing fingerprint.",
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{16}$"
+          },
+          "kind": {
+            "enum": [
+              "person",
+              "agent"
+            ]
+          },
+          "name": {
+            "description": "Plain text: no address, link or markup.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^(?!.*(?:@|://|[<>]))[^\\u0000-\\u001f\\u007f]+$"
+          },
+          "added_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+          },
+          "added_by_fp": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{16}$"
+          }
+        }
+      }
+    }
+  }
+}
