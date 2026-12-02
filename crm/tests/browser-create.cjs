@@ -59,7 +59,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(/^Only in this browser\./.test(await text('.where-warn')), `${width} share off, where: "${await text('.where')}"`);
     await p.evaluate(() => localStorage.removeItem('crm.flag.share-from'));
 
-    // Share-from on, as shipped. Share it: B's key picture, one QR picture back, then green.
+    // Share-from on, as shipped. Share it: B's key picture added and ticked; then Share, which opens the vault first.
     const bText = await B.p.evaluate(async () => (await (await import('./me.js')).myKey()).text);
     const src = await p.evaluate(async (t) => (await import('./me.js')).qrImage(t), bText), file = path.join(tmp, `bo-${width}.gif`);
     fs.writeFileSync(file, Buffer.from(src.split(',')[1], 'base64'));
@@ -68,30 +68,16 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.click('#cv-add summary'); await p.fill('#cv-label', 'Bo Example'); await p.setInputFiles('#cv-file', file);
     await p.locator('label.tick').filter({ hasText: 'Bo Example' }).waitFor({ state: 'attached' });
     check(await text('#cv-share') === 'Share with 1 person', `${width} share: button "${await text('#cv-share')}"`);
+    // Sharing always opens the vault first (org-task0088, cl-1.crm.vault-app): sealVaultFor gets the open vault, so a
+    // people-only vault is never sealed to an agent's key and crm/holders.json is written. Here the vault service is
+    // blocked, so nothing is sealed and it says why; the sealing itself is browser-share-maker.cjs.
     await p.click('#cv-share');
-    await p.locator('.cv-codes h2').first().waitFor({ state: 'attached', timeout: 20000 }).catch(() => {});
-    check(await text('.cv-codes h2') === 'For Bo Example', `${width} codes: "${await text('.cv-codes')}" ${await text('#cv-status')}`);
-    check(/Open: https:\/\/crm\.tool\.sovereignweb\.site\/app\/#\/me/.test(await text('.cv-codes')), `${width} codes: no short link to You`);
-    check((await p.$$('.cv-codes img.qr')).length === 1, `${width} codes: not one picture`);
-    // B's browser reads the picture back (the code carries A's public key, so it is a dense level-L picture).
-    const pic = await p.$eval('.cv-codes img.qr', (i) => i.src);
-    const back = await B.p.evaluate(async (src) => {
-      const bin = atob(src.split(",")[1]), u8 = Uint8Array.from(bin, (c) => c.charCodeAt(0)); const bmp = await createImageBitmap(new Blob([u8], { type: "image/gif" }));
-      for (const k of [1, 2]) { const pad = 48, cv = document.createElement('canvas'); cv.width = bmp.width * k + 2 * pad; cv.height = bmp.height * k + 2 * pad;
-        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingEnabled = false; cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, pad, pad, cv.width - 2 * pad, cv.height - 2 * pad);
-        const r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height); if (r) return r.data; }
-      return '';
-    }, pic);
-    const bFp = await B.p.evaluate(async () => (await (await import('./me.js')).myKey()).fp);
-    check(back.includes(bFp), `${width} codes: B cannot read the picture back (${back.length} characters)`);
-    await p.click('#cv-done'); await p.locator('main h1').filter({ hasText: 'Where it lives' }).waitFor({ state: 'attached' });
-    check(/^In this browser and Bo Example's\./.test(await text('.where-ok')), `${width} where: "${await text('.where')}"`);
-    await go(p, BASE + '#/me'); await settle(p, 'ul.vaults .where');
-    check(/^In this browser and Bo Example's\./.test(await text('ul.vaults .where-ok')), `${width} You after: "${await text('ul.vaults .where')}"`);
+    await p.locator('#cv-status').filter({ hasText: /^Not shared: could not open the vault/ }).waitFor({ state: 'attached', timeout: 20000 }).catch(() => {});
+    check(/^Not shared: could not open the vault/.test(await text('#cv-status')) && !(await p.$('.cv-codes')), `${width} share, service blocked: "${await text('#cv-status')}"`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${width}: page is ${sw} px wide`);
     await A.ctx.close(); await B.ctx.close();
   }
   await b.close(); fs.rmSync(tmp, { recursive: true, force: true });
   if (errors.length) { console.error('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS create: no token, name, not made, amber, narrowed asks, share with one, one picture, green, at 390 and 1440');
+  console.log('PASS create: no token, name, not made, amber, narrowed asks, B added by picture, nothing sealed when the vault cannot be opened, at 390 and 1440');
 })().catch((e) => { console.error(e); process.exit(1); });
