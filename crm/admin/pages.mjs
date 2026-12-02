@@ -25,7 +25,8 @@ const short = (name) => esc(String(name || '').split('@')[0]);
 const LEGACY = 'AgentiCCells__Cell__Email';
 const repoUrl = (repo) => `${GH}/${repo.includes('/') ? repo : (repo === LEGACY ? 'AgentiCCells/' : 'SovereignWebsite/') + repo}`;
 const SOURCE = `${GH}/SovereignWebsite/Site__Tool__CRM/tree/dev/crm`;
-const commitLink = (c) => `<a href="${esc(repoUrl(c.repo))}/commit/${esc(c.hash)}"><code>${esc(c.hash)}</code></a>`;
+// A commit not yet on any remote branch (build-admin's markUnpushed) is shown, not linked: GitHub has no page for it yet.
+export const commitLink = (c) => c.pushed === false ? `<code>${esc(c.hash)}</code> <span class="muted">(not pushed)</span>` : `<a href="${esc(repoUrl(c.repo))}/commit/${esc(c.hash)}"><code>${esc(c.hash)}</code></a>`;
 
 export function page({ path, title, description, mark, h1, next, body, wide = false, css = null, script = null }) {
   const url = `${SITE}${path}`;
