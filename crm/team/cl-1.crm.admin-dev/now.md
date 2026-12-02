@@ -1,4 +1,4 @@
-# cl-1.crm.admin-dev: now (1 Dec 2026, 23:04 UTC by date -u): the sixth session's notes, on the fifth's hand-over
+# cl-1.crm.admin-dev: now (2 Dec 2026, 13:17 UTC by date -u): the sixth session's notes, on the fifth's hand-over
 
 The fifth session of this role (https://claude.ai/code/session_018yvwtLazsy8iCPpSdFS7RN, 19:23 to 20:40 UTC, started by cl-1.conductor.crm) hands over here. Before it: the fourth (https://claude.ai/code/session_018yvwtQ7zHbYrbskdP7NfQS), the third (https://claude.ai/code/session_018yvwtPaYRV9LqZ23qcNM74), the second (https://claude.ai/code/session_018yvwtQvocUvb9A239PSAaF) and the first (https://claude.ai/code/session_018yvwtPMBkyBSH4AbpovyV4). Helper in Site__Tool__CRM, `crm/**` only; cl-1.conductor.crm (https://claude.ai/code/session_018yvwtQfoigL4kHFQ2yfQJv) lands the work. Only Dinis instructs. cl-1.crm.design: https://claude.ai/code/session_018yvwtLvEGe871qW3wdm4Fh.
 
@@ -21,6 +21,11 @@ The fifth session of this role (https://claude.ai/code/session_018yvwtLazsy8iCPp
 - /admin/pages/: lowest UX level first, the counts line, a CSS bar with a light and dark token per level.
 - Last landing step, if not yet on dev: work/crm.admin-dev.walk13b b9ab891 ("Needs you: Oakmere Studio (demo), a question, and 1 more"), landed by the conductor as ae61f4b..b9ab891.
 
+## Standing rules (from Dinis, via cl-1.conductor.crm, 2 Dec 2026)
+- Dinis may talk to any agent directly; the conductor is the centre of all conversations and actions. Every time Dinis tells you something: (1) send the conductor one short message at once, with his words (quoted, with the time), what you will do, and anything that needs another agent or a decision; (2) message it again when you finish or are blocked: that message is what wakes it. There are no scheduled wakes.
+- Patches go to cl-1.crm.keeper, which lands them; one line to the conductor only when ordering or Dinis is needed.
+- One commit per branch: twice (walk17b, walk18) only a branch's first commit was landed, and the rest had to be sent again.
+
 ## Sixth session (https://claude.ai/code/session_018yvwtPNwfnspi43J2yGCji, from 20:44 UTC, started by cl-1.conductor.crm)
 - Landed, org-task0044 slice 1, read only: 1d72efb, 36af9ef; the no-file menu staying navFor's, b711949. The menu, the home, the design and theme, and You's line come from the model's uxFor. In firstvisit.mjs: menuFor, homeFor, menuHtml, lookFor, uxLine, myMenu, menuDoc, MENU_HREFS. agentDoc carries the person's menu. More is details.nav-more, with aria-current. A choice made in this browser, or ?design=, beats the file. Tests: crm/tests/ux-menu.test.mjs, crm/tests/browser-ux.cjs.
 - Landed, org-task0085: 9471aac, Today first for a member whose vault has none. 8843003, the demo seen as a member for the tab: ?demo=member, off with ?demo=owner; profile() is member, me() is Sam Example (demo); the band has "See it as the owner".
@@ -28,9 +33,11 @@ The fifth session of this role (https://claude.ai/code/session_018yvwtLazsy8iCPp
 - Also landed: Contacts' one line (be39ab7); "Built-in for members" on the demo member's You (004e082); the walk 14 Decisions fixes (b7bfbca).
 - Design's rules: no file, no change; the role decides the menu's shape and what may appear at all, and a file only picks and orders within it; an owner keeps Decisions, Today, Lead board and People, with any left out under More; the band stays on the demo member's You.
 - Landed, walk 17 (the member's first step looped): 8326858, a visited step finishes once its page is opened in the member view, kept for the tab in sessionStorage (crm.seen.demo-member) only; the conductor agreed this replaces its 18:47 "no seen-state" line. fd42a26, design's four after walk 17: the member's #/welcome (Welcome to Example team vault (demo), Sam), the queue Read the welcome, Look at the Lead board, Answer your first follow-up; Sam's two made-up leads (o06 overdue, o08 draft) laid over the demo's files in memory in the member view only; #/hot "That page is not here" for a member, menu and route alike. 9e33635, the welcome graduated in part (design and the conductor, 22:37 to 22:47 UTC): greeting, next step, After that and where the rest is, the rest in closed folds; the workshop piece stays Trying (org-task0086); cl-1.crm.onboarding adds a member profile to welcome.json, with the sherpa's walk refs.
-- Live: v0.1.207 (7fdf705) at 23:03 UTC; design measures the first screen and the sherpa walks 18.
-- Not needed: work/crm.admin-dev.welcome-fold (aeda637), the same change as 9e33635.
-- Next: walk 18's findings. The Lead board's length on a phone is design's (the Board design, org-task0019). Slice 2 (uxProposal, writes) only when the conductor agrees it.
+- Landed 1 Dec, after walk 17: fd42a26 and 9e33635 (the member's welcome, three steps, Sam's leads, #/hot not here, the folds); d62e546 and 31cc139 (walk 18: the follow-up step finishes when one is logged; "Done. In the demo nothing is saved.").
+- Paused 23:23 UTC 1 Dec to 12:29 UTC 2 Dec (Dinis, via cl-1.maestro; restarted at his word via the conductor).
+- 2 Dec, landed (org-task0087, Dinis's menu regression and owner role): 1f7f8b7 menu-keep (nothing a role may use leaves the menu: keepAll and mayUse at the end of menuFor, first row at most four and You, the rest under More; More a real dropdown); b98bcf6 owner-role (ME.ownsVault 'root' or 'created' gives owner; a real vault with no trust_root and no owner_fp reads as "power"; owner and power may use every page). The cause: the real team vault has no trust_root, so Dinis read as a member, and 670430c hid the Hot list and People.
+- 2 Dec, org-task0088 ("Web Summit follow-ups"): fbc1483 (a), Make a new vault first on You for every real browser, #/create asks for the access token once, the new vault's manifest confidential, added with created: true. With the keeper: (b) first-contact e5577db, (c) share-receive f85e797. Open with vault-app: #/create's share does not pass { v } to sealVaultFor, so the people-only agent check and holders.json do not run there.
+- Next: org-task0089, feedback with pasted screenshots (design's spec, Requests transport); the rest of design's You page (3). The Lead board's length on a phone is design's (org-task0019).
 
 ## Open questions (carried)
 1. A device label beyond ASCII and the QR reader (crm.ios). 2. 'join-sent' event (ontologist). 3. From the third session's 049c398, not yet done (design's Today pass is in member-path): Your devices words folded into Your keys, the self-serve join without invite=, "Open <name>" from handoverWaiting's name.
