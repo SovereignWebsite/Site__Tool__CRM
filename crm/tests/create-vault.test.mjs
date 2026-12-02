@@ -59,10 +59,28 @@ test('org-task0088: a vault made here is for people only, its row says who holds
   assert.doesNotMatch(CV.whereScreen({ vault: { id: 'w1', name: 'W' }, where: CV.whereItLives({ id: 'w1', role: 'crm' }) }), /No agent has its key/);
 });
 
-test('org-task0088 (b): Add your first contact, in Next for you\'s place, with Add a company first and Import a CSV', () => {
+test('org-task0088 (b): Add your first contact, in Next for you\'s place: Add a person first, then Add a company and Import a CSV', () => {
   const c = CV.firstContactCard();
   assert.match(c, /class="next-for-you first-contact"/);
   assert.match(c, /<p class="t">Add your first contact<\/p>/);
-  assert.match(c, /<a class="button you-primary" href="#\/board\?add=1">Add a company/);
+  assert.match(c, /<a class="button you-primary" href="#\/contacts\?add=1">Add a person/);
+  assert.match(c, /<a class="button" href="#\/board\?add=1">Add a company<\/a>/);
   assert.match(c, /<a class="button" href="#\/import">Import a CSV<\/a>/);
+});
+
+test('Add a person in one step: an existing company by name, or a new one made with them; escaped options', async () => {
+  const M = await import('../model/crm.mjs');
+  const j = JSON.stringify, at = '2026-12-02T12:00:00Z';
+  const v = M.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A' }), 'crm/stages.json': j({ schema: 'crm.stages/1', stages: [{ id: 'new', name: 'New' }] }),
+    'orgs/o-1.json': j({ schema: 'crm.org/1', id: 'o-1', name: 'Example Bank (made up)', kind: 'prospect' }) });
+  let n = 0; const ids = { companyFiles: M.companyFiles, personFile: M.personFile, newId: (p) => `${p}-${++n}`, owner: 'Owner A', at };
+  const known = CV.personWithCompany(v, { name: 'Ana Example', email: 'ana@example.com', company: 'example bank (MADE UP)', met: 'Web Summit, day one' }, ids);
+  assert.deepEqual(known.map((f) => f.path), ['people/p-1.json']);
+  assert.equal(known[0].record.org, 'o-1'); assert.equal(known[0].record.met, 'Web Summit, day one');
+  const fresh = CV.personWithCompany(v, { name: 'Bo Example', email: 'bo@example.com', company: 'Example Summit Co (made up)' }, ids);
+  assert.deepEqual(fresh.map((f) => f.path.replace(/\d+/g, 'N')), ['orgs/o-N.json', 'crm/leads/o-N.json', 'people/p-N.json']);
+  assert.equal(fresh[2].record.org, fresh[0].record.id);
+  assert.throws(() => CV.personWithCompany(v, { name: 'Cy', email: 'cy@example.com', company: ' ' }, ids), /type the company/);
+  assert.throws(() => CV.personWithCompany(v, { name: 'Cy', email: 'not an email', company: 'Example Bank (made up)' }, ids), /not an email/);
+  assert.doesNotMatch(CV.personForm(['<img src=x>']), /<img/);
 });

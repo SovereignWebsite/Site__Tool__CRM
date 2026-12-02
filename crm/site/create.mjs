@@ -119,8 +119,8 @@ export function whereScreen({ vault, where }) {
 export function firstContactCard() {
   return `<section class="next-for-you first-contact" aria-labelledby="h-first"><h2 id="h-first" class="lbl">Next for you</h2>
   <p class="t">Add your first contact</p>
-  <p class="why">A contact belongs to a company: add the company, then the people you met there on its page. Or bring a list in from a spreadsheet.</p>
-  <p><a class="button you-primary" href="#/board?add=1">Add a company <span aria-hidden="true">→</span></a> <a class="button" href="#/import">Import a CSV</a></p></section>`;
+  <p class="why">Who did you meet? Their company is made too if it is new. Or bring a list in from a spreadsheet.</p>
+  <p><a class="button you-primary" href="#/contacts?add=1">Add a person <span aria-hidden="true">→</span></a> <a class="button" href="#/board?add=1">Add a company</a> <a class="button" href="#/import">Import a CSV</a></p></section>`;
 }
 
 // Share a vault made here with one person (org-task0088; cl-1.crm.vault-app's rule): always with the open vault v, so
@@ -136,4 +136,25 @@ export async function shareOne({ seal, code, vaultId, name, v, label, askKind })
     if (maker !== 'person' && maker !== 'agent') throw new Error('not shared: say whether they are a person or an agent');
     return seal(code, vaultId, name, { v, holderName: label, maker });
   }
+}
+
+// Add a person in one step (cl-1.crm.design, 13:11 UTC: Web Summit follow-ups are people first): name, email, company
+// (one already here, matched by name, or a new name, which makes the company and its lead too) and where you met. The
+// model still needs a company for every person and an email for a contact. companyFiles, personFile, newId: crm.mjs's.
+export function personWithCompany(v, { name, email, company, met = '' }, { companyFiles, personFile, newId, owner, at }) {
+  const cname = String(company || '').trim(); if (!cname) throw new Error('type the company they work for, or a new one');
+  const found = (v.orgs || []).find((o) => String(o.name || '').toLowerCase() === cname.toLowerCase());
+  const files = []; let org = found?.id, vv = v;
+  if (!found) { org = newId('o'); const cf = companyFiles(v, { id: org, name: cname, owner, at }); files.push(...cf); vv = { ...v, orgs: [...v.orgs, cf[0].record] }; }
+  files.push(...personFile(vv, { id: newId('p'), name, email, org, met: String(met || '').trim(), by: owner, at }));
+  return files;
+}
+export function personForm(orgNames = []) {
+  return `<details class="add" id="add-one"><summary>Add a person</summary><form id="add-one-form" class="open" autocomplete="off">
+    <label>Name <input id="ap-name" required maxlength="120"></label>
+    <label>Email <input id="ap-email" type="email" required></label>
+    <label>Company <span class="muted">(pick one, or type a new name)</span> <input id="ap-company" required list="ap-orgs" maxlength="120"></label>
+    <datalist id="ap-orgs">${orgNames.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+    <label>Where you met <span class="muted">(optional)</span> <input id="ap-met" maxlength="200" placeholder="for example: Web Summit, day one"></label>
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
 }
