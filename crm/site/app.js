@@ -744,15 +744,25 @@ function threadsPage() {
   <button type="button" class="small" data-link="${esc(t.id)}" data-pick="1" data-person="${esc(t.person || '')}">Link</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Every thread is linked.</td></tr>'}</tbody></table></div>`;
 }
 
+// Where a pending change was asked for (its page, without the query), so the panel shows only there. Elsewhere one
+// plain line says what waits and links back (cl-4.crm.sherpa, walk 19: the panel stayed above every page's title, and
+// away from the company it named it only by its id).
+const pagePath = () => (location.hash || '#/today').split('?')[0] || '#/today';
+function pendingAway() {
+  const org = PENDING.files.map((f) => f.record?.org).find((o) => o && V.orgs.some((x) => x.id === o));
+  const what = String(PENDING.title || 'A change').replace(/\?$/, '');
+  return `<p class="pending-away" id="pending-away" role="status">Not written yet: ${esc(what.charAt(0).toLowerCase() + what.slice(1))}${org ? ` for ${esc(orgName(org))}` : ''}. <a href="${esc(PENDING.from)}">Back to it</a></p>`;
+}
 function pendingPanel() {
   if (!PENDING) return '';
+  if (PENDING.from && PENDING.from !== pagePath()) return ''; // elsewhere: pendingAway(), under the page's title
   const where = MODE === 'demo' ? 'the demo, in this tab only: nothing is written anywhere' : `your CRM vault ${esc(OPENED.split(' + ')[0])}`;
   const blocked = MODE === 'vault' ? whyNotWritable(CRMV, CRM_MANIFEST) : null;
-  const one = (f) => `<p><code>${esc(f.path)}</code>${f.text == null ? ' <span class="warn">removed (the vault keeps it in its history)</span>' : ''}</p>${f.text == null ? '' : `<pre>${esc(f.text)}</pre>`}`;
+  const one = (f) => `<p><code>${esc(f.path)}</code>${f.text == null ? ' <span class="warn">removed (the vault keeps it in its history)</span>' : ''}</p>${f.text == null ? '' : `<pre tabindex="0">${esc(f.text)}</pre>`}`;
   const files = (PENDING.note ? `<p>${esc(PENDING.note)}</p>` : '') + (PENDING.files.length > 5 ? `<details><summary>Show all ${PENDING.files.length} files</summary>${PENDING.files.map(one).join('')}</details>` : PENDING.files.map(one).join(''));
   // A plain summary first, with the files folded, where the change has one (cl-1.crm.sherpa, walk 02: a reader who
   // sees raw JSON freezes).
-  if (PENDING.summary) return `<section class="pending" id="pending"><h2>${esc(PENDING.title)}</h2>
+  if (PENDING.summary) return `<section class="pending" id="pending"><h2 tabindex="-1">${esc(PENDING.title)}</h2>
   <div class="pending-summary">${PENDING.summary}</div>
   <p class="small muted">It will be written to ${where}.</p>
   <details class="pending-files"><summary>Show the ${PENDING.files.length === 1 ? 'file' : `${PENDING.files.length} files`}</summary>${files}</details>
@@ -760,7 +770,7 @@ function pendingPanel() {
   ${MODE === 'vault' && !blocked && !TOKEN ? '<label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>' : ''}
   <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
   <p id="w-status" class="muted" role="status"></p></section>`;
-  return `<section class="pending" id="pending"><h2>${esc(PENDING.title)}</h2>
+  return `<section class="pending" id="pending"><h2 tabindex="-1">${esc(PENDING.title)}</h2>
   <p>${PENDING.files.length === 1 ? 'This file' : `These ${PENDING.files.length} files`} will be written to ${where}:</p>${files}
   ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
   ${MODE === 'vault' && !blocked && !TOKEN ? '<label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>' : ''}
@@ -769,7 +779,7 @@ function pendingPanel() {
 }
 
 function ask(title, make, summary = null) {
-  try { const r = make(); PENDING = Array.isArray(r) ? { title, files: r, summary } : { title, files: r.files, note: r.note, summary }; if (!PENDING.files.length) throw new Error(PENDING.note || 'nothing to write'); }
+  try { const r = make(); PENDING = Array.isArray(r) ? { title, files: r, summary } : { title, files: r.files, note: r.note, summary }; PENDING.from = pagePath(); PENDING.focus = true; if (!PENDING.files.length) throw new Error(PENDING.note || 'nothing to write'); }
   catch (e) { const el = $('#form-error'); if (el) el.textContent = e.message; else alert(e.message); return; }
   route();
 }
@@ -1533,7 +1543,7 @@ function wireActions() {
     const note = `${plural(report.orgs, 'new company (with its lead row)', 'new companies (each with its lead row)')}, ${plural(report.people, 'new person', 'new people')}, ${plural(report.actions, 'contact logged as an action', 'contacts logged as actions')}.` + (report.skipped.length ? ` Skipped ${report.skipped.length}: ${report.skipped.join('; ')}.` : '') + (report.unknown_columns.length ? ` Columns ignored: ${report.unknown_columns.join(', ')}.` : '');
     return { files, note };
   }); });
-  $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); } });
+  $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); const logDraft = Object.fromEntries(['a-kind', 'a-dir', 'a-at', 'a-person', 'a-sum'].map((k) => [k, $('#' + k)?.value ?? ''])); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); if (PENDING) PENDING.logDraft = logDraft; } });
   $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
@@ -1958,6 +1968,10 @@ async function route() {
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
   const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
+  if (PENDING && !$('#pending')) ($('#main h1') ? $('#main h1').insertAdjacentHTML('afterend', pendingAway()) : $('#main').insertAdjacentHTML('afterbegin', pendingAway()));
+  // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).
+  if (PENDING && !$('#pending')) PENDING.away = true;
+  else if (PENDING?.away) { PENDING.away = false; if (PENDING.logDraft && $('#log-action')) for (const [k, v] of Object.entries(PENDING.logDraft)) { const el = $('#' + k); if (el) el.value = v; } }
   if (DM_DONE_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', `<p class="done-note" role="status">${esc(DM_DONE_NOTE)}</p>`); DM_DONE_NOTE = ''; }
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
@@ -1965,7 +1979,8 @@ async function route() {
   if (page === 'open') wireOpen();
   wireActions();
   const moved = LAST_PATH !== null && LAST_PATH !== path; LAST_PATH = path;
-  if (PENDING) $('#pending')?.scrollIntoView();
+  // After "Show what will be written", focus goes to the panel's heading, once (sherpa, walk 19: it stayed on the body).
+  if (PENDING && $('#pending')) { $('#pending').scrollIntoView(); if (PENDING.focus) { PENDING.focus = false; $('#pending h2')?.focus(); } }
   else if (part && document.getElementById(`${part}-head`)) document.getElementById(`${part}-head`).scrollIntoView();
   else if (page === 'company' && /(^|&)log=1/.test(query || '')) { $('#log-action')?.scrollIntoView(); $('#a-sum')?.focus(); }
   else if (page === 'contacts' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-one'); if (d) { d.open = true; d.scrollIntoView(); $('#ap-name')?.focus(); } }
