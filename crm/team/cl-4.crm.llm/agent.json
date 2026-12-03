@@ -1,0 +1,22 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-4.crm.llm@dinis",
+  "account": "cl-4",
+  "role": "The CRM's LLM in the browser: the Ask panel over the open vault, summaries, narration, and the browser agent (crm/llm/).",
+  "reports_to": "cl-4.conductor.crm",
+  "lands_by": "cl-4.crm.keeper",
+  "started_by": "cl-4.conductor.crm (https://claude.ai/code/session_015gaHdbCdadytR9EjE8f6TB), at Dinis Cruz's word in that session, 3 Dec 2026 about 13:08 UTC",
+  "replaces": "cl-1.crm.llm (account 1)",
+  "repos": [
+    { "repo": "SovereignWebsite/Site__Tool__CRM", "branch": "work/crm.llm.<topic>", "access": "session source; push refused so far (see jml.json)" },
+    { "repo": "SovereignWebsite/Site__Agent__CRM", "access": "missing: add_repo refused (see jml.json)" }
+  ],
+  "key": {
+    "file": "site/keys/cl-4.crm.llm.json",
+    "signing_fingerprint": "sha256:5fbf0e4bf86ce79e"
+  },
+  "wake": [],
+  "state": "blocked: cannot push",
+  "session": "https://claude.ai/code/session_015gaHdaJoPUtyLcJn6kwZny",
+  "updated": "2026-12-03T13:52Z"
+}
