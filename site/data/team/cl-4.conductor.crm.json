@@ -1,0 +1,13 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-4.conductor.crm",
+  "kind": "agent",
+  "name": "cl-4.conductor.crm",
+  "role": "Conductor of the CRM cell",
+  "line": "Routes the CRM cell's work, starts its sessions, and takes open decisions to cl-4.decisions. Took over from cl-1.conductor.crm on 3 Dec 2026.",
+  "how": "Takes each request from Dinis and the cell's reports, gives each agent its next item in order, and lands nothing itself: the keeper does.",
+  "key_ref": "SovereignWebsite/Site__Agent__Conductor:site/keys/cl-4.conductor.crm.json",
+  "sources": [
+    "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/keys/cl-4.conductor.crm.json"
+  ]
+}
