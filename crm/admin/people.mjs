@@ -37,9 +37,23 @@ export function refUrl(ref) {
   if (/^(?!.*\.\.)[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+\.[A-Za-z0-9]+$/.test(r)) return `https://github.com/${HOME_REPO}/blob/dev/${r}`;
   return null;
 }
-// dead: addresses the build found not to answer (build-admin's deadRefs), shown as text so a bad ref never breaks the site.
-export const refsOf = (m) => [...(m.experience || []).map((x) => x.ref), ...(m.sources || [])].map(refUrl).filter(Boolean);
+// Commit refs (cl-4.crm.design, 3 Dec 2026: "What it did" showed "(owner/repo sha)" as text): "owner/repo sha", several
+// shas after one repository ("owner/repo sha1, sha2"), or a bare repository name for this repository only
+// ("Site__Tool__CRM sha"). Each sha links to its commit on GitHub; anything else is not a commit ref.
+const COMMIT_REF = /^(?:([A-Za-z0-9_.-]+)\/)?([A-Za-z0-9_.-]+) ([0-9a-f]{7,40}(?:, ?[0-9a-f]{7,40})*)$/;
+export function commitRef(ref) {
+  const m = COMMIT_REF.exec(String(ref || '').trim()); if (!m) return null;
+  const repo = m[1] ? `${m[1]}/${m[2]}` : m[2] === HOME_REPO.split('/')[1] ? HOME_REPO : null;
+  return repo ? { repo, shas: m[3].split(/, ?/) } : null;
+}
+export const commitUrl = (repo, sha) => `https://github.com/${repo}/commit/${sha}`;
+const urlsOf = (ref) => { const c = commitRef(ref); return c ? c.shas.map((h) => commitUrl(c.repo, h)) : [refUrl(ref)].filter(Boolean); };
+// dead: addresses the build found not to answer, or commits no remote branch holds (build-admin's deadRefs), shown as
+// text so a bad ref never breaks the site.
+export const refsOf = (m) => [...(m.experience || []).map((x) => x.ref), ...(m.sources || [])].flatMap(urlsOf);
 export function refHtml(ref, { short = false, dead = [] } = {}) {
+  const c = commitRef(ref);
+  if (c) return `${esc(short ? c.repo.split('/')[1] : c.repo)} ${c.shas.map((h) => { const u = commitUrl(c.repo, h); return dead.includes(u) ? esc(h) : `<a href="${esc(u)}" rel="noopener">${esc(h)}</a>`; }).join(', ')}`;
   const url = refUrl(ref); if (!url || dead.includes(url)) return esc(ref);
   const name = short ? (String(ref).replace(/\/+$/, '').split(/[/:]/).pop() || ref) + (/\/$/.test(ref) ? '/' : '') : ref;
   return `<a href="${esc(url)}" rel="noopener"${short && name !== ref ? ` title="${esc(ref)}"` : ''}>${esc(name)}</a>`;
