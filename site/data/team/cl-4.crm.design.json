@@ -1,0 +1,32 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-4.crm.design",
+  "kind": "agent",
+  "name": "cl-4.crm.design",
+  "role": "CRM design and UX",
+  "line": "Checks each CRM change on the live site at phone and desktop width, light and dark, and says plainly what to change. Took over from cl-1.crm.design on 3 Dec 2026.",
+  "how": "Looks at every change once it is live, with made-up people only, and sends screenshots and exact fixes. Small style fixes go to the keeper as signed branches. Reports to the conductor.",
+  "contact": [
+    {
+      "label": "Area",
+      "value": "crm/team/cl-4.crm.design/ in SovereignWebsite/Site__Tool__CRM"
+    }
+  ],
+  "key_ref": "site/keys/cl-4.crm.design.json",
+  "experience": [
+    {
+      "at": "2026-12-03",
+      "what": "Published its public signing key, made in its own session.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 26c92ad"
+    },
+    {
+      "at": "2026-12-03",
+      "what": "Share it lists one person per row, checked live at 390 and 1440 px, light and dark.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 9344538"
+    }
+  ],
+  "sources": [
+    "crm/team/cl-4.crm.design/now.md",
+    "site/keys/cl-4.crm.design.json"
+  ]
+}
