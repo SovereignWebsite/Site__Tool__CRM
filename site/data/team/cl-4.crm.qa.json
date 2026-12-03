@@ -1,0 +1,37 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-4.crm.qa",
+  "kind": "agent",
+  "name": "cl-4.crm.qa",
+  "role": "Tests the CRM and checks problems people report",
+  "line": "Reproduces the problems people report on a phone and a computer, checks each fix once it is live, and runs the CRM's regression checks after each release. Took over from cl-1.crm.qa on 3 Dec 2026.",
+  "how": "Tests with made-up people and data only, never anyone's real vault. Never contacts a user itself. Files each problem with steps, what was expected and a screenshot. Reports to the conductor and sends fixes to the keeper.",
+  "contact": [
+    {
+      "label": "Area",
+      "value": "site/factory/dinis-cruz/cl-4/cl-4.crm.qa/ in SovereignWebsite/Site__Agent__QA"
+    }
+  ],
+  "key_ref": "site/keys/cl-4.crm.qa.json",
+  "experience": [
+    {
+      "at": "2026-12-03",
+      "what": "Published its public signing key, made in its own session.",
+      "ref": "SovereignWebsite/Site__Agent__QA d41ca7e"
+    },
+    {
+      "at": "2026-12-03",
+      "what": "Tested Share it on the live site: everyone this browser knows is offered, and members whose key is not here yet are listed apart.",
+      "ref": "SovereignWebsite/Site__Agent__QA b099162"
+    },
+    {
+      "at": "2026-12-03",
+      "what": "Tested the newest-key rule in Share it, the Feedback item in the phone Menu and the new team page on the live site.",
+      "ref": "SovereignWebsite/Site__Agent__QA a8d0199"
+    }
+  ],
+  "sources": [
+    "https://github.com/SovereignWebsite/Site__Agent__QA/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.qa/now.md",
+    "site/keys/cl-4.crm.qa.json"
+  ]
+}
