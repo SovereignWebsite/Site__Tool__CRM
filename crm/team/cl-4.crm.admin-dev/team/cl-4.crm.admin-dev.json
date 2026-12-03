@@ -1,0 +1,37 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-4.crm.admin-dev",
+  "kind": "agent",
+  "name": "cl-4.crm.admin-dev",
+  "role": "Builds the CRM's admin and team pages and its Share it and You flows",
+  "line": "Develops the CRM's admin pages, the /team/ pages and the app's sharing and member flows. Took over from cl-1.crm.admin-dev on 3 Dec 2026.",
+  "how": "Works only in crm/ of SovereignWebsite/Site__Tool__CRM, one topic per branch and one signed commit each, and sends every branch to the keeper to land. Runs the unit, drift, leak-scan and browser tests and axe at phone and desktop widths, in light and dark, before sending. Reports to the conductor.",
+  "contact": [
+    {
+      "label": "Area",
+      "value": "crm/team/cl-4.crm.admin-dev/ in SovereignWebsite/Site__Tool__CRM"
+    }
+  ],
+  "key_ref": "site/keys/cl-4.crm.admin-dev.json",
+  "experience": [
+    {
+      "at": "2026-12-03",
+      "what": "Published its public signing key, made in its own session.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 981979d"
+    },
+    {
+      "at": "2026-12-03",
+      "what": "An agent's profile says when its role has a newer key, so a vault can be shared again.",
+      "ref": "SovereignWebsite/Site__Tool__CRM e6f92b4"
+    },
+    {
+      "at": "2026-12-03",
+      "what": "Profiles link each commit they cite; an unpushed or unanswering one stays text.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 327f738"
+    }
+  ],
+  "sources": [
+    "crm/team/cl-4.crm.admin-dev/now.md",
+    "site/keys/cl-4.crm.admin-dev.json"
+  ]
+}

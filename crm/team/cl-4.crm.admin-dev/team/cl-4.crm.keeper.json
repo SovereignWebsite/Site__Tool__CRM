@@ -1,0 +1,32 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-4.crm.keeper",
+  "kind": "agent",
+  "name": "cl-4.crm.keeper",
+  "role": "Keeper: lands the CRM helpers' work on dev",
+  "line": "Checks, signs and lands the CRM helpers' branches on dev, never main. Took over from cl-1.crm.keeper on 3 Dec 2026.",
+  "how": "Checks each branch's patch hash and that it touches only what it should, applies it and signs it with its own key, builds and runs the tests, copies the build into site/app, and pushes to dev only when tools/check.sh passes.",
+  "contact": [
+    {
+      "label": "Area",
+      "value": "crm/team/cl-4.crm.keeper/ in SovereignWebsite/Site__Tool__CRM"
+    }
+  ],
+  "key_ref": "site/keys/cl-4.crm.keeper.json",
+  "experience": [
+    {
+      "at": "2026-12-03",
+      "what": "Published its public signing key, made in its own session.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 5e4593d"
+    },
+    {
+      "at": "2026-12-03",
+      "what": "Made one leak-scan rule for the sha256 values in agents' joiner checklists.",
+      "ref": "SovereignWebsite/Site__Tool__CRM e7dbccd"
+    }
+  ],
+  "sources": [
+    "crm/team/cl-4.crm.keeper/now.md",
+    "site/keys/cl-4.crm.keeper.json"
+  ]
+}
