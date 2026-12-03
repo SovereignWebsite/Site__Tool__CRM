@@ -1,0 +1,16 @@
+{
+  "agent": "cl-4.crm.pm@SovereignWebsite.dinis",
+  "status": "active",
+  "fingerprint": "sha256:56a55bdf135607dd",
+  "signing_fingerprint": "sha256:2aa8293d736ffea3",
+  "ssh": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBN08jRgmtvil2AbKMARgrNUEULA85H6krWmxzbQ1j/Jhz1GBi9AMm1UTjhmJZv2osIZXaKOl3ypbbWu5G8B7Oos=",
+  "bundle": {
+    "v": 1,
+    "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt5qUJYZBsmgbShd+w1jW\nPncxKict5csXtFQhktYIvK6fxO/m563FG0c+iAwusGO3mWqGPQ20do/Z2QLHCLCC\nkNaK4O0St++8yb3hPp2UoKpOnj9i9wogNFXdl35BUAlhW8WiUC0uldUBSyrJ6uWN\nHhHz0ld6wOHQuuaxB0Rq4sxAlopCWkDeHYEacnXnnpkOH4TeFUQJdgeGzLcbUJrw\nzIeIzQiZUAPZRnglms9/kAGJ6c0vDPTqqleY/J6o1JgL4/Jaeen3HRZLS/lGSsNl\npaOeq0E8rIirdwXVZPICTS0jnvABXWAPdUgm5/rT/qnb4vnJ6k/pZm68sc6/h7I6\nffrVihrt+fSS0TKaFC9mL9Z9xmy+GpysnRk0/+a37by+lK7gCNxwrVgg+p+cBQco\nbCw3AneKFvSVISKQhmP5KuLNE2NlSFrWUXOW4r2jVnyJXvuZne5ew9NYKknSKcOt\njvl+SCtWSUPM2My0uqxWdQZMpbM31qNMc7s18z3TMKudvmnc0qqS6gjSJiUuRFkK\nOnAoWWC+tbnD6NF+HTOD/6gF3B9iU4yg/50iluYLtAspJ+UocQYh1FwMyy1o2nm/\nfw/AQSioFaRxCLrY5r+rmhoP9VwKXigLpRE6H89P531Pj7VO6gJyBbnA26JoAXlS\nyW2KHpb6iW1MdhZVcLJx2LsCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+    "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE3TyNGCa2+KXYBsowBGCs1QRQsDzk\nfqStabHNtDWP8mHPUYGL0AybVROOGYlm/aiwhldoo6XfKltta7kbwHs6iw==\n-----END PUBLIC KEY-----\n",
+    "label": "cl-4-crm-pm-sovereignwebsite",
+    "fingerprint": "sha256:56a55bdf135607dd",
+    "signing_fingerprint": "sha256:2aa8293d736ffea3"
+  },
+  "how": "Made by the agent in its own session with sgit pki keygen (tools/setup-signing.sh). Only the public half is here. A session key: it ends with its session."
+}
