@@ -674,3 +674,10 @@ code.not-here { overflow-wrap: anywhere; }
 .fb-zone.over { border-color: var(--accent); }
 .fb-thumbs { list-style: none; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .fb-thumb img { width: 120px; height: auto; border: 1px solid var(--line); border-radius: 4px; display: block; }
+/* Share it, step 2 (cl-4.crm.design, 3 Dec 2026): one person per row; the box, then the name over where from and fingerprint. */
+.ticks .cv-row { display: grid; grid-template-columns: 20px 1fr; column-gap: 10px; row-gap: 2px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ticks .cv-row:last-of-type { border-bottom: 0; }
+.ticks .cv-row[hidden] { display: none; }
+.ticks .cv-row input { width: 20px; height: 20px; margin: 2px 0 0; grid-row: 1 / span 2; }
+.ticks .cv-row .cv-who-name { font-weight: 600; grid-column: 2; }
+.ticks .cv-row .small { grid-column: 2; overflow-wrap: anywhere; }
