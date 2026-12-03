@@ -144,7 +144,9 @@ async function rememberKeys(v, vaultName) {
   } catch { /* nothing kept: the open vault still counts */ }
 }
 // The public team page's keys (built by build-admin from the profiles' key_ref): agents, and people who said yes.
-async function teamKeys() { try { const r = await fetch('/team/keys.json', { cache: 'no-store' }); return r.ok ? CV_.teamKnown((await r.json()).keys) : []; } catch { return []; } }
+// Replaced agent keys are left out and their newer key offered (teamKeysView); TEAM_LEFT_OUT counts them for Share it.
+let TEAM_LEFT_OUT = 0;
+async function teamKeys() { try { const r = await fetch('/team/keys.json', { cache: 'no-store' }); if (!r.ok) return []; const v = CV_.teamKeysView((await r.json()).keys); TEAM_LEFT_OUT = v.leftOut; return v.known; } catch { return []; } }
 
 async function openPage() {
   const remembered = await kept('vault:crm').catch(() => false);
@@ -1156,7 +1158,7 @@ async function createPage(query) {
   // Members of the open vault with a fingerprint but no code anywhere known: listed, not offered (keyNotHere).
   const waiting = MODE === 'vault' ? CV_.keyNotHere(CV_.keylessOfVault(V, VAULT_NAME), merged, { myFp: MY_FP, shared, peopleOnly: CREATE.vault.created }) : [];
   CREATE.known = known;
-  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()), waiting });
+  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()), waiting, leftOut: TEAM_LEFT_OUT });
 }
 // A shared vault's code carries the sharer's public key (vault-app's sealVaultFor), which overflows a level-M picture:
 // level L holds it. A very dense picture; scan it from a screen or the saved file.
