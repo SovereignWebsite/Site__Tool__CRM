@@ -28,6 +28,19 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const bg = await p.$eval('#cv-search', (e) => getComputedStyle(e).backgroundColor);
     const pageBg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
     check(bg === pageBg, `${at}: "Find someone" is ${bg}, the page ${pageBg}`);
+    // The search box's edge against the page: 3:1 at least (WCAG 1.4.11; design, 3 Dec 2026), here and in every theme.
+    const edges = await p.evaluate(() => {
+      const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const h = document.documentElement, was = h.dataset.theme, out = {};
+      for (const t of [null, 'day', 'board', 'ledger', 'map', 'night']) {
+        if (t) h.dataset.theme = t; else delete h.dataset.theme;
+        out[t || 'system'] = ratio(getComputedStyle(document.querySelector('#cv-search')).borderTopColor, getComputedStyle(document.body).backgroundColor);
+      }
+      if (was) h.dataset.theme = was; else delete h.dataset.theme;
+      return out;
+    });
+    for (const [t, r] of Object.entries(edges)) check(r >= 3, `${at} ${t}: the search box's edge is ${r.toFixed(2)}:1 against the page, under 3:1`);
     const foot = await p.$eval('footer.foot', (e) => e.textContent.replace(/\s+/g, ' '));
     check(/work in progress by the CRM team's conductor/.test(foot) && !/cl-\d+\.conductor/.test(foot), `${at}: footer "${foot.slice(0, 120)}"`);
     check(!(await p.$('.fb-fab')), `${at}: a floating Feedback button is there`);
@@ -39,5 +52,5 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
   }
   await b.close();
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-design-fixes (no floating Feedback, in the Menu up to 640 px, footer button kept; dark search box; footer names the role; light and dark, 390, 620 and 1440)');
+  console.log('PASS: browser-design-fixes (no floating Feedback, in the Menu up to 640 px, footer button kept; dark search box with a 3:1 edge in every theme; footer names the role; light and dark, 390, 620 and 1440)');
 })().catch((e) => { console.error(e); process.exit(2); });
