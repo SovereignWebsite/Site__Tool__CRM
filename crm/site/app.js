@@ -6,7 +6,8 @@
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import { nextForYou, challengedDecisions, decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
-import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
+import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, gmailMeta, sentOnDay, DAY } from './crm.mjs';
+import { messageOf, problems as gmailProblems, MAX_PER_DAY } from './gmail-send.js'; // the Gmail tool's sending rules, unedited (crm/vendor/gmail-send/)
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
 import * as ME from './me.js';
@@ -60,6 +61,8 @@ const idOf = (key) => (String(key).trim().match(/:([a-z0-9]{4,32})$/) || [])[1] 
 // demo draft led to a 404). Sending stays with the Email Cell's own page and its checks, through the Outbox sign-off.
 // Synthetic data (the demo, or a vault marked synthetic) only ever links to the send screen's demo.
 const sendLink = (person) => `#/draft/${encodeURIComponent(person)}`;
+// The Gmail tool (SovereignWebsite/Site__Tool__Google__Gmail): where an email signed off in the Outbox is sent from.
+const GMAIL_TOOL = 'https://gmail.google.tool.sovereignweb.site/';
 
 function askName() {
   const n = prompt('Your name, as the team knows you (it goes on what you log):', myName());
@@ -422,18 +425,22 @@ function followUpsPage() {
 }
 
 // The outbox (demo until Dinis approves C9): drafts written here in the signed-batch format, signed off with this
-// browser's key for one batch, and sent later by the Email Cell's page, which checks each sign-off again.
+// browser's key for one batch, and sent later by the Gmail tool's page, which checks each sign-off again.
+// Before sign-off, each draft goes through the Gmail tool's own sending rules (its send.js): a draft it would refuse
+// says why and cannot be signed off. The daily limit counts at send time, so it is only shown.
+const refusals = (d) => gmailProblems(messageOf(gmailMeta(d), d.text), { sentToday: 0 });
 let BATCH_ID = null;
 function outboxPage() {
   const rows = outbox(V), who = (pid) => V.people.find((p) => p.id === pid)?.name || pid, org = (id) => V.orgs.find((o) => o.id === id)?.name || id;
   const label = { draft: 'Not signed off', approved: 'Signed off', sent: 'Sent' };
+  const sentToday = sentOnDay(V, today());
   return `<h1>Outbox</h1>
-  <p>Emails written here wait for your sign-off. You sign each one with this browser's key, for one batch; the Email Cell's page checks every signature again and sends the batch on one press. Write a new email from a company's page.</p>
-  <p class="muted small">${MODE === 'demo' ? 'Demo: nothing is written anywhere and nothing is sent.' : 'Sending from the Email Cell waits for Dinis\'s decision (C9); until then the outbox only holds drafts and sign-offs.'}${BATCH_ID ? ` This batch: <code>${esc(BATCH_ID)}</code>.` : ''}</p>
+  <p>Emails written here wait for your sign-off. You sign each one with this browser's key, for one batch; the <a href="${GMAIL_TOOL}">Gmail tool</a>'s page checks every signature again and sends the batch on one press, from your own Gmail. Write a new email from a company's page.</p>
+  <p class="muted small">${MODE === 'demo' ? 'Demo: nothing is written anywhere and nothing is sent.' : 'Sending from the Gmail tool waits for Dinis\'s decision (C9); until then the outbox only holds drafts and sign-offs.'}${BATCH_ID ? ` This batch: <code>${esc(BATCH_ID)}</code>.` : ''} Sent today: ${sentToday} of the Gmail tool's ${MAX_PER_DAY} a day.</p>
   <div class="scroll"><table class="grid"><thead><tr><th>To</th><th>Company</th><th>Subject</th><th>State</th><th></th></tr></thead>
   <tbody>${rows.map((r) => `<tr><td>${esc(who(r.draft.crm?.person))}</td><td><a href="#/company/${esc(r.draft.crm?.org)}">${esc(org(r.draft.crm?.org))}</a></td><td>${esc(r.draft.subject)}</td>
-    <td><span class="badge d-${r.state}" data-apcheck="${esc(r.draft.id)}">${label[r.state]}${r.sent?.simulation ? ' (simulated)' : ''}</span></td>
-    <td>${r.state === 'sent' ? '' : `<button type="button" class="small" data-approve="${esc(r.draft.id)}">${r.state === 'approved' ? 'Sign off again' : 'Sign off'}</button>`}</td></tr>
+    <td><span class="badge d-${r.state}" data-apcheck="${esc(r.draft.id)}">${label[r.state]}${r.sent?.simulation ? ' (simulated)' : ''}</span>${r.state === 'sent' || !refusals(r.draft).length ? '' : `<p class="warn small" data-refused="${esc(r.draft.id)}">The Gmail tool would refuse it: ${esc(refusals(r.draft).join('; '))}.</p>`}</td>
+    <td>${r.state === 'sent' || refusals(r.draft).length ? '' : `<button type="button" class="small" data-approve="${esc(r.draft.id)}">${r.state === 'approved' ? 'Sign off again' : 'Sign off'}</button>`}</td></tr>
     <tr class="sub"><td colspan="5"><details><summary>Show the email</summary><pre>${esc('To: ' + r.draft.to.join(', ') + '\nSubject: ' + r.draft.subject + '\n\n' + r.draft.text)}</pre></details></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No emails yet.</td></tr>'}</tbody></table></div>
   <p id="ob-status" class="muted" role="status"></p>`;
 }
@@ -444,7 +451,7 @@ function writeEmailForm(c) {
     <label>Subject <input id="e-subject" required></label>
     <label>Text <textarea id="e-text" rows="6" required></textarea></label>
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span>
-    <p class="muted small">It goes to the Outbox, to be signed off and sent later from the Email Cell. Nothing is sent from here.</p></form></details>`;
+    <p class="muted small">It goes to the Outbox, to be signed off and sent later from the Gmail tool, from your own Gmail. Nothing is sent from here.</p></form></details>`;
 }
 
 // "For you": decisions sealed to this browser's key (crm/tools/seal-decision.mjs), answered here, signed with it.
@@ -1586,7 +1593,7 @@ function wireActions() {
   $('#write-email')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); const org = ev.target.dataset.org, person = $('#e-person').value, warn = nudgeWarning(V, { org, person, direction: 'out' });
     ask(warn ? 'Reached before: write this email anyway?' : 'Write this email to the Outbox?', () => { const files = outboxDraftFile(V, { id: newId('d'), org, person, subject: $('#e-subject').value, text: $('#e-text').value, created_at: nowIso(), created_by: me() }); return warn ? { files, note: warn } : files; }); });
   for (const b of document.querySelectorAll('[data-approve]')) b.addEventListener('click', async () => { const st = $('#ob-status'); const d = V.outbox.find((x) => x.id === b.dataset.approve);
-    try { st.className = 'muted'; st.textContent = 'Signing…'; BATCH_ID = BATCH_ID || ME.newBatchId(); const a = await ME.approveDraft(d, BATCH_ID); ask(`Sign off "${d.subject}" for batch ${BATCH_ID}?`, () => ({ files: [approvalFile(a)], note: `Signed by your key ${a.key_fingerprint} over the draft's exact content (sha256 ${a.draft_sha256.slice(0, 16)}…). The Email Cell sends it only in this batch, and only if your key is pinned there.` })); }
+    try { st.className = 'muted'; st.textContent = 'Signing…'; BATCH_ID = BATCH_ID || ME.newBatchId(); const a = await ME.approveDraft(d, BATCH_ID); ask(`Sign off "${d.subject}" for batch ${BATCH_ID}?`, () => ({ files: [approvalFile(a)], note: `Signed by your key ${a.key_fingerprint} over the draft's exact content (sha256 ${a.draft_sha256.slice(0, 16)}…). The Gmail tool sends it only in this batch, and only if your key is pinned there.` })); }
     catch (e) { st.className = 'warn'; st.textContent = 'Not signed: ' + e.message; } });
   for (const el of document.querySelectorAll('[data-apcheck]')) { const r = outbox(V).find((x) => x.draft.id === el.dataset.apcheck); if (r?.state === 'approved') ME.checkApproval(r.draft, r.approved).then((c) => { if (!c.hashOk) { el.textContent = 'Changed after sign-off'; el.className = 'badge d-approved key-bad'; } else if (c.ok && c.mine) { el.textContent = 'Signed off by you ✓'; el.className = 'badge d-approved key-ok'; } else { el.textContent = 'Signed off (another key)'; el.className = 'badge d-approved key-other'; } }); }
   // Each .grid cell carries its column's heading as data-label: on a phone the table stacks and the label prints first.
@@ -1923,7 +1930,7 @@ function draftPage(person) {
   <dl class="draft-meta"><dt>To</dt><dd>${esc((d.to || []).join(', ') || 'nobody yet')}</dd><dt>Subject</dt><dd>${esc(d.subject || '(no subject)')}</dd><dt>Status</dt><dd>${esc(d.status || 'draft')}</dd>${o ? `<dt>Company</dt><dd><a href="#/company/${esc(o.id)}">${esc(o.name)}</a></dd>` : ''}</dl>
   <pre class="draft-text">${esc(d.text || '')}</pre>
   <h2>Sending it</h2>
-  <p>Emails go out from the Email Cell's own page, in your browser, after its checks and your sign-off. To send one from the CRM, write it on the company's page; it waits in the <a href="#/outbox">Outbox</a> until you sign it off.</p>
+  <p>Emails go out from the <a href="${GMAIL_TOOL}">Gmail tool</a>'s own page, in your browser, after its checks and your sign-off. To send one from the CRM, write it on the company's page; it waits in the <a href="#/outbox">Outbox</a> until you sign it off.</p>
   ${o ? `<p><a class="button" href="#/company/${esc(o.id)}">Back to ${esc(o.name)}</a></p>` : ''}`;
 }
 

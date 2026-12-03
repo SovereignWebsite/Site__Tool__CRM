@@ -352,6 +352,34 @@ test('outbox: mail.dev.a\'s shared vector, and a draft written here is approved 
   assert.equal(v2.drafts.some((d) => d.v === 1), false, 'outbox drafts stay out of the twin\'s drafts');
 });
 
+test('outbox: a draft written here passes the Gmail tool\'s own sending rules; what it would refuse is caught before sign-off', async () => {
+  // send.js is the Gmail tool's, vendored unedited (crm/vendor/gmail-send/e31d4c2), as built into the site: build first.
+  const G = await import('../_build/site/gmail-send.js');
+  const { outboxDraftFile, gmailMeta, sentOnDay } = await import('../model/crm.mjs');
+  const fs = await import('node:fs');
+  const vend = fs.readFileSync(new URL('../vendor/gmail-send/e31d4c2/send.js', import.meta.url), 'utf8');
+  assert.equal(fs.readFileSync(new URL('../_build/site/gmail-send.js', import.meta.url), 'utf8'), vend, 'the site carries send.js unedited');
+  const check = (d, sentToday = 0) => G.problems(G.messageOf(gmailMeta(d), d.text), { sentToday });
+  const base = withCrm(twin()), v = readVault(base), p = v.people.find((x) => x.org === 'o01' && (x.emails || []).length);
+  const [f] = outboxDraftFile(v, { id: 'd-g1', org: 'o01', person: p.id, subject: 'A test', text: 'Hello', created_at: '2026-11-24T16:00:00Z', created_by: 'Owner A' });
+  const stored = JSON.parse(f.text);
+  assert.deepEqual(check(stored), [], 'a draft written here is one the Gmail tool would send');
+  assert.deepEqual(G.messageOf(gmailMeta(stored), stored.text).to, stored.to, 'one recipient, as written');
+  assert.ok(G.rawMessage(G.messageOf(gmailMeta(stored), stored.text)).length > 0, 'the Gmail tool can build its raw message from it');
+  const replyTo = { ...stored, in_reply_to: '<m1@example.test>' };
+  assert.equal(G.messageOf(gmailMeta(replyTo), replyTo.text).inReplyTo, '<m1@example.test>', 'a reply keeps its thread');
+  // What the Gmail tool refuses, the Outbox refuses too, so a person never signs it off.
+  assert.match(check({ ...stored, text: 'my vault key: sgit_private_vault_abc' }).join(), /a vault key/);
+  assert.match(check({ ...stored, to: ['not an address'] }).join(), /not an email address/);
+  assert.match(check({ ...stored, subject: '' }).join(), /no subject/);
+  assert.match(check(stored, G.MAX_PER_DAY).join(), /at most 20 a day/, 'the daily limit is the Gmail tool\'s');
+  // sentOnDay counts sent/ records of one UTC day, simulated sends included.
+  const day = { sent: [{ sent_at: '2026-11-24T16:05:00Z', simulation: true }, { sent_at: '2026-11-24T23:59:59Z' }, { sent_at: '2026-11-25T00:00:01Z' }, {}] };
+  assert.equal(sentOnDay(day, '2026-11-24'), 2);
+  assert.equal(sentOnDay(day, '2026-11-25T10:00:00Z'), 1);
+  assert.equal(sentOnDay({}, '2026-11-24'), 0);
+});
+
 test('Today: every company with a waiting draft offers it, whatever else it has; counts; owner filter', async () => {
   const { theDay } = await import('../model/crm.mjs');
   const v = readVault(withCrm(twin())), d = theDay(v, NOW), board = leadBoard(v, NOW);

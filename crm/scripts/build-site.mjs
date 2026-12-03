@@ -45,6 +45,8 @@ export function buildSite(out = join(ROOT, 'crm/_build/site')) {
   try { version = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch {}
   // mail.dev.a's sign-off functions, unedited, pinned to a commit (crm/vendor/cell-signoff/<commit>/README.md).
   cpSync(join(ROOT, 'crm/vendor/cell-signoff/3a1bb14/signoff.mjs'), join(out, 'signoff.mjs'));
+  // The Gmail tool's sending rules, unedited, pinned to a commit (crm/vendor/gmail-send/<commit>/README.md).
+  cpSync(join(ROOT, 'crm/vendor/gmail-send/e31d4c2/send.js'), join(out, 'gmail-send.js'));
   writeFileSync(join(out, 'pki.js'), readFileSync(join(ROOT, 'crm/vendor/cell-pki/aa1311b/pki.js'), 'utf8').replaceAll('__VERSION__', version));
   writeFileSync(join(out, 'version.json'), JSON.stringify({ site: 'crm.tool.sovereignweb.site', commit: version, built: new Date().toISOString().slice(0, 19) + 'Z', from: 'Site__Tool__CRM dev crm/' }, null, 2) + '\n');
   agentFiles(out);
