@@ -157,3 +157,33 @@ test('Share it lists onboarded members without a key code, apart, and offers the
   assert.doesNotMatch(sect, /<input|<a |k1\./);
   assert.doesNotMatch(CV.shareScreen({ vault: { id: 'v1', name: 'F' }, known: [], shareFrom: true }), /cv-waiting/);
 });
+// Replaced agent keys (cl-4.crm.design's call, 3 Dec 2026): left out, the newer key offered once, "new key since <day>"
+// when added in the last 7 days, and one line counting those left out. People's keys untouched. Made up.
+test('Share it: replaced agent keys left out, the newest offered with "new key since", and the count line', () => {
+  const now = Date.parse('2026-12-05T12:00:00Z');
+  const list = [
+    { id: 'cl-1.k', name: 'cl-1.k', kind: 'agent', fp: fp(1), code: code(1), file: 'site/keys/cl-1.k.json', replaced_by: 'site/keys/cl-1.k-2.json' },
+    { id: 'cl-1.k-2', name: 'cl-1.k-2', kind: 'agent', fp: fp(2), code: code(2), file: 'site/keys/cl-1.k-2.json', replaced_by: 'site/keys/cl-4.k.json' },
+    { id: 'cl-4.k', name: 'cl-4.k', kind: 'agent', fp: fp(3), code: code(3), file: 'site/keys/cl-4.k.json', added: '2026-12-03T12:50:00Z' },
+    { id: 'old', name: 'Old agent', kind: 'agent', fp: fp(4), code: code(4), file: 'site/keys/old.json', replaced_by: 'site/keys/gone.json' },
+    { id: 'pa', name: 'Pat (made up)', kind: 'person', fp: fp(5), code: code(5), replaced_by: 'site/keys/x.json' },
+    { id: 'cl-4.p', name: 'cl-4.p', kind: 'agent', fp: fp(6), code: code(6), file: 'site/keys/cl-4.p.json', added: '2026-11-20T00:00:00Z' },
+    { id: 'cl-1.p', name: 'cl-1.p', kind: 'agent', fp: fp(7), code: code(7), file: 'site/keys/cl-1.p.json', replaced_by: 'site/keys/cl-4.p.json' }];
+  const v = CV.teamKeysView(list, now);
+  assert.equal(v.leftOut, 4);
+  assert.deepEqual(v.known.map((k) => [k.name, k.from.join(', ')]), [
+    ['cl-4.k', 'on the team page, new key since 3 Dec 2026'], ['Pat (made up)', 'on the team page'], ['cl-4.p', 'on the team page']]);
+  assert.deepEqual(CV.teamKnown(list, now).map((k) => k.fp), [fp(3), fp(5), fp(6)]);
+  // Older than 7 days: no "new key since". Nothing replaced: nothing left out.
+  assert.equal(CV.teamKeysView(list, Date.parse('2026-12-20T00:00:00Z')).known[0].from.length, 1);
+  assert.equal(CV.teamKeysView(list.filter((k) => !k.replaced_by)).leftOut, 0);
+  assert.equal(CV.leftOutLine(1), '1 older key left out: it has been replaced.');
+  // The screen: the line under the list for a vault that may hold agents; not for a people-only vault (no agents there).
+  const known = CV.offerList(CV.mergeKnown(v.known), { peopleOnly: false });
+  const html = CV.shareScreen({ vault: { id: 'v', name: 'Team (made up)', created: false }, known, shareFrom: true, leftOut: v.leftOut });
+  assert.match(html, /<p class="small muted cv-leftout">4 older keys left out: they have been replaced\.<\/p>/);
+  assert.match(html, /cl-4\.k<\/span> <span class="small muted">Agent · on the team page, new key since 3 Dec 2026 · /);
+  assert.ok(html.indexOf('cv-leftout') > html.lastIndexOf('cv-row'));
+  assert.doesNotMatch(CV.shareScreen({ vault: { id: 'v', name: 'P', created: true }, known: CV.offerList(CV.mergeKnown(v.known)), shareFrom: true, leftOut: 4 }), /cv-leftout/);
+  assert.doesNotMatch(CV.shareScreen({ vault: { id: 'v', name: 'T', created: false }, known, shareFrom: true }), /cv-leftout/);
+});
