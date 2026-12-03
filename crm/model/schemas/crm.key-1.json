@@ -50,7 +50,8 @@
     "how": {
       "enum": [
         "qr",
-        "text"
+        "text",
+        "join"
       ]
     },
     "verified_by": {
