@@ -144,7 +144,9 @@ async function rememberKeys(v, vaultName) {
   } catch { /* nothing kept: the open vault still counts */ }
 }
 // The public team page's keys (built by build-admin from the profiles' key_ref): agents, and people who said yes.
-async function teamKeys() { try { const r = await fetch('/team/keys.json', { cache: 'no-store' }); return r.ok ? CV_.teamKnown((await r.json()).keys) : []; } catch { return []; } }
+// Replaced agent keys are left out and their newer key offered (teamKeysView); TEAM_LEFT_OUT counts them for Share it.
+let TEAM_LEFT_OUT = 0;
+async function teamKeys() { try { const r = await fetch('/team/keys.json', { cache: 'no-store' }); if (!r.ok) return []; const v = CV_.teamKeysView((await r.json()).keys); TEAM_LEFT_OUT = v.leftOut; return v.known; } catch { return []; } }
 
 async function openPage() {
   const remembered = await kept('vault:crm').catch(() => false);
@@ -1156,7 +1158,7 @@ async function createPage(query) {
   // Members of the open vault with a fingerprint but no code anywhere known: listed, not offered (keyNotHere).
   const waiting = MODE === 'vault' ? CV_.keyNotHere(CV_.keylessOfVault(V, VAULT_NAME), merged, { myFp: MY_FP, shared, peopleOnly: CREATE.vault.created }) : [];
   CREATE.known = known;
-  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()), waiting });
+  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()), waiting, leftOut: TEAM_LEFT_OUT });
 }
 // A shared vault's code carries the sharer's public key (vault-app's sealVaultFor), which overflows a level-M picture:
 // level L holds it. A very dense picture; scan it from a screen or the saved file.
@@ -2014,7 +2016,7 @@ async function fbTransport(setup, message) {
 }
 const FB = { pictures: [], opener: null };
 $('#ask-toggle')?.insertAdjacentHTML('afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open>Feedback</button>');
-document.body.insertAdjacentHTML('beforeend', '<button type="button" class="fb-fab" data-fb-open>Feedback</button>');
+// No floating Feedback button (cl-4.crm.design, 3 Dec 2026): on phones (up to 640 px) Feedback is the Menu's last item.
 const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
 async function fbVersion() { try { const v = (await (await fetch('/version.json', { cache: 'no-store' })).json()).commit; return /^[A-Za-z0-9._-]{1,32}$/.test(v || '') ? v : 'unknown'; } catch { return 'unknown'; } } // the commit, as me.js and observe.js read it
 const fbLive = (t) => { const el = $('#fb-live'); if (el) el.textContent = t; };
@@ -2036,7 +2038,7 @@ async function openFeedback(opener) {
   const dlg = $('#fb-dialog'); dlg.showModal(); $('#fb-text').focus();
   fbVersion().then((v) => { context.version = v; const w = $('#fb-with'); if (w) w.textContent = FB_.sentWithLine(context); });
   const setupP = fbSetup(); setupP.then((s) => { const t = $('#fb-to'); if (t && s) t.textContent = FB_.recipientsLine(s.recipients); });
-  dlg.addEventListener('close', () => { dlg.remove(); FB.pictures = []; const o = FB.opener, seen = (el) => !!el?.getClientRects?.().length; (seen(o) ? o : [$('#menu-toggle'), $('.fb-fab')].find(seen))?.focus?.(); }); // from the drawer, which closes: back to the menu button
+  dlg.addEventListener('close', () => { dlg.remove(); FB.pictures = []; const o = FB.opener, seen = (el) => !!el?.getClientRects?.().length; (seen(o) ? o : [$('#menu-toggle')].find(seen))?.focus?.(); }); // from the drawer, which closes: back to the menu button
   $('#fb-text').addEventListener('input', (e) => FB_.keepDraft(sessionStorage, e.target.value));
   dlg.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file' && /^image\//.test(i.type)).map((i) => i.getAsFile()).filter(Boolean); if (f.length) { e.preventDefault(); fbAdd(f); } });
   const zone = $('#fb-zone');
