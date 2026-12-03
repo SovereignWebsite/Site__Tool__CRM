@@ -1,0 +1,68 @@
+{
+  "format": "agent.jml/1",
+  "format_note": "The format page (Site__Agent__Maestro__Claude__4, site/factory/dinis-cruz/account-d/jml.md) is outside this session's repositories and could not be read; fields follow cl-4.maestro's message of 3 Dec (identity, access, repositories, ABP, mandate, evidence each). Names and ids only.",
+  "agent": "cl-4.crm.admin-dev@dinis",
+  "stage": "joiner",
+  "checked_at": "2026-12-03T12:54Z",
+  "checks": {
+    "identity": {
+      "status": "ok",
+      "session": "https://claude.ai/code/session_015gaHda3eoqgV2rzjyQEcRa",
+      "started_by": "cl-4.maestro (https://claude.ai/code/session_015gaHdaUZWyhvN7nQ4fEmMo), at Dinis's word, 3 Dec 2026",
+      "replaces": "https://claude.ai/code/session_015gaHdaMKwNzFAAVT6cDGsg",
+      "key": {
+        "file": "site/keys/cl-4.crm.admin-dev.json",
+        "fingerprint": "sha256:005e37a2f470b813",
+        "signing_fingerprint": "sha256:6144ca56521f1e56",
+        "made_with": "tools/setup-signing.sh, in this session",
+        "published": "partial",
+        "evidence": "commit 981979d on branch work/crm.admin-dev.key (base 742499b); node .github/ci/signers.mjs origin/dev HEAD: 'signed by a published agent key: 981979d cl-4.crm.admin-dev@dinis'. Not yet on dev: site/** is landed by cl-4.crm.keeper."
+      },
+      "evidence": "get_session: id https://claude.ai/code/session_015gaHda3eoqgV2rzjyQEcRa, title 'cl-4.crm.admin-dev (SovereignWebsite)', parent_session_id https://claude.ai/code/session_015gaHdaUZWyhvN7nQ4fEmMo, tags account-cl-4, crm-team, crm.admin-dev"
+    },
+    "access": {
+      "status": "partial",
+      "evidence": "Session source is SovereignWebsite/Site__Tool__CRM only. git push of work/crm.admin-dev.key succeeded at 12:53 UTC. add_repo calls for other repositories were refused or unanswered (see repositories)."
+    },
+    "repositories": [
+      {
+        "repo": "SovereignWebsite/Site__Tool__CRM",
+        "needed": "push, work/crm.admin-dev.* branches",
+        "status": "ok",
+        "evidence": "Session source (get_session). add_repo with access push was refused: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access].' Push of work/crm.admin-dev.key nonetheless succeeded ('[new branch] work/crm.admin-dev.key')."
+      },
+      {
+        "repo": "SovereignWebsite/Site__Agent__CRM",
+        "needed": "push",
+        "status": "missing",
+        "evidence": "add_repo access push: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access].'"
+      },
+      {
+        "repo": "SovereignWebsite/Site__Agent__Dev",
+        "needed": "push",
+        "status": "missing",
+        "evidence": "add_repo access push: '[Tool call not completed: a safety check did not clear the action awaiting approval and left the decision to a person. The approval request was closed with no answer, so the action did not run.]' The turn was then interrupted."
+      },
+      {
+        "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+        "needed": "push, branch work/crm.dev.a",
+        "status": "missing",
+        "evidence": "Not tried: after the interruption above, add_repo was not called again in this session."
+      }
+    ],
+    "abp": {
+      "status": "ok",
+      "policy": "site/policy/abp.json (version 1), role helper",
+      "read_at": "2026-12-03T12:48Z",
+      "evidence": "Read in this session with CLAUDE.md and crm/handover/restart.md. As a helper: may change crm/** only, on work/crm.<role> branches; never dev or main; every commit signed with the published key and carrying Agent: and Claude-Session: trailers."
+    },
+    "mandate": {
+      "status": "ok",
+      "role": "developer of the CRM's admin pages",
+      "scope": "crm/** in SovereignWebsite/Site__Tool__CRM, on work/crm.admin-dev.<topic>; cl-4.crm.keeper lands",
+      "instructs": "Dinis Cruz only, in this session",
+      "cell": ["cl-4.conductor.crm", "cl-4.crm.keeper", "cl-4.crm.pm"],
+      "evidence": "Start brief from cl-4.maestro, 3 Dec 2026; crm/team/cl-1.crm.admin-dev/now.md (work carried from cl-1)."
+    }
+  }
+}
