@@ -881,7 +881,7 @@ async function mePage(query) {
   const invited = dm ? null : inviteContext();
   const by0 = invited?.by || 'Dinis';
   if (!dm && !(await ME.loggedIn())) return `<h1>Open the vault you were invited to</h1>
-  ${invited?.by ? `<p class="invited"><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all in this browser.</p>` : '<p>Three steps, all on the device you will use the CRM on.</p>'}
+  ${invited?.by ? `<p class="invited"><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all in this browser.</p>` : '<p>Three steps, all in this browser.</p>'}
   ${stepper(1, by0)}
   <h2>Step 1 of 3: make your key</h2>
   <p>Your key is this browser's own. Its private half never leaves this browser and cannot be copied out. If this device has a passkey (Touch ID, Face ID, Windows Hello), the page also makes one for this site and asks for it before it uses any vault key.</p>
@@ -912,7 +912,7 @@ async function mePage(query) {
       <img src="${k.qr}" alt="QR code of this browser's public key" class="qr">
       <p class="send-key"><a class="button" href="${esc(waLink(inv?.wa, keyMsg))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> <a class="button quiet" href="${esc(mailLink(inv?.mail, 'My CRM key' + (inv?.invite ? ' (' + inv.invite + ')' : ''), keyMsg))}">Send by email</a></p>
       ${inv?.wa ? '' : `<p class="small wa-note">WhatsApp opens: choose ${esc(inv?.by || 'Dinis')} and press send.</p>`}
-      <p class="small device-note"><strong>Do this on the device you will use the CRM on:</strong> ${esc(inv?.by || 'Dinis')} sends back a link that opens only in this browser.</p>
+      <p class="small device-note"><strong>Do this in the browser you will use the CRM in:</strong> ${esc(inv?.by || 'Dinis')} sends back a link that opens only in this browser.</p>
       <p><button type="button" id="copyqr">Copy QR image</button> <button type="button" id="copykey" class="quiet">Copy as text</button></p>
       <p id="copy-status" class="muted small" role="status"></p>
       <textarea id="mykey" rows="2" readonly spellcheck="false" aria-label="Your public key as text">${esc(k.text)}</textarea>

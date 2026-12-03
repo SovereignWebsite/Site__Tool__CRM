@@ -41,7 +41,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.waitForSelector('img.qr', { timeout: 30000 }); await p.waitForTimeout(800);
     const status = ((await p.textContent('#copy-status').catch(() => '')) || '').trim();
     check(status === '', `${width} You: after Log in the copy status says "${status}"`);
-    check(/^Do this on the device you will use the CRM on: Dinis sends back a link that opens only in this browser\.$/.test(((await p.textContent('.device-note').catch(() => '')) || '').trim()), `${width} You: the same-device line`);
+    check(/^Do this in the browser you will use the CRM in: Dinis sends back a link that opens only in this browser\.$/.test(((await p.textContent('.device-note').catch(() => '')) || '').trim()), `${width} You: the same-device line`);
     check((await p.$$('.device-note')).length === 1, `${width} You: not exactly one same-device line`);
     check(!!(await p.$('.open-link a[href="#/open"]')), `${width} You: no quiet link to Open with a vault key`);
     // A code sealed to another browser's key: a plain reason with both fingerprints (org-task0026).
