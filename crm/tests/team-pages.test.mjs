@@ -158,7 +158,7 @@ test('a ref that does not answer is shown as text, and logged; offline, nothing 
   const m = { ...AGENT, experience: [{ at: '2026-12-02', what: 'Made up.', ref: 'gh:Example/Repo/gone.md' }, { at: '2026-12-02', what: 'Made up.', ref: 'crm/model/crm.mjs' }], sources: ['gh:Example/Repo/gone.md'] };
   const asked = [], log = [], people = [{ member: m, key: null }];
   await deadRefs(people, { offline: true, head: async (u) => { asked.push(u); return { status: 200 }; } });
-  assert.equal(asked.length, 0); assert.equal(people[0].dead, undefined);
+  assert.equal(asked.length, 0); assert.deepEqual(people[0].dead, []);
   await deadRefs(people, { log: (s) => log.push(s), head: async (u) => { asked.push(u); return { status: /gone/.test(u) ? 404 : 200 }; } });
   assert.equal(asked.length, 2); // each address asked once
   assert.deepEqual(people[0].dead, ['https://github.com/Example/Repo/blob/dev/gone.md']);
@@ -293,4 +293,37 @@ test('superseded_by in the older key file: a firm link, by key file or agent nam
   assert.equal(keysJson.find((x) => x.id === 'cl-9.crm.example').replaced_by, 'site/keys/cl-10.crm.example.json');
   assert.equal(keysJson.find((x) => x.id === 'cl-9.crm.example').status, 'superseded');
   rmSync(s, { recursive: true, force: true });
+});
+
+// Commit refs as links (cl-4.crm.design, 3 Dec 2026): "owner/repo sha", several shas, or this repository by its bare
+// name; this repository's commits checked in the checkout (unpushed stays text, even offline); others asked online.
+test('commit refs: each sha a link to its commit; unpushed or unanswering stays text', async () => {
+  const { refHtml, commitRef, refsOf } = await import('../admin/people.mjs');
+  const { deadRefs } = await import('../scripts/build-admin.mjs');
+  assert.deepEqual(commitRef('SovereignWebsite/Site__Tool__CRM d448ef7'), { repo: 'SovereignWebsite/Site__Tool__CRM', shas: ['d448ef7'] });
+  assert.deepEqual(commitRef('Site__Tool__CRM 34c13a5'), { repo: 'SovereignWebsite/Site__Tool__CRM', shas: ['34c13a5'] });
+  assert.equal(commitRef('Other__Repo 34c13a5'), null); // a bare name other than this repository: not guessed
+  assert.deepEqual(commitRef('SovereignWebsite/Site__Tool__CRM 29ba3c1, 5a5cfcc, f32e383').shas, ['29ba3c1', '5a5cfcc', 'f32e383']);
+  assert.equal(commitRef('commits 328e1a5 and 7158905'), null); assert.equal(commitRef('SovereignWebsite/X <b>'), null);
+  assert.equal(refHtml('SovereignWebsite/Site__Tool__CRM d448ef7', { short: true }), 'Site__Tool__CRM <a href="https://github.com/SovereignWebsite/Site__Tool__CRM/commit/d448ef7" rel="noopener">d448ef7</a>');
+  assert.equal(refHtml('PrompTugal/PrompTugal__News__Website 85cc24187, e7c21d07e'),
+    'PrompTugal/PrompTugal__News__Website <a href="https://github.com/PrompTugal/PrompTugal__News__Website/commit/85cc24187" rel="noopener">85cc24187</a>, <a href="https://github.com/PrompTugal/PrompTugal__News__Website/commit/e7c21d07e" rel="noopener">e7c21d07e</a>');
+  const home = 'https://github.com/SovereignWebsite/Site__Tool__CRM/commit/';
+  assert.equal(refHtml('Site__Tool__CRM aaaaaaa, bbbbbbb', { short: true, dead: [home + 'aaaaaaa'] }), `Site__Tool__CRM aaaaaaa, <a href="${home}bbbbbbb" rel="noopener">bbbbbbb</a>`);
+  const m = { ...AGENT, experience: [{ at: '2026-12-02', what: 'Made up.', ref: 'Site__Tool__CRM aaaaaaa, bbbbbbb, ccccccc' }, { at: '2026-12-02', what: 'Made up.', ref: 'Example/Repo ddddddd' }], sources: ['crm (made up)'] };
+  assert.deepEqual(refsOf(m), [home + 'aaaaaaa', home + 'bbbbbbb', home + 'ccccccc', 'https://github.com/Example/Repo/commit/ddddddd']);
+  // aaaaaaa pushed, bbbbbbb only local (unpushed), ccccccc not in this clone (unknown): offline nothing is asked, and
+  // only commits checked here stay links; another repository's commit (it may be private or gone: 404) stays text.
+  const localCommit = (h) => ({ aaaaaaa: true, bbbbbbb: false }[h] ?? null);
+  const asked = [], off = [{ member: m, key: null }], offLog = [];
+  await deadRefs(off, { offline: true, localCommit, log: (l) => offLog.push(l), head: async (u) => { asked.push(u); return { status: 200 }; } });
+  assert.equal(asked.length, 0); assert.deepEqual(off[0].dead, [home + 'bbbbbbb', home + 'ccccccc', 'https://github.com/Example/Repo/commit/ddddddd']);
+  assert.match(offLog.join('\n'), /Example\/Repo\/commit\/ddddddd not checked offline, shown as text/);
+  const on = [{ member: m, key: null }];
+  await deadRefs(on, { localCommit, log: () => {}, wait: async () => {}, pace: 0, head: async (u) => { asked.push(u); return { status: /ddddddd/.test(u) ? 404 : 200 }; } });
+  assert.deepEqual(asked, [home + 'ccccccc', 'https://github.com/Example/Repo/commit/ddddddd']);
+  assert.deepEqual(on[0].dead, [home + 'bbbbbbb', 'https://github.com/Example/Repo/commit/ddddddd']);
+  const html = profileBody(m, null, { dead: on[0].dead });
+  assert.match(html, /\(Site__Tool__CRM <a href="[^"]+\/commit\/aaaaaaa" rel="noopener">aaaaaaa<\/a>, bbbbbbb, <a href="[^"]+\/commit\/ccccccc" rel="noopener">ccccccc<\/a>\)/);
+  assert.match(html, /\(Repo ddddddd\)/);
 });
