@@ -67,19 +67,42 @@ export function indexBody(members) {
 ${grid('Agents', 'tm-agents', agents, 'No agent profiles yet.')}</div>`;
 }
 
+// A new key for an agent's role (cl-4.conductor.crm, 3 Dec 2026, from onboarding's hand-over: the cl-4 keys replace
+// cl-1's, and Dinis needs to know to share a vault again). The role is the agent's name without its account prefix
+// (cl-1.) and key number (-2): cl-1.crm.keeper, cl-1.crm.keeper-2 and cl-4.crm.keeper are one role, crm.keeper.
+// keys: [{ file: 'site/keys/<name>.json', added: ISO time of the commit that added it }], from git only (build-admin's
+// keyDates); a file with no date is left out, never given one. Returns the role's newest key when the role has had more
+// than one, with whether the profile's own key_ref is that newest one; else null.
+export const roleOf = (name) => String(name || '').split('@')[0].replace(/^cl-\d+\./, '').replace(/-\d+$/, '');
+export function newKeyOf(m, keys) {
+  if (!isAgent(m)) return null;
+  const role = roleOf(m.id), mine = keyRefParts(m.key_ref);
+  const same = (keys || []).filter((k) => k && /^site\/keys\/[a-z0-9][a-z0-9.-]*\.json$/.test(k.file || '') && !Number.isNaN(Date.parse(k.added || ''))
+    && roleOf(k.file.slice('site/keys/'.length, -'.json'.length)) === role).sort((a, b) => Date.parse(a.added) - Date.parse(b.added));
+  if (same.length < 2) return null;
+  const last = same[same.length - 1];
+  if (Date.parse(last.added) <= Date.parse(same[0].added)) return null;
+  return { since: last.added, file: last.file, current: !!mine?.home && mine.path === last.file };
+}
+function newKeyHtml(n) {
+  if (!n) return '';
+  const url = keyRecordUrl(n.file);
+  return `<p class="tm-newkey"><strong>New key since ${day(n.since)}</strong>: <a href="${esc(url)}"><code>${esc(n.file)}</code></a>. A vault shared with an earlier key of this role must be shared again.${n.current ? '' : ' The QR picture here is an earlier key.'}</p>`;
+}
+
 // key: { fp, signing, qr (an SVG string), file } from a site/keys file, or null (then key_ref is a register record).
-function shareHtml(m, key) {
+function shareHtml(m, key, newKey = null) {
   const who = isAgent(m) ? 'this agent' : 'them';
   const fps = key ? `<p>Fingerprint <code>${esc(key.fp)}</code>${key.signing ? `<br>Signing <code>${esc(key.signing)}</code>` : ''}</p>` : '';
   const record = /^pki\.sgit\.ai:/.test(m.key_ref) ? `Key record: <code>${esc(m.key_ref.replace(/^pki\.sgit\.ai:/, ''))}</code> in the <a href="https://pki.sgit.ai/" rel="noopener">pki.sgit.ai</a> register` // no per-record page there yet (keeper (2), 15:04 UTC: /register/ answers 404), so the fingerprint as text
     : `Key record: <a href="${esc(keyRecordUrl(m.key_ref))}"><code>${esc(m.key_ref)}</code></a>`;
   const people = isAgent(m) ? ' People-only vaults never list it.' : '';
-  return `<section class="tm-sec" id="tm-share" aria-labelledby="h-tm-share"><h2 id="h-tm-share">Share with me</h2><div class="tm-share">${key?.qr ? `<figure class="tm-qr" role="img" aria-label="${esc(`QR picture of ${m.name}'s public key`)}">${key.qr}</figure>` : ''}<div>
+  return `<section class="tm-sec" id="tm-share" aria-labelledby="h-tm-share"><h2 id="h-tm-share">Share with me</h2>${newKeyHtml(newKey)}<div class="tm-share">${key?.qr ? `<figure class="tm-qr" role="img" aria-label="${esc(`QR picture of ${m.name}'s public key`)}">${key.qr}</figure>` : ''}<div>
 <p>${key?.qr ? `Scan this to share a vault with ${who}.` : `Share a vault with ${who} from the key's record.`}${people}</p>
 ${fps}<p>${key?.qr ? 'Or, without a camera: ' : ''}${record}</p></div></div></section>`;
 }
 
-export function profileBody(m, key = null, { dead = [] } = {}) {
+export function profileBody(m, key = null, { dead = [], newKey = null } = {}) {
   const agent = isAgent(m), secs = [];
   const sec = (id, h, html) => { secs.push([id, h]); return `<section class="tm-sec" id="${id}" aria-labelledby="h-${id}"><h2 id="h-${id}">${h}</h2>${html}</section>`; };
   const parts = [];
@@ -90,7 +113,7 @@ export function profileBody(m, key = null, { dead = [] } = {}) {
     `<li><span class="muted small">${day(x.at)}</span><br>${esc(x.what)} <span class="muted small">(${refHtml(x.ref, { short: true, dead })})</span></li>`).join('')}</ul>`));
   if (m.how) parts.push(sec('tm-how', agent ? 'How it works' : 'How they work', `<p>${esc(m.how)}</p>`));
   if (m.quote || m.contact?.length) parts.push(sec('tm-contact', 'Contact', `${m.quote ? `<blockquote>${esc(m.quote)}</blockquote>` : ''}${m.contact?.length ? `<ul class="tm-list">${m.contact.map((c) => `<li>${esc(c.label)}: ${link(c.value)}</li>`).join('')}</ul>` : ''}`));
-  const share = shareHtml(m, key); secs.push(['tm-share', 'Share with me']);
+  const share = shareHtml(m, key, newKey); secs.push(['tm-share', 'Share with me']);
   const sources = sec('tm-src', 'Sources', `<ol class="tm-src">${m.sources.map((s) => `<li>${refHtml(s, { dead })}</li>`).join('')}</ol>
 <p class="muted small">This profile is also at <a href="index.md">index.md</a> and <a href="index.json">index.json</a> for agents.${m.consent ? ` Listed with ${esc(m.consent.by)}'s yes, ${day(m.consent.at)}.` : ''}</p>`);
   const nav = secs.length > 2 ? `<nav class="tm-nav" aria-label="On this page">${secs.map(([id, h]) => `<a href="#${id}">${h}</a>`).join('')}</nav>` : '';
@@ -186,9 +209,9 @@ export function peopleFiles(people) {
     'team/keys.json': JSON.stringify({ schema: 'crm.team-keys/1', about: 'Public keys of the people and agents on /team/, for sharing a vault with them. Public keys only.',
       keys: ordered(people.filter((x) => x.key?.text).map((x) => ({ ...x.member, _k: x.key }))).map((m) => { const q = JSON.parse(m._k.text); return { id: m.id, name: m.name, kind: m.kind, fp: q.fp, code: q.code }; }) }, null, 1) + '\n',
   };
-  for (const { member: m, key, dead } of people) {
+  for (const { member: m, key, dead, newKey } of people) {
     files[`team/${m.id}/index.html`] = publicPage({ path: `/team/${m.id}/`, title: m.name, description: `${m.name}: ${m.role}.`.slice(0, 200), h1: m.name,
-      lead: `<a href="/team/">The team</a> · ${m.kind === 'agent' ? 'Agent' : 'Person'}`, body: profileBody(m, key, { dead: dead || [] }) });
+      lead: `<a href="/team/">The team</a> · ${m.kind === 'agent' ? 'Agent' : 'Person'}`, body: profileBody(m, key, { dead: dead || [], newKey: newKey || null }) });
   }
   return files;
 }
@@ -231,6 +254,7 @@ export const PEOPLE_CSS = `/* /team/ (crm/admin/people.mjs), after cl-1.crm.desi
 .tm-qr{margin:0;width:min(100%,320px);background:#fff;padding:8px;border:1px solid var(--tm-line);border-radius:8px}
 .tm-qr svg{display:block;width:100%;height:auto}
 .tm code{overflow-wrap:anywhere}
+.tm-newkey{margin:0 0 16px;padding:12px 14px;border:1px solid var(--tm-acc);border-left-width:4px;border-radius:8px;background:var(--tm-acc-bg)}
 .tm-src{padding-left:20px}
 .tm-pic{margin:0 0 12px;max-width:560px}.tm-pic img{display:block;width:100%;height:auto}
 @media (max-width:560px){.tm-hero,.tm-share{grid-template-columns:1fr}}
