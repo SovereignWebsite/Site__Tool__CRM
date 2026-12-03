@@ -858,7 +858,7 @@ async function mePage(query) {
   const invited = dm ? null : inviteContext();
   const by0 = invited?.by || 'Dinis';
   if (!dm && !(await ME.loggedIn())) return `<h1>Open the vault you were invited to</h1>
-  ${invited?.by ? `<p class="invited"><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all on this phone.</p>` : '<p>Three steps, all on the device you will use the CRM on.</p>'}
+  ${invited?.by ? `<p class="invited"><strong>${esc(invited.by)} invited you to the CRM team.</strong> Three steps, all in this browser.</p>` : '<p>Three steps, all on the device you will use the CRM on.</p>'}
   ${stepper(1, by0)}
   <h2>Step 1 of 3: make your key</h2>
   <p>Your key is this browser's own. Its private half never leaves this browser and cannot be copied out. If this device has a passkey (Touch ID, Face ID, Windows Hello), the page also makes one for this site and asks for it before it uses any vault key.</p>
