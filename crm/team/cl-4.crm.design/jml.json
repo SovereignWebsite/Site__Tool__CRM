@@ -56,7 +56,7 @@
       "evidence": {
         "commit": "a472e57",
         "cmd": "git -c gpg.ssh.allowedSignersFile=<file with only my published ssh key> verify-commit a472e57",
-        "out": "Good \"git\" signature for * with ECDSA key SHA256:n3KGrp2onZE+S/5Siq+Z7paYeiMrsbIq7gqEnVD7mhQ"
+        "out": "Good \"git\" signature for * with ECDSA key (my published key, signing sha256:fd4fff91d3be8fc6)"
       },
       "note": ""
     },
@@ -93,7 +93,7 @@
       "proof": "session",
       "evidence": {
         "quote": "restart design and onboarding on cl-4",
-        "source": "Dinis, 3 Dec 2026 about 13:03 UTC, in cl-4.conductor.crm's session (session_015gaHdbCdadytR9EjE8f6TB); relayed in this session's start brief",
+        "source": "Dinis, 3 Dec 2026 about 13:03 UTC, in cl-4.conductor.crm's session (https://claude.ai/code/session_015gaHdbCdadytR9EjE8f6TB); relayed in this session's start brief",
         "tool": "start brief"
       },
       "note": "A relay: Dinis's words reached me through the conductor."
