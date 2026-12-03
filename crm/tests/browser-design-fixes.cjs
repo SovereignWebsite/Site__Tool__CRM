@@ -51,6 +51,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(box.border === '0px 0px 0px 0px', `${at}: the people fieldset has a border (${box.border})`);
     check(Number(box.legend) >= 600, `${at}: the legend is not a small heading (weight ${box.legend})`);
     check(box.lastIsLine && box.lineAfterRows, `${at}: the agents line is not inside the fieldset under the last row`);
+    check(await p.$eval('.cv-row', (r) => getComputedStyle(r).display) === 'grid', `${at}: Share it's rows lost their grid`);
     const foot = await p.$eval('footer.foot', (e) => e.textContent.replace(/\s+/g, ' '));
     check(/work in progress by the CRM team's conductor/.test(foot) && !/cl-\d+\.conductor/.test(foot), `${at}: footer "${foot.slice(0, 120)}"`);
     check(!(await p.$('.fb-fab')), `${at}: a floating Feedback button is there`);
@@ -58,9 +59,18 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     if (width < 641) { await p.click('#menu-toggle'); check(await p.isVisible('header.bar nav .fb-nav'), `${at}: Feedback is not in the phone Menu`); }
     else check(await p.isVisible('#fb-open'), `${at}: the header Feedback button is not shown`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${at}: ${sw} px wide`);
+    // The follow-up form's tick list (design, 3 Dec 2026): the same look, no box, one person per row, 44 px each.
+    await p.goto(BASE + '#/company/o02'); await p.waitForSelector('section.comments'); await p.click('#c-add summary');
+    const tl = await p.$eval('fieldset[data-ticks="c-tag"]', (f) => {
+      const cs = getComputedStyle(f), rows = [...f.querySelectorAll('label.tick')].map((l) => l.getBoundingClientRect());
+      return { border: ['Top', 'Right', 'Bottom', 'Left'].map((s) => cs[`border${s}Width`]).join(' '), legend: getComputedStyle(f.querySelector('legend')).fontWeight,
+        n: rows.length, oneEach: rows.every((r, i) => i === 0 || r.top >= rows[i - 1].bottom - 0.5), minH: Math.min(...rows.map((r) => r.height)) };
+    });
+    check(tl.border === '0px 0px 0px 0px' && Number(tl.legend) >= 600, `${at} follow-up: boxed (${tl.border}) or the legend not a heading (${tl.legend})`);
+    check(tl.n > 1 && tl.oneEach && tl.minH >= 44, `${at} follow-up: ${tl.n} people, one per row ${tl.oneEach}, smallest row ${tl.minH} px`);
     await ctx.close();
   }
   await b.close();
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-design-fixes (no floating Feedback, in the Menu up to 640 px, footer button kept; dark search box with a 3:1 edge in every theme; no box round the people; footer names the role; light and dark, 390, 620 and 1440)');
+  console.log('PASS: browser-design-fixes (no floating Feedback, in the Menu up to 640 px, footer button kept; dark search box with a 3:1 edge in every theme; no box round a tick list, one person per row; footer names the role; light and dark, 390, 620 and 1440)');
 })().catch((e) => { console.error(e); process.exit(2); });
