@@ -759,14 +759,16 @@ function doneNote(n) {
   return `<div class="done-note" id="done-next" role="status"><p>Done. Its next step${n.step ? `, ${esc(n.step)},` : ''} was due ${esc(shortDay(n.due))}.</p>
   <p><button type="button" id="dn-set">Set the next step</button> <button type="button" id="dn-not" class="quiet">Not now</button></p></div>`;
 }
-// Set the next step opens the lead's edit form on this page with the due date a week from today; Not now closes the note.
+// Set the next step opens the lead's edit form on this page with the due date a week from today and the next step's
+// text selected; Not now closes the note.
 function wireDoneNote() {
   $('#dn-not')?.addEventListener('click', () => $('#done-next')?.remove());
   $('#dn-set')?.addEventListener('click', () => {
     const f = $('#edit-lead'); if (!f) return;
     f.closest('details').open = true;
     const d = new Date(Date.parse(today() + 'T12:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
-    $('#l-due').value = d; $('#done-next')?.remove(); f.scrollIntoView(); $('#l-due').focus();
+    // Focus on Next step with its text selected, so the step just answered is replaced, not kept (sherpa, recheck 06).
+    $('#l-due').value = d; $('#done-next')?.remove(); f.scrollIntoView(); $('#l-next').focus(); $('#l-next').select();
   });
 }
 function pendingPanel() {
