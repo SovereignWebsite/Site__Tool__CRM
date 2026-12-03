@@ -67,27 +67,47 @@ export function indexBody(members) {
 ${grid('Agents', 'tm-agents', agents, 'No agent profiles yet.')}</div>`;
 }
 
-// A new key for an agent's role (cl-4.conductor.crm, 3 Dec 2026, from onboarding's hand-over: the cl-4 keys replace
-// cl-1's, and Dinis needs to know to share a vault again). The role is the agent's name without its account prefix
-// (cl-1.) and key number (-2): cl-1.crm.keeper, cl-1.crm.keeper-2 and cl-4.crm.keeper are one role, crm.keeper.
-// keys: [{ file: 'site/keys/<name>.json', added: ISO time of the commit that added it }], from git only (build-admin's
-// keyDates); a file with no date is left out, never given one. Returns the role's newest key when the role has had more
-// than one, with whether the profile's own key_ref is that newest one; else null.
+// A newer key for an agent (cl-4.conductor.crm, 3 Dec 2026; design's review of ec784d6), so Dinis knows to share a
+// vault again. keys: build-admin's keyDates, one per site/keys file: { file, added (ISO time of the commit that added
+// it, or null: never made up), status (the file's own), replaces (the file's own "replaces": the key file it replaces) }.
+// 1. Explicit: a key file whose "replaces" names this profile's key file (followed along a chain) is its newer key:
+//    "New key since <day>". A profile whose own key replaces another says the same of itself.
+// 2. Fallback, softer, by name: only when this key file says it is no longer "active", a dated active key of the same
+//    role (the name without cl-N. and -N) from ANOTHER account, added later: "There may be a newer key for this role".
+//    Never by name alone within one account (cl-1.crm.keeper and cl-1.crm.keeper-2 ran side by side).
 export const roleOf = (name) => String(name || '').split('@')[0].replace(/^cl-\d+\./, '').replace(/-\d+$/, '');
+const accountOf = (name) => (/^cl-(\d+)\./.exec(String(name || '')) || [])[1] || null;
+const KEYFILE = /^site\/keys\/[a-z0-9][a-z0-9.-]*\.json$/;
+const baseOf = (file) => file.slice('site/keys/'.length, -'.json'.length);
+const timeOf = (k) => { const t = Date.parse(k?.added || ''); return Number.isNaN(t) ? null : t; };
 export function newKeyOf(m, keys) {
   if (!isAgent(m)) return null;
-  const role = roleOf(m.id), mine = keyRefParts(m.key_ref);
-  const same = (keys || []).filter((k) => k && /^site\/keys\/[a-z0-9][a-z0-9.-]*\.json$/.test(k.file || '') && !Number.isNaN(Date.parse(k.added || ''))
-    && roleOf(k.file.slice('site/keys/'.length, -'.json'.length)) === role).sort((a, b) => Date.parse(a.added) - Date.parse(b.added));
-  if (same.length < 2) return null;
-  const last = same[same.length - 1];
-  if (Date.parse(last.added) <= Date.parse(same[0].added)) return null;
-  return { since: last.added, file: last.file, current: !!mine?.home && mine.path === last.file };
+  const mine = keyRefParts(m.key_ref); if (!mine?.home || !KEYFILE.test(mine.path)) return null;
+  const all = (keys || []).filter((k) => k && KEYFILE.test(k.file || ''));
+  const latest = (xs) => [...xs].sort((a, b) => (timeOf(b) ?? -1) - (timeOf(a) ?? -1))[0];
+  // 1. Explicit, along the chain of "replaces" (at most 10 steps, never round in a loop).
+  let cur = mine.path, found = null; const seen = new Set([cur]);
+  for (let i = 0; i < 10; i++) {
+    const next = latest(all.filter((k) => k.replaces === cur && !seen.has(k.file))); if (!next) break;
+    found = next; cur = next.file; seen.add(cur);
+  }
+  if (found) return { how: 'replaces', file: found.file, since: found.added || null, current: false };
+  const me = all.find((k) => k.file === mine.path);
+  if (me?.replaces && KEYFILE.test(me.replaces)) return { how: 'replaces', file: me.file, since: me.added || null, current: true, replaces: me.replaces };
+  // 2. Fallback by name, only for a key that says it is no longer active, and only across accounts.
+  if (!me || me.status === 'active' || timeOf(me) === null) return null;
+  const role = roleOf(baseOf(mine.path)), acct = accountOf(baseOf(mine.path));
+  const maybe = latest(all.filter((k) => k.file !== mine.path && k.status === 'active' && timeOf(k) !== null && timeOf(k) > timeOf(me)
+    && roleOf(baseOf(k.file)) === role && accountOf(baseOf(k.file)) && accountOf(baseOf(k.file)) !== acct));
+  return maybe ? { how: 'maybe', file: maybe.file, since: maybe.added, current: false } : null;
 }
 function newKeyHtml(n) {
   if (!n) return '';
-  const url = keyRecordUrl(n.file);
-  return `<p class="tm-newkey"><strong>New key since ${day(n.since)}</strong>: <a href="${esc(url)}"><code>${esc(n.file)}</code></a>. A vault shared with an earlier key of this role must be shared again.${n.current ? '' : ' The QR picture here is an earlier key.'}</p>`;
+  const link = (f) => `<a href="${esc(keyRecordUrl(f))}"><code>${esc(f)}</code></a>`;
+  if (n.how === 'maybe') return `<p class="tm-newkey">There may be a newer key for this role: ${link(n.file)}. If it is this agent's, a vault shared with the key here must be shared again.</p>`;
+  const head = `<strong>${n.since ? `New key since ${day(n.since)}` : 'New key'}</strong>`;
+  if (n.current) return `<p class="tm-newkey">${head}: this key replaces ${link(n.replaces)}. A vault shared with the earlier key must be shared again.</p>`;
+  return `<p class="tm-newkey">${head}: ${link(n.file)}. A vault shared with the key here must be shared again; the QR picture here is the earlier key.</p>`;
 }
 
 // key: { fp, signing, qr (an SVG string), file } from a site/keys file, or null (then key_ref is a register record).
@@ -200,9 +220,10 @@ A sovereign website, made with the <a href="https://sovereignwebsite.org/">open 
 // The entries of /team/keys.json: each profile's key as its QR carries it, then every other published key in this
 // repository's site/keys/ (others: [{ id, name, kind, key, newKey }], build-admin's siteKeys), so an agent's key is
 // offered as soon as it lands, before it has a profile (cl-4.crm.design's live check, 3 Dec 2026). Each says its key
-// file's own status, and replaced_by when git shows a newer key for the same role (newKeyOf). Public keys only.
+// file's own status; replaced_by when a newer key file names it in "replaces", may_be_replaced_by for newKeyOf's softer
+// name match. Public keys only.
 export function teamKeys(people, others = []) {
-  const row = (m, k, n) => { const q = JSON.parse(k.text); return { id: m.id, name: m.name, kind: m.kind, fp: q.fp, code: q.code, ...(k.status ? { status: k.status } : {}), ...(k.file ? { file: k.file } : {}), ...(n && !n.current ? { replaced_by: n.file } : {}) }; };
+  const row = (m, k, n) => { const q = JSON.parse(k.text); return { id: m.id, name: m.name, kind: m.kind, fp: q.fp, code: q.code, ...(k.status ? { status: k.status } : {}), ...(k.file ? { file: k.file } : {}), ...(n && !n.current ? (n.how === 'replaces' ? { replaced_by: n.file } : { may_be_replaced_by: n.file }) : {}) }; };
   const listed = ordered(people.filter((x) => x.key?.text).map((x) => ({ ...x.member, _k: x.key, _n: x.newKey }))).map((m) => row(m, m._k, m._n));
   const seen = new Set(listed.map((x) => x.fp));
   const more = others.filter((o) => o.key?.text).map((o) => row(o, o.key, o.newKey)).filter((x) => /^sha256:[0-9a-f]{16}$/.test(x.fp || '') && !seen.has(x.fp) && seen.add(x.fp))
