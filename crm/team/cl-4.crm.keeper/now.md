@@ -15,6 +15,7 @@ site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, si
 - 13:40 to 14:05 UTC: commit-refs3 327f738 (371ed43 sent back: check.sh failed on two 404 commit links); search-border 6b3a141, people-unboxed a4293de; ticks-one-look 2446e90, ticks-boxes 5d064d9; checklists: admin-dev jml3 e56970c, design 25d56c0, onboarding 3425905; ontologist key 975719b and listing b5e7f80; the leak scan's jml.json sha256 rule e7dbccd (value-level, replaces admin-dev's file-level entry); this jml.json in the flat agent.jml/1 list.
 - 14:09 to 16:40 UTC: this session stopped on the account's usage limit. 16:50 to 17:00 UTC: /team/ profiles by signed merge: historian (key 14775ea, f4136dd), qa (key 4ca6153, 98df353), librarian (key c6f8fd8, c1895bc), ontologist b0b81f0, pm c7afee9, design 862348b; admin-dev's pending-line 63906f7 (design accepts; pending-drop 131289c not landed); this area's agent.json and role.md.
 - 17:00 to 17:10 UTC: pending-line2's additions b4f8d60 (only the difference from 98d94c7, already on dev); next-step2 99fa92b; sherpa's key ca63eef and profile 473ac41 from its inline mbox (sha256 4a252796... matched; the key commit is signed by the keeper, as sherpa cannot push). Live on 5ddf622.
+- 17:10 to 17:35 UTC: walk20 a668aa8, walk20b cc3609a, team-profiles2 8bb9cee and the three profiles in site/data/team ed45731; next-focus (315e267); librarian's guide 15f3e70 (signed merge, cd06689).
 - Areas by signed merge: onboarding ac317b1 (5dfb1a6), design f1ac2f2 (fbfecde).
 - crm/handover/restart.md names Site__Tool__CRM as the CRM's source, 4bfb1aa (C5).
 - This area's jml.json (agent.jml/1).
@@ -27,6 +28,7 @@ site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, si
 
 ## Held
 - C4, retiring cl-1.conductor.crm, cl-1.crm.keeper and cl-1.crm.keeper-2 in site/keys (status "retired", or "superseded" with superseded_by; never "ended"; keep the files): held. The start brief says only Dinis instructs, in this session; the conductor relays his 13:04 UTC words and two public records in Site__Agent__Decisions, which this session has not read. The conductor handles it. When it goes ahead: first settle work/crm.design.workshop-prototypes, work/crm.conductor.team and work/crm.conductor.team2 (land, supersede or record as abandoned); say the archive state of the three cl-1 sessions was not checked from account 4; check that signers.mjs accepts a status change on an old key file, and stop if it refuses.
+- C4 record revision 3 also covers site/keys/cl-4.crm.pm.json (superseded by cl-4.crm.pm-2.json, file kept; /team/keys.json lists cl-4.crm.pm twice until then).
 - ask-how2 81707ee (public Ask panel): with cl-4.security and cl-4.counsel.
 - browser-design-fixes.cjs is not in .github/workflows/crm-tests.yml: .github needs Dinis's yes.
 
