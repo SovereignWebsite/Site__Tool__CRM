@@ -108,10 +108,37 @@ export function keyNotHere(keyless, known, { myFp = '', shared = [], peopleOnly 
     .sort((a, b) => a.name.localeCompare(b.name)).map((k) => ({ ...k, label: k.name }));
 }
 export const KEY_NOT_HERE_LINE = 'Ask each of them for their key QR picture, from the You page in their browser, and add it below.';
-export function teamKnown(list) {
-  return (Array.isArray(list) ? list : []).filter((t) => t && FP.test(t.fp || '') && K1.test(t.code || '') && ['person', 'agent'].includes(t.kind))
-    .map((t) => ({ fp: t.fp, code: t.code, name: String(t.name || t.id || 'someone').slice(0, 80), kind: t.kind, from: ['on the team page'] }));
+export const teamKnown = (list, now) => teamKeysView(list, now).known;
+// Replaced agent keys (cl-4.crm.design's call, 3 Dec 2026): an agent key whose entry has replaced_by is not offered; the
+// key it points to is (followed along a chain), once, with "new key since <day>" in its muted line when that key was
+// added in the last 7 days, and "replaces <the older keys' names>". leftOut counts the agent keys left out, for one muted line under the list. People's keys
+// are never left out here. Each entry's added and replaced_by come from /team/keys.json (build-admin, from git and the
+// key files' own replaces and superseded_by).
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayOf = (t) => { const d = new Date(t); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+export function teamKeysView(list, now = Date.now()) {
+  const ok = (Array.isArray(list) ? list : []).filter((t) => t && FP.test(t.fp || '') && K1.test(t.code || '') && ['person', 'agent'].includes(t.kind));
+  const byFile = new Map(ok.filter((t) => typeof t.file === 'string').map((t) => [t.file, t]));
+  const newest = (t) => { let c = t; for (let i = 0; i < 10 && c.kind === 'agent' && c.replaced_by && byFile.has(c.replaced_by); i++) c = byFile.get(c.replaced_by); return c; };
+  const out = new Map(); let leftOut = 0;
+  for (const t of ok) {
+    const replaced = t.kind === 'agent' && typeof t.replaced_by === 'string' && !!t.replaced_by;
+    if (replaced) leftOut++;
+    const n = replaced ? newest(t) : t;
+    if (n === t && replaced) continue; // replaced, and the newer key is not listed: left out, nothing offered in its place
+    if (out.has(n.fp) && !replaced) continue;
+    const o = out.get(n.fp) || { fp: n.fp, code: n.code, name: String(n.name || n.id || 'someone').slice(0, 80), kind: n.kind, from: ['on the team page'] };
+    const at = Date.parse(n.added || '');
+    if (replaced && !Number.isNaN(at) && now - at >= 0 && now - at <= 7 * 864e5 && !o.from.some((f) => f.startsWith('new key since'))) o.from.push(`new key since ${dayOf(at)}`);
+    if (replaced) (o.replaces ||= []).push(String(t.name || t.id || 'an older key').slice(0, 80));
+    out.set(n.fp, o);
+  }
+  // What each newer key replaces, in its muted line (design, 3 Dec 2026): "replaces cl-1.crm.keeper and cl-1.crm.keeper-2".
+  const and = (xs) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+  const known = [...out.values()].map(({ replaces, ...o }) => replaces?.length ? { ...o, from: [...o.from, `replaces ${and(replaces)}`] } : o);
+  return { known, leftOut };
 }
+export const leftOutLine = (n) => n === 1 ? '1 older key left out: it has been replaced.' : `${n} older keys left out: they have been replaced.`;
 // Merged by fingerprint: the first name given, every source, and agent if any source says agent (errs safe: an agent is
 // never offered for a people-only vault).
 export function mergeKnown(...lists) {
@@ -137,7 +164,7 @@ export const NO_AGENTS_LINE = "Agents can't be added to a people-only vault.";
 
 // Screen 2. known: [{ fp, label, code }] people whose keys this browser knows (verified keys in the open vault); added:
 // people added here by their QR picture; codes: the sealed pictures once made ([{ label, src }]).
-export function shareScreen({ vault, known = [], added = [], codes = null, shareFrom = false, waiting = [] }) {
+export function shareScreen({ vault, known = [], added = [], codes = null, shareFrom = false, waiting = [], leftOut = 0 }) {
   if (!shareFrom) return `<h1>Share it</h1>
   <p class="small muted">Step 2 of 3. Today only Dinis can give <strong>${esc(vault.name)}</strong> to another person's browser.</p>
   ${known.length ? `<p>Ask Dinis to share this vault with them:</p>
@@ -155,7 +182,7 @@ export function shareScreen({ vault, known = [], added = [], codes = null, share
   return `<h1>Share it</h1>
   <p class="small muted">Step 2 of 3. Who else should hold <strong>${esc(vault.name)}</strong>? Each person you choose gets one QR picture that opens it in their browser.</p>
   ${all.length > 6 ? '<p><label class="small">Find someone <input id="cv-search" type="search" autocomplete="off"></label></p>' : ''}
-  <fieldset class="ticks"><legend>People</legend>${all.map(row).join('') || '<p class="muted small">Nobody yet. Add someone by their QR picture.</p>'}${vault.created ? `<p class="small muted">${esc(NO_AGENTS_LINE)}</p>` : ''}</fieldset>
+  <fieldset class="ticks"><legend>People</legend>${all.map(row).join('') || '<p class="muted small">Nobody yet. Add someone by their QR picture.</p>'}${leftOut > 0 && !vault.created ? `<p class="small muted cv-leftout">${esc(leftOutLine(leftOut))}</p>` : ''}${vault.created ? `<p class="small muted">${esc(NO_AGENTS_LINE)}</p>` : ''}</fieldset>
   ${waiting.length ? `<section class="cv-waiting" aria-labelledby="cv-waiting-h"><h2 id="cv-waiting-h" class="small">In this vault, but their key is not here yet</h2>
   <ul class="cv-who">${waiting.map((p) => `<li><span class="cv-who-name">${esc(p.label)}</span> <span class="small muted">${p.kind === 'agent' ? 'Agent' : 'Person'}${p.fp ? ` · <code>${esc(short(p.fp))}</code>` : ''}</span></li>`).join('')}</ul>
   <p class="small muted">${esc(KEY_NOT_HERE_LINE)}</p></section>` : ''}
