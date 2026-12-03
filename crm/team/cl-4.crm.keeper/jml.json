@@ -1,0 +1,74 @@
+{
+  "format": "agent.jml/1",
+  "format_note": "The format page (Site__Agent__Maestro__Claude__4, site/factory/dinis-cruz/account-d/jml.md) is outside this session's repositories and was not read; fields follow cl-4.maestro's message of 3 Dec (identity, access, repositories, ABP, mandate, evidence each) and the shape of crm/team/cl-4.crm.admin-dev/jml.json. Names and ids only.",
+  "agent": "cl-4.crm.keeper@dinis",
+  "stage": "joiner",
+  "checked_at": "2026-12-03T13:00Z",
+  "checks": {
+    "identity": {
+      "status": "ok",
+      "session": "https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg",
+      "started_by": "cl-4.maestro (https://claude.ai/code/session_015gaHdaUZWyhvN7nQ4fEmMo), at Dinis's word, 3 Dec 2026",
+      "replaces": "https://claude.ai/code/session_015gaHdc6wJmrJCfiD7vFJju (archived, titled '(old), now' this session)",
+      "key": {
+        "file": "site/keys/cl-4.crm.keeper.json",
+        "fingerprint": "sha256:710d03ace4d814a1",
+        "signing_fingerprint": "sha256:d9b6e0cf0f062b9b",
+        "made_with": "tools/setup-signing.sh, in this session",
+        "published": "ok",
+        "evidence": "commit 5e4593d on dev, the key file added alone; node .github/ci/signers.mjs origin/dev HEAD: 'signed by a published agent key: 5e4593d cl-4.crm.keeper@dinis'; the Signers workflow on 742499b and 4ad3c23: success."
+      },
+      "evidence": "list_sessions: id session_015gaHdb5eeTAw35BUD3cEJg, title 'cl-4.crm.keeper (SovereignWebsite)', parent_session_id session_015gaHdaUZWyhvN7nQ4fEmMo, tags account-cl-4, crm-team, crm.keeper"
+    },
+    "access": {
+      "status": "partial",
+      "evidence": "Session source is SovereignWebsite/Site__Tool__CRM, attached with push (add_repo: already_present). Pushes to dev succeeded: 5e4593d, 742499b, b639c06, 4ad3c23, fec1847, c3e5772. Other attaches were refused (see repositories)."
+    },
+    "repositories": [
+      {
+        "repo": "SovereignWebsite/Site__Tool__CRM",
+        "needed": "push, dev (the keeper merges and deploys)",
+        "status": "ok",
+        "evidence": "add_repo access push: status already_present. git push origin dev: 6bef54e..5e4593d and later pushes up to c3e5772."
+      },
+      {
+        "repo": "SovereignWebsite/Site__Agent__CRM",
+        "needed": "push",
+        "status": "missing",
+        "evidence": "add_repo access push, 3 Dec about 12:48 UTC: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access].' Not retried; sent to cl-4.maestro."
+      },
+      {
+        "repo": "AgentiCCells/AgentiCCells__Cell__Email",
+        "needed": "none now: Dinis's correction via cl-4.conductor.crm, about 12:56 UTC, says no work happens on the AgentiCCells account; read-only clone allowed for reference, nobody pushes there",
+        "status": "not needed",
+        "evidence": "add_repo access push, 3 Dec about 12:48 UTC: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access].' Not retried."
+      },
+      {
+        "repo": "the CRM cell's new SovereignWebsite AgileCell__ repository",
+        "needed": "push, once named",
+        "status": "missing",
+        "evidence": "Name pending Dinis (cl-4.conductor.crm, about 12:56 UTC)."
+      },
+      {
+        "repo": "this agent's own __Agent__ repository",
+        "needed": "push",
+        "status": "missing",
+        "evidence": "None named in the start brief; the keeper's area is crm/team/cl-4.crm.keeper/ in Site__Tool__CRM for now."
+      }
+    ],
+    "abp": {
+      "status": "ok",
+      "policy": "site/policy/abp.json (version 1), role keeper",
+      "read_at": "2026-12-03T12:48Z",
+      "evidence": "Read in this session with CLAUDE.md, crm/handover/restart.md and now.md, crm/team/cl-1.crm.keeper/now.md and crm/team/sessions.json. As keeper: may change site/**, crm/**, docs/**, README.md on dev only; site/policy/**, .github/**, site/CNAME and CLAUDE.md need Dinis's yes in this session; the only agent that merges into dev. Each push here ran signers.mjs, leak-scan.mjs and tools/check.sh first."
+    },
+    "mandate": {
+      "status": "ok",
+      "role": "keeper of crm.tool.sovereignweb.site",
+      "scope": "SovereignWebsite/Site__Tool__CRM, dev: lands helpers' work/crm.<role> branches after review, deploys",
+      "instructs": "Dinis Cruz only, in this session",
+      "cell": ["cl-4.conductor.crm", "cl-4.crm.pm", "cl-4.crm.admin-dev"],
+      "evidence": "Start brief from cl-4.maestro, 3 Dec 2026; cl-4.maestro's message of 12:55 UTC (this set is the only live one; report to cl-4.conductor.crm); site/policy/abp.json roles.keeper."
+    }
+  }
+}
