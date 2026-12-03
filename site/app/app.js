@@ -1453,7 +1453,7 @@ function wireActions() {
   if (!window.__crmPaste) { window.__crmPaste = true; document.addEventListener('paste', (e) => { if (!location.hash.startsWith('#/me') || !$('#drop')) return; const f = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter(Boolean);
     if (f.length) { e.preventDefault(); fromFiles(f); return; }
     if (e.target.closest && e.target.closest('textarea, input')) return; const t = e.clipboardData?.getData('text'); if (t && /pki\.sgit\.ai|m1\./.test(t)) { e.preventDefault(); openCode(t); } }); }
-  for (const b of document.querySelectorAll('[data-openv]')) b.addEventListener('click', async () => { const st = (t, bad) => { $('#v-status').textContent = t; $('#v-status').className = bad ? 'warn' : 'muted'; };
+  for (const b of document.querySelectorAll('[data-openv]')) b.addEventListener('click', async () => { const st = (t, bad) => { const el = $('#v-status') || $('#cv-status') || (() => { const p = document.createElement('p'); p.id = 'v-status'; p.setAttribute('role', 'status'); b.insertAdjacentElement('afterend', p); return p; })(); el.textContent = t; el.className = bad ? 'warn' : 'muted'; };
     try { const vid = b.dataset.openv, key = await ME.vaultKey(vid); await loadVault(key, null, false, st, await ME.savedToken()); ME.setLastVault(vid);
       VAULT_ROLE = (await ME.vaults()).find((x) => x.id === vid)?.role || '';
       // The first open of this vault in this browser goes to its welcome; later opens go home (crm-ux-030).
@@ -1462,7 +1462,7 @@ function wireActions() {
   for (const b of document.querySelectorAll('[data-vaultapp]')) b.addEventListener('click', async () => {
     // The vault app takes the key after '#', which a browser never sends to a server. Opened in a new tab, without an opener.
     try { const key = await ME.vaultKey(b.dataset.vaultapp); const bare = String(key).replace(/^sgit_private_vault_/, ''); window.open(`https://dev.vault.sgraph.ai/en-gb/#${bare}`, '_blank', 'noopener'); }
-    catch (e) { $('#v-status').textContent = 'Could not open: ' + e.message; } });
+    catch (e) { st('Could not open: ' + e.message, true); } });
   for (const b of document.querySelectorAll('[data-simreply]')) b.addEventListener('click', () => { if (!me()) return askName(); const p = V.people.find((x) => x.id === b.dataset.simreply); if (!p) return;
     const text = prompt(`What does ${p.name} (synthetic) reply? One line, it is logged as a simulated reply.`, 'Thanks, interested: can we talk next week?'); if (!text) return;
     ask(`Log a simulated reply from ${p.name}?`, () => actionFile(V, { id: newId('a'), org: p.org, person: p.id, kind: 'email', direction: 'in', at: nowIso().slice(0, 10), by: me(), summary: 'Simulated reply: ' + text, logged_at: nowIso(), simulated: true })); });
