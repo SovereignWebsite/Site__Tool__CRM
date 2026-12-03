@@ -75,6 +75,45 @@ export function changeTokenSection(hasToken) {
     <p><button type="submit">Keep it</button> <span id="ct-status" class="muted" role="status"></span></p></form></details>`;
 }
 
+// Who step 2 offers (Dinis Cruz, about 15:35 UTC 2 Dec 2026, on v0.1.244: "now I should see the public contacts that
+// current exist on the system (which should include Angelo, for exampe)"; cl-1.crm.design's spec, 15:45 UTC): everyone
+// this browser already knows a key for, not only the keys in the vault being shared. Sources, merged by fingerprint:
+// the verified keys (crm.key/1, with their k1 code) in every vault this browser has opened, and the public team page's
+// keys (/team/keys.json). Each entry says where it is known from. Public keys and names only; nothing secret.
+const K1 = /^k1\.[A-Za-z0-9_-]{100,1200}\.[A-Za-z0-9_-]{60,200}\.[A-Za-z0-9_-]{0,200}$/, FP = /^sha256:[0-9a-f]{16}$/;
+export function keysOfVault(v, vaultName) {
+  return (v?.keys || []).filter((k) => k && FP.test(k.fp || '') && K1.test(k.code || '')).map((k) => {
+    const p = (v.people || []).find((x) => x?.id === k.person);
+    return { fp: k.fp, code: k.code, name: String(p?.name || k.label || 'someone').slice(0, 80), kind: p?.type === 'agent' ? 'agent' : 'person', from: [`in ${String(vaultName || 'a vault').slice(0, 60)}`] };
+  });
+}
+export function teamKnown(list) {
+  return (Array.isArray(list) ? list : []).filter((t) => t && FP.test(t.fp || '') && K1.test(t.code || '') && ['person', 'agent'].includes(t.kind))
+    .map((t) => ({ fp: t.fp, code: t.code, name: String(t.name || t.id || 'someone').slice(0, 80), kind: t.kind, from: ['on the team page'] }));
+}
+// Merged by fingerprint: the first name given, every source, and agent if any source says agent (errs safe: an agent is
+// never offered for a people-only vault).
+export function mergeKnown(...lists) {
+  const by = new Map();
+  for (const x of lists.flat()) {
+    if (!x || !FP.test(x.fp || '') || !K1.test(x.code || '')) continue;
+    const o = by.get(x.fp);
+    if (!o) { by.set(x.fp, { ...x, from: [...new Set(x.from || [])] }); continue; }
+    o.from = [...new Set([...o.from, ...(x.from || [])])];
+    if (x.kind === 'agent') o.kind = 'agent';
+    if ((!o.name || o.name === 'someone') && x.name) o.name = x.name;
+  }
+  return [...by.values()];
+}
+// Whom to offer: not this browser, not someone it is already shared with, and no agent for a people-only vault. By name.
+export function offerList(known, { myFp = '', shared = [], peopleOnly = true } = {}) {
+  const done = new Set((shared || []).map((x) => x?.fp).filter(Boolean));
+  return known.filter((k) => k.fp !== myFp && !done.has(k.fp) && !(peopleOnly && k.kind === 'agent'))
+    .sort((a, b) => a.name.localeCompare(b.name)).map((k) => ({ ...k, label: k.name }));
+}
+const short = (fp) => String(fp || '').replace(/^sha256:/, '').slice(0, 8);
+export const NO_AGENTS_LINE = "Agents can't be added to a people-only vault.";
+
 // Screen 2. known: [{ fp, label, code }] people whose keys this browser knows (verified keys in the open vault); added:
 // people added here by their QR picture; codes: the sealed pictures once made ([{ label, src }]).
 export function shareScreen({ vault, known = [], added = [], codes = null, shareFrom = false }) {
@@ -87,17 +126,22 @@ export function shareScreen({ vault, known = [], added = [], codes = null, share
   <p class="small muted">Step 2 of 3. Send each person their own picture, on WhatsApp or by email. It opens only in their browser.</p>
   <ul class="cv-codes">${codes.map((c) => `<li><h2>For ${esc(c.label)}</h2><img src="${esc(c.src)}" alt="QR picture of ${esc(vault.name)} for ${esc(c.label)}" class="qr"><p class="small">Open: ${esc(SITE_ME)}</p><p><a class="button quiet small" href="${esc(c.src)}" download="${esc(vault.name)}-for-${esc(c.label)}.gif">Save the picture</a></p></li>`).join('')}</ul>
   <p><button type="button" class="big you-primary" id="cv-done">Done</button></p>`;
-  const all = [...known, ...added];
+  const all = [...known, ...added], ticked = all.filter((p) => !p.from).length;
+  // A tick row each (design, 15:45 UTC): the name, Person or Agent, where we know them from, and the start of the
+  // fingerprint. Nobody known is ticked; someone just added by their QR picture was chosen by hand, and stays ticked.
+  // A search box once there are more than 6.
+  const row = (p, i) => `<label class="tick cv-row" data-q="${esc(`${p.label} ${(p.from || []).join(' ')}`.toLowerCase())}"><input type="checkbox" name="cv-who" value="${i}"${p.from ? '' : ' checked'}> <span class="cv-who-name">${esc(p.label)}</span> <span class="small muted">${p.kind === 'agent' ? 'Agent' : p.from ? 'Person' : 'Added by picture'}${p.from?.length ? ` · ${esc(p.from.join(', '))}` : ''}${p.fp ? ` · <code>${esc(short(p.fp))}</code>` : ''}</span></label>`;
   return `<h1>Share it</h1>
   <p class="small muted">Step 2 of 3. Who else should hold <strong>${esc(vault.name)}</strong>? Each person you choose gets one QR picture that opens it in their browser.</p>
-  <fieldset class="ticks"><legend>People</legend>${all.map((p, i) => `<label class="tick"><input type="checkbox" name="cv-who" value="${i}" checked> ${esc(p.label)}</label>`).join('') || '<p class="muted small">Nobody yet. Add someone by their QR picture.</p>'}</fieldset>
+  ${all.length > 6 ? '<p><label class="small">Find someone <input id="cv-search" type="search" autocomplete="off"></label></p>' : ''}
+  <fieldset class="ticks"><legend>People</legend>${all.map(row).join('') || '<p class="muted small">Nobody yet. Add someone by their QR picture.</p>'}${vault.created ? `<p class="small muted">${esc(NO_AGENTS_LINE)}</p>` : ''}</fieldset>
   <details class="add" id="cv-add"><summary>Add someone by their QR picture</summary>
     <p class="small">The picture of their key, from the You page in their browser.</p>
     <p><label class="small">Choose the picture <input id="cv-file" type="file" accept="image/*"></label> <button type="button" id="cv-paste" class="small">Paste the picture</button></p>
     <label class="small">Their name <input id="cv-label" maxlength="80"></label>
   </details>
   <p id="cv-status" class="muted" role="status"></p>
-  <p><button type="button" class="big you-primary" id="cv-share"${all.length ? '' : ' disabled'}>Share with ${all.length} ${all.length === 1 ? 'person' : 'people'}</button> <button type="button" class="quiet" id="cv-skip">Not now</button></p>`;
+  <p><button type="button" class="big you-primary" id="cv-share"${ticked ? '' : ' disabled'}>${ticked ? `Share with ${ticked} ${ticked === 1 ? 'person' : 'people'}` : 'Share'}</button> <button type="button" class="quiet" id="cv-skip">Not now</button></p>`;
 }
 
 // A vault made at #/create is for people only (cl-1.crm.design, org-task0088): the app never gives its key to an agent.

@@ -127,9 +127,24 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   OPENED = idOf(crmKey) + (twinKey ? ' + ' + idOf(twinKey) : '');
   VAULT_NAME = m.crmManifest?.name || idOf(crmKey); VAULT_ID = idOf(crmKey); VAULT_ROLE = '';
   OWNS = await ME.ownsVault(m.crmManifest, VAULT_ID).catch(() => null); // who reads as the owner (vault-app's rule)
+  if (!synthetic) rememberKeys(v, VAULT_NAME); // not awaited: the vault opens at once
   setMode('vault', 'Your vault' + (synthetic ? ' (synthetic)' : ''), synthetic);
   OBS.record('vault-opened', { page: 'today' }); // off for real users until Dinis answers org-dec00044 (observe.js)
 }
+// Keys this browser has seen (Dinis, about 15:35 UTC 2 Dec 2026; design's 15:45 spec): each vault opened here adds its
+// verified keys (public keys, names, which vault) to one list kept locked to this browser's key, so Share it can offer
+// everyone this browser already knows, whichever vault is open. Never sent anywhere.
+const KNOWN_KEYS = 'known-keys';
+async function knownKeys() { try { const id = await existingIdentity(); return id ? JSON.parse((await recall(id, KNOWN_KEYS)) || '[]') : []; } catch { return []; } }
+async function rememberKeys(v, vaultName) {
+  try {
+    const add = CV_.keysOfVault(v, vaultName); if (!add.length) return;
+    const id = await existingIdentity(); if (!id) return;
+    await keep(id, KNOWN_KEYS, JSON.stringify(CV_.mergeKnown(await knownKeys(), add).slice(0, 500)));
+  } catch { /* nothing kept: the open vault still counts */ }
+}
+// The public team page's keys (built by build-admin from the profiles' key_ref): agents, and people who said yes.
+async function teamKeys() { try { const r = await fetch('/team/keys.json', { cache: 'no-store' }); return r.ok ? CV_.teamKnown((await r.json()).keys) : []; } catch { return []; } }
 
 async function openPage() {
   const remembered = await kept('vault:crm').catch(() => false);
@@ -1136,8 +1151,8 @@ async function createPage(query) {
   if (!v) return `<h1>Share it</h1><p>This browser does not hold that vault. <a href="#/me">Back to You</a></p>`;
   if (CREATE?.vault?.id !== sid) CREATE = { vault: { id: v.id, name: v.name, role: v.role, created: v.created === true }, added: [], codes: null };
   if (q.get('where')) return CV_.whereScreen({ vault: CREATE.vault, where: CV_.whereItLives(v, CV_.sharedWith(store(), v.id), { inKeys: !!ME.personalVault() }) });
-  const known = (V?.keys || []).filter((k) => k?.code && k.fp && k.fp !== MY_FP && !CV_.sharedWith(store(), sid).some((x) => x.fp === k.fp))
-    .map((k) => ({ fp: k.fp, code: k.code, label: (V.people || []).find((p) => p.id === k.person)?.name || k.label || 'someone' }));
+  const known = CV_.offerList(CV_.mergeKnown(MODE === 'vault' ? CV_.keysOfVault(V, VAULT_NAME) : [], await knownKeys(), await teamKeys()),
+    { myFp: MY_FP, shared: CV_.sharedWith(store(), sid), peopleOnly: CREATE.vault.created });
   CREATE.known = known;
   return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()) });
 }
@@ -1173,8 +1188,9 @@ function wireCreate() {
     try { for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith('image/')); if (t) return addPicture(await it.getType(t)); } st('There is no picture to paste. Copy the picture itself, then press Paste again.', true); }
     catch { st('Pasting pictures does not work in this browser. Choose the picture instead.', true); }
   });
-  const count = () => { const n = document.querySelectorAll('input[name="cv-who"]:checked').length, b = $('#cv-share'); if (b) { b.textContent = `Share with ${n} ${n === 1 ? 'person' : 'people'}`; b.disabled = !n; } };
+  const count = () => { const n = document.querySelectorAll('input[name="cv-who"]:checked').length, b = $('#cv-share'); if (b) { b.textContent = n ? `Share with ${n} ${n === 1 ? 'person' : 'people'}` : 'Share'; b.disabled = !n; } };
   for (const c of document.querySelectorAll('input[name="cv-who"]')) c.addEventListener('change', count);
+  $('#cv-search')?.addEventListener('input', (e) => { const q = e.target.value.trim().toLowerCase(); for (const r of document.querySelectorAll('.cv-row')) r.hidden = !!q && !r.dataset.q.includes(q); });
   $('#cv-share')?.addEventListener('click', async (ev) => {
     const all = [...(CREATE.known || []), ...CREATE.added], picked = [...document.querySelectorAll('input[name="cv-who"]:checked')].map((c) => all[+c.value]).filter(Boolean);
     ev.target.disabled = true; st('Opening the vault…');
@@ -1186,11 +1202,12 @@ function wireCreate() {
       vault = await openVault(await ME.vaultKey(CREATE.vault.id)); files = await readAll(vault); v = readVault(files);
     } catch (e) { ev.target.disabled = false; return st('Not shared: could not open the vault (' + (e?.message || e) + ').', true); }
     st('Sealing…');
-    const askKind = async (label) => (window.confirm(`Is ${label} a person?\n\nOK: a person. Cancel: an agent, which this vault is not shared with.`) ? 'person' : 'agent');
+    const confirmKind = async (label) => (window.confirm(`Is ${label} a person?\n\nOK: a person. Cancel: an agent, which this vault is not shared with.`) ? 'person' : 'agent');
     const codes = [], done = [], failed = []; let holders = null;
     for (const p of picked) {
       try {
         const who = await ME.readTheirKey(p.code).catch(() => null), label = p.label && p.label !== 'Someone' ? p.label : who?.label || p.label || 'Someone';
+        const askKind = p.kind ? async () => p.kind : confirmKind; // a known key's kind is already known: no question
         const r = await CV_.shareOne({ seal: ME.sealVaultFor, code: p.code, vaultId: CREATE.vault.id, name: CREATE.vault.name, v, label, askKind }); // { code, qrText, to, kind, holders }
         codes.push({ label, src: shareQr(r.qrText) }); done.push({ fp: r.to, label });
         // the next person's holders file builds on this one
@@ -1581,6 +1598,12 @@ function pageTitle(page, id, query) {
   return PAGE_TITLES[page] || 'Today';
 }
 function stepTrail(page, id, query) {
+  // Make a vault is one short path, not the history (design, 15:45 UTC: it read "Make a vault > You > Make a vault > Make
+  // a vault"): "You > Make a vault", then "You > <vault name> > Share it" (or "Where it lives"). Not added to the trail.
+  if (page === 'create') {
+    const q = new URLSearchParams(query || ''), sid = q.get('share') || q.get('where'), name = sid && CREATE?.vault?.id === sid ? CREATE.vault.name : null;
+    return name ? [{ h: '#/me', t: 'You' }, { h: '#/me', t: name }, { h: location.hash, t: q.get('share') ? 'Share it' : 'Where it lives' }] : [{ h: '#/me', t: 'You' }, { h: location.hash, t: 'Make a vault' }];
+  }
   const h = location.hash || '#/today', t = pageTitle(page, id, query);
   let trail = readTrail();
   const i = trail.findIndex((e) => e.h === h);
@@ -1745,8 +1768,16 @@ function drawMenu(page = null) {
 }
 
 // The open vault, large, on every page: the whole CRM is about the vault that is loaded (Dinis Cruz, 1 Dec 2026).
-function drawVaultHead() {
-  const el = $('#vaulthead'); if (!el || !V) return;
+// On #/create the screen is about the vault being made or shared, not the one open (Dinis, 2 Dec, about 15:35 UTC: the
+// header still said "CRM team" and its things to tidy while he shared another vault): its name, or no vault at all.
+function drawVaultHead(page = null, query = '') {
+  const el = $('#vaulthead'); if (!el) return;
+  if (page === 'create') {
+    const q = new URLSearchParams(query || ''), sid = q.get('share') || q.get('where'), name = sid && CREATE?.vault?.id === sid ? CREATE.vault.name : null;
+    el.classList.add('vhead'); el.hidden = !name; el.innerHTML = name ? `<p class="vh-name vhead-name">${esc(name)}</p>` : '';
+    document.title = `${name || 'Make a vault'} · CRM`; return;
+  }
+  if (!V) return;
   const name = MODE === 'demo' ? 'Demo CRM' : VAULT_NAME, warns = MODE === 'demo' ? [] : crmWarnings(V);
   el.hidden = false;
   // The vault's name only (org-task0064, crm-ux-033): its id and owner are under Show the record on the welcome.
@@ -1911,7 +1942,7 @@ async function route() {
   const barred = profile() === 'member' && FV.MEMBER_NEVER.includes(page);
   if (V && !barred && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
     $('#main').innerHTML = await agentView(page, query, viewKind); $('#main').classList.remove('has-nfy');
-    drawMenu(page); drawVaultHead(); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
+    drawMenu(page); drawVaultHead(page, query); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page}`);
     return;
   }
@@ -1926,7 +1957,7 @@ async function route() {
   if (DM_DONE_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', `<p class="done-note" role="status">${esc(DM_DONE_NOTE)}</p>`); DM_DONE_NOTE = ''; }
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
-  drawMenu(page); drawVaultHead(); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
+  drawMenu(page); drawVaultHead(page, query); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
   if (page === 'open') wireOpen();
   wireActions();
   const moved = LAST_PATH !== null && LAST_PATH !== path; LAST_PATH = path;
