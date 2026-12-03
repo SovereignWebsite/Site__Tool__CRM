@@ -1,0 +1,163 @@
+{
+  "schema": "agent.jml/1",
+  "event": "joiner",
+  "agent": "cl-4.crm.design@dinis",
+  "account": "cl-4",
+  "cell": "CRM",
+  "session": "https://claude.ai/code/session_015gaHddMTxhtQCp7pbqaG4v",
+  "at": "2026-12-03T13:10Z",
+  "checks": [
+    {
+      "group": "identity",
+      "id": "name",
+      "label": "Signing name and role match",
+      "status": "done",
+      "evidence": "Agent: cl-4.crm.design@dinis trailer on 26c92ad, f9f52f9, 325b474; key file agent field cl-4.crm.design@dinis",
+      "note": ""
+    },
+    {
+      "group": "identity",
+      "id": "session",
+      "label": "Session link",
+      "status": "done",
+      "evidence": "https://claude.ai/code/session_015gaHddMTxhtQCp7pbqaG4v",
+      "note": ""
+    },
+    {
+      "group": "identity",
+      "id": "key-published",
+      "label": "Own signing key, public half published",
+      "status": "partial",
+      "evidence": "https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.design/site/keys/cl-4.crm.design.json",
+      "note": "Signing sha256:fd4fff91d3be8fc6. On work/crm.design (26c92ad), waiting for cl-4.crm.keeper to land on dev."
+    },
+    {
+      "group": "identity",
+      "id": "signing-verified",
+      "label": "Last commit verifies against the published key",
+      "status": "done",
+      "evidence": "node .github/ci/signers.mjs origin/dev HEAD: 'signed by a published agent key: 26c92ad cl-4.crm.design@dinis'",
+      "note": ""
+    },
+    {
+      "group": "identity",
+      "id": "area",
+      "label": "agent.json, now.md, role.md, restart.md present",
+      "status": "partial",
+      "evidence": "https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.design/crm/team/cl-4.crm.design",
+      "note": "On work/crm.design, not yet landed; factory index not updated by me."
+    },
+    {
+      "group": "mandate",
+      "id": "instructs",
+      "label": "Who may instruct",
+      "status": "done",
+      "evidence": "Dinis Cruz only, in this session (start brief; CLAUDE.md line 1)",
+      "note": ""
+    },
+    {
+      "group": "mandate",
+      "id": "mandate",
+      "label": "What started me",
+      "status": "done",
+      "evidence": "cl-4.conductor.crm (https://claude.ai/code/session_015gaHdbCdadytR9EjE8f6TB), at Dinis's word, 3 Dec about 13:03 UTC: 'restart design and onboarding on cl-4'; 13:05 UTC: 'it is the conductor responsibility to start the sessions inside its area'",
+      "note": ""
+    },
+    {
+      "group": "mandate",
+      "id": "cell",
+      "label": "Cell, conductor, reports to",
+      "status": "done",
+      "evidence": "CRM cell; reports to cl-4.conductor.crm; lands through cl-4.crm.keeper; with cl-4.crm.pm, cl-4.crm.admin-dev, cl-4.crm.onboarding",
+      "note": ""
+    },
+    {
+      "group": "mandate",
+      "id": "role",
+      "label": "What I own and never do",
+      "status": "done",
+      "evidence": "https://github.com/SovereignWebsite/Site__Tool__CRM/tree/work/crm.design/crm/team/cl-4.crm.design/role.md",
+      "note": ""
+    },
+    {
+      "group": "policy",
+      "id": "abp",
+      "label": "Site__Tool__CRM ABP read",
+      "status": "done",
+      "evidence": "site/policy/abp.json version 1, sha256 b30586c7df7ddeeb; role helper: crm/** on work/crm.<role> branches",
+      "note": ""
+    },
+    {
+      "group": "policy",
+      "id": "claude-md",
+      "label": "CLAUDE.md read",
+      "status": "done",
+      "evidence": "Site__Tool__CRM CLAUDE.md, sha256 d3b055dcb4aa6902. Site__Agent__CRM and Site__Agent__Design not read: not attached.",
+      "note": ""
+    },
+    {
+      "group": "policy",
+      "id": "gated",
+      "label": "Paths needing the owner's yes",
+      "status": "done",
+      "evidence": "site/policy/**, .github/**, site/CNAME, CLAUDE.md (abp.json roles.keeper.needs_owner_yes)",
+      "note": ""
+    },
+    {
+      "group": "access",
+      "id": "repos",
+      "label": "SovereignWebsite/Site__Tool__CRM",
+      "status": "done",
+      "evidence": "add_repo push: already_present; git push origin work/crm.design and work/crm.design.share-rows succeeded",
+      "note": ""
+    },
+    {
+      "group": "access",
+      "id": "repos-agent-crm",
+      "label": "SovereignWebsite/Site__Agent__CRM",
+      "status": "missing",
+      "evidence": "add_repo push, 3 Dec about 13:04 UTC: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access].'",
+      "note": ""
+    },
+    {
+      "group": "access",
+      "id": "repos-agent-design",
+      "label": "SovereignWebsite/Site__Agent__Design",
+      "status": "missing",
+      "evidence": "add_repo push, 3 Dec about 13:04 UTC: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access].'",
+      "note": ""
+    },
+    {
+      "group": "access",
+      "id": "connectors",
+      "label": "Connectors",
+      "status": "done",
+      "evidence": "Session has Drive, Gmail, Calendar, meetings and docs connectors attached; I use none.",
+      "note": ""
+    },
+    {
+      "group": "access",
+      "id": "secrets",
+      "label": "Secrets held",
+      "status": "done",
+      "evidence": "~/.sw-secret (signing, sgit-pass, bundle.json) and ~/.sg-send/keys, mode 600/700, this container only; names only",
+      "note": ""
+    },
+    {
+      "group": "access",
+      "id": "vaults",
+      "label": "Vaults",
+      "status": "n/a",
+      "evidence": "None. The CRM team vault key (m330f3fd) is not resealed to this key; that is cl-1.maestro's step if wanted.",
+      "note": ""
+    },
+    {
+      "group": "access",
+      "id": "schedules",
+      "label": "Schedules that wake me",
+      "status": "n/a",
+      "evidence": "None made; I never start schedules.",
+      "note": ""
+    }
+  ]
+}
