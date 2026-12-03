@@ -30,7 +30,7 @@ import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
 import { checkExperiment } from '../admin/workshop.mjs';
 import { localRefs } from '../admin/page-records.mjs';
 import { checkTeamMember, unsafeSvg } from '../model/crm.mjs';
-import { keyRefParts, refsOf, HOME_REPO } from '../admin/people.mjs';
+import { keyRefParts, refsOf, HOME_REPO, newKeyOf } from '../admin/people.mjs';
 import { keyCode, qrKey } from '../vendor/pki/v0.2.28/message.js';
 import qrcode from '../vendor/qrcode-generator/2.0.4/qrcode.mjs';
 
@@ -151,6 +151,17 @@ export async function deadRefs(people, { offline = false, log = (s) => console.e
   }
   return people;
 }
+// When each site/keys/*.json was added, from git only (the commit that added it): for "New key since" on an agent's
+// profile (people.mjs newKeyOf). In a shallow clone the first commit seen would read as adding every file, so no date
+// is given at all there; a file not yet committed has none either. Never a date made up.
+export function keyDates(site) {
+  const dir = join(site, 'site/keys'); if (!existsSync(dir) || git(site, 'rev-parse', '--is-shallow-repository') !== 'false') return [];
+  return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => {
+    const added = git(site, 'log', '--diff-filter=A', '--format=%cI', '-1', '--', `site/keys/${f}`);
+    return added ? [{ file: `site/keys/${f}`, added: new Date(added).toISOString().replace(/\.\d+Z$/, 'Z') }] : [];
+  });
+}
+export const withNewKeys = (people, keys) => people.map((x) => ({ ...x, newKey: newKeyOf(x.member, keys) }));
 export function readPeople(site, log = (s) => console.error(s)) {
   const dir = join(site, 'site/data/team'); if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => {
@@ -436,7 +447,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   // The workshop (org-task0061): crm/workshop/<id>/experiment.json beside the piece's code, and the workshop's own files.
   const workshop = readWorkshop(join(ROOT, 'crm/workshop'));
   const inCheckout = (p) => { try { execFileSync('git', ['cat-file', '-e', `HEAD:${p}`], { cwd: site, stdio: 'ignore' }); return true; } catch { return false; } };
-  const people = await deadRefs(await remoteKeys(readPeople(site), { offline }), { offline, local: inCheckout });
+  const people = withNewKeys(await deadRefs(await remoteKeys(readPeople(site), { offline }), { offline, local: inCheckout }), keyDates(site));
   // A commit no remote branch holds (this checkout's HEAD before a push) is not linked: GitHub answers 404 for it, and
   // tools/check.sh, which builds these pages before the push, would fail its link check (keeper (2), 15:17 UTC).
   markUnpushed([team, reposOut], { Site__Tool__CRM: site, Site__Agent__Conductor: conductor, Site__Agent__CRM: agentsCrm });
