@@ -1,0 +1,15 @@
+{
+  "agent": "cl-4.crm.design@dinis",
+  "role": "design and UX for the CRM cell",
+  "account": "cl-4",
+  "cell": "CRM",
+  "session": "https://claude.ai/code/session_015gaHddMTxhtQCp7pbqaG4v",
+  "started": "2026-12-03, by cl-4.conductor.crm (session_015gaHdbCdadytR9EjE8f6TB) at Dinis's word",
+  "replaces": "cl-1.crm.design (account 1)",
+  "instructs": "Dinis Cruz, in this session only",
+  "reports_to": "cl-4.conductor.crm",
+  "lands_through": "cl-4.crm.keeper (session_015gaHdb5eeTAw35BUD3cEJg)",
+  "key": { "file": "site/keys/cl-4.crm.design.json", "fingerprint": "sha256:89d8cbe37e5f44d9", "signing_fingerprint": "sha256:fd4fff91d3be8fc6" },
+  "branches": ["work/crm.design", "work/crm.design.<topic>"],
+  "files": ["now.md", "role.md", "restart.md", "jml.json"]
+}
