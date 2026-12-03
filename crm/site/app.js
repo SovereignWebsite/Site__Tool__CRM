@@ -917,9 +917,9 @@ async function mePage(query) {
     </section>
     <section class="take">
       <h2>Step 3 of 3: open what comes back</h2>
-      <p class="sent-state">${(!dm && keySent()) ? `Waiting for ${esc(inv?.by || 'Dinis')}. This can take a few hours; you can close this page.` : `When ${esc(inv?.by || 'Dinis')} sends your link back, tap it on this phone, or come back here and paste it.`}</p>
+      <p class="sent-state">${(!dm && keySent()) ? `Waiting for ${esc(inv?.by || 'Dinis')}. This can take a few hours; you can close this page.` : `When ${esc(inv?.by || 'Dinis')} sends your link back, open it in this browser, or come back here and paste it.`}</p>
       <details class="step3"${(!dm && keySent()) ? ' open' : ''}><summary>${(!dm && keySent()) ? 'Paste the link or code' : 'I already have it: paste the link or code'}</summary>
-      <p>Tap the link ${esc(inv?.by || 'Dinis')} sent you, on this phone. It opens your vault here.</p>
+      <p>Open the link ${esc(inv?.by || 'Dinis')} sent you in this browser. It opens your vault here.</p>
       <form id="receive" class="open" autocomplete="off"><label class="small">Or paste it here <textarea id="rc-text" rows="2" spellcheck="false"></textarea></label><button type="submit" class="small">Open it</button></form>
       <details class="other-ways"><summary>Other ways: a QR picture or a zip</summary>
       <div id="drop" class="drop" tabindex="0" role="button" aria-label="Drop or tap to choose the QR picture you were sent, or several, or a zip">Drop or tap to choose the QR picture<br><span class="small muted">several pictures or a zip for more than one vault</span></div>
@@ -937,6 +937,7 @@ async function mePage(query) {
   ${keyLine}
   ${JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? JN.joinSection({ step: JN.readStep(store()), by: inv.by || 'Dinis', code: joinCode(k.fp) || '', qr: ME.qrImage(k.fp), now: Date.now() })
     : (JN.selfServe(inv) ? `<p class="warn">Not sent: the sign-up route is not open yet. Send your QR code to ${esc(inv.by || 'Dinis')} instead.</p>` : '') + stepper((!dm && keySent()) ? 3 : 2, inv?.by || 'Dinis') + handover}
+  ${dm ? '' : '<p class="small muted new-team">Starting your own team instead? <a href="#/create">Make a new vault</a></p>'}
   <h2>Your vaults</h2>
   <ul class="list vaults">${JN.selfServe(inv) && JN.readStep(store()).step !== 'manual' ? `<li class="muted">None yet: your vault arrives here once ${esc(inv.by || 'Dinis')} confirms it's you.</li>` : `<li class="muted">None yet: send your key (step 2), then open the link ${esc(inv?.by || 'Dinis')} sends back (step 3).</li>`}</ul>
   ${bare ? '' : designChooser()}
