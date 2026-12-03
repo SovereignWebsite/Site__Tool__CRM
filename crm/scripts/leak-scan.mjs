@@ -102,12 +102,11 @@ const ALLOW = [
   // The built list of feedback's recipients: the public encryption keys of the people and agents above, for the page.
   ['crm/_build/site/feedback/recipients.json', 'public key outside team/keys', 'feedback recipients\' public keys, built by build-site.mjs'],
   ['crm/_build/site/feedback/recipients.json', 'long high-entropy string', 'the same public keys, as PEM text'],
-  // An agent's joiner checklist (agent.jml/1, cl-4.abp's standard, 3 Dec 2026) gives the sha256 of each policy file it
-  // read (abp.json, CLAUDE.md) as 64 hex characters: hashes of public files in this repository, nothing secret.
-  ['crm/team/cl-4.crm.admin-dev/jml.json', 'long high-entropy string', 'sha256 of site/policy/abp.json and CLAUDE.md (agent.jml/1 evidence)'],
 ];
 const allowed = (path, kind) => ALLOW.some(([p, k]) => p === path && k === kind);
 
+const JML_FILES = (p) => /^crm\/team\/[a-z0-9.-]+\/jml\.json$/.test(p);
+const JML_SHA256 = /("sha256"\s*:\s*")[0-9a-f]{64}(")/g;
 const PUBLIC_KEY_FILES = (p) => /^crm\/team\/keys\/[a-z0-9-]+\.json$/.test(p);
 
 // Returns a list of {line, kind} for one file's text. Never returns the match.
@@ -115,6 +114,10 @@ export function scanText(path, text) {
   const found = [];
   const add = (line, kind) => { if (!allowed(path, kind)) found.push({ line, kind }); };
   let body = text;
+  // An agent's joiner checklist (agent.jml/1, cl-4.abp's standard, 3 Dec 2026) gives the sha256 of each policy file it
+  // read as 64 hex characters: hashes of public files, nothing secret. Only that exact value, under a "sha256" key, in
+  // crm/team/<agent>/jml.json is blanked; anything else in those files is still scanned (cl-4.crm.keeper, 3 Dec 2026).
+  if (JML_FILES(path)) body = body.replace(JML_SHA256, (m, a, b) => a + '0'.repeat(64) + b);
   if (PUBLIC_KEY_FILES(path)) {
     if (/private|passphrase|secret|seed/i.test(text)) add(0, 'public key file mentions a private part');
     // Blank the allowed public key blocks, keeping line numbers.
