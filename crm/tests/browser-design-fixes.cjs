@@ -64,9 +64,11 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const tl = await p.$eval('fieldset[data-ticks="c-tag"]', (f) => {
       const cs = getComputedStyle(f), rows = [...f.querySelectorAll('label.tick')].map((l) => l.getBoundingClientRect());
       return { border: ['Top', 'Right', 'Bottom', 'Left'].map((s) => cs[`border${s}Width`]).join(' '), legend: getComputedStyle(f.querySelector('legend')).fontWeight,
+        box: [...f.querySelectorAll('label.tick input[type=checkbox]')].every((i) => { const r = i.getBoundingClientRect(); return Math.round(r.width) === 20 && Math.round(r.height) === 20; }),
         n: rows.length, oneEach: rows.every((r, i) => i === 0 || r.top >= rows[i - 1].bottom - 0.5), minH: Math.min(...rows.map((r) => r.height)) };
     });
     check(tl.border === '0px 0px 0px 0px' && Number(tl.legend) >= 600, `${at} follow-up: boxed (${tl.border}) or the legend not a heading (${tl.legend})`);
+    check(tl.box, `${at} follow-up: a checkbox is not 20 px, as Share it's`);
     check(tl.n > 1 && tl.oneEach && tl.minH >= 44, `${at} follow-up: ${tl.n} people, one per row ${tl.oneEach}, smallest row ${tl.minH} px`);
     await ctx.close();
   }

@@ -681,6 +681,7 @@ code.not-here { overflow-wrap: anywhere; }
 fieldset.ticks { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
 fieldset.ticks legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .ticks label.tick:not(.cv-row) { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.ticks label.tick:not(.cv-row) input[type=checkbox] { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; } /* as Share it's (design); the 44 px row is the target */
 .ticks .cv-row { display: grid; grid-template-columns: 20px 1fr; column-gap: 10px; row-gap: 2px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .ticks .cv-row:last-of-type { border-bottom: 0; }
 .ticks .cv-row[hidden] { display: none; }
