@@ -982,7 +982,20 @@ export const PERSON_TYPES = ['team', 'agent', 'synthetic', 'member'];
 // cl-1.crm.design: never fall back to an id, an email or a fingerprint. The site's displayName (shared/person.js) adds the
 // second line ("No name yet") and "Add your name" for the member themself.
 export const personLabel = (p) => (p?.name && String(p.name).trim()) || (p?.type === 'member' ? 'New member' : 'No name yet');
-export function memberFile(v, caseId, { id, fp, role = '', by, at }) {
+// The member's verified key (cl-4.crm.onboarding, 3 Dec 2026; traced by cl-4.crm.admin-dev: a member written with a
+// fingerprint only has no k1 code, so Share it cannot seal a vault to them). With join, the crm.join/1 entry whose
+// signature and fingerprints the writer has already checked (checkJoin here; the signature and the hashes are async, in
+// the page or the agent's tool), memberFile also writes crm/keys/<id>.json, a crm.key/1 record made from the join's own
+// public bundle (how 'join'), so the member is offered in Share it. Public halves only, never a bundle from anywhere
+// else. verifier and verifier_fp are the writer's own key; the record comes back unsigned, for the writer to sign
+// (me.js signKeyRecord, or the agent's own key) before it is written. Without join: the person record only, as before.
+export function joinKeyCode(bundle) {
+  const url = (b64) => String(b64).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const label = new TextEncoder().encode(String(bundle?.label || ''));
+  let bin = ''; for (const c of label) bin += String.fromCharCode(c);
+  return `k1.${url(pemDer(bundle?.encrypt))}.${url(pemDer(bundle?.sign))}.${url(btoa(bin))}`;
+}
+export function memberFile(v, caseId, { id, fp, role = '', by, at, join = null, verifier, verifier_fp }) {
   const c = (v.onboarding || []).find((o) => o.case === caseId);
   if (!c) throw new Error(`no case ${caseId}`);
   if (c.person) throw new Error(`${caseId} already has a person (${c.person})`);
@@ -993,9 +1006,14 @@ export function memberFile(v, caseId, { id, fp, role = '', by, at }) {
   if (v.people.some((p) => (p.keys || []).some((k) => k.fp === fp))) throw new Error(`key ${fp} is already someone's`);
   if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
   role = String(role || '').trim().slice(0, 80);
+  if (join != null) {
+    const bad = checkJoin(join); if (bad.length) throw new Error(`the join entry does not check: ${bad.join('; ')}`);
+    if (join.bundle.signing_fingerprint !== fp) throw new Error(`the join entry is for ${join.bundle.signing_fingerprint}, not ${fp}`);
+  }
   const rec = { schema: 'crm.person/1', id, type: 'member', org: c.org, ...(role ? { role } : {}), keys: [{ fp, kind: 'browser', added_at: at }], added_by: by, added_at: at };
   const nv = { ...v, people: [...v.people, rec] };
-  return [{ path: personPath(v, id), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...onboardingFile(nv, caseId, { stage: c.stage, person: id, by, at })];
+  const key = join == null ? [] : [keyFile(keyRecord(nv, { person: id, code: joinKeyCode(join.bundle), fp, enc_fp: join.bundle.fingerprint, label: join.bundle.label || '', how: 'join', verified_by: by, verified_at: at, verifier, verifier_fp }))];
+  return [{ path: personPath(v, id), record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...key, ...onboardingFile(nv, caseId, { stage: c.stage, person: id, by, at })];
 }
 const RESERVED = /@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.invalid$/i;
 // Where a person's record lives: where it already is, else a flat file; a folder only once they hold more (intoFolder).
@@ -1128,8 +1146,8 @@ export function holderKind(v, fp, { trusted = [], register = [], maker = null } 
 
 // Verified keys (Dinis Cruz, 24 Nov 2026: "When I give you a QR code, you should be actually connecting that QR code
 // with the person ... each contact ... should then have a QR code that we have verified"). crm/keys/<person-id>.json,
-// crm.key/1: { person, code (their pki.sgit.ai k1 key code), fp (its signing fingerprint), enc_fp, label, how ('qr' or
-// 'text', how it reached us), verified_by (a name), verified_at, verifier (the verifier's own k1 code), verifier_fp, sig }.
+// crm.key/1: { person, code (their pki.sgit.ai k1 key code), fp (its signing fingerprint), enc_fp, label, how ('qr',
+// 'text', or 'join': from a member's signed crm.join/1 entry, memberFile; how it reached us), verified_by (a name), verified_at, verifier (the verifier's own k1 code), verifier_fp, sig }.
 // sig is the verifier's ECDSA P-256 signature (base64, P1363) over the record without sig, in pki.sgit.ai's canonical
 // statement form (keys.js canonicalBytes). The model checks the shape; the page checks the keys and the signature.
 // One record per person: a new key replaces the old one, and the vault's history keeps the old.
@@ -1138,7 +1156,7 @@ export function keyRecord(v, { person, code, fp, enc_fp, label = '', how, verifi
   if (!v.people.some((p) => p.id === person)) throw new Error(`no such person ${person}`);
   if (!K1.test(code || '')) throw new Error('not a pki.sgit.ai key code');
   if (!FPK.test(fp || '') || !FPK.test(enc_fp || '')) throw new Error('a key needs both its fingerprints');
-  if (!['qr', 'text'].includes(how)) throw new Error('how the key came must be qr or text');
+  if (!['qr', 'text', 'join'].includes(how)) throw new Error('how the key came must be qr, text or join');
   if (!verified_by) throw new Error('a verified key needs the name of who verified it');
   if (!(verified_at = wIso(verified_at))) throw new Error('needs the time, as an ISO time');
   if (!K1.test(verifier || '') || !FPK.test(verifier_fp || '')) throw new Error('needs the verifier\'s own key: log in on the You page');
