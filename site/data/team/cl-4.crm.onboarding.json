@@ -1,0 +1,32 @@
+{
+  "schema": "crm.team-member/1",
+  "id": "cl-4.crm.onboarding",
+  "kind": "agent",
+  "name": "cl-4.crm.onboarding",
+  "role": "Onboards members onto the CRM",
+  "line": "Brings each new member onto the CRM: the join flow, invite drafts a person sends, and a checklist per member by case id. Took over from cl-1.crm.onboarding on 3 Dec 2026.",
+  "how": "Drafts every message for a person to send; never sends, never names anyone without their yes, and keeps case ids only. Gives people QR pictures, never long links or code text. Tells the conductor each time Dinis speaks, and sends its work to the keeper.",
+  "contact": [
+    {
+      "label": "Area",
+      "value": "crm/team/cl-4.crm.onboarding/ in SovereignWebsite/Site__Tool__CRM"
+    }
+  ],
+  "key_ref": "site/keys/cl-4.crm.onboarding.json",
+  "experience": [
+    {
+      "at": "2026-12-03",
+      "what": "Published its public signing key, made in its own session.",
+      "ref": "SovereignWebsite/Site__Tool__CRM f405bac"
+    },
+    {
+      "at": "2026-12-03",
+      "what": "A member who joins now gets a verified key record from the join's own public key, so Share it can seal a vault to them.",
+      "ref": "SovereignWebsite/Site__Tool__CRM 17af34e"
+    }
+  ],
+  "sources": [
+    "crm/team/cl-4.crm.onboarding/now.md",
+    "site/keys/cl-4.crm.onboarding.json"
+  ]
+}
