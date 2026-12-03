@@ -3,7 +3,7 @@
 // By cl-1.crm.admin-dev, 2 Dec 2026. Apache-2.0.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -182,70 +182,89 @@ test("a ref in this repository is looked up in the checkout; GitHub's 403 is a b
   assert.deepEqual(people[0].dead, ['https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/gone.json']); // not in the checkout
 });
 
-// "New key since <date>" (cl-4.conductor.crm, 3 Dec 2026): an agent's role (its name without cl-N. and -N) has a key
-// newer than an earlier one, so a vault shared with the earlier key must be shared again. Dates from git only.
-test('new key since: the role\'s newest key, from git dates only; nothing for a person or a single key', () => {
-  assert.equal(roleOf('cl-1.crm.keeper-2'), 'crm.keeper'); assert.equal(roleOf('cl-4.crm.keeper@dinis'), 'crm.keeper'); assert.equal(roleOf('crm.dev.a'), 'crm.dev.a');
-  const keys = [{ file: 'site/keys/cl-1.crm.keeper.json', added: '2026-12-02T12:42:00Z' }, { file: 'site/keys/cl-1.crm.keeper-2.json', added: '2026-12-02T14:50:00Z' },
-    { file: 'site/keys/cl-4.crm.keeper.json', added: '2026-12-03T12:50:00Z' }, { file: 'site/keys/cl-4.crm.pm.json', added: '2026-12-03T12:22:00Z' }, { file: 'site/keys/cl-1.crm.pm.json', added: 'no date' }];
-  const keeper = { ...AGENT, id: 'cl-1.crm.keeper', name: 'cl-1.crm.keeper', key_ref: 'site/keys/cl-1.crm.keeper.json' };
-  assert.deepEqual(newKeyOf(keeper, keys), { since: '2026-12-03T12:50:00Z', file: 'site/keys/cl-4.crm.keeper.json', current: false });
-  assert.equal(newKeyOf({ ...keeper, id: 'cl-4.crm.keeper', key_ref: 'site/keys/cl-4.crm.keeper.json' }, keys).current, true);
-  // pm: the cl-1 key has no date (never made up), so only one dated key: nothing to say.
-  assert.equal(newKeyOf({ ...AGENT, id: 'cl-1.crm.pm', key_ref: 'site/keys/cl-1.crm.pm.json' }, keys), null);
-  assert.equal(newKeyOf({ ...keeper, kind: 'person' }, keys), null);
-  assert.equal(newKeyOf(AGENT, keys), null);
-  assert.equal(newKeyOf(keeper, [keys[0], { ...keys[1], added: keys[0].added }]), null); // the same time is not newer
-  const html = profileBody(keeper, null, { newKey: newKeyOf(keeper, keys) });
-  assert.match(html, /<p class="tm-newkey"><strong>New key since 3 Dec 2026<\/strong>: <a href="\/keys\/cl-4\.crm\.keeper\.json"><code>site\/keys\/cl-4\.crm\.keeper\.json<\/code><\/a>\. A vault shared with an earlier key of this role must be shared again\. The QR picture here is an earlier key\.<\/p>/);
+// A newer key (cl-4.conductor.crm and design's review, 3 Dec 2026): linked by an explicit "replaces" in the newer key
+// file; by name only as a softer fallback, only for a key no longer active, and only across accounts. Made up.
+const K = (file, added, status = 'active', replaces = null) => ({ file: `site/keys/${file}.json`, added, status, replaces: replaces && `site/keys/${replaces}.json` });
+const agentWith = (id) => ({ ...AGENT, id, name: id, key_ref: `site/keys/${id}.json` });
+test('newer key: explicit replaces, along a chain, worded firmly; a profile whose key replaces another says so', () => {
+  assert.equal(roleOf('cl-1.crm.keeper-2'), 'crm.keeper'); assert.equal(roleOf('cl-4.crm.keeper@dinis'), 'crm.keeper');
+  const keys = [K('cl-1.crm.keeper', '2026-12-02T12:42:00Z'), K('cl-4.crm.keeper', '2026-12-03T12:50:00Z', 'active', 'cl-1.crm.keeper'), K('cl-5.crm.keeper', '2026-12-04T09:00:00Z', 'active', 'cl-4.crm.keeper')];
+  const old = agentWith('cl-1.crm.keeper');
+  assert.deepEqual(newKeyOf(old, keys), { how: 'replaces', file: 'site/keys/cl-5.crm.keeper.json', since: '2026-12-04T09:00:00Z', current: false });
+  const html = profileBody(old, null, { newKey: newKeyOf(old, keys) });
+  assert.match(html, /<p class="tm-newkey"><strong>New key since 4 Dec 2026<\/strong>: <a href="\/keys\/cl-5\.crm\.keeper\.json"><code>site\/keys\/cl-5\.crm\.keeper\.json<\/code><\/a>\. A vault shared with the key here must be shared again; the QR picture here is the earlier key\.<\/p>/);
   assert.ok(html.indexOf('tm-newkey') > html.indexOf('id="tm-share"'));
-  assert.doesNotMatch(profileBody(keeper, null, {}), /tm-newkey/);
-  assert.doesNotMatch(profileBody({ ...keeper, id: 'cl-4.crm.keeper', key_ref: 'site/keys/cl-4.crm.keeper.json' }, null, { newKey: newKeyOf({ ...keeper, id: 'cl-4.crm.keeper', key_ref: 'site/keys/cl-4.crm.keeper.json' }, keys) }), /earlier key\.<\/p>/);
+  const mid = newKeyOf(agentWith('cl-5.crm.keeper'), keys);
+  assert.deepEqual(mid, { how: 'replaces', file: 'site/keys/cl-5.crm.keeper.json', since: '2026-12-04T09:00:00Z', current: true, replaces: 'site/keys/cl-4.crm.keeper.json' });
+  assert.match(profileBody(agentWith('cl-5.crm.keeper'), null, { newKey: mid }), /New key since 4 Dec 2026<\/strong>: this key replaces <a href="\/keys\/cl-4\.crm\.keeper\.json">/);
+  // No date in git (a shallow clone): still linked, without a date. A loop in "replaces" ends.
+  assert.equal(newKeyOf(old, [K('cl-1.crm.keeper', null), K('cl-4.crm.keeper', null, 'active', 'cl-1.crm.keeper')]).since, null);
+  assert.match(profileBody(old, null, { newKey: newKeyOf(old, [K('cl-4.crm.keeper', null, 'active', 'cl-1.crm.keeper')]) }), /<strong>New key<\/strong>: /);
+  assert.equal(newKeyOf(old, [K('cl-1.crm.keeper', 'x', 'active', 'cl-4.crm.keeper'), K('cl-4.crm.keeper', 'y', 'active', 'cl-1.crm.keeper')]).file, 'site/keys/cl-4.crm.keeper.json');
+  assert.equal(newKeyOf({ ...old, kind: 'person' }, keys), null);
 });
-test('keyDates: the commit that added each key file; none in a shallow clone or for an uncommitted file', () => {
+test('newer key by name: never while the old key is active, never within one account, softly worded across accounts', () => {
+  const old = agentWith('cl-1.crm.keeper');
+  // Today's files: every key active, none says "replaces": nothing at all, though cl-4.crm.keeper is newer by name.
+  const today = [K('cl-1.crm.keeper', '2026-12-02T12:42:00Z'), K('cl-1.crm.keeper-2', '2026-12-02T14:50:00Z'), K('cl-4.crm.keeper', '2026-12-03T12:50:00Z')];
+  assert.equal(newKeyOf(old, today), null);
+  assert.equal(newKeyOf(agentWith('cl-1.crm.keeper-2'), today), null);
+  // The old key says it ended: within one account (keeper and keeper-2 ran side by side) still nothing by name.
+  const ended = [K('cl-1.crm.keeper', '2026-12-02T12:42:00Z', 'ended'), K('cl-1.crm.keeper-2', '2026-12-02T14:50:00Z')];
+  assert.equal(newKeyOf(old, ended), null);
+  // Across accounts, active and later: "There may be a newer key for this role".
+  const across = [...ended, K('cl-4.crm.keeper', '2026-12-03T12:50:00Z'), K('cl-4.crm.keeper-old', '2026-12-01T00:00:00Z'), K('cl-5.crm.keeper', '2026-12-04T00:00:00Z', 'ended')];
+  const n = newKeyOf(old, across);
+  assert.deepEqual(n, { how: 'maybe', file: 'site/keys/cl-4.crm.keeper.json', since: '2026-12-03T12:50:00Z', current: false });
+  assert.match(profileBody(old, null, { newKey: n }), /<p class="tm-newkey">There may be a newer key for this role: <a href="\/keys\/cl-4\.crm\.keeper\.json"><code>site\/keys\/cl-4\.crm\.keeper\.json<\/code><\/a>\. If it is this agent's, a vault shared with the key here must be shared again\.<\/p>/);
+  // An ended key with no date: nothing by name (never a made-up order).
+  assert.equal(newKeyOf(old, [K('cl-1.crm.keeper', null, 'ended'), K('cl-4.crm.keeper', '2026-12-03T12:50:00Z')]), null);
+  assert.doesNotMatch(profileBody(old, null, {}), /tm-newkey/);
+});
+test('keyDates: each key file with the commit that added it, its status and replaces; no dates in a shallow clone', () => {
   const s = site();
   const at = (d, ...a) => execFileSync('git', a, { cwd: s, stdio: 'ignore', env: { ...process.env, GIT_COMMITTER_DATE: d, GIT_AUTHOR_DATE: d, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } });
   at('2026-12-02T12:00:00Z', 'init', '-q'); at('2026-12-02T12:00:00Z', 'add', 'site/keys/cl-9.crm.example.json');
   at('2026-12-02T12:00:00Z', '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--no-gpg-sign', '-m', 'one');
-  copyFileSync(join(ROOT, 'site/keys/cl-1.crm.pm.json'), join(s, 'site/keys/cl-10.crm.example.json'));
+  const k = JSON.parse(readFileSync(join(ROOT, 'site/keys/cl-4.crm.pm.json'), 'utf8'));
+  writeFileSync(join(s, 'site/keys/cl-10.crm.example.json'), JSON.stringify({ ...k, replaces: 'site/keys/cl-9.crm.example.json' }));
   at('2026-12-03T13:00:00Z', 'add', 'site/keys/cl-10.crm.example.json');
   at('2026-12-03T13:00:00Z', '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--no-gpg-sign', '-m', 'two');
-  copyFileSync(join(ROOT, 'site/keys/cl-1.crm.pm.json'), join(s, 'site/keys/cl-11.crm.example.json')); // not committed
-  const keys = keyDates(s);
-  assert.deepEqual(keys, [{ file: 'site/keys/cl-10.crm.example.json', added: '2026-12-03T13:00:00Z' }, { file: 'site/keys/cl-9.crm.example.json', added: '2026-12-02T12:00:00Z' }]);
-  const people = withNewKeys(readPeople(s, () => {}), keys);
+  writeFileSync(join(s, 'site/keys/cl-11.crm.example.json'), JSON.stringify({ ...k, replaces: '../../etc/passwd' })); // not committed; a bad replaces
+  assert.deepEqual(keyDates(s), [
+    { file: 'site/keys/cl-10.crm.example.json', added: '2026-12-03T13:00:00Z', status: 'active', replaces: 'site/keys/cl-9.crm.example.json' },
+    { file: 'site/keys/cl-11.crm.example.json', added: null, status: 'active', replaces: null },
+    { file: 'site/keys/cl-9.crm.example.json', added: '2026-12-02T12:00:00Z', status: 'active', replaces: null }]);
+  const people = withNewKeys(readPeople(s, () => {}), keyDates(s));
   assert.equal(people.find((x) => x.member.id === 'cl-9.crm.example').newKey.file, 'site/keys/cl-10.crm.example.json');
   assert.equal(people.find((x) => x.member.id === 'sam-example').newKey, null);
-  // A shallow clone of it: no dates at all.
   const c = mkdtempSync(join(tmpdir(), 'crm-shallow-'));
   execFileSync('git', ['clone', '-q', '--depth', '1', `file://${s}`, c], { stdio: 'ignore' });
-  assert.deepEqual(keyDates(c), []);
+  assert.ok(keyDates(c).every((x) => x.added === null));
   rmSync(s, { recursive: true, force: true }); rmSync(c, { recursive: true, force: true });
 });
-
 // /team/keys.json (cl-4.crm.design's live check, 3 Dec 2026): every key in site/keys/, not only the profiles' ones, each
-// with its file's own status and replaced_by when git shows a newer key for the same role. Made-up agents; real public keys.
+// with its file's own status; replaced_by only from an explicit "replaces", may_be_replaced_by from the softer name match.
 test('team keys: profiles first, then every other site/keys file, each once, with status and replaced_by', () => {
   const s = site();
-  copyFileSync(join(ROOT, 'site/keys/cl-4.crm.pm.json'), join(s, 'site/keys/cl-10.crm.example.json'));
+  const pm4 = JSON.parse(readFileSync(join(ROOT, 'site/keys/cl-4.crm.pm.json'), 'utf8'));
+  writeFileSync(join(s, 'site/keys/cl-10.crm.example.json'), JSON.stringify({ ...pm4, replaces: 'site/keys/cl-9.crm.example.json' }));
   copyFileSync(join(ROOT, 'site/keys/cl-1.crm.keeper.json'), join(s, 'site/keys/cl-9.crm.other.json'));
   copyFileSync(join(ROOT, 'site/keys/cl-1.crm.pm.json'), join(s, 'site/keys/cl-9.crm.dup.json')); // the same key as a profile's
   writeFileSync(join(s, 'site/keys/broken.json'), '{ not json');
-  const dates = [{ file: 'site/keys/cl-9.crm.example.json', added: '2026-12-02T12:00:00Z' }, { file: 'site/keys/cl-10.crm.example.json', added: '2026-12-03T13:00:00Z' }];
+  const dates = keyDates(s); // not a git repository: no dates, the files' own status and replaces only
   const people = withNewKeys(readPeople(s, () => {}), dates);
   const others = siteKeys(s, people, dates);
   assert.deepEqual(others.map((o) => o.id), ['cl-10.crm.example', 'cl-9.crm.dup', 'cl-9.crm.other']);
   const keys = teamKeys(people, others);
   const ids = keys.map((k) => k.id);
   assert.ok(ids.indexOf('cl-9.crm.example') < ids.indexOf('cl-10.crm.example'), 'profiles come first');
-  assert.ok(!ids.includes('cl-9.crm.dup'), 'a key already listed by fingerprint is not listed again');
-  assert.ok(!ids.includes('broken'));
+  assert.ok(!ids.includes('cl-9.crm.dup') && !ids.includes('broken'));
   const ex = keys.find((k) => k.id === 'cl-9.crm.example'), nw = keys.find((k) => k.id === 'cl-10.crm.example'), ot = keys.find((k) => k.id === 'cl-9.crm.other');
   assert.equal(ex.status, 'active'); assert.equal(ex.replaced_by, 'site/keys/cl-10.crm.example.json'); assert.equal(ex.file, 'site/keys/cl-9.crm.example.json');
-  assert.equal(nw.kind, 'agent'); assert.equal(nw.name, 'cl-10.crm.example'); assert.equal(nw.replaced_by, undefined);
-  assert.equal(ot.replaced_by, undefined); // no date for it: never made up
+  assert.equal(nw.kind, 'agent'); assert.equal(nw.replaced_by, undefined);
+  assert.equal(ot.replaced_by, undefined); assert.equal(ot.may_be_replaced_by, undefined);
   for (const k of keys) { assert.match(k.fp, /^sha256:[0-9a-f]{16}$/); assert.match(k.code, /^k1\./); assert.doesNotMatch(JSON.stringify(k), /PRIVATE/); }
-  const file = JSON.parse(peopleFiles(people, others)['team/keys.json']);
-  assert.equal(file.schema, 'crm.team-keys/1'); assert.deepEqual(file.keys, keys);
+  assert.deepEqual(JSON.parse(peopleFiles(people, others)['team/keys.json']).keys, keys);
   rmSync(s, { recursive: true, force: true });
 });

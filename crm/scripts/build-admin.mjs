@@ -152,14 +152,16 @@ export async function deadRefs(people, { offline = false, log = (s) => console.e
   }
   return people;
 }
-// When each site/keys/*.json was added, from git only (the commit that added it): for "New key since" on an agent's
-// profile (people.mjs newKeyOf). In a shallow clone the first commit seen would read as adding every file, so no date
-// is given at all there; a file not yet committed has none either. Never a date made up.
+// Each site/keys/*.json for newKeyOf (people.mjs): when it was added, from git only (the commit that added it), its own
+// status, and its own "replaces" (the key file it replaces). In a shallow clone the first commit seen would read as
+// adding every file, so no date is given there; nor for a file not yet committed. Never a date made up.
 export function keyDates(site) {
-  const dir = join(site, 'site/keys'); if (!existsSync(dir) || git(site, 'rev-parse', '--is-shallow-repository') !== 'false') return [];
-  return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => {
-    const added = git(site, 'log', '--diff-filter=A', '--format=%cI', '-1', '--', `site/keys/${f}`);
-    return added ? [{ file: `site/keys/${f}`, added: new Date(added).toISOString().replace(/\.\d+Z$/, 'Z') }] : [];
+  const dir = join(site, 'site/keys'); if (!existsSync(dir)) return [];
+  const full = git(site, 'rev-parse', '--is-shallow-repository') === 'false';
+  return readdirSync(dir).filter((f) => /^[a-z0-9][a-z0-9.-]*\.json$/.test(f)).sort().map((f) => {
+    const k = readJson(join(dir, f)) || {}, added = full ? git(site, 'log', '--diff-filter=A', '--format=%cI', '-1', '--', `site/keys/${f}`) : '';
+    return { file: `site/keys/${f}`, added: added ? new Date(added).toISOString().replace(/\.\d+Z$/, 'Z') : null,
+      status: typeof k.status === 'string' ? k.status : null, replaces: typeof k.replaces === 'string' && /^site\/keys\/[a-z0-9][a-z0-9.-]*\.json$/.test(k.replaces) ? k.replaces : null };
   });
 }
 // Every published key in this repository's site/keys/ that no profile's key_ref names: an agent each, named after its
