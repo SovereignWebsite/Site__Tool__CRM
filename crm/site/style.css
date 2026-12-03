@@ -681,3 +681,8 @@ code.not-here { overflow-wrap: anywhere; }
 .ticks .cv-row input { width: 20px; height: 20px; margin: 2px 0 0; grid-row: 1 / span 2; }
 .ticks .cv-row .cv-who-name { font-weight: 600; grid-column: 2; }
 .ticks .cv-row .small { grid-column: 2; overflow-wrap: anywhere; }
+.cv-waiting { margin: 16px 0; }
+.cv-waiting h2 { font: inherit; font-weight: 600; margin: 0 0 4px; }
+.cv-waiting .cv-who { list-style: none; padding: 0 0 0 30px; margin: 0; }
+.cv-waiting .cv-who li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cv-waiting .cv-who .small { display: block; }
