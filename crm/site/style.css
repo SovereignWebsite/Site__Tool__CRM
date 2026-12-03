@@ -690,4 +690,6 @@ code.not-here { overflow-wrap: anywhere; }
 /* Dark mode without a chosen theme (design's check, 3 Dec 2026: "Find someone" stayed white): native controls follow the
    dark tokens, and a search box takes the page's colours. A chosen theme (html[data-theme]) still sets its own scheme. */
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark; } }
-input[type=search] { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
+/* A field's edge needs 3:1 against the page (WCAG 1.4.11; design's check, 3 Dec 2026): --line is 1.35:1 in light, so the
+   search box takes --muted, which every theme sets for text (4.5:1 or more). */
+input[type=search] { background: var(--bg); color: var(--fg); border: 1px solid var(--muted); border-radius: 6px; padding: 6px 8px; font: inherit; }
