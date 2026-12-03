@@ -182,7 +182,7 @@ export function shareScreen({ vault, known = [], added = [], codes = null, share
   return `<h1>Share it</h1>
   <p class="small muted">Step 2 of 3. Who else should hold <strong>${esc(vault.name)}</strong>? Each person you choose gets one QR picture that opens it in their browser.</p>
   ${all.length > 6 ? '<p><label class="small">Find someone <input id="cv-search" type="search" autocomplete="off"></label></p>' : ''}
-  <fieldset class="ticks"><legend>People</legend>${all.map(row).join('') || '<p class="muted small">Nobody yet. Add someone by their QR picture.</p>'}${leftOut > 0 && !vault.created ? `<p class="small muted cv-leftout">${esc(leftOutLine(leftOut))}</p>` : ''}${vault.created ? `<p class="small muted">${esc(NO_AGENTS_LINE)}</p>` : ''}</fieldset>
+  <fieldset class="ticks cv-people"><legend>People</legend>${all.map(row).join('') || '<p class="muted small">Nobody yet. Add someone by their QR picture.</p>'}${leftOut > 0 && !vault.created ? `<p class="small muted cv-leftout">${esc(leftOutLine(leftOut))}</p>` : ''}${vault.created ? `<p class="small muted">${esc(NO_AGENTS_LINE)}</p>` : ''}</fieldset>
   ${waiting.length ? `<section class="cv-waiting" aria-labelledby="cv-waiting-h"><h2 id="cv-waiting-h" class="small">In this vault, but their key is not here yet</h2>
   <ul class="cv-who">${waiting.map((p) => `<li><span class="cv-who-name">${esc(p.label)}</span> <span class="small muted">${p.kind === 'agent' ? 'Agent' : 'Person'}${p.fp ? ` · <code>${esc(short(p.fp))}</code>` : ''}</span></li>`).join('')}</ul>
   <p class="small muted">${esc(KEY_NOT_HERE_LINE)}</p></section>` : ''}
