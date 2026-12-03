@@ -81,7 +81,8 @@ export function keyFromJson(k, file) {
   const b = typeof k.bundle === 'string' ? (() => { try { return JSON.parse(k.bundle); } catch { return null; } })() : (k.bundle ?? (k.encrypt && k.sign ? k : null));
   if (!b?.encrypt || !b?.sign) return null;
   const text = qrKey({ fp: k.signing_fingerprint, label: b.label || '', code: keyCode(b).code }), qr = qrcode(0, 'M'); qr.addData(text); qr.make();
-  return { fp: k.fingerprint || null, signing: k.signing_fingerprint || null, file, text, qr: qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) };
+  const status = typeof k.status === 'string' && /^[a-z][a-z-]{0,19}$/.test(k.status) ? k.status : null;
+  return { fp: k.fingerprint || null, signing: k.signing_fingerprint || null, file, status, text, qr: qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) };
 }
 // This repository's site/keys/ or crm/team/keys/ file, from the checkout.
 export function keyFor(site, ref) {
@@ -159,6 +160,18 @@ export function keyDates(site) {
   return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => {
     const added = git(site, 'log', '--diff-filter=A', '--format=%cI', '-1', '--', `site/keys/${f}`);
     return added ? [{ file: `site/keys/${f}`, added: new Date(added).toISOString().replace(/\.\d+Z$/, 'Z') }] : [];
+  });
+}
+// Every published key in this repository's site/keys/ that no profile's key_ref names: an agent each, named after its
+// file, so /team/keys.json carries a new agent's key as soon as it lands (teamKeys). keys: keyDates, for replaced_by.
+export function siteKeys(site, people, keys = []) {
+  const dir = join(site, 'site/keys'); if (!existsSync(dir)) return [];
+  const named = new Set(people.map((x) => keyRefParts(x.member.key_ref)).filter((r) => r?.home).map((r) => r.path));
+  return readdirSync(dir).filter((f) => /^[a-z0-9][a-z0-9.-]*\.json$/.test(f) && !named.has(`site/keys/${f}`)).sort().flatMap((f) => {
+    const id = f.slice(0, -'.json'.length), key = keyFromJson(readJson(join(dir, f)), `site/keys/${f}`);
+    if (!key) return [];
+    const m = { id, name: id, kind: 'agent', key_ref: `site/keys/${f}` };
+    return [{ ...m, key, newKey: newKeyOf(m, keys) }];
   });
 }
 export const withNewKeys = (people, keys) => people.map((x) => ({ ...x, newKey: newKeyOf(x.member, keys) }));
@@ -447,11 +460,11 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   // The workshop (org-task0061): crm/workshop/<id>/experiment.json beside the piece's code, and the workshop's own files.
   const workshop = readWorkshop(join(ROOT, 'crm/workshop'));
   const inCheckout = (p) => { try { execFileSync('git', ['cat-file', '-e', `HEAD:${p}`], { cwd: site, stdio: 'ignore' }); return true; } catch { return false; } };
-  const people = withNewKeys(await deadRefs(await remoteKeys(readPeople(site), { offline }), { offline, local: inCheckout }), keyDates(site));
+  const kd = keyDates(site), people = withNewKeys(await deadRefs(await remoteKeys(readPeople(site), { offline }), { offline, local: inCheckout }), kd), otherKeys = siteKeys(site, people, kd);
   // A commit no remote branch holds (this checkout's HEAD before a push) is not linked: GitHub answers 404 for it, and
   // tools/check.sh, which builds these pages before the push, would fail its link check (keeper (2), 15:17 UTC).
   markUnpushed([team, reposOut], { Site__Tool__CRM: site, Site__Agent__Conductor: conductor, Site__Agent__CRM: agentsCrm });
-  for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, workshop, people, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
+  for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, workshop, people, otherKeys, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither
   // (org-task0046). The librarian adds the rel=alternate links itself.

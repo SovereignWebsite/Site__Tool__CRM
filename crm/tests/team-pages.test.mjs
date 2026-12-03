@@ -7,9 +7,9 @@ import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readPeople, keyFor, keyDates, withNewKeys } from '../scripts/build-admin.mjs';
+import { readPeople, keyFor, keyDates, withNewKeys, siteKeys } from '../scripts/build-admin.mjs';
 import { execFileSync } from 'node:child_process';
-import { peopleFiles, peopleData, markOf, ordered, profileBody, roleOf, newKeyOf } from '../admin/people.mjs';
+import { peopleFiles, peopleData, markOf, ordered, profileBody, roleOf, newKeyOf, teamKeys } from '../admin/people.mjs';
 import { page } from '../admin/pages.mjs';
 import { parseQrText } from '../vendor/pki/v0.2.28/message.js';
 import { views } from '../admin/views.mjs';
@@ -221,4 +221,31 @@ test('keyDates: the commit that added each key file; none in a shallow clone or 
   execFileSync('git', ['clone', '-q', '--depth', '1', `file://${s}`, c], { stdio: 'ignore' });
   assert.deepEqual(keyDates(c), []);
   rmSync(s, { recursive: true, force: true }); rmSync(c, { recursive: true, force: true });
+});
+
+// /team/keys.json (cl-4.crm.design's live check, 3 Dec 2026): every key in site/keys/, not only the profiles' ones, each
+// with its file's own status and replaced_by when git shows a newer key for the same role. Made-up agents; real public keys.
+test('team keys: profiles first, then every other site/keys file, each once, with status and replaced_by', () => {
+  const s = site();
+  copyFileSync(join(ROOT, 'site/keys/cl-4.crm.pm.json'), join(s, 'site/keys/cl-10.crm.example.json'));
+  copyFileSync(join(ROOT, 'site/keys/cl-1.crm.keeper.json'), join(s, 'site/keys/cl-9.crm.other.json'));
+  copyFileSync(join(ROOT, 'site/keys/cl-1.crm.pm.json'), join(s, 'site/keys/cl-9.crm.dup.json')); // the same key as a profile's
+  writeFileSync(join(s, 'site/keys/broken.json'), '{ not json');
+  const dates = [{ file: 'site/keys/cl-9.crm.example.json', added: '2026-12-02T12:00:00Z' }, { file: 'site/keys/cl-10.crm.example.json', added: '2026-12-03T13:00:00Z' }];
+  const people = withNewKeys(readPeople(s, () => {}), dates);
+  const others = siteKeys(s, people, dates);
+  assert.deepEqual(others.map((o) => o.id), ['cl-10.crm.example', 'cl-9.crm.dup', 'cl-9.crm.other']);
+  const keys = teamKeys(people, others);
+  const ids = keys.map((k) => k.id);
+  assert.ok(ids.indexOf('cl-9.crm.example') < ids.indexOf('cl-10.crm.example'), 'profiles come first');
+  assert.ok(!ids.includes('cl-9.crm.dup'), 'a key already listed by fingerprint is not listed again');
+  assert.ok(!ids.includes('broken'));
+  const ex = keys.find((k) => k.id === 'cl-9.crm.example'), nw = keys.find((k) => k.id === 'cl-10.crm.example'), ot = keys.find((k) => k.id === 'cl-9.crm.other');
+  assert.equal(ex.status, 'active'); assert.equal(ex.replaced_by, 'site/keys/cl-10.crm.example.json'); assert.equal(ex.file, 'site/keys/cl-9.crm.example.json');
+  assert.equal(nw.kind, 'agent'); assert.equal(nw.name, 'cl-10.crm.example'); assert.equal(nw.replaced_by, undefined);
+  assert.equal(ot.replaced_by, undefined); // no date for it: never made up
+  for (const k of keys) { assert.match(k.fp, /^sha256:[0-9a-f]{16}$/); assert.match(k.code, /^k1\./); assert.doesNotMatch(JSON.stringify(k), /PRIVATE/); }
+  const file = JSON.parse(peopleFiles(people, others)['team/keys.json']);
+  assert.equal(file.schema, 'crm.team-keys/1'); assert.deepEqual(file.keys, keys);
+  rmSync(s, { recursive: true, force: true });
 });
