@@ -91,10 +91,29 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await go(p, BASE + '#/company/o06?log=1'); await p.locator('#a-sum').waitFor();
     await p.fill('#a-sum', 'Rang them after the summit (demo)'); await p.locator('#log-action').evaluate((f) => f.requestSubmit());
     await p.locator('#w-go').click(); await p.locator('#w-go').waitFor({ state: 'detached' });
-    check(await text('main .done-note') === 'Done. In the demo nothing is saved.', `${width} member: no "In the demo nothing is saved." after logging ("${await text('main .done-note')}")`);
-    await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
-    check(!/Answer your first follow-up/.test(await text('main')), `${width} member: the follow-up step stays after one was logged`);
-    check(/Example Ventures \(demo\)/.test(await text('.dash-you')), `${width} member: Example Ventures is no longer Sam's after the write: ${(await text('.dash-you')).slice(0, 160)}`);
+    // Design, on sherpa's walk 19: the lead's next step was overdue, so the note says so and offers to set it.
+    const note = await text('main .done-note');
+    check(/^Done\. Its next step(, .+,)? was due \d{1,2} [A-Z][a-z]{2}( \d{4})?\. Set the next step Not now$/.test(note), `${width} member: the note after logging reads "${note}"`);
+    check(await p.evaluate(() => { const h = document.querySelector('main h1'), n = document.querySelector('main .done-note'); return !!h && !!n && (h.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; }), `${width} member: the note is not under the title`);
+    if (width < 641) {
+      // Set the next step: the lead's form opens on this page, due a week from the demo's today, focus in the date.
+      const before = await p.$eval('#l-due', (i) => i.value);
+      await p.click('#dn-set');
+      const due = await p.$eval('#l-due', (i) => i.value);
+      check(await p.$eval('#edit-lead', (f) => f.closest('details').open) && await p.evaluate(() => document.activeElement?.id) === 'l-due', `${width} member: Set the next step did not open the form with focus in the date`);
+      check(/^\d{4}-\d{2}-\d{2}$/.test(due) && due > before && !(await p.$('#done-next')), `${width} member: the due date is "${due}" (was "${before}"), or the note stays`);
+      await p.locator('#edit-lead').evaluate((f) => f.requestSubmit()); await p.locator('#w-go').click(); await p.locator('#w-go').waitFor({ state: 'detached' });
+      await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
+      check(!/Example Ventures \(demo\)[^.]*overdue|overdue[^.]*Example Ventures \(demo\)/i.test(await text('.dash-you')), `${width} member: Needs you still has Example Ventures overdue: ${(await text('.dash-you')).slice(0, 200)}`);
+      check(!/Answer your first follow-up/.test(await text('main')), `${width} member: the follow-up step stays after one was logged`);
+    } else {
+      await p.click('#dn-not'); check(!(await p.$('#done-next')), `${width} member: Not now does not close the note`);
+    }
+    if (width >= 641) { // at 390 the Set path above already went to Today (a second visit to the same address reloads, and the demo keeps nothing)
+      await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
+      { const m = await text("main"); check(!/Answer your first follow-up/.test(m), `${width} member: the follow-up step stays after one was logged: ${m.slice(0, 300)}`); }
+      check(/Example Ventures \(demo\)/.test(await text('.dash-you')), `${width} member: Example Ventures is no longer Sam's after the write: ${(await text('.dash-you')).slice(0, 160)}`);
+    }
     // The role decides routes too: #/hot by address is not here for a member.
     await go(p, BASE + '#/hot'); check(await text('main h1') === 'That page is not here', `${width} member: #/hot shows "${await text('main h1')}"`);
     await go(p, BASE + '#/me'); await settle(p, '.demo-member');
