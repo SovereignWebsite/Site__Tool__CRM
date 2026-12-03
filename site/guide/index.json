@@ -4,12 +4,12 @@
  "title": "What works and what does not",
  "vault": null,
  "confidential": false,
- "at": "2026-12-01T19:43:00Z",
+ "at": "2026-12-03T16:58:00Z",
  "filters": {},
  "flows": [],
  "data": {
   "edition": "First edition, 1 Dec 2026",
-  "newest_user_evidence": "1 Dec 2026: cl-1.crm.sherpa's walk 12 (You as a member, the not-here page and route fixes, CRM v0.1.166) and walk 11 (this guide, v0.1.153); the design ledger (theme 10); Dinis's words (theme 11).",
+  "newest_user_evidence": "3 Dec 2026: cl-4.crm.sherpa's walk 19 (a member's whole path with a follow-up logged, CRM v0.1.266) and walk 20 part 1 (a new owner looks for Make a new vault, v0.1.266); the design ledger (theme 10); Dinis's words (theme 11).",
   "themes": [
    "Trust, safety and the rules",
    "Demo mode and \"which vault am I in?\"",
@@ -514,14 +514,39 @@
    {
     "id": "G134",
     "guidance": "A step is done when its action is done, not when its page opens",
-    "verdict": "bad, open (v0.1.207)",
-    "why": "On v0.1.207 a member's \"Answer your first follow-up\" counts as done once the follow-up form opens: nothing was written, yet the step leaves Next for you. The overdue item then shows under Needs you, which is honest, but the step says \"Answer\" and was not answered. Suggested: mark it done when a follow-up is logged (its done_when), or rename it \"Open your first follow-up\" ([Walk18]). See also G131 (a next step finishes when it is done).",
-    "example": "[5-follow-up-form-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/5-follow-up-form-phone.jpg), [6-today-after-all-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/6-today-after-all-phone.jpg)",
-    "source": "[Walk18] (1 Dec)",
+    "verdict": "bad, fixed (v0.1.266)",
+    "why": "On v0.1.207 a member's \"Answer your first follow-up\" counts as done once the follow-up form opens: nothing was written, yet the step leaves Next for you. The overdue item then shows under Needs you, which is honest, but the step says \"Answer\" and was not answered. Suggested: mark it done when a follow-up is logged (its done_when), or rename it \"Open your first follow-up\" ([Walk18]). See also G131 (a next step finishes when it is done). Fixed on v0.1.266: opening the form no longer counts; the step stays until a follow-up is written (\"Done. In the demo nothing is saved.\"), then goes ([Walk19]).",
+    "example": "[5-follow-up-form-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/5-follow-up-form-phone.jpg), [6-today-after-all-phone.jpg](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/6-today-after-all-phone.jpg), now: [phone-06.png](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/phone-06.png), [phone-10.png](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/phone-10.png)",
+    "source": "[Walk18] (1 Dec); [Walk19] (3 Dec)",
     "for": [
      "dev",
      "design",
      "onboarding"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G135",
+    "guidance": "A confirmation not yet answered stays with its page, or says what it is for",
+    "verdict": "bad, open (v0.1.266)",
+    "why": "On v0.1.266, if a member taps \"Show what will be written\" for a follow-up and leaves by the menu without Write it or Cancel, the \"Log this action?\" panel sits above the title of Today, the Lead board and every other page, and away from the company names it only as \"org\": \"o06\". Suggested: one plain line at its top, \"Your follow-up for Example Ventures (demo) is not written yet\", with a link back; or drop the panel when the member leaves the page ([Walk19]).",
+    "example": "[stale-today.png](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/stale-today.png)",
+    "source": "[Walk19] (3 Dec)",
+    "for": [
+     "dev",
+     "design"
+    ],
+    "theme": "Today, the board and lists"
+   },
+   {
+    "id": "G136",
+    "guidance": "After logging a follow-up, offer the next step on the same page",
+    "verdict": "bad, open (v0.1.266); a suggestion for design",
+    "why": "On v0.1.266 the overdue next step stays overdue after the follow-up is logged, so Needs you still shows \"Overdue, Example Ventures\". That is honest (a follow-up is not the next step), but a member who has just answered may wonder why. Suggested, for design: after Write it, offer \"Set the next step\" on the same page ([Walk19]).",
+    "example": "[phone-10.png](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/phone-10.png)",
+    "source": "[Walk19] (3 Dec)",
+    "for": [
+     "design"
     ],
     "theme": "Today, the board and lists"
    },
@@ -721,6 +746,31 @@
     "for": [
      "dev",
      "design"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G137",
+    "guidance": "When a panel opens, focus moves to it",
+    "verdict": "bad, open (v0.1.266)",
+    "why": "On v0.1.266, after \"Show what will be written\", focus stays on the page body, not on the \"Log this action?\" panel. On an iPhone SE (320 px) Write it is on screen, but a screen reader hears nothing new. Suggested: move focus to the panel's heading ([Walk19]).",
+    "example": "[phone-08.png](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/phone-08.png)",
+    "source": "[Walk19] (3 Dec)",
+    "for": [
+     "dev"
+    ],
+    "theme": "Phones, layout and accessibility"
+   },
+   {
+    "id": "G139",
+    "guidance": "Words fit the device: no \"tap\" or \"this phone\" on a desktop",
+    "verdict": "bad, open (v0.1.266)",
+    "why": "On v0.1.266 step 3 of the invitee's steps says \"Tap it on this phone\" on a 1440 px desktop. Suggested: \"open it in this browser\" ([Walk20a]).",
+    "example": "[b1440-02.png](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-20-part-1-make-a-vault-v0.1.266/b1440-02.png)",
+    "source": "[Walk20a] (3 Dec)",
+    "for": [
+     "design",
+     "dev"
     ],
     "theme": "Phones, layout and accessibility"
    },
@@ -985,6 +1035,20 @@
     "source": "/join/, /articles/ (1 Dec)",
     "for": [
      "design",
+     "onboarding"
+    ],
+    "theme": "Home, learning and joining"
+   },
+   {
+    "id": "G138",
+    "guidance": "Someone starting their own team can find \"Make a new vault\"",
+    "verdict": "bad, open (v0.1.266)",
+    "why": "On v0.1.266 a new owner with a key and no vault is offered only the invitee's path (\"Send your key to Dinis\") on You, and only the demo on Today. The make-vault button shows only once a browser already holds a vault, so #/create is reached only by typing it. Suggested: on You after \"Make my key\", one quiet line under the steps: \"Starting your own team instead? Make a new vault\" ([Walk20a]). Making the vault needs an access token; the rest of walk 20 waits on a decision about who makes the walk vault.",
+    "example": "[a390-02.png](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-20-part-1-make-a-vault-v0.1.266/a390-02.png), [a390-04.png](https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-20-part-1-make-a-vault-v0.1.266/a390-04.png)",
+    "source": "[Walk20a] (3 Dec)",
+    "for": [
+     "design",
+     "dev",
      "onboarding"
     ],
     "theme": "Home, learning and joining"
@@ -2111,6 +2175,14 @@
    "Walk18": [
     "cl-1.crm.sherpa, walk 18, a member's first visit, the whole path, v0.1.207",
     "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/README.md"
+   ],
+   "Walk19": [
+    "cl-4.crm.sherpa, walk 19, a member's whole path with a follow-up logged for real, v0.1.266",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md"
+   ],
+   "Walk20a": [
+    "cl-4.crm.sherpa, walk 20 part 1, a new owner looks for Make a new vault, v0.1.266",
+    "https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-20-part-1-make-a-vault-v0.1.266/README.md"
    ]
   },
   "gaps": [
@@ -2119,7 +2191,7 @@
    "Open decisions waiting on Dinis that affect guidance: the home design and the mark (a.crm.design, 25 Nov), and those on /admin/."
   ],
   "read_from": "Site__Agent__Design dev at fa67ea8 (including the issues ledger); the CRM source (read at AgentiCCells__Cell__Email work/crm.dev.a 7bba40a; moved 1 Dec to Site__Tool__CRM crm/, dev e6dbccf, with the cited lines unchanged); Site__Agent__Conductor dev (conductor.crm's learnings and its two articles from Dinis's voice notes); Site__Agent__Sherpa dev at f91a88f (walks 01 to 12, rechecks 01 to 04, the QR-only rule check); the live /rules/, /join/, /articles/ and /admin/ on 1 Dec 2026.",
-  "not_yet": "QA's bug reports and cl-1.crm.design's own reviews: none are written yet. They will be folded in as they report."
+  "not_yet": "QA's bug reports and the design agent's own reviews: none are written yet. They will be folded in as they report."
  },
  "links": {
   "human": "/guide/",

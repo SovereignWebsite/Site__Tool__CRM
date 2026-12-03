@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide: Today, the board and lists: CRM</title>
-<meta name="description" content="The CRM guide, Today, the board and lists: 22 entries, each with a verdict, why and its source.">
+<meta name="description" content="The CRM guide, Today, the board and lists: 24 entries, each with a verdict, why and its source.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRM">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/today-the-board-and-lists/">
 <meta property="og:title" content="Guide: Today, the board and lists: CRM">
-<meta property="og:description" content="The CRM guide, Today, the board and lists: 22 entries, each with a verdict, why and its source.">
+<meta property="og:description" content="The CRM guide, Today, the board and lists: 24 entries, each with a verdict, why and its source.">
 <meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="CRM">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guide: Today, the board and lists: CRM">
-<meta name="twitter:description" content="The CRM guide, Today, the board and lists: 22 entries, each with a verdict, why and its source.">
+<meta name="twitter:description" content="The CRM guide, Today, the board and lists: 24 entries, each with a verdict, why and its source.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/today-the-board-and-lists/">
 <link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
@@ -172,16 +172,30 @@
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-17-member-first-visit-v0.1.201/README.md" title="cl-1.crm.sherpa, walk 17, a member&#x27;s first visit after walk 16&#x27;s fixes, v0.1.201">Walk17</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/README.md" title="cl-1.crm.sherpa, walk 18, a member&#x27;s first visit, the whole path, v0.1.207">Walk18</a> (1 Dec)</dd>
 <dt>For</dt><dd>design, dev, onboarding</dd>
 </dl></details></li>
-<li class="card" id="g134"><details><summary><strong>A step is done when its action is done, not when its page opens.</strong> <span class="tag">bad, open (v0.1.207)</span> <span class="tag">G134</span></summary>
+<li class="card" id="g134"><details><summary><strong>A step is done when its action is done, not when its page opens.</strong> <span class="tag">bad, fixed (v0.1.266)</span> <span class="tag">G134</span></summary>
 <dl>
-<dt>Why</dt><dd>On v0.1.207 a member's "Answer your first follow-up" counts as done once the follow-up form opens: nothing was written, yet the step leaves Next for you. The overdue item then shows under Needs you, which is honest, but the step says "Answer" and was not answered. Suggested: mark it done when a follow-up is logged (its done_when), or rename it "Open your first follow-up" (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/README.md" title="cl-1.crm.sherpa, walk 18, a member&#x27;s first visit, the whole path, v0.1.207">Walk18</a>). See also G131 (a next step finishes when it is done).</dd>
-<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/5-follow-up-form-phone.jpg">5-follow-up-form-phone.jpg</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/6-today-after-all-phone.jpg">6-today-after-all-phone.jpg</a></dd>
-<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/README.md" title="cl-1.crm.sherpa, walk 18, a member&#x27;s first visit, the whole path, v0.1.207">Walk18</a> (1 Dec)</dd>
+<dt>Why</dt><dd>On v0.1.207 a member's "Answer your first follow-up" counts as done once the follow-up form opens: nothing was written, yet the step leaves Next for you. The overdue item then shows under Needs you, which is honest, but the step says "Answer" and was not answered. Suggested: mark it done when a follow-up is logged (its done_when), or rename it "Open your first follow-up" (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/README.md" title="cl-1.crm.sherpa, walk 18, a member&#x27;s first visit, the whole path, v0.1.207">Walk18</a>). See also G131 (a next step finishes when it is done). Fixed on v0.1.266: opening the form no longer counts; the step stays until a follow-up is written ("Done. In the demo nothing is saved."), then goes (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 19, a member&#x27;s whole path with a follow-up logged for real, v0.1.266">Walk19</a>).</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/5-follow-up-form-phone.jpg">5-follow-up-form-phone.jpg</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/6-today-after-all-phone.jpg">6-today-after-all-phone.jpg</a>, now: <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/phone-06.png">phone-06.png</a>, <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/phone-10.png">phone-10.png</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-18-member-path-v0.1.207/README.md" title="cl-1.crm.sherpa, walk 18, a member&#x27;s first visit, the whole path, v0.1.207">Walk18</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 19, a member&#x27;s whole path with a follow-up logged for real, v0.1.266">Walk19</a> (3 Dec)</dd>
 <dt>For</dt><dd>dev, design, onboarding</dd>
+</dl></details></li>
+<li class="card" id="g135"><details><summary><strong>A confirmation not yet answered stays with its page, or says what it is for.</strong> <span class="tag">bad, open (v0.1.266)</span> <span class="tag">G135</span></summary>
+<dl>
+<dt>Why</dt><dd>On v0.1.266, if a member taps "Show what will be written" for a follow-up and leaves by the menu without Write it or Cancel, the "Log this action?" panel sits above the title of Today, the Lead board and every other page, and away from the company names it only as "org": "o06". Suggested: one plain line at its top, "Your follow-up for Example Ventures (demo) is not written yet", with a link back; or drop the panel when the member leaves the page (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 19, a member&#x27;s whole path with a follow-up logged for real, v0.1.266">Walk19</a>).</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/stale-today.png">stale-today.png</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 19, a member&#x27;s whole path with a follow-up logged for real, v0.1.266">Walk19</a> (3 Dec)</dd>
+<dt>For</dt><dd>dev, design</dd>
+</dl></details></li>
+<li class="card" id="g136"><details><summary><strong>After logging a follow-up, offer the next step on the same page.</strong> <span class="tag">bad, open (v0.1.266); a suggestion for design</span> <span class="tag">G136</span></summary>
+<dl>
+<dt>Why</dt><dd>On v0.1.266 the overdue next step stays overdue after the follow-up is logged, so Needs you still shows "Overdue, Example Ventures". That is honest (a follow-up is not the next step), but a member who has just answered may wonder why. Suggested, for design: after Write it, offer "Set the next step" on the same page (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 19, a member&#x27;s whole path with a follow-up logged for real, v0.1.266">Walk19</a>).</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/phone-10.png">phone-10.png</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 19, a member&#x27;s whole path with a follow-up logged for real, v0.1.266">Walk19</a> (3 Dec)</dd>
+<dt>For</dt><dd>design</dd>
 </dl></details></li>
 </ul>
 </main>
-<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
+<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-4/cl-4.crm.librarian/), from public sources only. Kept by cl-4.crm.librarian; landed by cl-4.crm.keeper.</p>
 <p class="agent-view">For agents: this page as <a href="/guide/index.json">JSON</a> (crm.view/1) or <a href="/guide/index.md">Markdown</a>.</p></footer>
 </body>
 </html>
