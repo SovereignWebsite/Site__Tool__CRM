@@ -31,6 +31,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(await p.getAttribute('#pending-away a', 'href') === '#/company/o06', `${width}: the link does not go back to the company`);
     // Back to it: the panel again, Cancel clears it, and the line is gone everywhere.
     await p.click('#pending-away a'); await p.waitForSelector('#pending');
+    check(await p.$eval('#a-sum', (i) => i.value) === 'Called about the follow-up (made up)', `${width}: back at the company, the draft is not in the form`);
+    check(await p.$eval('#pending pre', (e) => e.tabIndex) === 0, `${width}: the panel's file listing cannot be reached by keyboard`);
     await p.click('#w-cancel'); await p.waitForSelector('#pending', { state: 'detached' });
     await go(p, BASE + '#/today');
     check(!(await p.$('#pending-away')), `${width}: the line stays after Cancel`);
@@ -39,5 +41,5 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
   }
   await b.close();
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-pending (panel only where asked; elsewhere a line under the title with the company name and a link back; focus on the panel heading; 390 and 1440)');
+  console.log('PASS: browser-pending (panel only where asked; elsewhere a line under the title with the company name and a link back; focus on the panel heading; the draft back in the form; 390 and 1440)');
 })().catch((e) => { console.error(e); process.exit(2); });
