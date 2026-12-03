@@ -753,12 +753,28 @@ function pendingAway() {
   const what = String(PENDING.title || 'A change').replace(/\?$/, '');
   return `<p class="pending-away" id="pending-away" role="status">Not written yet: ${esc(what.charAt(0).toLowerCase() + what.slice(1))}${org ? ` for ${esc(orgName(org))}` : ''}. <a href="${esc(PENDING.from)}">Back to it</a></p>`;
 }
+// The note after a write in the demo's member view: plain, or, for an overdue lead, its next step and what to do.
+function doneNote(n) {
+  if (typeof n === 'string') return `<p class="done-note" role="status">${esc(n)}</p>`;
+  return `<div class="done-note" id="done-next" role="status"><p>Done. Its next step${n.step ? `, ${esc(n.step)},` : ''} was due ${esc(shortDay(n.due))}.</p>
+  <p><button type="button" id="dn-set">Set the next step</button> <button type="button" id="dn-not" class="quiet">Not now</button></p></div>`;
+}
+// Set the next step opens the lead's edit form on this page with the due date a week from today; Not now closes the note.
+function wireDoneNote() {
+  $('#dn-not')?.addEventListener('click', () => $('#done-next')?.remove());
+  $('#dn-set')?.addEventListener('click', () => {
+    const f = $('#edit-lead'); if (!f) return;
+    f.closest('details').open = true;
+    const d = new Date(Date.parse(today() + 'T12:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
+    $('#l-due').value = d; $('#done-next')?.remove(); f.scrollIntoView(); $('#l-due').focus();
+  });
+}
 function pendingPanel() {
   if (!PENDING) return '';
   if (PENDING.from && PENDING.from !== pagePath()) return ''; // elsewhere: pendingAway(), under the page's title
   const where = MODE === 'demo' ? 'the demo, in this tab only: nothing is written anywhere' : `your CRM vault ${esc(OPENED.split(' + ')[0])}`;
   const blocked = MODE === 'vault' ? whyNotWritable(CRMV, CRM_MANIFEST) : null;
-  const one = (f) => `<p><code>${esc(f.path)}</code>${f.text == null ? ' <span class="warn">removed (the vault keeps it in its history)</span>' : ''}</p>${f.text == null ? '' : `<pre>${esc(f.text)}</pre>`}`;
+  const one = (f) => `<p><code>${esc(f.path)}</code>${f.text == null ? ' <span class="warn">removed (the vault keeps it in its history)</span>' : ''}</p>${f.text == null ? '' : `<pre tabindex="0">${esc(f.text)}</pre>`}`;
   const files = (PENDING.note ? `<p>${esc(PENDING.note)}</p>` : '') + (PENDING.files.length > 5 ? `<details><summary>Show all ${PENDING.files.length} files</summary>${PENDING.files.map(one).join('')}</details>` : PENDING.files.map(one).join(''));
   // A plain summary first, with the files folded, where the change has one (cl-1.crm.sherpa, walk 02: a reader who
   // sees raw JSON freezes).
@@ -799,7 +815,12 @@ async function doPending() {
   // In the demo's member view Sam's leads stay Sam's after a write (the overlay is laid again; the files stay as written).
   V = readVault(MODE === 'demo' && demoMemberOn() ? demoMemberFiles(FILES) : FILES, { vault_id: V?.vault_id });
   // The member did it (design, walk 18): say once, on the page where it was done, that the demo keeps nothing.
-  if (MODE === 'demo' && demoMemberOn()) DM_DONE_NOTE = 'Done. In the demo nothing is saved.';
+  // After a logged follow-up on a lead whose next step is overdue, say so and offer to set it (cl-4.crm.design, on
+  // sherpa's walk 19): "Done. Its next step, <step>, was due <date>." with Set the next step and Not now.
+  if (MODE === 'demo' && demoMemberOn()) {
+    const org = p.files.find((f) => /^crm\/actions\//.test(f.path))?.record?.org, c = org ? company(V, org, NOW) : null;
+    DM_DONE_NOTE = c?.overdue ? { org, step: c.next_step || '', due: c.next_step_due } : 'Done. In the demo nothing is saved.';
+  }
   // A hot-list change closes its form once written.
   if (location.hash.startsWith('#/hot?')) history.replaceState(null, '', '#/hot');
   PENDING = null; route();
@@ -1543,7 +1564,7 @@ function wireActions() {
     const note = `${plural(report.orgs, 'new company (with its lead row)', 'new companies (each with its lead row)')}, ${plural(report.people, 'new person', 'new people')}, ${plural(report.actions, 'contact logged as an action', 'contacts logged as actions')}.` + (report.skipped.length ? ` Skipped ${report.skipped.length}: ${report.skipped.join('; ')}.` : '') + (report.unknown_columns.length ? ` Columns ignored: ${report.unknown_columns.join(', ')}.` : '');
     return { files, note };
   }); });
-  $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); } });
+  $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); const logDraft = Object.fromEntries(['a-kind', 'a-dir', 'a-at', 'a-person', 'a-sum'].map((k) => [k, $('#' + k)?.value ?? ''])); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); if (PENDING) PENDING.logDraft = logDraft; } });
   $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
@@ -1969,7 +1990,10 @@ async function route() {
   const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
   if (PENDING && !$('#pending')) ($('#main h1') ? $('#main h1').insertAdjacentHTML('afterend', pendingAway()) : $('#main').insertAdjacentHTML('afterbegin', pendingAway()));
-  if (DM_DONE_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', `<p class="done-note" role="status">${esc(DM_DONE_NOTE)}</p>`); DM_DONE_NOTE = ''; }
+  // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).
+  if (PENDING && !$('#pending')) PENDING.away = true;
+  else if (PENDING?.away) { PENDING.away = false; if (PENDING.logDraft && $('#log-action')) for (const [k, v] of Object.entries(PENDING.logDraft)) { const el = $('#' + k); if (el) el.value = v; } }
+  if (DM_DONE_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', doneNote(DM_DONE_NOTE)); DM_DONE_NOTE = ''; wireDoneNote(); }
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(page); drawVaultHead(page, query); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
