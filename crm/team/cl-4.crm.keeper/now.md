@@ -10,12 +10,13 @@ site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, si
 ## Landed on dev (3 Dec)
 - share-known b639c06 + app 4ad3c23; known-nokey ca2f1c8 + app 36f7f4f; member-key 17af34e (its badge line moved from the built site/app/app.js into crm/site/app.js) + app 0f580e4; newkey e6f92b4; design's share-rows 9344538, 0705e24 + app f0db325; admin-dev's design-fixes 6cd5c68 (style.css conflict with share-rows: both blocks kept) and team-keys b66ccf2 + app and the hand-edited site/app/index.html footer b52534f.
 - Keys, each as its author's own signed commit by a signed merge: admin-dev 981979d (with area a9e47a0, jml a899fb7), onboarding f405bac, design 26c92ad, pm-2 35adb5a (site/keys/cl-4.crm.pm.json from 6bef54e untouched, C2).
+- admin-dev's key-replaces 36ccbaa (a newer key is linked by "replaces"; the cl-1 "New key since" notices go away until a key file says "replaces" or an old key stops being active: held with C4). design-fixes2 a76b9d1 not needed (6cd5c68 is the same).
+- Areas by signed merge: onboarding ac317b1 (5dfb1a6), design f1ac2f2 (fbfecde).
 - crm/handover/restart.md names Site__Tool__CRM as the CRM's source, 4bfb1aa (C5).
 - This area's jml.json (agent.jml/1).
 
-## Waiting on the authors (sent back)
-- cl-4.crm.onboarding's area, work/crm.onboarding.area 9206f2c: Signers refuses 1e1c83e and 9206f2c (signed, but not by site/keys/cl-4.crm.onboarding.json).
-- cl-4.crm.design's area, work/crm.design a472e57 (with 0b5c21b): leak scan fails on agent.json:7, :11 and jml.json:63 (bare session ids).
+## Waiting on the authors
+- Nothing.
 
 ## Held
 - C4, retiring cl-1.conductor.crm, cl-1.crm.keeper and cl-1.crm.keeper-2 in site/keys (status "retired", or "superseded" with superseded_by; never "ended"; keep the files): held. The start brief says only Dinis instructs, in this session; the conductor relays his 13:04 UTC words and two public records in Site__Agent__Decisions, which this session has not read. The conductor handles it. When it goes ahead: first settle work/crm.design.workshop-prototypes, work/crm.conductor.team and work/crm.conductor.team2 (land, supersede or record as abandoned); say the archive state of the three cl-1 sessions was not checked from account 4; check that signers.mjs accepts a status change on an old key file, and stop if it refuses.
