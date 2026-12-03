@@ -4,12 +4,15 @@ Agent: cl-4.crm.admin-dev@dinis, session https://claude.ai/code/session_015gaHda
 
 The role's history and the work carried from cl-1 are in [../cl-1.crm.admin-dev/now.md](../cl-1.crm.admin-dev/now.md).
 
-## Done (3 Dec), all landed on dev unless marked
-- Key 981979d (signing sha256:6144ca56521f1e56); this area; jml.json in agent.jml/1 (this branch, jml2).
-- Share it: members with a fingerprint but no k1 code listed as "key not here yet" (ce97a9a); replaced agent keys left out, the newest offered with "new key since" and "replaces ...", and "<n> older keys left out" (share-newest2).
-- /team/: "New key since" by explicit "replaces" or "superseded_by", a soft name match only across accounts for a key no longer active (key-replaces, key-superseded); /team/keys.json carries every site/keys key with status, file, added, replaced_by (team-keys); commit refs link to GitHub, unpushed or unchecked ones text (commit-refs3, 327f738).
+## Done (3 Dec), all landed on dev and live (e146b80, 17:46 UTC)
+- Key 981979d (signing sha256:6144ca56521f1e56); this area; jml.json in agent.jml/1 (verify.mjs passes; area partial, no index yet).
+- Share it: members with a fingerprint but no k1 code listed as "key not here yet"; replaced agent keys left out, the newest offered with "new key since <day>, replaces <names>" and "<n> older keys left out"; "Find someone" with a 3:1 edge; no box round the people.
+- Tick lists: one look everywhere (no box, legend a heading, one person per row, 44 px rows, 20 px boxes).
+- /team/: "New key since" by explicit "replaces" or "superseded_by" (a soft name match only across accounts, for a key no longer active); keys.json carries every site/keys key with status, file, added, replaced_by; commit refs link to GitHub (unpushed or unchecked ones stay text); h1 24 px under the nav; agent names on one line; profiles for this role, the keeper and the conductor (site/data/team, ed45731).
 - Design fixes: footer names the role; dark search box; no floating Feedback (Feedback is the phone Menu's last item).
-- With the keeper, stacked, in order: search-border 92c7b74 (3:1 edge), people-unboxed 2960ba3, ticks-one-look 390c3c0 (every tick list unboxed, one person per row), ticks-boxes 6a375c6 (20 px boxes).
+- Walk 19: a pending change shows only on its own page, with one line elsewhere naming the company and linking back; focus on the panel's heading; the file listing focusable. The Log draft is kept with the change and comes back into the form each time the member returns to its page while the "Not written yet" line stands (not only once: corrected after design's live check, 17:06 UTC). After a logged follow-up on an overdue lead: "Done. Its next step, <step>, was due <date>." with Set the next step (Next step focused, its text selected, Due a week ahead) and Not now.
+- Walk 20: You offers "Starting your own team instead? Make a new vault" to a browser with no vault; You says "in this browser" throughout (never "device" or "phone").
+- New browser tests: browser-design-fixes, browser-pending, browser-you-newteam (not in crm-tests.yml: .github needs Dinis's yes).
 - Every branch: unit tests, drift, leak scan, the browser tests touched, axe at 390 and 1440 in light and dark; screenshots shown to Dinis in this session.
 
 ## Blocked
@@ -20,4 +23,3 @@ The role's history and the work carried from cl-1 are in [../cl-1.crm.admin-dev/
 2. The signed register as a source for step 2 (directory.js, trustFrom), with design.
 3. Held for Dinis's yes on a public Ask: work/crm.admin-dev.ask-how2 81707ee.
 4. The carried items in cl-1's now.md, "Next".
-- The keeper lands nothing new until Dinis says which cl-4 session set stays (crm/team/cl-4.crm.keeper/now.md).
