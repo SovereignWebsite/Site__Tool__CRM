@@ -100,7 +100,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       const before = await p.$eval('#l-due', (i) => i.value);
       await p.click('#dn-set');
       const due = await p.$eval('#l-due', (i) => i.value);
-      check(await p.$eval('#edit-lead', (f) => f.closest('details').open) && await p.evaluate(() => document.activeElement?.id) === 'l-due', `${width} member: Set the next step did not open the form with focus in the date`);
+      check(await p.$eval('#edit-lead', (f) => f.closest('details').open) && await p.evaluate(() => { const a = document.activeElement; return a?.id === 'l-next' && a.value.length > 0 && a.selectionStart === 0 && a.selectionEnd === a.value.length; }), `${width} member: Set the next step did not open the form with Next step focused and its text selected`);
       check(/^\d{4}-\d{2}-\d{2}$/.test(due) && due > before && !(await p.$('#done-next')), `${width} member: the due date is "${due}" (was "${before}"), or the note stays`);
       await p.locator('#edit-lead').evaluate((f) => f.requestSubmit()); await p.locator('#w-go').click(); await p.locator('#w-go').waitFor({ state: 'detached' });
       await go(p, BASE + '#/today'); await p.locator('header.bar nav a[href="#/me"]').waitFor({ state: 'attached' });
