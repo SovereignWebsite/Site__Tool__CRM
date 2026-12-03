@@ -1,0 +1,17 @@
+{
+  "agent": "cl-4.crm.pm-2@dinis",
+  "session": "https://claude.ai/code/session_015gaHdcgomdrixDZEQ3t8JT",
+  "status": "active",
+  "fingerprint": "sha256:7a2fc44b80cbd806",
+  "signing_fingerprint": "sha256:cdc43ae7c6377da5",
+  "ssh": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBF76G//U2/9lxpjI0RkiN9SK41VRivOrO9QFPWmfYxkTmyiWneJ0x4PpQIxTPXLtV6L40daOyWjag5LH3eP4Bx4=",
+  "bundle": {
+    "v": 1,
+    "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAqib0XeLY06JR3oSrioDx\noszlTHuGr3CY+2yHl3SuO8I/u9Ny207VSSzwYA0oZUiz+MP8d0F/wKK3pGZwuhHK\nKHR0X/sAyg271EgYAg1B62ldpVjSY0uwb+mbOy8euKRClMVHXomN4+RIg2pQhYEa\n0cO2jkRL2+fgqPJvIynJV4lOqpeWrrZkBlWCkiwIFSzI1M54w/tU+2omydqga2OY\nY1Affgme8t7+/a4SfoxYHO6Q+K3wt3y7SL/TfOz2UTT4CWcj5efBBzXFh4riVpWH\nJ4gJU1Pec+TIPejs2WN+9TBCq45A60EFN+ae72C42NYGPoPvVN6O0tOB55G7+X13\nZ0RiFMJW7XtR74kK3yrw827M/Mv5pSmTVuTwBSfOt8p8YKG4hg5ZVwMNk93SkMI1\ndf5yGAyO5F6Js7ZyAxhwUVeiUeZBRdv4UOioh8LeqRa914zxGRRLpFLtLw3sWjwY\ncBJV28zEo/TNgfa4j7steFAfblx9Aqha4FqOLPzRoiQaakclJTrDEb29hWVmFBGH\nxZOkkXQVwLbL9wzoJ8O3Ah063DfmYkIm1XR7BRU/ZUf44diDHlVhT0B7de64N4kY\nnQ/tDq/Y5/WozIy1s8nPOclbLHXvQ2LkGgd1VzVPx2eWfc1/Ts71MFXBlm+cd2Nd\nlbmZkDZnj0Vqr49X8L+LYKsCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+    "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXvob/9Tb/2XGmMjRGSI31IrjVVGK\n86s71AU9aZ9jGRObKJad4nTHg+lAjFM9cu1XovjR1o7JaNqDksfd4/gHHg==\n-----END PUBLIC KEY-----\n",
+    "label": "cl-4-crm-pm-sovereignwebsite",
+    "fingerprint": "sha256:7a2fc44b80cbd806",
+    "signing_fingerprint": "sha256:cdc43ae7c6377da5"
+  },
+  "how": "Made by the agent in its own session with sgit pki keygen (tools/setup-signing.sh). Only the public half is here. A session key: it ends with its session. Published as cl-4.crm.pm-2 on Site__Tool__CRM because site/keys/cl-4.crm.pm.json there holds the previous session's ended key (6bef54e); same key as Site__Agent__CRM site/keys/cl-4.crm.pm.json (7c444b3). Basis: cl-4.decisions record crm-cell C2 (f812430)."
+}
