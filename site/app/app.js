@@ -1084,7 +1084,7 @@ async function checkKeys() {
   for (const el of document.querySelectorAll('[data-keycheck]')) {
     const k = personKey(V, el.dataset.keycheck); if (!k) continue;
     const r = await ME.checkKeyRecord(k);
-    if (r.ok && (r.mine || r.trusted)) { el.textContent = `Verified key ✓ ${short(k.fp)}`; el.className = 'badge key-ok'; el.title = `${k.fp}, verified by ${r.mine ? 'you' : k.verified_by} on ${k.verified_at.slice(0, 10)}, from their ${k.how === 'qr' ? 'QR code' : 'key text'}`; }
+    if (r.ok && (r.mine || r.trusted)) { el.textContent = `Verified key ✓ ${short(k.fp)}`; el.className = 'badge key-ok'; el.title = `${k.fp}, verified by ${r.mine ? 'you' : k.verified_by} on ${k.verified_at.slice(0, 10)}, from their ${k.how === 'qr' ? 'QR code' : k.how === 'join' ? 'signed join' : 'key text'}`; }
     else if (r.ok) { el.textContent = `Key ${short(k.fp)}, signed by ${k.verified_by}`; el.className = 'badge key-other'; el.title = `${k.fp}. Signed by ${k.verifier_fp}, a key this browser does not know: check with ${k.verified_by}.`; }
     else { el.textContent = `Key ${short(k.fp)} does not check`; el.className = 'badge key-bad'; el.title = r.why; }
   }
