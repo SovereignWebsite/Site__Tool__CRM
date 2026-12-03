@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide: Phones, layout and accessibility: CRM</title>
-<meta name="description" content="The CRM guide, Phones, layout and accessibility: 16 entries, each with a verdict, why and its source.">
+<meta name="description" content="The CRM guide, Phones, layout and accessibility: 18 entries, each with a verdict, why and its source.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRM">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://crm.tool.sovereignweb.site/guide/phones-layout-and-accessibility/">
 <meta property="og:title" content="Guide: Phones, layout and accessibility: CRM">
-<meta property="og:description" content="The CRM guide, Phones, layout and accessibility: 16 entries, each with a verdict, why and its source.">
+<meta property="og:description" content="The CRM guide, Phones, layout and accessibility: 18 entries, each with a verdict, why and its source.">
 <meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="CRM">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guide: Phones, layout and accessibility: CRM">
-<meta name="twitter:description" content="The CRM guide, Phones, layout and accessibility: 16 entries, each with a verdict, why and its source.">
+<meta name="twitter:description" content="The CRM guide, Phones, layout and accessibility: 18 entries, each with a verdict, why and its source.">
 <meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
 <link rel="canonical" href="https://crm.tool.sovereignweb.site/guide/phones-layout-and-accessibility/">
 <link rel="alternate" type="application/json" href="/guide/index.json" title="Agent view (JSON, crm.view/1)">
@@ -139,9 +139,23 @@
 <dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-13-workshop-v0.1.173/README.md" title="cl-1.crm.sherpa, walk 13, the three workshop pieces cold, v0.1.173">Walk13</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__recheck-05-v0.1.180/README.md" title="cl-1.crm.sherpa, recheck 05, walks 09 and 12 on v0.1.180">Recheck5</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-14-workshop-v0.1.182/README.md" title="cl-1.crm.sherpa, walk 14, the workshop pieces after walk 13&#x27;s fixes, v0.1.182">Walk14</a> (1 Dec); <a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-1/cl-1.crm.sherpa/walks/2026-12-01__walk-15-workshop-v0.1.192/README.md" title="cl-1.crm.sherpa, walk 15, the workshop pieces clean, v0.1.192">Walk15</a> (1 Dec)</dd>
 <dt>For</dt><dd>dev, design</dd>
 </dl></details></li>
+<li class="card" id="g137"><details><summary><strong>When a panel opens, focus moves to it.</strong> <span class="tag">bad, open (v0.1.266)</span> <span class="tag">G137</span></summary>
+<dl>
+<dt>Why</dt><dd>On v0.1.266, after "Show what will be written", focus stays on the page body, not on the "Log this action?" panel. On an iPhone SE (320 px) Write it is on screen, but a screen reader hears nothing new. Suggested: move focus to the panel's heading (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 19, a member&#x27;s whole path with a follow-up logged for real, v0.1.266">Walk19</a>).</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/phone-08.png">phone-08.png</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-19-member-path-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 19, a member&#x27;s whole path with a follow-up logged for real, v0.1.266">Walk19</a> (3 Dec)</dd>
+<dt>For</dt><dd>dev</dd>
+</dl></details></li>
+<li class="card" id="g139"><details><summary><strong>Words fit the device: no "tap" or "this phone" on a desktop.</strong> <span class="tag">bad, open (v0.1.266)</span> <span class="tag">G139</span></summary>
+<dl>
+<dt>Why</dt><dd>On v0.1.266 step 3 of the invitee's steps says "Tap it on this phone" on a 1440 px desktop. Suggested: "open it in this browser" (<a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-20-part-1-make-a-vault-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 20 part 1, a new owner looks for Make a new vault, v0.1.266">Walk20a</a>).</dd>
+<dt>Example</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-20-part-1-make-a-vault-v0.1.266/b1440-02.png">b1440-02.png</a></dd>
+<dt>Source</dt><dd><a href="https://github.com/SovereignWebsite/Site__Agent__Sherpa/blob/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.sherpa/walks/2026-12-03__walk-20-part-1-make-a-vault-v0.1.266/README.md" title="cl-4.crm.sherpa, walk 20 part 1, a new owner looks for Make a new vault, v0.1.266">Walk20a</a> (3 Dec)</dd>
+<dt>For</dt><dd>design, dev</dd>
+</dl></details></li>
 </ul>
 </main>
-<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-1/cl-1.crm.librarian/), from public sources only. Kept by cl-1.crm.librarian; landed by cl-1.conductor.crm.</p>
+<footer class="admin-foot"><p>Made from <code>guide.json</code> by <code>build.py</code> in SovereignWebsite/Site__Agent__Librarian (site/factory/dinis-cruz/cl-4/cl-4.crm.librarian/), from public sources only. Kept by cl-4.crm.librarian; landed by cl-4.crm.keeper.</p>
 <p class="agent-view">For agents: this page as <a href="/guide/index.json">JSON</a> (crm.view/1) or <a href="/guide/index.md">Markdown</a>.</p></footer>
 </body>
 </html>
