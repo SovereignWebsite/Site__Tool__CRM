@@ -136,15 +136,20 @@ async function answers(u, head, wait) {
 // A file on GitHub is asked for on raw.githubusercontent.com (a lighter page, the same answer: there or not); a file in
 // this repository is looked up in the checkout instead, with no request at all (keeper (2), 15:31 UTC).
 const BLOB = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/blob\/dev\/(.+)$/;
-export async function deadRefs(people, { offline = false, log = (s) => console.error(s), head = (u) => fetch(u, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(10000) }), wait = (ms) => new Promise((r) => setTimeout(r, ms)), local = () => null, pace = 300 } = {}) {
-  if (offline) return people;
+const COMMIT = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/commit\/([0-9a-f]{7,40})$/;
+export async function deadRefs(people, { offline = false, log = (s) => console.error(s), head = (u) => fetch(u, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(10000) }), wait = (ms) => new Promise((r) => setTimeout(r, ms)), local = () => null, localCommit = () => null, pace = 300 } = {}) {
+  // This repository's commits are looked up in the checkout even offline (git only, nothing asked): a commit no remote
+  // branch holds is not pushed, and stays text (cl-4.crm.design, 3 Dec 2026). One the clone does not have (shallow) is
+  // unknown here, so it is asked like any other address online, and kept offline. Everything else is asked only online.
   const seen = new Map();
   for (const x of people) {
     x.dead = [];
     for (const u of refsOf(x.member)) {
       if (!seen.has(u)) {
-        const b = BLOB.exec(u), here = b && b[1] === HOME_REPO ? local(decodeURIComponent(b[2])) : null;
+        const c = COMMIT.exec(u), b = BLOB.exec(u);
+        const here = c && c[1] === HOME_REPO ? localCommit(c[2]) : b && b[1] === HOME_REPO ? local(decodeURIComponent(b[2])) : null;
         if (here !== null) seen.set(u, here);
+        else if (offline) seen.set(u, true);
         else { seen.set(u, await answers(b ? `https://raw.githubusercontent.com/${b[1]}/dev/${b[2]}` : u, head, wait)); await wait(pace); }
       }
       if (!seen.get(u) && !x.dead.includes(u)) { x.dead.push(u); log(`team: ${x.member.id}: ${u} does not answer, shown as text`); }
@@ -471,7 +476,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   // The workshop (org-task0061): crm/workshop/<id>/experiment.json beside the piece's code, and the workshop's own files.
   const workshop = readWorkshop(join(ROOT, 'crm/workshop'));
   const inCheckout = (p) => { try { execFileSync('git', ['cat-file', '-e', `HEAD:${p}`], { cwd: site, stdio: 'ignore' }); return true; } catch { return false; } };
-  const kd = keyDates(site), people = withNewKeys(await deadRefs(await remoteKeys(readPeople(site), { offline }), { offline, local: inCheckout }), kd), otherKeys = siteKeys(site, people, kd);
+  const kd = keyDates(site), people = withNewKeys(await deadRefs(await remoteKeys(readPeople(site), { offline }), { offline, local: inCheckout, localCommit: (sha) => git(site, 'rev-parse', '--verify', '--quiet', `${sha}^{commit}`) ? git(site, 'branch', '-r', '--contains', sha) !== '' : null }), kd), otherKeys = siteKeys(site, people, kd);
   // A commit no remote branch holds (this checkout's HEAD before a push) is not linked: GitHub answers 404 for it, and
   // tools/check.sh, which builds these pages before the push, would fail its link check (keeper (2), 15:17 UTC).
   markUnpushed([team, reposOut], { Site__Tool__CRM: site, Site__Agent__Conductor: conductor, Site__Agent__CRM: agentsCrm });
