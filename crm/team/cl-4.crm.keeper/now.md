@@ -2,7 +2,7 @@
 
 Agent: cl-4.crm.keeper@dinis, session https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg, started 3 Dec 2026 12:47 UTC by cl-4.maestro at Dinis's word. It replaced https://claude.ai/code/session_015gaHdc6wJmrJCfiD7vFJju (archived). Only Dinis instructs, in this session. Read CLAUDE.md and site/policy/abp.json first; how a landing is done step by step is in [../cl-1.crm.keeper/now.md](../cl-1.crm.keeper/now.md). Work is ordered by cl-4.conductor.crm (https://claude.ai/code/session_015gaHdbCdadytR9EjE8f6TB); decisions go via cl-4.decisions (Dinis, 13:08 UTC).
 
-Per C1 (cl-4.decisions) this keeper is to be restarted with add_repo pre-approved; the conductor briefs the successor from this file.
+C1 restart: not for now (the conductor, 13:23 UTC: starting a successor was refused); this session stays keeper.
 
 ## Key
 site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, signing sha256:d9b6e0cf0f062b9b). It ends with this session: the successor makes a new key under a new name (for example cl-4.crm.keeper-2), added alone.
@@ -11,6 +11,7 @@ site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, si
 - share-known b639c06 + app 4ad3c23; known-nokey ca2f1c8 + app 36f7f4f; member-key 17af34e (its badge line moved from the built site/app/app.js into crm/site/app.js) + app 0f580e4; newkey e6f92b4; design's share-rows 9344538, 0705e24 + app f0db325; admin-dev's design-fixes 6cd5c68 (style.css conflict with share-rows: both blocks kept) and team-keys b66ccf2 + app and the hand-edited site/app/index.html footer b52534f.
 - Keys, each as its author's own signed commit by a signed merge: admin-dev 981979d (with area a9e47a0, jml a899fb7), onboarding f405bac, design 26c92ad, pm-2 35adb5a (site/keys/cl-4.crm.pm.json from 6bef54e untouched, C2).
 - admin-dev's key-replaces 36ccbaa (a newer key is linked by "replaces"; the cl-1 "New key since" notices go away until a key file says "replaces" or an old key stops being active: held with C4). design-fixes2 a76b9d1 not needed (6cd5c68 is the same).
+- admin-dev's key-superseded 377463e (code only: no key file sets superseded_by yet, so nothing changes until C4), share-newest2 bcb2b66, feedback-menu2 386f819; onboarding's accept-join c8e11a1 (agent tool, no UI) and /team/ profile 4f8745a, 28ff9ed; app copy after them. f2d4c70 and 1a53a94 dropped for their newer heads.
 - Areas by signed merge: onboarding ac317b1 (5dfb1a6), design f1ac2f2 (fbfecde).
 - crm/handover/restart.md names Site__Tool__CRM as the CRM's source, 4bfb1aa (C5).
 - This area's jml.json (agent.jml/1).
