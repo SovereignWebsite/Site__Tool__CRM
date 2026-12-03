@@ -23,8 +23,8 @@ This repository's Agent Behaviour Policy (ABP) is [site/policy/abp.json](../../s
 Why this section exists: story 0007, https://stories.agents.sovereignweb.site/factory/dinis-cruz/cl-1/stories/0007-abp-unknown/ (the keeper did not know this policy on 1 Dec 2026).
 
 ## Repositories to attach
-- AgentiCCells/AgentiCCells__Cell__Email, branch work/crm.dev.a (the CRM's source, tests, tools, notes). Push there only.
-- SovereignWebsite/Site__Tool__CRM, branch dev (the live site). Push to dev only, never main.
+- SovereignWebsite/Site__Tool__CRM is the CRM's source (crm/: model, site, tests, tools, notes) and the live site (site/), as site/policy/abp.json source_crm says (Dinis, 1 Dec 2026). AgentiCCells/AgentiCCells__Cell__Email is the old source: read only, by plain git clone, never pushed (Dinis via cl-4.maestro, 3 Dec 2026).
+- Branches there: dev for the keeper (never main); work/crm.<role> for helpers.
 - Read only, when needed: SovereignWebsite/Site__Agent__CRM (a.crm.studio's explainers, mirrored by crm/tools/gen-learn.py),
   design.agents.sovereignweb.site/designs/crm-tool/adopt/ (a.crm.design's the-day.css and NOTES.md).
 
@@ -53,4 +53,4 @@ new session (sealed to its published key). a.maestro (now cl-1.maestro) already 
    index.html or send/index.html over the site's own (they carry share tags); edit those by hand. Before pushing run
    .github/ci/build.mjs, share-check.mjs, quality.mjs, html-validate 8.24.0 and axe.mjs (axe failed deploys on 25 Nov).
    Then check the Pages run is green before saying anything is live.
-5. Commit trailers: Agent:, Claude-Session:; run scripts/leak-scan.mjs before every commit in the Email Cell.
+5. Commit trailers: Agent:, Claude-Session:; run node crm/scripts/leak-scan.mjs before every commit, after a build.
