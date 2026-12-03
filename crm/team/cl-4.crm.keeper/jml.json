@@ -18,7 +18,7 @@
         "published": "ok",
         "evidence": "commit 5e4593d on dev, the key file added alone; node .github/ci/signers.mjs origin/dev HEAD: 'signed by a published agent key: 5e4593d cl-4.crm.keeper@dinis'; the Signers workflow on 742499b and 4ad3c23: success."
       },
-      "evidence": "list_sessions: id session_015gaHdb5eeTAw35BUD3cEJg, title 'cl-4.crm.keeper (SovereignWebsite)', parent_session_id session_015gaHdaUZWyhvN7nQ4fEmMo, tags account-cl-4, crm-team, crm.keeper"
+      "evidence": "list_sessions: id https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg, title 'cl-4.crm.keeper (SovereignWebsite)', parent_session_id https://claude.ai/code/session_015gaHdaUZWyhvN7nQ4fEmMo, tags account-cl-4, crm-team, crm.keeper"
     },
     "access": {
       "status": "partial",
