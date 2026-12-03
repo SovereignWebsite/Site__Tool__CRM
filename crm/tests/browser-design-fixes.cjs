@@ -1,5 +1,6 @@
 // Browser check of three fixes from cl-4.crm.design's live check of Share it (3 Dec 2026, v0.1.256):
-// - at 390, the floating Feedback button never sits on text once the page is scrolled to the end (footer included);
+// - at 390 there is no floating Feedback button (design, 3 Dec: it is in the phone Menu); at 620 it never sits on text
+//   once the page is scrolled to the end (footer included);
 // - in dark mode with no theme chosen, the "Find someone" box takes the page's colours, not white;
 // - the footer names the role ("the CRM team's conductor"), not a cl-1 agent.
 // Made-up people; the vault service is never called.
@@ -11,7 +12,7 @@ const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };
 (async () => {
   const b = await chromium.launch();
-  for (const scheme of ['light', 'dark']) for (const width of [390, 1440]) {
+  for (const scheme of ['light', 'dark']) for (const width of [390, 620, 1440]) {
     const ctx = await b.newContext({ viewport: { width, height: 844 }, colorScheme: scheme });
     await ctx.route(/sgraph\.ai/, (r) => r.abort());
     const p = await ctx.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', (e) => errors.push(`${scheme} ${width}: page error ${e.message}`));
@@ -39,11 +40,18 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       }
       return hits;
     });
-    if (width === 390) check(Array.isArray(covered) && covered.length === 0, `${at}: the Feedback button covers ${JSON.stringify(covered)}`);
+    // Under 600 px no floating button at all (design, 3 Dec 2026): Feedback is in the phone Menu; the footer keeps its button.
+    if (width === 390) {
+      check(covered === null, `${at}: a floating Feedback button is shown`);
+      check(await p.isVisible('#report-open'), `${at}: the footer's "Something wrong?" button is gone`);
+      await p.click('#menu-toggle');
+      check(await p.isVisible('header.bar nav .fb-nav'), `${at}: Feedback is not in the phone Menu`);
+    }
+    if (width === 620) check(Array.isArray(covered) && covered.length === 0, `${at}: the Feedback button covers ${JSON.stringify(covered)}`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= width, `${at}: ${sw} px wide`);
     await ctx.close();
   }
   await b.close();
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-design-fixes (Feedback button clear at the end, dark search box, footer names the role; light and dark, 390 and 1440)');
+  console.log('PASS: browser-design-fixes (no floating Feedback under 600 px, Feedback in the Menu, clear at the end at 620; dark search box; footer names the role; light and dark, 390, 620 and 1440)');
 })().catch((e) => { console.error(e); process.exit(2); });

@@ -28,7 +28,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     const file = path.join(tmp, `big-${width}.png`); fs.writeFileSync(file, Buffer.from(png, 'base64'));
     let opener;
     if (width < 641) {
-      check(await p.isVisible('.fb-fab') && !(await p.isVisible('#fb-open')), `${width}: the fixed Feedback button is not shown, or the header one is`);
+      check(!(await p.isVisible('.fb-fab')) && !(await p.isVisible('#fb-open')), `${width}: a floating or header Feedback button is shown on a phone (design, 3 Dec: the Menu has it)`);
       await p.click('#menu-toggle');
       check(await p.isVisible('header.bar nav .fb-nav') && await p.$eval('header.bar nav', (n) => n.lastElementChild?.classList.contains('fb-nav')), `${width}: Feedback is not the drawer's last item`);
       await p.click('header.bar nav .fb-nav'); opener = '#menu-toggle'; // the drawer closes, so focus goes back to the menu button
@@ -57,7 +57,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     // Esc closes; focus goes back to the button; the draft is kept for this tab.
     await p.keyboard.press('Escape'); await p.locator('#fb-dialog').waitFor({ state: 'detached' });
     check(await p.evaluate((sel) => document.activeElement === document.querySelector(sel), opener), `${width}: focus did not go back to the Feedback button`);
-    await p.click(width < 641 ? '.fb-fab' : '#fb-open'); await p.locator('#fb-dialog[open]').waitFor();
+    if (width < 641) { await p.click('#menu-toggle'); await p.click('header.bar nav .fb-nav'); } else await p.click('#fb-open');
+    await p.locator('#fb-dialog[open]').waitFor();
     check(await p.$eval('#fb-text', (t) => t.value) === 'The board is slow on my phone (made up).', `${width}: the draft was not kept`);
     await p.click('#fb-cancel'); await p.locator('#fb-dialog').waitFor({ state: 'detached' });
     await ctx.close();

@@ -659,7 +659,7 @@ code.not-here { overflow-wrap: anywhere; }
 .check-sender h2 { margin-top: 0; }
 .check-sender .key-groups { font: 600 22px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; word-spacing: .3em; overflow-wrap: anywhere; }
 
-/* Feedback (org-task0089): a header button; on phones the drawer's last item and a small fixed button. */
+/* Feedback (org-task0089): a header button; on phones the drawer's last item (and, from 600 to 640 px, a small fixed button). */
 .fb-nav, .fb-fab { display: none; }
 @media (max-width: 640px) {
   .fb-btn { display: none; }
@@ -667,6 +667,9 @@ code.not-here { overflow-wrap: anywhere; }
   body { padding-bottom: 76px; } /* room under the page, footer included, so the floating Feedback button never sits on the last lines */
   .fb-fab { display: block; position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 40; min-height: 44px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
 }
+/* Under 600 px no floating Feedback button (cl-4.crm.design, 3 Dec 2026): Feedback is the phone Menu's last item, as the
+   header has it at 1440, and the footer keeps "Something wrong?". From 600 px up, unchanged. */
+@media (max-width: 599px) { .fb-fab { display: none; } body { padding-bottom: 0; } }
 .fb-dialog { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--bg); color: var(--fg); }
 .fb-dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .fb-dialog textarea { width: 100%; }
