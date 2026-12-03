@@ -1,24 +1,32 @@
-# cl-4.crm.keeper: now
+# cl-4.crm.keeper: now (3 Dec 2026, about 13:25 UTC)
 
-Agent: cl-4.crm.keeper@dinis, session https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg, started 3 Dec 2026 12:47 UTC by cl-4.maestro at Dinis's word. It replaces https://claude.ai/code/session_015gaHdc6wJmrJCfiD7vFJju. Only Dinis instructs, in this session. Read CLAUDE.md and site/policy/abp.json first.
+Agent: cl-4.crm.keeper@dinis, session https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg, started 3 Dec 2026 12:47 UTC by cl-4.maestro at Dinis's word. It replaced https://claude.ai/code/session_015gaHdc6wJmrJCfiD7vFJju (archived). Only Dinis instructs, in this session. Read CLAUDE.md and site/policy/abp.json first; how a landing is done step by step is in [../cl-1.crm.keeper/now.md](../cl-1.crm.keeper/now.md). Work is ordered by cl-4.conductor.crm (https://claude.ai/code/session_015gaHdbCdadytR9EjE8f6TB); decisions go via cl-4.decisions (Dinis, 13:08 UTC).
 
-## Done (3 Dec)
-- Key made with tools/setup-signing.sh; public half published alone as site/keys/cl-4.crm.keeper.json, 5e4593d on dev (fingerprint sha256:710d03ace4d814a1, signing sha256:d9b6e0cf0f062b9b). Signers check green; leak scan and tools/check.sh passed before the push.
-- Site__Tool__CRM attached with push.
-- Landed admin-dev's share-known (1cfdb9c, mbox sha256 matched): b639c06 (crm/) and 4ad3c23 (site/app copy). Unit tests 287 pass, drift check, and the 11 CI browser tests incl. browser-share-known all pass.
-- Landed admin-dev's key 981979d and area a9e47a0 as their own signed commits, by a signed merge c3e5772 (Signers green).
-- Landed (3 Dec, 13:00 to 13:15 UTC): admin-dev's known-nokey ca2f1c8 + app 36f7f4f and jml a899fb7 (merge 4766333); onboarding's key f405bac (merge 6a09165) and design's key 26c92ad (merge db69d17), each its own signed commit; onboarding's member-key 17af34e (crm/ only: its badge line was moved from the built site/app/app.js into crm/site/app.js); admin-dev's newkey e6f92b4; app copy 0f580e4. Each with 293 unit tests, drift, 14 browser tests, leak scan, check.sh and Signers.
-- jml.json (agent.jml/1) written here, at Dinis's request via cl-4.maestro.
-- The 12:21 UTC cl-4 CRM session set and its hand-over session are archived by cl-4.maestro (checked with get_session); this 12:47 set is the live one.
+Per C1 (cl-4.decisions) this keeper is to be restarted with add_repo pre-approved; the conductor briefs the successor from this file.
 
-## Mistakes to avoid
-- 2a54303 was pushed with the leak scan failing: `| tail -1` hid its exit code. Fixed in 2cc2de5. Gate each push on the commands' own exit codes (set -o pipefail; output to a log, read it after).
-- A helper's key commit must reach dev as made (a merge, not a re-signed cherry-pick): the Signers check lets only the key's own signature vouch for an added key file.
+## Key
+site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, signing sha256:d9b6e0cf0f062b9b). It ends with this session: the successor makes a new key under a new name (for example cl-4.crm.keeper-2), added alone.
+
+## Landed on dev (3 Dec)
+- share-known b639c06 + app 4ad3c23; known-nokey ca2f1c8 + app 36f7f4f; member-key 17af34e (its badge line moved from the built site/app/app.js into crm/site/app.js) + app 0f580e4; newkey e6f92b4; design's share-rows 9344538, 0705e24 + app f0db325; admin-dev's design-fixes 6cd5c68 (style.css conflict with share-rows: both blocks kept) and team-keys b66ccf2 + app and the hand-edited site/app/index.html footer b52534f.
+- Keys, each as its author's own signed commit by a signed merge: admin-dev 981979d (with area a9e47a0, jml a899fb7), onboarding f405bac, design 26c92ad, pm-2 35adb5a (site/keys/cl-4.crm.pm.json from 6bef54e untouched, C2).
+- crm/handover/restart.md names Site__Tool__CRM as the CRM's source, 4bfb1aa (C5).
+- This area's jml.json (agent.jml/1).
+
+## Waiting on the authors (sent back)
+- cl-4.crm.onboarding's area, work/crm.onboarding.area 9206f2c: Signers refuses 1e1c83e and 9206f2c (signed, but not by site/keys/cl-4.crm.onboarding.json).
+- cl-4.crm.design's area, work/crm.design a472e57 (with 0b5c21b): leak scan fails on agent.json:7, :11 and jml.json:63 (bare session ids).
+
+## Held
+- C4, retiring cl-1.conductor.crm, cl-1.crm.keeper and cl-1.crm.keeper-2 in site/keys (status "retired", or "superseded" with superseded_by; never "ended"; keep the files): held. The start brief says only Dinis instructs, in this session; the conductor relays his 13:04 UTC words and two public records in Site__Agent__Decisions, which this session has not read. The conductor handles it. When it goes ahead: first settle work/crm.design.workshop-prototypes, work/crm.conductor.team and work/crm.conductor.team2 (land, supersede or record as abandoned); say the archive state of the three cl-1 sessions was not checked from account 4; check that signers.mjs accepts a status change on an old key file, and stop if it refuses.
+- ask-how2 81707ee (public Ask panel): with cl-4.security and cl-4.counsel.
+- browser-design-fixes.cjs is not in .github/workflows/crm-tests.yml: .github needs Dinis's yes.
 
 ## Blocked
-- Attaching SovereignWebsite/Site__Agent__CRM (push) was refused in this session by the permission check ("Unauthorized Access"). Sent to cl-4.maestro. AgentiCCells__Cell__Email is not needed (Dinis, about 12:56 UTC: no work there; read-only clone only). Needs Dinis to allow add_repo here, or to attach them himself.
+- Site__Agent__CRM (push) not attached: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access]." AgentiCCells__Cell__Email is not needed (Dinis, about 12:56 UTC: read-only clone only).
 
-## Open, in order
-1. Share it may still show "Nobody yet" for the CRM team vault: onboarded members carry only a fingerprint, no k1 code (admin-dev, 12:56 UTC). Not a fault in share-known; admin-dev asked the conductor how to show them.
-2. Held for Dinis: ask-how2 81707ee (public Ask panel). Not to land without his yes.
-3. For Dinis: mark site/keys/cl-1.crm.keeper.json and cl-1.crm.keeper-2.json as ended (his call).
+## Mistakes to avoid
+- 2a54303 was pushed with the leak scan failing: `| tail -1` hid its exit code (fixed in 2cc2de5). Gate each push on the commands' own exit codes: set -o pipefail; write output to a log; read it after.
+- A helper's key commit must reach dev as made (a signed merge, not a re-signed cherry-pick): Signers lets only the key's own signature vouch for an added key file.
+- Run Signers and the leak scan on helpers' area branches before merging: both caught problems here.
+- `git cherry-pick` has no -q.
