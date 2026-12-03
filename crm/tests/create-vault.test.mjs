@@ -128,3 +128,32 @@ test('Share it: a tick row each, nobody ticked, where from and the fingerprint s
   assert.doesNotMatch(few, /cv-search/);
   assert.match(CV.shareScreen({ vault: { id: 'v1', name: 'F', created: true }, known: [], shareFrom: true }), /Nobody yet\. Add someone by their QR picture\./);
 });
+// Members who joined through onboarding (memberFile's record: a fingerprint, no k1 code) are listed as "key not here
+// yet", never offered, until a crm.key/1 record or the team page gives their fingerprint with a code. Made up.
+test('Share it lists onboarded members without a key code, apart, and offers them once a code is known', () => {
+  const member = { schema: 'crm.person/1', id: 'p-ed8507bb', type: 'member', org: 'o-1', keys: [{ fp: fp(4), kind: 'browser', added_at: '2026-12-02T10:00:00Z' }], added_by: 'x', added_at: '2026-12-02T10:00:00Z' };
+  const v = { people: [member, { id: 'p1', name: 'Angelo Example', type: 'person', keys: [{ fp: fp(1), kind: 'browser' }] }, { id: 'p3', name: 'Bot', type: 'agent', keys: [{ fp: fp(3) }] }],
+    keys: [{ person: 'p1', fp: fp(1), code: code(1) }] };
+  assert.deepEqual(CV.keysOfVault(v, 'CRM team').map((k) => k.fp), [fp(1)]);
+  const keyless = CV.keylessOfVault(v, 'CRM team');
+  assert.deepEqual(keyless.map((k) => [k.name, k.kind, k.fp, k.code]), [['New member', 'person', fp(4), null], ['Bot', 'agent', fp(3), null]]);
+  const merged = CV.mergeKnown(CV.keysOfVault(v, 'CRM team'));
+  assert.deepEqual(CV.keyNotHere(keyless, merged, { peopleOnly: true }).map((k) => k.label), ['New member']);
+  assert.deepEqual(CV.keyNotHere(keyless, merged, { peopleOnly: false }).map((k) => k.label), ['Bot', 'New member']);
+  assert.deepEqual(CV.keyNotHere(keyless, merged, { myFp: fp(4) }), []);
+  assert.deepEqual(CV.keyNotHere(keyless, merged, { shared: [{ fp: fp(4) }] }), []);
+  // The team page knows the member's code: offered, and no longer listed as waiting. Never a code made up here.
+  const withTeam = CV.mergeKnown(merged, CV.teamKnown([{ id: 'm', name: 'Member M', kind: 'person', fp: fp(4), code: code(4) }]));
+  assert.deepEqual(CV.keyNotHere(keyless, withTeam), []);
+  assert.deepEqual(CV.offerList(withTeam, { peopleOnly: true }).map((k) => k.label), ['Angelo Example', 'Member M']);
+  assert.ok(keyless.every((k) => k.code === null));
+  // The screen: the waiting list has names and fingerprint starts, no tick box, no link, no code.
+  const waiting = CV.keyNotHere(keyless, merged);
+  const html = CV.shareScreen({ vault: { id: 'v1', name: 'CRM team', created: false }, known: CV.offerList(merged), waiting, shareFrom: true });
+  assert.match(html, /In this vault, but their key is not here yet/);
+  assert.match(html, /New member<\/span> <span class="small muted">Person · <code>44444444<\/code>/);
+  assert.match(html, /Ask each of them for their key QR picture, from the You page in their browser, and add it below\./);
+  const sect = html.slice(html.indexOf('cv-waiting'), html.indexOf('</section>'));
+  assert.doesNotMatch(sect, /<input|<a |k1\./);
+  assert.doesNotMatch(CV.shareScreen({ vault: { id: 'v1', name: 'F' }, known: [], shareFrom: true }), /cv-waiting/);
+});

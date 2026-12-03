@@ -1151,10 +1151,12 @@ async function createPage(query) {
   if (!v) return `<h1>Share it</h1><p>This browser does not hold that vault. <a href="#/me">Back to You</a></p>`;
   if (CREATE?.vault?.id !== sid) CREATE = { vault: { id: v.id, name: v.name, role: v.role, created: v.created === true }, added: [], codes: null };
   if (q.get('where')) return CV_.whereScreen({ vault: CREATE.vault, where: CV_.whereItLives(v, CV_.sharedWith(store(), v.id), { inKeys: !!ME.personalVault() }) });
-  const known = CV_.offerList(CV_.mergeKnown(MODE === 'vault' ? CV_.keysOfVault(V, VAULT_NAME) : [], await knownKeys(), await teamKeys()),
-    { myFp: MY_FP, shared: CV_.sharedWith(store(), sid), peopleOnly: CREATE.vault.created });
+  const shared = CV_.sharedWith(store(), sid), merged = CV_.mergeKnown(MODE === 'vault' ? CV_.keysOfVault(V, VAULT_NAME) : [], await knownKeys(), await teamKeys());
+  const known = CV_.offerList(merged, { myFp: MY_FP, shared, peopleOnly: CREATE.vault.created });
+  // Members of the open vault with a fingerprint but no code anywhere known: listed, not offered (keyNotHere).
+  const waiting = MODE === 'vault' ? CV_.keyNotHere(CV_.keylessOfVault(V, VAULT_NAME), merged, { myFp: MY_FP, shared, peopleOnly: CREATE.vault.created }) : [];
   CREATE.known = known;
-  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()) });
+  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()), waiting });
 }
 // A shared vault's code carries the sharer's public key (vault-app's sealVaultFor), which overflows a level-M picture:
 // level L holds it. A very dense picture; scan it from a screen or the saved file.
