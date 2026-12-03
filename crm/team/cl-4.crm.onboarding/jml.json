@@ -92,7 +92,7 @@
       "proof": "session",
       "evidence": {
         "quote": "restart design and onboarding on cl-4",
-        "source": "Dinis, 3 Dec 2026 about 13:03 UTC, in cl-4.conductor.crm (session_015gaHdbCdadytR9EjE8f6TB); relayed in my start brief",
+        "source": "Dinis, 3 Dec 2026 about 13:03 UTC, in cl-4.conductor.crm (https://claude.ai/code/session_015gaHdbCdadytR9EjE8f6TB); relayed in my start brief",
         "tool": "start brief"
       },
       "note": "A relay: I did not see it at source. Also 13:05 UTC: \"it is the conductor responsibility to start the sessions inside its area\"."
