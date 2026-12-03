@@ -12,6 +12,7 @@ site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, si
 - Keys, each as its author's own signed commit by a signed merge: admin-dev 981979d (with area a9e47a0, jml a899fb7), onboarding f405bac, design 26c92ad, pm-2 35adb5a (site/keys/cl-4.crm.pm.json from 6bef54e untouched, C2).
 - admin-dev's key-replaces 36ccbaa (a newer key is linked by "replaces"; the cl-1 "New key since" notices go away until a key file says "replaces" or an old key stops being active: held with C4). design-fixes2 a76b9d1 not needed (6cd5c68 is the same).
 - admin-dev's key-superseded 377463e (code only: no key file sets superseded_by yet, so nothing changes until C4), share-newest2 bcb2b66, feedback-menu2 386f819; onboarding's accept-join c8e11a1 (agent tool, no UI) and /team/ profile 4f8745a, 28ff9ed; app copy after them. f2d4c70 and 1a53a94 dropped for their newer heads.
+- 13:40 to 14:05 UTC: commit-refs3 327f738 (371ed43 sent back: check.sh failed on two 404 commit links); search-border 6b3a141, people-unboxed a4293de; ticks-one-look 2446e90, ticks-boxes 5d064d9; checklists: admin-dev jml3 e56970c, design 25d56c0, onboarding 3425905; ontologist key 975719b and listing b5e7f80; the leak scan's jml.json sha256 rule e7dbccd (value-level, replaces admin-dev's file-level entry); this jml.json in the flat agent.jml/1 list.
 - Areas by signed merge: onboarding ac317b1 (5dfb1a6), design f1ac2f2 (fbfecde).
 - crm/handover/restart.md names Site__Tool__CRM as the CRM's source, 4bfb1aa (C5).
 - This area's jml.json (agent.jml/1).
