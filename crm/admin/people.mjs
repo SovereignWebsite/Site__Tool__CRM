@@ -10,6 +10,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const day = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : esc(s); };
 const isAgent = (m) => m.kind === 'agent';
+// An agent's name (cl-4.decisions, cl-1.crm.keeper-2) stays on one line wherever it is shown (cl-4.crm.design, v0.1.275:
+// "cl-" / "4.decisions" broke at the hyphen). Escaped first, then each such name wrapped; people's names wrap as usual.
+export const nb = (s) => esc(s).replace(/\bcl-\d+\.[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?/g, (n) => `<span class="tm-nb">${n}</span>`);
 // The letter on an agent's mark: the last part of its name (cl-1.crm.design: D).
 export const markOf = (m) => (String(m.name || m.id).split('@')[0].split('.').pop() || '?')[0].toUpperCase();
 const link = (v) => /^https:\/\/[^\s"<>]+$/.test(v) ? `<a href="${esc(v)}" rel="noopener">${esc(v)}</a>` : esc(v);
@@ -71,7 +74,7 @@ function photoHtml(m, size) {
 const tag = (m) => `<span class="tm-tag${isAgent(m) ? ' agent' : ''}">${isAgent(m) ? 'Agent' : 'Person'}</span>`;
 
 function card(m) {
-  return `<a class="tm-card" href="/team/${esc(m.id)}/">${photoHtml(m, 64)}<span class="tm-c"><strong>${esc(m.name)}</strong><small>${esc(m.role)}</small>${m.line ? `<small>${esc(m.line)}</small>` : ''} ${tag(m)}</span></a>`;
+  return `<a class="tm-card" href="/team/${esc(m.id)}/">${photoHtml(m, 64)}<span class="tm-c"><strong>${nb(m.name)}</strong><small>${nb(m.role)}</small>${m.line ? `<small>${nb(m.line)}</small>` : ''} ${tag(m)}</span></a>`;
 }
 
 export function indexBody(members) {
@@ -147,15 +150,15 @@ export function profileBody(m, key = null, { dead = [], newKey = null } = {}) {
   if (agent && m.picture?.file) parts.push(sec('tm-pic', 'In one picture', `<figure class="tm-pic"><img src="/data/team/${esc(m.picture.file)}" alt="${esc(m.picture.alt)}"></figure><p>${esc(m.picture.text)}</p>`));
   if (!agent && m.web_summit) parts.push(sec('tm-ws', 'Web Summit 2026', `<p>${esc(m.web_summit)}</p>`));
   if (m.experience?.length) parts.push(sec('tm-exp', agent ? 'What it did' : 'Experience', `<ul class="tm-list">${m.experience.map((x) =>
-    `<li><span class="muted small">${day(x.at)}</span><br>${esc(x.what)} <span class="muted small">(${refHtml(x.ref, { short: true, dead })})</span></li>`).join('')}</ul>`));
-  if (m.how) parts.push(sec('tm-how', agent ? 'How it works' : 'How they work', `<p>${esc(m.how)}</p>`));
+    `<li><span class="muted small">${day(x.at)}</span><br>${nb(x.what)} <span class="muted small">(${refHtml(x.ref, { short: true, dead })})</span></li>`).join('')}</ul>`));
+  if (m.how) parts.push(sec('tm-how', agent ? 'How it works' : 'How they work', `<p>${nb(m.how)}</p>`));
   if (m.quote || m.contact?.length) parts.push(sec('tm-contact', 'Contact', `${m.quote ? `<blockquote>${esc(m.quote)}</blockquote>` : ''}${m.contact?.length ? `<ul class="tm-list">${m.contact.map((c) => `<li>${esc(c.label)}: ${link(c.value)}</li>`).join('')}</ul>` : ''}`));
   const share = shareHtml(m, key, newKey); secs.push(['tm-share', 'Share with me']);
   const sources = sec('tm-src', 'Sources', `<ol class="tm-src">${m.sources.map((s) => `<li>${refHtml(s, { dead })}</li>`).join('')}</ol>
 <p class="muted small">This profile is also at <a href="index.md">index.md</a> and <a href="index.json">index.json</a> for agents.${m.consent ? ` Listed with ${esc(m.consent.by)}'s yes, ${day(m.consent.at)}.` : ''}</p>`);
   const nav = secs.length > 2 ? `<nav class="tm-nav" aria-label="On this page">${secs.map(([id, h]) => `<a href="#${id}">${h}</a>`).join('')}</nav>` : '';
   return `<div class="tm">${nav}
-<div class="tm-hero">${photoHtml(m, 140)}<div><p class="tm-role">${esc(m.role)}</p>${m.line ? `<p>${esc(m.line)}</p>` : ''}${tag(m)}${m.photo?.credit ? `<p class="muted small">Photo: ${esc(m.photo.credit)}</p>` : ''}</div></div>
+<div class="tm-hero">${photoHtml(m, 140)}<div><p class="tm-role">${nb(m.role)}</p>${m.line ? `<p>${nb(m.line)}</p>` : ''}${tag(m)}${m.photo?.credit ? `<p class="muted small">Photo: ${esc(m.photo.credit)}</p>` : ''}</div></div>
 ${parts.join('\n')}
 ${share}
 ${sources}</div>`;
@@ -214,7 +217,7 @@ export function publicPage({ path, title, description, h1, lead = '', body }) {
   </nav>
 </header>
 <main id="main" class="tm-main">
-<h1>${esc(h1)}</h1>
+<h1>${nb(h1)}</h1>
 ${lead ? `<p class="tm-lead">${lead}</p>` : ''}
 ${body}
 </main>
@@ -274,7 +277,9 @@ export function peopleData(people) {
 }
 
 export const PEOPLE_CSS = `/* /team/ (crm/admin/people.mjs), after cl-1.crm.design's mock. Colours from /policy/policy.css where it has them. */
-.tm-main{max-width:880px;margin:0 auto;padding:0 16px 32px}
+.tm-main{max-width:880px;margin:0 auto;padding:8px 16px 32px}
+.tm-main>h1{margin-top:16px} /* 24 px under the top nav, as the app's pages (design, v0.1.275) */
+.tm-nb{white-space:nowrap}
 .tm-lead{color:var(--muted);font-size:1.1em}
 .tm{--tm-line:#dcd9d0;--tm-panel:#fff;--tm-acc:#1f5f8b;--tm-acc-bg:#e5eef5;--tm-agent:#6b4fa0;--tm-agent-bg:#efeaf7;--tm-muted:#5d6068}
 @media (prefers-color-scheme:dark){.tm{--tm-line:#33373d;--tm-panel:#1d2024;--tm-acc:#7fb6dd;--tm-acc-bg:#1c2c38;--tm-agent:#b9a2e3;--tm-agent-bg:#2a2336;--tm-muted:#a3a6ad}}

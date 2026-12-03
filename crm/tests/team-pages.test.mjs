@@ -327,3 +327,15 @@ test('commit refs: each sha a link to its commit; unpushed or unanswering stays 
   assert.match(html, /\(Site__Tool__CRM <a href="[^"]+\/commit\/aaaaaaa" rel="noopener">aaaaaaa<\/a>, bbbbbbb, <a href="[^"]+\/commit\/ccccccc" rel="noopener">ccccccc<\/a>\)/);
   assert.match(html, /\(Repo ddddddd\)/);
 });
+// Design, v0.1.275: an agent's name never breaks at its hyphen ("cl-" / "4.decisions"); the h1 sits 24 px under the nav.
+test('agent names stay on one line wherever they show; text is still escaped; people names wrap', async () => {
+  const { nb, PEOPLE_CSS } = await import('../admin/people.mjs');
+  assert.equal(nb('Takes open decisions to cl-4.decisions. <b>'), 'Takes open decisions to <span class="tm-nb">cl-4.decisions</span>. &lt;b&gt;');
+  assert.equal(nb('cl-1.crm.keeper-2 and cl-4.crm.keeper'), '<span class="tm-nb">cl-1.crm.keeper-2</span> and <span class="tm-nb">cl-4.crm.keeper</span>');
+  assert.equal(nb('Sam Example (made up)'), 'Sam Example (made up)');
+  assert.equal(nb('x-cl-4 and cl-.x'), 'x-cl-4 and cl-.x');
+  assert.match(PEOPLE_CSS, /\.tm-nb\{white-space:nowrap\}/);
+  assert.match(PEOPLE_CSS, /\.tm-main\{[^}]*padding:8px 16px 32px/); assert.match(PEOPLE_CSS, /\.tm-main>h1\{margin-top:16px\}/);
+  const html = profileBody({ ...AGENT, line: 'Reports to cl-4.conductor.crm.' });
+  assert.match(html, /Reports to <span class="tm-nb">cl-4\.conductor\.crm<\/span>\./);
+});
