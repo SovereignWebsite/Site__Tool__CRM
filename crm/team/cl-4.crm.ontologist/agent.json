@@ -1,0 +1,24 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-4.crm.ontologist@dinis",
+  "account": "cl-4",
+  "role": "The CRM's ontologist: one vocabulary for the CRM. Keeps record types, schemas and names consistent across the CRM site, the vault app, the iOS app, the Gmail tool and agent inboxes; keeps the drift check and the notes graph.",
+  "reports_to": "cl-4.conductor.crm",
+  "lands_by": "cl-4.crm.keeper",
+  "started_by": "cl-4.conductor.crm, at Dinis Cruz's word, 3 Dec 2026 about 13:08 UTC",
+  "replaces": "cl-1.crm.ontologist@SovereignWebsite.dinis",
+  "home": "https://github.com/SovereignWebsite/Site__Agent__Ontologist/tree/dev/site/factory/dinis-cruz/cl-4/cl-4.crm.ontologist",
+  "repos": [
+    { "repo": "SovereignWebsite/Site__Tool__CRM", "branch": "work/crm.ontologist", "access": "push (session source); crm/** only, as a helper; the keeper lands" },
+    { "repo": "SovereignWebsite/Site__Agent__Ontologist", "branch": "dev", "access": "push; keeper of its own area" }
+  ],
+  "key": {
+    "file": "site/keys/cl-4.crm.ontologist.json",
+    "fingerprint": "sha256:acf47f50e1f566e3",
+    "signing_fingerprint": "sha256:4b0bf5f622df4dbd",
+    "also_published": "https://github.com/SovereignWebsite/Site__Agent__Ontologist/blob/904987c/site/keys/cl-4.crm.ontologist.json"
+  },
+  "state": "working",
+  "session": "https://claude.ai/code/session_015gaHdaud9jtrhkmgUyRoKe",
+  "updated": "2026-12-03T13:54Z"
+}
