@@ -34,6 +34,7 @@ a.badge { text-decoration: none; }
 button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; justify-self: start; }
 button.quiet { background: transparent; color: var(--accent); }
 .pending { border: 1px solid var(--warn); border-radius: 8px; padding: 4px 16px 8px; margin: 16px 0; }
+.pending-away { border-left: 3px solid var(--warn); padding: 4px 12px; margin: 8px 0 16px; } /* a change waits on another page (app.js pendingAway) */
 .pending pre { background: var(--chip); padding: 8px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
 .pending label { display: grid; gap: 4px; max-width: 420px; }
 button.small { font-size: 12px; padding: 1px 8px; }
