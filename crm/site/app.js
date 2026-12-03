@@ -1462,7 +1462,7 @@ function wireActions() {
   for (const b of document.querySelectorAll('[data-vaultapp]')) b.addEventListener('click', async () => {
     // The vault app takes the key after '#', which a browser never sends to a server. Opened in a new tab, without an opener.
     try { const key = await ME.vaultKey(b.dataset.vaultapp); const bare = String(key).replace(/^sgit_private_vault_/, ''); window.open(`https://dev.vault.sgraph.ai/en-gb/#${bare}`, '_blank', 'noopener'); }
-    catch (e) { $('#v-status').textContent = 'Could not open: ' + e.message; } });
+    catch (e) { st('Could not open: ' + e.message, true); } });
   for (const b of document.querySelectorAll('[data-simreply]')) b.addEventListener('click', () => { if (!me()) return askName(); const p = V.people.find((x) => x.id === b.dataset.simreply); if (!p) return;
     const text = prompt(`What does ${p.name} (synthetic) reply? One line, it is logged as a simulated reply.`, 'Thanks, interested: can we talk next week?'); if (!text) return;
     ask(`Log a simulated reply from ${p.name}?`, () => actionFile(V, { id: newId('a'), org: p.org, person: p.id, kind: 'email', direction: 'in', at: nowIso().slice(0, 10), by: me(), summary: 'Simulated reply: ' + text, logged_at: nowIso(), simulated: true })); });
