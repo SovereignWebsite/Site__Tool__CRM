@@ -102,6 +102,9 @@ const ALLOW = [
   // The built list of feedback's recipients: the public encryption keys of the people and agents above, for the page.
   ['crm/_build/site/feedback/recipients.json', 'public key outside team/keys', 'feedback recipients\' public keys, built by build-site.mjs'],
   ['crm/_build/site/feedback/recipients.json', 'long high-entropy string', 'the same public keys, as PEM text'],
+  // An agent's joiner checklist (agent.jml/1, cl-4.abp's standard, 3 Dec 2026) gives the sha256 of each policy file it
+  // read (abp.json, CLAUDE.md) as 64 hex characters: hashes of public files in this repository, nothing secret.
+  ['crm/team/cl-4.crm.admin-dev/jml.json', 'long high-entropy string', 'sha256 of site/policy/abp.json and CLAUDE.md (agent.jml/1 evidence)'],
 ];
 const allowed = (path, kind) => ALLOW.some(([p, k]) => p === path && k === kind);
 
