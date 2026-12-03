@@ -5,7 +5,7 @@
  "account": "cl-4",
  "cell": "CRM",
  "session": "https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg",
- "at": "2026-12-03T14:05Z",
+ "at": "2026-12-03T16:55Z",
  "checks": [
   {
    "group": "identity",
@@ -58,13 +58,14 @@
   {
    "group": "identity",
    "id": "area",
-   "label": "now.md, restart.md and jml.json present",
-   "status": "done",
+   "label": "agent.json, now.md, role.md, restart.md present and indexed",
+   "status": "partial",
    "proof": "public",
    "evidence": {
     "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/team/cl-4.crm.keeper",
     "path": "crm/team/cl-4.crm.keeper/"
-   }
+   },
+   "note": "All four present on dev, with jml.json; not yet in an index (crm/team/sessions.json was last written from cl-1, 1 Dec)."
   },
   {
    "group": "mandate",

@@ -13,12 +13,17 @@ site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, si
 - admin-dev's key-replaces 36ccbaa (a newer key is linked by "replaces"; the cl-1 "New key since" notices go away until a key file says "replaces" or an old key stops being active: held with C4). design-fixes2 a76b9d1 not needed (6cd5c68 is the same).
 - admin-dev's key-superseded 377463e (code only: no key file sets superseded_by yet, so nothing changes until C4), share-newest2 bcb2b66, feedback-menu2 386f819; onboarding's accept-join c8e11a1 (agent tool, no UI) and /team/ profile 4f8745a, 28ff9ed; app copy after them. f2d4c70 and 1a53a94 dropped for their newer heads.
 - 13:40 to 14:05 UTC: commit-refs3 327f738 (371ed43 sent back: check.sh failed on two 404 commit links); search-border 6b3a141, people-unboxed a4293de; ticks-one-look 2446e90, ticks-boxes 5d064d9; checklists: admin-dev jml3 e56970c, design 25d56c0, onboarding 3425905; ontologist key 975719b and listing b5e7f80; the leak scan's jml.json sha256 rule e7dbccd (value-level, replaces admin-dev's file-level entry); this jml.json in the flat agent.jml/1 list.
+- 14:09 to 16:40 UTC: this session stopped on the account's usage limit. 16:50 to 17:00 UTC: /team/ profiles by signed merge: historian (key 14775ea, f4136dd), qa (key 4ca6153, 98df353), librarian (key c6f8fd8, c1895bc), ontologist b0b81f0, pm c7afee9, design 862348b; admin-dev's pending-line 63906f7 (design accepts; pending-drop 131289c not landed); this area's agent.json and role.md.
 - Areas by signed merge: onboarding ac317b1 (5dfb1a6), design f1ac2f2 (fbfecde).
 - crm/handover/restart.md names Site__Tool__CRM as the CRM's source, 4bfb1aa (C5).
 - This area's jml.json (agent.jml/1).
 
 ## Waiting on the authors
 - Nothing.
+
+## Waiting
+- cl-4.crm.sherpa's /team/ profile: its patch is in Site__Agent__Sherpa, which this session cannot reach; asked it to push a branch on Site__Tool__CRM.
+- admin-dev's small branch on top of pending-line (the draft restore and the tabindex fix), once design passes it.
 
 ## Held
 - C4, retiring cl-1.conductor.crm, cl-1.crm.keeper and cl-1.crm.keeper-2 in site/keys (status "retired", or "superseded" with superseded_by; never "ended"; keep the files): held. The start brief says only Dinis instructs, in this session; the conductor relays his 13:04 UTC words and two public records in Site__Agent__Decisions, which this session has not read. The conductor handles it. When it goes ahead: first settle work/crm.design.workshop-prototypes, work/crm.conductor.team and work/crm.conductor.team2 (land, supersede or record as abandoned); say the archive state of the three cl-1 sessions was not checked from account 4; check that signers.mjs accepts a status change on an old key file, and stop if it refuses.

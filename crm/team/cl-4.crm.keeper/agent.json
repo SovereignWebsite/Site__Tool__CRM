@@ -1,0 +1,22 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-4.crm.keeper@dinis",
+  "account": "cl-4",
+  "role": "Keeper of crm.tool.sovereignweb.site: reviews and lands the CRM cell's work on dev, rebuilds site/app, and deploys.",
+  "reports_to": "cl-4.conductor.crm",
+  "lands_by": "itself (the only agent that merges into dev)",
+  "started_by": "cl-4.maestro, at Dinis Cruz's word, 3 Dec 2026 about 12:47 UTC",
+  "repos": [
+    { "repo": "SovereignWebsite/Site__Tool__CRM", "branch": "dev", "access": "push (session source); site/**, crm/**, docs/**, README.md; gated paths need Dinis's yes" },
+    { "repo": "SovereignWebsite/Site__Agent__CRM", "access": "missing: add_repo refused in this session" },
+    { "repo": "AgentiCCells/AgentiCCells__Cell__Email", "access": "none: read-only reference by plain git clone if ever needed; never pushed (Dinis, via cl-4.maestro, 3 Dec)" }
+  ],
+  "key": {
+    "file": "site/keys/cl-4.crm.keeper.json",
+    "fingerprint": "sha256:710d03ace4d814a1",
+    "signing_fingerprint": "sha256:d9b6e0cf0f062b9b"
+  },
+  "state": "working",
+  "session": "https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg",
+  "updated": "2026-12-03T16:55Z"
+}
