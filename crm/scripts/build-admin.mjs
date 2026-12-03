@@ -155,13 +155,21 @@ export async function deadRefs(people, { offline = false, log = (s) => console.e
 // Each site/keys/*.json for newKeyOf (people.mjs): when it was added, from git only (the commit that added it), its own
 // status, and its own "replaces" (the key file it replaces). In a shallow clone the first commit seen would read as
 // adding every file, so no date is given there; nor for a file not yet committed. Never a date made up.
+// superseded_by names a key file (site/keys/<name>.json) or an agent (<name>@<owner>, whose key is site/keys/<name>.json);
+// either way only a file that is there counts.
+function successorFile(dir, v) {
+  if (typeof v !== 'string') return null;
+  const m = /^site\/keys\/([a-z0-9][a-z0-9.-]*)\.json$/.exec(v) || /^([a-z0-9][a-z0-9.-]*)(?:@[A-Za-z0-9.-]+)?$/.exec(v);
+  return m && existsSync(join(dir, `${m[1]}.json`)) ? `site/keys/${m[1]}.json` : null;
+}
 export function keyDates(site) {
   const dir = join(site, 'site/keys'); if (!existsSync(dir)) return [];
   const full = git(site, 'rev-parse', '--is-shallow-repository') === 'false';
   return readdirSync(dir).filter((f) => /^[a-z0-9][a-z0-9.-]*\.json$/.test(f)).sort().map((f) => {
     const k = readJson(join(dir, f)) || {}, added = full ? git(site, 'log', '--diff-filter=A', '--format=%cI', '-1', '--', `site/keys/${f}`) : '';
     return { file: `site/keys/${f}`, added: added ? new Date(added).toISOString().replace(/\.\d+Z$/, 'Z') : null,
-      status: typeof k.status === 'string' ? k.status : null, replaces: typeof k.replaces === 'string' && /^site\/keys\/[a-z0-9][a-z0-9.-]*\.json$/.test(k.replaces) ? k.replaces : null };
+      status: typeof k.status === 'string' ? k.status : null, replaces: typeof k.replaces === 'string' && /^site\/keys\/[a-z0-9][a-z0-9.-]*\.json$/.test(k.replaces) ? k.replaces : null,
+      superseded_by: successorFile(dir, k.superseded_by) };
   });
 }
 // Every published key in this repository's site/keys/ that no profile's key_ref names: an agent each, named after its
@@ -173,10 +181,11 @@ export function siteKeys(site, people, keys = []) {
     const id = f.slice(0, -'.json'.length), key = keyFromJson(readJson(join(dir, f)), `site/keys/${f}`);
     if (!key) return [];
     const m = { id, name: id, kind: 'agent', key_ref: `site/keys/${f}` };
-    return [{ ...m, key, newKey: newKeyOf(m, keys) }];
+    return [{ ...m, key: addedOf(key, keys), newKey: newKeyOf(m, keys) }];
   });
 }
-export const withNewKeys = (people, keys) => people.map((x) => ({ ...x, newKey: newKeyOf(x.member, keys) }));
+const addedOf = (key, keys) => key ? { ...key, added: (keys || []).find((k) => k.file === key.file)?.added || null } : key;
+export const withNewKeys = (people, keys) => people.map((x) => ({ ...x, key: addedOf(x.key, keys), newKey: newKeyOf(x.member, keys) }));
 export function readPeople(site, log = (s) => console.error(s)) {
   const dir = join(site, 'site/data/team'); if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => {

@@ -69,9 +69,11 @@ ${grid('Agents', 'tm-agents', agents, 'No agent profiles yet.')}</div>`;
 
 // A newer key for an agent (cl-4.conductor.crm, 3 Dec 2026; design's review of ec784d6), so Dinis knows to share a
 // vault again. keys: build-admin's keyDates, one per site/keys file: { file, added (ISO time of the commit that added
-// it, or null: never made up), status (the file's own), replaces (the file's own "replaces": the key file it replaces) }.
-// 1. Explicit: a key file whose "replaces" names this profile's key file (followed along a chain) is its newer key:
-//    "New key since <day>". A profile whose own key replaces another says the same of itself.
+// it, or null: never made up), status (the file's own), replaces (the file's own "replaces": the key file it replaces), superseded_by (the file's own: the key
+// file that supersedes it) }.
+// 1. Explicit: a key file whose "replaces" names this profile's key file, or the key file this profile's own file names
+//    in "superseded_by" (cl-4.decisions C4, 3 Dec 2026), followed along a chain, is its newer key: "New key since
+//    <day>". A profile whose own key replaces another says the same of itself.
 // 2. Fallback, softer, by name: only when this key file says it is no longer "active", a dated active key of the same
 //    role (the name without cl-N. and -N) from ANOTHER account, added later: "There may be a newer key for this role".
 //    Never by name alone within one account (cl-1.crm.keeper and cl-1.crm.keeper-2 ran side by side).
@@ -88,7 +90,8 @@ export function newKeyOf(m, keys) {
   // 1. Explicit, along the chain of "replaces" (at most 10 steps, never round in a loop).
   let cur = mine.path, found = null; const seen = new Set([cur]);
   for (let i = 0; i < 10; i++) {
-    const next = latest(all.filter((k) => k.replaces === cur && !seen.has(k.file))); if (!next) break;
+    const by = all.find((k) => k.file === cur)?.superseded_by;
+    const next = latest(all.filter((k) => (k.replaces === cur || k.file === by) && !seen.has(k.file))); if (!next) break;
     found = next; cur = next.file; seen.add(cur);
   }
   if (found) return { how: 'replaces', file: found.file, since: found.added || null, current: false };
@@ -220,10 +223,10 @@ A sovereign website, made with the <a href="https://sovereignwebsite.org/">open 
 // The entries of /team/keys.json: each profile's key as its QR carries it, then every other published key in this
 // repository's site/keys/ (others: [{ id, name, kind, key, newKey }], build-admin's siteKeys), so an agent's key is
 // offered as soon as it lands, before it has a profile (cl-4.crm.design's live check, 3 Dec 2026). Each says its key
-// file's own status; replaced_by when a newer key file names it in "replaces", may_be_replaced_by for newKeyOf's softer
+// file's own status; replaced_by when a newer key file names it in "replaces" or it names one in "superseded_by"; added (git), may_be_replaced_by for newKeyOf's softer
 // name match. Public keys only.
 export function teamKeys(people, others = []) {
-  const row = (m, k, n) => { const q = JSON.parse(k.text); return { id: m.id, name: m.name, kind: m.kind, fp: q.fp, code: q.code, ...(k.status ? { status: k.status } : {}), ...(k.file ? { file: k.file } : {}), ...(n && !n.current ? (n.how === 'replaces' ? { replaced_by: n.file } : { may_be_replaced_by: n.file }) : {}) }; };
+  const row = (m, k, n) => { const q = JSON.parse(k.text); return { id: m.id, name: m.name, kind: m.kind, fp: q.fp, code: q.code, ...(k.status ? { status: k.status } : {}), ...(k.added ? { added: k.added } : {}), ...(k.file ? { file: k.file } : {}), ...(n && !n.current ? (n.how === 'replaces' ? { replaced_by: n.file } : { may_be_replaced_by: n.file }) : {}) }; };
   const listed = ordered(people.filter((x) => x.key?.text).map((x) => ({ ...x.member, _k: x.key, _n: x.newKey }))).map((m) => row(m, m._k, m._n));
   const seen = new Set(listed.map((x) => x.fp));
   const more = others.filter((o) => o.key?.text).map((o) => row(o, o.key, o.newKey)).filter((x) => /^sha256:[0-9a-f]{16}$/.test(x.fp || '') && !seen.has(x.fp) && seen.add(x.fp))
