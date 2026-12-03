@@ -9,7 +9,21 @@
   "instructs": "Dinis Cruz, in this session only",
   "reports_to": "cl-4.conductor.crm",
   "lands_through": "cl-4.crm.keeper (https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg)",
-  "key": { "file": "site/keys/cl-4.crm.design.json", "fingerprint": "sha256:89d8cbe37e5f44d9", "signing_fingerprint": "sha256:fd4fff91d3be8fc6" },
-  "branches": ["work/crm.design", "work/crm.design.<topic>"],
-  "files": ["now.md", "role.md", "restart.md", "jml.json"]
+  "key": {
+    "file": "site/keys/cl-4.crm.design.json",
+    "fingerprint": "sha256:89d8cbe37e5f44d9",
+    "signing_fingerprint": "sha256:fd4fff91d3be8fc6"
+  },
+  "branches": [
+    "work/crm.design",
+    "work/crm.design.<topic>"
+  ],
+  "files": [
+    "now.md",
+    "role.md",
+    "restart.md",
+    "jml.json"
+  ],
+  "wake": [],
+  "standard": "agent.jml/1"
 }
