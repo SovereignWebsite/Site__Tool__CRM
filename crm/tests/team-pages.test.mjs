@@ -232,12 +232,13 @@ test('keyDates: each key file with the commit that added it, its status and repl
   at('2026-12-03T13:00:00Z', '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--no-gpg-sign', '-m', 'two');
   writeFileSync(join(s, 'site/keys/cl-11.crm.example.json'), JSON.stringify({ ...k, replaces: '../../etc/passwd' })); // not committed; a bad replaces
   assert.deepEqual(keyDates(s), [
-    { file: 'site/keys/cl-10.crm.example.json', added: '2026-12-03T13:00:00Z', status: 'active', replaces: 'site/keys/cl-9.crm.example.json' },
-    { file: 'site/keys/cl-11.crm.example.json', added: null, status: 'active', replaces: null },
-    { file: 'site/keys/cl-9.crm.example.json', added: '2026-12-02T12:00:00Z', status: 'active', replaces: null }]);
+    { file: 'site/keys/cl-10.crm.example.json', added: '2026-12-03T13:00:00Z', status: 'active', replaces: 'site/keys/cl-9.crm.example.json', superseded_by: null },
+    { file: 'site/keys/cl-11.crm.example.json', added: null, status: 'active', replaces: null, superseded_by: null },
+    { file: 'site/keys/cl-9.crm.example.json', added: '2026-12-02T12:00:00Z', status: 'active', replaces: null, superseded_by: null }]);
   const people = withNewKeys(readPeople(s, () => {}), keyDates(s));
   assert.equal(people.find((x) => x.member.id === 'cl-9.crm.example').newKey.file, 'site/keys/cl-10.crm.example.json');
   assert.equal(people.find((x) => x.member.id === 'sam-example').newKey, null);
+  assert.equal(teamKeys(people, siteKeys(s, people, keyDates(s))).find((x) => x.id === 'cl-10.crm.example').added, '2026-12-03T13:00:00Z');
   const c = mkdtempSync(join(tmpdir(), 'crm-shallow-'));
   execFileSync('git', ['clone', '-q', '--depth', '1', `file://${s}`, c], { stdio: 'ignore' });
   assert.ok(keyDates(c).every((x) => x.added === null));
@@ -266,5 +267,30 @@ test('team keys: profiles first, then every other site/keys file, each once, wit
   assert.equal(ot.replaced_by, undefined); assert.equal(ot.may_be_replaced_by, undefined);
   for (const k of keys) { assert.match(k.fp, /^sha256:[0-9a-f]{16}$/); assert.match(k.code, /^k1\./); assert.doesNotMatch(JSON.stringify(k), /PRIVATE/); }
   assert.deepEqual(JSON.parse(peopleFiles(people, others)['team/keys.json']).keys, keys);
+  rmSync(s, { recursive: true, force: true });
+});
+
+// cl-4.decisions C4 (3 Dec 2026): an older key file marked "superseded" with "superseded_by" (a key file or an agent) is
+// as firm a link as "replaces" in the newer one. Made-up files; real public keys.
+test('superseded_by in the older key file: a firm link, by key file or agent name, only to a file that is there', () => {
+  const S = (file, added, by) => ({ file: `site/keys/${file}.json`, added, status: 'superseded', replaces: null, superseded_by: by && `site/keys/${by}.json` });
+  const keys = [S('cl-1.crm.keeper', '2026-12-02T12:42:00Z', 'cl-4.crm.keeper'), K('cl-4.crm.keeper', '2026-12-03T12:50:00Z'),
+    S('cl-1.crm.keeper-2', '2026-12-02T14:50:00Z', 'cl-4.crm.keeper')];
+  for (const id of ['cl-1.crm.keeper', 'cl-1.crm.keeper-2']) assert.deepEqual(newKeyOf(agentWith(id), keys), { how: 'replaces', file: 'site/keys/cl-4.crm.keeper.json', since: '2026-12-03T12:50:00Z', current: false });
+  assert.match(profileBody(agentWith('cl-1.crm.keeper'), null, { newKey: newKeyOf(agentWith('cl-1.crm.keeper'), keys) }), /<strong>New key since 3 Dec 2026<\/strong>/);
+  // keyDates reads it from the file: a key file path or an agent name; a name with no key file here is dropped.
+  const s = site(), k = JSON.parse(readFileSync(join(ROOT, 'site/keys/cl-1.crm.pm.json'), 'utf8'));
+  copyFileSync(join(ROOT, 'site/keys/cl-4.crm.pm.json'), join(s, 'site/keys/cl-10.crm.example.json'));
+  writeFileSync(join(s, 'site/keys/cl-9.crm.example.json'), JSON.stringify({ ...k, status: 'superseded', superseded_by: 'cl-10.crm.example@dinis' }));
+  writeFileSync(join(s, 'site/keys/cl-9.crm.a.json'), JSON.stringify({ ...k, superseded_by: 'site/keys/cl-10.crm.example.json' }));
+  writeFileSync(join(s, 'site/keys/cl-9.crm.b.json'), JSON.stringify({ ...k, superseded_by: 'cl-99.crm.nobody@dinis' }));
+  writeFileSync(join(s, 'site/keys/cl-9.crm.c.json'), JSON.stringify({ ...k, superseded_by: '../../etc/passwd' }));
+  const by = Object.fromEntries(keyDates(s).map((x) => [x.file, x.superseded_by]));
+  assert.equal(by['site/keys/cl-9.crm.example.json'], 'site/keys/cl-10.crm.example.json');
+  assert.equal(by['site/keys/cl-9.crm.a.json'], 'site/keys/cl-10.crm.example.json');
+  assert.equal(by['site/keys/cl-9.crm.b.json'], null); assert.equal(by['site/keys/cl-9.crm.c.json'], null);
+  const people = withNewKeys(readPeople(s, () => {}), keyDates(s)), keysJson = teamKeys(people, siteKeys(s, people, keyDates(s)));
+  assert.equal(keysJson.find((x) => x.id === 'cl-9.crm.example').replaced_by, 'site/keys/cl-10.crm.example.json');
+  assert.equal(keysJson.find((x) => x.id === 'cl-9.crm.example').status, 'superseded');
   rmSync(s, { recursive: true, force: true });
 });
