@@ -436,7 +436,7 @@ export function renderPages(data) {
     // The workshop (org-task0061): /workshop/, /workshop/<id>/ and its frame, from crm/workshop/.
     ...(data.workshop?.experiments?.length ? workshopFiles(data.workshop.experiments, data.workshop.files || {}, page) : {}),
     // The team (org-task0090): /team/, /team/<id>/ and llms.txt, from site/data/team/ (people.mjs).
-    ...(data.people?.length ? peopleFiles(data.people) : {}),
+    ...(data.people?.length ? peopleFiles(data.people, data.otherKeys || []) : {}),
   };
   // The agent view beside each page (views.mjs): for the pages drawn from data, the same objects they render from.
   const { team = {}, repos = {}, decisions = {}, map = {} } = data;

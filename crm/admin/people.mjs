@@ -197,7 +197,19 @@ A sovereign website, made with the <a href="https://sovereignwebsite.org/">open 
 }
 
 // The files for /team/: { path: content }. people: [{ member, key }].
-export function peopleFiles(people) {
+// The entries of /team/keys.json: each profile's key as its QR carries it, then every other published key in this
+// repository's site/keys/ (others: [{ id, name, kind, key, newKey }], build-admin's siteKeys), so an agent's key is
+// offered as soon as it lands, before it has a profile (cl-4.crm.design's live check, 3 Dec 2026). Each says its key
+// file's own status, and replaced_by when git shows a newer key for the same role (newKeyOf). Public keys only.
+export function teamKeys(people, others = []) {
+  const row = (m, k, n) => { const q = JSON.parse(k.text); return { id: m.id, name: m.name, kind: m.kind, fp: q.fp, code: q.code, ...(k.status ? { status: k.status } : {}), ...(k.file ? { file: k.file } : {}), ...(n && !n.current ? { replaced_by: n.file } : {}) }; };
+  const listed = ordered(people.filter((x) => x.key?.text).map((x) => ({ ...x.member, _k: x.key, _n: x.newKey }))).map((m) => row(m, m._k, m._n));
+  const seen = new Set(listed.map((x) => x.fp));
+  const more = others.filter((o) => o.key?.text).map((o) => row(o, o.key, o.newKey)).filter((x) => /^sha256:[0-9a-f]{16}$/.test(x.fp || '') && !seen.has(x.fp) && seen.add(x.fp))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  return [...listed, ...more];
+}
+export function peopleFiles(people, others = []) {
   const members = people.map((x) => x.member);
   const files = {
     'team/index.html': publicPage({ path: '/team/', title: 'The team', description: 'The people and agents behind the CRM, each with a public profile and a key to share a vault with.', h1: 'The team',
@@ -207,7 +219,7 @@ export function peopleFiles(people) {
     // The keys the CRM's Share it offers (Dinis, 2 Dec 2026; design, 15:45 UTC): each member's public key, as its QR
     // carries it (the signing fingerprint and the k1 code), with name and kind. Public keys only.
     'team/keys.json': JSON.stringify({ schema: 'crm.team-keys/1', about: 'Public keys of the people and agents on /team/, for sharing a vault with them. Public keys only.',
-      keys: ordered(people.filter((x) => x.key?.text).map((x) => ({ ...x.member, _k: x.key }))).map((m) => { const q = JSON.parse(m._k.text); return { id: m.id, name: m.name, kind: m.kind, fp: q.fp, code: q.code }; }) }, null, 1) + '\n',
+      keys: teamKeys(people, others) }, null, 1) + '\n',
   };
   for (const { member: m, key, dead, newKey } of people) {
     files[`team/${m.id}/index.html`] = publicPage({ path: `/team/${m.id}/`, title: m.name, description: `${m.name}: ${m.role}.`.slice(0, 200), h1: m.name,
