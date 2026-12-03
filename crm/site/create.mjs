@@ -87,6 +87,27 @@ export function keysOfVault(v, vaultName) {
     return { fp: k.fp, code: k.code, name: String(p?.name || k.label || 'someone').slice(0, 80), kind: p?.type === 'agent' ? 'agent' : 'person', from: [`in ${String(vaultName || 'a vault').slice(0, 60)}`] };
   });
 }
+// Members who joined through onboarding (memberFile) carry only their signing fingerprint (person.keys[].fp), not the
+// k1 code a picture can be sealed to (cl-4.crm.admin-dev, 3 Dec 2026; cl-4.conductor.crm's option (a)). They are listed,
+// not offered: "their key is not here yet". Each becomes shareable only when a crm.key/1 record or /team/keys.json gives
+// the same fingerprint with a code (keyNotHere drops those). Never a made-up bundle.
+export function keylessOfVault(v, vaultName) {
+  const coded = new Set((v?.keys || []).filter((k) => k && K1.test(k.code || '')).map((k) => k.fp));
+  const out = [];
+  for (const p of v?.people || []) for (const k of Array.isArray(p?.keys) ? p.keys : []) {
+    if (!k || !FP.test(k.fp || '') || coded.has(k.fp)) continue;
+    out.push({ fp: k.fp, code: null, name: String((p.name && String(p.name).trim()) || (p.type === 'member' ? 'New member' : 'No name yet')).slice(0, 80), kind: p.type === 'agent' ? 'agent' : 'person', from: [`in ${String(vaultName || 'a vault').slice(0, 60)}`] });
+  }
+  return out;
+}
+// Of those, the ones still without a code anywhere this browser knows, not this browser, not already shared with, and no
+// agent for a people-only vault. One row per fingerprint, by name.
+export function keyNotHere(keyless, known, { myFp = '', shared = [], peopleOnly = true } = {}) {
+  const skip = new Set([myFp, ...(shared || []).map((x) => x?.fp), ...(known || []).map((k) => k?.fp)].filter(Boolean)), seen = new Set();
+  return (keyless || []).filter((k) => { if (skip.has(k.fp) || seen.has(k.fp) || (peopleOnly && k.kind === 'agent')) return false; seen.add(k.fp); return true; })
+    .sort((a, b) => a.name.localeCompare(b.name)).map((k) => ({ ...k, label: k.name }));
+}
+export const KEY_NOT_HERE_LINE = 'Ask each of them for their key QR picture, from the You page in their browser, and add it below.';
 export function teamKnown(list) {
   return (Array.isArray(list) ? list : []).filter((t) => t && FP.test(t.fp || '') && K1.test(t.code || '') && ['person', 'agent'].includes(t.kind))
     .map((t) => ({ fp: t.fp, code: t.code, name: String(t.name || t.id || 'someone').slice(0, 80), kind: t.kind, from: ['on the team page'] }));
@@ -116,7 +137,7 @@ export const NO_AGENTS_LINE = "Agents can't be added to a people-only vault.";
 
 // Screen 2. known: [{ fp, label, code }] people whose keys this browser knows (verified keys in the open vault); added:
 // people added here by their QR picture; codes: the sealed pictures once made ([{ label, src }]).
-export function shareScreen({ vault, known = [], added = [], codes = null, shareFrom = false }) {
+export function shareScreen({ vault, known = [], added = [], codes = null, shareFrom = false, waiting = [] }) {
   if (!shareFrom) return `<h1>Share it</h1>
   <p class="small muted">Step 2 of 3. Today only Dinis can give <strong>${esc(vault.name)}</strong> to another person's browser.</p>
   ${known.length ? `<p>Ask Dinis to share this vault with them:</p>
@@ -135,6 +156,9 @@ export function shareScreen({ vault, known = [], added = [], codes = null, share
   <p class="small muted">Step 2 of 3. Who else should hold <strong>${esc(vault.name)}</strong>? Each person you choose gets one QR picture that opens it in their browser.</p>
   ${all.length > 6 ? '<p><label class="small">Find someone <input id="cv-search" type="search" autocomplete="off"></label></p>' : ''}
   <fieldset class="ticks"><legend>People</legend>${all.map(row).join('') || '<p class="muted small">Nobody yet. Add someone by their QR picture.</p>'}${vault.created ? `<p class="small muted">${esc(NO_AGENTS_LINE)}</p>` : ''}</fieldset>
+  ${waiting.length ? `<section class="cv-waiting" aria-labelledby="cv-waiting-h"><h2 id="cv-waiting-h" class="small">In this vault, but their key is not here yet</h2>
+  <ul class="cv-who">${waiting.map((p) => `<li><span class="cv-who-name">${esc(p.label)}</span> <span class="small muted">${p.kind === 'agent' ? 'Agent' : 'Person'}${p.fp ? ` · <code>${esc(short(p.fp))}</code>` : ''}</span></li>`).join('')}</ul>
+  <p class="small muted">${esc(KEY_NOT_HERE_LINE)}</p></section>` : ''}
   <details class="add" id="cv-add"><summary>Add someone by their QR picture</summary>
     <p class="small">The picture of their key, from the You page in their browser.</p>
     <p><label class="small">Choose the picture <input id="cv-file" type="file" accept="image/*"></label> <button type="button" id="cv-paste" class="small">Paste the picture</button></p>
