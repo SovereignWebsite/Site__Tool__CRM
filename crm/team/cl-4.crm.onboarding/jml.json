@@ -5,151 +5,252 @@
   "account": "cl-4",
   "cell": "CRM",
   "session": "https://claude.ai/code/session_015gaHddBBaqDjAkKcxhZNTt",
-  "at": "2026-12-03T13:06Z",
+  "at": "2026-12-03T13:52Z",
+  "standard": "https://github.com/SovereignWebsite/Site__Agent__ABP/blob/dev/site/factory/dinis-cruz/account-d/jml/README.md",
+  "change": "",
   "checks": [
     {
       "group": "identity",
       "id": "name",
-      "label": "Signing name and role match",
+      "label": "Name as signed and session title",
       "status": "done",
-      "evidence": "git config user.name cl-4.crm.onboarding; commits carry Agent: cl-4.crm.onboarding@dinis",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "commit": "ac317b1",
+        "cmd": "git log -1 --format='%(trailers:key=Agent,valueonly)' ac317b1",
+        "out": "cl-4.crm.onboarding@dinis"
+      },
+      "note": "Session title: cl-4.crm.onboarding (SovereignWebsite) (list_sessions)."
     },
     {
       "group": "identity",
       "id": "session",
       "label": "Session link",
       "status": "done",
-      "evidence": "https://claude.ai/code/session_015gaHddBBaqDjAkKcxhZNTt",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "url": "https://claude.ai/code/session_015gaHddBBaqDjAkKcxhZNTt",
+        "path": "crm/team/cl-4.crm.onboarding/agent.json"
+      },
+      "note": "Replaces cl-1.crm.onboarding (account 1); its hand-over is crm/team/cl-1.crm.onboarding/now.md."
     },
     {
       "group": "identity",
       "id": "key-published",
-      "label": "Own signing key published",
+      "label": "Own signing key, public half published",
       "status": "done",
-      "evidence": "site/keys/cl-4.crm.onboarding.json on dev, added alone in commit f405bac (landed by cl-4.crm.keeper); signing sha256:b1a4cec55fe54bbd",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "path": "site/keys/cl-4.crm.onboarding.json",
+        "commit": "f405bac",
+        "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/site/keys/cl-4.crm.onboarding.json"
+      },
+      "note": "fingerprint sha256:4a6555692c38a08a, signing sha256:b1a4cec55fe54bbd; added alone in f405bac, landed on dev by cl-4.crm.keeper."
     },
     {
       "group": "identity",
       "id": "signing-verified",
-      "label": "Commits verify against that key",
+      "label": "A commit of this session verifies against that key alone",
       "status": "done",
-      "evidence": "node .github/ci/signers.mjs origin/dev HEAD: \"signed by a published agent key\" for this branch's commits; git verify-commit with the published key: Good signature for cl-4.crm.onboarding@dinis",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "commit": "ac317b1",
+        "cmd": "git -c gpg.ssh.allowedSignersFile=<file with only my published ssh key> verify-commit ac317b1",
+        "out": "Good \"git\" signature ... with ECDSA key"
+      },
+      "note": "node .github/ci/signers.mjs on dev also lists my commits as \"signed by a published agent key\"."
     },
     {
       "group": "identity",
       "id": "area",
-      "label": "agent.json, now.md, role.md, restart.md",
+      "label": "Area files and index entry",
       "status": "partial",
-      "evidence": "crm/team/cl-4.crm.onboarding/ on branch work/crm.onboarding.area",
-      "note": "Not yet landed; this repository has no factory index for agents."
+      "proof": "public",
+      "evidence": {
+        "path": "crm/team/cl-4.crm.onboarding/",
+        "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/team/cl-4.crm.onboarding/"
+      },
+      "note": "agent.json, now.md, role.md, restart.md and jml.json are there. Site__Tool__CRM has no site/factory/index.json, so no index entry; my home repository (Site__Agent__CRM) is not attached (see repos)."
     },
     {
       "group": "mandate",
       "id": "instructs",
       "label": "Who instructs",
       "status": "done",
-      "evidence": "Dinis Cruz, in this session only (start brief; CLAUDE.md line 1)",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "path": "crm/team/cl-4.crm.onboarding/role.md",
+        "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/team/cl-4.crm.onboarding/role.md"
+      },
+      "note": "Dinis Cruz, in this session only (role.md \"Who\"; CLAUDE.md line 1)."
     },
     {
       "group": "mandate",
       "id": "mandate",
-      "label": "What started me",
+      "label": "The words that started me",
       "status": "done",
-      "evidence": "Started by cl-4.conductor.crm (https://claude.ai/code/session_015gaHdbCdadytR9EjE8f6TB) at Dinis's word, 3 Dec 2026 about 13:03 UTC: \"restart design and onboarding on cl-4\"; 13:05 UTC: \"it is the conductor responsibility to start the sessions inside its area\"",
-      "note": ""
+      "proof": "session",
+      "evidence": {
+        "quote": "restart design and onboarding on cl-4",
+        "source": "Dinis, 3 Dec 2026 about 13:03 UTC, in cl-4.conductor.crm (session_015gaHdbCdadytR9EjE8f6TB); relayed in my start brief",
+        "tool": "start brief"
+      },
+      "note": "A relay: I did not see it at source. Also 13:05 UTC: \"it is the conductor responsibility to start the sessions inside its area\"."
     },
     {
       "group": "mandate",
-      "id": "cell",
-      "label": "Cell and reporting",
+      "id": "reports-to",
+      "label": "Reports to, and cell",
       "status": "done",
-      "evidence": "CRM cell; conductor cl-4.conductor.crm; code to cl-4.crm.keeper",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "path": "crm/team/cl-4.crm.onboarding/agent.json",
+        "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/team/cl-4.crm.onboarding/agent.json"
+      },
+      "note": "reports_to: cl-4.conductor.crm (Dinis Cruz instructs). CRM cell, account cl-4. Code goes to cl-4.crm.keeper."
     },
     {
       "group": "mandate",
       "id": "role",
-      "label": "What I own and never do",
+      "label": "What I do and never do",
       "status": "done",
-      "evidence": "crm/team/cl-4.crm.onboarding/role.md",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "path": "crm/team/cl-4.crm.onboarding/role.md",
+        "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/team/cl-4.crm.onboarding/role.md"
+      },
+      "note": "role.md has \"Owns\" and \"Never\"."
     },
     {
       "group": "policy",
       "id": "abp",
-      "label": "ABP read",
+      "label": "Each ABP in force read",
       "status": "done",
-      "evidence": "Site__Tool__CRM site/policy/abp.json, sha256 b30586c7df7d (dev 2a54303)",
-      "note": "Helper: may change crm/**, branches work/crm.<role>, merged by the keeper only."
+      "proof": "public",
+      "evidence": {
+        "items": [
+          {
+            "path": "site/policy/abp.json",
+            "sha256": "b30586c7df7ddeeb",
+            "repo": "SovereignWebsite/Site__Tool__CRM@02e8989",
+            "version": 1
+          }
+        ]
+      },
+      "note": "Mode: helper. Site__Agent__CRM ABP not read: repository not attached."
+    },
+    {
+      "group": "policy",
+      "id": "grant",
+      "label": "My role in each ABP",
+      "status": "done",
+      "proof": "public",
+      "evidence": {
+        "path": "site/policy/abp.json",
+        "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/site/policy/abp.json"
+      },
+      "note": "Site__Tool__CRM: helper (crm/**, branches work/crm.<role>, merged by the keeper only). Gated (owner's yes): site/policy/**, .github/**, site/CNAME, CLAUDE.md. Two of my branches touched site/ (site/keys, site/data/team); the keeper landed them."
     },
     {
       "group": "policy",
       "id": "claude-md",
-      "label": "CLAUDE.md read",
+      "label": "Each CLAUDE.md read",
       "status": "done",
-      "evidence": "Site__Tool__CRM CLAUDE.md, sha256 d3b055dcb4aa (dev 2a54303)",
+      "proof": "public",
+      "evidence": {
+        "items": [
+          {
+            "path": "CLAUDE.md",
+            "sha256": "d3b055dcb4aa6902",
+            "repo": "SovereignWebsite/Site__Tool__CRM@02e8989"
+          }
+        ]
+      },
       "note": "Site__Agent__CRM CLAUDE.md not read: repository not attached."
     },
     {
       "group": "policy",
-      "id": "gated",
-      "label": "Paths that need the owner's yes",
+      "id": "hold",
+      "label": "No HOLD.md",
       "status": "done",
-      "evidence": "abp.json roles.keeper.needs_owner_yes: site/policy/**, .github/**, site/CNAME, CLAUDE.md",
+      "proof": "public",
+      "evidence": {
+        "cmd": "test -e HOLD.md (Site__Tool__CRM clone at 02e8989)",
+        "out": "absent"
+      },
       "note": ""
     },
     {
-      "group": "access",
+      "group": "repositories",
       "id": "repos",
-      "label": "Repositories attached",
+      "label": "Repositories and access",
       "status": "partial",
-      "evidence": "SovereignWebsite/Site__Tool__CRM: push, add_repo status already_present; git push of work/crm.onboarding.key and work/crm.onboarding.member-key succeeded.",
-      "note": ""
-    },
-    {
-      "group": "access",
-      "id": "repo-site-agent-crm",
-      "label": "SovereignWebsite/Site__Agent__CRM (push)",
-      "status": "missing",
-      "evidence": "add_repo access push, 3 Dec about 13:03 UTC: \"Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access].\" Not retried; sent to cl-4.conductor.crm.",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "commit": "ac317b1",
+        "tool": "add_repo, access push, 3 Dec about 13:03 UTC",
+        "result": "Site__Tool__CRM: already_present (push; branches work/crm.onboarding.* pushed). Site__Agent__CRM: \"Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access].\""
+      },
+      "note": "Push to Site__Tool__CRM shown by pushed work branches (key, member-key, area, accept-join, profile). Site__Agent__CRM missing, refusal quoted; sent to cl-4.conductor.crm. Not retried."
     },
     {
       "group": "access",
       "id": "connectors",
-      "label": "Connectors used",
-      "status": "done",
-      "evidence": "None used. Attached to the session but not used: Drive, Gmail, Calendar, Meetings, Docs.",
-      "note": "Never send an email or message to a person."
+      "label": "Connectors attached, granted, used",
+      "status": "partial",
+      "proof": "session",
+      "evidence": {
+        "tool": "session tool list",
+        "result": "Claude Docs, Gmail, Google Calendar, Google Drive, Meetings, certified queries attached"
+      },
+      "note": "None granted to me and none used. Attached and unused."
     },
     {
       "group": "access",
       "id": "secrets",
-      "label": "Secrets held",
+      "label": "Secrets held (names only)",
       "status": "done",
-      "evidence": "This session's agent key only: ~/.sw-secret and ~/.sg-send, mode 600, in this container; never printed or committed.",
-      "note": ""
+      "proof": "public",
+      "evidence": {
+        "path": "tools/setup-signing.sh"
+      },
+      "note": "This session's signing key and its sgit passphrase in ~/.sw-secret and ~/.sg-send, mode 600; never printed or committed."
     },
     {
       "group": "access",
       "id": "vaults",
       "label": "Vaults",
       "status": "n/a",
-      "evidence": "None. Nothing is sealed to this session's key.",
-      "note": "m330f3fd (CRM team vault) was sealed to the account 1 key only (cl-1 hand-over); re-sharing is Dinis's call."
+      "proof": "session",
+      "evidence": {
+        "tool": "send_message from cl-4.conductor.crm, 3 Dec about 13:29 UTC",
+        "result": "org-dec00020: your key goes in the m330f3fd re-seal batch via cl-4.maestro"
+      },
+      "note": "None held now. m330f3fd (CRM team vault) was sealed only to the ended account 1 key."
     },
     {
       "group": "access",
       "id": "schedules",
-      "label": "Scheduled wakes",
+      "label": "Scheduled tasks that wake me",
       "status": "n/a",
-      "evidence": "None; this agent never starts sessions or schedules.",
-      "note": ""
+      "proof": "session",
+      "evidence": {
+        "tool": "none created"
+      },
+      "note": "Messages wake me; I never start schedules."
+    },
+    {
+      "group": "access",
+      "id": "sessions",
+      "label": "May I start or archive sessions, on whose word",
+      "status": "n/a",
+      "proof": "session",
+      "evidence": {
+        "quote": "never start sessions or schedules",
+        "source": "my start brief, 3 Dec 2026",
+        "tool": "start brief"
+      },
+      "note": "Not a maestro or conductor."
     }
   ]
 }
