@@ -1,5 +1,6 @@
 // Browser check of the outbox (demo): log in, write an email to a demo person from their company page, sign it off
-// with this browser's key for a batch, and see "Signed off by you". Nothing is written anywhere and nothing is sent.
+// with this browser's key for a batch, and see "Signed off by you"; the Gmail tool's sending rules let it through.
+// Nothing is written anywhere and nothing is sent.
 //   node crm/tests/browser-outbox.cjs <folder for shots>   (built site at :8765)   By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
 const { chromium } = require('playwright'); const S = process.argv[2];
 (async () => {
@@ -13,6 +14,13 @@ const { chromium } = require('playwright'); const S = process.argv[2];
   await p.click('#write-email button[type=submit]'); await p.waitForSelector('#w-go'); console.log('write:', await p.textContent('#pending h2'));
   await p.click('#w-go'); await p.waitForTimeout(300);
   await p.goto(T + '#/outbox'); await p.waitForSelector('[data-approve]'); console.log('before:', await p.textContent('[data-apcheck]'));
+  // The Gmail tool's own sending rules ran on it (cl-8.crm.email, 3 Dec 2026): a good draft is not refused, and the page
+  // names the Gmail tool and its daily limit.
+  const ob = await p.textContent('main');
+  if (!/Gmail tool/.test(ob) || !/Sent today: \d+ of the Gmail tool's 20 a day/.test(ob)) throw new Error('the Outbox does not name the Gmail tool and its limit');
+  if (await p.locator('[data-refused]').count()) throw new Error('a good draft is refused: ' + await p.textContent('[data-refused]'));
+  if (/Email Cell/.test(ob)) throw new Error('the Outbox still names the Email Cell');
+  console.log('gmail rules: passed');
   await p.click('[data-approve]'); await p.waitForSelector('#w-go', { timeout: 20000 }); console.log('sign:', await p.textContent('#pending h2'));
   await p.click('#w-go'); await p.locator('[data-apcheck]').filter({ hasText: /by you|another|Changed/ }).first().waitFor({ state: 'attached', timeout: 20000 }); // a locator: CI's Playwright 1.49 polls waitForFunction with eval, which the CSP refuses
   console.log('after:', await p.textContent('[data-apcheck]'));

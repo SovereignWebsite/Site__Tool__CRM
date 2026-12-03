@@ -1247,6 +1247,13 @@ export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to
   return [{ path: `drafts/${id}.json`, record: d, text: JSON.stringify(d, null, 2) + '\n' }];
 }
 export const approvalFile = (a) => ({ path: `drafts/${a.draft_id}.approved.json`, record: a, text: JSON.stringify(a, null, 2) + '\n' });
+// The Gmail tool's sending rules (its send.js, vendored unedited in crm/vendor/gmail-send/) read an email as meta.json and a
+// text. gmailMeta is an outbox draft in that shape: the Outbox runs the same rules before a person signs a draft off, so
+// nothing is signed that the Gmail tool would refuse; the Gmail tool runs them again when it sends. The CRM never sends.
+export const gmailMeta = (d) => ({ to: d?.to || [], subject: d?.subject || '', status: 'draft', ...(d?.in_reply_to ? { in_reply_to: d.in_reply_to } : {}) });
+// How many outbox emails sent/ records as sent on a day (yyyy-mm-dd, UTC), simulated sends included: the Gmail tool's
+// daily limit counts at send time, so the Outbox only shows it.
+export const sentOnDay = (v, day) => (v.sent || []).filter((r) => String(r?.sent_at || '').startsWith(String(day).slice(0, 10))).length;
 
 // Reached before? (Dinis, 24 Nov 2026, via a.maestro: "people I sent a nudge ... because I don't want to send a nudge to
 // people that [I nudged] before".) Every time we reached out to this person (or, with no person, to the company): logged
