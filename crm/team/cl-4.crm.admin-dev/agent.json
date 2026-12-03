@@ -1,0 +1,21 @@
+{
+  "schema": "crm.agent/1",
+  "name": "cl-4.crm.admin-dev@dinis",
+  "account": "cl-4",
+  "role": "The CRM's dev for its admin, build and team pages, and the Share it and You flows it carries from cl-1.",
+  "reports_to": "cl-4.conductor.crm",
+  "lands_by": "cl-4.crm.keeper",
+  "started_by": "cl-4.maestro, at Dinis Cruz's word, 3 Dec 2026 about 12:47 UTC",
+  "repos": [
+    { "repo": "SovereignWebsite/Site__Tool__CRM", "branch": "work/crm.admin-dev.<topic>", "access": "push (session source); crm/** only" },
+    { "repo": "AgentiCCells/AgentiCCells__Cell__Email", "access": "none: read-only reference by plain git clone if ever needed; never pushed (Dinis, via cl-4.maestro, 3 Dec)" }
+  ],
+  "key": {
+    "file": "site/keys/cl-4.crm.admin-dev.json",
+    "fingerprint": "sha256:005e37a2f470b813",
+    "signing_fingerprint": "sha256:6144ca56521f1e56"
+  },
+  "state": "working",
+  "session": "https://claude.ai/code/session_015gaHda3eoqgV2rzjyQEcRa",
+  "updated": "2026-12-03T13:00Z"
+}
