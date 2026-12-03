@@ -41,6 +41,16 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       return out;
     });
     for (const [t, r] of Object.entries(edges)) check(r >= 3, `${at} ${t}: the search box's edge is ${r.toFixed(2)}:1 against the page, under 3:1`);
+    // No box round the people (design, 3 Dec 2026): no border, the legend a small heading, the agents line inside, last.
+    const box = await p.evaluate(() => {
+      const f = document.querySelector('fieldset.cv-people'), cs = getComputedStyle(f), lg = getComputedStyle(f.querySelector('legend'));
+      const last = [...f.children].pop(), rows = f.querySelectorAll('.cv-row');
+      return { border: ['Top', 'Right', 'Bottom', 'Left'].map((s) => cs[`border${s}Width`]).join(' '), legend: lg.fontWeight, lastIsLine: /Agents can't be added/.test(last.textContent),
+        lineAfterRows: rows.length > 0 && (rows[rows.length - 1].compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING) > 0 };
+    });
+    check(box.border === '0px 0px 0px 0px', `${at}: the people fieldset has a border (${box.border})`);
+    check(Number(box.legend) >= 600, `${at}: the legend is not a small heading (weight ${box.legend})`);
+    check(box.lastIsLine && box.lineAfterRows, `${at}: the agents line is not inside the fieldset under the last row`);
     const foot = await p.$eval('footer.foot', (e) => e.textContent.replace(/\s+/g, ' '));
     check(/work in progress by the CRM team's conductor/.test(foot) && !/cl-\d+\.conductor/.test(foot), `${at}: footer "${foot.slice(0, 120)}"`);
     check(!(await p.$('.fb-fab')), `${at}: a floating Feedback button is there`);
@@ -52,5 +62,5 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
   }
   await b.close();
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-design-fixes (no floating Feedback, in the Menu up to 640 px, footer button kept; dark search box with a 3:1 edge in every theme; footer names the role; light and dark, 390, 620 and 1440)');
+  console.log('PASS: browser-design-fixes (no floating Feedback, in the Menu up to 640 px, footer button kept; dark search box with a 3:1 edge in every theme; no box round the people; footer names the role; light and dark, 390, 620 and 1440)');
 })().catch((e) => { console.error(e); process.exit(2); });
