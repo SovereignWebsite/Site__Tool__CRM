@@ -204,11 +204,17 @@ export function newInitiativeFiles(v, { title, about, owner, newId, at }) {
   if (!String(owner || '').trim()) throw new Error('An initiative needs an owner');
   return initiativeFile(v, { id: newId('i'), title, about, owner: owner.trim(), stage: 'open', at });
 }
-export function initiativeStageFiles(v, id, stage, at) {
+// A stage change keeps its own history line: who (by, and by_id when the browser knows the person id), when, and
+// fields ['stage'] (cl-8.security gen 2's follow-up: before, a stage change left no who and when on the initiative).
+export function initiativeStageFiles(v, id, stage, at, { by = '', by_id = '' } = {}) {
   const i = (v.initiatives || []).find((x) => x.id === id);
   if (!i) throw new Error(`no such initiative ${id}`);
   if (i.stage === stage) throw new Error(`It is already ${iniStage(stage)}`);
-  return initiativeFile(v, { ...i, stage, at });
+  if (!String(by).trim()) throw new Error('say who you are first (your name)');
+  const [f] = initiativeFile(v, { ...i, stage, at });
+  const line = { at: f.record.updated_at, by: String(by).trim(), ...(String(by_id).trim() ? { by_id: String(by_id).trim() } : {}), change: 'edit', fields: ['stage'] };
+  const record = { ...f.record, history: [...(f.record.history || []), line] };
+  return [{ ...f, record, text: JSON.stringify(record, null, 2) + '\n' }];
 }
 
 // ===== Tasks: taking one, and its history =====

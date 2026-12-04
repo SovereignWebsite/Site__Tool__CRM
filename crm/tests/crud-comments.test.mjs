@@ -43,7 +43,7 @@ test('delete is a tombstone: a deleted blocker is no longer open, its reply stil
   assert.equal(M.openBlockers(x.v, 'initiative', 'i-madeup01').length, 1);
   assert.throws(() => M.deleteRecordFiles(x.v, 'comment', 'c-made0001', { by: 'Sam Member', by_id: SAM, at: AT(10) }), /only the person who wrote/);
   const [d] = x.put(M.deleteRecordFiles(x.v, 'comment', 'c-made0001', { by: 'Pat Maker', by_id: PAT, at: AT(10) }));
-  assert.deepEqual(d.record.deleted, { at: AT(10), by: 'Pat Maker' }); assert.equal(d.record.text, 'A made-up blocker');
+  assert.deepEqual(d.record.deleted, { at: AT(10), by: 'Pat Maker', by_id: PAT }); assert.equal(d.record.text, 'A made-up blocker');
   assert.equal(M.openBlockers(x.v, 'initiative', 'i-madeup01').length, 0);
   assert.ok(!x.v.comments.some((c) => c.id === 'c-made0001') && M.goneRecord(x.v, 'comment', 'c-made0001'));
   assert.deepEqual(M.checkCrm(x.v), []); // c-made0003 replies to it and still checks

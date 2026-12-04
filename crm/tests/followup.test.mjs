@@ -65,7 +65,7 @@ test('initiatives: start, join, leave, change stage, each with a plain summary',
   assert.match(FU.initiativeSummary(v, leave, 'leave'), /Example Ltd leaves Pilots/);
   v = write(files, leave);
   assert.throws(() => FU.initiativeStageFiles(v, id, 'open', AT), /already Open/);
-  assert.match(FU.initiativeSummary(v, FU.initiativeStageFiles(v, id, 'done', AT), 'stage'), /becomes Done/);
+  assert.match(FU.initiativeSummary(v, FU.initiativeStageFiles(v, id, 'done', AT, { by: 'Pat Maker' }), 'stage'), /becomes Done/);
 });
 
 test('taking a task, its Taken by line, and Tagged you on Today', () => {

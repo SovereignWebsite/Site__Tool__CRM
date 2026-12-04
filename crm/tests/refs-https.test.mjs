@@ -104,3 +104,23 @@ test('history lines carry by_id when the browser knows the person id; without on
   assert.ok(!('by_id' in o.record.history.at(-1)) && !('by_fp' in o.record.history.at(-1)));
   assert.deepEqual(M.checkCrm(x.v), []);
 });
+
+// cl-8.security gen 2's points (4 Dec 2026), by cl-8.crm.vault-share-2@dinis. Made-up hosts and people only.
+test('names that only work inside a home or office are refused too', () => {
+  for (const bad of ['https://wiki.internal/', 'https://nas.lan/', 'https://router.home.arpa/', 'https://box.localdomain/', 'https://hr.intranet/', 'https://files.corp/', 'https://CORP./'])
+    assert.equal(M.parseHttpsRef(bad), null, bad);
+  for (const ok of ['https://internal.example.org/', 'https://corp.example.com/', 'https://example.lane.example.org/']) assert.ok(M.parseHttpsRef(ok), ok);
+});
+
+test('a delete mark keeps by_id; an initiative stage change writes its own history line with by_id', async () => {
+  const FU = await import('../site/followup.mjs');
+  const x = vault(), w = (h) => ({ by: 'Pat Maker', by_id: 'p-madeup01', at: AT(h) });
+  const [t] = x.put(M.newTaskFiles(x.v, { title: 'A made-up task to delete', newId, ...w(7) }));
+  const [d] = x.put(M.deleteRecordFiles(x.v, 'task', t.record.id, w(8)));
+  assert.deepEqual(d.record.deleted, { at: AT(8), by: 'Pat Maker', by_id: 'p-madeup01' });
+  const [s] = x.put(FU.initiativeStageFiles(x.v, 'i-madeup01', 'parked', AT(9), { by: 'Pat Maker', by_id: 'p-madeup01' }));
+  assert.deepEqual(s.record.history.at(-1), { at: AT(9), by: 'Pat Maker', by_id: 'p-madeup01', change: 'edit', fields: ['stage'] });
+  assert.equal(x.v.initiatives[0].stage, 'parked');
+  assert.throws(() => FU.initiativeStageFiles(x.v, 'i-madeup01', 'open', AT(10)), /say who you are/);
+  assert.deepEqual(M.checkCrm(x.v), []);
+});

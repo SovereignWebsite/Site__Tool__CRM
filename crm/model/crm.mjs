@@ -2584,7 +2584,7 @@ export function deleteRecordFiles(v, type, id, { by, by_id = '', at }) {
   if (!r) throw new Error(goneRecord(v, type, id) ? `that ${type} is already deleted` : `no such ${type} ${id}`);
   const w = who(by, at, by_id);
   if (type === 'comment') authorOnly(r, { by: w.by, by_id });
-  return [fileOf(pathOf(v, type, id), { ...r, deleted: { at: w.at, by: w.by }, ...(type === 'comment' ? {} : { updated_at: w.at }), history: [...(r.history || []), line(type, r, { ...w, change: 'deleted' })] })];
+  return [fileOf(pathOf(v, type, id), { ...r, deleted: { at: w.at, by: w.by, ...(w.by_id ? { by_id: w.by_id } : {}) }, ...(type === 'comment' ? {} : { updated_at: w.at }), history: [...(r.history || []), line(type, r, { ...w, change: 'deleted' })] })];
 }
 export function restoreRecordFiles(v, type, id, { by, by_id = '', at }) {
   if (!['task', 'initiative', 'comment'].includes(type)) throw new Error(`only a task, an initiative or a comment can be restored here, not ${type}`);
@@ -2895,10 +2895,14 @@ export const HTTPS_REF_MAX = 2000;
 // A link's host must be a public name (cl-8.security's follow-up): no IP literal (IPv4 in any form the browser reads,
 // which new URL() turns into dotted form, or IPv6 in brackets), no localhost, no *.localhost and no .local (mDNS) name, so
 // a pressed link cannot point at the reader's own machine or network. Needs a dot. By cl-8.crm.vault-share-2@dinis.
+// Names that only mean something inside a home, office or machine (cl-8.security gen 2's follow-up): refused too.
+const PRIVATE_SUFFIXES = ['localhost', 'local', 'internal', 'lan', 'home.arpa', 'localdomain', 'intranet', 'corp'];
+// A public name can still resolve to a private address (DNS rebinding); a browser cannot check that, and it is accepted
+// because the CRM never loads a link: a person has to press it.
 function publicHost(h) {
   const n = String(h || '').toLowerCase().replace(/\.$/, '');
   if (!n || n.startsWith('[') || n.includes(':') || /^[\d.]+$/.test(n) || /^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+))*$/.test(n)) return false;
-  if (n === 'localhost' || n.endsWith('.localhost') || n === 'local' || n.endsWith('.local')) return false;
+  if (PRIVATE_SUFFIXES.some((x) => n === x || n.endsWith('.' + x))) return false;
   return n.includes('.');
 }
 export function parseHttpsRef(s) {
