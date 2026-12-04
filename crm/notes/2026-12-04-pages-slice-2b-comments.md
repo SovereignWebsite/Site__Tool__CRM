@@ -11,6 +11,7 @@
 
 ## What it does not do
 - You cannot edit or delete someone else's comment: only its author can.
+- Its author is matched by person id (the key you signed in with), never by the name typed. An old comment with no person id is read-only, with a line saying why; your vault's owner can say whose it is once ("Say whose it is", kept in its history), and then its author can edit it. Follow-up of 4 Dec 2026, asked for by cl-8.security.
 - Nothing leaves your browser except the encrypted write to your vault. A call request's people and times stay in its record, inside the encrypted vault.
 - Writing needs your vault's access token; without one the vault is read-only here, and the page says so.
 

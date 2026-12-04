@@ -3,7 +3,9 @@
 // Pat (who wrote a blocker and a call request) edits the blocker's text and tags Sam, moves the call request's time,
 // deletes the blocker (no longer open; listed under Deleted comments with Restore; the file stays, marked deleted) and
 // restores it. Sam's comment shows Pat no Edit or Delete. Each write goes through Show what will be written. The vault
-// keeps who and when on each record's history. All data is made up. At 390 and 1440.
+// keeps who and when on each record's history. Author by person id only (cl-8.security: a display name is not an identity):
+// an old comment with Pat's name but no person id shows Pat no Edit or Delete, with a line saying why; Pat, as the vault's
+// owner (owner_fp), says whose it is, and then Edit appears. All data is made up. At 390 and 1440.
 //   node crm/tests/browser-crud-comments.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-8.crm.vault-share@dinis, 4 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
@@ -46,6 +48,7 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
       put(M.commentFile(v, { id: 'c-made0001', on, kind: 'blocker', text: 'A made-up blocker', by: 'Pat Maker', by_id: 'p-pat00001', at: at(7) }));
       put(M.commentFile(v, { id: 'c-made0002', on, kind: 'call', text: 'A made-up call request', by: 'Pat Maker', by_id: 'p-pat00001', at: at(8), call: { with: ['p-sam00001'], slots: [at(12)] } }));
       put(M.commentFile(v, { id: 'c-made0003', on, kind: 'comment', text: 'Sam made this up', by: 'Sam Member', by_id: 'p-sam00001', at: at(9) }));
+      put(M.commentFile(v, { id: 'c-made0004', on, kind: 'comment', text: 'An old made-up note, no person id', by: 'Pat Maker', at: at(9) }));
       await V.writeFiles(vault, token, out.map(({ path, text }) => ({ path, text })));
       return key.split(':').pop();
     }, { token: TOKEN });
@@ -93,9 +96,21 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
     check(!!(await P.$('#c-c-made0001')) && (await text(P, '.comments .warn')).includes('1 open blocker'), `${width} 4. not restored`);
     r = await rec('c-made0001');
     check(r && !r.deleted && JSON.stringify(r.history.map((h) => h.change)) === JSON.stringify(['edit', 'deleted', 'restored']), `${width} 4. history: ${JSON.stringify(r?.history)}`);
+    // 5. An old comment with Pat's name but no person id: read-only, with the line; Pat (the owner) says whose it is.
+    await page();
+    check(!(await P.$('#c-c-made0004 [data-delete="comment"]')) && !(await P.$('#c-c-made0004 form[data-c-edit]')), `${width} 5. Edit/Delete on an old comment by name`);
+    check((await text(P, '#c-c-made0004 .no-author-id')).startsWith('Written before comments kept a person id, so nobody can edit or delete it here.'), `${width} 5. line: ${await text(P, '#c-c-made0004 .no-author-id')}`);
+    await P.$eval('#c-c-made0004 details.c-claim', (d) => { d.open = true; });
+    await P.selectOption('#c-c-made0004 [name="cc-person"]', 'p-pat00001');
+    await P.click('#c-c-made0004 form[data-c-claim] [type=submit]');
+    check(/Written by Pat Maker, as the vault's owner says/.test(await text(P, '#pending')), `${width} 5. panel: ${await text(P, '#pending')}`);
+    await write(); await page();
+    r = await rec('c-made0004');
+    check(r?.by_id === 'p-pat00001' && JSON.stringify(r.history) === JSON.stringify([{ at: r.history[0].at, by: 'Pat Maker', change: 'claimed', fields: ['by_id'] }]), `${width} 5. vault: ${JSON.stringify(r)}`);
+    check(!!(await P.$('#c-c-made0004 form[data-c-edit]')) && !(await P.$('#c-c-made0004 .no-author-id')), `${width} 5. no Edit after the claim`);
     await ctx.close();
   }
   await b.close();
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-crud-comments (author-only Edit and Delete; a blocker edited and tagged, a call request moved, the blocker deleted as a tombstone and restored; history in the vault; at 390 and 1440)');
+  console.log('PASS: browser-crud-comments (author-only Edit and Delete; a blocker edited and tagged, a call request moved, the blocker deleted as a tombstone and restored; history in the vault; an old comment read-only by name until the owner says whose it is; at 390 and 1440)');
 })().catch((e) => { console.error(e); process.exit(2); });

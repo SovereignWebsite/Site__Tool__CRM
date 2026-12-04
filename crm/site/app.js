@@ -15,7 +15,7 @@ import * as OBS from './observe.js'; // the observability lane (crm.event/1): on
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
-import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, editCommentFiles, deleteRecordFiles, restoreRecordFiles, goneRecord } from './crm.mjs';
+import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, editCommentFiles, deleteRecordFiles, restoreRecordFiles, claimCommentFiles, goneRecord } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as FB_ from './feedback.mjs'; // Feedback with pasted screenshots (org-task0089)
@@ -1302,7 +1302,7 @@ function initiativePageCrud(id) {
   if (!i) { const g = goneRecord(V, 'initiative', id); if (g) return CRUD.gonePage('initiative', g, { canEdit: canEdit(), back: trailBack() }); }
   return FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage, who: readerWho() }) + (i && canEdit() ? CRUD.initiativeEditSection(V, i, { me: me() }) : '') + (i ? CRUD.historySection(i) : '');
 }
-const readerWho = () => ({ pid: myPersonId() || '', name: me() });
+const readerWho = () => ({ pid: myPersonId() || '', name: me(), owner: MODE === 'vault' && OWNS === 'owner' }); // owner: by owner_fp only
 function wireCrud() {
   const prep = (el, title, make, what) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const w = el?.querySelector?.('.warn') || $('#form-error'); if (w) w.textContent = e.message; else alert(e.message); return; } ask(title, () => files, CRUD.changeSummary(V, files, what)); };
   const ticked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value);
@@ -1316,6 +1316,8 @@ function wireCrud() {
   const iso = (local) => (local ? new Date(local.length === 16 ? local + ':00Z' : local).toISOString() : '');
   for (const f of document.querySelectorAll('form[data-c-edit]')) f.addEventListener('submit', (ev) => { ev.preventDefault(); const id = f.dataset.cEdit, slot = f.querySelector('[name="ce-slot"]');
     prep(f, 'Change this comment?', () => editCommentFiles(V, id, { text: f.querySelector('[name="ce-text"]').value, tagged: ticked(`ce-tag-${id}`), ...(slot ? { call_with: ticked(`ce-with-${id}`), call_slots: slot.value ? [iso(slot.value)] : [] } : {}) }, w()), 'edit'); });
+  for (const f of document.querySelectorAll('form[data-c-claim]')) f.addEventListener('submit', (ev) => { ev.preventDefault();
+    prep(f, 'Say whose this comment is?', () => claimCommentFiles(V, f.dataset.cClaim, { person: f.querySelector('[name="cc-person"]').value }, { by: me(), at: nowIso(), fp: MY_FP }), 'claim'); });
   for (const b of document.querySelectorAll('[data-delete]')) b.addEventListener('click', () => prep(b.closest('details'), `Delete this ${b.dataset.delete}?`, () => deleteRecordFiles(V, b.dataset.delete, b.dataset.id, w()), 'delete'));
   for (const b of document.querySelectorAll('[data-restore]')) b.addEventListener('click', () => prep(b.closest('main') || null, `Restore this ${b.dataset.restore}?`, () => restoreRecordFiles(V, b.dataset.restore, b.dataset.id, w()), 'restore'));
 }

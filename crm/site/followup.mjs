@@ -46,7 +46,7 @@ function commentItem(v, c, all, canEdit, who = null) {
   const tags = [...(c.tagged || [])].map((id) => esc(personName(v, id))).join(', ');
   const withWho = (c.call?.with || []).map((id) => esc(personName(v, id))).join(', ');
   const mine = canEdit && isAuthorOf(c, who);
-  const acts = canEdit ? `<p class="c-acts"><button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}">Reply</button>${open ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}" data-c-as="resolved">Mark resolved</button>` : ''}${open === 'call' ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="call" data-c-as="book">Book the call</button>` : ''}${mine ? ` <button type="button" class="small quiet" data-delete="comment" data-id="${esc(c.id)}">Delete</button>` : ''}</p>${mine ? commentEditForm(v, c) : ''}` : '';
+  const acts = canEdit ? `<p class="c-acts"><button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}">Reply</button>${open ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}" data-c-as="resolved">Mark resolved</button>` : ''}${open === 'call' ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="call" data-c-as="book">Book the call</button>` : ''}${mine ? ` <button type="button" class="small quiet" data-delete="comment" data-id="${esc(c.id)}">Delete</button>` : ''}</p>${mine ? commentEditForm(v, c) : ''}${noIdNote(v, c, who)}` : '';
   return `<li class="comment" id="c-${esc(c.id)}"><p class="c-head">${badge(v, c)} <strong>${authorHtml(v, c)}</strong> <span class="small muted">${esc(day(c.at))}</span></p>
   <p class="c-text">${esc(c.text)}</p>${withWho ? `<p class="small">On the call: ${withWho}${(c.call.slots || []).length ? `; could be ${c.call.slots.map((s) => esc(when(s))).join(' or ')}` : ''}</p>` : ''}${tags ? `<p class="small muted">Tagged: ${tags}</p>` : ''}
   ${acts}${replies.length ? `<ul class="list replies">${replies.map((r) => commentItem(v, r, all, canEdit, who)).join('')}</ul>` : ''}</li>`;
@@ -56,7 +56,20 @@ function commentItem(v, c, all, canEdit, who = null) {
 // Slice 2b (record 2026-12-04__crm-feature-requests-final, item 2): the author of a comment, blocker or call request may
 // edit its text, tags and, for a call, who is on it and when it could be, or delete it (a tombstone, restorable here).
 // who: { pid, name } of the reader. By cl-8.crm.vault-share@dinis, 4 Dec 2026.
-const isAuthorOf = (c, who) => !!who && (c.by_id ? !!who.pid && c.by_id === who.pid : !!who.name && String(c.by || '').trim().toLowerCase() === String(who.name).trim().toLowerCase());
+// By person id only (cl-8.security: a display name is not an identity). An old comment with no by_id is read-only, with a
+// plain line saying why; the vault's owner (who.owner, read from owner_fp) can say whose it is.
+const isAuthorOf = (c, who) => !!who && !!c.by_id && !!who.pid && c.by_id === who.pid;
+const NO_ID_LINE = 'Written before comments kept a person id, so nobody can edit or delete it here.';
+function claimForm(v, c, who) {
+  if (!who?.owner) return '';
+  const n = esc(c.id), name = String(c.by || '').trim().toLowerCase();
+  const people = [...(v.people || [])].sort((a, b) => (String(b.name || '').trim().toLowerCase() === name) - (String(a.name || '').trim().toLowerCase() === name) || String(a.name).localeCompare(String(b.name)));
+  return ` <details class="c-claim"><summary class="small">Say whose it is</summary><form class="open inline" data-c-claim="${n}" autocomplete="off">
+    <label>Written by <select name="cc-person">${people.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
+    <button type="submit">Show what will be written</button> <span class="warn"></span>
+    <span class="small muted">As the vault's owner. Its history keeps who said so and when.</span></form></details>`;
+}
+const noIdNote = (v, c, who) => (c.by_id ? '' : `<p class="small muted no-author-id">${NO_ID_LINE}${claimForm(v, c, who)}</p>`);
 const localTime = (t) => (t ? new Date(t).toISOString().slice(0, 16) : '');
 function checkedTicks(name, people, legend, chosen = []) {
   return `<fieldset class="ticks" data-ticks="${name}"><legend>${esc(legend)}</legend>${people.map((p) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(p.id)}"${chosen.includes(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('') || '<span class="muted small">Nobody to list yet.</span>'}</fieldset>`;
@@ -72,7 +85,7 @@ function commentEditForm(v, c) {
 function deletedComments(v, type, id, who) {
   const g = (v.gone?.comment || []).filter((c) => c.on?.type === type && c.on?.id === id);
   if (!g.length) return '';
-  return `<details class="record deleted-comments"><summary>Deleted comments <span class="small muted">${g.length}</span></summary><ul class="list">${g.map((c) => `<li><span class="small muted">${esc(c.kind)} by ${authorHtml(v, c)}, deleted on ${esc(day(c.deleted?.at))}</span>${isAuthorOf(c, who) ? ` <button type="button" class="small" data-restore="comment" data-id="${esc(c.id)}">Restore it</button>` : ''}</li>`).join('')}</ul></details>`;
+  return `<details class="record deleted-comments"><summary>Deleted comments <span class="small muted">${g.length}</span></summary><ul class="list">${g.map((c) => `<li><span class="small muted">${esc(c.kind)} by ${authorHtml(v, c)}, deleted on ${esc(day(c.deleted?.at))}</span>${isAuthorOf(c, who) ? ` <button type="button" class="small" data-restore="comment" data-id="${esc(c.id)}">Restore it</button>` : ''}${who ? noIdNote(v, c, who) : ''}</li>`).join('')}</ul></details>`;
 }
 export function commentsSection(v, type, id, { canEdit = false, who = null } = {}) {
   const all = commentsOn(v, type, id), top = all.filter((c) => !c.reply_to || !all.some((p) => p.id === c.reply_to));
