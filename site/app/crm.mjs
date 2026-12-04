@@ -2493,15 +2493,18 @@ export function initiativeFile(v, { id, title, owner, owner_id = '', about = '',
 // initiatives: every change keeps who and when on the record's history (and the vault keeps every earlier version of
 // the file); delete is a recoverable tombstone (deleted: { at, by }), never an erase. By cl-8.crm.vault-share@dinis,
 // 4 Dec 2026.
-const CHANGES = ['edit', 'deleted', 'restored'];
+const CHANGES = ['edit', 'deleted', 'restored', 'claimed'];
 const isGone = (r) => !!(r && typeof r === 'object' && r.deleted && typeof r.deleted === 'object');
 const live = (v, type) => (type === 'task' ? v.tasks : type === 'initiative' ? v.initiatives : type === 'comment' ? v.comments : null) || [];
 export const goneRecord = (v, type, id) => (v.gone?.[type] || []).find((x) => x.id === id) || null;
 const known = (v, type, id) => live(v, type).some((x) => x.id === id) || !!goneRecord(v, type, id);
 const pathOf = (v, type, id) => (type === 'task' ? taskPath(v, id) : type === 'comment' ? `crm/comments/${id}.json` : `crm/initiatives/${id}.json`);
-// A comment is changed only by its author: the person id it was written with, or, for one with no by_id, the same name.
-const isAuthor = (c, { by, by_id }) => (c.by_id ? !!by_id && c.by_id === by_id : String(c.by || '').trim().toLowerCase() === String(by || '').trim().toLowerCase());
-const authorOnly = (c, w) => { if (!isAuthor(c, w)) throw new Error('only the person who wrote a comment can change or delete it'); };
+// A comment is changed only by its author: the person id it was written with, matched to the signed-in member's id. A
+// display name is not an identity (cl-8.security, 4 Dec 2026), so a comment with no by_id is read-only until the vault's
+// owner says whose it is (claimCommentFiles). By cl-8.crm.vault-share@dinis.
+export const NO_AUTHOR_ID = 'this comment was written before comments kept a person id, so it cannot be changed here; the vault\'s owner can say whose it is';
+const isAuthor = (c, { by_id }) => !!c.by_id && !!by_id && c.by_id === by_id;
+const authorOnly = (c, w) => { if (!c.by_id) throw new Error(NO_AUTHOR_ID); if (!isAuthor(c, w)) throw new Error('only the person who wrote a comment can change or delete it'); };
 const fileOf = (path, record) => ({ path, record, text: JSON.stringify(record, null, 2) + '\n' });
 const sameList = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
 function line(type, r, { at, by, change, fields = [] }) {
@@ -2583,6 +2586,22 @@ export function restoreRecordFiles(v, type, id, { by, by_id = '', at }) {
   const errors = type === 'task' ? checkTask(v, rec) : type === 'comment' ? checkComment(v, rec) : checkInitiative(v, rec);
   if (errors.length) throw new Error(errors.join('; '));
   return [fileOf(pathOf(v, type, id), rec)];
+}
+// The vault's owner says whose an old comment (one with no by_id) is: by_id is set to that person, once, and the history
+// keeps who did it and when. Only the owner named by the manifest's owner_fp, read from this browser's signing key; a vault
+// with no owner_fp has no owner who can do this (a name is not an identity). A comment that has a by_id is never changed
+// here. Works on a deleted comment too, so its author can then restore it.
+export function claimCommentFiles(v, id, { person }, { by, at, fp = null }) {
+  const c = live(v, 'comment').find((x) => x.id === id) || goneRecord(v, 'comment', id);
+  if (!c) throw new Error(`no such comment ${id}`);
+  const w = who(by, at);
+  if (v?.manifest?.owner_fp == null || !isVaultOwner(v.manifest, { fp })) throw new Error('only the vault\'s owner can say whose a comment is');
+  if (c.by_id) throw new Error('that comment already says whose it is');
+  if (!(v.people || []).some((p) => p.id === person)) throw new Error(`no such person ${person || ''}`.trim());
+  const next = { ...c, by_id: person, history: [...(c.history || []), line('comment', c, { ...w, change: 'claimed', fields: ['by_id'] })] };
+  const errors = checkComment({ ...v, comments: (v.comments || []).filter((x) => x.id !== id) }, next);
+  if (errors.length) throw new Error(errors.join('; '));
+  return [fileOf(pathOf(v, 'comment', id), next)];
 }
 // A lead joins (or leaves) an initiative: the one lead file, other fields unchanged.
 export function leadInitiativesFile(v, org, { add = [], remove = [], at }) {
