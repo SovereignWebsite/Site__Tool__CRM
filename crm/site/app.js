@@ -24,6 +24,7 @@ import * as AV from './agentview.mjs'; // the one queue, and each page's agent v
 import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Show it is you, Waiting, Ready (org-task0063)
 import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
 import * as CV_ from './create.mjs';
+import * as NT from './notify.mjs';
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs'; // a shared vault's picture at level L when M is too small (create.mjs) // make a vault, then share it: #/create (org-task0081)
 import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
 
@@ -455,9 +456,14 @@ function writeEmailForm(c) {
 }
 
 // "For you": decisions sealed to this browser's key (crm/tools/seal-decision.mjs), answered here, signed with it.
+// Notifications (slice 1, signed record 2026-12-04__crm-feature-requests-final): worked out here from the open vault, ids
+// and fixed labels only; opening For you marks them seen in this browser (a time, nothing else).
+function notifyNow() { const pid = V ? myPersonId() : null; if (!pid) return null; return { pid, list: NT.notificationsFor(V, pid, { myName: me() }), seen: NT.lastSeen(store(), VAULT_ID, pid) }; }
 async function forYouPage() {
+  const nt = notifyNow(), notes = nt ? NT.notificationsSection(nt.list, nt.seen) : '';
+  if (nt) NT.markSeen(store(), VAULT_ID, nt.pid, NT.seenUpTo(nt.list));
   const r = await ME.forYou();
-  if (!r.loggedIn) return `<h1>For you</h1><p>Log in on <a href="#/me">You</a> first: questions for you are sealed to your browser's key, and only it can open them.</p>`;
+  if (!r.loggedIn) return `<h1>For you</h1>${notes}<p>Log in on <a href="#/me">You</a> first: questions for you are sealed to your browser's key, and only it can open them.</p>`;
   const groupsOf = (opts) => { const g = new Map(); opts.forEach((o, i) => { const m = /^(\w+)\s+([a-z])\)\s*(.*)$/s.exec(o); const k = m ? m[1] : 'choice', letter = m ? m[2] : String.fromCharCode(97 + i), text = m ? m[3] : o; if (!g.has(k)) g.set(k, []); g.get(k).push({ letter, text }); }); return g; };
   const one = (it) => {
     if (it.error) return `<section class="decision"><h2>${esc(it.id)}</h2><p class="warn">Could not open: ${esc(it.error)}</p></section>`;
@@ -474,7 +480,7 @@ async function forYouPage() {
     <button type="submit">Sign and send my answer</button> <span class="muted small" data-decst="${esc(d.id)}" role="status"></span></form></section>`;
   };
   const open = r.items.filter((x) => !x.answered && !x.error).length;
-  return `<h1>For you</h1><p>${r.items.length ? `${open} waiting for your answer.` : 'Nothing waiting for this browser.'}</p><p class="muted small">Questions are sealed to one browser's key. This browser's key is <code>${esc(r.fp || '')}</code>; a question sealed to the key of another device or browser opens only there.</p><p> Each question was sealed to this browser's key by the agent that asks; your answer is signed with it and goes back through the Requests lane.</p>${r.items.map(one).join('')}`;
+  return `<h1>For you</h1>${notes}${notes ? '<h2>Questions for you</h2>' : ''}<p>${r.items.length ? `${open} waiting for your answer.` : 'Nothing waiting for this browser.'}</p><p class="muted small">Questions are sealed to one browser's key. This browser's key is <code>${esc(r.fp || '')}</code>; a question sealed to the key of another device or browser opens only there.</p><p> Each question was sealed to this browser's key by the agent that asks; your answer is signed with it and goes back through the Requests lane.</p>${r.items.map(one).join('')}`;
 }
 async function forYouNote() {
   try { const r = await ME.forYou(); const n = r.items.filter((x) => !x.answered && !x.error).length; const el = $('#for-you-note');
@@ -548,6 +554,7 @@ function todayPage(query = '') {
   ${MODE === 'demo' && !demoMemberOn() && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
     <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
   <p id="for-you-note" hidden></p>
+  ${(() => { const nt = notifyNow(); const l = nt ? NT.todayLine(nt.list, nt.seen) : ''; return l ? `<p class="notify-today">${l}</p>` : ''; })()}
   ${FU.taggedLine(V, myPersonId())}
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
