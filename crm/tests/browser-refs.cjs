@@ -51,8 +51,9 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
     const rec = (path) => P.evaluate(async ({ vid, path }) => { const V = await import('./vault.js'), ME = await import('./me.js'); const f = await V.readAll(await V.openVault(await ME.vaultKey(vid))); return JSON.parse(f[path] || 'null'); }, { vid, path });
     const linkOk = async (where) => {
       const a = P.locator('section.links a'); check((await a.count()) === 1, `${width} ${where}: ${await a.count()} links`);
-      const attrs = await a.first().evaluate((x) => ({ href: x.getAttribute('href'), rel: x.getAttribute('rel'), ref: x.getAttribute('referrerpolicy'), text: x.textContent, target: x.getAttribute('target') })).catch(() => ({}));
-      check(attrs.href === LINK && attrs.text === LINK && attrs.rel === 'noopener noreferrer' && attrs.ref === 'no-referrer' && !attrs.target, `${width} ${where}: ${JSON.stringify(attrs)}`);
+      const attrs = await a.first().evaluate((x) => ({ href: x.getAttribute('href'), rel: x.getAttribute('rel'), ref: x.getAttribute('referrerpolicy'), text: x.textContent, target: x.getAttribute('target'), host: x.previousElementSibling?.matches('strong.link-host') ? x.previousElementSibling.textContent : null })).catch(() => ({}));
+      check(attrs.href === LINK && attrs.text === LINK && attrs.rel === 'noopener noreferrer nofollow' && attrs.ref === 'no-referrer' && !attrs.target && attrs.host === new URL(LINK).hostname, `${width} ${where}: ${JSON.stringify(attrs)}`);
+      check(await P.locator('section.links [data-for-agents]').count() === 1, `${width} ${where}: no line for agents`);
     };
 
     // 1. The task: a javascript: link is refused and named; nothing is written.
@@ -85,5 +86,5 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
   }
   await b.close();
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-refs (a javascript: link refused and named; an https link with & shown first, written, then an escaped text link with rel="noopener noreferrer" and no referrer on the task, initiative and lead pages; refs in the vault; history "links"; nothing fetched from the linked host; at 390 and 1440)');
+  console.log('PASS: browser-refs (a javascript: link refused and named; an https link with & shown first, written, then an escaped text link, its host first in bold, with rel="noopener noreferrer nofollow", no referrer and a line for agents, on the task, initiative and lead pages; refs in the vault; history "links"; nothing fetched from the linked host; at 390 and 1440)');
 })().catch((e) => { console.error(e); process.exit(2); });

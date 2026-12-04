@@ -1320,7 +1320,7 @@ function wireCrud() {
   for (const f of document.querySelectorAll('form[data-c-edit]')) f.addEventListener('submit', (ev) => { ev.preventDefault(); const id = f.dataset.cEdit, slot = f.querySelector('[name="ce-slot"]');
     prep(f, 'Change this comment?', () => editCommentFiles(V, id, { text: f.querySelector('[name="ce-text"]').value, tagged: ticked(`ce-tag-${id}`), ...(slot ? { call_with: ticked(`ce-with-${id}`), call_slots: slot.value ? [iso(slot.value)] : [] } : {}) }, w()), 'edit'); });
   for (const f of document.querySelectorAll('form[data-c-claim]')) f.addEventListener('submit', (ev) => { ev.preventDefault();
-    prep(f, 'Say whose this comment is?', () => claimCommentFiles(V, f.dataset.cClaim, { person: f.querySelector('[name="cc-person"]').value }, { by: me(), at: nowIso(), fp: MY_FP }), 'claim'); });
+    prep(f, 'Say whose this comment is?', () => claimCommentFiles(V, f.dataset.cClaim, { person: f.querySelector('[name="cc-person"]').value }, { by: me(), by_id: myPersonId() || '', at: nowIso(), fp: MY_FP }), 'claim'); });
   for (const b of document.querySelectorAll('[data-delete]')) b.addEventListener('click', () => prep(b.closest('details'), `Delete this ${b.dataset.delete}?`, () => deleteRecordFiles(V, b.dataset.delete, b.dataset.id, w()), 'delete'));
   for (const b of document.querySelectorAll('[data-restore]')) b.addEventListener('click', () => prep(b.closest('main') || null, `Restore this ${b.dataset.restore}?`, () => restoreRecordFiles(V, b.dataset.restore, b.dataset.id, w()), 'restore'));
 }
