@@ -28,7 +28,7 @@ test('the author edits text, tags and a call request\'s people and slots; histor
   const x = vault();
   const [b] = x.put(M.editCommentFiles(x.v, 'c-made0001', { text: 'A made-up blocker, clearer', tagged: [SAM] }, { by: 'Pat Maker', by_id: PAT, at: AT(10) }));
   assert.equal(b.record.text, 'A made-up blocker, clearer'); assert.deepEqual(b.record.tagged, [SAM]); assert.equal(b.record.kind, 'blocker'); assert.equal(b.record.at, AT(7));
-  assert.deepEqual(b.record.history, [{ at: AT(10), by: 'Pat Maker', change: 'edit', fields: ['text', 'tagged'] }]);
+  assert.deepEqual(b.record.history, [{ at: AT(10), by: 'Pat Maker', by_id: 'p-pat00001', change: 'edit', fields: ['text', 'tagged'] }]);
   const [c] = x.put(M.editCommentFiles(x.v, 'c-made0002', { call_with: [SAM, PAT], call_slots: [AT(13), AT(14)] }, { by: 'Pat Maker', by_id: PAT, at: AT(11) }));
   assert.deepEqual(c.record.call, { with: [SAM, PAT], slots: [AT(13), AT(14)] });
   assert.deepEqual(c.record.history.at(-1).fields, ['call.with', 'call.slots']);
@@ -83,7 +83,7 @@ test('the vault\'s owner says whose an old comment is, once, kept in its history
   assert.throws(() => M.claimCommentFiles(x.v, 'c-made0001', { person: SAM }, { by: 'Pat Maker', at: AT(10), fp: OWNER_FP }), /already says whose/);
   const [f] = x.put(M.claimCommentFiles(x.v, 'c-made0004', { person: SAM }, { by: 'Pat Maker', at: AT(10), fp: OWNER_FP }));
   assert.equal(f.record.by_id, SAM); assert.equal(f.record.text, 'An old made-up comment, no person id'); assert.equal(f.record.at, AT(9));
-  assert.deepEqual(f.record.history, [{ at: AT(10), by: 'Pat Maker', change: 'claimed', fields: ['by_id'] }]);
+  assert.deepEqual(f.record.history, [{ at: AT(10), by: 'Pat Maker', by_fp: 'sha256:0123456789abcdef', change: 'claimed', fields: ['by_id'] }]);
   assert.deepEqual(M.checkCrm(x.v), []);
   assert.throws(() => M.editCommentFiles(x.v, 'c-made0004', { text: 'x' }, { by: 'Pat Maker', by_id: PAT, at: AT(11) }), /only the person who wrote/);
   x.put(M.editCommentFiles(x.v, 'c-made0004', { text: 'An old made-up comment, now Sam\'s' }, { by: 'Sam Member', by_id: SAM, at: AT(11) }));

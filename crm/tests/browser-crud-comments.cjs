@@ -106,7 +106,7 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
     check(/Written by Pat Maker, as the vault's owner says/.test(await text(P, '#pending')), `${width} 5. panel: ${await text(P, '#pending')}`);
     await write(); await page();
     r = await rec('c-made0004');
-    check(r?.by_id === 'p-pat00001' && JSON.stringify(r.history) === JSON.stringify([{ at: r.history[0].at, by: 'Pat Maker', change: 'claimed', fields: ['by_id'] }]), `${width} 5. vault: ${JSON.stringify(r)}`);
+    check(r?.by_id === 'p-pat00001' && JSON.stringify(r.history) === JSON.stringify([{ at: r.history[0].at, by: 'Pat Maker', by_id: 'p-pat00001', by_fp: r.history[0].by_fp, change: 'claimed', fields: ['by_id'] }]) && /^sha256:[0-9a-f]{16}$/.test(r.history[0].by_fp || ''), `${width} 5. vault: ${JSON.stringify(r)}`);
     check(!!(await P.$('#c-c-made0004 form[data-c-edit]')) && !(await P.$('#c-c-made0004 .no-author-id')), `${width} 5. no Edit after the claim`);
     await ctx.close();
   }

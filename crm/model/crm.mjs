@@ -2055,7 +2055,7 @@ const taggedErrors = (v, tagged, at) => (tagged == null ? [] : !Array.isArray(ta
 // org-task0025 (1 Dec 2026): initiative?, owner_id? (the person who claimed it), scheduled_for? (shown as Booked), tagged?
 // (person ids, agents included) and history (a line per new stage or owner: { stage, owner, at, by }). Fields not
 // passed keep their old values.
-export function taskFile(v, { id, title, stage = 'asked', owner, about = null, waiting_on = '', next_step = '', next_step_due = '', at, was = '', by = '', initiative, owner_id, scheduled_for, tagged, refs, done_when }) {
+export function taskFile(v, { id, title, stage = 'asked', owner, about = null, waiting_on = '', next_step = '', next_step_due = '', at, was = '', by = '', by_id = '', initiative, owner_id, scheduled_for, tagged, refs, done_when }) {
   at = ISO.test(at || '') ? isoSeconds(at) : at;
   const old = (v.tasks || []).find((t) => t.id === id) || null;
   const keep = (x, k) => (x === undefined ? old?.[k] : x || undefined);
@@ -2064,7 +2064,7 @@ export function taskFile(v, { id, title, stage = 'asked', owner, about = null, w
   // through taskFile dropped it, so a task could not keep its finish).
   const dw = done_when === undefined ? old?.done_when : done_when;
   const moved = !old || old.stage !== stage || old.owner !== owner;
-  const history = [...(old?.history || []), ...(moved ? [{ stage, owner, at, by: by || owner }] : [])];
+  const history = [...(old?.history || []), ...(moved ? [{ stage, owner, at, by: by || owner, ...(by_id ? { by_id } : {}) }] : [])];
   const t = { schema: 'crm.task/1', id, title: String(title ?? old?.title ?? '').trim(), stage, owner, ...(oid ? { owner_id: oid } : {}), ...(about ? { about } : {}), ...(ini ? { initiative: ini } : {}),
     ...(stage === 'waiting' && String(waiting_on).trim() ? { waiting_on: String(waiting_on).trim() } : {}),
     ...(String(next_step).trim() ? { next_step: String(next_step).trim() } : {}), ...(next_step_due ? { next_step_due } : {}),
@@ -2495,6 +2495,11 @@ export function initiativeFile(v, { id, title, owner, owner_id = '', about = '',
 // initiatives: every change keeps who and when on the record's history (and the vault keeps every earlier version of
 // the file); delete is a recoverable tombstone (deleted: { at, by }), never an erase. By cl-8.crm.vault-share@dinis,
 // 4 Dec 2026.
+// Who may change what (cl-8.security's follow-up, 4 Dec 2026): any member who can edit the vault (holds its write key and
+// an access token) may edit, delete or restore any task or initiative, not only its owner; that is by design, as delete
+// is recoverable (Restore) and every earlier version stays in the vault's history. A comment is changed only by its
+// author (authorOnly, below). Each history line keeps by (the name) and, when the browser knows it, by_id (the person
+// id); a claim also keeps by_fp, the owner's signing key fingerprint. Authorship is attested by this tool, not proven.
 const CHANGES = ['edit', 'deleted', 'restored', 'claimed'];
 const isGone = (r) => !!(r && typeof r === 'object' && r.deleted && typeof r.deleted === 'object');
 const live = (v, type) => (type === 'task' ? v.tasks : type === 'initiative' ? v.initiatives : type === 'comment' ? v.comments : null) || [];
@@ -2509,42 +2514,42 @@ const isAuthor = (c, { by_id }) => !!c.by_id && !!by_id && c.by_id === by_id;
 const authorOnly = (c, w) => { if (!c.by_id) throw new Error(NO_AUTHOR_ID); if (!isAuthor(c, w)) throw new Error('only the person who wrote a comment can change or delete it'); };
 const fileOf = (path, record) => ({ path, record, text: JSON.stringify(record, null, 2) + '\n' });
 const sameList = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
-function line(type, r, { at, by, change, fields = [] }) {
-  return { ...(type === 'task' ? { stage: r.stage, owner: r.owner } : {}), at, by, change, ...(fields.length ? { fields } : {}) };
+function line(type, r, { at, by, by_id = '', by_fp = '', change, fields = [] }) {
+  return { ...(type === 'task' ? { stage: r.stage, owner: r.owner } : {}), at, by, ...(by_id ? { by_id } : {}), ...(by_fp ? { by_fp } : {}), change, ...(fields.length ? { fields } : {}) };
 }
-function who(by, at) {
+function who(by, at, by_id = '') {
   if (!String(by || '').trim()) throw new Error('say who you are first (your name)');
   if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
-  return { by: String(by).trim(), at: isoSeconds(at) };
+  return { by: String(by).trim(), at: isoSeconds(at), ...(String(by_id || '').trim() ? { by_id: String(by_id).trim() } : {}) };
 }
 export const TASK_EDIT_FIELDS = ['title', 'stage', 'scheduled_for', 'next_step_due', 'tagged', 'initiative'];
 // A new task, optionally serving an initiative. stage 'asked' until someone takes it.
-export function newTaskFiles(v, { title, initiative = '', owner, owner_id = '', tagged = [], scheduled_for = '', newId, by, at }) {
+export function newTaskFiles(v, { title, initiative = '', owner, owner_id = '', tagged = [], scheduled_for = '', newId, by, by_id = '', at }) {
   if (!String(title || '').trim()) throw new Error('A task needs a title');
-  const w = who(by, at);
+  const w = who(by, at, by_id);
   if (initiative && !live(v, 'initiative').some((i) => i.id === initiative)) throw new Error(`no such initiative ${initiative}`);
-  return taskFile(v, { id: newId('t'), title: String(title).trim(), stage: 'asked', owner: String(owner || w.by).trim(), owner_id: owner_id || undefined, initiative: initiative || undefined, tagged, scheduled_for: scheduled_for || undefined, at: w.at, by: w.by });
+  return taskFile(v, { id: newId('t'), title: String(title).trim(), stage: 'asked', owner: String(owner || w.by).trim(), owner_id: owner_id || undefined, initiative: initiative || undefined, tagged, scheduled_for: scheduled_for || undefined, at: w.at, by: w.by, by_id: w.by_id });
 }
 // Edit a task's title, stage, booked time, due day, tags or initiative, and its https links (patch.links: the text, one
 // per line, or a list; its other refs stay). Fields not given stay; '' (or []) clears one.
-export function editTaskFiles(v, id, patch, { by, at }) {
+export function editTaskFiles(v, id, patch, { by, by_id = '', at }) {
   const t = live(v, 'task').find((x) => x.id === id);
   if (!t) throw new Error(goneRecord(v, 'task', id) ? 'that task is deleted: restore it first' : `no such task ${id}`);
-  const w = who(by, at), p = Object.fromEntries(Object.entries(patch || {}).filter(([k, x]) => TASK_EDIT_FIELDS.includes(k) && x !== undefined));
+  const w = who(by, at, by_id), p = Object.fromEntries(Object.entries(patch || {}).filter(([k, x]) => TASK_EDIT_FIELDS.includes(k) && x !== undefined));
   if (patch?.links !== undefined) p.refs = withLinks(t.refs, httpsLinks(patch.links));
   const fields = Object.keys(p).filter((k) => (k === 'tagged' || k === 'refs' ? !sameList(p[k], t[k]) : String(p[k] ?? '').trim() !== String(t[k] ?? '').trim()));
   if (!fields.length) throw new Error('nothing changed');
   if (p.title != null && !String(p.title).trim()) throw new Error('A task needs a title');
-  const [f] = taskFile(v, { ...t, ...p, title: p.title != null ? String(p.title).trim() : t.title, at: w.at, by: w.by });
+  const [f] = taskFile(v, { ...t, ...p, title: p.title != null ? String(p.title).trim() : t.title, at: w.at, by: w.by, by_id: w.by_id });
   const rest = fields.filter((k) => k !== 'stage'); // a stage change already has its own history line
   const rec = rest.length ? { ...f.record, history: [...f.record.history, line('task', f.record, { ...w, change: 'edit', fields: rest })] } : f.record;
   return [fileOf(f.path, rec)];
 }
 // Edit an initiative's title, about line or tags (its stage has its own form).
-export function editInitiativeFiles(v, id, patch, { by, at }) {
+export function editInitiativeFiles(v, id, patch, { by, by_id = '', at }) {
   const i = live(v, 'initiative').find((x) => x.id === id);
   if (!i) throw new Error(goneRecord(v, 'initiative', id) ? 'that initiative is deleted: restore it first' : `no such initiative ${id}`);
-  const w = who(by, at), p = Object.fromEntries(Object.entries(patch || {}).filter(([k, x]) => ['title', 'about', 'tagged'].includes(k) && x !== undefined));
+  const w = who(by, at, by_id), p = Object.fromEntries(Object.entries(patch || {}).filter(([k, x]) => ['title', 'about', 'tagged'].includes(k) && x !== undefined));
   if (patch?.links !== undefined) p.refs = withLinks(i.refs, httpsLinks(patch.links));
   const fields = Object.keys(p).filter((k) => (k === 'tagged' || k === 'refs' ? !sameList(p[k], i[k]) : String(p[k] ?? '').trim() !== String(i[k] ?? '').trim()));
   if (!fields.length) throw new Error('nothing changed');
@@ -2557,7 +2562,7 @@ export function editInitiativeFiles(v, id, patch, { by, at }) {
 export function editCommentFiles(v, id, patch, { by, by_id = '', at }) {
   const c = live(v, 'comment').find((x) => x.id === id);
   if (!c) throw new Error(goneRecord(v, 'comment', id) ? 'that comment is deleted: restore it first' : `no such comment ${id}`);
-  const w = who(by, at); authorOnly(c, { by: w.by, by_id });
+  const w = who(by, at, by_id); authorOnly(c, { by: w.by, by_id });
   const p = patch || {}, next = { ...c }, fields = [];
   if (p.text !== undefined) { const t = String(p.text || '').trim(); if (KEY_SHAPED.test(t)) throw new Error('that looks like a key or a sealed code: it is not written in a comment'); if (t !== c.text) { next.text = t; fields.push('text'); } }
   if (p.tagged !== undefined && !sameList(p.tagged, c.tagged)) { if (p.tagged?.length) next.tagged = [...new Set(p.tagged)]; else delete next.tagged; fields.push('tagged'); }
@@ -2577,7 +2582,7 @@ export function deleteRecordFiles(v, type, id, { by, by_id = '', at }) {
   if (!['task', 'initiative', 'comment'].includes(type)) throw new Error(`only a task, an initiative or a comment can be deleted here, not ${type}`);
   const r = live(v, type).find((x) => x.id === id);
   if (!r) throw new Error(goneRecord(v, type, id) ? `that ${type} is already deleted` : `no such ${type} ${id}`);
-  const w = who(by, at);
+  const w = who(by, at, by_id);
   if (type === 'comment') authorOnly(r, { by: w.by, by_id });
   return [fileOf(pathOf(v, type, id), { ...r, deleted: { at: w.at, by: w.by }, ...(type === 'comment' ? {} : { updated_at: w.at }), history: [...(r.history || []), line(type, r, { ...w, change: 'deleted' })] })];
 }
@@ -2585,7 +2590,7 @@ export function restoreRecordFiles(v, type, id, { by, by_id = '', at }) {
   if (!['task', 'initiative', 'comment'].includes(type)) throw new Error(`only a task, an initiative or a comment can be restored here, not ${type}`);
   const r = goneRecord(v, type, id);
   if (!r) throw new Error(live(v, type).some((x) => x.id === id) ? `that ${type} is not deleted` : `no deleted ${type} ${id}`);
-  const w = who(by, at), { deleted, ...kept } = r;
+  const w = who(by, at, by_id), { deleted, ...kept } = r;
   if (type === 'comment') authorOnly(r, { by: w.by, by_id });
   const rec = { ...kept, ...(type === 'comment' ? {} : { updated_at: w.at }), history: [...(r.history || []), line(type, r, { ...w, change: 'restored' })] };
   const errors = type === 'task' ? checkTask(v, rec) : type === 'comment' ? checkComment(v, rec) : checkInitiative(v, rec);
@@ -2596,14 +2601,14 @@ export function restoreRecordFiles(v, type, id, { by, by_id = '', at }) {
 // keeps who did it and when. Only the owner named by the manifest's owner_fp, read from this browser's signing key; a vault
 // with no owner_fp has no owner who can do this (a name is not an identity). A comment that has a by_id is never changed
 // here. Works on a deleted comment too, so its author can then restore it.
-export function claimCommentFiles(v, id, { person }, { by, at, fp = null }) {
+export function claimCommentFiles(v, id, { person }, { by, by_id = '', at, fp = null }) {
   const c = live(v, 'comment').find((x) => x.id === id) || goneRecord(v, 'comment', id);
   if (!c) throw new Error(`no such comment ${id}`);
   const w = who(by, at);
   if (v?.manifest?.owner_fp == null || !isVaultOwner(v.manifest, { fp })) throw new Error('only the vault\'s owner can say whose a comment is');
   if (c.by_id) throw new Error('that comment already says whose it is');
   if (!(v.people || []).some((p) => p.id === person)) throw new Error(`no such person ${person || ''}`.trim());
-  const next = { ...c, by_id: person, history: [...(c.history || []), line('comment', c, { ...w, change: 'claimed', fields: ['by_id'] })] };
+  const next = { ...c, by_id: person, history: [...(c.history || []), line('comment', c, { ...who(by, at, by_id), by_fp: String(fp || ''), change: 'claimed', fields: ['by_id'] })] };
   const errors = checkComment({ ...v, comments: (v.comments || []).filter((x) => x.id !== id) }, next);
   if (errors.length) throw new Error(errors.join('; '));
   return [fileOf(pathOf(v, 'comment', id), next)];
@@ -2887,12 +2892,21 @@ export function parseRef(s) {
 // text link with rel="noopener noreferrer"; the CRM never fetches it (no previews, no unfurls), and nor should an agent.
 // Not a ref for commit trailers, objectives or decision targets: those keep parseRef. By cl-8.crm.vault-share@dinis.
 export const HTTPS_REF_MAX = 2000;
+// A link's host must be a public name (cl-8.security's follow-up): no IP literal (IPv4 in any form the browser reads,
+// which new URL() turns into dotted form, or IPv6 in brackets), no localhost, no *.localhost and no .local (mDNS) name, so
+// a pressed link cannot point at the reader's own machine or network. Needs a dot. By cl-8.crm.vault-share-2@dinis.
+function publicHost(h) {
+  const n = String(h || '').toLowerCase().replace(/\.$/, '');
+  if (!n || n.startsWith('[') || n.includes(':') || /^[\d.]+$/.test(n) || /^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+))*$/.test(n)) return false;
+  if (n === 'localhost' || n.endsWith('.localhost') || n === 'local' || n.endsWith('.local')) return false;
+  return n.includes('.');
+}
 export function parseHttpsRef(s) {
   const t = String(s ?? '');
   if (!t.startsWith('https://') || t.length > HTTPS_REF_MAX || /[^\x21-\x7e]|["'<>`\\]/.test(t)) return null;
   let u; try { u = new URL(t); } catch { return null; }
-  if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return null;
-  return { kind: 'https', url: u.href };
+  if (u.protocol !== 'https:' || !u.hostname || u.username || u.password || !publicHost(u.hostname)) return null;
+  return { kind: 'https', url: u.href, host: u.hostname };
 }
 // A record's refs entry: any ref, or an https link.
 export const parseRecordRef = (s) => parseRef(s) || parseHttpsRef(s);

@@ -120,6 +120,14 @@
           "by": {
             "type": "string",
             "minLength": 1
+          },
+          "by_id": {
+            "type": "string",
+            "description": "the person id of who made the change, when the browser knew it (cl-8.security's follow-up, 4 Dec 2026)"
+          },
+          "by_fp": {
+            "type": "string",
+            "description": "on a claim: the vault owner's signing key fingerprint"
           }
         }
       }
