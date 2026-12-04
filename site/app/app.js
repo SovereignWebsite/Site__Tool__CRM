@@ -6,7 +6,7 @@
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import { nextForYou, challengedDecisions, decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
-import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, gmailMeta, sentOnDay, DAY } from './crm.mjs';
+import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, gmailMeta, sentOnDay, emailBasis, basisFile, draftBasisProblems, BASIS_MAX, DAY } from './crm.mjs';
 import { messageOf, problems as gmailProblems, MAX_PER_DAY } from './gmail-send.js'; // the Gmail tool's sending rules, unedited (crm/vendor/gmail-send/)
 import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
@@ -293,7 +293,7 @@ function companyPage(id) {
   <h2>Activity</h2>${logActionForm(c)}
   <ul class="list timeline">${timeline(V, c.org).map((e) => `<li><span class="when">${day(e.at)}</span> <span class="badge">${esc(e.kind)}</span> ${e.direction === 'out' ? 'we reached out' : e.direction === 'in' ? '<strong>they replied</strong>' : 'note'}${e.person ? ' · ' + esc(who(e.person)) : ''} · ${esc(e.summary)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="muted small">(${esc(e.by)})</span>` : ''}</li>`).join('') || '<li class="muted">Nothing logged yet.</li>'}</ul>
   <h2>People</h2>${addPersonForm(c.org)}
-  <ul class="list">${c.contacts.map((p) => `<li>${esc(p.name)} <span class="muted">${esc(p.role || '')} · ${esc((p.emails || [])[0] || '')}${p.met ? ` · met: ${esc(p.met)}` : ''}</span> ${keyMark(p)}</li>`).join('') || '<li class="muted">None yet</li>'}</ul>
+  <ul class="list">${c.contacts.map((p) => `<li>${esc(p.name)} <span class="muted">${esc(p.role || '')} · ${esc((p.emails || [])[0] || '')}${p.met ? ` · met: ${esc(p.met)}` : ''}</span> ${keyMark(p)} ${basisMark(p)}</li>`).join('') || '<li class="muted">None yet</li>'}</ul>${basisForm(c)}
   <h2>Mail threads</h2>
   <ul class="list">${c.threads.map((t) => `<li id="t-${esc(t.id)}"><strong>${esc(t.subject)}</strong> <span class="muted">${day(t.last_date)} · ${t.direction === 'outbound' ? 'we wrote last' : 'they wrote last'} · ${esc(who(t.person))} · ${t.linked ? 'linked' : 'matched by address'}</span> ${linkButton(t.id, t.linked ? null : c.org, t.person)}</li>`).join('') || '<li class="muted">None</li>'}</ul>
   <h2>Drafts</h2>${writeEmailForm(c)}${outbox(V, c.org).length ? `<p><a href="#/outbox">${outbox(V, c.org).length} in the Outbox →</a></p>` : ''}
@@ -428,7 +428,8 @@ function followUpsPage() {
 // browser's key for one batch, and sent later by the Gmail tool's page, which checks each sign-off again.
 // Before sign-off, each draft goes through the Gmail tool's own sending rules (its send.js): a draft it would refuse
 // says why and cannot be signed off. The daily limit counts at send time, so it is only shown.
-const refusals = (d) => gmailProblems(messageOf(gmailMeta(d), d.text), { sentToday: 0 });
+// The CRM's own gate comes first: no recorded basis for emailing the person, no sign-off (cl-8.decisions, 4 Dec 2026).
+const refusals = (d) => [...draftBasisProblems(V, d), ...gmailProblems(messageOf(gmailMeta(d), d.text), { sentToday: 0 })];
 let BATCH_ID = null;
 function outboxPage() {
   const rows = outbox(V), who = (pid) => V.people.find((p) => p.id === pid)?.name || pid, org = (id) => V.orgs.find((o) => o.id === id)?.name || id;
@@ -439,15 +440,28 @@ function outboxPage() {
   <p class="muted small">${MODE === 'demo' ? 'Demo: nothing is written anywhere and nothing is sent.' : 'Sending from the Gmail tool waits for Dinis\'s decision (C9); until then the outbox only holds drafts and sign-offs.'}${BATCH_ID ? ` This batch: <code>${esc(BATCH_ID)}</code>.` : ''} Sent today: ${sentToday} of the Gmail tool's ${MAX_PER_DAY} a day.</p>
   <div class="scroll"><table class="grid"><thead><tr><th>To</th><th>Company</th><th>Subject</th><th>State</th><th></th></tr></thead>
   <tbody>${rows.map((r) => `<tr><td>${esc(who(r.draft.crm?.person))}</td><td><a href="#/company/${esc(r.draft.crm?.org)}">${esc(org(r.draft.crm?.org))}</a></td><td>${esc(r.draft.subject)}</td>
-    <td><span class="badge d-${r.state}" data-apcheck="${esc(r.draft.id)}">${label[r.state]}${r.sent?.simulation ? ' (simulated)' : ''}</span>${r.state === 'sent' || !refusals(r.draft).length ? '' : `<p class="warn small" data-refused="${esc(r.draft.id)}">The Gmail tool would refuse it: ${esc(refusals(r.draft).join('; '))}.</p>`}</td>
+    <td><span class="badge d-${r.state}" data-apcheck="${esc(r.draft.id)}">${label[r.state]}${r.sent?.simulation ? ' (simulated)' : ''}</span>${r.state === 'sent' || !refusals(r.draft).length ? '' : `<p class="warn small" data-refused="${esc(r.draft.id)}">Not ready to sign off: ${esc(refusals(r.draft).join('; '))}.</p>`}</td>
     <td>${r.state === 'sent' || refusals(r.draft).length ? '' : `<button type="button" class="small" data-approve="${esc(r.draft.id)}">${r.state === 'approved' ? 'Sign off again' : 'Sign off'}</button>`}</td></tr>
     <tr class="sub"><td colspan="5"><details><summary>Show the email</summary><pre>${esc('To: ' + r.draft.to.join(', ') + '\nSubject: ' + r.draft.subject + '\n\n' + r.draft.text)}</pre></details></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No emails yet.</td></tr>'}</tbody></table></div>
   <p id="ob-status" class="muted" role="status"></p>`;
 }
+// The basis for emailing a person (cl-8.decisions, 4 Dec 2026): shown on the People list, recorded or withdrawn here, and
+// needed before an email can be written to them. Which bases count is Dinis's call with counsel, not this page's.
+const basisMark = (p) => (emailBasis(p) ? `<span class="badge" data-basis="${esc(p.id)}" title="Recorded by ${esc(p.email_basis.by)}, ${esc(day(p.email_basis.at))}">basis for email: ${esc(p.email_basis.text)}</span>` : `<span class="badge muted" data-basis="${esc(p.id)}">no basis for email</span>`);
+function basisForm(c) {
+  if (!canEdit() || !c.contacts.length) return '';
+  return `<details class="add"><summary>Record a basis for email</summary><form id="basis-form" class="open" autocomplete="off">
+    <label>Person <select id="b-person">${c.contacts.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${emailBasis(p) ? ' (has one)' : ''}</option>`).join('')}</select></label>
+    <label>Basis, in a line <input id="b-text" maxlength="${BASIS_MAX}"></label>
+    <button type="submit">Show what will be written</button>
+    <p class="muted small">Why we may email this person (for example, they asked us to). Which bases count is Dinis's decision, with counsel: this only records it, with your name and the time. Leave it empty to withdraw one. No email can be written to a person without one.</p></form></details>`;
+}
 function writeEmailForm(c) {
   if (!canEdit() || !c.contacts.length) return '';
+  const ok = c.contacts.filter((p) => emailBasis(p));
+  if (!ok.length) return `<p class="muted small" id="write-email-none">No one here has a recorded basis for email yet: record one under People before writing an email.</p>`;
   return `<details class="add"><summary>Write an email</summary><form id="write-email" data-org="${esc(c.org)}" class="open" autocomplete="off">
-    <label>To <select id="e-person">${c.contacts.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc((p.emails || [])[0] || 'no email')})</option>`).join('')}</select></label>
+    <label>To <select id="e-person">${ok.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc((p.emails || [])[0] || 'no email')})</option>`).join('')}</select></label>
     <label>Subject <input id="e-subject" required></label>
     <label>Text <textarea id="e-text" rows="6" required></textarea></label>
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span>
@@ -1591,6 +1605,8 @@ function wireActions() {
       if (!it) throw new Error('the question is gone'); const a = await ME.answerDecision(it.decision, { choice, text: f.querySelector('[data-note]').value }, me());
       st.className = 'small'; st.textContent = `Sent: ${Object.entries(a.choice).map(([k, v]) => `${k} ${v}`).join(', ') || 'your note'}, signed with your key. The agent that asked will act on it.`; f.querySelector('button').textContent = 'Answer again'; }
     catch (e) { st.className = 'warn'; st.textContent = 'Not sent: ' + e.message; } });
+  $('#basis-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); const person = $('#b-person').value, text = $('#b-text').value.trim();
+    ask(text ? 'Record this basis for email?' : 'Withdraw this basis for email?', () => basisFile(V, { person, text, by: me(), at: nowIso() })); });
   $('#write-email')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); const org = ev.target.dataset.org, person = $('#e-person').value, warn = nudgeWarning(V, { org, person, direction: 'out' });
     ask(warn ? 'Reached before: write this email anyway?' : 'Write this email to the Outbox?', () => { const files = outboxDraftFile(V, { id: newId('d'), org, person, subject: $('#e-subject').value, text: $('#e-text').value, created_at: nowIso(), created_by: me() }); return warn ? { files, note: warn } : files; }); });
   for (const b of document.querySelectorAll('[data-approve]')) b.addEventListener('click', async () => { const st = $('#ob-status'); const d = V.outbox.find((x) => x.id === b.dataset.approve);

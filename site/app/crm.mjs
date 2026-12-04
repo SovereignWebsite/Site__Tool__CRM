@@ -666,6 +666,7 @@ export function checkCrm(v) {
   const errors = [...manifestErrors(v.manifest)];
   const orgs = new Set(v.orgs.map((o) => o.id)), people = new Map(v.people.map((p) => [p.id, p])), threads = new Set(v.threads.map((t) => t.id));
   const stages = new Set(v.stages.map((s) => s.id));
+  for (const p of v.people) if (p.email_basis != null && !emailBasis(p)) errors.push(`person ${p.id}: email_basis is not { text, by, at }`);
   if (stages.size !== v.stages.length) errors.push('stages: duplicate id');
   if (v.stages.filter((s) => s.done === true).length > 1) errors.push('stages: more than one stage marked done');
   const seen = new Set();
@@ -1238,6 +1239,7 @@ export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to
   if (!p || p.org !== org) throw new Error('choose a person at this company');
   const to = (p.emails || [])[0];
   if (!to || !EMAIL.test(to)) throw new Error(`${p.name} has no email address`);
+  if (!emailBasis(p)) throw new Error(`${p.name} has no recorded basis for email: record one first (People, on the company's page)`);
   if (!subject) throw new Error('an email needs a subject');
   if (!text.trim()) throw new Error('an email needs some text');
   if (send_after && !(send_after = wIso(send_after))) throw new Error('send after must be an ISO time');
@@ -1247,6 +1249,34 @@ export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to
   return [{ path: `drafts/${id}.json`, record: d, text: JSON.stringify(d, null, 2) + '\n' }];
 }
 export const approvalFile = (a) => ({ path: `drafts/${a.draft_id}.approved.json`, record: a, text: JSON.stringify(a, null, 2) + '\n' });
+// The basis for emailing a person (cl-8.decisions, 4 Dec 2026: a "no recorded basis, no draft" gate in the CRM's person
+// record, in scope with no new record; it narrows and sends nothing). Which bases count is Dinis's call, with counsel's
+// view: the CRM does not decide it. It keeps the basis in words, with who recorded it and when, and refuses to write an
+// outbox draft to a person without one (outboxDraftFile); the Outbox will not offer a draft for sign-off once its
+// person's basis is gone. The draft format itself carries no basis (Site__Agent__Mail b7a2da1): it stays here.
+export const BASIS_MAX = 300;
+export const emailBasis = (p) => { const b = p?.email_basis; return b && typeof b === 'object' && typeof b.text === 'string' && b.text.trim() && typeof b.by === 'string' && b.by && typeof b.at === 'string' && b.at ? b : null; };
+// Record (or, with empty text, withdraw) a person's basis for email: the person's own record, rewritten with email_basis.
+export function basisFile(v, { person, text, by, at }) {
+  const p = (v?.people || []).find((x) => x.id === person);
+  if (!p) throw new Error(`no person ${person} here`);
+  text = String(text || '').trim();
+  if (text.length > BASIS_MAX) throw new Error(`the basis is ${text.length} characters; at most ${BASIS_MAX}`);
+  if (/[\r\n]/.test(text)) throw new Error('the basis is one line');
+  if (!by) throw new Error('set your name first (top right)');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const { email_basis, ...rest } = p;
+  if (!text && !email_basis) throw new Error(`${p.name} has no basis recorded to withdraw`);
+  const next = text ? { ...rest, email_basis: { text, by, at } } : rest;
+  return [{ path: personPath(v, p.id), record: next, text: JSON.stringify(next, null, 2) + '\n' }];
+}
+// Why an outbox draft may not be signed off on the CRM side (today: its person has no recorded basis); empty means none.
+export function draftBasisProblems(v, d) {
+  const p = (v?.people || []).find((x) => x.id === d?.crm?.person);
+  if (!p) return ['its person is not in this vault'];
+  return emailBasis(p) ? [] : [`${p.name} has no recorded basis for email`];
+}
+
 // The Gmail tool's sending rules (its send.js, vendored unedited in crm/vendor/gmail-send/) read an email as meta.json and a
 // text. gmailMeta is an outbox draft in that shape: the Outbox runs the same rules before a person signs a draft off, so
 // nothing is signed that the Gmail tool would refuse; the Gmail tool runs them again when it sends. The CRM never sends.
