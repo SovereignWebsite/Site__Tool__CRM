@@ -33,8 +33,10 @@ export function notificationsFor(v, pid, { myName = '' } = {}) {
   const out = [];
   const tasks = v.tasks || [], initiatives = v.initiatives || [];
   const owns = (type, id) => (type === 'task' ? tasks : type === 'initiative' ? initiatives : []).some((x) => x.id === id && x.owner_id === pid);
+  // Nothing about a deleted task or initiative (a tombstone, slice 2): it has left every list.
+  const gone = new Set([...(v.gone?.task || []), ...(v.gone?.initiative || [])].map((r) => `${r.id}`));
   for (const c of v.comments || []) {
-    if (!c?.id || !c.on?.type || mine(c)) continue;
+    if (!c?.id || !c.on?.type || mine(c) || (['task', 'initiative'].includes(c.on.type) && gone.has(c.on.id))) continue;
     const about = { type: c.on.type, id: c.on.id }, base = { at: c.at, href: href(c.on.type, c.on.id), about, ref: { type: 'comment', id: c.id } };
     if (c.kind === 'call' && (c.call?.with?.includes(pid) || tagged(c, pid))) out.push({ key: `call:${c.id}`, kind: 'call', label: LABEL.call, ...base });
     else if (c.kind === 'blocker' && (tagged(c, pid) || owns(c.on.type, c.on.id))) out.push({ key: `blocker:${c.id}`, kind: 'blocker', label: LABEL.blocker, ...base });

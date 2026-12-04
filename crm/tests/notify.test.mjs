@@ -67,3 +67,11 @@ test('new since last looked: kept as a time in this browser only, per vault and 
   assert.equal(NT.seenUpTo(list, '2026-12-05T00:00:00Z'), '2026-12-05T00:00:00Z');
   assert.equal(NT.seenUpTo([], '2026-12-05T00:00:00Z'), '2026-12-05T00:00:00Z');
 });
+
+test('nothing about a deleted task or initiative', () => {
+  const t2 = v.tasks.find((t) => t.id === 't2'), i1 = v.initiatives[0];
+  const w = { ...v, tasks: v.tasks.filter((t) => t.id !== 't2'), initiatives: [], gone: { task: [{ ...t2, deleted: { at: '2026-12-04T15:00:00Z', by: 'Pat Maker' } }], initiative: [{ ...i1, deleted: { at: '2026-12-04T15:00:00Z', by: 'Pat Maker' } }] } };
+  const keys = NT.notificationsFor(w, SAM, { myName: 'Sam Member' }).map((n) => n.key);
+  assert.ok(!keys.includes('blocker:c2') && !keys.includes('call:c3') && !keys.includes('tag:initiative:i1') && !keys.includes('assigned:t2:2026-12-04T08:00:00Z'), keys.join(','));
+  assert.ok(keys.includes('tag:c1'));
+});
