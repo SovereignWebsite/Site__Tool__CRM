@@ -39,8 +39,8 @@ export function linksField(id, refs) {
   return `<label class="wide">Links <span class="muted">(optional; https only, one per line)</span> <textarea id="${id}" rows="2" maxlength="8000" spellcheck="false" placeholder="https://...">${esc(httpsOf(refs).join('\n'))}</textarea></label>`;
 }
 // A record's links: its https refs as links, its other refs (crm:, git:, gh:, vault:) as plain text.
-export function linksSection(r) {
-  const refs = r?.refs || [];
+export function linksSection(rec) {
+  const refs = rec?.refs || [];
   if (!refs.length) return '';
   // The host first, in bold, so the site a link goes to is read before the rest of it (cl-8.security's follow-up).
   const item = (x) => { const r = parseHttpsRef(x); return r ? `<li><strong class="link-host">${esc(r.host)}</strong> <a href="${esc(r.url)}" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer">${esc(r.url)}</a></li>` : `<li class="mono small">${esc(x)}</li>`; };

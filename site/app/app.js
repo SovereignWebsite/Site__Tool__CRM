@@ -1351,7 +1351,7 @@ function wireFollowUp() {
   $('#ini-join')?.addEventListener('submit', (ev) => { ev.preventDefault(); prep(ev.target, 'Join this initiative?', () => FU.joinFiles(V, ev.target.dataset.org, $('#ini-pick').value, nowIso()), (f) => FU.initiativeSummary(V, f, 'join')); });
   for (const b of document.querySelectorAll('[data-ini-leave]')) b.addEventListener('click', () => prep(null, 'Leave this initiative?', () => FU.leaveFiles(V, b.dataset.org, b.dataset.iniLeave, nowIso()), (f) => FU.initiativeSummary(V, f, 'leave')));
   $('#ini-new')?.addEventListener('submit', (ev) => { ev.preventDefault(); prep(ev.target, 'Start this initiative?', () => FU.newInitiativeFiles(V, { title: $('#ini-title').value, about: $('#ini-about').value, owner: $('#ini-owner').value, newId, at: nowIso() }), (f) => FU.initiativeSummary(V, f, 'new')); });
-  $('#ini-stage')?.addEventListener('submit', (ev) => { ev.preventDefault(); prep(ev.target, 'Change its stage?', () => FU.initiativeStageFiles(V, ev.target.dataset.ini, $('#ini-stage-pick').value, nowIso()), (f) => FU.initiativeSummary(V, f, 'stage')); });
+  $('#ini-stage')?.addEventListener('submit', (ev) => { ev.preventDefault(); prep(ev.target, 'Change its stage?', () => FU.initiativeStageFiles(V, ev.target.dataset.ini, $('#ini-stage-pick').value, nowIso(), { by: me(), by_id: myPersonId() || '' }), (f) => FU.initiativeSummary(V, f, 'stage')); });
   $('#task-claim')?.addEventListener('click', (ev) => prep(null, 'Take this task?', () => FU.claimFiles(V, ev.target.dataset.task, myPersonId(), nowIso()), (f) => FU.claimSummary(V, f)));
 }
 // Copy a QR picture to the clipboard as a PNG, twice the size with a white margin (WhatsApp keeps it readable).
