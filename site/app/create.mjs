@@ -164,7 +164,17 @@ export const NO_AGENTS_LINE = "Agents can't be added to a people-only vault.";
 
 // Screen 2. known: [{ fp, label, code }] people whose keys this browser knows (verified keys in the open vault); added:
 // people added here by their QR picture; codes: the sealed pictures once made ([{ label, src }]).
-export function shareScreen({ vault, known = [], added = [], codes = null, shareFrom = false, waiting = [], leftOut = 0 }) {
+// A member with no access token (Dinis Cruz, 4 Dec 2026, relayed by cl-8.conductor.crm: "a member with no token cannot
+// write to shared vault"): the vault is read-only in that browser. The page says so plainly before anything is tried,
+// instead of failing after the person has added someone. Sharing on needs the token too: it records who holds the vault
+// (crm/holders.json) before it seals anything. By cl-8.crm.vault-share@dinis, 4 Dec 2026.
+export const READ_ONLY_LINE = 'This browser has no access token, so this vault is read-only here: you can read it, not add to it.';
+export const READ_ONLY_SHARE = 'This browser has no access token, so it can read this vault but not share it on. Ask the person who shared it with you to share it.';
+export function shareScreen({ vault, known = [], added = [], codes = null, shareFrom = false, waiting = [], leftOut = 0, readOnly = false }) {
+  if (shareFrom && readOnly && !codes) return `<h1>Share it</h1>
+  <p class="small muted">Step 2 of 3. <strong>${esc(vault.name)}</strong></p>
+  <p class="warn" id="cv-readonly">${esc(READ_ONLY_SHARE)}</p>
+  <p><button type="button" class="big you-primary" id="cv-skip">Next: where it lives</button></p>`;
   if (!shareFrom) return `<h1>Share it</h1>
   <p class="small muted">Step 2 of 3. Today only Dinis can give <strong>${esc(vault.name)}</strong> to another person's browser.</p>
   ${known.length ? `<p>Ask Dinis to share this vault with them:</p>
