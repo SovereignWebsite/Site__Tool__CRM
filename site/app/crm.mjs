@@ -1199,7 +1199,8 @@ export function actionFile(v, { id, org, person = null, kind, direction, at, by,
 }
 
 // A lead row changed by hand: stage, owner, next step and its date. Returns the one file to write.
-export function leadEditFile(v, org, { stage, owner, next_step = '', next_step_due = '', at }) {
+// links (slice 3): the lead's https links, one per line or a list; its other refs stay. Not given: refs unchanged.
+export function leadEditFile(v, org, { stage, owner, next_step = '', next_step_due = '', links, at }) {
   if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
   if (!v.stages.some((s) => s.id === stage)) throw new Error(`unknown stage ${stage}`);
   if (!owner) throw new Error('a lead needs an owner');
@@ -1209,6 +1210,7 @@ export function leadEditFile(v, org, { stage, owner, next_step = '', next_step_d
   const lead = { ...old, schema: 'crm.lead/1', org, stage, owner, updated_at: at };
   if (next_step) lead.next_step = next_step; else delete lead.next_step;
   if (next_step_due) lead.next_step_due = next_step_due; else delete lead.next_step_due;
+  if (links !== undefined) { const refs = withLinks(old.refs, httpsLinks(links)); if (refs.length) lead.refs = refs; else delete lead.refs; }
   return [{ path: `crm/leads/${org}.json`, record: lead, text: JSON.stringify(lead, null, 2) + '\n' }];
 }
 
@@ -2478,11 +2480,11 @@ export function checkInitiative(v, i) {
   if (i.history != null && (!Array.isArray(i.history) || i.history.some((h) => !ISO.test(h?.at || '') || !h?.by || !CHANGES.includes(h?.change)))) e.push(`${at} history needs at, by and change on every line`);
   return e;
 }
-export function initiativeFile(v, { id, title, owner, owner_id = '', about = '', stage = 'open', tagged = [], at }) {
+export function initiativeFile(v, { id, title, owner, owner_id = '', about = '', stage = 'open', tagged = [], refs, at }) {
   if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
   const old = (v.initiatives || []).find((i) => i.id === id) || null;
   const i = { schema: 'crm.initiative/1', id, title: String(title ?? old?.title ?? '').trim(), owner, ...(owner_id ? { owner_id } : {}), ...(String(about).trim() ? { about: String(about).trim().slice(0, 200) } : {}),
-    stage, ...(tagged?.length ? { tagged: [...new Set(tagged)] } : {}), created_at: old?.created_at || isoSeconds(at), updated_at: isoSeconds(at), ...(old?.history ? { history: old.history } : {}) };
+    stage, ...(tagged?.length ? { tagged: [...new Set(tagged)] } : {}), ...((refs === undefined ? old?.refs : refs)?.length ? { refs: [...new Set(refs === undefined ? old.refs : refs)] } : {}), created_at: old?.created_at || isoSeconds(at), updated_at: isoSeconds(at), ...(old?.history ? { history: old.history } : {}) };
   const errors = checkInitiative(v, i);
   if (errors.length) throw new Error(errors.join('; '));
   return [{ path: `crm/initiatives/${id}.json`, record: i, text: JSON.stringify(i, null, 2) + '\n' }];
@@ -2523,12 +2525,14 @@ export function newTaskFiles(v, { title, initiative = '', owner, owner_id = '', 
   if (initiative && !live(v, 'initiative').some((i) => i.id === initiative)) throw new Error(`no such initiative ${initiative}`);
   return taskFile(v, { id: newId('t'), title: String(title).trim(), stage: 'asked', owner: String(owner || w.by).trim(), owner_id: owner_id || undefined, initiative: initiative || undefined, tagged, scheduled_for: scheduled_for || undefined, at: w.at, by: w.by });
 }
-// Edit a task's title, stage, booked time, due day, tags or initiative. Fields not given stay; '' (or []) clears one.
+// Edit a task's title, stage, booked time, due day, tags or initiative, and its https links (patch.links: the text, one
+// per line, or a list; its other refs stay). Fields not given stay; '' (or []) clears one.
 export function editTaskFiles(v, id, patch, { by, at }) {
   const t = live(v, 'task').find((x) => x.id === id);
   if (!t) throw new Error(goneRecord(v, 'task', id) ? 'that task is deleted: restore it first' : `no such task ${id}`);
   const w = who(by, at), p = Object.fromEntries(Object.entries(patch || {}).filter(([k, x]) => TASK_EDIT_FIELDS.includes(k) && x !== undefined));
-  const fields = Object.keys(p).filter((k) => (k === 'tagged' ? !sameList(p[k], t[k]) : String(p[k] ?? '').trim() !== String(t[k] ?? '').trim()));
+  if (patch?.links !== undefined) p.refs = withLinks(t.refs, httpsLinks(patch.links));
+  const fields = Object.keys(p).filter((k) => (k === 'tagged' || k === 'refs' ? !sameList(p[k], t[k]) : String(p[k] ?? '').trim() !== String(t[k] ?? '').trim()));
   if (!fields.length) throw new Error('nothing changed');
   if (p.title != null && !String(p.title).trim()) throw new Error('A task needs a title');
   const [f] = taskFile(v, { ...t, ...p, title: p.title != null ? String(p.title).trim() : t.title, at: w.at, by: w.by });
@@ -2541,7 +2545,8 @@ export function editInitiativeFiles(v, id, patch, { by, at }) {
   const i = live(v, 'initiative').find((x) => x.id === id);
   if (!i) throw new Error(goneRecord(v, 'initiative', id) ? 'that initiative is deleted: restore it first' : `no such initiative ${id}`);
   const w = who(by, at), p = Object.fromEntries(Object.entries(patch || {}).filter(([k, x]) => ['title', 'about', 'tagged'].includes(k) && x !== undefined));
-  const fields = Object.keys(p).filter((k) => (k === 'tagged' ? !sameList(p[k], i[k]) : String(p[k] ?? '').trim() !== String(i[k] ?? '').trim()));
+  if (patch?.links !== undefined) p.refs = withLinks(i.refs, httpsLinks(patch.links));
+  const fields = Object.keys(p).filter((k) => (k === 'tagged' || k === 'refs' ? !sameList(p[k], i[k]) : String(p[k] ?? '').trim() !== String(i[k] ?? '').trim()));
   if (!fields.length) throw new Error('nothing changed');
   if (p.title != null && !String(p.title).trim()) throw new Error('An initiative needs a title');
   const [f] = initiativeFile(v, { ...i, ...p, at: w.at });
@@ -2875,6 +2880,36 @@ export function parseRef(s) {
   if ((m = REF_RE.vault.exec(t)) && !m[2].includes('..')) return { kind: 'vault', vault: m[1], path: m[2] };
   return null;
 }
+// Slice 3 of the outside team's requests (signed record 2026-12-04__crm-feature-requests-final, item 3): a plain web link
+// in a record's refs field (leads, tasks, initiatives, decisions, comments), beside crm:, git:, gh: and vault:. Only
+// https: (javascript:, data:, http: and every other scheme are refused); no user name or password in it; printable ASCII,
+// no spaces, quotes, angle brackets or backslashes; at most HTTPS_REF_MAX characters. The page shows it as an escaped
+// text link with rel="noopener noreferrer"; the CRM never fetches it (no previews, no unfurls), and nor should an agent.
+// Not a ref for commit trailers, objectives or decision targets: those keep parseRef. By cl-8.crm.vault-share@dinis.
+export const HTTPS_REF_MAX = 2000;
+export function parseHttpsRef(s) {
+  const t = String(s ?? '');
+  if (!t.startsWith('https://') || t.length > HTTPS_REF_MAX || /[^\x21-\x7e]|["'<>`\\]/.test(t)) return null;
+  let u; try { u = new URL(t); } catch { return null; }
+  if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return null;
+  return { kind: 'https', url: u.href };
+}
+// A record's refs entry: any ref, or an https link.
+export const parseRecordRef = (s) => parseRef(s) || parseHttpsRef(s);
+// The https links a person typed, one per line (blank lines skipped), checked and in the browser's normal form. Throws
+// on the first one that is not a plain https link, naming it.
+export function httpsLinks(text) {
+  const out = [];
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const t = raw.trim(); if (!t) continue;
+    const r = parseHttpsRef(t);
+    if (!r) throw new Error(`${JSON.stringify(t.slice(0, 80))} is not a plain https link (https://..., no spaces or quotes)`);
+    if (!out.includes(r.url)) out.push(r.url);
+  }
+  return out;
+}
+// A record's refs with its https links replaced by these (the other refs stay, in their order).
+export const withLinks = (refs, links) => [...(refs || []).filter((r) => !parseHttpsRef(r)), ...links];
 export const formatRef = (r) => r.kind === 'crm' ? `crm:${r.vault}/${r.type}/${r.id}` : r.kind === 'git' ? `git:${r.owner}/${r.repo}@${r.sha}` : r.kind === 'gh' ? `gh:${r.owner}/${r.repo}/${r.path}${r.anchor ? '#' + r.anchor : ''}` : r.kind === 'vault' ? `vault:${r.vault}/${r.path}` : null;
 // The refs a commit message carries in CRM-Item trailers (the trailer block: the message's last paragraph).
 export function commitRefs(message) {
@@ -2897,7 +2932,7 @@ function refsWarnings(v) {
   for (const [kind, list, key] of kinds) for (const x of list || []) {
     if (x?.refs == null) continue;
     if (!Array.isArray(x.refs)) { w.push(`${kind} ${key(x)}: refs is not a list`); continue; }
-    for (const s of x.refs) { const r = parseRef(s); if (!r) w.push(`${kind} ${key(x)}: ${JSON.stringify(String(s).slice(0, 80))} is not a ref (crm:, git: or gh:)`); else if (refExists(v, r) === false) w.push(`${kind} ${key(x)}: ${s} names no record in this vault`); }
+    for (const s of x.refs) { const r = parseRecordRef(s); if (!r) w.push(`${kind} ${key(x)}: ${JSON.stringify(String(s).slice(0, 80))} is not a ref (crm:, git:, gh:, vault: or an https link)`); else if (refExists(v, r) === false) w.push(`${kind} ${key(x)}: ${s} names no record in this vault`); }
   }
   return w;
 }
