@@ -77,5 +77,5 @@ test('initiatives: edit keeps history (and a stage change keeps it too); delete 
   assert.throws(() => M.newTaskFiles(x.v, { title: 'x', initiative: 'i-madeup01', newId, by: 'Pat Maker', at: AT(11) }), /no such initiative/);
   x.put(M.restoreRecordFiles(x.v, 'initiative', 'i-madeup01', { by: 'Pat Maker', at: AT(12) }));
   assert.deepEqual(x.v.initiatives.find((q) => q.id === 'i-madeup01').history.map((h) => h.change), ['edit', 'deleted', 'restored']);
-  assert.throws(() => M.deleteRecordFiles(x.v, 'comment', 'c-x', { by: 'Pat Maker', at: AT(12) }), /only a task or an initiative/);
+  assert.throws(() => M.deleteRecordFiles(x.v, 'lead', 'o-madeup01', { by: 'Pat Maker', at: AT(12) }), /only a task, an initiative or a comment/);
 });

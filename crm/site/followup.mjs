@@ -41,24 +41,47 @@ function badge(v, c) {
 }
 
 // One comment and, under it, its replies (a reply's replies stay under the comment they answer).
-function commentItem(v, c, all, canEdit) {
+function commentItem(v, c, all, canEdit, who = null) {
   const open = openKind(v, c), replies = all.filter((r) => r.reply_to === c.id);
   const tags = [...(c.tagged || [])].map((id) => esc(personName(v, id))).join(', ');
   const withWho = (c.call?.with || []).map((id) => esc(personName(v, id))).join(', ');
-  const acts = canEdit ? `<p class="c-acts"><button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}">Reply</button>${open ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}" data-c-as="resolved">Mark resolved</button>` : ''}${open === 'call' ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="call" data-c-as="book">Book the call</button>` : ''}</p>` : '';
+  const mine = canEdit && isAuthorOf(c, who);
+  const acts = canEdit ? `<p class="c-acts"><button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}">Reply</button>${open ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}" data-c-as="resolved">Mark resolved</button>` : ''}${open === 'call' ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="call" data-c-as="book">Book the call</button>` : ''}${mine ? ` <button type="button" class="small quiet" data-delete="comment" data-id="${esc(c.id)}">Delete</button>` : ''}</p>${mine ? commentEditForm(v, c) : ''}` : '';
   return `<li class="comment" id="c-${esc(c.id)}"><p class="c-head">${badge(v, c)} <strong>${authorHtml(v, c)}</strong> <span class="small muted">${esc(day(c.at))}</span></p>
   <p class="c-text">${esc(c.text)}</p>${withWho ? `<p class="small">On the call: ${withWho}${(c.call.slots || []).length ? `; could be ${c.call.slots.map((s) => esc(when(s))).join(' or ')}` : ''}</p>` : ''}${tags ? `<p class="small muted">Tagged: ${tags}</p>` : ''}
-  ${acts}${replies.length ? `<ul class="list replies">${replies.map((r) => commentItem(v, r, all, canEdit)).join('')}</ul>` : ''}</li>`;
+  ${acts}${replies.length ? `<ul class="list replies">${replies.map((r) => commentItem(v, r, all, canEdit, who)).join('')}</ul>` : ''}</li>`;
 }
 
 // The Comments section of a lead, task or initiative: the thread and, where the vault can be written, the form.
-export function commentsSection(v, type, id, { canEdit = false } = {}) {
+// Slice 2b (record 2026-12-04__crm-feature-requests-final, item 2): the author of a comment, blocker or call request may
+// edit its text, tags and, for a call, who is on it and when it could be, or delete it (a tombstone, restorable here).
+// who: { pid, name } of the reader. By cl-8.crm.vault-share@dinis, 4 Dec 2026.
+const isAuthorOf = (c, who) => !!who && (c.by_id ? !!who.pid && c.by_id === who.pid : !!who.name && String(c.by || '').trim().toLowerCase() === String(who.name).trim().toLowerCase());
+const localTime = (t) => (t ? new Date(t).toISOString().slice(0, 16) : '');
+function checkedTicks(name, people, legend, chosen = []) {
+  return `<fieldset class="ticks" data-ticks="${name}"><legend>${esc(legend)}</legend>${people.map((p) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(p.id)}"${chosen.includes(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('') || '<span class="muted small">Nobody to list yet.</span>'}</fieldset>`;
+}
+function commentEditForm(v, c) {
+  const people = tagCandidates(v).people, n = esc(c.id);
+  return `<details class="c-edit"><summary class="small">Edit</summary><form class="open" data-c-edit="${n}" autocomplete="off">
+    <label class="wide">Text <textarea name="ce-text" rows="3" maxlength="2000" required>${esc(c.text)}</textarea></label>
+    ${c.call ? `${checkedTicks(`ce-with-${n}`, people, 'Who should be on the call', c.call.with || [])}<label>Could be (UTC) <input name="ce-slot" type="datetime-local" value="${esc(localTime((c.call.slots || [])[0]))}"></label>` : ''}
+    ${checkedTicks(`ce-tag-${n}`, people, 'Tagged', c.tagged || [])}
+    <button type="submit">Show what will be written</button> <span class="warn"></span></form></details>`;
+}
+function deletedComments(v, type, id, who) {
+  const g = (v.gone?.comment || []).filter((c) => c.on?.type === type && c.on?.id === id);
+  if (!g.length) return '';
+  return `<details class="record deleted-comments"><summary>Deleted comments <span class="small muted">${g.length}</span></summary><ul class="list">${g.map((c) => `<li><span class="small muted">${esc(c.kind)} by ${authorHtml(v, c)}, deleted on ${esc(day(c.deleted?.at))}</span>${isAuthorOf(c, who) ? ` <button type="button" class="small" data-restore="comment" data-id="${esc(c.id)}">Restore it</button>` : ''}</li>`).join('')}</ul></details>`;
+}
+export function commentsSection(v, type, id, { canEdit = false, who = null } = {}) {
   const all = commentsOn(v, type, id), top = all.filter((c) => !c.reply_to || !all.some((p) => p.id === c.reply_to));
   const nOpen = openBlockers(v, type, id).length, nCalls = openCalls(v, type, id).length;
   const summary = [nOpen ? `${nOpen} open blocker${nOpen === 1 ? '' : 's'}` : '', nCalls ? `${nCalls} call${nCalls === 1 ? '' : 's'} to book` : ''].filter(Boolean).join(', ');
   return `<section class="comments" aria-labelledby="h-comments"><h2 id="h-comments">Comments${all.length ? ` <span class="small muted">${all.length}</span>` : ''}</h2>
   ${summary ? `<p class="warn">${esc(summary)}.</p>` : ''}
-  <ul class="list comment-list">${top.map((c) => commentItem(v, c, all, canEdit)).join('') || '<li class="muted">No comments yet.</li>'}</ul>
+  <ul class="list comment-list">${top.map((c) => commentItem(v, c, all, canEdit, who)).join('') || '<li class="muted">No comments yet.</li>'}</ul>
+  ${deletedComments(v, type, id, canEdit ? who : null)}
   ${canEdit ? commentForm(v, type, id) : ''}</section>`;
 }
 
@@ -147,7 +170,7 @@ export function initiativesPage(v, { canEdit = false, me = '' } = {}) {
   </tbody></table></div>`;
 }
 
-export function initiativePage(v, id, { canEdit = false, back = { h: '#/initiatives', t: 'Initiatives' }, orgName = (x) => x, taskStage = (x) => x } = {}) {
+export function initiativePage(v, id, { canEdit = false, back = { h: '#/initiatives', t: 'Initiatives' }, orgName = (x) => x, taskStage = (x) => x, who = null } = {}) {
   const i = (v.initiatives || []).find((x) => x.id === id);
   if (!i) return `<p>No such initiative. <a href="#/initiatives">All initiatives</a></p>`;
   const leads = leadsOf(v, id), tasks = tasksOf(v, id);
@@ -161,7 +184,7 @@ export function initiativePage(v, id, { canEdit = false, back = { h: '#/initiati
   <ul class="list">${leads.map((l) => `<li><a href="#/company/${esc(l.org)}">${esc(orgName(l.org))}</a> <span class="muted small">${esc(l.owner || 'no owner')}${l.next_step ? ' · next: ' + esc(l.next_step) : ''}</span></li>`).join('') || '<li class="muted">No lead has joined yet. A lead joins from its company page.</li>'}</ul>
   <h2>Tasks <span class="small muted">${tasks.length}</span></h2>
   <ul class="list">${tasks.map((t) => `<li><a href="#/task/${esc(t.id)}">${esc(t.title || t.id)}</a> <span class="muted small">${esc(taskStage(t.stage))} · ${esc(t.owner || 'nobody yet')}</span></li>`).join('') || '<li class="muted">No task serves it yet.</li>'}</ul>
-  ${commentsSection(v, 'initiative', id, { canEdit })}`;
+  ${commentsSection(v, 'initiative', id, { canEdit, who })}`;
 }
 export function newInitiativeFiles(v, { title, about, owner, newId, at }) {
   if (!String(title || '').trim()) throw new Error('An initiative needs a title');
