@@ -15,7 +15,7 @@ import * as OBS from './observe.js'; // the observability lane (crm.event/1): on
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
-import { boardMigration, boardLayout, TASK_STAGES, joinCode } from './crm.mjs';
+import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, deleteRecordFiles, restoreRecordFiles, goneRecord } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as FB_ from './feedback.mjs'; // Feedback with pasted screenshots (org-task0089)
@@ -25,6 +25,7 @@ import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Sh
 import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
 import * as CV_ from './create.mjs';
 import * as NT from './notify.mjs';
+import * as CRUD from './crud.mjs'; // create, edit, delete (a tombstone) and restore on task and initiative pages (slice 2)
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs'; // a shared vault's picture at level L when M is too small (create.mjs) // make a vault, then share it: #/create (org-task0081)
 import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
 
@@ -357,7 +358,7 @@ const taskStage = (id) => TASK_STAGES.find((x) => x.id === id)?.name || id || '�
 // A task on its own page (#/task/<id>), the same in both layouts: what it is, where it stands, its decision if any.
 function taskPage(id) {
   const t = allTasks().find((x) => x.id === id), back = trailBack();
-  if (!t) return `<p>No such task. <a href="#/today">Back to Today</a></p>`;
+  if (!t) { const g = V ? goneRecord(V, 'task', id) : null; return g ? CRUD.gonePage('task', g, { canEdit: canEdit(), back }) : `<p>No such task. <a href="#/today">Back to Today</a></p>`; }
   const d = decisionFor(V, id);
   // Comments and Take this task need the task's own record; a board item (org-task...) shows neither, in either layout, so
   // its page reads the same before and after the move to board/ (board-items.mjs).
@@ -367,7 +368,9 @@ function taskPage(id) {
   <dl class="facts"><dt>Stage</dt><dd>${esc(taskStage(t.stage))}${t.waiting_on ? `: on ${esc(t.waiting_on)}` : ''}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')} ${FU.takenLine(t)}</dd>${t.next_step ? `<dt>Next</dt><dd>${esc(t.next_step)}${t.next_step_due ? ` <span class="small muted">(due ${esc(shortDay(t.next_step_due))})</span>` : ''}</dd>` : ''}${ini ? `<dt>Initiative</dt><dd><a href="#/initiative/${esc(ini.id)}">${esc(ini.title)}</a></dd>` : ''}</dl>
   ${own ? FU.claimPanel(V, t, myPersonId(), { canEdit: canEdit() }) : ''}
   ${d ? `<p><a class="button" href="#/decision/${esc(id)}">${d.answer ? 'See the decision' : 'Answer its decision'}</a></p>` : ''}
+  ${own && canEdit() ? CRUD.taskEditSection(V, t) : ''}
   ${own ? FU.commentsSection(V, 'task', id, { canEdit: canEdit() }) : ''}
+  ${own ? CRUD.historySection(t) : ''}
   <details class="record"><summary>Show the record</summary><p class="small mono">${esc(id)}${(t.refs || []).length ? ` · refs ${t.refs.map(esc).join(', ')}` : ''}</p></details>`;
 }
 function decisionPage(id) {
@@ -1293,6 +1296,25 @@ function wireCreate() {
   $('#cv-skip')?.addEventListener('click', toWhere);
 }
 // The follow-up screens' forms (org-task0025, followup.mjs). Each prepares files for the panel; only "Write it" writes.
+// An initiative's page with slice 2's Edit, Add a task and Delete under it; a deleted one shows its tombstone and Restore.
+function initiativePageCrud(id) {
+  const i = (V.initiatives || []).find((x) => x.id === id);
+  if (!i) { const g = goneRecord(V, 'initiative', id); if (g) return CRUD.gonePage('initiative', g, { canEdit: canEdit(), back: trailBack() }); }
+  return FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) + (i && canEdit() ? CRUD.initiativeEditSection(V, i, { me: me() }) : '') + (i ? CRUD.historySection(i) : '');
+}
+function wireCrud() {
+  const prep = (el, title, make, what) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const w = el?.querySelector?.('.warn') || $('#form-error'); if (w) w.textContent = e.message; else alert(e.message); return; } ask(title, () => files, CRUD.changeSummary(V, files, what)); };
+  const ticked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value);
+  const w = () => ({ by: me(), at: nowIso() });
+  $('#t-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
+    prep(f, 'Change this task?', () => editTaskFiles(V, f.dataset.task, { title: $('#te-title').value, stage: $('#te-stage').value, scheduled_for: $('#te-booked').value, next_step_due: $('#te-due').value, initiative: $('#te-ini').value, tagged: ticked('te-tag') }, w()), 'edit'); });
+  $('#i-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
+    prep(f, 'Change this initiative?', () => editInitiativeFiles(V, f.dataset.ini, { title: $('#ie-title').value, about: $('#ie-about').value, tagged: ticked('ie-tag') }, w()), 'edit'); });
+  $('#i-task')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
+    prep(f, 'Add this task?', () => newTaskFiles(V, { title: $('#it-title').value, owner: $('#it-owner').value, initiative: f.dataset.ini, scheduled_for: $('#it-booked').value, tagged: ticked('it-tag'), newId, ...w() }), 'new'); });
+  for (const b of document.querySelectorAll('[data-delete]')) b.addEventListener('click', () => prep(b.closest('details'), `Delete this ${b.dataset.delete}?`, () => deleteRecordFiles(V, b.dataset.delete, b.dataset.id, w()), 'delete'));
+  for (const b of document.querySelectorAll('[data-restore]')) b.addEventListener('click', () => prep(b.closest('main') || null, `Restore this ${b.dataset.restore}?`, () => restoreRecordFiles(V, b.dataset.restore, b.dataset.id, w()), 'restore'));
+}
 function wireFollowUp() {
   const form = $('#c-form');
   // Errors go beside the form that made them (a page can hold several forms).
@@ -1601,7 +1623,7 @@ function wireActions() {
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return; askAnswer(ev.target.dataset.org, option, ($('#d-note')?.value || '').trim()); });
-  wireFollowUp(); wireCreate();
+  wireFollowUp(); wireCrud(); wireCreate();
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();
@@ -2021,7 +2043,7 @@ async function route() {
   if (page && demoMemberOn()) { const st = dmStore(); if (st && page !== 'me') FV.noteSeen(st, DM_SEEN, 'visited', '#' + path); }
   else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) : page === 'initiative' ? FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
+  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
   $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
   if (PENDING && !$('#pending')) ($('#main h1') ? $('#main h1').insertAdjacentHTML('afterend', pendingAway()) : $('#main').insertAdjacentHTML('afterbegin', pendingAway()));
   // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).

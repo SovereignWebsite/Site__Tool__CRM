@@ -1,0 +1,90 @@
+// Create, edit, delete and restore on the task and initiative pages (slice 2 of the outside team's requests; signed
+// record 2026-12-04__crm-feature-requests-final, item 2). HTML only; app.js wires the forms through the usual "Show what
+// will be written" panel, so every change is seen before it is written, and a member with no access token is told the
+// vault is read-only there. Delete is a tombstone: the record stays in the vault, marked deleted, and its page offers
+// Restore. Every change keeps who and when in the record's history. By cl-8.crm.vault-share@dinis, 4 Dec 2026.
+import { TASK_STAGES, INITIATIVE_STAGES } from './crm.mjs';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const day = (t) => String(t || '').slice(0, 10);
+const personName = (v, id) => (v.people || []).find((p) => p.id === id)?.name || id;
+// Who can be tagged: the team and its agents, or everyone when the vault has no team yet (as the comment form does).
+function people(v) {
+  const team = (v.people || []).filter((p) => p.type === 'team' || p.type === 'agent');
+  return [...(team.length ? team : v.people || [])].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+}
+function ticks(v, name, chosen = []) {
+  const list = people(v);
+  return `<fieldset class="ticks" data-ticks="${name}"><legend>Tagged</legend>${list.map((p) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(p.id)}"${chosen.includes(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('') || '<span class="muted small">Nobody to list yet.</span>'}</fieldset>`;
+}
+const opts = (list, sel) => list.map((s) => `<option value="${esc(s.id)}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+const dayOnly = (x) => (/^\d{4}-\d{2}-\d{2}/.test(String(x || '')) ? String(x).slice(0, 10) : '');
+
+const CHANGE = { edit: 'Edited', deleted: 'Deleted', restored: 'Restored' };
+const FIELD = { title: 'title', stage: 'stage', scheduled_for: 'booked', next_step_due: 'due', tagged: 'tags', initiative: 'initiative', about: 'about' };
+// The record's history, newest first: who, when, what changed (field names, never their old values).
+export function historySection(r) {
+  const h = [...(r?.history || [])].reverse();
+  if (!h.length) return '';
+  const what = (x) => x.change ? `${CHANGE[x.change] || x.change}${x.fields?.length ? `: ${x.fields.map((f) => FIELD[f] || f).join(', ')}` : ''}` : `Stage ${TASK_STAGES.find((s) => s.id === x.stage)?.name || x.stage}${x.owner ? `, owner ${x.owner}` : ''}`;
+  return `<details class="record history"><summary>History <span class="small muted">${h.length}</span></summary><ul class="list">${h.map((x) => `<li>${esc(what(x))} <span class="small muted">${esc(x.by)}, ${esc(day(x.at))}</span></li>`).join('')}</ul>
+  <p class="small muted">Earlier versions of the record are kept in the vault's own history.</p></details>`;
+}
+
+// The task page's Edit and Delete, for a task in the vault (not a board item).
+export function taskEditSection(v, t) {
+  const inis = (v.initiatives || []).map((i) => ({ id: i.id, name: i.title }));
+  return `<details class="add" id="t-edit-box"><summary>Edit this task</summary><form id="t-edit" data-task="${esc(t.id)}" class="open" autocomplete="off">
+    <label>Title <input id="te-title" required maxlength="160" value="${esc(t.title)}"></label>
+    <label>Stage <select id="te-stage">${opts(TASK_STAGES, t.stage)}</select></label>
+    <label>Booked for <span class="muted">(optional)</span> <input id="te-booked" type="date" value="${esc(dayOnly(t.scheduled_for))}"></label>
+    <label>Due <span class="muted">(optional)</span> <input id="te-due" type="date" value="${esc(dayOnly(t.next_step_due))}"></label>
+    <label>Initiative <select id="te-ini"><option value="">None</option>${opts(inis, t.initiative || '')}</select></label>
+    ${ticks(v, 'te-tag', t.tagged || [])}
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>
+  ${deleteBox('task', t.id)}`;
+}
+// The initiative page's Edit, Add a task and Delete.
+export function initiativeEditSection(v, i, { me = '' } = {}) {
+  return `<section class="crud" aria-label="Change this initiative">
+  <details class="add" id="i-edit-box"><summary>Edit this initiative</summary><form id="i-edit" data-ini="${esc(i.id)}" class="open" autocomplete="off">
+    <label>Title <input id="ie-title" required maxlength="120" value="${esc(i.title)}"></label>
+    <label class="wide">About <input id="ie-about" maxlength="200" value="${esc(i.about || '')}" placeholder="one line: what it is for"></label>
+    ${ticks(v, 'ie-tag', i.tagged || [])}
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>
+  <details class="add" id="i-task-box"><summary>Add a task to it</summary><form id="i-task" data-ini="${esc(i.id)}" class="open" autocomplete="off">
+    <label>Title <input id="it-title" required maxlength="160"></label>
+    <label>Owner <input id="it-owner" value="${esc(me)}" required maxlength="80"></label>
+    <label>Booked for <span class="muted">(optional)</span> <input id="it-booked" type="date"></label>
+    ${ticks(v, 'it-tag', [])}
+    <button type="submit">Show what will be written</button></form></details>
+  ${deleteBox('initiative', i.id)}</section>`;
+}
+function deleteBox(type, id) {
+  return `<details class="add delete-box"><summary>Delete this ${type}</summary>
+    <p class="small">It leaves every list, but stays in the vault: its page keeps a Restore button, and its history says who deleted it and when.</p>
+    <p><button type="button" class="quiet" data-delete="${esc(type)}" data-id="${esc(id)}">Delete it</button></p></details>`;
+}
+
+// A deleted task's or initiative's page: what it was, who deleted it and when, and Restore.
+export function gonePage(type, r, { canEdit = false, back = { h: '#/today', t: 'Today' } } = {}) {
+  return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
+  <h1>${esc(r.title || r.id)}</h1>
+  <p class="warn" id="gone-line">This ${type} was deleted by ${esc(r.deleted?.by || 'someone')} on ${esc(day(r.deleted?.at))}. It is kept in the vault and can be restored.</p>
+  ${canEdit ? `<p><button type="button" class="big" data-restore="${esc(type)}" data-id="${esc(r.id)}">Restore it</button></p>` : ''}
+  ${historySection(r)}`;
+}
+// Under the Initiatives list: what was deleted, with links to restore.
+export function deletedSection(v) {
+  const g = [...(v.gone?.initiative || []).map((r) => ['initiative', r]), ...(v.gone?.task || []).map((r) => ['task', r])];
+  if (!g.length) return '';
+  return `<details class="record deleted-list"><summary>Deleted <span class="small muted">${g.length}</span></summary><ul class="list">${g.map(([type, r]) => `<li><a href="#/${type}/${esc(r.id)}">${esc(r.title || r.id)}</a> <span class="small muted">${type}, deleted by ${esc(r.deleted?.by || 'someone')} on ${esc(day(r.deleted?.at))}</span></li>`).join('')}</ul></details>`;
+}
+// What the confirm panel says before writing.
+export function changeSummary(v, files, what) {
+  const r = files[0]?.record || {}, h = (r.history || []).at(-1);
+  const fields = h?.fields?.length ? ` (${h.fields.map((f) => FIELD[f] || f).join(', ')})` : '';
+  const line = { new: 'A new task', edit: `Edited${fields}`, delete: 'Deleted, kept in the vault: it can be restored', restore: 'Restored' }[what] || what;
+  return `<p><strong>${esc(r.title || r.id)}</strong>: ${esc(line)}.</p>${(r.tagged || []).length && what !== 'delete' ? `<p class="small muted">Tagged: ${esc(r.tagged.map((p) => personName(v, p)).join(', '))}</p>` : ''}`;
+}
+export const STAGE_NAMES = { task: TASK_STAGES, initiative: INITIATIVE_STAGES };

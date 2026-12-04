@@ -181,6 +181,9 @@ export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind =
 // with cl-1.crm.ontologist, 1 Dec 2026). Absent for the demo and for a twin. Used by checks that need to know where they are.
 export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();
+  // Deleted tasks and initiatives are tombstones (record 2026-12-04__crm-feature-requests-final, item 2): kept in the vault
+  // with deleted: { at, by }, read aside into gone so no list shows them, and restorable from their own page.
+  const allTasks = [...under(files, 'crm/tasks/'), ...under(files, 'board/tasks/')], allInits = under(files, 'crm/initiatives/');
   const ppl = readFolders(files, 'people', 'person'), org = readFolders(files, 'orgs', 'org');
   for (const m of [...under(files, 'mail/raw/messages/'), ...under(files, 'mail/clean/messages/')]) if (!messages.has(m.id)) messages.set(m.id, m);
   return {
@@ -211,10 +214,11 @@ export function readVault(files, { vault_id = null } = {}) {
     // Board items, one file each (cl-1.conductor.crm, 1 Dec 2026; the board-items note): board/tasks/ and board/decisions/,
     // read beside the older crm/tasks/ and crm/decisions/ until every vault has moved; boardPaths says where each is.
     decisions: [...under(files, 'crm/decisions/'), ...under(files, 'board/decisions/')],
-    tasks: [...under(files, 'crm/tasks/'), ...under(files, 'board/tasks/')],
+    tasks: allTasks.filter((r) => !isGone(r)),
     board_paths: boardPaths(files),
     vouches: under(files, 'crm/trust/'),
-    initiatives: under(files, 'crm/initiatives/'),
+    initiatives: allInits.filter((r) => !isGone(r)),
+    gone: { task: allTasks.filter(isGone), initiative: allInits.filter(isGone) },
     comments: under(files, 'crm/comments/'),
     ux: under(files, 'ux/'),
     holders: files['crm/holders.json'] ? json(files['crm/holders.json']) : null,
@@ -420,7 +424,7 @@ function recordWarnings(v) {
     if (blank(a?.summary)) w.push(`${who}: no summary`);
   }
   if (v.manifest && !Object.hasOwn(VAULT_SCHEMAS, v.manifest.schema)) w.push(`manifest: schema ${v.manifest.schema} is not one this version knows`);
-  const people = new Set((v.people || []).map((p) => p?.id)), inits = new Set((v.initiatives || []).map((i) => i?.id));
+  const people = new Set((v.people || []).map((p) => p?.id)), inits = new Set([...(v.initiatives || []), ...(v.gone?.initiative || [])].map((i) => i?.id));
   for (const l of v.leads || []) {
     for (const i of Array.isArray(l?.initiatives) ? l.initiatives : l?.initiatives != null ? [null] : []) if (!inits.has(i)) w.push(`lead ${l.org}: no such initiative ${i}`);
     if (l?.owner_id != null && !people.has(l.owner_id)) w.push(`lead ${l.org}: owner_id ${l.owner_id} is no person here`);
@@ -1610,7 +1614,7 @@ export function checkDecision(v, d) {
   if (!d || d.schema !== 'crm.decision/1') return [`${where}: not crm.decision/1`];
   if ([d.id, d.org, d.task].filter((x) => x != null).length !== 1) e.push(`${where}: needs exactly one of id (a decision on its own), org or task`);
   else if (d.id != null) { if (!PLAIN_ID.test(d.id)) e.push(`${where}: id is not a plain id`); }
-  else if (d.task != null) { if (!(v.tasks || []).some((t) => t.id === d.task)) e.push(`${where}: no such task`); }
+  else if (d.task != null) { if (!known(v, 'task', d.task)) e.push(`${where}: no such task`); }
   else if (!v.orgs.some((o) => o.id === d.org)) e.push(`${where}: no such company`);
   if (!String(d.question || '').trim()) e.push(`${where}: no question`);
   if (d.parked_at != null && (!ISO.test(d.parked_at) || d.answer || d.closed)) e.push(`${where}: parked_at is an ISO time, on an open decision only`);
@@ -2037,7 +2041,7 @@ export function checkTask(v, t) {
   if (t.next_step != null && typeof t.next_step !== 'string') e.push(`${at} next_step is not text`);
   if (t.next_step_due != null && !DAYISO.test(t.next_step_due)) e.push(`${at} next_step_due is not yyyy-mm-dd`);
   if (!ISO.test(t.updated_at || '')) e.push(`${at} updated_at is not an ISO time`);
-  if (t.initiative != null && !(v.initiatives || []).some((i) => i.id === t.initiative)) e.push(`${at} no such initiative ${t.initiative}`);
+  if (t.initiative != null && !known(v, 'initiative', t.initiative)) e.push(`${at} no such initiative ${t.initiative}`);
   if (t.owner_id != null && !v.people.some((p) => p.id === t.owner_id)) e.push(`${at} owner_id ${t.owner_id} is no person here`);
   if (t.scheduled_for != null && !DAYISH.test(t.scheduled_for)) e.push(`${at} scheduled_for is not yyyy-mm-dd or an ISO time`);
   if (t.done_when != null) e.push(...doneWhenProblems(t.done_when).map((m) => `${at} done_when ${m}`));
@@ -2387,8 +2391,8 @@ export const CHALLENGE_TARGETS = ['decision', 'task', 'page'];
 export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page'];
 export const INITIATIVE_STAGES = [{ id: 'open', name: 'Open' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' }];
 const targetExists = (v, on) => on?.type === 'lead' ? v.orgs.some((o) => o.id === on.id)
-  : on?.type === 'task' ? (v.tasks || []).some((t) => t.id === on.id)
-  : on?.type === 'initiative' ? (v.initiatives || []).some((i) => i.id === on.id)
+  : on?.type === 'task' ? known(v, 'task', on.id)
+  : on?.type === 'initiative' ? known(v, 'initiative', on.id)
   : on?.type === 'decision' ? !!decisionFor(v, on.id)
   : on?.type === 'page' ? PAGE_ID.test(on.id || '') : false;
 export function checkComment(v, c) {
@@ -2469,16 +2473,89 @@ export function checkInitiative(v, i) {
   if (!INITIATIVE_STAGES.some((s) => s.id === i.stage)) e.push(`${at} unknown stage ${i.stage}`);
   e.push(...taggedErrors(v, i.tagged, at));
   if (!ISO.test(i.updated_at || '')) e.push(`${at} updated_at is not an ISO time`);
+  if (i.history != null && (!Array.isArray(i.history) || i.history.some((h) => !ISO.test(h?.at || '') || !h?.by || !CHANGES.includes(h?.change)))) e.push(`${at} history needs at, by and change on every line`);
   return e;
 }
 export function initiativeFile(v, { id, title, owner, owner_id = '', about = '', stage = 'open', tagged = [], at }) {
   if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
   const old = (v.initiatives || []).find((i) => i.id === id) || null;
   const i = { schema: 'crm.initiative/1', id, title: String(title ?? old?.title ?? '').trim(), owner, ...(owner_id ? { owner_id } : {}), ...(String(about).trim() ? { about: String(about).trim().slice(0, 200) } : {}),
-    stage, ...(tagged?.length ? { tagged: [...new Set(tagged)] } : {}), created_at: old?.created_at || isoSeconds(at), updated_at: isoSeconds(at) };
+    stage, ...(tagged?.length ? { tagged: [...new Set(tagged)] } : {}), created_at: old?.created_at || isoSeconds(at), updated_at: isoSeconds(at), ...(old?.history ? { history: old.history } : {}) };
   const errors = checkInitiative(v, i);
   if (errors.length) throw new Error(errors.join('; '));
   return [{ path: `crm/initiatives/${id}.json`, record: i, text: JSON.stringify(i, null, 2) + '\n' }];
+}
+
+// ===== Create, edit, delete and restore on the task and initiative pages =====
+// Record 2026-12-04__crm-feature-requests-final, item 2 (the outside team's second request), slice 2 for tasks and
+// initiatives: every change keeps who and when on the record's history (and the vault keeps every earlier version of
+// the file); delete is a recoverable tombstone (deleted: { at, by }), never an erase. By cl-8.crm.vault-share@dinis,
+// 4 Dec 2026.
+const CHANGES = ['edit', 'deleted', 'restored'];
+const isGone = (r) => !!(r && typeof r === 'object' && r.deleted && typeof r.deleted === 'object');
+const live = (v, type) => (type === 'task' ? v.tasks : type === 'initiative' ? v.initiatives : null) || [];
+export const goneRecord = (v, type, id) => (v.gone?.[type] || []).find((x) => x.id === id) || null;
+const known = (v, type, id) => live(v, type).some((x) => x.id === id) || !!goneRecord(v, type, id);
+const pathOf = (v, type, id) => (type === 'task' ? taskPath(v, id) : `crm/initiatives/${id}.json`);
+const fileOf = (path, record) => ({ path, record, text: JSON.stringify(record, null, 2) + '\n' });
+const sameList = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
+function line(type, r, { at, by, change, fields = [] }) {
+  return { ...(type === 'task' ? { stage: r.stage, owner: r.owner } : {}), at, by, change, ...(fields.length ? { fields } : {}) };
+}
+function who(by, at) {
+  if (!String(by || '').trim()) throw new Error('say who you are first (your name)');
+  if (!ISO.test(at || '')) throw new Error('needs the time, as an ISO time');
+  return { by: String(by).trim(), at: isoSeconds(at) };
+}
+export const TASK_EDIT_FIELDS = ['title', 'stage', 'scheduled_for', 'next_step_due', 'tagged', 'initiative'];
+// A new task, optionally serving an initiative. stage 'asked' until someone takes it.
+export function newTaskFiles(v, { title, initiative = '', owner, owner_id = '', tagged = [], scheduled_for = '', newId, by, at }) {
+  if (!String(title || '').trim()) throw new Error('A task needs a title');
+  const w = who(by, at);
+  if (initiative && !live(v, 'initiative').some((i) => i.id === initiative)) throw new Error(`no such initiative ${initiative}`);
+  return taskFile(v, { id: newId('t'), title: String(title).trim(), stage: 'asked', owner: String(owner || w.by).trim(), owner_id: owner_id || undefined, initiative: initiative || undefined, tagged, scheduled_for: scheduled_for || undefined, at: w.at, by: w.by });
+}
+// Edit a task's title, stage, booked time, due day, tags or initiative. Fields not given stay; '' (or []) clears one.
+export function editTaskFiles(v, id, patch, { by, at }) {
+  const t = live(v, 'task').find((x) => x.id === id);
+  if (!t) throw new Error(goneRecord(v, 'task', id) ? 'that task is deleted: restore it first' : `no such task ${id}`);
+  const w = who(by, at), p = Object.fromEntries(Object.entries(patch || {}).filter(([k, x]) => TASK_EDIT_FIELDS.includes(k) && x !== undefined));
+  const fields = Object.keys(p).filter((k) => (k === 'tagged' ? !sameList(p[k], t[k]) : String(p[k] ?? '').trim() !== String(t[k] ?? '').trim()));
+  if (!fields.length) throw new Error('nothing changed');
+  if (p.title != null && !String(p.title).trim()) throw new Error('A task needs a title');
+  const [f] = taskFile(v, { ...t, ...p, title: p.title != null ? String(p.title).trim() : t.title, at: w.at, by: w.by });
+  const rest = fields.filter((k) => k !== 'stage'); // a stage change already has its own history line
+  const rec = rest.length ? { ...f.record, history: [...f.record.history, line('task', f.record, { ...w, change: 'edit', fields: rest })] } : f.record;
+  return [fileOf(f.path, rec)];
+}
+// Edit an initiative's title, about line or tags (its stage has its own form).
+export function editInitiativeFiles(v, id, patch, { by, at }) {
+  const i = live(v, 'initiative').find((x) => x.id === id);
+  if (!i) throw new Error(goneRecord(v, 'initiative', id) ? 'that initiative is deleted: restore it first' : `no such initiative ${id}`);
+  const w = who(by, at), p = Object.fromEntries(Object.entries(patch || {}).filter(([k, x]) => ['title', 'about', 'tagged'].includes(k) && x !== undefined));
+  const fields = Object.keys(p).filter((k) => (k === 'tagged' ? !sameList(p[k], i[k]) : String(p[k] ?? '').trim() !== String(i[k] ?? '').trim()));
+  if (!fields.length) throw new Error('nothing changed');
+  if (p.title != null && !String(p.title).trim()) throw new Error('An initiative needs a title');
+  const [f] = initiativeFile(v, { ...i, ...p, at: w.at });
+  return [fileOf(f.path, { ...f.record, history: [...(f.record.history || []), line('initiative', f.record, { ...w, change: 'edit', fields })] })];
+}
+// Delete: the record stays, marked deleted: { at, by }, and leaves every list. Restore takes the mark off.
+export function deleteRecordFiles(v, type, id, { by, at }) {
+  if (!['task', 'initiative'].includes(type)) throw new Error(`only a task or an initiative can be deleted here, not ${type}`);
+  const r = live(v, type).find((x) => x.id === id);
+  if (!r) throw new Error(goneRecord(v, type, id) ? `that ${type} is already deleted` : `no such ${type} ${id}`);
+  const w = who(by, at);
+  return [fileOf(pathOf(v, type, id), { ...r, deleted: { at: w.at, by: w.by }, updated_at: w.at, history: [...(r.history || []), line(type, r, { ...w, change: 'deleted' })] })];
+}
+export function restoreRecordFiles(v, type, id, { by, at }) {
+  if (!['task', 'initiative'].includes(type)) throw new Error(`only a task or an initiative can be restored here, not ${type}`);
+  const r = goneRecord(v, type, id);
+  if (!r) throw new Error(live(v, type).some((x) => x.id === id) ? `that ${type} is not deleted` : `no deleted ${type} ${id}`);
+  const w = who(by, at), { deleted, ...kept } = r;
+  const rec = { ...kept, updated_at: w.at, history: [...(r.history || []), line(type, r, { ...w, change: 'restored' })] };
+  const errors = type === 'task' ? checkTask(v, rec) : checkInitiative(v, rec);
+  if (errors.length) throw new Error(errors.join('; '));
+  return [fileOf(pathOf(v, type, id), rec)];
 }
 // A lead joins (or leaves) an initiative: the one lead file, other fields unchanged.
 export function leadInitiativesFile(v, org, { add = [], remove = [], at }) {
@@ -2763,7 +2840,7 @@ export function refExists(v, ref) {
   const r = typeof ref === 'string' ? parseRef(ref) : ref;
   if (!r || r.kind !== 'crm' || !v.vault_id || r.vault !== v.vault_id) return null;
   const has = { org: () => v.orgs.some((o) => o.id === r.id), lead: () => v.leads.some((l) => l.org === r.id), person: () => v.people.some((p) => p.id === r.id),
-    task: () => (v.tasks || []).some((t) => t.id === r.id), decision: () => !!decisionFor(v, r.id), initiative: () => (v.initiatives || []).some((i) => i.id === r.id),
+    task: () => known(v, 'task', r.id), decision: () => !!decisionFor(v, r.id), initiative: () => known(v, 'initiative', r.id),
     comment: () => (v.comments || []).some((c) => c.id === r.id), onboarding: () => (v.onboarding || []).some((o) => o.case === r.id),
     action: () => (v.actions || []).some((a) => a.id === r.id), link: () => v.links.some((k) => k.thread === r.id), key: () => (v.keys || []).some((k) => k.person === r.id) };
   return has[r.type]();
