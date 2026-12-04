@@ -183,7 +183,7 @@ export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();
   // Deleted tasks and initiatives are tombstones (record 2026-12-04__crm-feature-requests-final, item 2): kept in the vault
   // with deleted: { at, by }, read aside into gone so no list shows them, and restorable from their own page.
-  const allTasks = [...under(files, 'crm/tasks/'), ...under(files, 'board/tasks/')], allInits = under(files, 'crm/initiatives/');
+  const allTasks = [...under(files, 'crm/tasks/'), ...under(files, 'board/tasks/')], allInits = under(files, 'crm/initiatives/'), allComments = under(files, 'crm/comments/');
   const ppl = readFolders(files, 'people', 'person'), org = readFolders(files, 'orgs', 'org');
   for (const m of [...under(files, 'mail/raw/messages/'), ...under(files, 'mail/clean/messages/')]) if (!messages.has(m.id)) messages.set(m.id, m);
   return {
@@ -218,8 +218,8 @@ export function readVault(files, { vault_id = null } = {}) {
     board_paths: boardPaths(files),
     vouches: under(files, 'crm/trust/'),
     initiatives: allInits.filter((r) => !isGone(r)),
-    gone: { task: allTasks.filter(isGone), initiative: allInits.filter(isGone) },
-    comments: under(files, 'crm/comments/'),
+    gone: { task: allTasks.filter(isGone), initiative: allInits.filter(isGone), comment: allComments.filter(isGone) },
+    comments: allComments.filter((r) => !isGone(r)),
     ux: under(files, 'ux/'),
     holders: files['crm/holders.json'] ? json(files['crm/holders.json']) : null,
   };
@@ -2377,7 +2377,8 @@ export function pageWorkflowFile(pw) {
 // Comments, initiatives, claims and telling people (org-task0025, cl-1.conductor.crm with cl-1.crm.ontologist, 1 Dec 2026).
 // crm/comments/<id>.json, crm.comment/1: { schema, id, on: { type, id }, kind, text, by, by_id?, at, tagged?, reply_to?, call? }
 // on.type is lead (id: the company id; a comment on a company is on its lead), task, initiative or decision (its key).
-// A comment is never edited: a reply, a resolution and a booked call are new comments. kind: comment; blocker (open until
+// A reply, a resolution and a booked call are new comments. Since slice 2b (record 2026-12-04__crm-feature-requests-final,
+// item 2) its author may edit its text, tags and call (who, slots), each edit a history line, or delete it as a tombstone. kind: comment; blocker (open until
 // a 'resolved' reply); call (asks for a call: call.with, call.slots?; a reply carrying call.booked books it); resolved.
 export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved', 'challenge'];
 // A challenge (Dinis Cruz, 1 Dec 2026: "we might have made a design decision that they can challenge"; and "what they might
@@ -2407,7 +2408,7 @@ export function checkComment(v, c) {
   if (c.by_id != null && !v.people.some((p) => p.id === c.by_id)) e.push(`${at} by_id ${c.by_id} is no person here`);
   if (!ISO.test(c.at || '')) e.push(`${at} at is not an ISO time`);
   e.push(...taggedErrors(v, c.tagged, at));
-  const parent = c.reply_to != null ? (v.comments || []).find((x) => x.id === c.reply_to) : null;
+  const parent = c.reply_to != null ? [...(v.comments || []), ...(v.gone?.comment || [])].find((x) => x.id === c.reply_to) : null;
   if (c.reply_to != null && !parent) e.push(`${at} no comment ${c.reply_to} to reply to`);
   if (parent && (parent.on?.type !== c.on?.type || parent.on?.id !== c.on?.id)) e.push(`${at} replies to a comment on something else`);
   if (c.kind === 'resolved' && (!parent || !['blocker', 'call', 'challenge'].includes(parent.kind))) e.push(`${at} resolved must reply to a blocker, a call or a challenge`);
@@ -2419,6 +2420,7 @@ export function checkComment(v, c) {
     if (c.call.slots != null && (!Array.isArray(c.call.slots) || c.call.slots.some((t) => !ISO.test(t || '')))) e.push(`${at} call.slots must be ISO times`);
     if (c.call.booked != null && !ISO.test(c.call.booked)) e.push(`${at} call.booked is not an ISO time`);
   }
+  if (c.history != null && (!Array.isArray(c.history) || c.history.some((h) => !ISO.test(h?.at || '') || !h?.by || !CHANGES.includes(h?.change)))) e.push(`${at} history needs at, by and change on every line`);
   return e;
 }
 export function commentFile(v, { id, on, kind = 'comment', text, by, by_id = '', at, tagged = [], reply_to = '', call = null }) {
@@ -2493,10 +2495,13 @@ export function initiativeFile(v, { id, title, owner, owner_id = '', about = '',
 // 4 Dec 2026.
 const CHANGES = ['edit', 'deleted', 'restored'];
 const isGone = (r) => !!(r && typeof r === 'object' && r.deleted && typeof r.deleted === 'object');
-const live = (v, type) => (type === 'task' ? v.tasks : type === 'initiative' ? v.initiatives : null) || [];
+const live = (v, type) => (type === 'task' ? v.tasks : type === 'initiative' ? v.initiatives : type === 'comment' ? v.comments : null) || [];
 export const goneRecord = (v, type, id) => (v.gone?.[type] || []).find((x) => x.id === id) || null;
 const known = (v, type, id) => live(v, type).some((x) => x.id === id) || !!goneRecord(v, type, id);
-const pathOf = (v, type, id) => (type === 'task' ? taskPath(v, id) : `crm/initiatives/${id}.json`);
+const pathOf = (v, type, id) => (type === 'task' ? taskPath(v, id) : type === 'comment' ? `crm/comments/${id}.json` : `crm/initiatives/${id}.json`);
+// A comment is changed only by its author: the person id it was written with, or, for one with no by_id, the same name.
+const isAuthor = (c, { by, by_id }) => (c.by_id ? !!by_id && c.by_id === by_id : String(c.by || '').trim().toLowerCase() === String(by || '').trim().toLowerCase());
+const authorOnly = (c, w) => { if (!isAuthor(c, w)) throw new Error('only the person who wrote a comment can change or delete it'); };
 const fileOf = (path, record) => ({ path, record, text: JSON.stringify(record, null, 2) + '\n' });
 const sameList = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
 function line(type, r, { at, by, change, fields = [] }) {
@@ -2539,21 +2544,43 @@ export function editInitiativeFiles(v, id, patch, { by, at }) {
   const [f] = initiativeFile(v, { ...i, ...p, at: w.at });
   return [fileOf(f.path, { ...f.record, history: [...(f.record.history || []), line('initiative', f.record, { ...w, change: 'edit', fields })] })];
 }
+// Edit a comment, blocker or call request: its text, who is tagged, and for a call request who is on it and when it could
+// be. Its author only. Its kind, time, thread and a booking (a reply) stay. The call's data stays in this vault record.
+export function editCommentFiles(v, id, patch, { by, by_id = '', at }) {
+  const c = live(v, 'comment').find((x) => x.id === id);
+  if (!c) throw new Error(goneRecord(v, 'comment', id) ? 'that comment is deleted: restore it first' : `no such comment ${id}`);
+  const w = who(by, at); authorOnly(c, { by: w.by, by_id });
+  const p = patch || {}, next = { ...c }, fields = [];
+  if (p.text !== undefined) { const t = String(p.text || '').trim(); if (KEY_SHAPED.test(t)) throw new Error('that looks like a key or a sealed code: it is not written in a comment'); if (t !== c.text) { next.text = t; fields.push('text'); } }
+  if (p.tagged !== undefined && !sameList(p.tagged, c.tagged)) { if (p.tagged?.length) next.tagged = [...new Set(p.tagged)]; else delete next.tagged; fields.push('tagged'); }
+  if (c.call && p.call_with !== undefined && !sameList(p.call_with, c.call.with)) { next.call = { ...next.call, with: [...new Set(p.call_with || [])] }; fields.push('call.with'); }
+  if (c.call && p.call_slots !== undefined) {
+    const slots = (p.call_slots || []).filter(Boolean).map((t) => isoSeconds(t));
+    if (!sameList(slots, c.call.slots)) { next.call = { ...next.call }; if (slots.length) next.call.slots = slots; else delete next.call.slots; fields.push('call.slots'); }
+  }
+  if (!fields.length) throw new Error('nothing changed');
+  next.history = [...(c.history || []), line('comment', c, { ...w, change: 'edit', fields })];
+  const errors = checkComment({ ...v, comments: (v.comments || []).filter((x) => x.id !== id) }, next);
+  if (errors.length) throw new Error(errors.join('; '));
+  return [fileOf(pathOf(v, 'comment', id), next)];
+}
 // Delete: the record stays, marked deleted: { at, by }, and leaves every list. Restore takes the mark off.
-export function deleteRecordFiles(v, type, id, { by, at }) {
-  if (!['task', 'initiative'].includes(type)) throw new Error(`only a task or an initiative can be deleted here, not ${type}`);
+export function deleteRecordFiles(v, type, id, { by, by_id = '', at }) {
+  if (!['task', 'initiative', 'comment'].includes(type)) throw new Error(`only a task, an initiative or a comment can be deleted here, not ${type}`);
   const r = live(v, type).find((x) => x.id === id);
   if (!r) throw new Error(goneRecord(v, type, id) ? `that ${type} is already deleted` : `no such ${type} ${id}`);
   const w = who(by, at);
-  return [fileOf(pathOf(v, type, id), { ...r, deleted: { at: w.at, by: w.by }, updated_at: w.at, history: [...(r.history || []), line(type, r, { ...w, change: 'deleted' })] })];
+  if (type === 'comment') authorOnly(r, { by: w.by, by_id });
+  return [fileOf(pathOf(v, type, id), { ...r, deleted: { at: w.at, by: w.by }, ...(type === 'comment' ? {} : { updated_at: w.at }), history: [...(r.history || []), line(type, r, { ...w, change: 'deleted' })] })];
 }
-export function restoreRecordFiles(v, type, id, { by, at }) {
-  if (!['task', 'initiative'].includes(type)) throw new Error(`only a task or an initiative can be restored here, not ${type}`);
+export function restoreRecordFiles(v, type, id, { by, by_id = '', at }) {
+  if (!['task', 'initiative', 'comment'].includes(type)) throw new Error(`only a task, an initiative or a comment can be restored here, not ${type}`);
   const r = goneRecord(v, type, id);
   if (!r) throw new Error(live(v, type).some((x) => x.id === id) ? `that ${type} is not deleted` : `no deleted ${type} ${id}`);
   const w = who(by, at), { deleted, ...kept } = r;
-  const rec = { ...kept, updated_at: w.at, history: [...(r.history || []), line(type, r, { ...w, change: 'restored' })] };
-  const errors = type === 'task' ? checkTask(v, rec) : checkInitiative(v, rec);
+  if (type === 'comment') authorOnly(r, { by: w.by, by_id });
+  const rec = { ...kept, ...(type === 'comment' ? {} : { updated_at: w.at }), history: [...(r.history || []), line(type, r, { ...w, change: 'restored' })] };
+  const errors = type === 'task' ? checkTask(v, rec) : type === 'comment' ? checkComment(v, rec) : checkInitiative(v, rec);
   if (errors.length) throw new Error(errors.join('; '));
   return [fileOf(pathOf(v, type, id), rec)];
 }

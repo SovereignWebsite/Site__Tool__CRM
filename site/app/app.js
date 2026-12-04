@@ -15,7 +15,7 @@ import * as OBS from './observe.js'; // the observability lane (crm.event/1): on
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
-import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, deleteRecordFiles, restoreRecordFiles, goneRecord } from './crm.mjs';
+import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, editCommentFiles, deleteRecordFiles, restoreRecordFiles, goneRecord } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as FB_ from './feedback.mjs'; // Feedback with pasted screenshots (org-task0089)
@@ -291,7 +291,7 @@ function companyPage(id) {
     ${FU.leadInitiatives(V, c.org, { canEdit: canEdit() })}
   </dl>
   ${editLeadForm(c)}
-  ${FU.commentsSection(V, 'lead', c.org, { canEdit: canEdit() })}
+  ${FU.commentsSection(V, 'lead', c.org, { canEdit: canEdit(), who: readerWho() })}
   <h2>Activity</h2>${logActionForm(c)}
   <ul class="list timeline">${timeline(V, c.org).map((e) => `<li><span class="when">${day(e.at)}</span> <span class="badge">${esc(e.kind)}</span> ${e.direction === 'out' ? 'we reached out' : e.direction === 'in' ? '<strong>they replied</strong>' : 'note'}${e.person ? ' · ' + esc(who(e.person)) : ''} · ${esc(e.summary)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="muted small">(${esc(e.by)})</span>` : ''}</li>`).join('') || '<li class="muted">Nothing logged yet.</li>'}</ul>
   <h2>People</h2>${addPersonForm(c.org)}
@@ -369,7 +369,7 @@ function taskPage(id) {
   ${own ? FU.claimPanel(V, t, myPersonId(), { canEdit: canEdit() }) : ''}
   ${d ? `<p><a class="button" href="#/decision/${esc(id)}">${d.answer ? 'See the decision' : 'Answer its decision'}</a></p>` : ''}
   ${own && canEdit() ? CRUD.taskEditSection(V, t) : ''}
-  ${own ? FU.commentsSection(V, 'task', id, { canEdit: canEdit() }) : ''}
+  ${own ? FU.commentsSection(V, 'task', id, { canEdit: canEdit(), who: readerWho() }) : ''}
   ${own ? CRUD.historySection(t) : ''}
   <details class="record"><summary>Show the record</summary><p class="small mono">${esc(id)}${(t.refs || []).length ? ` · refs ${t.refs.map(esc).join(', ')}` : ''}</p></details>`;
 }
@@ -1300,18 +1300,22 @@ function wireCreate() {
 function initiativePageCrud(id) {
   const i = (V.initiatives || []).find((x) => x.id === id);
   if (!i) { const g = goneRecord(V, 'initiative', id); if (g) return CRUD.gonePage('initiative', g, { canEdit: canEdit(), back: trailBack() }); }
-  return FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage }) + (i && canEdit() ? CRUD.initiativeEditSection(V, i, { me: me() }) : '') + (i ? CRUD.historySection(i) : '');
+  return FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage, who: readerWho() }) + (i && canEdit() ? CRUD.initiativeEditSection(V, i, { me: me() }) : '') + (i ? CRUD.historySection(i) : '');
 }
+const readerWho = () => ({ pid: myPersonId() || '', name: me() });
 function wireCrud() {
   const prep = (el, title, make, what) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const w = el?.querySelector?.('.warn') || $('#form-error'); if (w) w.textContent = e.message; else alert(e.message); return; } ask(title, () => files, CRUD.changeSummary(V, files, what)); };
   const ticked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value);
-  const w = () => ({ by: me(), at: nowIso() });
+  const w = () => ({ by: me(), by_id: myPersonId() || '', at: nowIso() });
   $('#t-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
     prep(f, 'Change this task?', () => editTaskFiles(V, f.dataset.task, { title: $('#te-title').value, stage: $('#te-stage').value, scheduled_for: $('#te-booked').value, next_step_due: $('#te-due').value, initiative: $('#te-ini').value, tagged: ticked('te-tag') }, w()), 'edit'); });
   $('#i-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
     prep(f, 'Change this initiative?', () => editInitiativeFiles(V, f.dataset.ini, { title: $('#ie-title').value, about: $('#ie-about').value, tagged: ticked('ie-tag') }, w()), 'edit'); });
   $('#i-task')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
     prep(f, 'Add this task?', () => newTaskFiles(V, { title: $('#it-title').value, owner: $('#it-owner').value, initiative: f.dataset.ini, scheduled_for: $('#it-booked').value, tagged: ticked('it-tag'), newId, ...w() }), 'new'); });
+  const iso = (local) => (local ? new Date(local.length === 16 ? local + ':00Z' : local).toISOString() : '');
+  for (const f of document.querySelectorAll('form[data-c-edit]')) f.addEventListener('submit', (ev) => { ev.preventDefault(); const id = f.dataset.cEdit, slot = f.querySelector('[name="ce-slot"]');
+    prep(f, 'Change this comment?', () => editCommentFiles(V, id, { text: f.querySelector('[name="ce-text"]').value, tagged: ticked(`ce-tag-${id}`), ...(slot ? { call_with: ticked(`ce-with-${id}`), call_slots: slot.value ? [iso(slot.value)] : [] } : {}) }, w()), 'edit'); });
   for (const b of document.querySelectorAll('[data-delete]')) b.addEventListener('click', () => prep(b.closest('details'), `Delete this ${b.dataset.delete}?`, () => deleteRecordFiles(V, b.dataset.delete, b.dataset.id, w()), 'delete'));
   for (const b of document.querySelectorAll('[data-restore]')) b.addEventListener('click', () => prep(b.closest('main') || null, `Restore this ${b.dataset.restore}?`, () => restoreRecordFiles(V, b.dataset.restore, b.dataset.id, w()), 'restore'));
 }

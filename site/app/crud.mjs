@@ -21,7 +21,7 @@ const opts = (list, sel) => list.map((s) => `<option value="${esc(s.id)}"${s.id 
 const dayOnly = (x) => (/^\d{4}-\d{2}-\d{2}/.test(String(x || '')) ? String(x).slice(0, 10) : '');
 
 const CHANGE = { edit: 'Edited', deleted: 'Deleted', restored: 'Restored' };
-const FIELD = { title: 'title', stage: 'stage', scheduled_for: 'booked', next_step_due: 'due', tagged: 'tags', initiative: 'initiative', about: 'about' };
+const FIELD = { title: 'title', stage: 'stage', scheduled_for: 'booked', next_step_due: 'due', tagged: 'tags', initiative: 'initiative', about: 'about', text: 'text', 'call.with': 'who is on the call', 'call.slots': 'when it could be' };
 // The record's history, newest first: who, when, what changed (field names, never their old values).
 export function historySection(r) {
   const h = [...(r?.history || [])].reverse();
@@ -85,6 +85,7 @@ export function changeSummary(v, files, what) {
   const r = files[0]?.record || {}, h = (r.history || []).at(-1);
   const fields = h?.fields?.length ? ` (${h.fields.map((f) => FIELD[f] || f).join(', ')})` : '';
   const line = { new: 'A new task', edit: `Edited${fields}`, delete: 'Deleted, kept in the vault: it can be restored', restore: 'Restored' }[what] || what;
-  return `<p><strong>${esc(r.title || r.id)}</strong>: ${esc(line)}.</p>${(r.tagged || []).length && what !== 'delete' ? `<p class="small muted">Tagged: ${esc(r.tagged.map((p) => personName(v, p)).join(', '))}</p>` : ''}`;
+  const name = r.schema === 'crm.comment/1' ? `${{ blocker: 'Blocker', call: 'Call request', challenge: 'Challenge', resolved: 'Resolution' }[r.kind] || 'Comment'} by ${r.by}` : r.title || r.id;
+  return `<p><strong>${esc(name)}</strong>: ${esc(line)}.</p>${(r.tagged || []).length && what !== 'delete' ? `<p class="small muted">Tagged: ${esc(r.tagged.map((p) => personName(v, p)).join(', '))}</p>` : ''}`;
 }
 export const STAGE_NAMES = { task: TASK_STAGES, initiative: INITIATIVE_STAGES };
