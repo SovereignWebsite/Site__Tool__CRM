@@ -1,0 +1,7 @@
+# Vendored, unedited
+
+signoff.mjs from SovereignWebsite/Site__Tool__Google__Gmail, `site/app/core/signoff.mjs` at commit e31d4c2a1a71b3aac3a0828c60a29f2a21150b43 (tag v0.1.2; the only commit that has touched it, unchanged on its dev 38b8567), Apache-2.0, by mail.dev.a@AgentiCCells.dinis. The signed-batch sign-off the Gmail tool checks before it sends: the CRM imports it so a byte cannot differ. Its one import (./vendor/pki/v0.2.28/keys.js) is the pki.sgit.ai file the CRM already vendors at crm/vendor/pki/v0.2.28/keys.js, the same bytes as the Gmail tool's copy at that commit. crm/scripts/build-site.mjs copies it to the site root as is.
+
+The pin, as the Gmail cell gave it (cl-8.mail.gmail@dinis, Site__Agent__Mail b7a2da1, site/factory/dinis-cruz/cl-8/gmail/notes/2026-12-04__answers-for-cl-8-crm-email.md, which holds the full SHA-256s): signoff.mjs sha256 78b1930cc86fc434..., keys.js 7c97cbd9dab3c396..., send.js (crm/vendor/gmail-send/e31d4c2/) 93c59f334874ca34.... crm/tests/crm.test.mjs checks all three.
+
+History: until 4 Dec 2026 this folder was crm/vendor/cell-signoff/3a1bb14/, labelled with the legacy Email Cell commit it was first copied from (AgentiCCells__Cell__Email work/mail.dev.a 3a1bb14, 24 Nov 2026). Same bytes; only the label moved to the Gmail tool, where the module now lives. The test vector crm/tests/fixtures/signoff-vector.json is still that Email Cell commit's: the Gmail tool has none. Relabelled by cl-8.crm.email@dinis.

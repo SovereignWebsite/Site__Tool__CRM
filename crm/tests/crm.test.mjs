@@ -319,7 +319,7 @@ test('reached before: a second outreach to the same person is flagged, a note or
 });
 
 test('outbox: mail.dev.a\'s shared vector, and a draft written here is approved and verified by the cell\'s own functions', async () => {
-  // signoff.mjs is mail.dev.a's, vendored unedited (crm/vendor/cell-signoff/3a1bb14), as built into the site: build first.
+  // signoff.mjs is the Gmail tool's, vendored unedited (crm/vendor/gmail-signoff/e31d4c2), as built into the site: build first.
   const B = await import('../_build/site/signoff.mjs');
   const { canon } = await import('../vendor/pki/v0.2.28/keys.js');
   const { outboxDraftFile, approvalFile, outbox, reachedBefore } = await import('../model/crm.mjs');
@@ -350,6 +350,17 @@ test('outbox: mail.dev.a\'s shared vector, and a draft written here is approved 
   assert.deepEqual(outbox(v2).map((x) => x.state), ['sent']);
   assert.ok(reachedBefore(v2, { org: 'o01', person: p.id }).some((e) => e.type === 'sent'), 'a sent email counts as reaching out');
   assert.equal(v2.drafts.some((d) => d.v === 1), false, 'outbox drafts stay out of the twin\'s drafts');
+});
+
+test('outbox: the Gmail tool\'s modules are pinned at its commit e31d4c2, byte for byte (cl-8.mail.gmail\'s pin)', async () => {
+  // Prefixes of the SHA-256s in Site__Agent__Mail b7a2da1 (the leak scan refuses long hex): signoff.mjs, its keys.js, send.js.
+  const { createHash } = await import('node:crypto');
+  const fs = await import('node:fs');
+  const sha = (rel) => createHash('sha256').update(fs.readFileSync(new URL(rel, import.meta.url))).digest('hex');
+  assert.ok(sha('../vendor/gmail-signoff/e31d4c2/signoff.mjs').startsWith('78b1930cc86fc434'), 'signoff.mjs');
+  assert.ok(sha('../vendor/pki/v0.2.28/keys.js').startsWith('7c97cbd9dab3c396'), 'keys.js');
+  assert.ok(sha('../vendor/gmail-send/e31d4c2/send.js').startsWith('93c59f334874ca34'), 'send.js');
+  assert.equal(sha('../_build/site/signoff.mjs'), sha('../vendor/gmail-signoff/e31d4c2/signoff.mjs'), 'the site carries signoff.mjs unedited');
 });
 
 test('outbox: a draft written here passes the Gmail tool\'s own sending rules; what it would refuse is caught before sign-off', async () => {
