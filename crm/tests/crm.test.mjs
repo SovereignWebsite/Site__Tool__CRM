@@ -2,7 +2,7 @@
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readVault, checkCrm, followUps, leadBoard, draftState, company, contacts, DAY } from '../model/crm.mjs';
+import { readVault, checkCrm, followUps, leadBoard, draftState, company, contacts, basisFile, DAY } from '../model/crm.mjs';
 import { crmFiles } from '../model/generate.mjs';
 
 const NOW = Date.UTC(2026, 10, 23, 12);
@@ -41,6 +41,9 @@ const withCrm = (f) => {
   const v = readVault(f);
   return { ...f, ...crmFiles({ seed: v.manifest.seed, generatedAt: v.manifest.generated_at, orgs: v.orgs, people: v.people, threads: v.threads }) };
 };
+
+// A made-up basis for emailing a demo person, so a test can write them a draft (no recorded basis, no draft).
+const withBasis = (files, pid) => { const v = readVault(files); const [b] = basisFile(v, { person: pid, text: 'Asked us to write (made up, test data)', by: 'Owner A', at: '2026-11-24T15:00:00Z' }); return { ...files, [b.path]: b.text }; };
 
 test('generator writes only crm/, passes its checks and is deterministic', () => {
   const f = twin(), v = readVault(f);
@@ -334,7 +337,7 @@ test('outbox: mail.dev.a\'s shared vector, and a draft written here is approved 
     assert.equal(await B.draftHash(c.draft), h);
     assert.deepEqual(B.draftProblems(c.draft), []);
   }
-  const base = withCrm(twin()), v = readVault(base), p = v.people.find((x) => x.org === 'o01');
+  const raw = withCrm(twin()), p0 = readVault(raw).people.find((x) => x.org === 'o01'), base = withBasis(raw, p0.id), v = readVault(base), p = v.people.find((x) => x.id === p0.id);
   const [f] = outboxDraftFile(v, { id: 'd-t1', org: 'o01', person: p.id, subject: 'A test', text: 'Hello', created_at: '2026-11-24T16:00:00Z', created_by: 'Owner A' });
   const stored = JSON.parse(f.text);                                   // what the cell will read back from the vault
   const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);   // a fresh test key, never stored
@@ -363,6 +366,41 @@ test('outbox: the Gmail tool\'s modules are pinned at its commit e31d4c2, byte f
   assert.equal(sha('../_build/site/signoff.mjs'), sha('../vendor/gmail-signoff/e31d4c2/signoff.mjs'), 'the site carries signoff.mjs unedited');
 });
 
+test('outbox: no recorded basis for email, no draft; the basis is recorded, shown and withdrawn on the person (cl-8.decisions)', async () => {
+  const { outboxDraftFile, basisFile, emailBasis, draftBasisProblems, BASIS_MAX } = await import('../model/crm.mjs');
+  const raw = withCrm(twin()), v0 = readVault(raw), p = v0.people.find((x) => x.org === 'o01');
+  const draft = (v, id = 'd-b1') => outboxDraftFile(v, { id, org: 'o01', person: p.id, subject: 'A test', text: 'Hello', created_at: '2026-11-24T16:00:00Z', created_by: 'Owner A' });
+  assert.equal(emailBasis(p), null, 'a person starts with no basis');
+  assert.throws(() => draft(v0), /no recorded basis for email/, 'no basis, no draft');
+  // Recording one rewrites only the person's own record, keeps every other field, and says who and when.
+  const [b] = basisFile(v0, { person: p.id, text: '  Asked us to write (made up)  ', by: 'Owner A', at: '2026-11-24T15:00:00Z' });
+  assert.equal(b.path, 'people/' + p.id + '.json');
+  assert.deepEqual(b.record.email_basis, { text: 'Asked us to write (made up)', by: 'Owner A', at: '2026-11-24T15:00:00Z' });
+  const { email_basis, ...kept } = b.record; assert.deepEqual(kept, p, 'nothing else on the person changes');
+  const v1 = readVault({ ...raw, [b.path]: b.text });
+  assert.deepEqual(checkCrm(v1), []);
+  const [f] = draft(v1);
+  assert.equal(f.record.crm.person, p.id, 'with a basis, the draft is written');
+  assert.equal('email_basis' in f.record, false, 'the draft format carries no basis (it stays in the CRM)');
+  // Withdrawing it (empty text) removes it: the Outbox then will not offer the draft for sign-off, and no new draft is written.
+  const [w] = basisFile(v1, { person: p.id, text: '', by: 'Owner A', at: '2026-11-25T09:00:00Z' });
+  assert.equal('email_basis' in w.record, false);
+  const v2 = readVault({ ...raw, [w.path]: w.text, [f.path]: f.text });
+  assert.match(draftBasisProblems(v2, f.record).join(), /no recorded basis for email/);
+  assert.deepEqual(draftBasisProblems(v1, f.record), []);
+  assert.throws(() => draft(v2, 'd-b2'), /no recorded basis/);
+  // What is refused.
+  assert.throws(() => basisFile(v0, { person: p.id, text: '', by: 'Owner A', at: '2026-11-24T15:00:00Z' }), /no basis recorded to withdraw/);
+  assert.throws(() => basisFile(v0, { person: p.id, text: 'x'.repeat(BASIS_MAX + 1), by: 'Owner A', at: '2026-11-24T15:00:00Z' }), /at most/);
+  assert.throws(() => basisFile(v0, { person: p.id, text: 'two\nlines', by: 'Owner A', at: '2026-11-24T15:00:00Z' }), /one line/);
+  assert.throws(() => basisFile(v0, { person: p.id, text: 'ok', by: '', at: '2026-11-24T15:00:00Z' }), /your name/);
+  assert.throws(() => basisFile(v0, { person: 'nobody', text: 'ok', by: 'Owner A', at: '2026-11-24T15:00:00Z' }), /no person/);
+  // A malformed basis in a vault is reported, and counts as none.
+  const bad = readVault({ ...raw, [b.path]: JSON.stringify({ ...p, email_basis: { text: 'no who or when' } }) });
+  assert.match(checkCrm(bad).join(), /email_basis is not \{ text, by, at \}/);
+  assert.throws(() => draft(bad), /no recorded basis/);
+});
+
 test('outbox: a draft written here passes the Gmail tool\'s own sending rules; what it would refuse is caught before sign-off', async () => {
   // send.js is the Gmail tool's, vendored unedited (crm/vendor/gmail-send/e31d4c2), as built into the site: build first.
   const G = await import('../_build/site/gmail-send.js');
@@ -371,7 +409,7 @@ test('outbox: a draft written here passes the Gmail tool\'s own sending rules; w
   const vend = fs.readFileSync(new URL('../vendor/gmail-send/e31d4c2/send.js', import.meta.url), 'utf8');
   assert.equal(fs.readFileSync(new URL('../_build/site/gmail-send.js', import.meta.url), 'utf8'), vend, 'the site carries send.js unedited');
   const check = (d, sentToday = 0) => G.problems(G.messageOf(gmailMeta(d), d.text), { sentToday });
-  const base = withCrm(twin()), v = readVault(base), p = v.people.find((x) => x.org === 'o01' && (x.emails || []).length);
+  const raw = withCrm(twin()), p0 = readVault(raw).people.find((x) => x.org === 'o01' && (x.emails || []).length), base = withBasis(raw, p0.id), v = readVault(base), p = v.people.find((x) => x.id === p0.id);
   const [f] = outboxDraftFile(v, { id: 'd-g1', org: 'o01', person: p.id, subject: 'A test', text: 'Hello', created_at: '2026-11-24T16:00:00Z', created_by: 'Owner A' });
   const stored = JSON.parse(f.text);
   assert.deepEqual(check(stored), [], 'a draft written here is one the Gmail tool would send');

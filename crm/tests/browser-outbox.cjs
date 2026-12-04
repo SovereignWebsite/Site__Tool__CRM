@@ -1,4 +1,4 @@
-// Browser check of the outbox (demo): log in, write an email to a demo person from their company page, sign it off
+// Browser check of the outbox (demo): log in, record a basis for email for a demo person, write an email to a demo person from their company page, sign it off
 // with this browser's key for a batch, and see "Signed off by you"; the Gmail tool's sending rules let it through.
 // Nothing is written anywhere and nothing is sent.
 //   node crm/tests/browser-outbox.cjs <folder for shots>   (built site at :8765)   By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
@@ -9,6 +9,14 @@ const { chromium } = require('playwright'); const S = process.argv[2];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errs.push(m.text())); p.on('dialog', (d) => d.accept());
   await p.goto(T + '#/me'); await p.fill('#li-name', 'Owner A'); await p.click('#login button[type=submit]'); await p.waitForSelector('#mykey', { timeout: 60000 });
   await p.goto(T + '#/board'); await p.waitForSelector('table a[href^="#/company/"]'); await p.click('table a[href^="#/company/"]');
+  // No recorded basis, no email (cl-8.decisions, 4 Dec 2026): the company page offers no write form until one is recorded.
+  await p.waitForSelector('#basis-form', { state: 'attached' });
+  if (await p.locator('#write-email').count()) throw new Error('an email can be written with no recorded basis');
+  if (!(await p.locator('#write-email-none').count())) throw new Error('the page does not say why no email can be written');
+  await p.evaluate(() => { document.querySelector('details:has(#basis-form)').open = true; });
+  await p.fill('#b-text', 'Asked us to write (made up, demo)'); await p.click('#basis-form button[type=submit]');
+  await p.waitForSelector('#w-go'); console.log('basis:', await p.textContent('#pending h2')); await p.click('#w-go'); await p.waitForTimeout(300);
+  if (!/basis for email: Asked us to write/.test(await p.textContent('main'))) throw new Error('the recorded basis is not shown on the person');
   await p.waitForSelector('#write-email', { state: 'attached' }); await p.evaluate(() => { document.querySelector('details:has(#write-email)').open = true; });
   await p.fill('#e-subject', 'About the book'); await p.fill('#e-text', 'Hi,\n\nA short note about the book.\n');
   await p.click('#write-email button[type=submit]'); await p.waitForSelector('#w-go'); console.log('write:', await p.textContent('#pending h2'));
