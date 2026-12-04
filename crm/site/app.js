@@ -792,13 +792,13 @@ function pendingPanel() {
   <p class="small muted">It will be written to ${where}.</p>
   <details class="pending-files"><summary>Show the ${PENDING.files.length === 1 ? 'file' : `${PENDING.files.length} files`}</summary>${files}</details>
   ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
-  ${MODE === 'vault' && !blocked && !TOKEN ? '<label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>' : ''}
+  ${MODE === 'vault' && !blocked && !TOKEN ? `<p class="warn" id="w-readonly">${esc(CV_.READ_ONLY_LINE)} If you have an access token, enter it to write.</p><label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>` : ''}
   <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
   <p id="w-status" class="muted" role="status"></p></section>`;
   return `<section class="pending" id="pending"><h2 tabindex="-1">${esc(PENDING.title)}</h2>
   <p>${PENDING.files.length === 1 ? 'This file' : `These ${PENDING.files.length} files`} will be written to ${where}:</p>${files}
   ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
-  ${MODE === 'vault' && !blocked && !TOKEN ? '<label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>' : ''}
+  ${MODE === 'vault' && !blocked && !TOKEN ? `<p class="warn" id="w-readonly">${esc(CV_.READ_ONLY_LINE)} If you have an access token, enter it to write.</p><label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>` : ''}
   <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
   <p id="w-status" class="muted" role="status"></p></section>`;
 }
@@ -816,7 +816,7 @@ async function doPending() {
   const p = PENDING;
   if (MODE === 'vault') {
     const token = TOKEN || $('#w-token')?.value.trim();
-    if (!token) return st('Writing needs your SG/Send access token.', true);
+    if (!token) return st('Not written. ' + CV_.READ_ONLY_LINE, true);
     $('#w-go').disabled = true; st('Writing to your vault…');
     try { await writeFiles(CRMV, token, p.files.map(({ path, text }) => ({ path, text }))); } catch (e) { $('#w-go').disabled = false; return st('Not written: ' + e.message, true); }
   }
@@ -1199,7 +1199,8 @@ async function createPage(query) {
   // Members of the open vault with a fingerprint but no code anywhere known: listed, not offered (keyNotHere).
   const waiting = MODE === 'vault' ? CV_.keyNotHere(CV_.keylessOfVault(V, VAULT_NAME), merged, { myFp: MY_FP, shared, peopleOnly: CREATE.vault.created }) : [];
   CREATE.known = known;
-  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()), waiting, leftOut: TEAM_LEFT_OUT });
+  const readOnly = !(await kept('token:sg-send').catch(() => false)); // no token here: read-only, said before anything is tried
+  return CV_.shareScreen({ vault: CREATE.vault, known, added: CREATE.added, codes: CREATE.codes, shareFrom: CV_.canShare(ME.shareFrom()), waiting, leftOut: TEAM_LEFT_OUT, readOnly });
 }
 // A shared vault's code carries the sharer's public key (vault-app's sealVaultFor), which overflows a level-M picture:
 // level L holds it. A very dense picture; scan it from a screen or the saved file.
@@ -1243,7 +1244,7 @@ function wireCreate() {
     // and who holds it goes in its crm/holders.json. Nothing is sealed if the vault cannot be opened or written.
     let vault, files, v, token;
     try {
-      token = await ME.savedToken(); if (!token) throw new Error(NO_TOKEN);
+      token = await ME.savedToken(); if (!token) { ev.target.disabled = false; return st('Not shared. ' + CV_.READ_ONLY_SHARE, true); }
       vault = await openVault(await ME.vaultKey(CREATE.vault.id)); files = await readAll(vault); v = readVault(files);
     } catch (e) { ev.target.disabled = false; return st('Not shared: could not open the vault (' + (e?.message || e) + ').', true); }
     st('Sealing…');

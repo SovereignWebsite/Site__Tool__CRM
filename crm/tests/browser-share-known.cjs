@@ -41,6 +41,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
       const v = { people: [{ id: 'p1', name: 'Angelo Example', type: 'person' }], keys: [{ person: 'p1', ...angelo }] };
       await P.keep(await P.existingIdentity(), 'known-keys', JSON.stringify(CV.mergeKnown(CV.keysOfVault(v, 'CRM team'))));
       await (await import('./me.js')).addVault(['sgit', 'private', 'vault', ''].join('_') + 'q'.repeat(24) + ':wsfu0001', 'Web Summit follow-ups (made up)', 'crm', { created: true });
+      // Making a vault keeps the maker's access token (#/create); without one Share it is read-only (cl-8.crm.vault-share).
+      await P.keep(await P.existingIdentity(), 'token:sg-send', 'made-up-token');
     }, { angelo });
     // #/create: "You > Make a vault"; no vault in the header (the demo vault is open).
     await p.goto(BASE + '#/today'); await p.waitForSelector('#vaulthead .vh-name');

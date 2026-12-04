@@ -7,8 +7,10 @@
 //      picture for Sam. crm/holders.json in the vault lists Sam.
 //   3. Sam chooses that picture on You, compares Pat's key, opens it: the vault is in Sam's list, shared by Pat.
 //   4. Sam opens the vault and reads what Pat put in it.
-//   5. Sam adds a person. With no access token of Sam's own, the write is refused, and the vault is unchanged.
+//   5. Sam adds a person. With no access token of Sam's own, the page says plainly that the vault is read-only here, the
+//      write is refused, and the vault is unchanged.
 //   6. With Sam's own access token the write lands, and Pat reads it after opening the vault again.
+//   7. Sam's Share it, with no token kept, says up front that Sam can read the vault but not share it on.
 // All names, keys and records are made up. At 390 wide (the phone a contact met at an event would use).
 //   node crm/tests/browser-share-e2e.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-8.crm.vault-share@dinis, 3 Dec 2026. Apache-2.0.
@@ -102,7 +104,9 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
   const tokenAsked = !!(await B.p.$('#w-token'));
   await B.p.click('#w-go');
   await B.p.locator('#w-status.warn').waitFor();
-  check(tokenAsked && /access token/.test(await text(B.p, '#w-status')), `5. without a token: "${await text(B.p, '#w-status')}"`);
+  const ro = await text(B.p, '#w-readonly');
+  check(tokenAsked && ro.startsWith('This browser has no access token, so this vault is read-only here'), `5. no plain read-only line before the write: "${ro}"`);
+  check((await text(B.p, '#w-status')).startsWith('Not written. This browser has no access token, so this vault is read-only here'), `5. without a token: "${await text(B.p, '#w-status')}"`);
   check(service.fileCount(vid) === before, '5. something was written with no token');
 
   // 6. With Sam's own access token, the write lands; Pat reads it.
@@ -112,7 +116,15 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
   const patSees = await A.p.evaluate(async ({ vid }) => { const V = await import('./vault.js'), M = await import('./crm.mjs'), ME = await import('./me.js'); return M.readVault(await V.readAll(await V.openVault(await ME.vaultKey(vid)))).people.map((p) => p.name); }, { vid });
   check(patSees.includes('Jo Sample') && patSees.includes('Alex Example'), `6. Pat does not see Sam's person: ${patSees.join(', ')}`);
 
+  // 7. Sam, with no token kept, opens Share it: it says up front that the vault is read-only here, offers nothing to tick
+  //    and seals nothing (Dinis, 4 Dec 2026, relayed: "a member with no token cannot write to shared vault").
+  const holdersBefore = service.log.length;
+  await go(B.p, BASE + `#/create?share=${vid}`); await settle(B.p, '#cv-readonly');
+  check((await text(B.p, '#cv-readonly')).startsWith('This browser has no access token, so it can read this vault but not share it on.'), `7. Share it for Sam: "${await text(B.p, 'main')}"`.slice(0, 300));
+  check(!(await B.p.$('#cv-share')) && !(await B.p.$('#cv-add')) && !!(await B.p.$('#cv-skip')), '7. Share it for Sam still offers sharing');
+  check(service.log.length === holdersBefore, '7. something was written from Share it with no token');
+
   await b.close(); fs.rmSync(tmp, { recursive: true, force: true });
   if (errors.length) { console.log('FAIL\n' + errors.join('\n')); process.exit(1); }
-  console.log('PASS: browser-share-e2e (made, shared by picture, opened by picture, read; a write with no token refused, with the member\'s own token written and read back by the maker)');
+  console.log('PASS: browser-share-e2e (made, shared by picture, opened by picture, read; with no token read-only said plainly and the write refused, with the member\'s own token written and read back by the maker; Share it read-only with no token)');
 })().catch((e) => { console.error(e); process.exit(2); });

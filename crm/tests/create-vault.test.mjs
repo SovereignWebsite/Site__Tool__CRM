@@ -187,3 +187,15 @@ test('Share it: replaced agent keys left out, the newest offered with "new key s
   assert.doesNotMatch(CV.shareScreen({ vault: { id: 'v', name: 'P', created: true }, known: CV.offerList(CV.mergeKnown(v.known)), shareFrom: true, leftOut: 4 }), /cv-leftout/);
   assert.doesNotMatch(CV.shareScreen({ vault: { id: 'v', name: 'T', created: false }, known, shareFrom: true }), /cv-leftout/);
 });
+
+// A member with no access token: Share it says up front that the vault is read-only here and offers no sharing
+// (cl-8.crm.vault-share, 4 Dec 2026). With a token, or with sharing narrowed off, the screen is as before.
+test('shareScreen: read-only with no token, as before otherwise', () => {
+  const vault = { id: 'abcd1234', name: 'Made up' };
+  const ro = CV.shareScreen({ vault, shareFrom: true, readOnly: true });
+  assert.ok(ro.includes('id="cv-readonly"') && ro.includes(CV.esc(CV.READ_ONLY_SHARE)) && ro.includes('id="cv-skip"'));
+  assert.ok(!ro.includes('id="cv-share"') && !ro.includes('id="cv-add"'));
+  const rw = CV.shareScreen({ vault, shareFrom: true, readOnly: false });
+  assert.ok(rw.includes('id="cv-share"') && !rw.includes('cv-readonly'));
+  assert.ok(!CV.shareScreen({ vault, shareFrom: false, readOnly: true }).includes('cv-readonly'));
+});
