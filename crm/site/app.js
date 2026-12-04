@@ -290,6 +290,7 @@ function companyPage(id) {
     <dt>Draft</dt><dd>${draftBadge(c.draft, c.org)}</dd>
     ${FU.leadInitiatives(V, c.org, { canEdit: canEdit() })}
   </dl>
+  ${CRUD.linksSection(V.leads.find((l) => l.org === c.org))}
   ${editLeadForm(c)}
   ${FU.commentsSection(V, 'lead', c.org, { canEdit: canEdit(), who: readerWho() })}
   <h2>Activity</h2>${logActionForm(c)}
@@ -368,6 +369,7 @@ function taskPage(id) {
   <dl class="facts"><dt>Stage</dt><dd>${esc(taskStage(t.stage))}${t.waiting_on ? `: on ${esc(t.waiting_on)}` : ''}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')} ${FU.takenLine(t)}</dd>${t.next_step ? `<dt>Next</dt><dd>${esc(t.next_step)}${t.next_step_due ? ` <span class="small muted">(due ${esc(shortDay(t.next_step_due))})</span>` : ''}</dd>` : ''}${ini ? `<dt>Initiative</dt><dd><a href="#/initiative/${esc(ini.id)}">${esc(ini.title)}</a></dd>` : ''}</dl>
   ${own ? FU.claimPanel(V, t, myPersonId(), { canEdit: canEdit() }) : ''}
   ${d ? `<p><a class="button" href="#/decision/${esc(id)}">${d.answer ? 'See the decision' : 'Answer its decision'}</a></p>` : ''}
+  ${CRUD.linksSection(t)}
   ${own && canEdit() ? CRUD.taskEditSection(V, t) : ''}
   ${own ? FU.commentsSection(V, 'task', id, { canEdit: canEdit(), who: readerWho() }) : ''}
   ${own ? CRUD.historySection(t) : ''}
@@ -1120,6 +1122,7 @@ function editLeadForm(c) {
     <label>Owner <input id="l-owner" value="${esc(c.owner || me())}" required></label>
     <label>Next step <input id="l-next" value="${esc(c.next_step || '')}"></label>
     <label>Due <input id="l-due" type="date" value="${esc(c.next_step_due || '')}"></label>
+    ${CRUD.linksField('l-links', V.leads.find((l) => l.org === c.org)?.refs)}
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>`;
 }
 function logActionForm(c) {
@@ -1300,7 +1303,7 @@ function wireCreate() {
 function initiativePageCrud(id) {
   const i = (V.initiatives || []).find((x) => x.id === id);
   if (!i) { const g = goneRecord(V, 'initiative', id); if (g) return CRUD.gonePage('initiative', g, { canEdit: canEdit(), back: trailBack() }); }
-  return FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage, who: readerWho() }) + (i && canEdit() ? CRUD.initiativeEditSection(V, i, { me: me() }) : '') + (i ? CRUD.historySection(i) : '');
+  return FU.initiativePage(V, id, { canEdit: canEdit(), back: trailBack(), orgName, taskStage, who: readerWho() }) + (i ? CRUD.linksSection(i) : '') + (i && canEdit() ? CRUD.initiativeEditSection(V, i, { me: me() }) : '') + (i ? CRUD.historySection(i) : '');
 }
 const readerWho = () => ({ pid: myPersonId() || '', name: me(), owner: MODE === 'vault' && OWNS === 'owner' }); // owner: by owner_fp only
 function wireCrud() {
@@ -1308,9 +1311,9 @@ function wireCrud() {
   const ticked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value);
   const w = () => ({ by: me(), by_id: myPersonId() || '', at: nowIso() });
   $('#t-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
-    prep(f, 'Change this task?', () => editTaskFiles(V, f.dataset.task, { title: $('#te-title').value, stage: $('#te-stage').value, scheduled_for: $('#te-booked').value, next_step_due: $('#te-due').value, initiative: $('#te-ini').value, tagged: ticked('te-tag') }, w()), 'edit'); });
+    prep(f, 'Change this task?', () => editTaskFiles(V, f.dataset.task, { title: $('#te-title').value, stage: $('#te-stage').value, scheduled_for: $('#te-booked').value, next_step_due: $('#te-due').value, initiative: $('#te-ini').value, tagged: ticked('te-tag'), links: $('#te-links').value }, w()), 'edit'); });
   $('#i-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
-    prep(f, 'Change this initiative?', () => editInitiativeFiles(V, f.dataset.ini, { title: $('#ie-title').value, about: $('#ie-about').value, tagged: ticked('ie-tag') }, w()), 'edit'); });
+    prep(f, 'Change this initiative?', () => editInitiativeFiles(V, f.dataset.ini, { title: $('#ie-title').value, about: $('#ie-about').value, tagged: ticked('ie-tag'), links: $('#ie-links').value }, w()), 'edit'); });
   $('#i-task')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
     prep(f, 'Add this task?', () => newTaskFiles(V, { title: $('#it-title').value, owner: $('#it-owner').value, initiative: f.dataset.ini, scheduled_for: $('#it-booked').value, tagged: ticked('it-tag'), newId, ...w() }), 'new'); });
   const iso = (local) => (local ? new Date(local.length === 16 ? local + ':00Z' : local).toISOString() : '');
@@ -1630,7 +1633,7 @@ function wireActions() {
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return; askAnswer(ev.target.dataset.org, option, ($('#d-note')?.value || '').trim()); });
   wireFollowUp(); wireCrud(); wireCreate();
-  $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, at: nowIso() })); });
+  $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, links: $('#l-links')?.value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();
   if ($('#for-you-note')) forYouNote();

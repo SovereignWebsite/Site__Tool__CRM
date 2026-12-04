@@ -3,7 +3,7 @@
 // will be written" panel, so every change is seen before it is written, and a member with no access token is told the
 // vault is read-only there. Delete is a tombstone: the record stays in the vault, marked deleted, and its page offers
 // Restore. Every change keeps who and when in the record's history. By cl-8.crm.vault-share@dinis, 4 Dec 2026.
-import { TASK_STAGES, INITIATIVE_STAGES } from './crm.mjs';
+import { TASK_STAGES, INITIATIVE_STAGES, parseHttpsRef } from './crm.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (t) => String(t || '').slice(0, 10);
@@ -21,7 +21,7 @@ const opts = (list, sel) => list.map((s) => `<option value="${esc(s.id)}"${s.id 
 const dayOnly = (x) => (/^\d{4}-\d{2}-\d{2}/.test(String(x || '')) ? String(x).slice(0, 10) : '');
 
 const CHANGE = { edit: 'Edited', deleted: 'Deleted', restored: 'Restored', claimed: 'Said whose it is' };
-const FIELD = { title: 'title', stage: 'stage', scheduled_for: 'booked', next_step_due: 'due', tagged: 'tags', initiative: 'initiative', about: 'about', text: 'text', 'call.with': 'who is on the call', 'call.slots': 'when it could be', by_id: 'written by' };
+const FIELD = { title: 'title', stage: 'stage', scheduled_for: 'booked', next_step_due: 'due', tagged: 'tags', initiative: 'initiative', about: 'about', text: 'text', 'call.with': 'who is on the call', 'call.slots': 'when it could be', by_id: 'written by', refs: 'links' };
 // The record's history, newest first: who, when, what changed (field names, never their old values).
 export function historySection(r) {
   const h = [...(r?.history || [])].reverse();
@@ -31,6 +31,21 @@ export function historySection(r) {
   <p class="small muted">Earlier versions of the record are kept in the vault's own history.</p></details>`;
 }
 
+// Slice 3 (record 2026-12-04__crm-feature-requests-final, item 3): plain https links in a record's refs. Typed one per
+// line; only https: is taken. Shown as escaped text links with rel="noopener noreferrer" and no referrer; the CRM never
+// fetches them (no previews, no unfurls, no requests): a link opens only when someone presses it.
+const httpsOf = (refs) => (refs || []).map((r) => parseHttpsRef(r)?.url).filter(Boolean);
+export function linksField(id, refs) {
+  return `<label class="wide">Links <span class="muted">(optional; https only, one per line)</span> <textarea id="${id}" rows="2" maxlength="8000" spellcheck="false" placeholder="https://...">${esc(httpsOf(refs).join('\n'))}</textarea></label>`;
+}
+// A record's links: its https refs as links, its other refs (crm:, git:, gh:, vault:) as plain text.
+export function linksSection(r) {
+  const refs = r?.refs || [];
+  if (!refs.length) return '';
+  const item = (x) => { const u = parseHttpsRef(x)?.url; return u ? `<li><a href="${esc(u)}" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(u)}</a></li>` : `<li class="mono small">${esc(x)}</li>`; };
+  return `<section class="links" aria-label="Links"><h2>Links</h2><ul class="list">${refs.map(item).join('')}</ul>
+  <p class="small muted">A link opens another site when you press it; this page never loads it by itself.</p></section>`;
+}
 // The task page's Edit and Delete, for a task in the vault (not a board item).
 export function taskEditSection(v, t) {
   const inis = (v.initiatives || []).map((i) => ({ id: i.id, name: i.title }));
@@ -41,6 +56,7 @@ export function taskEditSection(v, t) {
     <label>Due <span class="muted">(optional)</span> <input id="te-due" type="date" value="${esc(dayOnly(t.next_step_due))}"></label>
     <label>Initiative <select id="te-ini"><option value="">None</option>${opts(inis, t.initiative || '')}</select></label>
     ${ticks(v, 'te-tag', t.tagged || [])}
+    ${linksField('te-links', t.refs)}
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>
   ${deleteBox('task', t.id)}`;
 }
@@ -51,6 +67,7 @@ export function initiativeEditSection(v, i, { me = '' } = {}) {
     <label>Title <input id="ie-title" required maxlength="120" value="${esc(i.title)}"></label>
     <label class="wide">About <input id="ie-about" maxlength="200" value="${esc(i.about || '')}" placeholder="one line: what it is for"></label>
     ${ticks(v, 'ie-tag', i.tagged || [])}
+    ${linksField('ie-links', i.refs)}
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>
   <details class="add" id="i-task-box"><summary>Add a task to it</summary><form id="i-task" data-ini="${esc(i.id)}" class="open" autocomplete="off">
     <label>Title <input id="it-title" required maxlength="160"></label>
