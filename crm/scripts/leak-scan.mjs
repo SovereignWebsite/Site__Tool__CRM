@@ -73,13 +73,25 @@ function entropy(s) {
 // Long high-entropy strings. Pure hex of 40 characters is a git object id and
 // is allowed (pinned actions, commit references); longer hex is flagged.
 const LONG = /[A-Za-z0-9+\/_-]{32,}={0,2}/g;
+// A path or URL reads as words: every segment of 4 or more characters is words (split at . _ and -: lower-case,
+// Capitalised or CamelCase, short capitals, numbers) or a known public id (a git or sha256 hex id, a Claude session id).
+// Before, one all-lower-case segment was enough, so a random base64 token holding a "/" was let through whenever any of
+// its segments happened to be lower-case letters only: about 1 in 60 of 30-byte tokens (found by cl-8.crm.keeper,
+// 4 Dec 2026, crm/tests/leak-scan-jml.test.mjs test 4). By cl-8.crm.vault-share@dinis.
+const WORD = /^(?:[a-z]+|[A-Z]?[a-z]{2,}(?:[A-Z]{1,2}[a-z]{2,})*|[A-Z]{1,6}|[0-9]+)$/;
+const PUBLIC_ID = /^(?:[0-9a-f]{7,64}|session_[A-Za-z0-9]{20,32})$/;
+const pathSeg = (seg) => seg.length < 4 || PUBLIC_ID.test(seg) || seg.split(/[._-]/).every((w) => !w || WORD.test(w));
+const looksLikePath = (s) => s.split('/').filter((x) => x.length >= 4).length > 0 && s.split('/').every(pathSeg);
 function highEntropy(line) {
   for (const m of line.matchAll(LONG)) {
     const s = m[0].replace(/=+$/, '');
     if (/^[0-9a-f]+$/i.test(s)) { if (s.length >= 48 && entropy(s) >= 3.5) return true; continue; }
-    if (s.includes('/') && !/[+=]/.test(m[0]) && s.split('/').some((seg) => /^[a-z][a-z.-]*$/.test(seg))) continue; // a path or URL
+    if (s.includes('/') && !/[+=]/.test(m[0]) && looksLikePath(s)) continue; // a path or URL
     const classes = [/[a-z]/, /[A-Z]/, /[0-9]/].filter((r) => r.test(s)).length;
-    if (classes >= 3 && entropy(s) >= 4.3) return true;
+    if (classes >= 3 && entropy(s) >= 4.1) return true;
+    // No digit by chance (about 1 in 900 random 30-byte base64 tokens): upper and lower case mixed throughout. Words and
+    // CamelCase names change case only at word starts; random text changes case on about half its characters.
+    if (classes === 2 && /[A-Z]/.test(s) && /[a-z]/.test(s) && entropy(s) >= 4.1 && (s.match(/(?=[a-z][A-Z]|[A-Z][a-z])/g) || []).length >= s.length / 4) return true;
   }
   return false;
 }
