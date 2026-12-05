@@ -1,6 +1,9 @@
 {
   "version": "v1",
-  "note": "The allow-list of /api/v1/crm.mjs (record 2026-12-05__crm-u4-spec-page-and-library). Frozen once published: a new or changed name is /api/v2/. crm/tests/api-v1.test.mjs holds its own copy and fails if this list or the file's exports differ from it.",
-  "names": ["STAGES", "SCHEMA_IDS", "KINDS", "ACTION_KINDS", "FOLLOW_UP_DAYS", "readVault", "checkCrm", "crmWarnings", "leadBoard", "followUps", "company", "contacts", "timeline", "theDay"],
-  "schema_ids": ["crm.vault/1", "crm.org/1", "crm.person/1", "crm.stages/1", "crm.lead/1", "crm.link/1", "crm.action/1", "crm.key/1", "crm.onboarding/1", "crm.task/1", "crm.initiative/1", "crm.comment/1", "crm.decision/1", "crm.holders/1"]
+  "note": "The allow-list of /api/v1/crm.mjs (record 2026-12-05__crm-u4-spec-page-and-library). Frozen once published: a new or changed name is /api/v2/. crm/tests/api-v1.test.mjs holds its own copy and fails if this list or the file's exports differ from it. from_model: an exported name taken from a model function of another name (readVault, exported as parseVaultFiles: it parses files the caller holds and opens nothing; cl-4.crm.conductor, 5 Dec 2026).",
+  "names": ["STAGES", "SCHEMA_IDS", "KINDS", "ACTION_KINDS", "FOLLOW_UP_DAYS", "parseVaultFiles", "checkCrm", "crmWarnings", "leadBoard", "followUps", "company", "contacts", "timeline", "theDay"],
+  "schema_ids": ["crm.vault/1", "crm.org/1", "crm.person/1", "crm.stages/1", "crm.lead/1", "crm.link/1", "crm.action/1", "crm.key/1", "crm.onboarding/1", "crm.task/1", "crm.initiative/1", "crm.comment/1", "crm.decision/1", "crm.holders/1"],
+  "from_model": {
+    "parseVaultFiles": "readVault"
+  }
 }

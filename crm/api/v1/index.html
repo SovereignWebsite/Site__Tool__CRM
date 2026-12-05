@@ -43,18 +43,18 @@
 <p>Pin it. Version 1 never changes, but your site should not depend on that: a live, unpinned import from another site lets that site's next commit change your page.</p>
 <ol>
 <li><strong>Copy it into your own repository</strong> (recommended), and check its sha256 against the one under <a href="#files">Files</a>. Then import your copy:
-<pre tabindex="0"><code>import { STAGES, readVault, checkCrm, leadBoard } from './vendor/crm-v1/crm.mjs';</code></pre></li>
+<pre tabindex="0"><code>import { STAGES, parseVaultFiles, checkCrm, leadBoard } from './vendor/crm-v1/crm.mjs';</code></pre></li>
 <li><strong>Or load this versioned path with a Subresource Integrity check</strong>, for example in an import map, so the browser refuses a file that does not match:
 <pre tabindex="0"><code>&lt;script type="importmap"&gt;
 { "imports": { "crm-v1": "https://crm.tool.sovereignweb.site/api/v1/crm.mjs" },
-  "integrity": { "https://crm.tool.sovereignweb.site/api/v1/crm.mjs": "sha384-CM39ATDnymF5poIPrjmRKcltBtaN9CoowMJ5bh3xJ69BfjX13G8a4WXXwb0wRan8" } }
+  "integrity": { "https://crm.tool.sovereignweb.site/api/v1/crm.mjs": "sha384-7yAZPurQsw6kNDhf3Oe2NQ7VMVwwnoOTk0uO03ZceCSXauyrYO2MN/6DUSUW/mM+" } }
 &lt;/script&gt;</code></pre>
 Your own Content Security Policy then needs <code>https://crm.tool.sovereignweb.site</code> in <code>script-src</code>. Only a live import needs that; a copy does not.</li>
 </ol>
 <p>The file is served as plain JavaScript from GitHub Pages, which allows any site to load it. That is fine only because it is public code with no data: nothing under <code>/api/</code> will ever hold data or answer differently for different callers.</p>
 
 <h2>What it gives</h2>
-<p>A vault is a set of files: a map from each file's path (such as <code>orgs/o01.json</code> or <code>crm/leads/o01.json</code>) to its text or its parsed JSON. <code>readVault</code> reads that map into one object, <code>v</code>; the other functions take <code>v</code>. Times are milliseconds since 1970 (<code>Date.now()</code> or <code>Date.parse(...)</code>), passed in by you, so the answers do not depend on the clock.</p>
+<p>A vault is a set of files: a map from each file's path (such as <code>orgs/o01.json</code> or <code>crm/leads/o01.json</code>) to its text or its parsed JSON. <code>parseVaultFiles</code> reads that map into one object, <code>v</code>; the other functions take <code>v</code>. Times are milliseconds since 1970 (<code>Date.now()</code> or <code>Date.parse(...)</code>), passed in by you, so the answers do not depend on the clock.</p>
 <dl class="exports">
 <dt><code>STAGES</code></dt>
 <dd>The pipeline's default stages in order, each <code>{ id, name }</code>: new, contacted, talking, proposal, won, parked. A vault's own <code>crm/stages.json</code> replaces them in <code>v.stages</code>.</dd>
@@ -66,7 +66,7 @@ Your own Content Security Policy then needs <code>https://crm.tool.sovereignweb.
 <dd>The kinds of logged contact: email, linkedin, call, meeting, message, note.</dd>
 <dt><code>FOLLOW_UP_DAYS</code></dt>
 <dd>5: the days without a reply after which a thread is a follow-up.</dd>
-<dt><code>readVault(files, { vault_id })</code></dt>
+<dt><code>parseVaultFiles(files, { vault_id })</code></dt>
 <dd>Reads the files into <code>v</code>: companies, people, leads, links, actions, threads, tasks, decisions and the rest. <code>vault_id</code> is optional and only used to tell a reference to this vault from one to another.</dd>
 <dt><code>checkCrm(v)</code></dt>
 <dd>The errors that stop a vault opening, as a list of plain sentences (an unknown stage, a lead for a company that does not exist, a time in the wrong shape). Empty means clean.</dd>
@@ -87,14 +87,14 @@ Your own Content Security Policy then needs <code>https://crm.tool.sovereignweb.
 </dl>
 
 <h2>An example</h2>
-<pre tabindex="0"><code>import { readVault, checkCrm, leadBoard } from './vendor/crm-v1/crm.mjs';
+<pre tabindex="0"><code>import { parseVaultFiles, checkCrm, leadBoard } from './vendor/crm-v1/crm.mjs';
 
 const files = {
   'manifest.json': { schema: 'crm.vault/1', name: 'Example (made up)' },
   'orgs/o01.json': { id: 'o01', name: 'Example Ltd (made up)', domain: 'example.com', kind: 'prospect' },
   'crm/leads/o01.json': { schema: 'crm.lead/1', org: 'o01', stage: 'talking', owner: 'Owner A', next_step: 'Send the proposal', next_step_due: '2026-12-10' },
 };
-const v = readVault(files);
+const v = parseVaultFiles(files);
 console.log(checkCrm(v));                       // [] when the records are clean
 console.log(leadBoard(v, Date.parse('2026-12-11T09:00:00Z'))[0].overdue);   // true</code></pre>
 
@@ -104,18 +104,18 @@ console.log(leadBoard(v, Date.parse('2026-12-11T09:00:00Z'))[0].overdue);   // t
 <table>
 <thead><tr><th scope="col">File</th><th scope="col">Bytes</th><th scope="col">sha256</th></tr></thead>
 <tbody>
-<tr><td><a href="crm.mjs">crm.mjs</a></td><td>62,911</td><td><code data-file="crm.mjs">9ae2ae71250ff1b94fd63c723d7cb1d8381fda7072d5be160cda8023449162e8</code></td></tr>
+<tr><td><a href="crm.mjs">crm.mjs</a></td><td>62,936</td><td><code data-file="crm.mjs">973f77481650415b0df7ff7c417b3b7e75b6cc41a204f8275118974cba3fb524</code></td></tr>
 <tr><td><a href="spec.css">spec.css</a></td><td>1,776</td><td><code data-file="spec.css">2ce14e2bc57ee8fab9d4cdefea3c2b971a2819debefd8b04956c07ae004eced8</code></td></tr>
 </tbody>
 </table>
 </div>
-<p>Subresource Integrity value of <code>crm.mjs</code>: <code>sha384-CM39ATDnymF5poIPrjmRKcltBtaN9CoowMJ5bh3xJ69BfjX13G8a4WXXwb0wRan8</code></p>
+<p>Subresource Integrity value of <code>crm.mjs</code>: <code>sha384-7yAZPurQsw6kNDhf3Oe2NQ7VMVwwnoOTk0uO03ZceCSXauyrYO2MN/6DUSUW/mM+</code></p>
 
 <h2>Versions</h2>
 <p>Version 1 is frozen once published. A new name, a changed answer or a removed name is version 2, at <code>/api/v2/</code>, and version 1 stays where it is.</p>
 <h3 id="changelog">Changelog</h3>
 <ul>
-<li><strong>v1, 5 December 2026.</strong> First version: the fourteen names above, built from the CRM's model (Site__Tool__CRM, dev 917f56c).</li>
+<li><strong>v1, 5 December 2026.</strong> First version: the fourteen names above, built from the CRM's model (Site__Tool__CRM, dev 917f56c). <code>parseVaultFiles</code> is the model's <code>readVault</code> under a name that says what it does: it parses files you hold and opens nothing.</li>
 </ul>
 
 <footer>

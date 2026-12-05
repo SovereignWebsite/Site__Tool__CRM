@@ -2,7 +2,7 @@
 // (Site__Tool__CRM, dev 917f56c), then frozen: a change is /api/v2/. A pure, read-only subset: same input,
 // same output; no network, no storage, no keys, no data. Spec, changelog and sha256: /api/v1/. Load a pinned copy, or
 // this versioned path with Subresource Integrity; never a live, unpinned import. Apache-2.0.
-// Exports: STAGES, SCHEMA_IDS, KINDS, ACTION_KINDS, FOLLOW_UP_DAYS, readVault, checkCrm, crmWarnings, leadBoard, followUps, company, contacts, timeline, theDay.
+// Exports: STAGES, SCHEMA_IDS, KINDS, ACTION_KINDS, FOLLOW_UP_DAYS, parseVaultFiles, checkCrm, crmWarnings, leadBoard, followUps, company, contacts, timeline, theDay.
 
 const DAY = 864e5;
 const FOLLOW_UP_DAYS = 5;
@@ -860,4 +860,4 @@ const SCHEMA_IDS = ["crm.vault/1","crm.org/1","crm.person/1","crm.stages/1","crm
 
 for (const x of [STAGES, SCHEMA_IDS, KINDS, ACTION_KINDS, FOLLOW_UP_DAYS]) if (typeof x === 'object') { for (const y of x) if (typeof y === 'object') Object.freeze(y); Object.freeze(x); }
 
-export { STAGES, SCHEMA_IDS, KINDS, ACTION_KINDS, FOLLOW_UP_DAYS, readVault, checkCrm, crmWarnings, leadBoard, followUps, company, contacts, timeline, theDay };
+export { STAGES, SCHEMA_IDS, KINDS, ACTION_KINDS, FOLLOW_UP_DAYS, readVault as parseVaultFiles, checkCrm, crmWarnings, leadBoard, followUps, company, contacts, timeline, theDay };

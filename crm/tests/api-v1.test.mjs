@@ -18,13 +18,13 @@ const DIR = join(ROOT, 'crm/api/v1');
 const FILE = readFileSync(join(DIR, 'crm.mjs'), 'utf8');
 const PAGE = readFileSync(join(DIR, 'index.html'), 'utf8');
 // The allow-list, held here as well as in names.json: a name added to either, or to the file, fails this test.
-const ALLOW = ['STAGES', 'SCHEMA_IDS', 'KINDS', 'ACTION_KINDS', 'FOLLOW_UP_DAYS', 'readVault', 'checkCrm', 'crmWarnings', 'leadBoard', 'followUps', 'company', 'contacts', 'timeline', 'theDay'];
+const ALLOW = ['STAGES', 'SCHEMA_IDS', 'KINDS', 'ACTION_KINDS', 'FOLLOW_UP_DAYS', 'parseVaultFiles', 'checkCrm', 'crmWarnings', 'leadBoard', 'followUps', 'company', 'contacts', 'timeline', 'theDay'];
 // Never in the file, by name (cl-4.security: vault, keychain and browser-key builders, sealed-share helpers, sending).
 const NEVER_NAMES = ['personalVaultFiles', 'keychainFile', 'browserFile', 'rotatePersonalFiles', 'movedFiles', 'acceptsSealedFrom', 'sendFiles', 'outboxDraftFile', 'approvalFile', 'TRUSTED', 'newVaultFiles', 'memberFile', 'keyRecord', 'joinKeyCode'];
 // The file has whole-line comments only (the header and one line above SCHEMA_IDS): the code is every other line.
 const code = (t) => t.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
 const demo = () => M.readVault(JSON.parse(readFileSync(join(ROOT, 'crm/site/demo/twin.json'), 'utf8')).files);
-const apiDemo = () => API.readVault(JSON.parse(readFileSync(join(ROOT, 'crm/site/demo/twin.json'), 'utf8')).files);
+const apiDemo = () => API.parseVaultFiles(JSON.parse(readFileSync(join(ROOT, 'crm/site/demo/twin.json'), 'utf8')).files);
 const plain = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v instanceof Map ? [...v] : v instanceof Set ? [...v] : v)));
 const NOW = Date.parse('2026-11-20T12:00:00Z');
 
@@ -32,7 +32,9 @@ test('the export list is the allow-list, in names.json and in the file, and noth
   assert.deepEqual(Object.keys(API).sort(), [...ALLOW].sort());
   assert.deepEqual(JSON.parse(readFileSync(join(DIR, 'names.json'), 'utf8')).names, ALLOW);
   const exports = [...FILE.matchAll(/^export\b.*$/gm)].map((m) => m[0]);
-  assert.deepEqual(exports, [`export { ${ALLOW.join(', ')} };`], 'one explicit export list, no export * and no exported declaration');
+  // parseVaultFiles is the model's readVault under the name v1 publishes (cl-4.crm.conductor, 5 Dec 2026).
+  assert.deepEqual(exports, [`export { ${ALLOW.map((n) => (n === 'parseVaultFiles' ? 'readVault as parseVaultFiles' : n)).join(', ')} };`], 'one explicit export list, no export * and no exported declaration');
+  assert.equal(API.readVault, undefined);
   assert.doesNotMatch(FILE, /export\s*\*/);
 });
 

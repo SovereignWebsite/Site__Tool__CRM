@@ -53,14 +53,15 @@ export function closure(src, names) {
 }
 // SCHEMA_IDS is the one name not taken from the model: the record schemas checkCrm reads, each with its JSON Schema in
 // crm/model/schemas/. Exported constants are frozen, so one importer cannot change them for another.
-export function make(src, { names, header, schema_ids = [] }) {
-  const own = names.filter((n) => n !== 'SCHEMA_IDS');
+// from_model maps an exported name to the model function it is (readVault is exported as parseVaultFiles).
+export function make(src, { names, header, schema_ids = [], from_model = {} }) {
+  const own = names.filter((n) => n !== 'SCHEMA_IDS').map((n) => from_model[n] || n);
   // Whole-line comments are left out: they are the model's working notes (records, agents, dates), not the API's
   // documentation, which is the spec page. The code is copied as it is.
   const kept = closure(src, own).map((d) => d.text.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n').replace(/^export\s+/, ''));
   const ids = names.includes('SCHEMA_IDS') ? `\n\n// The record schemas this library reads and checks (JSON Schema for each: crm/model/schemas/<id with - for />.json).\nconst SCHEMA_IDS = ${JSON.stringify(schema_ids)};` : '';
   const freeze = names.filter((n) => /^[A-Z][A-Z0-9_]*$/.test(n));
-  return `${header}\n\n${kept.join('\n')}${ids}\n\nfor (const x of [${freeze.join(', ')}]) if (typeof x === 'object') { for (const y of x) if (typeof y === 'object') Object.freeze(y); Object.freeze(x); }\n\nexport { ${names.join(', ')} };\n`;
+  return `${header}\n\n${kept.join('\n')}${ids}\n\nfor (const x of [${freeze.join(', ')}]) if (typeof x === 'object') { for (const y of x) if (typeof y === 'object') Object.freeze(y); Object.freeze(x); }\n\nexport { ${names.map((n) => (from_model[n] ? `${from_model[n]} as ${n}` : n)).join(', ')} };\n`;
 }
 
 const HEADER = (names) => [
@@ -94,9 +95,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (at('--make')) {
     const v = at('--make'), dir = join(ROOT, 'crm/api', v), file = join(dir, 'crm.mjs');
     if (existsSync(file)) { console.error(`build-api: ${file} exists; ${v} is frozen, make a new version instead`); process.exit(1); }
-    const { names, schema_ids } = JSON.parse(readFileSync(join(dir, 'names.json'), 'utf8'));
+    const { names, schema_ids, from_model } = JSON.parse(readFileSync(join(dir, 'names.json'), 'utf8'));
     for (const id of schema_ids) if (!existsSync(join(ROOT, 'crm/model/schemas', id.replace('/', '-') + '.json'))) throw new Error(`build-api: no JSON Schema for ${id}`);
-    writeFileSync(file, make(readFileSync(join(ROOT, 'crm/model/crm.mjs'), 'utf8'), { names, header: HEADER(names), schema_ids }));
+    writeFileSync(file, make(readFileSync(join(ROOT, 'crm/model/crm.mjs'), 'utf8'), { names, header: HEADER(names), schema_ids, from_model }));
     stamp(dir);
     console.log(`wrote ${file}, sha256 ${sha256(readFileSync(file))}, and its sha256 into the spec page`);
   } else {
