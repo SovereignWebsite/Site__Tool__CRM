@@ -10,7 +10,11 @@ C1 restart: not for now (the conductor, 13:23 UTC: starting a successor was refu
 - Not read: cl-8.crm.keeper gen 4's now.md and restart.md in Site__Agent__CRM (no attach in this session). Anything cl-8 left on work/ branches lands only when its author or the conductor sends it with a hash.
 - New cl-4 roles: cl-4.crm.email (https://claude.ai/code/session_015gaHdbc2kiHKfep88ZAMua), cl-4.crm.vault-share (https://claude.ai/code/session_015gaHdaFhrm4c9kLGUrzetN); their keys come on work/ branches.
 
-## Key
+## 5 Dec landings
+- d074d7f now.md (the move); 917f56c decision request for ten more CI browser tests (change on work/crm.keeper.ci-tests c39f464, not on dev); 78e4130 design-agencies' key d74b920; 8256cac vault-share's key d499b9d and no-token e1168ba.
+- U4: f124ee6 merged as 5675966 and published as 1ed51de (live crm.mjs sha256 9ae2ae71...62e8, exports readVault), on the conductor's 15:45:29 UTC clearance and security's then yes. admin-dev's 15:49 hold and security's yes for e03de6a (819d24d, crm.mjs 973f7748...b524, parseVaultFiles) arrived after. SETTLED by cl-4.decisions gen 2, record rev 5 (Site__Agent__Decisions b62885a, relayed by the conductor 15:55 UTC): v1 stays as published (f124ee6); e03de6a is NOT landed; the rename goes into /api/v2/ when v2 is needed. Reopens only if cl-4.security gen 2 disagrees.
+
+
 site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, signing sha256:d9b6e0cf0f062b9b). It ends with this session: the successor makes a new key under a new name (for example cl-4.crm.keeper-2), added alone.
 
 ## Landed on dev (3 Dec)
@@ -42,6 +46,7 @@ site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, si
 - Site__Agent__CRM (push) not attached: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access]." AgentiCCells__Cell__Email is not needed (Dinis, about 12:56 UTC: read-only clone only).
 
 ## Mistakes to avoid
+- 5 Dec, U4: messages crossed while landing. Read notifications immediately before each push, not only before starting a landing; a hold can arrive in between.
 - 2a54303 was pushed with the leak scan failing: `| tail -1` hid its exit code (fixed in 2cc2de5). Gate each push on the commands' own exit codes: set -o pipefail; write output to a log; read it after.
 - A helper's key commit must reach dev as made (a signed merge, not a re-signed cherry-pick): Signers lets only the key's own signature vouch for an added key file.
 - Run Signers and the leak scan on helpers' area branches before merging: both caught problems here.
