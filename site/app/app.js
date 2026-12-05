@@ -42,7 +42,7 @@ let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NE
 // no page asks a person for a token. OFF until Dinis says yes; on for one browser, for testing, with localStorage
 // crm.flag.token-from-handover = '1'. When he says yes, set it to true and drop the old fields.
 const TOKEN_FROM_HANDOVER = (() => { try { return localStorage.getItem('crm.flag.token-from-handover') === '1'; } catch { return false; } })();
-const NO_TOKEN = 'This browser has no access token yet. It comes with the QR picture you were sent: ask for a new one.';
+const NO_TOKEN = 'This browser has no access token yet. Only a QR picture from a keeper brings one: ask your keeper. A vault a person shared with you needs none to read, and cannot be changed without one.';
 let PICKUP_TIMER = 0; // the 30 s check for a hand-over at for/<fp>/ while You is open
 let PV_NEW = null; // the personal vault just made: { id, key }, shown once on You, then dropped
 let PV_ROT = null, PV_NOTE = ''; // a rotation just done (new id, recovery key, codes, exposed), shown once; a note for the section
