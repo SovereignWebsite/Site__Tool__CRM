@@ -15,6 +15,10 @@ The role's history and the work carried from cl-1 are in [../cl-1.crm.admin-dev/
 - New browser tests: browser-design-fixes, browser-pending, browser-you-newteam (not in crm-tests.yml: .github needs Dinis's yes).
 - Every branch: unit tests, drift, leak scan, the browser tests touched, axe at 390 and 1440 in light and dark; screenshots shown to Dinis in this session.
 
+## In review (5 Dec): U4, board card B9, /api/v1/crm.mjs and its spec page
+- Record 2026-12-05__crm-u4-spec-page-and-library (go, with cl-4.security's conditions). Branch work/crm.admin-dev.u4: crm/api/v1/ (crm.mjs, index.html, spec.css, names.json), crm/scripts/build-api.mjs, crm/tests/api-v1.test.mjs, a narrow leak-scan rule for the spec page's own hashes. The keeper copies crm.mjs, index.html and spec.css to site/api/v1/, only after cl-4.security's yes on the exact head.
+- 14 names, standalone (no import), built once from the model and frozen; the test fails on any new name, any import, any network, storage, key or sending code, or demo or member data.
+
 ## Blocked
 - Attaching repositories with push: Site__Tool__CRM, Site__Agent__CRM and Site__Agent__Dev (12:48 UTC). The first two were refused by the session's permission check ("Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unauthorized Access]"); the third went to an approval prompt that closed with no answer, and the call was then interrupted. Not retried; Dinis decides. Site__Tool__CRM still works (the session's own source: fetch and push of work/ branches succeed).
 

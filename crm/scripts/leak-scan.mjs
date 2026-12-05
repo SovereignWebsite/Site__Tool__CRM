@@ -22,6 +22,7 @@ import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -120,6 +121,20 @@ const allowed = (path, kind) => ALLOW.some(([p, k]) => p === path && k === kind)
 const JML_FILES = (p) => /^crm\/team\/[a-z0-9.-]+\/jml\.json$/.test(p);
 const JML_SHA256 = /("sha256"\s*:\s*")[0-9a-f]{64}(")/g;
 const PUBLIC_KEY_FILES = (p) => /^crm\/team\/keys\/[a-z0-9-]+\.json$/.test(p);
+// The library's spec page (crm/api/v<N>/index.html, record 2026-12-05__crm-u4-spec-page-and-library) lists the sha256
+// and the Subresource Integrity (sha384) value of each file published beside it. Only a value that is exactly the hash of
+// a file now in that folder is blanked; any other long value on the page is still scanned (cl-4.crm.admin-dev, 5 Dec 2026).
+const API_PAGE = (p) => /^crm\/api\/v[0-9]+\/index\.html$/.test(p);
+function ownHashes(path) {
+  const dir = join(root, dirname(path)), out = [];
+  if (!existsSync(dir)) return out;
+  for (const f of readdirSync(dir)) {
+    if (f === 'index.html' || statSync(join(dir, f)).isDirectory()) continue;
+    const buf = readFileSync(join(dir, f));
+    out.push(createHash('sha256').update(buf).digest('hex'), 'sha384-' + createHash('sha384').update(buf).digest('base64'));
+  }
+  return out;
+}
 
 // Returns a list of {line, kind} for one file's text. Never returns the match.
 export function scanText(path, text) {
@@ -130,6 +145,7 @@ export function scanText(path, text) {
   // read as 64 hex characters: hashes of public files, nothing secret. Only that exact value, under a "sha256" key, in
   // crm/team/<agent>/jml.json is blanked; anything else in those files is still scanned (cl-4.crm.keeper, 3 Dec 2026).
   if (JML_FILES(path)) body = body.replace(JML_SHA256, (m, a, b) => a + '0'.repeat(64) + b);
+  if (API_PAGE(path)) for (const h of ownHashes(path)) body = body.split(h).join('0'.repeat(h.length));
   if (PUBLIC_KEY_FILES(path)) {
     if (/private|passphrase|secret|seed/i.test(text)) add(0, 'public key file mentions a private part');
     // Blank the allowed public key blocks, keeping line numbers.
