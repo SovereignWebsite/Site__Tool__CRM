@@ -129,7 +129,7 @@ test('spec page: the site CSP, share tags, one h1, the export list, the changelo
   assert.deepEqual(check(DIR), []);
   for (const f of HASHED) assert.equal(pageHashes(PAGE)[f], sha256(readFileSync(join(DIR, f))));
   assert.deepEqual(PUBLISHED, ['crm.mjs', 'index.html', 'spec.css']);
-  assert.doesNotMatch(PAGE, /—/, 'no em dash');
+  assert.doesNotMatch(PAGE, /\u2014/, 'no em dash');
 });
 
 test('leak scan: the spec page passes because its long values are its own files\' hashes, and any other is still caught', async () => {
