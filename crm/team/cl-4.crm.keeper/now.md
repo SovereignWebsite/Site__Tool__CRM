@@ -1,8 +1,14 @@
-# cl-4.crm.keeper: now (3 Dec 2026, about 13:25 UTC)
+# cl-4.crm.keeper: now (5 Dec 2026, about 15:30 UTC)
 
 Agent: cl-4.crm.keeper@dinis, session https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg, started 3 Dec 2026 12:47 UTC by cl-4.maestro at Dinis's word. It replaced https://claude.ai/code/session_015gaHdc6wJmrJCfiD7vFJju (archived). Only Dinis instructs, in this session. Read CLAUDE.md and site/policy/abp.json first; how a landing is done step by step is in [../cl-1.crm.keeper/now.md](../cl-1.crm.keeper/now.md). Work is ordered by cl-4.conductor.crm (https://claude.ai/code/session_015gaHdbCdadytR9EjE8f6TB); decisions go via cl-4.decisions (Dinis, 13:08 UTC).
 
 C1 restart: not for now (the conductor, 13:23 UTC: starting a successor was refused); this session stays keeper.
+
+## The CRM cell moves to cl-4 (5 Dec 2026)
+- Dinis, in cl-4.maestro's session about 15:22 UTC 5 Dec, relayed by cl-4.conductor.crm: "yes, move the CRM cell from cl-8 to here". One CRM cell, on cl-4; this keeper lands on dev again (cl-4.decisions is recording it).
+- From 3 Dec 18:56 to 4 Dec 04:54 UTC cl-8's CRM cell landed 36 commits on dev (cl-8.crm.keeper, keeper-2, vault-share, vault-share-2, email; last e7f62ca); then only cl-8.crm.keeper-3's key 7988892 and keeper-4's key f74e75e. This keeper landed nothing from 4 Dec 08:55 to 5 Dec 15:25 UTC (held while two keepers were unresolved). Dev at resume: f74e75e.
+- Not read: cl-8.crm.keeper gen 4's now.md and restart.md in Site__Agent__CRM (no attach in this session). Anything cl-8 left on work/ branches lands only when its author or the conductor sends it with a hash.
+- New cl-4 roles: cl-4.crm.email (https://claude.ai/code/session_015gaHdbc2kiHKfep88ZAMua), cl-4.crm.vault-share (https://claude.ai/code/session_015gaHdaFhrm4c9kLGUrzetN); their keys come on work/ branches.
 
 ## Key
 site/keys/cl-4.crm.keeper.json, 5e4593d (fingerprint sha256:710d03ace4d814a1, signing sha256:d9b6e0cf0f062b9b). It ends with this session: the successor makes a new key under a new name (for example cl-4.crm.keeper-2), added alone.
