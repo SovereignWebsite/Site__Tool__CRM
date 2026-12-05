@@ -33,7 +33,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     // No token (org-task0088): the form asks for it once, beside the name, and says where it comes from; never a dead end.
     await go(p, BASE + '#/create'); await settle(p, '#cv-name');
     check(await text('main h1') === 'Name your vault' && !!(await p.$('#cv-token[type=password]')), `${width} no token: no name and token fields`);
-    check(/It comes with the QR picture you were sent/.test(await text('main')) && /no agent has its key/.test(await text('main')), `${width} no token: "${await text('main')}"`);
+    check(/Only a QR picture from a keeper brings one/.test(await text('main')) && /no agent has its key/.test(await text('main')), `${width} no token: "${await text('main')}"`);
     check(/Your access token lets this browser save vaults to the server; it stays on this device\./.test(await text('main')), `${width} no token: not the token line`);
     // Change token on You, under More (design, 13:08 UTC): kept, the field cleared, never shown back.
     await p.evaluate(async () => (await import('./me.js')).addVault(['sgit', 'private', 'vault', ''].join('_') + 'z'.repeat(24) + ':keep0001', 'Kept (made up)', null));

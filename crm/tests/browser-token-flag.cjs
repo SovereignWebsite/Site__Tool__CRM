@@ -9,7 +9,7 @@
 const { chromium } = require('playwright');
 const { go, settle, textIs } = require('./lib/go.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
-const NO_TOKEN = 'This browser has no access token yet. It comes with the QR picture you were sent: ask for a new one.';
+const NO_TOKEN = 'This browser has no access token yet. Only a QR picture from a keeper brings one: ask your keeper. A vault a person shared with you needs none to read, and cannot be changed without one.';
 const NO_TOKEN_RE = new RegExp('^' + NO_TOKEN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
 const errors = [];
 const check = (ok, what) => { if (!ok) errors.push(what); };

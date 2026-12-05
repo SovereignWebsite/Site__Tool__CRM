@@ -52,8 +52,8 @@ test('org-task0088: a vault made here is for people only, its row says who holds
   assert.equal(CV.holdersLine([]), 'Only you · no agents');
   assert.equal(CV.holdersLine([{ fp: 'sha256:1111222233334444', label: 'Bo' }]), 'You and 1 person · no agents');
   assert.equal(CV.holdersLine([{}, {}]), 'You and 2 people · no agents');
-  const noTok = CV.nameScreen({ hasToken: false, loggedIn: true, noToken: 'This browser has no access token yet. It comes with the QR picture you were sent: ask for a new one.' });
-  assert.match(noTok, /id="cv-name"/); assert.match(noTok, /id="cv-token" type="password"/); assert.match(noTok, /It comes with the QR picture you were sent/);
+  const noTok = CV.nameScreen({ hasToken: false, loggedIn: true, noToken: 'This browser has no access token yet. Only a QR picture from a keeper brings one: ask your keeper. A vault a person shared with you needs none to read, and cannot be changed without one.' });
+  assert.match(noTok, /id="cv-name"/); assert.match(noTok, /id="cv-token" type="password"/); assert.match(noTok, /Only a QR picture from a keeper brings one/);
   assert.doesNotMatch(CV.nameScreen({ hasToken: true, loggedIn: true, noToken: 'x' }), /cv-token/);
   assert.match(CV.whereScreen({ vault: { id: 'w1', name: 'W', created: true }, where: CV.whereItLives({ id: 'w1', role: 'crm' }) }), /No agent has its key\./);
   assert.doesNotMatch(CV.whereScreen({ vault: { id: 'w1', name: 'W' }, where: CV.whereItLives({ id: 'w1', role: 'crm' }) }), /No agent has its key/);
