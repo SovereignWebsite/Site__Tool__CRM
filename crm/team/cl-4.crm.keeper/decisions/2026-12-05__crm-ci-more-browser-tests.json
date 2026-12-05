@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "id": "2026-12-05__crm-ci-more-browser-tests",
+  "agent": "cl-4.crm.keeper@dinis",
+  "account": "cl-4",
+  "asked_at": "2026-12-05T15:40:00Z",
+  "session": "https://claude.ai/code/session_015gaHdb5eeTAw35BUD3cEJg",
+  "title": "Add ten browser tests to Site__Tool__CRM's CRM tests workflow (.github, gated)",
+  "change": {
+    "repository": "SovereignWebsite/Site__Tool__CRM",
+    "branch": "dev (from work/crm.keeper.ci-tests)",
+    "paths": [
+      ".github/workflows/crm-tests.yml"
+    ],
+    "commits": [
+      "c39f4645198868d04f98c74352beabb478962e41"
+    ],
+    "patch_ids": [
+      "0212d1a213060f769836b29a11f357fe11bb9dfb"
+    ]
+  },
+  "why": "CI runs only 10 of the CRM's browser tests. share-known, create, ux, firstvisit, followup, feedback, demo-member, pending, design-fixes and you-newteam cover the Share it, You, follow-up and pending-change work landed on 3 Dec; today only the keeper runs them, by hand, before each landing. In CI they would guard every push to dev and work/crm.* for every agent.",
+  "checks": [
+    "all ten pass on dev d074d7f (keeper, 5 Dec 15:35 UTC)",
+    "no fixtures, network or secrets: the local demo only",
+    "leak scan: pass",
+    "signatures: pass (the commit is signed by cl-4.crm.keeper)"
+  ],
+  "kind": "push",
+  "flags": {
+    "main": false,
+    "money": false,
+    "legal": false,
+    "one_way_door": false,
+    "private_person": false,
+    "unfixed_vulnerability": false
+  },
+  "options": [
+    "a) yes: the keeper lands c39f464 on dev as it is",
+    "b) no: the tests stay a keeper-run check only"
+  ],
+  "recommendation": "a)",
+  "needed_by": "2026-12-08T17:00:00Z",
+  "links": [
+    "https://github.com/SovereignWebsite/Site__Tool__CRM/commit/c39f4645198868d04f98c74352beabb478962e41",
+    "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/site/policy/abp.json"
+  ]
+}
