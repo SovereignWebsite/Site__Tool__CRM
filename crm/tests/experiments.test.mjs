@@ -10,7 +10,7 @@ import { readExperiments, experimentsPageArgs, EXPERIMENTS_JS } from '../admin/e
 const read = (p) => readFile(new URL(p, import.meta.url), 'utf8');
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
 const LIST = readExperiments();
-const X = { id: 'two-ways', title: 'Two ways', line: 'x', owner: 'o', since: '2026-12-08', state: 'off', source: 'repo', variants: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] };
+const X = { id: 'two-ways', title: 'Two ways', line: 'x', owner: 'o', since: '2026-12-08', state: 'off', source: 'repo', fields: [], variants: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] };
 
 test('the list checks out, and a bad one says why', () => {
   assert.deepEqual(EX.checkList(LIST), []);
@@ -115,4 +115,42 @@ test('a run never carries a key or a token to the frame', () => {
   assert.deepEqual(SB.cleanData({ name: 'Ana Example', list: [1, true, null, { org: 'example.org' }] }), { name: 'Ana Example', list: [1, true, null, { org: 'example.org' }] });
   for (const bad of [{ token: 'x' }, { nested: { accessToken: 'x' } }, { vault_key: 'x' }, { key: 'x' }, { password: 'x' }, { note: 'abcdefabcdefabcdef12:abcdef12' }, { d: new Date() }])
     assert.throws(() => SB.cleanData(bad), undefined, JSON.stringify(bad));
+});
+
+// R28 / L-1 and R29 / L-2 (cl-2.crm.security gen 2, Site__Agent__Security 68b9a03, 430a880).
+async function runFrame({ origin, framed = true }) {
+  const vm = await import('node:vm');
+  const sent = [], root = { textContent: '', replaceChildren() {} };
+  const parent = { postMessage: (...a) => sent.push(a) };
+  class MessageChannel { constructor() { this.port1 = { postMessage() {}, onmessage: null }; this.port2 = {}; } }
+  const ctx = { document: { getElementById: () => root }, location: { hash: '#n0nce' }, MessageChannel, URL, Blob, console };
+  ctx.self = { origin }; ctx.parent = framed ? parent : ctx.self; ctx.self = Object.assign(ctx.self, {}); if (!framed) ctx.parent = ctx.self;
+  vm.runInNewContext(await read('../site/experiments/frame.js'), ctx);
+  return { sent, text: root.textContent };
+}
+test('L-1: the frame sends no hello unless its origin is opaque and it is framed', async () => {
+  assert.equal((await runFrame({ origin: 'null' })).sent.length, 1, 'sandboxed and framed: one hello');
+  for (const o of [{ origin: 'https://crm.tool.sovereignweb.site' }, { origin: 'http://localhost:8766' }, { origin: 'null', framed: false }]) {
+    const r = await runFrame(o);
+    assert.equal(r.sent.length, 0, JSON.stringify(o)); assert.match(r.text, /only inside the CRM tool/);
+  }
+});
+
+test('L-2: a run gets only declared fields; vault code needs its SHA-256 and signer, and must match', async () => {
+  assert.deepEqual(SB.declaredOnly({ name: 'Ana Example', org: 'Acme Example', email: 'a@example.org' }, ['name', 'org']), { name: 'Ana Example', org: 'Acme Example' });
+  assert.deepEqual(SB.declaredOnly({ name: 'x' }, []), {});
+  assert.throws(() => SB.declaredOnly({ token: 'x' }, ['token']));
+  const code = 'export default () => {}', h = await SB.sha256Hex(code);
+  assert.match(h, /^[0-9a-f]{64}$/);
+  await assert.rejects(SB.runSandboxed({}, { code }), /from its row/);
+  await assert.rejects(SB.runSandboxed({}, { exp: { ...X, source: 'vault', fields: [] }, code }), /SHA-256 and signer/);
+  await assert.rejects(SB.runSandboxed({}, { exp: { ...X, source: 'vault', fields: [], signer: 's', sha256: '0'.repeat(64) }, code }), /not the code its row names/);
+  const errs = EX.checkList({ schema: 'crm.experiments/1', experiments: [{ ...X, fields: undefined }, { ...X, id: 'v-one', source: 'vault', fields: [] }] }).join('\n');
+  assert.match(errs, /fields must list/); assert.match(errs, /vault code needs its sha256 and signer/);
+  assert.equal(LIST.experiments.filter((x) => x.source === 'vault').length, 0, 'no vault experiment is listed until a signed one exists');
+});
+
+test('L-2: a frame that loads a second time is removed (reads the code)', async () => {
+  const src = await read('../site/sandbox.mjs');
+  assert.match(src, /if \(\+\+loads > 1\) \{ port\?\.close\(\); f\.remove\(\);/);
 });

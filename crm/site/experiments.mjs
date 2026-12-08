@@ -24,6 +24,8 @@ export function checkList(list) {
     if (v.length < 1 || v.length > 3) errs.push(`${at}: one to three variants`);
     if (v.some((y) => !String(y?.id || '').trim() || !String(y?.title || '').trim())) errs.push(`${at}: every variant needs an id and a title`);
     if (v.some((y) => y?.id === '0')) errs.push(`${at}: variant id 0 means off`);
+    if (!Array.isArray(x?.fields) || x.fields.some((f) => typeof f !== 'string')) errs.push(`${at}: fields must list the data fields it may see ([] for none)`);
+    if (x?.source === 'vault' && (!/^[0-9a-f]{64}$/.test(x?.sha256 || '') || !String(x?.signer || '').trim())) errs.push(`${at}: vault code needs its sha256 and signer`);
   }
   return errs;
 }

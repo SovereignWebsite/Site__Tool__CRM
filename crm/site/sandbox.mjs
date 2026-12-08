@@ -4,6 +4,10 @@
 // (experiments/frame.html, next to the app), and gets only the data the page passes by message: never a token or a key. Messages back
 // are data: accepted only from that frame, and any write they ask for goes through the page's shown-first confirm
 // panel, never straight from a message. Promotion to the main UI is only as signed, versioned files in the repository.
+// The frame itself refuses to run anything unless its own origin is opaque ("null") and it is framed (R28, L-1,
+// cl-2.crm.security gen 2): framing experiments/frame.html without the sandbox gets no hello and no port. A vault
+// experiment runs only with the code's SHA-256 and signer named in experiments.json, gets only the data fields its row
+// declares, and its frame is removed if it ever loads a second time (it navigated: L-2).
 // By cl-2.crm.llm-dev@dinis, 8 Dec 2026. Apache-2.0.
 
 export const FRAME_SRC = new URL('./experiments/frame.html', import.meta.url).href; // next to this module, wherever the app is served (/app/ on the site)
@@ -53,8 +57,25 @@ export function cleanData(x, depth = 0) {
 
 // Browser: put a sandboxed frame in `box` and run `code` (the experiment's module text, read from a vault) with
 // `data`. onPropose(files, title) is called for a proposed write (the caller shows its confirm panel). Returns stop().
-export function runSandboxed(box, { code, data = {}, title = 'Experiment', onPropose = () => {}, onError = () => {} }) {
-  const payload = { channel: 'crm-exp', kind: 'run', code: String(code || ''), data: cleanData(data) };
+// Pure: only the top-level fields the experiment's row declares (L-2), after cleanData.
+export function declaredOnly(data, fields) {
+  const clean = cleanData(data || {}), out = {};
+  for (const k of Array.isArray(fields) ? fields : []) if (Object.prototype.hasOwnProperty.call(clean, k)) out[k] = clean[k];
+  return out;
+}
+export async function sha256Hex(text) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+// exp: the experiment's row (experiments.json): its fields, and for vault code its sha256 and signer.
+export async function runSandboxed(box, { exp, code, data = {}, title = 'Experiment', onPropose = () => {}, onError = () => {} }) {
+  if (!exp || !Array.isArray(exp.fields)) throw new Error('an experiment runs only from its row in experiments.json');
+  if (exp.source === 'vault') {
+    if (!/^[0-9a-f]{64}$/.test(exp.sha256 || '') || !String(exp.signer || '').trim()) throw new Error('vault code runs only when its row names its SHA-256 and signer');
+    if ((await sha256Hex(code)) !== exp.sha256) throw new Error('this code is not the code its row names (SHA-256 differs): not run');
+  }
+  const payload = { channel: 'crm-exp', kind: 'run', code: String(code || ''), data: declaredOnly(data, exp.fields) };
   const nonce = newNonce(), f = document.createElement('iframe');
   f.setAttribute('sandbox', SANDBOX); f.setAttribute('src', `${FRAME_SRC}#${nonce}`); f.setAttribute('title', title);
   f.setAttribute('referrerpolicy', 'no-referrer'); f.className = 'exp-frame';
@@ -70,6 +91,8 @@ export function runSandboxed(box, { code, data = {}, title = 'Experiment', onPro
     };
     port.postMessage(payload); // over the frame's own port: no window, no targetOrigin "*"
   };
+  // L-2: a frame that loads a second time has navigated (its code moved it): remove it at once.
+  let loads = 0; f.addEventListener('load', () => { if (++loads > 1) { port?.close(); f.remove(); onError('The experiment left its frame, so it was closed.'); } });
   addEventListener('message', hello); box.replaceChildren(f);
   return () => { removeEventListener('message', hello); port?.close(); f.remove(); };
 }

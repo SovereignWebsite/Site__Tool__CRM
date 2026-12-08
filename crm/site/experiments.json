@@ -1,6 +1,6 @@
 {
  "schema": "crm.experiments/1",
- "about": "Experiments in the CRM tool (R13): each one off until the owner switches it on in this browser on /admin/experiments/. A switch is kept in this browser only (localStorage crm.flag.<id>) and never writes to a vault. Promoted ones become part of the main UI in a new version. Code that comes from a vault runs only in the sandboxed frame (experiments/frame.html, next to the app), never on this page's origin.",
+ "about": "Experiments in the CRM tool (R13): each one off until the owner switches it on in this browser on /admin/experiments/. A switch is kept in this browser only (localStorage crm.flag.<id>) and never writes to a vault. Promoted ones become part of the main UI in a new version. Code that comes from a vault runs only in the sandboxed frame (experiments/frame.html, next to the app), never on this page's origin. A row declares the data fields its code may see (fields); vault code also names its SHA-256 and signer, and none is listed until a signed one exists (L-2).",
  "experiments": [
   {
    "id": "token-from-handover",
@@ -10,7 +10,13 @@
    "since": "2026-12-08",
    "state": "off",
    "source": "repo",
-   "variants": [{ "id": "1", "title": "On" }]
+   "variants": [
+    {
+     "id": "1",
+     "title": "On"
+    }
+   ],
+   "fields": []
   },
   {
    "id": "share-from",
@@ -20,7 +26,17 @@
    "since": "2026-12-02",
    "state": "off",
    "source": "repo",
-   "variants": [{ "id": "keeper", "title": "The keeper only" }, { "id": "keeper,known", "title": "The keeper and known browsers" }]
+   "variants": [
+    {
+     "id": "keeper",
+     "title": "The keeper only"
+    },
+    {
+     "id": "keeper,known",
+     "title": "The keeper and known browsers"
+    }
+   ],
+   "fields": []
   }
  ]
 }

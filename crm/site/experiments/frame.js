@@ -10,7 +10,7 @@ const ch = new MessageChannel(), port = ch.port1;
 const say = (kind, extra) => port.postMessage({ channel: 'crm-exp', kind, ...extra });
 let ran = false;
 port.onmessage = async (ev) => {
-  const d = ev.data; if (ran || !d || d.channel !== 'crm-exp' || d.kind !== 'run' || typeof d.code !== 'string') return;
+  const d = ev.data; if (ran || self.origin !== 'null' || !d || d.channel !== 'crm-exp' || d.kind !== 'run' || typeof d.code !== 'string') return;
   ran = true;
   const url = URL.createObjectURL(new Blob([d.code], { type: 'text/javascript' }));
   try {
@@ -24,4 +24,7 @@ port.onmessage = async (ev) => {
   fit(); new ResizeObserver(fit).observe(document.body);
 };
 // The hello carries this run's nonce (from the address the page gave) and the port; the run comes back on the port only.
-parent.postMessage({ channel: 'crm-exp', kind: 'hello', nonce }, '*', [ch.port2]);
+// R28 / L-1 (cl-2.crm.security gen 2): run nothing unless this frame really is sandboxed (an opaque origin) and framed.
+// A page that frames this file without the sandbox would otherwise get a port and run code on the CRM's own origin.
+if (self.origin === 'null' && parent !== self) parent.postMessage({ channel: 'crm-exp', kind: 'hello', nonce }, '*', [ch.port2]);
+else root.textContent = 'This page runs experiments only inside the CRM tool, sealed off from it.';
