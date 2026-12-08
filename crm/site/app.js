@@ -25,6 +25,7 @@ import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Sh
 import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
 import * as CV_ from './create.mjs';
 import * as NT from './notify.mjs';
+import * as TK from './token.mjs'; // the access token: asked once, then kept sealed to this browser (Dinis, 8 Dec)
 import * as CRUD from './crud.mjs'; // create, edit, delete (a tombstone) and restore on task and initiative pages (slice 2)
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs'; // a shared vault's picture at level L when M is too small (create.mjs) // make a vault, then share it: #/create (org-task0081)
 import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
@@ -35,6 +36,7 @@ const day = (iso) => (iso ? iso.slice(0, 10) : '–');
 let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
 let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('owner', 'root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
+let TOKEN_NOTE = ''; // said once after a typed token is kept (token.mjs)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
 // The access token comes with the hand-over (Dinis Cruz, about 16:57 UTC 1 Dec 2026, via cl-1.crm.onboarding: the token
 // "you should had received already from the other QR code, so this is a bug"; org-dec00045/46): the sealed hand-over
@@ -124,6 +126,8 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   }
   // A vault marked confidential asks for the passkey every time (org-task0035); others were unlocked once for the session.
   if (m.crmManifest?.confidential === true) await ME.unlock({ step: true });
+  // No token given: the one kept sealed to this browser, if any, so a write does not ask again (token.mjs).
+  if (!token) token = await ME.savedToken().catch(() => '');
   CRMV = crmVault; CRM_MANIFEST = m.crmManifest; TOKEN = token || ''; PENDING = null;
   const synthetic = !!(v.manifest?.synthetic || m.crmManifest?.synthetic);
   FILES = m.files;
@@ -200,7 +204,7 @@ function wireOpen() {
     const typed = ($('#k-token')?.value || '').trim();
     $('#k-crm').value = ''; $('#k-twin').value = ''; if ($('#k-token')) $('#k-token').value = '';
     const remember = $('#remember').checked;
-    (TOKEN_FROM_HANDOVER && !typed ? ME.savedToken().catch(() => '') : Promise.resolve(typed)).then((token) => go(crm, twin || null, remember, token));
+    (!typed ? ME.savedToken().catch(() => '') : Promise.resolve(typed)).then((token) => go(crm, twin || null, remember, token)); // empty: the kept one
   });
   $('#recall')?.addEventListener('click', async () => {
     try {
@@ -841,10 +845,15 @@ async function doPending() {
   const st = (t, bad) => { $('#w-status').textContent = t; $('#w-status').className = bad ? 'warn' : 'muted'; };
   const p = PENDING;
   if (MODE === 'vault') {
-    const token = TOKEN || $('#w-token')?.value.trim();
+    const { token, source } = TK.pickToken({ held: TOKEN, saved: TOKEN ? '' : await ME.savedToken().catch(() => ''), typed: $('#w-token')?.value });
     if (!token) return st('Not written. ' + CV_.READ_ONLY_LINE, true);
     $('#w-go').disabled = true; st('Writing to your vault…');
     try { await writeFiles(CRMV, token, p.files.map(({ path, text }) => ({ path, text }))); } catch (e) { $('#w-go').disabled = false; return st('Not written: ' + e.message, true); }
+    // It went through: a typed token is kept, sealed to this browser's key (never in a file or a vault), and used from now on.
+    const id = source === 'typed' ? await existingIdentity().catch(() => null) : null;
+    const plan = TK.keepPlan({ source, ok: true, canSeal: !!id });
+    if (plan === 'browser') { try { await keep(id, TK.TOKEN_SLOT, token); } catch { /* kept in this tab below either way */ } }
+    TOKEN = token; TOKEN_NOTE = TK.KEPT_NOTE[plan] || '';
   }
   for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
   // In the demo's member view Sam's leads stay Sam's after a write (the overlay is laid again; the files stay as written).
@@ -2059,6 +2068,7 @@ async function route() {
   if (PENDING && !$('#pending')) PENDING.away = true;
   else if (PENDING?.away) { PENDING.away = false; if (PENDING.logDraft && $('#log-action')) for (const [k, v] of Object.entries(PENDING.logDraft)) { const el = $('#' + k); if (el) el.value = v; } }
   if (DM_DONE_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', doneNote(DM_DONE_NOTE)); DM_DONE_NOTE = ''; wireDoneNote(); }
+  if (TOKEN_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(page); drawVaultHead(page, query); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
