@@ -54,6 +54,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const total = el('p', { class: 'small muted', id: 'ask-total' });
   const voicePick = el('select', { id: 'ask-voice', 'aria-label': 'Voice for reading aloud' });
   const voiceNote = el('p', { class: 'small muted', id: 'ask-voice-note' });
+  const why = el('details', { class: 'small ask-why', hidden: true }, el('summary', {}, 'Why no model here?'), el('p', {}, noModelHint || 'This browser has no model built in.'));
+  // D1c: Enter sends, Shift+Enter makes a new line (not while an input method is composing).
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!go.disabled) e.target.form?.requestSubmit(); } });
   const download = el('button', { type: 'button', class: 'quiet', hidden: true, id: 'ask-download', onclick: downloadModel }, 'Download the browser\'s model');
   // The site's public data (org-task0002 for the team; then the decisions and the repositories): each loaded once, on first
   // open, and shown as a tickbox only if it loads.
@@ -69,7 +72,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   });
   const loaded = () => srcs.filter((s) => s.data);
   const ticked = () => srcs.filter((s) => s.data && s.box.checked);
-  const canSearch = () => !state?.ok && ticked().length > 0;
+  const pageRecords = () => (getView() || {}).records || [];
+  // No model: the page's own records are searched first (D1b), and any ticked site data after, each part labelled.
+  const canSearch = () => !state?.ok && (pageRecords().length > 0 || ticked().length > 0);
   async function loadSources() {
     await Promise.all(srcs.filter((s) => !s.tried).map(async (s) => {
       s.tried = true;
@@ -83,15 +88,18 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   q.addEventListener('input', () => {
     let changed = false;
+    // D1b: site data is ticked by the words of the question only on a page with no records of its own (Admin, guides);
+    // on a page with records (the demo, a vault) it goes only when the person ticks it.
+    if (pageRecords().length) return;
     for (const s of loaded()) { if (s.touched) continue; const on = s.def.words.test(q.value); if (on !== s.box.checked) { s.box.checked = on; changed = true; } }
     if (changed) refresh();
   });
 
   panel.replaceChildren(
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
-    who, status, download,
+    status, download, why, who,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, agentWrap, ...srcs.map((s) => s.wrap), el('div', { class: 'ask-buttons' }, go, stop, hello)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
@@ -106,7 +114,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     download.hidden = !state.canDownload;
     refresh();
     status.className = 'small ' + (state.ok ? 'ok' : 'warn');
-    status.textContent = state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
+    status.textContent = llm.headLine ? llm.headLine(state) : state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
+    why.hidden = !llm.headLine || state.ok; who.hidden = !!llm.headLine && !state.ok; // no model: no "who sees it" line to puzzle over
   }
 
   async function downloadModel() {
@@ -160,14 +169,21 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   if (speech) { loadVoices(); speech.addEventListener?.('voiceschanged', loadVoices); } else loadVoices();
 
+  const searchedLabel = (on, page) => {
+    const mine = (page.records || []).length && llm.searchPage;
+    if (!on.length) return 'Not a model: a search of this page\'s records, by the words of your question.';
+    const l = llm.searchLabel(on.map((s) => s.def));
+    return mine ? l.replace('a search of ', 'a search of this page\'s records and ') : l;
+  };
   async function run(asked, { greeting = false } = {}) {
     const question = (typeof asked === 'string' ? asked : q.value).trim();
     if (!question || blocked) return;
     if (canSearch()) {
       // No model: a plain search of the ticked data, labelled as such. Nothing is sent anywhere.
-      const on = ticked();
-      const parts = on.map((s) => { const t = llm.dataSearchText(s.def, llm.searchData(s.def, s.data, question)); return on.length > 1 ? `${s.def.title}:\n${t}` : t; });
-      answers.append(el('li', { class: 'ask-search' }, el('p', { class: 'ask-q' }, question), el('p', { class: 'ask-text' }, parts.join('\n\n')), el('p', { class: 'small muted ask-label' }, llm.searchLabel(on.map((s) => s.def)))));
+      const on = ticked(), page = getView() || {};
+      const parts = on.map((s) => { const t = llm.dataSearchText(s.def, llm.searchData(s.def, s.data, question)); return llm.readLabel ? `${llm.readLabel(s.def, s.data)}:\n${t}` : on.length > 1 ? `${s.def.title}:\n${t}` : t; });
+      if (llm.searchPage && (page.records || []).length) parts.unshift(`On this page (${page.title || 'this page'}):\n${llm.pageSearchText(llm.searchPage(page, question))}`);
+      answers.append(el('li', { class: 'ask-search' }, el('p', { class: 'ask-q' }, question), el('p', { class: 'ask-text' }, parts.join('\n\n')), el('p', { class: 'small muted ask-label' }, searchedLabel(on, page))));
       q.value = '';
       return;
     }

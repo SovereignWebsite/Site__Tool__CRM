@@ -2,6 +2,7 @@
 // By cl-1.crm.llm@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as LLM from '../llm/llm.mjs';
 import { unsecret, redact, buildContext, messagesFor, costOf, formatCost, ledger, answerLabel, narrationText, localVoices, chromeLocal, sgVault, relay, ask, SYSTEM_PROMPT } from '../llm/llm.mjs';
 
 const VIEW = {
@@ -186,4 +187,38 @@ test('the decisions and the repositories: listed fields only, ticked by their wo
   assert.match(L.dataSearchText(sr, L.searchData(sr, rep, 'who is working on the vault app?')), /^Example\/Site__Example__CRM \(dev\): .*last change 2026-12-01 11:30 by x\.design@Example\.test: vault app: a new viewer\.$/);
   assert.match(L.dataSearchText(sr, L.searchData(sr, rep, 'who pushes payroll?')), /^No repository mentions/);
   assert.equal(L.searchLabel([L.dataSource('team'), sd, sr]), 'Not a model: a search of the team\'s roles in /data/team.json, the decisions in /data/decisions.json and the repositories in /data/repos.json, by the words of your question.');
+});
+
+// Ask without a model, page first (cl-2.crm.sherpa walk 02 S12 to S14; ux gen 3 D1a to D1c). By cl-2.crm.llm-dev@dinis.
+test('D1a: one line says what answers here', () => {
+  assert.match(LLM.headLine({ ok: true }), /^Answers with the model built into this browser/);
+  assert.match(LLM.headLine({ ok: false, canDownload: true }), /^Answers by searching the site's data until you download/);
+  assert.equal(LLM.headLine({ ok: false }), "Answers by searching the site's data: this browser has no built-in model.");
+});
+
+test('D1b: the page\'s own records are searched first, decisions by kind', () => {
+  const view = { title: 'For you', records: [
+    { kind: 'contact', data: { name: 'Ana Example', company: 'Acme Example' } },
+    { kind: 'decision waiting', data: { title: 'Offer Acme Example a pilot?', question: 'Offer Acme Example a pilot?', due: '2026-11-25', token: 'should-not-show' } },
+  ] };
+  const r = LLM.searchPage(view, 'Which decisions are waiting on me?');
+  assert.equal(r.matches[0].kind, 'decision waiting');
+  assert.equal(LLM.pageSearchText(r), '[decision waiting] Offer Acme Example a pilot? · due: 2026-11-25');
+  assert.doesNotMatch(JSON.stringify(r), /should-not-show/);
+  assert.match(LLM.pageSearchText(LLM.searchPage(view, 'zebra')), /^Nothing on this page mentions zebra/);
+  assert.deepEqual(LLM.searchPage({}, 'x').matches, []);
+});
+
+test('D1b: site data says where it is from and when it was read', () => {
+  assert.equal(LLM.readLabel(LLM.dataSource('team'), { read: '2026-12-02T09:05Z' }), "From the site's team records, read 2 Dec 2026 09:05 UTC");
+  assert.equal(LLM.readLabel(LLM.dataSource('decisions'), {}), "From the site's decisions, read at an unknown time");
+});
+
+test('D1b, D1c: the panel searches the page first, ticks site data by words only on pages without records, and Enter sends (reads the code)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../llm/panel.mjs', import.meta.url), 'utf8');
+  assert.match(src, /if \(pageRecords\(\)\.length\) return;\n\s*for \(const s of loaded\(\)\)/);
+  assert.match(src, /parts\.unshift\(`On this page/);
+  assert.match(src, /e\.key === 'Enter' && !e\.shiftKey && !e\.isComposing/);
+  assert.match(src, /el\('div', \{ class: 'ask-row' \}, q, el\('div', \{ class: 'ask-buttons' \}, go, stop\)\)/);
 });

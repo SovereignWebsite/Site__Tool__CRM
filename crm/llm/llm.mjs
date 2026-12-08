@@ -327,6 +327,45 @@ export function searchLabel(sources) {
   return `Not a model: a search of ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0]}, by the words of your question.`;
 }
 
+// ---------- Ask without a model, page first (cl-2.crm.sherpa walk 02, S12 and S13; flows D1a and D1b by cl-2.crm.ux gen 3,
+// Site__Agent__UX 117f773 section 11). By cl-2.crm.llm-dev@dinis, 8 Dec 2026. ----------
+// D1a: the one line at the head of Ask that says what answers here. state: the provider's available() result.
+export function headLine(state) {
+  if (state?.ok) return 'Answers with the model built into this browser, on this device. Nothing is sent until you press Ask.';
+  if (state?.canDownload) return 'Answers by searching the site\'s data until you download the browser\'s model (below).';
+  return 'Answers by searching the site\'s data: this browser has no built-in model.';
+}
+
+// D1b: a search of the records this page shows (the demo's own decisions on the demo), before any site data.
+const PICK = ['title', 'name', 'question', 'summary', 'next_step', 'stage', 'state', 'org', 'decides', 'due', 'by', 'at'];
+function recordLine(r) {
+  const d = r.data;
+  if (typeof d === 'string') return `[${unsecret(r.kind || 'record')}] ${unsecret(d).replace(/\s+/g, ' ').slice(0, 220)}`;
+  const x = redact(d) || {};
+  const bits = PICK.filter((k) => x[k] != null && typeof x[k] !== 'object' && String(x[k]).trim()).map((k) => (['title', 'name', 'question', 'summary'].includes(k) ? String(x[k]) : `${k.replace(/_/g, ' ')}: ${x[k]}`));
+  return `[${unsecret(r.kind || 'record')}] ${unsecret([...new Set(bits)].join(' · ') || JSON.stringify(x)).slice(0, 220)}`;
+}
+export function searchPage(view, question, { max = 5 } = {}) {
+  const terms = termsOf(question), records = Array.isArray(view?.records) ? view.records : [];
+  const scored = records.map((r, i) => {
+    const kind = String(r.kind || '').toLowerCase(), hay = `${kind} ${typeof r.data === 'string' ? r.data : JSON.stringify(redact(r.data))}`.toLowerCase();
+    const hits = terms.filter((t) => wordIn(t, hay)), onKind = terms.some((t) => kind.includes(t));
+    return { r, i, hits, score: hits.length + (onKind ? 2 : 0) };
+  }).filter((m) => m.hits.length).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, max);
+  return { terms, matches: scored.map((m) => ({ show: recordLine(m.r), kind: m.r.kind || 'record' })) };
+}
+export function pageSearchText(result) {
+  if (!result.matches.length) return `Nothing on this page mentions ${result.terms.length ? result.terms.slice(0, 6).join(', ') : 'those words'}.`;
+  return result.matches.map((m) => m.show).join('\n');
+}
+// The label of a site data part: where it comes from and when it was read (stale data says so: S13).
+export function readLabel(source, json) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(json?.read || '');
+  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const when = m ? `read ${Number(m[3])} ${mon[Number(m[2]) - 1]} ${m[1]} ${m[4]} UTC` : 'read at an unknown time';
+  return `From the site's ${source.id === 'team' ? 'team records' : source.noun.replace(/^the /, '')}, ${when}`;
+}
+
 // The team's search, as before (org-task0002).
 export function searchTeam(team, question, opts) {
   const r = searchData(dataSource('team'), team, question, opts);
