@@ -27,6 +27,7 @@ import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's k
 import * as CV_ from './create.mjs';
 import * as NT from './notify.mjs';
 import * as TK from './token.mjs'; // the access token: asked once, then kept sealed to this browser (Dinis, 8 Dec)
+import { setHTML, addHTML } from './tt.mjs'; // every HTML write goes through one Trusted Types policy (R2-1)
 import * as CRUD from './crud.mjs'; // create, edit, delete (a tombstone) and restore on task and initiative pages (slice 2)
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs'; // a shared vault's picture at level L when M is too small (create.mjs) // make a vault, then share it: #/create (org-task0081)
 import * as FU from './followup.mjs'; // the lead follow-up screens: comments, initiatives, taking a task, Tagged you (org-task0025)
@@ -511,7 +512,7 @@ async function forYouPage() {
 }
 async function forYouNote() {
   try { const r = await ME.forYou(); const n = r.items.filter((x) => !x.answered && !x.error).length; const el = $('#for-you-note');
-    if (el && n) { el.innerHTML = `<a class="button" href="#/for">${n} ${n === 1 ? 'decision' : 'decisions'} for you →</a>`; el.hidden = false; } } catch {}
+    if (el && n) { setHTML(el, `<a class="button" href="#/for">${n} ${n === 1 ? 'decision' : 'decisions'} for you →</a>`); el.hidden = false; } } catch {}
 }
 
 // The team, the agents and the synthetic users. A synthetic user can be made to answer (a simulated reply, marked as
@@ -638,7 +639,7 @@ function drawDemoBand() {
   const text = 'Synthetic demo: every company, person and email here is made up, at reserved example domains.';
   // Only the member's band is drawn here, and the plain band put back when it ends: other notices in the band (a vault
   // that could not reopen) are left alone.
-  if (demoMemberOn()) { const html = `${esc(text)} You are seeing it as a member, ${esc(DEMO_MEMBER)} (demo). <a href="#/today?demo=owner">See it as the owner</a>`; if (b.innerHTML !== html) b.innerHTML = html; b.dataset.member = '1'; }
+  if (demoMemberOn()) { const html = `${esc(text)} You are seeing it as a member, ${esc(DEMO_MEMBER)} (demo). <a href="#/today?demo=owner">See it as the owner</a>`; if (b.innerHTML !== html) setHTML(b, html); b.dataset.member = '1'; }
   else if (b.dataset.member) { b.textContent = text; delete b.dataset.member; }
 }
 const profile = () => { const pf = FV.profileFor({ mode: MODE, manifest: CRM_MANIFEST, vaultRole: VAULT_ROLE, invited: MODE === 'demo' && !!inviteContext(), fp: MY_FP, v: V, owns: MODE === 'vault' ? OWNS : null }); return pf === 'owner' && demoMemberOn() ? 'member' : pf; };
@@ -1356,7 +1357,7 @@ function wireFollowUp() {
     $('#c-reply').value = cid;
     const r = $('#c-replying'); r.hidden = false; r.textContent = `Replying to ${parent.by}: ${String(parent.text).split('\n')[0].slice(0, 80)}`;
     const opts = [['comment', 'Reply'], ...(open ? [['resolved', 'Mark resolved']] : []), ...(open === 'call' ? [['book', 'Book the call']] : [])];
-    $('#c-kind').innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    setHTML($('#c-kind'), opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''));
     $('#c-kind').value = as || 'comment'; $('#c-cancel-reply').hidden = false; showKind();
     $('#c-add').open = true; $('#c-text').focus();
   };
@@ -1444,7 +1445,7 @@ function wireActions() {
       // In the page, never a browser dialog (cl-1.crm.design, 13:17 UTC): resolves true only on "Open it".
       const confirmSender = ({ groups }) => new Promise((resolve) => {
         const at = $('#rc-status') || $('#main h1'); if (!at) return resolve(false);
-        at.insertAdjacentHTML(at.id === 'rc-status' ? 'beforebegin' : 'afterend', CV_.checkSenderPanel(groups));
+        addHTML(at, at.id === 'rc-status' ? 'beforebegin' : 'afterend', CV_.checkSenderPanel(groups));
         const box = document.querySelector('.check-sender'), done = (yes) => { box.remove(); document.removeEventListener('keydown', esc_); resolve(yes); };
         const esc_ = (e) => { if (e.key === 'Escape') done(false); };
         box.addEventListener('click', (e) => { const b = e.target.closest('[data-sender]'); if (b) done(b.dataset.sender === 'yes'); });
@@ -1453,7 +1454,7 @@ function wireActions() {
       // R2-2 (cl-2.crm.security): a token carried in the code is kept only on "Keep it"; the vaults open either way.
       const confirmToken = ({ from, replaces }) => new Promise((resolve) => {
         const at = $('#rc-status') || $('#main h1'); if (!at) return resolve(false);
-        at.insertAdjacentHTML(at.id === 'rc-status' ? 'beforebegin' : 'afterend', `<section class="check-sender check-token" role="group" aria-labelledby="h-check-token"><h2 id="h-check-token">An access token came with it</h2><p>${esc(TK.grantQuestion({ from, replaces }))}</p><p><button type="button" data-token="yes">${replaces ? 'Use the new one' : 'Keep it'}</button> <button type="button" class="quiet" data-token="no">${replaces ? 'Keep mine' : 'Not now'}</button></p></section>`);
+        addHTML(at, at.id === 'rc-status' ? 'beforebegin' : 'afterend', `<section class="check-sender check-token" role="group" aria-labelledby="h-check-token"><h2 id="h-check-token">An access token came with it</h2><p>${esc(TK.grantQuestion({ from, replaces }))}</p><p><button type="button" data-token="yes">${replaces ? 'Use the new one' : 'Keep it'}</button> <button type="button" class="quiet" data-token="no">${replaces ? 'Keep mine' : 'Not now'}</button></p></section>`);
         const box = document.querySelector('.check-token'), done = (yes) => { box.remove(); document.removeEventListener('keydown', esc_); resolve(yes); };
         const esc_ = (e) => { if (e.key === 'Escape') done(false); };
         box.addEventListener('click', (e) => { const b = e.target.closest('[data-token]'); if (b) done(b.dataset.token === 'yes'); });
@@ -1484,9 +1485,9 @@ function wireActions() {
       if (box.dataset.id === it.id && !box.hidden) return;
       box.dataset.id = it.id; box.hidden = false;
       const inv = inviteContext();
-      if (JN.selfServe(inv)) { box.innerHTML = JN.readyHtml(inv.by || 'Dinis'); const j = $('#join'); if (j) j.hidden = true; document.title = 'Ready: your vault'; }
-      else box.innerHTML = '<h2>Your vault is ready</h2><p>It was sealed for this browser. Open it here.</p><p><button type="button" class="big" id="pickup-open">Open it</button></p>';
-      $('#pickup-open').addEventListener('click', async (ev) => { ev.target.disabled = true; if (!$('#rc-status')) box.insertAdjacentHTML('beforeend', '<p id="rc-status" class="muted" role="status"></p>'); if (await openCodes([{ label: 'the hand-over', text: it.sealed }])) ME.markPicked(it.id); else ev.target.disabled = false; });
+      if (JN.selfServe(inv)) { setHTML(box, JN.readyHtml(inv.by || 'Dinis')); const j = $('#join'); if (j) j.hidden = true; document.title = 'Ready: your vault'; }
+      else setHTML(box, '<h2>Your vault is ready</h2><p>It was sealed for this browser. Open it here.</p><p><button type="button" class="big" id="pickup-open">Open it</button></p>');
+      $('#pickup-open').addEventListener('click', async (ev) => { ev.target.disabled = true; if (!$('#rc-status')) addHTML(box, 'beforeend', '<p id="rc-status" class="muted" role="status"></p>'); if (await openCodes([{ label: 'the hand-over', text: it.sealed }])) ME.markPicked(it.id); else ev.target.disabled = false; });
     };
     check(); PICKUP_TIMER = setInterval(check, 30000);
   }
@@ -1562,7 +1563,7 @@ function wireActions() {
     const st = (t, bad) => { const el = $('#pv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
     // The token is asked for only once the person chose to set it up, and only if none is kept here.
     if (TOKEN_FROM_HANDOVER && !(await kept('token:sg-send').catch(() => false))) return st(NO_TOKEN, true);
-    if (!$('#pv-token') && !(await kept('token:sg-send').catch(() => false))) { $('#pv-token-slot').innerHTML = '<label>Your SG/Send access token, used once to make the vault <input id="pv-token" type="password" spellcheck="false" required></label>'; $('#pv-token').focus(); st('Your access token is needed once, to make the vault.'); return; }
+    if (!$('#pv-token') && !(await kept('token:sg-send').catch(() => false))) { setHTML($('#pv-token-slot'), '<label>Your SG/Send access token, used once to make the vault <input id="pv-token" type="password" spellcheck="false" required></label>'); $('#pv-token').focus(); st('Your access token is needed once, to make the vault.'); return; }
     const token = ($('#pv-token')?.value || '').trim(); if ($('#pv-token')) $('#pv-token').value = '';
     const btn = ev.target.querySelector('button'); btn.disabled = true;
     try {
@@ -1582,7 +1583,7 @@ function wireActions() {
   const showBrowsers = async () => {
     const { p } = await openPersonal(await ME.personalKey()), me = (await ME.thisBrowser()).fp;
     const rows = (p.browsers?.browsers || []).map((x) => `<li><strong>${esc(x.label)}</strong> <code class="small">${esc(x.fp)}</code> <span class="muted small">added ${esc(String(x.added_at).slice(0, 10))}${x.recovered_at ? ', recovered' : ''}${x.revoked_at ? `, removed ${esc(String(x.revoked_at).slice(0, 10))}` : ''}</span>${x.fp === me ? ' <span class="small">(this browser)</span>' : !x.revoked_at ? ` <button type="button" class="small quiet" data-pvrevoke="${esc(x.fp)}">Remove</button>` : ''}</li>`);
-    $('#pv-blist').innerHTML = `<ul class="list browsers">${rows.join('')}</ul><p class="muted small">A removed browser forgets the keys it took from your personal vault the next time it opens it. To cut off a lost browser for good, the vault itself must be replaced (not built yet).</p>`;
+    setHTML($('#pv-blist'), `<ul class="list browsers">${rows.join('')}</ul><p class="muted small">A removed browser forgets the keys it took from your personal vault the next time it opens it. To cut off a lost browser for good, the vault itself must be replaced (not built yet).</p>`);
     for (const btn of document.querySelectorAll('[data-pvrevoke]')) btn.addEventListener('click', () => pvBusy(btn, async () => {
       if (!confirm('Remove this browser from your personal vault?')) return;
       await ME.unlock({ step: true });
@@ -1600,8 +1601,8 @@ function wireActions() {
     const f = browserFile(p, { add: r.browser, by_fp: (await ME.thisBrowser()).fp, at: nowIso() });
     await writeFiles(vault, await pvToken(p), [f]);
     $('#pv-add-key').value = '';
-    $('#pv-add-out').innerHTML = `<p><strong>${esc(r.browser.label)} added.</strong> Open this picture on that browser: You, Keep your vaults on a new browser, Already have a personal vault. It works for 24 hours, only there.</p>
-      ${qrSave(r.qrText, 'personal-vault-for-' + r.browser.label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase(), 'QR picture of your personal vault, sealed to the new browser')}`;
+    setHTML($('#pv-add-out'), `<p><strong>${esc(r.browser.label)} added.</strong> Open this picture on that browser: You, Keep your vaults on a new browser, Already have a personal vault. It works for 24 hours, only there.</p>
+      ${qrSave(r.qrText, 'personal-vault-for-' + r.browser.label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase(), 'QR picture of your personal vault, sealed to the new browser')}`);
     pvSt('');
   }); });
   // QR pictures in, for the new browser's key, a sealed code and the recovery key (keys move as pictures only).
@@ -1749,7 +1750,7 @@ function trailBack() { const t = readTrail(), cur = location.hash; const prev = 
 function drawTrail(trail) {
   const el = $('#trail'); if (!el) return;
   el.hidden = trail.length < 2;
-  el.innerHTML = trail.length < 2 ? '' : `<ol>${trail.map((e, i) => i === trail.length - 1 ? `<li aria-current="page">${esc(e.t)}</li>` : `<li><a href="${esc(e.h)}">${esc(e.t)}</a></li>`).join('')}</ol>`;
+  setHTML(el, trail.length < 2 ? '' : `<ol>${trail.map((e, i) => i === trail.length - 1 ? `<li aria-current="page">${esc(e.t)}</li>` : `<li><a href="${esc(e.h)}">${esc(e.t)}</a></li>`).join('')}</ol>`);
 }
 
 // Five ways to see the CRM (Dinis Cruz, 1 Dec 2026: "5 very different ways to see this and different color schemes,
@@ -1896,7 +1897,7 @@ function drawMenu(page = null) {
   // From the person's UX (org-task0044): FV.menuFor's rules, FV.menuHtml's markup (More open, with aria-current, when
   // the page is under it). With no UX file this is navFor's menu.
   const html = FV.menuHtml(menuNow(), { hrefs: SITE_PAGES, esc, current: page || 'today' }) + '\n<button type="button" class="fb-nav" data-fb-open>Feedback</button>'; // the drawer's last item on phones (org-task0089)
-  if (nav.dataset.menu !== html) { nav.innerHTML = html; nav.dataset.menu = html; }
+  if (nav.dataset.menu !== html) { setHTML(nav, html); nav.dataset.menu = html; }
 }
 
 // The open vault, large, on every page: the whole CRM is about the vault that is loaded (Dinis Cruz, 1 Dec 2026).
@@ -1906,7 +1907,7 @@ function drawVaultHead(page = null, query = '') {
   const el = $('#vaulthead'); if (!el) return;
   if (page === 'create') {
     const q = new URLSearchParams(query || ''), sid = q.get('share') || q.get('where'), name = sid && CREATE?.vault?.id === sid ? CREATE.vault.name : null;
-    el.classList.add('vhead'); el.hidden = !name; el.innerHTML = name ? `<p class="vh-name vhead-name">${esc(name)}</p>` : '';
+    el.classList.add('vhead'); el.hidden = !name; setHTML(el, name ? `<p class="vh-name vhead-name">${esc(name)}</p>` : '');
     document.title = `${name || 'Make a vault'} · CRM`; return;
   }
   if (!V) return;
@@ -1914,7 +1915,7 @@ function drawVaultHead(page = null, query = '') {
   el.hidden = false;
   // The vault's name only (org-task0064, crm-ux-033): its id and owner are under Show the record on the welcome.
   el.classList.add('vhead');
-  el.innerHTML = `<p class="vh-name vhead-name">${esc(name)}</p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`;
+  setHTML(el, `<p class="vh-name vhead-name">${esc(name)}</p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`);
   document.title = `${name} · CRM`;
 }
 
@@ -2073,7 +2074,7 @@ async function route() {
   // unknown page, by address too.
   const barred = profile() === 'member' && FV.MEMBER_NEVER.includes(page);
   if (V && !barred && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
-    $('#main').innerHTML = await agentView(page, query, viewKind); $('#main').classList.remove('has-nfy');
+    setHTML($('#main'), await agentView(page, query, viewKind)); $('#main').classList.remove('has-nfy');
     drawMenu(page); drawVaultHead(page, query); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page}`);
     return;
@@ -2085,14 +2086,14 @@ async function route() {
   else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
   const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : knownPage(page) ? board() : notHerePage(path);
-  $('#main').innerHTML = newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : '');
-  if (PENDING && !$('#pending')) ($('#main h1') ? $('#main h1').insertAdjacentHTML('afterend', pendingAway()) : $('#main').insertAdjacentHTML('afterbegin', pendingAway()));
+  setHTML($('#main'), newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : ''));
+  if (PENDING && !$('#pending')) ($('#main h1') ? addHTML($('#main h1'), 'afterend', pendingAway()) : addHTML($('#main'), 'afterbegin', pendingAway()));
   // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).
   if (PENDING && !$('#pending')) PENDING.away = true;
   else if (PENDING?.away) { PENDING.away = false; if (PENDING.logDraft && $('#log-action')) for (const [k, v] of Object.entries(PENDING.logDraft)) { const el = $('#' + k); if (el) el.value = v; } }
-  if (DM_DONE_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', doneNote(DM_DONE_NOTE)); DM_DONE_NOTE = ''; wireDoneNote(); }
-  if (WRITE_RESULT) { if (WRITE_RESULT.page === pagePath() && !PENDING) { const h = WR.resultHtml(WRITE_RESULT, esc); $('#main h1') ? $('#main h1').insertAdjacentHTML('afterend', h) : $('#main').insertAdjacentHTML('afterbegin', h); } else WRITE_RESULT = null; } // kept on its page until the next action
-  if (TOKEN_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
+  if (DM_DONE_NOTE) { addHTML($('#main h1'), 'afterend', doneNote(DM_DONE_NOTE)); DM_DONE_NOTE = ''; wireDoneNote(); }
+  if (WRITE_RESULT) { if (WRITE_RESULT.page === pagePath() && !PENDING) { const h = WR.resultHtml(WRITE_RESULT, esc); $('#main h1') ? addHTML($('#main h1'), 'afterend', h) : addHTML($('#main'), 'afterbegin', h); } else WRITE_RESULT = null; } // kept on its page until the next action
+  if (TOKEN_NOTE) { addHTML($('#main h1'), 'afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(page); drawVaultHead(page, query); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
@@ -2150,13 +2151,13 @@ async function fbTransport(setup, message) {
   if (!res.ok) throw new Error(res.status === 413 ? 'too big for one message. Remove a picture or use a smaller one' : res.status === 507 ? 'the inbox is full until it is read' : `the inbox answered ${res.status}`);
 }
 const FB = { pictures: [], opener: null };
-$('#ask-toggle')?.insertAdjacentHTML('afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open>Feedback</button>');
+addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open>Feedback</button>');
 // No floating Feedback button (cl-4.crm.design, 3 Dec 2026): on phones (up to 640 px) Feedback is the Menu's last item.
 const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
 async function fbVersion() { try { const v = (await (await fetch('/version.json', { cache: 'no-store' })).json()).commit; return /^[A-Za-z0-9._-]{1,32}$/.test(v || '') ? v : 'unknown'; } catch { return 'unknown'; } } // the commit, as me.js and observe.js read it
 const fbLive = (t) => { const el = $('#fb-live'); if (el) el.textContent = t; };
 function fbThumbs() {
-  $('#fb-thumbs').innerHTML = FB.pictures.map(FB_.thumbHtml).join('');
+  setHTML($('#fb-thumbs'), FB.pictures.map(FB_.thumbHtml).join(''));
   $('#fb-count').textContent = `${FB.pictures.length} of ${FB_.MAX_PICTURES}`;
 }
 async function fbAdd(files) {
@@ -2169,7 +2170,7 @@ async function fbAdd(files) {
 async function openFeedback(opener) {
   $('#fb-dialog')?.remove(); FB.pictures = []; FB.opener = opener || document.activeElement;
   const context = FB_.sentWith({ hash: location.hash, version: 'checking…', width: innerWidth, height: innerHeight, dark: matchMedia('(prefers-color-scheme: dark)').matches || ['night', 'map'].includes(document.documentElement.dataset.theme), profile: profile(), at: new Date().toISOString() });
-  document.body.insertAdjacentHTML('beforeend', FB_.dialogHtml({ peopleOnly: fbPeopleOnly(), context, draft: FB_.readDraft(sessionStorage) }));
+  addHTML(document.body, 'beforeend', FB_.dialogHtml({ peopleOnly: fbPeopleOnly(), context, draft: FB_.readDraft(sessionStorage) }));
   const dlg = $('#fb-dialog'); dlg.showModal(); $('#fb-text').focus();
   fbVersion().then((v) => { context.version = v; const w = $('#fb-with'); if (w) w.textContent = FB_.sentWithLine(context); });
   const setupP = fbSetup(); setupP.then((s) => { const t = $('#fb-to'); if (t && s) t.textContent = FB_.recipientsLine(s.recipients); });
@@ -2195,7 +2196,7 @@ async function openFeedback(opener) {
     try {
       await fbTransport(setup, msg);
       FB_.noteSent(localStorage, { text: msg.text, pictures: msg.pictures.length, at: new Date().toISOString() }); FB_.keepDraft(sessionStorage, '');
-      $('#fb-form').innerHTML = FB_.sentHtml(); $('#fb-close').focus();
+      setHTML($('#fb-form'), FB_.sentHtml()); $('#fb-close').focus();
     } catch (e) { ev.target.disabled = false; fbLive(`Not sent: ${e.message}. Everything is kept; press Send to try again.`); }
   });
 }
@@ -2234,7 +2235,7 @@ loadDemo().then(async () => {
     }
   }
   route();
-}).catch((e) => { $('#main').innerHTML = `<p class="warn">Could not load the demo: ${esc(e.message)}</p>`; });
+}).catch((e) => { setHTML($('#main'), `<p class="warn">Could not load the demo: ${esc(e.message)}</p>`); });
 // Errors on the page, by the Error's name only (never its message), to the observability lane: on in demo, off for real users.
 addEventListener('error', (e) => OBS.record('error', { page: (location.hash.split('/')[1] || 'today').split('?')[0], error: e.error?.name }));
 addEventListener('unhandledrejection', (e) => OBS.record('error', { page: (location.hash.split('/')[1] || 'today').split('?')[0], error: e.reason?.name }));

@@ -8,6 +8,7 @@
 // token can only append. Answers are sealed back to this browser's key (the same envelope) in answers/<fp>.json and
 // opened only here. By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
 import { existingIdentity, unsealWith } from '../pki.js';
+import { setHTML } from '../tt.mjs'; // every HTML write through the page's one Trusted Types policy (R2-1)
 
 const $ = (s) => document.querySelector(s);
 const b64 = (bytes) => { let s = ''; for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b); return btoa(s); };
@@ -27,7 +28,7 @@ export async function seal(pem, text) {
 }
 
 async function showAnswers() {
-  const box = $('#replies'); box.innerHTML = '';
+  const box = $('#replies'); setHTML(box, '');
   let list = [];
   // answers/index.json lists the browsers that have answers; only those fetch their own file, so a browser with none
   // makes no request that would 404 (QA-009, cl-1.crm.qa; the for/index.json pattern). The keeper adds a browser's
@@ -36,10 +37,10 @@ async function showAnswers() {
   let listed = false;
   try { const r = await fetch('answers/index.json', { cache: 'no-store' }); if (r.ok) listed = ((await r.json()).fingerprints || []).includes(fp); } catch {}
   if (listed) { try { const r = await fetch(`answers/${fp}.json`, { cache: 'no-store' }); if (r.ok) list = await r.json(); } catch {} }
-  if (!list.length) { box.innerHTML = '<p class="muted">No answers yet. When the keeper answers, it appears here, readable only in this browser.</p>'; return; }
+  if (!list.length) { setHTML(box, '<p class="muted">No answers yet. When the keeper answers, it appears here, readable only in this browser.</p>'); return; }
   for (const a of list.slice().reverse()) {
     const d = document.createElement('article'); d.className = 'reply';
-    try { const o = await unsealWith(ID.encrypt, a.enc); const m = JSON.parse(o.text); d.innerHTML = '<p class="when"></p><p class="text"></p>'; d.querySelector('.when').textContent = `${m.at || a.at}${m.re ? ' · about: ' + m.re : ''}`; d.querySelector('.text').textContent = m.text; }
+    try { const o = await unsealWith(ID.encrypt, a.enc); const m = JSON.parse(o.text); setHTML(d, '<p class="when"></p><p class="text"></p>'); d.querySelector('.when').textContent = `${m.at || a.at}${m.re ? ' · about: ' + m.re : ''}`; d.querySelector('.text').textContent = m.text; }
     catch (e) { d.textContent = 'An answer this browser cannot open (' + e.message + ').'; }
     box.appendChild(d);
   }
@@ -69,7 +70,7 @@ const sentList = () => { try { return JSON.parse(localStorage.getItem(SENT) || '
 function remember(x) { try { localStorage.setItem(SENT, JSON.stringify([...sentList(), x].slice(-20))); } catch {} }
 function showSent() {
   const box = $('#sent'); if (!box) return; const list = sentList();
-  box.innerHTML = list.length ? '<h2>Sent from this browser</h2><ul class="list"></ul>' : '';
+  setHTML(box, list.length ? '<h2>Sent from this browser</h2><ul class="list"></ul>' : '');
   for (const x of list.slice().reverse()) { const li = document.createElement('li'); li.textContent = `${x.at.replace('T', ' ').slice(0, 16)} UTC · ${x.kind} · ${x.words}${x.words.length >= 80 ? '…' : ''} · accepted by the inbox (${x.status})`; box.querySelector('ul').appendChild(li); }
 }
 
@@ -77,7 +78,7 @@ async function main() {
   try { CFG = await (await fetch('inbox.json', { cache: 'no-store' })).json(); } catch { CFG = null; }
   if (!CFG || !CFG.vault_id || !CFG.append_token || !CFG.recipient?.encrypt) { $('#notready').hidden = false; $('#req').hidden = true; return; }
   ID = await existingIdentity().catch(() => null);
-  if (!ID) { $('#who').innerHTML = 'Log in first, on <a href="../#/me">You</a>: your requests are signed with this browser\'s key.'; $('#form').hidden = true; return; }
+  if (!ID) { setHTML($('#who'), 'Log in first, on <a href="../#/me">You</a>: your requests are signed with this browser\'s key.'); $('#form').hidden = true; return; }
   $('#who').textContent = `Signed in as ${name() || 'this browser'} (key ${ID.bundle.signing_fingerprint}).`;
   $('#form').hidden = false; $('#form').addEventListener('submit', send);
   showAnswers(); showSent();

@@ -5,6 +5,7 @@
 // page. It never carries a vault id, a key, a sealed code, an email address or a phone number: the route loses
 // everything after "?" (invite links and sealed hand-overs live there), a vault's record ids are withheld, and the
 // errors are scrubbed. Nothing is stored and no request leaves the site except reading /version.json.
+import { setHTML } from './tt.mjs'; // every HTML write through the page's one Trusted Types policy (R2-1)
 const MAX_ERRORS = 5;
 const errors = [];
 // Remove anything that could be a key, a sealed code, an email address, a phone number or a long opaque value.
@@ -55,14 +56,14 @@ function openForm() {
     d = document.createElement('dialog');
     d.id = 'report';
     d.className = 'report';
-    d.innerHTML = `<form method="dialog" class="open">
+    setHTML(d, `<form method="dialog" class="open">
       <h2>Copy a problem report</h2>
       <p class="small">Fill in what you can, copy it, then paste it wherever you talk to us. This page sends nothing. Do not include anyone's contact details.</p>
       <label>What happened <textarea id="rp-what" rows="3"></textarea></label>
       <label>What you expected <textarea id="rp-expected" rows="2"></textarea></label>
       <label class="small">The report <textarea id="rp-text" rows="8" readonly spellcheck="false"></textarea></label>
       <p><button type="button" id="rp-copy">Copy the report</button> <button value="close" class="quiet">Close</button> <span id="rp-status" class="muted small" role="status"></span></p>
-    </form>`;
+    </form>`);
     document.body.append(d);
     // Only the latest refresh writes: an earlier one still waiting on /version.json must not overwrite newer text (QA-008).
     let seq = 0;
