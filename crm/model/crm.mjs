@@ -3064,7 +3064,7 @@ export function trustRootFile(v, { fp, code, person = '' }) {
 // These pages are built from public sources at build time (crm/scripts/build-admin.mjs), not from a vault: the build
 // writes site/<page>/index.json (crm.view/1) and index.md (viewMarkdown) beside index.html, with data the very object
 // the page renders from. vault is null and at is the build time. articles/<slug> is a view for each article.
-export const ADMIN_VIEW_PAGES = ['admin', 'admin/team', 'admin/map', 'admin/repos', 'admin/how', 'join', 'articles', 'guide'];
+export const ADMIN_VIEW_PAGES = ['admin', 'admin/team', 'admin/map', 'admin/repos', 'admin/requests', 'admin/how', 'join', 'articles', 'guide'];
 export const isAdminViewPage = (page) => ADMIN_VIEW_PAGES.includes(page) || /^articles\/[a-z0-9][a-z0-9-]{0,80}$/.test(String(page || ''));
 export function adminView(page, data, { at, title = '', flows = [] } = {}) {
   if (!isAdminViewPage(page)) throw new Error(`no admin view for page ${page}`);

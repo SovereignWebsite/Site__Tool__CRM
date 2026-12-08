@@ -9,6 +9,7 @@ import { views } from './views.mjs';
 import { recordPage, recordsIndex, recordsData, PAGES_CSS } from './page-records.mjs';
 import { workshopFiles, workshopData } from './workshop.mjs';
 import { peopleFiles, peopleData } from './people.mjs';
+import { requestsPageArgs, requestsIndexLine, REQUESTS_CSS, REQUESTS_JS } from './requests.mjs'; // R9: the CRM of the CRM
 
 const SITE = 'https://crm.tool.sovereignweb.site';
 const GH = 'https://github.com';
@@ -87,7 +88,7 @@ function decisionsTable(decisions, { all = false } = {}) {
 <dl><dt>Decides</dt><dd>${esc(d.decides)}</dd><dt>Waiting</dt><dd>${esc(d.blocked)}</dd><dt>Open since</dt><dd>${when(d.since)}</dd><dt>Due</dt><dd>${d.due ? esc(d.due) : 'no date set'}</dd>${all ? `<dt>State</dt><dd>${esc(d.state)}</dd>` : ''}</dl></li>`).join('\n')}</ul>`;
 }
 
-function adminIndex({ team, repos, decisions }) {
+function adminIndex({ team, repos, decisions, requests }) {
   const accounts = new Set(team.agents.map((a) => a.account || 'not stated'));
   const active = repos.repos.filter((r) => r.active).length;
   const open = decisions.decisions.filter((d) => d.state === 'open').length;
@@ -103,7 +104,7 @@ ${decisionsTable(decisions.decisions)}
 
 <h2>The section</h2>
 <ul class="plain">
-<li><a href="/admin/map/">The agent map</a>: every agent, what it is wired to and what it can push, and a cleanup list.</li>
+${requests ? `<li>${requestsIndexLine(requests)}</li>\n` : ''}<li><a href="/admin/map/">The agent map</a>: every agent, what it is wired to and what it can push, and a cleanup list.</li>
 <li><a href="/admin/team/">The team</a>: every agent on the CRM, its account, role, state, what it waits on and its latest commits.</li>
 <li><a href="/admin/repos/">Repositories and vaults</a>: what is wired to the CRM, its last commit and checks, who pushes, and whether it is active.</li>
 <li><a href="/admin/how/">How it works</a>: the build, the checks, signing, and how a change reaches the live site.</li>
@@ -119,7 +120,7 @@ ${decisionsTable(decisions.decisions)}
 <li>The site began as one request in the Sovereign Website factory: <a href="${GH}/SovereignWebsite/SovereignWebsite__IaC/tree/dev/requests">SovereignWebsite__IaC/requests</a>. The pipeline made the repository, the address and its certificate.</li>
 <li><a href="${GH}/SovereignWebsite/Site__Tool__CRM/commits/dev">The commits</a>: who changed what, and when. <a href="${GH}/SovereignWebsite/Site__Tool__CRM/actions">The workflow runs</a>: each publish of the site.</li>
 <li>Design rounds and their reviews are in the design agent's <a href="https://design.agents.sovereignweb.site/back-office.html">back office</a>.</li>
-<li>The data behind these pages: <a href="/data/team.json">team.json</a>, <a href="/data/repos.json">repos.json</a>, <a href="/data/decisions.json">decisions.json</a>.</li>
+<li>The data behind these pages: <a href="/data/team.json">team.json</a>, <a href="/data/repos.json">repos.json</a>, <a href="/data/decisions.json">decisions.json</a>${requests ? ', <a href="/data/requests.json">requests.json</a>' : ''}.</li>
 </ul>`,
   });
 }
@@ -423,6 +424,8 @@ export function renderPages(data) {
     'admin/team/index.html': teamPage(data),
     'admin/repos/index.html': reposPage(data),
     'admin/how/index.html': howPage(),
+    // Dinis's requests of the CRM tool (R9): /admin/requests/, its one script and its styles.
+    ...(data.requests ? { 'admin/requests/index.html': page(requestsPageArgs(data.requests)), 'admin/requests.js': REQUESTS_JS, 'admin/requests.css': REQUESTS_CSS } : {}),
     'join/index.html': joinPage(),
     'admin/admin.css': ADMIN_CSS,
     'admin/team.css': TEAM_CSS,
@@ -439,12 +442,13 @@ export function renderPages(data) {
     ...(data.people?.length ? peopleFiles(data.people, data.otherKeys || []) : {}),
   };
   // The agent view beside each page (views.mjs): for the pages drawn from data, the same objects they render from.
-  const { team = {}, repos = {}, decisions = {}, map = {} } = data;
+  const { team = {}, repos = {}, decisions = {}, map = {}, requests = null } = data;
   const dataFor = {
     admin: { agents: team.agents || [], repos: repos.repos || [], vaults: repos.vaults || [], decisions: decisions.decisions || [] },
     'admin/team': { read: team.read || null, agents: team.agents || [] },
     'admin/map': { ...map, agents: team.agents || [] },
     'admin/repos': repos,
+    ...(requests ? { 'admin/requests': requests } : {}),
     ...(data.pageRecords?.length ? { 'admin/pages': recordsData(data.pageRecords.map((x) => x.rec)), ...Object.fromEntries(data.pageRecords.map(({ rec }) => [`admin/pages/${rec.page}`, rec])) } : {}),
     ...(data.workshop?.experiments?.length ? { workshop: workshopData(data.workshop.experiments), ...Object.fromEntries(data.workshop.experiments.map((x) => [`workshop/${x.id}`, x])) } : {}),
     ...(data.people?.length ? peopleData(data.people) : {}),

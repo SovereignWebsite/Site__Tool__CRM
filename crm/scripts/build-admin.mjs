@@ -1,5 +1,6 @@
 // Build the CRM site's admin and build section and the join guide as static files, from public sources only.
-// Writes <out>/data/{team,repos,decisions,requests}.json and the pages admin/, admin/team/, admin/repos/, admin/how/, join/
+// Writes <out>/data/{team,repos,decisions,requests}.json and the pages admin/, admin/team/, admin/repos/, admin/how/,
+// admin/requests/, join/
 // (plain HTML, no page script, so the site's CSP needs nothing new), and workshop/ from crm/workshop/ (one same-origin
 // script file, no inline script: org-task0061). Copy <out>/ over Site__Tool__CRM site/ to deploy.
 //
@@ -491,7 +492,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   // A commit no remote branch holds (this checkout's HEAD before a push) is not linked: GitHub answers 404 for it, and
   // tools/check.sh, which builds these pages before the push, would fail its link check (keeper (2), 15:17 UTC).
   markUnpushed([team, reposOut], { Site__Tool__CRM: site, Site__Agent__Conductor: conductor, Site__Agent__CRM: agentsCrm });
-  for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, map: mapOut, pageRecords, workshop, people, otherKeys, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
+  for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, requests: reqOut, map: mapOut, pageRecords, workshop, people, otherKeys, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither
   // (org-task0046). The librarian adds the rel=alternate links itself.
