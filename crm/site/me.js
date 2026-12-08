@@ -10,6 +10,7 @@
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
 import { identity, existingIdentity, publicQrText, publicCode, openSealed, keep, recall, forget } from './pki.js';
 import { TRUSTED } from './trusted.js';
+import { grantPlan } from './token.mjs';
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs';
 import { checkBundle, canonicalBytes, verifyStatement, b64 } from './vendor/pki/v0.2.28/keys.js';
 import { parseKeyCode, parseQrText, parseCode, keyCode, compose, codeOf, qrSealed } from './vendor/pki/v0.2.28/message.js';
@@ -196,7 +197,7 @@ async function carriedSigner(text) {
   try { const der = unb64url(m[1]); return { v: 1, sign: pem(der, 'PUBLIC KEY'), signing_fingerprint: await fingerprintOf(der), label: '' }; } catch { return null; }
 }
 const signerCode = (id) => 's1.' + b64(unb64(id.bundle.sign.replace(/-----[^-]+-----|\s/g, ''))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-export async function receive(text, nameOf, { confirm = null, knownKeys = [] } = {}) {
+export async function receive(text, nameOf, { confirm = null, knownKeys = [], confirmToken = null } = {}) {
   await unlock({ step: true }); // a sealed code brings keys in: asked every time (cl-1.crm.ontologist agreed, 1 Dec 2026)
   const id = await existingIdentity(); if (!id) throw new Error('log in first');
   // A code sealed to another browser's key cannot open here: say so, with both fingerprints, so the person knows to use
@@ -230,7 +231,12 @@ export async function receive(text, nameOf, { confirm = null, knownKeys = [] } =
     if (i >= 0) list[i] = { ...entry, ...(list[i].created ? { created: true } : {}) }; else list.push(entry);
     added.push(entry);
   }
-  const token = trusted && !!r.grant?.token;
+  // R2-2 (cl-2.crm.security): a token in a trusted code is kept only when the person says yes (confirmToken), and never
+  // replaces the one already here without that. No confirmToken (or no): the vaults open, the token is not kept.
+  const offered = !!r.grant?.token;
+  const replaces = offered && !!(await recall(id, 'token:sg-send').catch(() => null));
+  const confirmed = offered && trusted && typeof confirmToken === 'function' ? !!(await confirmToken({ from: r.from, replaces })) : false;
+  const token = grantPlan({ offered, trusted, confirmed }) === 'keep';
   if (token) await keep(id, 'token:sg-send', r.grant.token);
   await saveVaults(list);
   return { from: r.from, trusted, ...(sharedBy ? { sharedBy } : {}), note: r.msg?.text ? r.msg.text.replace(/(?:sgit_private_vault_)?[a-z0-9]{16,64}:[a-z0-9]{6,32}/g, '[vault key]').replace(/k1\.[A-Za-z0-9_.-]{100,}/g, '[browser key]').replace(/\bs1\.[A-Za-z0-9_-]{60,200}/g, '[browser key]') : '', added, kept, token };

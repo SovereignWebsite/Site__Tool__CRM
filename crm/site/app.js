@@ -37,6 +37,7 @@ const day = (iso) => (iso ? iso.slice(0, 10) : '–');
 let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAME = 'Demo';
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
 let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('owner', 'root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
+let TOKEN_WHERE = 'browser'; // where the held TOKEN lives: 'browser' (sealed, saved) or 'tab' (typed here, not sealed); R2-2
 let TOKEN_NOTE = ''; // said once after a typed token is kept (token.mjs)
 let WRITE_RESULT = null; // { ok, text, page }: the last write's line, shown on its page until the next action (writeresult.mjs)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
@@ -129,6 +130,7 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   // A vault marked confidential asks for the passkey every time (org-task0035); others were unlocked once for the session.
   if (m.crmManifest?.confidential === true) await ME.unlock({ step: true });
   // No token given: the one kept sealed to this browser, if any, so a write does not ask again (token.mjs).
+  TOKEN_WHERE = token && !remember ? 'tab' : 'browser'; // typed now and not kept: this tab only (R2-2's line says which)
   if (!token) token = await ME.savedToken().catch(() => '');
   CRMV = crmVault; CRM_MANIFEST = m.crmManifest; TOKEN = token || ''; PENDING = null;
   const synthetic = !!(v.manifest?.synthetic || m.crmManifest?.synthetic);
@@ -824,12 +826,14 @@ function pendingPanel() {
   <p class="small muted">It will be written to ${where}.</p>
   <details class="pending-files"><summary>Show the ${PENDING.files.length === 1 ? 'file' : `${PENDING.files.length} files`}</summary>${files}</details>
   ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
+  ${MODE === 'vault' && !blocked && TOKEN ? `<p class="small muted" id="w-using">${esc(TK.usingLine(TOKEN_WHERE))} <button type="button" id="w-forget" class="quiet">Forget it</button></p>` : ''}
   ${MODE === 'vault' && !blocked && !TOKEN ? `<p class="warn" id="w-readonly">${esc(CV_.READ_ONLY_LINE)} If you have an access token, enter it to write.</p><label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>` : ''}
   <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
   <p id="w-status" class="muted" role="status"></p></section>`;
   return `<section class="pending" id="pending"><h2 tabindex="-1">${esc(PENDING.title)}</h2>
   <p>${PENDING.files.length === 1 ? 'This file' : `These ${PENDING.files.length} files`} will be written to ${where}:</p>${files}
   ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
+  ${MODE === 'vault' && !blocked && TOKEN ? `<p class="small muted" id="w-using">${esc(TK.usingLine(TOKEN_WHERE))} <button type="button" id="w-forget" class="quiet">Forget it</button></p>` : ''}
   ${MODE === 'vault' && !blocked && !TOKEN ? `<p class="warn" id="w-readonly">${esc(CV_.READ_ONLY_LINE)} If you have an access token, enter it to write.</p><label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>` : ''}
   <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
   <p id="w-status" class="muted" role="status"></p></section>`;
@@ -860,6 +864,7 @@ async function doPending() {
     const id = source === 'typed' ? await existingIdentity().catch(() => null) : null;
     const plan = TK.keepPlan({ source, ok: true, canSeal: !!id });
     if (plan === 'browser') { try { await keep(id, TK.TOKEN_SLOT, token); } catch { /* kept in this tab below either way */ } }
+    if (plan !== 'none') TOKEN_WHERE = plan;
     TOKEN = token; TOKEN_NOTE = TK.KEPT_NOTE[plan] || '';
   }
   for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
@@ -1445,7 +1450,16 @@ function wireActions() {
         box.addEventListener('click', (e) => { const b = e.target.closest('[data-sender]'); if (b) done(b.dataset.sender === 'yes'); });
         document.addEventListener('keydown', esc_); box.scrollIntoView({ block: 'nearest' }); box.querySelector('[data-sender="no"]').focus();
       });
-      try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name, { confirm: confirmSender, knownKeys: MODE === 'vault' ? (V?.keys || []) : [] });
+      // R2-2 (cl-2.crm.security): a token carried in the code is kept only on "Keep it"; the vaults open either way.
+      const confirmToken = ({ from, replaces }) => new Promise((resolve) => {
+        const at = $('#rc-status') || $('#main h1'); if (!at) return resolve(false);
+        at.insertAdjacentHTML(at.id === 'rc-status' ? 'beforebegin' : 'afterend', `<section class="check-sender check-token" role="group" aria-labelledby="h-check-token"><h2 id="h-check-token">An access token came with it</h2><p>${esc(TK.grantQuestion({ from, replaces }))}</p><p><button type="button" data-token="yes">${replaces ? 'Use the new one' : 'Keep it'}</button> <button type="button" class="quiet" data-token="no">${replaces ? 'Keep mine' : 'Not now'}</button></p></section>`);
+        const box = document.querySelector('.check-token'), done = (yes) => { box.remove(); document.removeEventListener('keydown', esc_); resolve(yes); };
+        const esc_ = (e) => { if (e.key === 'Escape') done(false); };
+        box.addEventListener('click', (e) => { const b = e.target.closest('[data-token]'); if (b) done(b.dataset.token === 'yes'); });
+        document.addEventListener('keydown', esc_); box.scrollIntoView({ block: 'nearest' }); box.querySelector('[data-token="no"]').focus();
+      });
+      try { const r = await ME.receive(it.text, async (key) => JSON.parse((await readAll(await openVault(key)))['manifest.json'] || '{}').name, { confirm: confirmSender, confirmToken, knownKeys: MODE === 'vault' ? (V?.keys || []) : [] });
         if (!r.added.length && r.kept?.length) { const mine = await ME.vaults(); for (const k of r.kept) failed.push(`you already have ${mine.find((v) => v.id === k)?.name || 'that vault'}: kept yours`); continue; }
         if (!r.added.length) { OBS.record('open-fail', { page: 'me', reason: 'no-key' }); failed.push(why(`from ${r.from}, but there was no vault key in it`)); continue; }
         OBS.record('open-ok', { page: 'me' });
@@ -1697,6 +1711,8 @@ function wireActions() {
   for (const b of document.querySelectorAll('[data-unlink]')) b.addEventListener('click', () => askUnlink(b.dataset.unlink));
   $('#w-go')?.addEventListener('click', doPending);
   $('#w-cancel')?.addEventListener('click', () => { PENDING = null; route(); });
+  // R2-2: forget the token this write would use, here and in this tab; the panel then asks for one (the vault keys stay).
+  $('#w-forget')?.addEventListener('click', async () => { await forget(TK.TOKEN_SLOT).catch(() => {}); TOKEN = ''; TOKEN_WHERE = 'browser'; PENDING.focus = true; route(); });
 }
 
 
