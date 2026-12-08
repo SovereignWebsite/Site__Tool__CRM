@@ -46,7 +46,7 @@ test('a switch is kept in this browser only and names a variant, or it is off (E
 
 test('the tag says when code runs apart, and promote names the variant (E2, E4)', () => {
   const e = (s) => String(s).replace(/[&<>"']/g, '');
-  assert.match(EX.tagHtml({ ...X, source: 'vault' }, e), /Experiment, runs apart from your vault keys/);
+  assert.match(EX.tagHtml({ ...X, source: 'vault' }, e), /Experiment, runs apart from your vault keys, sees only what this page gives it/);
   assert.doesNotMatch(EX.tagHtml(X, e), /apart/);
   assert.equal(EX.promoteText(X, 'B'), 'Please promote the experiment "Two ways" (two-ways, B) into the main UI.');
 });
@@ -54,7 +54,11 @@ test('the tag says when code runs apart, and promote names the variant (E2, E4)'
 test('Admin lists every experiment with its switch, works without script, and its script uses the same flag', () => {
   const a = experimentsPageArgs(LIST);
   assert.equal(a.path, '/admin/experiments/');
-  for (const x of LIST.experiments) { assert.match(a.body, new RegExp(`id="exp-${x.id}"`)); assert.match(a.body, new RegExp(`crm\\.flag\\.${x.id}`)); }
+  for (const x of LIST.experiments) { assert.match(a.body, new RegExp(`id="exp-${x.id}"`)); assert.match(a.body, new RegExp(`title="crm\\.flag\\.${x.id}"`)); }
+  assert.doesNotMatch(a.body, /<code>crm\.flag/, 'the flag name is for agents, in a title, not in the line');
+  const v = experimentsPageArgs({ ...LIST, experiments: [{ ...X, source: 'vault' }] }).body;
+  assert.match(v, /class="exp-warn">Its code comes from a vault: it runs apart from your vault keys and sees only what this page gives it, which it could still send elsewhere\./);
+  assert.match(EXPERIMENTS_JS, /On in this browser only\. Open the app to try it\./);
   assert.match(a.body, /class="exp-switch" role="group"[^>]*hidden/);
   assert.match(a.body, /aria-pressed="true">Off</);
   assert.match(EXPERIMENTS_JS, /'crm\.flag\.' \+ id/);
@@ -75,15 +79,36 @@ test('the sandbox is allow-scripts only, from its own path, with its own CSP (F-
   assert.doesNotMatch(main, /blob:[^;]*;?\s*$|script-src[^;]*blob:/);
 });
 
-test('messages are taken only from our frame, from an opaque origin, as data', () => {
-  const win = {}, other = {};
-  assert.equal(SB.acceptMessage({ source: other, origin: 'null', data: { channel: 'crm-exp', kind: 'ready' } }, win), null);
-  assert.equal(SB.acceptMessage({ source: win, origin: 'https://crm.tool.sovereignweb.site', data: { channel: 'crm-exp', kind: 'ready' } }, win), null);
-  assert.equal(SB.acceptMessage({ source: win, origin: 'null', data: { channel: 'crm-exp', kind: 'run-code' } }, win), null);
-  assert.equal(SB.acceptMessage({ source: win, origin: 'null', data: 'ready' }, win), null);
-  assert.deepEqual(SB.acceptMessage({ source: win, origin: 'null', data: { channel: 'crm-exp', kind: 'height', px: 1e9 } }, win), { kind: 'height', px: 4000 });
-  const p = SB.acceptMessage({ source: win, origin: 'null', data: { channel: 'crm-exp', kind: 'propose-write', title: 'Add a note', files: [{ path: 'crm/notes/x.json', text: '{}' }, { path: 5 }, { path: 'y', text: {} }] } }, win);
+test('the hello is taken only from our frame, an opaque origin, with this run\'s nonce and one port', () => {
+  const win = {}, other = {}, port = { p: 1 }, n = SB.newNonce();
+  assert.match(n, /^[0-9a-f]{32}$/); assert.notEqual(n, SB.newNonce());
+  const hello = (o) => ({ source: win, origin: 'null', ports: [port], data: { channel: 'crm-exp', kind: 'hello', nonce: n }, ...o });
+  assert.equal(SB.acceptHello(hello(), win, n), port);
+  assert.equal(SB.acceptHello(hello({ source: other }), win, n), null);
+  assert.equal(SB.acceptHello(hello({ origin: 'https://crm.tool.sovereignweb.site' }), win, n), null);
+  assert.equal(SB.acceptHello(hello({ data: { channel: 'crm-exp', kind: 'hello', nonce: 'old' } }), win, n), null, 'a navigated or stale frame');
+  assert.equal(SB.acceptHello(hello({ ports: [] }), win, n), null);
+  assert.equal(SB.acceptHello(hello({ ports: [port, port] }), win, n), null);
+  assert.equal(SB.acceptHello(hello(), win, ''), null);
+});
+
+test('port messages are data of known kinds only', () => {
+  assert.equal(SB.acceptPortMessage({ channel: 'crm-exp', kind: 'run-code' }), null);
+  assert.equal(SB.acceptPortMessage('height'), null);
+  assert.deepEqual(SB.acceptPortMessage({ channel: 'crm-exp', kind: 'height', px: 1e9 }), { kind: 'height', px: 4000 });
+  const p = SB.acceptPortMessage({ channel: 'crm-exp', kind: 'propose-write', title: 'Add a note', files: [{ path: 'crm/notes/x.json', text: '{}' }, { path: 5 }, { path: 'y', text: {} }] });
   assert.deepEqual(p, { kind: 'propose-write', title: 'Add a note', files: [{ path: 'crm/notes/x.json', text: '{}' }] });
+});
+
+test('the run goes over the frame\'s port, never to a window with targetOrigin "*" (reads the code)', async () => {
+  const src = (await read('../site/sandbox.mjs')).replace(/\/\/[^\n]*/g, '');
+  assert.match(src, /port\.postMessage\(payload\)/);
+  assert.doesNotMatch(src, /contentWindow\.postMessage/);
+  assert.match(src, /`\$\{FRAME_SRC\}#\$\{nonce\}`/);
+  const frame = await read('../site/experiments/frame.js');
+  assert.match(frame, /new MessageChannel\(\)/);
+  assert.match(frame, /parent\.postMessage\(\{ channel: 'crm-exp', kind: 'hello', nonce \}, '\*', \[ch\.port2\]\)/);
+  assert.doesNotMatch(frame, /addEventListener\('message'/, 'the frame takes nothing from the window');
 });
 
 test('a run never carries a key or a token to the frame', () => {

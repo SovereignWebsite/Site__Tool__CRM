@@ -14,10 +14,15 @@ export function readExperiments(url = new URL('../site/experiments.json', import
   return list;
 }
 
+// The one-line warning on an experiment whose code comes from a vault (cl-2.crm.security gen 1: a sandboxed frame can
+// still carry what it was given out in its own address, which no CSP stops).
+export const VAULT_WARNING = 'Its code comes from a vault: it runs apart from your vault keys and sees only what this page gives it, which it could still send elsewhere.';
+
 const rowHtml = (x) => `<li class="exp" id="exp-${esc(x.id)}" data-exp="${esc(x.id)}" data-state="${esc(x.state)}" data-variants="${esc(JSON.stringify(x.variants))}" data-title="${esc(x.title)}">
 <h2>${esc(x.title)}</h2>
 <p>${esc(x.line)}</p>
-<p class="exp-meta">${x.state === 'promoted' ? 'Promoted' : '<span class="exp-state">Off</span>'} · since ${esc(x.since)} · built by ${esc(x.owner)}${x.source === 'vault' ? ' · its code comes from a vault and runs apart from your vault keys' : ''} · <code>crm.flag.${esc(x.id)}</code></p>
+<p class="exp-meta" title="crm.flag.${esc(x.id)}">${x.state === 'promoted' ? 'Promoted' : '<span class="exp-state">Off</span>'} · built by ${esc(x.owner)} · since ${esc(x.since)}</p>
+${x.source === 'vault' ? `<p class="exp-warn">${esc(VAULT_WARNING)}</p>` : ''}
 ${x.state === 'promoted' ? '' : `<div class="exp-switch" role="group" aria-label="${esc(x.title)}" hidden>
 <button type="button" data-v="" aria-pressed="true">Off</button>
 ${x.variants.map((v) => `<button type="button" data-v="${esc(v.id)}" aria-pressed="false">${esc(x.variants.length > 1 ? v.title : 'On for me')}</button>`).join('\n')}
@@ -52,6 +57,7 @@ export const EXPERIMENTS_CSS = `/* /admin/experiments/ (crm/admin/experiments.mj
 .exp-switch button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .exp-switch .exp-promote { border-style: dashed; margin-left: auto; }
 .exp-status:empty { display: none; }
+.exp-warn { font-size: 0.9rem; font-style: italic; }
 `;
 
 // Classic script, no imports: the same rules as experiments.mjs stateOf/setState (a test checks they agree).
@@ -83,7 +89,7 @@ export const EXPERIMENTS_JS = `// /admin/experiments/ only (crm/admin/experiment
       }
       var want = b.getAttribute('data-v') || '';
       if (!set(id, want)) { st.textContent = 'This browser would not keep the switch (storage is blocked).'; return; }
-      show(); st.textContent = want ? 'On in this browser. Open the app to try it.' : 'Off. The app is as before.';
+      show(); st.textContent = want ? 'On in this browser only. Open the app to try it.' : 'Off. The app is as before.';
     });
   })(rows[i]);
 })();

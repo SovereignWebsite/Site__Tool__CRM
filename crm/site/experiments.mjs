@@ -53,7 +53,7 @@ export function stateWords(x, storage) {
 
 // The small tag shown where an experiment appears (E2). Vault code says it runs apart (Security F-B1).
 export function tagHtml(x, esc) {
-  const apart = x.source === 'vault' ? ', runs apart from your vault keys' : '';
+  const apart = x.source === 'vault' ? ', runs apart from your vault keys, sees only what this page gives it' : '';
   return `<span class="exp-tag" data-exp="${esc(x.id)}">Experiment${esc(apart)} <a href="/admin/experiments/#exp-${esc(x.id)}">${esc(x.title)}</a></span>`;
 }
 

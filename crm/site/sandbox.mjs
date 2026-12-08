@@ -8,14 +8,24 @@
 
 export const FRAME_SRC = new URL('./experiments/frame.html', import.meta.url).href; // next to this module, wherever the app is served (/app/ on the site)
 export const SANDBOX = 'allow-scripts'; // exactly this: no allow-same-origin, forms, popups, top-navigation or modals
-const KINDS = new Set(['ready', 'height', 'propose-write', 'error']);
+const KINDS = new Set(['height', 'propose-write', 'error']);
 
-// Pure: is this message event one we take, and as what? Only from our frame's window, only from an opaque origin
-// ("null"), only a known kind; everything else is dropped.
-export function acceptMessage(ev, frameWindow) {
-  if (!ev || !frameWindow || ev.source !== frameWindow) return null;
-  if (ev.origin !== 'null') return null;
-  const d = ev.data; if (!d || typeof d !== 'object' || d.channel !== 'crm-exp' || !KINDS.has(d.kind)) return null;
+// A fresh value for each run, put in the frame's address (#nonce) and echoed in its hello, so a frame that has
+// navigated elsewhere, or any other window, cannot take the run (cl-2.crm.security gen 1, on patch L).
+export const newNonce = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// Pure: is this window message our frame's hello? Only from our frame's window, only from an opaque origin ("null"),
+// only with this run's nonce and one MessagePort; everything after goes over that port, never the window.
+export function acceptHello(ev, frameWindow, nonce) {
+  if (!ev || !frameWindow || ev.source !== frameWindow || ev.origin !== 'null') return null;
+  const d = ev.data;
+  if (!d || typeof d !== 'object' || d.channel !== 'crm-exp' || d.kind !== 'hello' || !nonce || d.nonce !== nonce) return null;
+  return ev.ports?.length === 1 ? ev.ports[0] : null;
+}
+
+// Pure: a message on the port, as data we take, or null.
+export function acceptPortMessage(d) {
+  if (!d || typeof d !== 'object' || d.channel !== 'crm-exp' || !KINDS.has(d.kind)) return null;
   if (d.kind === 'height') return { kind: 'height', px: Math.max(40, Math.min(4000, Number(d.px) || 0)) };
   if (d.kind === 'propose-write') {
     const files = Array.isArray(d.files) ? d.files.slice(0, 20).filter((f) => typeof f?.path === 'string' && (typeof f.text === 'string' || f.text === null)) : [];
@@ -45,16 +55,21 @@ export function cleanData(x, depth = 0) {
 // `data`. onPropose(files, title) is called for a proposed write (the caller shows its confirm panel). Returns stop().
 export function runSandboxed(box, { code, data = {}, title = 'Experiment', onPropose = () => {}, onError = () => {} }) {
   const payload = { channel: 'crm-exp', kind: 'run', code: String(code || ''), data: cleanData(data) };
-  const f = document.createElement('iframe');
-  f.setAttribute('sandbox', SANDBOX); f.setAttribute('src', FRAME_SRC); f.setAttribute('title', title);
+  const nonce = newNonce(), f = document.createElement('iframe');
+  f.setAttribute('sandbox', SANDBOX); f.setAttribute('src', `${FRAME_SRC}#${nonce}`); f.setAttribute('title', title);
   f.setAttribute('referrerpolicy', 'no-referrer'); f.className = 'exp-frame';
-  const on = (ev) => {
-    const m = acceptMessage(ev, f.contentWindow); if (!m) return;
-    if (m.kind === 'ready') f.contentWindow.postMessage(payload, '*'); // an opaque origin has no name to target
-    else if (m.kind === 'height') f.style.height = m.px + 'px';
-    else if (m.kind === 'propose-write') onPropose(m.files, m.title);
-    else if (m.kind === 'error') onError(m.text);
+  let port = null;
+  const hello = (ev) => {
+    const p = acceptHello(ev, f.contentWindow, nonce); if (!p || port) return;
+    port = p; removeEventListener('message', hello);
+    port.onmessage = (e) => {
+      const m = acceptPortMessage(e.data); if (!m) return;
+      if (m.kind === 'height') f.style.height = m.px + 'px';
+      else if (m.kind === 'propose-write') onPropose(m.files, m.title);
+      else if (m.kind === 'error') onError(m.text);
+    };
+    port.postMessage(payload); // over the frame's own port: no window, no targetOrigin "*"
   };
-  addEventListener('message', on); box.replaceChildren(f);
-  return () => { removeEventListener('message', on); f.remove(); };
+  addEventListener('message', hello); box.replaceChildren(f);
+  return () => { removeEventListener('message', hello); port?.close(); f.remove(); };
 }
