@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as CRM from '../model/crm.mjs';
+import * as M from '../model/crm.mjs';
+import * as PATH from '../model/path.mjs';
+const CRM = { ...M, ...PATH };
 
 const j = (o) => JSON.stringify(o);
 const base = () => ({
@@ -35,10 +37,12 @@ test('each step is ticked only from data, with the date it first held; the rest 
   const f = base();
   f['drafts/d1.json'] = j({ v: 1, id: 'd1', crm: { org: 'acme', person: 'p1' }, subject: 'Hello', created_at: '2026-12-02T09:00:00Z' });
   assert.equal(steps(f)['message-defined'], 'not yet', 'a draft not approved does not count');
-  f['drafts/d1.approved.json'] = j({ draft_id: 'd1', signed_at: '2026-12-02T10:00:00Z' });
+  f['drafts/d1.approved.json'] = j({ draft_id: 'd1', draft_sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', signed_at: '2026-12-02T10:00:00Z' });
   assert.equal(steps(f)['message-defined'], '2026-12-02T10:00:00Z');
   assert.equal(steps(f)['draft-made'], 'not yet', 'approved but not placed');
-  f['drafts/d1.placed.json'] = j({ v: 1, draft_id: 'd1', where: 'gmail', at: '2026-12-02T11:00:00Z', by: 'cl-2.crm.gmail', ref: { gmail_draft_id: 'r-made-up' } });
+  f['drafts/d1.placed.json'] = j({ v: 1, draft_id: 'd1', where: 'gmail', at: '2026-12-02T11:00:00Z', by: 'cl-2.crm.gmail', draft_sha256: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', ref: { gmail_draft_id: 'r-made-up' } });
+  assert.equal(steps(f)['draft-made'], 'not yet', 'U1: a placement of another text than the one signed off does not count');
+  f['drafts/d1.placed.json'] = j({ v: 1, draft_id: 'd1', where: 'gmail', at: '2026-12-02T11:00:00Z', by: 'cl-2.crm.gmail', draft_sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', ref: { gmail_draft_id: 'r-made-up' } });
   { const v = CRM.readVault(f); assert.equal(v.outbox.length, 1, 'the sidecar is not a draft'); assert.equal(v.placements.length, 1); }
   f['crm/actions/a1.json'] = j({ schema: 'crm.action/1', id: 'a1', org: 'acme', person: 'p1', kind: 'email', direction: 'out', at: '2026-12-03T09:00:00Z', by: 'dinis', summary: 'sent', logged_at: '2026-12-03T09:05:00Z' });
   f['crm/actions/a2.json'] = j({ schema: 'crm.action/1', id: 'a2', org: 'acme', person: 'p1', kind: 'email', direction: 'in', at: '2026-12-04T09:00:00Z', by: 'dinis', summary: 'reply', logged_at: '2026-12-04T09:05:00Z' });
@@ -51,4 +55,17 @@ test('each step is ticked only from data, with the date it first held; the rest 
 
 test('an unknown person has every step not yet', () => {
   assert.ok(CRM.pathSteps(CRM.readVault(base()), 'nobody').every((s) => !s.done && s.at === null));
+});
+
+test('U2: each placement is checked; U3: a placement alone puts nothing on Follow-ups', () => {
+  const f = base();
+  f['drafts/d1.json'] = j({ v: 1, id: 'd1', crm: { org: 'acme', person: 'p1' }, subject: 'Hello', created_at: '2026-12-02T09:00:00Z' });
+  f['drafts/d1.approved.json'] = j({ draft_id: 'd1', draft_sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', signed_at: '2026-12-02T10:00:00Z' });
+  f['drafts/d1.placed.json'] = j({ v: 1, draft_id: 'd1', where: 'gmail', at: '2026-12-02T11:00:00Z', by: 'cl-2.crm.gmail', draft_sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' });
+  f['drafts/zz.placed.json'] = j({ v: 2, draft_id: 'zz', where: 'fax', at: '2026-12-02T11:00:00.5Z', by: '', ref: [1] });
+  const v = CRM.readVault(f), w = CRM.placementWarnings(v).join('\n');
+  for (const x of ['v must be 1', 'names no draft', 'where must be', 'whole ISO time', 'by is missing', 'draft_sha256 is missing', 'ref must be']) assert.match(w, new RegExp(x));
+  assert.doesNotMatch(w, /placement d1:/, 'a good placement has no warning');
+  assert.deepEqual(CRM.followUps(v, Date.parse('2026-12-30T00:00:00Z')), [], 'placed is not sent: the clock starts at sent/ only');
+  assert.equal(steps(f).sent, 'not yet');
 });
