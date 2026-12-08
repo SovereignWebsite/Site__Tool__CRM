@@ -8,7 +8,8 @@ import { nextForYou, challengedDecisions, decisionFor, answerFiles, decisionGrap
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, gmailMeta, sentOnDay, emailBasis, basisFile, draftBasisProblems, BASIS_MAX, DAY } from './crm.mjs';
 import { messageOf, problems as gmailProblems, MAX_PER_DAY } from './gmail-send.js'; // the Gmail tool's sending rules, unedited (crm/vendor/gmail-send/)
-import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, readBack, createCrmVault } from './vault.js';
+import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, readBack, freshen, createCrmVault } from './vault.js';
+import * as STALE from './stale.mjs'; // no silent overwrite: the vault is checked before each write (R17 S4)
 import * as WR from './writeresult.mjs'; // whether a write went through, said where it was pressed (Dinis, 8 Dec)
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
 import * as ME from './me.js';
@@ -39,6 +40,7 @@ let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAM
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
 let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('owner', 'root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
 let TOKEN_WHERE = 'browser'; // where the held TOKEN lives: 'browser' (sealed, saved) or 'tab' (typed here, not sealed); R2-2
+let STALE_NOTE = ''; // said once after a write was stopped because the vault had changed (R17 S4)
 let TOKEN_NOTE = ''; // said once after a typed token is kept (token.mjs)
 let WRITE_RESULT = null; // { ok, text, page }: the last write's line, shown on its page until the next action (writeresult.mjs)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
@@ -855,7 +857,18 @@ async function doPending() {
   if (MODE === 'vault') {
     const { token, source } = TK.pickToken({ held: TOKEN, saved: TOKEN ? '' : await ME.savedToken().catch(() => ''), typed: $('#w-token')?.value });
     if (!token) return st('Not written. ' + CV_.READ_ONLY_LINE, true);
-    $('#w-go').disabled = true; st('Writing to your vault…');
+    $('#w-go').disabled = true; st('Checking the vault for newer changes…');
+    // R17 S4: the note-taking agent writes this vault too. If it changed a file this write would replace, stop and show theirs.
+    const paths = p.files.map((f) => f.path), fresh = await freshen(CRMV, paths).catch(() => ({ behind: 0, now: null }));
+    if (fresh.behind) {
+      const stale = STALE.staleFiles({ shown: FILES, now: fresh.now || {}, paths });
+      if (stale.length) {
+        for (const s of stale) { if (fresh.now[s.path] == null) delete FILES[s.path]; else FILES[s.path] = fresh.now[s.path]; }
+        V = readVault(MODE === 'demo' && demoMemberOn() ? demoMemberFiles(FILES) : FILES, { vault_id: V?.vault_id });
+        STALE_NOTE = STALE.staleText(stale); PENDING = null; route(); return;
+      }
+    }
+    st('Writing to your vault…');
     const written = p.files.map(({ path, text }) => ({ path, text }));
     try { await writeFiles(CRMV, token, written); } catch (e) { $('#w-go').disabled = false; return st(WR.writeResult({ ok: false, error: e }).text, true); }
     st('Saved. Checking what the vault holds now…');
@@ -2093,6 +2106,7 @@ async function route() {
   else if (PENDING?.away) { PENDING.away = false; if (PENDING.logDraft && $('#log-action')) for (const [k, v] of Object.entries(PENDING.logDraft)) { const el = $('#' + k); if (el) el.value = v; } }
   if (DM_DONE_NOTE) { addHTML($('#main h1'), 'afterend', doneNote(DM_DONE_NOTE)); DM_DONE_NOTE = ''; wireDoneNote(); }
   if (WRITE_RESULT) { if (WRITE_RESULT.page === pagePath() && !PENDING) { const h = WR.resultHtml(WRITE_RESULT, esc); $('#main h1') ? addHTML($('#main h1'), 'afterend', h) : addHTML($('#main'), 'afterbegin', h); } else WRITE_RESULT = null; } // kept on its page until the next action
+  if (STALE_NOTE) { addHTML($('#main h1'), 'afterend', `<p class="warn" id="stale-note" role="alert">${esc(STALE_NOTE)}</p>`); STALE_NOTE = ''; } // once, after a write stopped (R17 S4)
   if (TOKEN_NOTE) { addHTML($('#main h1'), 'afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
   // Admin's Experiments "Ask to promote" (R13 E4) comes here with ?feedback=open and its words already in the draft.
   if (new URLSearchParams(query || '').get('feedback') === 'open') { history.replaceState(null, '', location.hash.replace(/([?&])feedback=open&?/, '$1').replace(/[?&]$/, '')); openFeedback(null); }

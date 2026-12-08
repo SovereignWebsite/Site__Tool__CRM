@@ -181,6 +181,18 @@ export async function writeFiles(vault, token, files) {
   } finally { vault._sgSend.token = ''; }
 }
 
+// Before a write (R17 S4, no silent overwrite): has anyone published to the vault since this page opened it? If so,
+// fast-forward to the newest version (this page has no unpublished commits of its own at this point) and read the
+// given paths, { behind, now: { path: text | null } }, so the page can compare them with what it showed. Behind 0:
+// { behind: 0, now: null } and nothing is read.
+export async function freshen(vault, paths) {
+  if (!vault?.writable || typeof vault.getBehindCount !== 'function') return { behind: 0, now: null };
+  const behind = await vault.getBehindCount();
+  if (!behind) return { behind: 0, now: null };
+  await vault.pull();
+  return { behind, now: await readBack(vault, paths.map((path) => ({ path }))) };
+}
+
 // After a write: read the written paths back from the vault, { path: text | null } (null: not there), so the page can
 // say whether it went through (writeresult.mjs). Reads only; a path that cannot be read counts as not there.
 export async function readBack(vault, files) {
