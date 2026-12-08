@@ -185,11 +185,14 @@ export async function writeFiles(vault, token, files) {
 // fast-forward to the newest version (this page has no unpublished commits of its own at this point) and read the
 // given paths, { behind, now: { path: text | null } }, so the page can compare them with what it showed. Behind 0:
 // { behind: 0, now: null } and nothing is read.
-export async function freshen(vault, paths) {
+// pull() moves this browser's clone ref on the server, so it needs the access token (R32, cl-2.crm.qa: without it the
+// service answers 401). Any failure throws: the caller stops the write (it never reads a failure as "nothing changed").
+export async function freshen(vault, paths, token = '') {
   if (!vault?.writable || typeof vault.getBehindCount !== 'function') return { behind: 0, now: null };
   const behind = await vault.getBehindCount();
   if (!behind) return { behind: 0, now: null };
-  await vault.pull();
+  if (vault._sgSend) vault._sgSend.token = token || '';
+  try { await vault.pull(); } finally { if (vault._sgSend) vault._sgSend.token = ''; }
   return { behind, now: await readBack(vault, paths.map((path) => ({ path }))) };
 }
 
@@ -200,7 +203,9 @@ export async function readBack(vault, files) {
   for (const f of files) {
     const parts = f.path.split('/'), name = parts.pop(), folder = '/' + parts.join('/');
     try {
-      if (vault.needsLoading?.(folder)) await vault.loadSubTreeOnDemand(folder);
+      // Each folder on the way down may be unloaded (always so right after a pull): load them in order (R32).
+      let at = '';
+      for (const part of ['', ...folder.split('/').filter(Boolean)]) { at = part ? `${at}/${part}` : '/'; if (vault.needsLoading?.(at)) await vault.loadSubTreeOnDemand(at); }
       const there = (vault.listFolder(folder) || []).some((e) => e.name === name && e.type === 'file');
       if (!there) { out[f.path] = null; continue; }
       const bytes = await vault.getFile(folder, name);

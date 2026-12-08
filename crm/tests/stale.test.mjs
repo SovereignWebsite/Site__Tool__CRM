@@ -64,3 +64,22 @@ test('the write checks the vault first and stops on a stale file (reads the code
   assert.match(body.slice(check, write), /if \(stale\.length\) \{[\s\S]*PENDING\.focus = true; route\(\); return;/);
   assert.doesNotMatch(body.slice(check, write), /PENDING = null/, 'his change is kept');
 });
+
+test('R32: freshen gives pull the token, clears it after, and throws rather than read a failure as nothing changed', async () => {
+  const { freshen } = await import('../site/vault.js');
+  const seen = [];
+  const mk = (pullOk) => { const v = { writable: true, _sgSend: { token: '' }, getBehindCount: async () => 1,
+    pull: async () => { seen.push(v._sgSend.token); if (!pullOk) throw new Error('401'); return true; },
+    needsLoading: () => false, listFolder: () => [], getFile: async () => null }; return v; };
+  const ok = mk(true); await freshen(ok, ['a'], 'made-up-token'); assert.deepEqual(seen, ['made-up-token']); assert.equal(ok._sgSend.token, '');
+  const bad = mk(false); await assert.rejects(freshen(bad, ['a'], 'made-up-token'), /401/); assert.equal(bad._sgSend.token, '');
+  await assert.rejects(freshen({ writable: true, getBehindCount: async () => { throw new Error('offline'); } }, ['a'], 't'), /offline/);
+  assert.equal(ST.checkFailedText(new Error('401')), 'Not saved: the vault could not be checked for newer changes (401). Nothing was written; your change is kept here, so you can try again.');
+});
+
+test('R32: the page stops the write when the check fails (reads the code)', async () => {
+  const app = await readFile(new URL('../site/app.js', import.meta.url), 'utf8');
+  const body = app.slice(app.indexOf('async function doPending'), app.indexOf('async function doPending') + 3500);
+  assert.match(body, /try \{ fresh = await freshen\(CRMV, paths, token\); \} catch \(e\) \{ \$\('#w-go'\)\.disabled = false; return st\(STALE\.checkFailedText\(e\), true\); \}/);
+  assert.doesNotMatch(body, /freshen\([^)]*\)\.catch\(/, 'no failure is read as nothing changed');
+});

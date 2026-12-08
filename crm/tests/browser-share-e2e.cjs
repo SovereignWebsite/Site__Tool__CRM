@@ -10,7 +10,8 @@
 //   5. Sam adds a person. With no access token of Sam's own, the page says plainly that the vault is read-only here, the
 //      write is refused, and the vault is unchanged.
 //   6. With Sam's own access token the write lands, and Pat reads it after opening the vault again.
-//   7. Sam's Share it, with no token kept, says up front that Sam can read the vault but not share it on.
+//   6b. Sam's token is kept after that write (patch A). 7. With it forgotten, Sam's Share it says up front that Sam can
+//   read the vault but not share it on.
 // All names, keys and records are made up. At 390 wide (the phone a contact met at an event would use).
 //   node crm/tests/browser-share-e2e.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-8.crm.vault-share@dinis, 3 Dec 2026. Apache-2.0.
@@ -116,8 +117,13 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
   const patSees = await A.p.evaluate(async ({ vid }) => { const V = await import('./vault.js'), M = await import('./crm.mjs'), ME = await import('./me.js'); return M.readVault(await V.readAll(await V.openVault(await ME.vaultKey(vid)))).people.map((p) => p.name); }, { vid });
   check(patSees.includes('Jo Sample') && patSees.includes('Alex Example'), `6. Pat does not see Sam's person: ${patSees.join(', ')}`);
 
-  // 7. Sam, with no token kept, opens Share it: it says up front that the vault is read-only here, offers nothing to tick
-  //    and seals nothing (Dinis, 4 Dec 2026, relayed: "a member with no token cannot write to shared vault").
+  // 6b. Since patch A (cl-2.crm.llm-dev), a token that wrote is kept on this browser, sealed to its key (R33, cl-2.crm.qa).
+  check(await B.p.evaluate(async () => !!(await (await import('./pki.js')).kept('token:sg-send'))), '6b. Sam\'s token was not kept after a write that went through');
+
+  // 7. Sam, with no token kept (forgotten here, as Forget it on the write panel or You does), opens Share it: it says up
+  //    front that the vault is read-only here, offers nothing to tick and seals nothing (Dinis, 4 Dec 2026, relayed: "a
+  //    member with no token cannot write to shared vault").
+  await B.p.evaluate(async () => { await (await import('./pki.js')).forget('token:sg-send'); });
   const holdersBefore = service.log.length;
   await go(B.p, BASE + `#/create?share=${vid}`); await settle(B.p, '#cv-readonly');
   check((await text(B.p, '#cv-readonly')).startsWith('This browser has no access token, so it can read this vault but not share it on.'), `7. Share it for Sam: "${await text(B.p, 'main')}"`.slice(0, 300));

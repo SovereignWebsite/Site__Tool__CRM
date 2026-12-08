@@ -859,7 +859,10 @@ async function doPending() {
     if (!token) return st('Not written. ' + CV_.READ_ONLY_LINE, true);
     $('#w-go').disabled = true; st('Checking the vault for newer changes…');
     // R17 S4: the note-taking agent writes this vault too. If it changed a file this write would replace, stop and show theirs.
-    const paths = p.files.map((f) => f.path), fresh = await freshen(CRMV, paths).catch(() => ({ behind: 0, now: null }));
+    // R32 (cl-2.crm.qa): if the check itself fails, nothing is written: a failure is never read as "nothing changed".
+    const paths = p.files.map((f) => f.path);
+    let fresh;
+    try { fresh = await freshen(CRMV, paths, token); } catch (e) { $('#w-go').disabled = false; return st(STALE.checkFailedText(e), true); }
     if (fresh.behind) {
       const stale = STALE.staleFiles({ shown: FILES, now: fresh.now || {}, paths });
       if (stale.length) {

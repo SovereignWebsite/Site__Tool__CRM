@@ -57,3 +57,6 @@ export function staleText(list, { shown = {}, names = {} } = {}) {
   const many = list.length > 1;
   return `Not saved: ${list.map(one).join('; ')}, after you opened ${many ? 'them' : 'it'}. Nothing was written over ${many ? 'them' : 'it'}. The page now shows the newer version, and your text is kept below: check it, then save again.`;
 }
+
+// When the check before a write fails (R32): nothing is written, and the page says so; his change stays in the panel.
+export const checkFailedText = (e) => `Not saved: the vault could not be checked for newer changes (${String(e?.message || e || 'no answer').slice(0, 160)}). Nothing was written; your change is kept here, so you can try again.`;
