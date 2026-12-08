@@ -10,6 +10,7 @@ import { recordPage, recordsIndex, recordsData, PAGES_CSS } from './page-records
 import { workshopFiles, workshopData } from './workshop.mjs';
 import { peopleFiles, peopleData } from './people.mjs';
 import { requestsPageArgs, requestsIndexLine, REQUESTS_CSS, REQUESTS_JS } from './requests.mjs'; // R9: the CRM of the CRM
+import { experimentsPageArgs, experimentsIndexLine, readExperiments, EXPERIMENTS_CSS, EXPERIMENTS_JS } from './experiments.mjs'; // R13
 
 const SITE = 'https://crm.tool.sovereignweb.site';
 const GH = 'https://github.com';
@@ -104,7 +105,8 @@ ${decisionsTable(decisions.decisions)}
 
 <h2>The section</h2>
 <ul class="plain">
-${requests ? `<li>${requestsIndexLine(requests)}</li>\n` : ''}<li><a href="/admin/map/">The agent map</a>: every agent, what it is wired to and what it can push, and a cleanup list.</li>
+${requests ? `<li>${requestsIndexLine(requests)}</li>\n` : ''}<li>${experimentsIndexLine(readExperiments())}</li>
+<li><a href="/admin/map/">The agent map</a>: every agent, what it is wired to and what it can push, and a cleanup list.</li>
 <li><a href="/admin/team/">The team</a>: every agent on the CRM, its account, role, state, what it waits on and its latest commits.</li>
 <li><a href="/admin/repos/">Repositories and vaults</a>: what is wired to the CRM, its last commit and checks, who pushes, and whether it is active.</li>
 <li><a href="/admin/how/">How it works</a>: the build, the checks, signing, and how a change reaches the live site.</li>
@@ -426,6 +428,7 @@ export function renderPages(data) {
     'admin/how/index.html': howPage(),
     // Dinis's requests of the CRM tool (R9): /admin/requests/, its one script and its styles.
     ...(data.requests ? { 'admin/requests/index.html': page(requestsPageArgs(data.requests)), 'admin/requests.js': REQUESTS_JS, 'admin/requests.css': REQUESTS_CSS } : {}),
+    'admin/experiments/index.html': page(experimentsPageArgs(readExperiments())), 'admin/experiments.js': EXPERIMENTS_JS, 'admin/experiments.css': EXPERIMENTS_CSS,
     'join/index.html': joinPage(),
     'admin/admin.css': ADMIN_CSS,
     'admin/team.css': TEAM_CSS,

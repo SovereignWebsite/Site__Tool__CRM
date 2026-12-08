@@ -2094,6 +2094,8 @@ async function route() {
   if (DM_DONE_NOTE) { addHTML($('#main h1'), 'afterend', doneNote(DM_DONE_NOTE)); DM_DONE_NOTE = ''; wireDoneNote(); }
   if (WRITE_RESULT) { if (WRITE_RESULT.page === pagePath() && !PENDING) { const h = WR.resultHtml(WRITE_RESULT, esc); $('#main h1') ? addHTML($('#main h1'), 'afterend', h) : addHTML($('#main'), 'afterbegin', h); } else WRITE_RESULT = null; } // kept on its page until the next action
   if (TOKEN_NOTE) { addHTML($('#main h1'), 'afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
+  // Admin's Experiments "Ask to promote" (R13 E4) comes here with ?feedback=open and its words already in the draft.
+  if (new URLSearchParams(query || '').get('feedback') === 'open') { history.replaceState(null, '', location.hash.replace(/([?&])feedback=open&?/, '$1').replace(/[?&]$/, '')); openFeedback(null); }
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(page); drawVaultHead(page, query); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
