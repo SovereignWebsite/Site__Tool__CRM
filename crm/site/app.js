@@ -8,7 +8,8 @@ import { nextForYou, challengedDecisions, decisionFor, answerFiles, decisionGrap
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, gmailMeta, sentOnDay, emailBasis, basisFile, draftBasisProblems, BASIS_MAX, DAY } from './crm.mjs';
 import { messageOf, problems as gmailProblems, MAX_PER_DAY } from './gmail-send.js'; // the Gmail tool's sending rules, unedited (crm/vendor/gmail-send/)
-import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
+import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, readBack, createCrmVault } from './vault.js';
+import * as WR from './writeresult.mjs'; // whether a write went through, said where it was pressed (Dinis, 8 Dec)
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
 import * as ME from './me.js';
 import * as OBS from './observe.js'; // the observability lane (crm.event/1): on in demo, off for real users (see observe.js)
@@ -37,6 +38,7 @@ let V = null, NOW = 0, MODE = 'demo', OPENED = null, SYNTHETIC = true, VAULT_NAM
 // The open CRM vault (never the twin), its manifest, and the access token for writing: memory only.
 let VAULT_ROLE = '', VAULT_ID = null, OWNS = null; // OWNS: ME.ownsVault for the open vault ('owner', 'root', 'created' or null) // the open vault's role in this browser's list and its id (org-task0064)
 let TOKEN_NOTE = ''; // said once after a typed token is kept (token.mjs)
+let WRITE_RESULT = null; // { ok, text, page }: the last write's line, shown on its page until the next action (writeresult.mjs)
 let CRMV = null, CRM_MANIFEST = null, TOKEN = '', PENDING = null, FILES = {}, NEWKEY = null, JUST_ADDED = null;
 // The access token comes with the hand-over (Dinis Cruz, about 16:57 UTC 1 Dec 2026, via cl-1.crm.onboarding: the token
 // "you should had received already from the other QR code, so this is a bug"; org-dec00045/46): the sealed hand-over
@@ -834,6 +836,7 @@ function pendingPanel() {
 }
 
 function ask(title, make, summary = null) {
+  WRITE_RESULT = null; // a new change: the last write's line has done its job
   try { const r = make(); PENDING = Array.isArray(r) ? { title, files: r, summary } : { title, files: r.files, note: r.note, summary }; PENDING.from = pagePath(); PENDING.focus = true; if (!PENDING.files.length) throw new Error(PENDING.note || 'nothing to write'); }
   catch (e) { const el = $('#form-error'); if (el) el.textContent = e.message; else alert(e.message); return; }
   route();
@@ -848,7 +851,11 @@ async function doPending() {
     const { token, source } = TK.pickToken({ held: TOKEN, saved: TOKEN ? '' : await ME.savedToken().catch(() => ''), typed: $('#w-token')?.value });
     if (!token) return st('Not written. ' + CV_.READ_ONLY_LINE, true);
     $('#w-go').disabled = true; st('Writing to your vault…');
-    try { await writeFiles(CRMV, token, p.files.map(({ path, text }) => ({ path, text }))); } catch (e) { $('#w-go').disabled = false; return st('Not written: ' + e.message, true); }
+    const written = p.files.map(({ path, text }) => ({ path, text }));
+    try { await writeFiles(CRMV, token, written); } catch (e) { $('#w-go').disabled = false; return st(WR.writeResult({ ok: false, error: e }).text, true); }
+    st('Saved. Checking what the vault holds now…');
+    const wrong = WR.mismatches(written, await readBack(CRMV, written).catch(() => ({})));
+    WRITE_RESULT = { ...WR.writeResult({ ok: true, at: new Date(), wrong }), page: p.from || pagePath() };
     // It went through: a typed token is kept, sealed to this browser's key (never in a file or a vault), and used from now on.
     const id = source === 'typed' ? await existingIdentity().catch(() => null) : null;
     const plan = TK.keepPlan({ source, ok: true, canSeal: !!id });
@@ -2068,6 +2075,7 @@ async function route() {
   if (PENDING && !$('#pending')) PENDING.away = true;
   else if (PENDING?.away) { PENDING.away = false; if (PENDING.logDraft && $('#log-action')) for (const [k, v] of Object.entries(PENDING.logDraft)) { const el = $('#' + k); if (el) el.value = v; } }
   if (DM_DONE_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', doneNote(DM_DONE_NOTE)); DM_DONE_NOTE = ''; wireDoneNote(); }
+  if (WRITE_RESULT) { if (WRITE_RESULT.page === pagePath() && !PENDING) { const h = WR.resultHtml(WRITE_RESULT, esc); $('#main h1') ? $('#main h1').insertAdjacentHTML('afterend', h) : $('#main').insertAdjacentHTML('afterbegin', h); } else WRITE_RESULT = null; } // kept on its page until the next action
   if (TOKEN_NOTE) { $('#main h1')?.insertAdjacentHTML('afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');

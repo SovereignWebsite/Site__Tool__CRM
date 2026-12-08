@@ -181,5 +181,22 @@ export async function writeFiles(vault, token, files) {
   } finally { vault._sgSend.token = ''; }
 }
 
+// After a write: read the written paths back from the vault, { path: text | null } (null: not there), so the page can
+// say whether it went through (writeresult.mjs). Reads only; a path that cannot be read counts as not there.
+export async function readBack(vault, files) {
+  const dec = new TextDecoder(), out = {};
+  for (const f of files) {
+    const parts = f.path.split('/'), name = parts.pop(), folder = '/' + parts.join('/');
+    try {
+      if (vault.needsLoading?.(folder)) await vault.loadSubTreeOnDemand(folder);
+      const there = (vault.listFolder(folder) || []).some((e) => e.name === name && e.type === 'file');
+      if (!there) { out[f.path] = null; continue; }
+      const bytes = await vault.getFile(folder, name);
+      out[f.path] = typeof bytes === 'string' ? bytes : dec.decode(bytes);
+    } catch { out[f.path] = null; }
+  }
+  return out;
+}
+
 // One file: kept for callers that write a single link.
 export const writeOne = (vault, token, path, text) => writeFiles(vault, token, [{ path, text }]);

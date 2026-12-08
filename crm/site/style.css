@@ -46,6 +46,7 @@ input.key { font: 13px ui-monospace, monospace; width: min(100%, 640px); padding
 .thumbs img { max-height: 80px; margin: 4px; border-radius: 4px; }
 .open textarea { font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); width: 100%; }
 .status.bad { color: var(--warn); } .status.ok { color: var(--accent); }
+#write-result { margin: 8px 0; } #write-result.ok { color: var(--accent); } /* whether a write went through (writeresult.mjs) */
 .reply { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; } .reply .when { color: var(--muted); font-size: 13px; margin: 0; }
 html.dropping body { outline: 3px dashed var(--accent); outline-offset: -6px; }
 .timeline .when { font-variant-numeric: tabular-nums; color: var(--muted); }
