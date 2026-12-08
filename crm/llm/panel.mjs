@@ -50,7 +50,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const q = el('textarea', { id: 'ask-q', rows: '3', placeholder: 'Ask about this page, for example: summarise this, or what should I do next?', 'aria-label': 'Your question' });
   const go = el('button', { type: 'submit', id: 'ask-go' }, 'Ask');
   const stop = el('button', { type: 'button', class: 'quiet', id: 'ask-stop', hidden: true, onclick: () => controller?.abort() }, 'Stop');
-  const answers = el('ol', { class: 'ask-answers', id: 'ask-answers' });
+  const answers = el('ol', { class: 'ask-answers', id: 'ask-answers', role: 'log', 'aria-live': 'polite', 'aria-label': 'Answers' }); // a screen reader hears each answer arrive (ux gen 3)
   const total = el('p', { class: 'small muted', id: 'ask-total' });
   const voicePick = el('select', { id: 'ask-voice', 'aria-label': 'Voice for reading aloud' });
   const voiceNote = el('p', { class: 'small muted', id: 'ask-voice-note' });

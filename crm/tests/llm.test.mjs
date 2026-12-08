@@ -222,3 +222,8 @@ test('D1b, D1c: the panel searches the page first, ticks site data by words only
   assert.match(src, /e\.key === 'Enter' && !e\.shiftKey && !e\.isComposing/);
   assert.match(src, /el\('div', \{ class: 'ask-row' \}, q, el\('div', \{ class: 'ask-buttons' \}, go, stop\)\)/);
 });
+
+test('the answers are a polite live region, so an answer after Enter is heard (ux gen 3)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  assert.match(await readFile(new URL('../llm/panel.mjs', import.meta.url), 'utf8'), /id: 'ask-answers', role: 'log', 'aria-live': 'polite'/);
+});
