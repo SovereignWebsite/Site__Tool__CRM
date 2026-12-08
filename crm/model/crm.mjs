@@ -2244,6 +2244,7 @@ export const EDGES = [
 export const EDGE_EXEMPT = {
   'initiative.about': 'plain text about the initiative, not an id',
   'org.crm': 'opens another vault (crmOf), outside this graph',
+  'person.priority.on': 'a yes or no (a priority contact), not a reference',
 };
 const EDGE_RECORDS = {
   org: (v) => v.orgs.map((x) => [x.id, x]), person: (v) => v.people.map((x) => [x.id, x]), lead: (v) => v.leads.map((x) => [x.org, x]),
@@ -3200,3 +3201,64 @@ export function checkBrowserMessage(x) {
   return e;
 }
 export const browserMessagePath = (x, where = 'personal') => (where === 'personal' ? 'inbox/' : `for/${String(x.to_fp).slice(7)}/`) + `${String(x.at).replace(/[:]/g, '').slice(0, 15)}-${String(x.from).split('@')[0]}.json`;
+
+// Priority on a person (cl-2.crm.ux gen 3 and cl-2.crm.designer gen 2, 8 Dec 2026, from Dinis's brain dump: "the contacts,
+// and the priority contacts"): an optional priority { on, by, at } on crm.person/1, written by the UI or an agent, who and
+// when always said. Returns the one file to write. By cl-2.crm.llm-dev@dinis, 8 Dec 2026.
+export function personPriorityFile(v, id, { on, by, at }) {
+  const p = v.people.find((x) => x.id === id);
+  if (!p) throw new Error(`no such person ${id}`);
+  if (!String(by || '').trim()) throw new Error('say who set the priority');
+  if (!(at = wIso(at))) throw new Error('needs the time, as an ISO time');
+  const next = { ...p, priority: { on: !!on, by: String(by).trim(), at } };
+  return [{ path: personPath(v, id), record: next, text: JSON.stringify(next, null, 2) + '\n' }];
+}
+export const isPriorityPerson = (p) => p?.priority?.on === true;
+
+// The path one person has come along, in one vocabulary for the person card and Admin's Where we are (cl-2.crm.ux gen 3,
+// 21:39 and 21:55 UTC 8 Dec, data rules as it wrote them). Each step is ticked only from data, with the date it first held;
+// where the data cannot tell, it is not done (the view says "not yet"), never guessed. Views may fold steps, never rename.
+export const PATH_STEPS = [
+  { id: 'contact-found', label: 'Contact found' },
+  { id: 'message-defined', label: 'Message defined' },
+  { id: 'draft-made', label: 'Draft made' },
+  { id: 'sent', label: 'Sent' },
+  { id: 'reply-received', label: 'Reply received' },
+  { id: 'follow-up-drafted', label: 'Follow-up drafted' },
+  { id: 'follow-up-sent', label: 'Follow-up sent' },
+  { id: 'sale', label: 'Sale' },
+];
+const firstAt = (xs) => xs.filter(Boolean).map((t) => String(t)).filter((t) => !Number.isNaN(Date.parse(t))).sort((a, b) => Date.parse(a) - Date.parse(b))[0] || null;
+// Draft made: an approved draft placed where it is sent. The outbox draft's placed: { where: 'gmail' | 'linkedin' | 'other',
+// at, ref? } is the field proposed for this (cl-2.crm.gmail and outreach to agree); a send also proves it.
+export function pathSteps(v, id) {
+  const p = v.people.find((x) => x.id === id);
+  const done = (at) => ({ done: !!at, at: at || null });
+  if (!p) return PATH_STEPS.map((s) => ({ ...s, done: false, at: null }));
+  const mine = outbox(v).filter((o) => o.draft.crm?.person === id);
+  const approvedAt = mine.filter((o) => o.approved).map((o) => o.approved.signed_at);
+  const idx = index(v);
+  const msgs = (v.threads || []).filter((t) => threadOrg(v, t, idx)?.person === id)
+    .flatMap((t) => (t.messages || []).map((m) => v.messages?.get?.(m)).filter(Boolean));
+  const outs = [...msgs.filter((m) => m.direction === 'outbound').map((m) => m.date), ...mine.filter((o) => o.sent).map((o) => o.sent.sent_at),
+    ...(v.actions || []).filter((a) => a.person === id && a.direction === 'out' && ['email', 'linkedin'].includes(a.kind)).map((a) => a.at)].filter(Boolean)
+    .sort((a, b) => Date.parse(a) - Date.parse(b));
+  const ins = [...msgs.filter((m) => m.direction === 'inbound').map((m) => m.date),
+    ...(v.actions || []).filter((a) => a.person === id && a.direction === 'in').map((a) => a.at)].filter(Boolean);
+  const sent = outs[0] || null;
+  const reply = sent ? firstAt(ins.filter((t) => Date.parse(t) > Date.parse(sent))) : null;
+  const placed = firstAt(mine.filter((o) => o.approved).map((o) => o.draft.placed?.at || o.sent?.sent_at));
+  const fuDrafted = sent ? firstAt(approvedAt.filter((t) => Date.parse(t) > Date.parse(reply || sent))) : null;
+  const lead = (v.leads || []).find((l) => l.org === p.org);
+  const at = {
+    'contact-found': p.added_at || firstAt([p.met]) || (p ? 'known' : null),
+    'message-defined': firstAt(approvedAt),
+    'draft-made': placed,
+    'sent': sent,
+    'reply-received': reply,
+    'follow-up-drafted': fuDrafted,
+    'follow-up-sent': outs[1] || null,
+    'sale': lead?.stage === 'won' ? (lead.updated_at || 'known') : null,
+  };
+  return PATH_STEPS.map((s) => { const a = at[s.id]; return { ...s, ...done(a), at: a && a !== 'known' ? a : null }; });
+}
