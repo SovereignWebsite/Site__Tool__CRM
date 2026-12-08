@@ -38,7 +38,8 @@ test('each step is ticked only from data, with the date it first held; the rest 
   f['drafts/d1.approved.json'] = j({ draft_id: 'd1', signed_at: '2026-12-02T10:00:00Z' });
   assert.equal(steps(f)['message-defined'], '2026-12-02T10:00:00Z');
   assert.equal(steps(f)['draft-made'], 'not yet', 'approved but not placed');
-  f['drafts/d1.json'] = j({ v: 1, id: 'd1', crm: { org: 'acme', person: 'p1' }, subject: 'Hello', created_at: '2026-12-02T09:00:00Z', placed: { where: 'gmail', at: '2026-12-02T11:00:00Z' } });
+  f['drafts/d1.placed.json'] = j({ v: 1, draft_id: 'd1', where: 'gmail', at: '2026-12-02T11:00:00Z', by: 'cl-2.crm.gmail', ref: { gmail_draft_id: 'r-made-up' } });
+  { const v = CRM.readVault(f); assert.equal(v.outbox.length, 1, 'the sidecar is not a draft'); assert.equal(v.placements.length, 1); }
   f['crm/actions/a1.json'] = j({ schema: 'crm.action/1', id: 'a1', org: 'acme', person: 'p1', kind: 'email', direction: 'out', at: '2026-12-03T09:00:00Z', by: 'dinis', summary: 'sent', logged_at: '2026-12-03T09:05:00Z' });
   f['crm/actions/a2.json'] = j({ schema: 'crm.action/1', id: 'a2', org: 'acme', person: 'p1', kind: 'email', direction: 'in', at: '2026-12-04T09:00:00Z', by: 'dinis', summary: 'reply', logged_at: '2026-12-04T09:05:00Z' });
   f['drafts/d2.json'] = j({ v: 1, id: 'd2', crm: { org: 'acme', person: 'p1' }, subject: 'Re', created_at: '2026-12-05T09:00:00Z' });

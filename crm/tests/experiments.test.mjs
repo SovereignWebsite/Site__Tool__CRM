@@ -132,7 +132,7 @@ test('L-1: the frame sends no hello unless its origin is opaque and it is framed
   assert.equal((await runFrame({ origin: 'null' })).sent.length, 1, 'sandboxed and framed: one hello');
   for (const o of [{ origin: 'https://crm.tool.sovereignweb.site' }, { origin: 'http://localhost:8766' }, { origin: 'null', framed: false }]) {
     const r = await runFrame(o);
-    assert.equal(r.sent.length, 0, JSON.stringify(o)); assert.match(r.text, /only inside the CRM tool/);
+    assert.equal(r.sent.length, 0, JSON.stringify(o)); assert.match(r.text, /^Experiments run here only when the CRM tool opens this page in its sealed frame\./);
   }
 });
 

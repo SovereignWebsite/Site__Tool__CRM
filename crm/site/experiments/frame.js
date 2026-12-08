@@ -27,4 +27,4 @@ port.onmessage = async (ev) => {
 // R28 / L-1 (cl-2.crm.security gen 2): run nothing unless this frame really is sandboxed (an opaque origin) and framed.
 // A page that frames this file without the sandbox would otherwise get a port and run code on the CRM's own origin.
 if (self.origin === 'null' && parent !== self) parent.postMessage({ channel: 'crm-exp', kind: 'hello', nonce }, '*', [ch.port2]);
-else root.textContent = 'This page runs experiments only inside the CRM tool, sealed off from it.';
+else root.textContent = 'Experiments run here only when the CRM tool opens this page in its sealed frame. Open Admin, Experiments in the CRM tool.';

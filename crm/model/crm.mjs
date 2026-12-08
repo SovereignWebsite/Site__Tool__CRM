@@ -201,6 +201,10 @@ export function readVault(files, { vault_id = null } = {}) {
     drafts: Object.keys(files).filter((p) => p.startsWith('drafts/') && p.endsWith('.json') && !p.endsWith('.approved.json') && !p.endsWith('.placed.json')).sort().map((p) => json(files[p])).filter((d) => d.v !== 1),
     outbox: Object.keys(files).filter((p) => /^drafts\/[^/]+\.json$/.test(p) && !p.endsWith('.approved.json') && !p.endsWith('.placed.json')).sort().map((p) => json(files[p])).filter((d) => d.v === 1),
     approvals: Object.keys(files).filter((p) => /^drafts\/[^/]+\.approved\.json$/.test(p)).sort().map((p) => json(files[p])),
+    // Where an approved draft was placed to be sent (drafts/<id>.placed.json, a sidecar like the sign-off, so the signed draft
+    // never changes; agreed by cl-2.crm.gmail and outreach gen 2, 8 Dec 2026).
+    // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
+    ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),
     messages,
@@ -3229,8 +3233,9 @@ export const PATH_STEPS = [
   { id: 'sale', label: 'Sale' },
 ];
 const firstAt = (xs) => xs.filter(Boolean).map((t) => String(t)).filter((t) => !Number.isNaN(Date.parse(t))).sort((a, b) => Date.parse(a) - Date.parse(b))[0] || null;
-// Draft made: an approved draft placed where it is sent. The outbox draft's placed: { where: 'gmail' | 'linkedin' | 'other',
-// at, ref? } is the field proposed for this (cl-2.crm.gmail and outreach to agree); a send also proves it.
+// Draft made: an approved draft placed where it is sent: its sidecar drafts/<id>.placed.json { v: 1, draft_id, where:
+// 'gmail' | 'linkedin' | 'other', at, by, draft_sha256?, ref? } (cl-2.crm.gmail and outreach gen 2: a field inside the draft
+// would void its sign-off, which hashes the draft); a send also proves it.
 export function pathSteps(v, id) {
   const p = v.people.find((x) => x.id === id);
   const done = (at) => ({ done: !!at, at: at || null });
@@ -3247,7 +3252,8 @@ export function pathSteps(v, id) {
     ...(v.actions || []).filter((a) => a.person === id && a.direction === 'in').map((a) => a.at)].filter(Boolean);
   const sent = outs[0] || null;
   const reply = sent ? firstAt(ins.filter((t) => Date.parse(t) > Date.parse(sent))) : null;
-  const placed = firstAt(mine.filter((o) => o.approved).map((o) => o.draft.placed?.at || o.sent?.sent_at));
+  const placedAt = (d) => (v.placements || []).filter((x) => x?.draft_id === d.id).map((x) => x.at);
+  const placed = firstAt(mine.filter((o) => o.approved).flatMap((o) => [...placedAt(o.draft), o.sent?.sent_at]));
   const fuDrafted = sent ? firstAt(approvedAt.filter((t) => Date.parse(t) > Date.parse(reply || sent))) : null;
   const lead = (v.leads || []).find((l) => l.org === p.org);
   const at = {
