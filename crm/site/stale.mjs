@@ -59,11 +59,12 @@ export function staleText(list, { shown = {}, names = {} } = {}) {
 }
 
 // When the check before a write fails (R32): nothing is written, and the page says so; his change stays in the panel.
-// ux gen 4: plain words first, the code after: a refused key, no answer, else the message as it came.
+// ux gen 4: plain words, no brackets inside brackets; the raw message goes to the console, not the page.
 export function plainReason(e) {
   const m = String(e?.message || e || '').slice(0, 160), code = /\b(401|403)\b/.exec(m)?.[1];
-  if (code) return `the vault refused this key (${code})`;
-  if (!m || /failed to fetch|network|offline|timed? ?out|load failed/i.test(m)) return `no answer from the vault${m ? ` (${m})` : ''}`;
-  return m;
+  if (m) globalThis.console?.warn?.('vault check failed:', m);
+  if (code) return `the vault refused this key, ${code}`;
+  if (!m || /failed to fetch|network|offline|timed? ?out|load failed/i.test(m)) return 'no answer from the vault';
+  return m.replace(/[()]/g, '');
 }
 export const checkFailedText = (e) => `Not saved: the vault could not be checked for newer changes (${plainReason(e)}). Nothing was written; your change is kept here, so you can try again.`;

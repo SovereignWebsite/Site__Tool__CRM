@@ -74,8 +74,8 @@ test('R32: freshen gives pull the token, clears it after, and throws rather than
   const ok = mk(true); await freshen(ok, ['a'], 'made-up-token'); assert.deepEqual(seen, ['made-up-token']); assert.equal(ok._sgSend.token, '');
   const bad = mk(false); await assert.rejects(freshen(bad, ['a'], 'made-up-token'), /401/); assert.equal(bad._sgSend.token, '');
   await assert.rejects(freshen({ writable: true, getBehindCount: async () => { throw new Error('offline'); } }, ['a'], 't'), /offline/);
-  assert.equal(ST.checkFailedText(new Error('401')), 'Not saved: the vault could not be checked for newer changes (the vault refused this key (401)). Nothing was written; your change is kept here, so you can try again.');
-  assert.equal(ST.plainReason(new TypeError('Failed to fetch')), 'no answer from the vault (Failed to fetch)');
+  assert.equal(ST.checkFailedText(new Error('401')), 'Not saved: the vault could not be checked for newer changes (the vault refused this key, 401). Nothing was written; your change is kept here, so you can try again.');
+  assert.equal(ST.plainReason(new TypeError('Failed to fetch')), 'no answer from the vault');
   assert.equal(ST.plainReason(new Error('conflicts: x')), 'conflicts: x');
 });
 
