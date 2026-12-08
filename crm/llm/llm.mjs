@@ -266,6 +266,11 @@ export function decisionRecords(d) {
   if (!d || !Array.isArray(d.decisions)) return [];
   return d.decisions.slice(0, MAX_ROWS).map((x) => ({ kind: 'decision', data: { title: txt(x.title), decides: txt(x.decides), waits: txt(x.blocked), since: x.since || '', due: x.due || '', state: x.state || '' } }));
 }
+// Dinis's requests of the CRM tool (R9, /data/requests.json): id, when, the request, who holds it, its state.
+export function requestRecords(r) {
+  if (!r || !Array.isArray(r.requests)) return [];
+  return r.requests.slice(0, MAX_ROWS).map((x) => ({ kind: 'request', data: { id: txt(x.id), asked: txt(x.asked), request: txt(x.request), with: txt(x.with), state: x.state || '', state_words: txt(x.state_words) } }));
+}
 export function repoRecords(r) {
   if (!r || !Array.isArray(r.repos)) return [];
   return r.repos.slice(0, MAX_ROWS).map((x) => ({ kind: 'repository', data: {
@@ -294,6 +299,12 @@ export const DATA_SOURCES = [
     items: (j) => (j?.repos || []).map((r) => ({ name: `${r.repo} ${r.branch}`, hay: `${r.repo || ''} ${r.branch || ''} ${r.purpose || ''} ${(r.pushers || []).join(' ')} ${r.last?.subject || ''} ${r.last?.agent || ''}`, active: r.active !== false,
       show: `${txt(r.repo)} (${txt(r.branch)}): ${txt(r.purpose)}. Pushed by ${(r.pushers || []).map(txt).join(', ') || 'nobody yet'}${r.last ? `; last change ${String(r.last.time || '').slice(0, 16).replace('T', ' ')} by ${txt(r.last.agent)}: ${txt(r.last.subject)}` : ''}.` })),
     none: 'No repository mentions', title: 'Repositories' },
+  { id: 'requests', url: '/data/requests.json', schema: 'crm.admin.requests/1', noun: 'the requests', short: 'requests data', count: (j) => j?.requests?.length || 0,
+    label: (n) => `Include the requests (${n}: what Dinis asked of the CRM, who holds each, its state)`, records: (j) => requestRecords(j),
+    words: /\b(requests?|asked|reported|issues?|bugs?|feedback|follow(?:ing)?[ -]?up|still open|what of mine|my asks?)\b/i,
+    all: /\b(requests?|what of mine|still open|my asks?)\b/i,
+    items: (j) => (j?.requests || []).map((x) => ({ name: x.id, hay: `${x.id || ''} ${x.request || ''} ${x.with || ''} ${x.state || ''} ${x.state_words || ''}`, active: x.state !== 'done', show: `${txt(x.id)} (${txt(x.asked)}): ${txt(x.request)}. With ${txt(x.with) || 'nobody yet'}; ${x.state || 'open'}${x.state_words ? ` (${txt(x.state_words)})` : ''}.` })),
+    none: 'No request mentions', title: 'Requests' },
 ];
 export const dataSource = (id) => DATA_SOURCES.find((s) => s.id === id);
 

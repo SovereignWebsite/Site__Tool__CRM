@@ -1,5 +1,5 @@
 // Build the CRM site's admin and build section and the join guide as static files, from public sources only.
-// Writes <out>/data/{team,repos,decisions}.json and the pages admin/, admin/team/, admin/repos/, admin/how/, join/
+// Writes <out>/data/{team,repos,decisions,requests}.json and the pages admin/, admin/team/, admin/repos/, admin/how/, join/
 // (plain HTML, no page script, so the site's CSP needs nothing new), and workshop/ from crm/workshop/ (one same-origin
 // script file, no inline script: org-task0061). Copy <out>/ over Site__Tool__CRM site/ to deploy.
 //
@@ -28,6 +28,7 @@ import { renderPages } from '../admin/pages.mjs';
 import { guideViews } from '../admin/views.mjs';
 import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
 import { checkExperiment } from '../admin/workshop.mjs';
+import { parseRequests, REQUESTS_FILE } from '../admin/requests.mjs'; // the CRM of the CRM (R9): Dinis's requests
 import { localRefs } from '../admin/page-records.mjs';
 import { checkTeamMember, unsafeSvg } from '../model/crm.mjs';
 import { keyRefParts, refsOf, HOME_REPO, newKeyOf } from '../admin/people.mjs';
@@ -472,6 +473,12 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   w('data/team.json', JSON.stringify(team, null, 1) + '\n');
   w('data/repos.json', JSON.stringify(reposOut, null, 1) + '\n');
   w('data/decisions.json', JSON.stringify(decisionsOut, null, 1) + '\n');
+  // Dinis's requests of the CRM tool (R9), from the conductor clone's requests table; none when it is not there.
+  const reqPath = conductor ? join(conductor, REQUESTS_FILE) : '';
+  const reqOut = reqPath && existsSync(reqPath)
+    ? { ...parseRequests(readFileSync(reqPath, 'utf8'), { scrub, source: `Site__Agent__Conductor ${git(conductor, 'rev-parse', '--short', 'HEAD')} ${REQUESTS_FILE}` }), read }
+    : { schema: 'crm.admin.requests/1', read, source: null, about: 'No requests table was given to this build.', requests: [] };
+  w('data/requests.json', JSON.stringify(reqOut, null, 1) + '\n');
   const mapOut = { schema: 'crm.admin.map/1', read, sessions_shown: SHOW_SESSIONS, sessions_checked: sessions?.checked || null, sessions_checked_from: sessions?.checked_from || null, idle_days: 2, old_days: 5, cleanup: cleanup(team.agents, { now }) };
   w('data/map.json', JSON.stringify(mapOut, null, 1) + '\n');
   // The page records (org-task0057): crm/admin/page-workflows/<page>.json with its <page>.md, from this checkout.
