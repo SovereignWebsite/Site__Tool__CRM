@@ -63,3 +63,10 @@ test('receive keeps a carried token only through grantPlan and the confirmToken 
   assert.match(app, /id="w-using"/);
   assert.match(app, /id="w-forget"/);
 });
+
+test('J-1: every loadVault that passes the saved token says it is the browser\'s (reads the code)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../site/app.js', import.meta.url), 'utf8');
+  for (const m of app.matchAll(/loadVault\([^\n]*?ME\.savedToken\(\)\)?[^\n]*?\)/g)) assert.match(m[0], /'browser'\)$/, m[0]);
+  assert.match(app, /TOKEN_WHERE = where \|\| \(token && !remember \? 'tab' : 'browser'\)/);
+});

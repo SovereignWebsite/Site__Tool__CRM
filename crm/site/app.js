@@ -107,7 +107,7 @@ async function loadDemo() {
 
 // Open the person's vaults with their keys. The keys live only in this call's memory, and are kept
 // only if `remember` is set, sealed to this browser's own key.
-async function loadVault(crmKey, twinKey, remember, status, token = '') {
+async function loadVault(crmKey, twinKey, remember, status, token = '', where = null) { // where: 'browser' when the caller passes the saved token (R2-2 line)
   status('Opening the CRM vault…');
   const crmVault = await openVault(crmKey);
   const crmFiles = await readAll(crmVault, { onProgress: (n) => status(`Reading the CRM vault: ${n} files…`) });
@@ -133,7 +133,7 @@ async function loadVault(crmKey, twinKey, remember, status, token = '') {
   // A vault marked confidential asks for the passkey every time (org-task0035); others were unlocked once for the session.
   if (m.crmManifest?.confidential === true) await ME.unlock({ step: true });
   // No token given: the one kept sealed to this browser, if any, so a write does not ask again (token.mjs).
-  TOKEN_WHERE = token && !remember ? 'tab' : 'browser'; // typed now and not kept: this tab only (R2-2's line says which)
+  TOKEN_WHERE = where || (token && !remember ? 'tab' : 'browser'); // typed now and not kept: this tab only (R2-2's line says which; J-1)
   if (!token) token = await ME.savedToken().catch(() => '');
   CRMV = crmVault; CRM_MANIFEST = m.crmManifest; TOKEN = token || ''; PENDING = null;
   const synthetic = !!(v.manifest?.synthetic || m.crmManifest?.synthetic);
@@ -202,7 +202,7 @@ function newKeyPanel() {
 
 function wireOpen() {
   const status = (t, bad) => { const el = $('#status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
-  const go = (crm, twin, remember, token) => loadVault(crm, twin, remember, status, token).then(() => { location.hash = '#/today'; route(); }).catch((e) => status('Could not open: ' + e.message, true));
+  const go = (crm, twin, remember, token, where = null) => loadVault(crm, twin, remember, status, token, where).then(() => { location.hash = '#/today'; route(); }).catch((e) => status('Could not open: ' + e.message, true));
   $('#open')?.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const crm = $('#k-crm').value.trim(), twin = $('#k-twin').value.trim();
@@ -211,13 +211,13 @@ function wireOpen() {
     const typed = ($('#k-token')?.value || '').trim();
     $('#k-crm').value = ''; $('#k-twin').value = ''; if ($('#k-token')) $('#k-token').value = '';
     const remember = $('#remember').checked;
-    (!typed ? ME.savedToken().catch(() => '') : Promise.resolve(typed)).then((token) => go(crm, twin || null, remember, token)); // empty: the kept one
+    (!typed ? ME.savedToken().catch(() => '') : Promise.resolve(typed)).then((token) => go(crm, twin || null, remember, token, typed ? null : 'browser')); // empty: the kept one
   });
   $('#recall')?.addEventListener('click', async () => {
     try {
       const id = await existingIdentity();
       if (!id) throw new Error("this browser's key is gone");
-      go(await recall(id, 'vault:crm'), await recall(id, 'vault:twin'), false, (await recall(id, 'token:sg-send')) || '');
+      go(await recall(id, 'vault:crm'), await recall(id, 'vault:twin'), false, (await recall(id, 'token:sg-send')) || '', 'browser');
     } catch (e) { status('Could not open: ' + e.message, true); }
   });
   $('#forget')?.addEventListener('click', async () => { await forget('vault:crm'); await forget('vault:twin'); await forget('token:sg-send'); route(); });
@@ -234,7 +234,7 @@ function wireOpen() {
       const name = ($('#c-name')?.value || '').trim() || `${owner}'s CRM`;
       const { key } = await createCrmVault(token, newVaultFiles({ owner, at: nowIso(), name }), { name });
       st('Opening it…');
-      await loadVault(key, null, remember, st, token);
+      await loadVault(key, null, remember, st, token, TOKEN_FROM_HANDOVER ? 'browser' : null);
       if (await ME.loggedIn()) { await ME.addVault(key, name, 'personal', { created: true }); ME.setLastVault(key.split(':').pop()); }
       NEWKEY = key; location.hash = '#/today'; route();
     } catch (e) { st('Not made: ' + e.message, true); }
@@ -863,9 +863,12 @@ async function doPending() {
     if (fresh.behind) {
       const stale = STALE.staleFiles({ shown: FILES, now: fresh.now || {}, paths });
       if (stale.length) {
+        const oldShown = Object.fromEntries(stale.map((x) => [x.path, FILES[x.path]]));
         for (const s of stale) { if (fresh.now[s.path] == null) delete FILES[s.path]; else FILES[s.path] = fresh.now[s.path]; }
         V = readVault(MODE === 'demo' && demoMemberOn() ? demoMemberFiles(FILES) : FILES, { vault_id: V?.vault_id });
-        STALE_NOTE = STALE.staleText(stale); PENDING = null; route(); return;
+        // His change stays in the panel below the alert (ux gen 3): he checks theirs, then presses Write it again.
+        const names = { person: (id) => V.people?.find((x) => x.id === id)?.name, org: (id) => V.orgs?.find((x) => x.id === id)?.name };
+        STALE_NOTE = STALE.staleText(stale, { shown: oldShown, names }); PENDING.focus = true; route(); return;
       }
     }
     st('Writing to your vault…');
@@ -1558,7 +1561,7 @@ function wireActions() {
     if (f.length) { e.preventDefault(); fromFiles(f); return; }
     if (e.target.closest && e.target.closest('textarea, input')) return; const t = e.clipboardData?.getData('text'); if (t && /pki\.sgit\.ai|m1\./.test(t)) { e.preventDefault(); openCode(t); } }); }
   for (const b of document.querySelectorAll('[data-openv]')) b.addEventListener('click', async () => { const st = (t, bad) => { const el = $('#v-status') || $('#cv-status') || (() => { const p = document.createElement('p'); p.id = 'v-status'; p.setAttribute('role', 'status'); b.insertAdjacentElement('afterend', p); return p; })(); el.textContent = t; el.className = bad ? 'warn' : 'muted'; };
-    try { const vid = b.dataset.openv, key = await ME.vaultKey(vid); await loadVault(key, null, false, st, await ME.savedToken()); ME.setLastVault(vid);
+    try { const vid = b.dataset.openv, key = await ME.vaultKey(vid); await loadVault(key, null, false, st, await ME.savedToken(), 'browser'); ME.setLastVault(vid);
       VAULT_ROLE = (await ME.vaults()).find((x) => x.id === vid)?.role || '';
       // The first open of this vault in this browser goes to its welcome; later opens go home (crm-ux-030).
       const first = FV.firstOpen(store(), vid); FV.markOpened(store(), vid);
@@ -2106,7 +2109,7 @@ async function route() {
   else if (PENDING?.away) { PENDING.away = false; if (PENDING.logDraft && $('#log-action')) for (const [k, v] of Object.entries(PENDING.logDraft)) { const el = $('#' + k); if (el) el.value = v; } }
   if (DM_DONE_NOTE) { addHTML($('#main h1'), 'afterend', doneNote(DM_DONE_NOTE)); DM_DONE_NOTE = ''; wireDoneNote(); }
   if (WRITE_RESULT) { if (WRITE_RESULT.page === pagePath() && !PENDING) { const h = WR.resultHtml(WRITE_RESULT, esc); $('#main h1') ? addHTML($('#main h1'), 'afterend', h) : addHTML($('#main'), 'afterbegin', h); } else WRITE_RESULT = null; } // kept on its page until the next action
-  if (STALE_NOTE) { addHTML($('#main h1'), 'afterend', `<p class="warn" id="stale-note" role="alert">${esc(STALE_NOTE)}</p>`); STALE_NOTE = ''; } // once, after a write stopped (R17 S4)
+  if (STALE_NOTE) { addHTML($('#main'), 'afterbegin', `<p class="warn" id="stale-note" role="alert">${esc(STALE_NOTE)}</p>`); STALE_NOTE = ''; } // once, after a write stopped (R17 S4): above his kept change
   if (TOKEN_NOTE) { addHTML($('#main h1'), 'afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
   // Admin's Experiments "Ask to promote" (R13 E4) comes here with ?feedback=open and its words already in the draft.
   if (new URLSearchParams(query || '').get('feedback') === 'open') { history.replaceState(null, '', location.hash.replace(/([?&])feedback=open&?/, '$1').replace(/[?&]$/, '')); openFeedback(null); }
@@ -2239,7 +2242,7 @@ loadDemo().then(async () => {
   if (last && await ME.loggedIn()) {
     const v = (await ME.vaults()).find((x) => x.id === last);
     if (v) {
-      const reopen = async () => { $('#banner').textContent = `Opening ${v.name}…`; try { await loadVault(await ME.vaultKey(last), null, false, () => {}, await ME.savedToken()); VAULT_ROLE = v.role || ''; route(); } catch (e) { await loadDemo(); $('#banner').textContent = `Could not reopen ${v.name} (${e.message}); showing the demo. Open it again from You.`; route(); } };
+      const reopen = async () => { $('#banner').textContent = `Opening ${v.name}…`; try { await loadVault(await ME.vaultKey(last), null, false, () => {}, await ME.savedToken(), 'browser'); VAULT_ROLE = v.role || ''; route(); } catch (e) { await loadDemo(); $('#banner').textContent = `Could not reopen ${v.name} (${e.message}); showing the demo. Open it again from You.`; route(); } };
       // The shell and the vault's name first; the passkey only on a press, never by itself on load (org-task0035).
       if (await ME.unlockedSession()) await reopen();
       else {

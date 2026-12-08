@@ -21,19 +21,39 @@ export function staleFiles({ shown = {}, now = {}, paths = [] }) {
     if (!(path in now)) continue; // not read: nothing to say
     const a = norm(shown[path]), b = norm(now[path]);
     if (a === b) continue;
-    out.push({ path, ...whoWhen(now[path]), gone: b === null, added: a === null });
+    out.push({ path, ...whoWhen(now[path]), gone: b === null, added: a === null, text: now[path] ?? null });
   }
   return out;
 }
 
 const hhmm = (iso) => (/T(\d\d:\d\d)/.exec(iso || '') || [])[1] || '';
-// The line the page shows. Nothing was written; the page now shows their version.
-export function staleText(list) {
+const rec = (t) => { try { const r = JSON.parse(t); return r && typeof r === 'object' ? r : {}; } catch { return {}; } };
+
+// The plain name of what a path holds, in cl-2.crm.ux gen 3's words (21:48 UTC 8 Dec): a person "<name>'s record", a
+// company (or its lead) "<company>'s record", a decision 'the decision "<title>"', a logged action "<company>'s log",
+// anything else "a file in the vault (<path>)". names: { person(id), org(id) } from the open vault; text: either
+// version of the file, for the decision's title or the action's company.
+export function thingName(path, text, names = {}) {
+  const r = rec(text), nm = (f, id) => (typeof f === 'function' && f(id)) || id;
+  let m;
+  if ((m = /^people\/([^/]+?)(?:\/person)?\.json$/.exec(path))) return `${r.name || nm(names.person, m[1])}'s record`;
+  if ((m = /^orgs\/([^/]+?)(?:\/org)?\.json$/.exec(path))) return `${r.name || nm(names.org, m[1])}'s record`;
+  if ((m = /^crm\/leads\/([^/]+)\.json$/.exec(path))) return `${nm(names.org, m[1])}'s record`;
+  if (/^(?:crm|board)\/decisions\/[^/]+\.json$/.test(path) && (r.title || r.question)) return `the decision "${r.title || r.question}"`;
+  if (/^crm\/actions\/[^/]+\.json$/.test(path) && r.org) return `${nm(names.org, r.org)}'s log`;
+  return `a file in the vault (${path})`;
+}
+
+// The line the page shows (cl-2.crm.ux gen 3's words, 21:48 UTC 8 Dec). Nothing was written; the page now shows their
+// version and keeps his change below it.
+export function staleText(list, { shown = {}, names = {} } = {}) {
   if (!list.length) return '';
   const one = (s) => {
+    const name = thingName(s.path, s.gone ? shown[s.path] : s.text, names);
     const what = s.gone ? 'was removed' : s.added ? 'was added' : 'was changed';
     const who = s.by ? ` by ${s.by}` : '', when = hhmm(s.at) ? ` at ${hhmm(s.at)} UTC` : '';
-    return `${s.path} ${what}${who}${when}`;
+    return `${name} ${what}${who}${when}`;
   };
-  return `Not saved: ${list.map(one).join('; ')}, since you opened the vault. Nothing of yours was written, so neither version is lost. The page now shows the newer one: look, then make your change again.`;
+  const many = list.length > 1;
+  return `Not saved: ${list.map(one).join('; ')}, after you opened ${many ? 'them' : 'it'}. Nothing was written over ${many ? 'them' : 'it'}. The page now shows the newer version, and your text is kept below: check it, then save again.`;
 }

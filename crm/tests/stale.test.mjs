@@ -18,15 +18,30 @@ test('only files whose vault text moved on are stale; line endings and a final n
   const now = { 'crm/leads/acme.json': lead({}).replace(/\n/g, '\r\n').trimEnd(), 'crm/leads/beta.json': lead({ org: 'beta', stage: 'won', by: 'note-taker', at: '2026-12-08T21:41:00Z' }), 'crm/new.json': '{}' };
   const s = ST.staleFiles({ shown, now, paths: ['crm/leads/acme.json', 'crm/leads/beta.json', 'crm/new.json', 'crm/unread.json'] });
   assert.deepEqual(s, [
-    { path: 'crm/leads/beta.json', by: 'note-taker', at: '2026-12-08T21:41:00Z', gone: false, added: false },
-    { path: 'crm/new.json', by: '', at: '', gone: false, added: true },
+    { path: 'crm/leads/beta.json', by: 'note-taker', at: '2026-12-08T21:41:00Z', gone: false, added: false, text: now['crm/leads/beta.json'] },
+    { path: 'crm/new.json', by: '', at: '', gone: false, added: true, text: '{}' },
   ]);
   assert.deepEqual(ST.staleFiles({ shown: { a: '{}' }, now: { a: null }, paths: ['a'] })[0].gone, true);
 });
 
-test('the line says who, when, that nothing was written and what to do', () => {
-  const t = ST.staleText([{ path: 'crm/leads/beta.json', by: 'note-taker', at: '2026-12-08T21:41:00Z', gone: false, added: false }]);
-  assert.equal(t, 'Not saved: crm/leads/beta.json was changed by note-taker at 21:41 UTC, since you opened the vault. Nothing of yours was written, so neither version is lost. The page now shows the newer one: look, then make your change again.');
+test('plain names, in ux gen 3\'s words', () => {
+  const names = { person: (id) => ({ p1: 'Ana Example' })[id], org: (id) => ({ acme: 'Acme Example Ltd' })[id] };
+  assert.equal(ST.thingName('people/p1.json', '{}', names), "Ana Example's record");
+  assert.equal(ST.thingName('people/p1/person.json', '{"name":"Ana E."}', names), "Ana E.'s record");
+  assert.equal(ST.thingName('orgs/acme/org.json', null, names), "Acme Example Ltd's record");
+  assert.equal(ST.thingName('crm/leads/acme.json', '{}', names), "Acme Example Ltd's record");
+  assert.equal(ST.thingName('crm/decisions/acme.json', '{"title":"Send the proposal?"}', names), 'the decision "Send the proposal?"');
+  assert.equal(ST.thingName('crm/actions/a1.json', '{"org":"acme"}', names), "Acme Example Ltd's log");
+  assert.equal(ST.thingName('crm/links/t1.json', '{}', names), 'a file in the vault (crm/links/t1.json)');
+  assert.equal(ST.thingName('orgs/zeta.json', null, {}), "zeta's record", 'no name known: the id');
+});
+
+test('the line says what, who, when, that nothing was written over it, and that his text is kept', () => {
+  const names = { org: () => 'Acme Example Ltd' };
+  const t = ST.staleText([{ path: 'crm/leads/acme.json', by: 'note-taker', at: '2026-12-08T21:41:00Z', gone: false, added: false, text: '{}' }], { names });
+  assert.equal(t, "Not saved: Acme Example Ltd's record was changed by note-taker at 21:41 UTC, after you opened it. Nothing was written over it. The page now shows the newer version, and your text is kept below: check it, then save again.");
+  const two = ST.staleText([{ path: 'crm/leads/acme.json', by: '', at: '', gone: false, added: false, text: '{}' }, { path: 'crm/decisions/d.json', by: '', at: '', gone: true, added: false, text: null }], { shown: { 'crm/decisions/d.json': '{"title":"Go?"}' }, names });
+  assert.equal(two, "Not saved: Acme Example Ltd's record was changed; the decision \"Go?\" was removed, after you opened them. Nothing was written over them. The page now shows the newer version, and your text is kept below: check it, then save again.");
   assert.equal(ST.staleText([]), '');
 });
 
@@ -46,5 +61,6 @@ test('the write checks the vault first and stops on a stale file (reads the code
   const body = app.slice(app.indexOf('async function doPending'), app.indexOf('async function doPending') + 3000);
   const check = body.indexOf('freshen(CRMV'), write = body.indexOf('writeFiles(CRMV');
   assert.ok(check > 0 && write > check, 'freshen comes before writeFiles');
-  assert.match(body.slice(check, write), /if \(stale\.length\) \{[\s\S]*PENDING = null; route\(\); return;/);
+  assert.match(body.slice(check, write), /if \(stale\.length\) \{[\s\S]*PENDING\.focus = true; route\(\); return;/);
+  assert.doesNotMatch(body.slice(check, write), /PENDING = null/, 'his change is kept');
 });

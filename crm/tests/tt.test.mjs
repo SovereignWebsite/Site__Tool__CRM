@@ -45,5 +45,6 @@ test('both pages require Trusted Types and allow only the crm-html policy', asyn
     assert.match(csp, /require-trusted-types-for 'script'/, f);
     assert.match(csp, /(^|; )trusted-types crm-html($|;)/, f);
     assert.match(csp, /script-src 'self';/, f);
+    for (const bad of ["'unsafe-inline'", "'unsafe-eval'", "'allow-duplicates'"]) assert.ok(!csp.includes(bad), `${f} has ${bad}`); // K-2
   }
 });
