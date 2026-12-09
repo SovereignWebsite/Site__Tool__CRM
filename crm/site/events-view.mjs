@@ -115,7 +115,7 @@ export function picksBlock(v, g, m, s, { canSet = true } = {}) {
     <p class="small muted">Asked once for this person; change it here.</p>`;
   const why = a.problems?.[0] || '';
   const make = placement === 'first' ? `<p><button type="button" id="fu-make"${why ? ' disabled aria-describedby="fu-why"' : ''}>Make the follow-up with ${n} ${n === 1 ? 'link' : 'links'}</button>${why ? ` <span class="small warn" id="fu-why">${esc(why)}</span>` : ''}</p>`
-    : placement === 'second' && !firstSent(v, m) ? '<p class="small muted">The links wait for a second message, made once the follow-up is sent.</p>'
+    : placement === 'second' && !firstSent(v, m, g.id) ? '<p class="small muted">The links wait for a second message, made once the follow-up is sent.</p>'
     : placement === 'second' ? secondButton(assembleFollowUp(v, g.id, m.slug, { second: true }), n) : '';
   // crm.security R38-4-1: characters that do not show stop the follow-up; said in full beside the button even when
   // another reason is first.

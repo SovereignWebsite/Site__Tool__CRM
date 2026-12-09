@@ -432,18 +432,23 @@ export function agentDraft(v, m, { second = false } = {}) {
 // gates come from real state only: the first follow-up sent is an approved outbox draft for this person with its sent
 // record (never anything in a day folder); "second" is Dinis's valid crm.picks/1 placement.
 const isSecond = (d) => /^fu2-/.test(String(d?.id || ''));
-export const firstSent = (v, m) => (m?.person ? outbox(v).filter((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && r.state === 'sent' && r.approved?.draft_id === r.draft.id)
+// crm.security R38-4c-1: for this event only. A draft the CRM made carries crm.event; one made elsewhere (no crm.event)
+// counts only when made on or after the day the person was met here.
+const forEvent = (d, eventId, m) => (d.crm?.event ? d.crm.event === eventId : String(d.created_at || '').slice(0, 10) >= m.day);
+export const firstSent = (v, m, eventId) => (m?.person ? outbox(v).filter((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && forEvent(r.draft, eventId, m) && r.state === 'sent' && r.approved?.draft_id === r.draft.id)
   .sort((a, b) => String(b.sent.sent_at || '').localeCompare(String(a.sent.sent_at || '')))[0] || null : null);
-export const openSecond = (v, m) => (m?.person ? outbox(v).find((r) => r.draft.crm?.person === m.person.id && isSecond(r.draft) && r.state !== 'sent') || null : null);
+// Only "sent" closes an open second message: the outbox has no withdrawn state, and the CRM does not delete drafts.
+export const openSecond = (v, m, eventId) => (m?.person ? outbox(v).find((r) => r.draft.crm?.person === m.person.id && isSecond(r.draft) && forEvent(r.draft, eventId, m) && r.state !== 'sent') || null : null);
 export const WAIT_SECOND = 'Second message: waiting for the event agent\'s text';
 export function assembleFollowUp(v, eventId, slug, { second = false } = {}) {
   const m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
   if (!m) return { problems: ['This person was not met at this event.'] };
   const items = pickItems(v, m), send = items.filter((i) => i.choice === 'send'), d = agentDraft(v, m, { second }), problems = [];
   if (second) {
-    if (picksFor(v, m)?.placement !== 'second') problems.push('The links are not kept for a second message.');
-    if (!firstSent(v, m)) problems.push('The first follow-up is not sent yet.');
-    if (openSecond(v, m)) problems.push('A second message for them is already in the outbox. Approve and send it, or remove it, first.');
+    const pl = picksFor(v, m)?.placement;
+    if (pl !== 'second') problems.push(pl === 'first' ? 'You chose to put the links in the first follow-up.' : 'Choose "In a second message" for these links first.');
+    if (!firstSent(v, m, eventId)) problems.push('The first follow-up is not sent yet.');
+    if (openSecond(v, m, eventId)) problems.push('A second message for them is already in the outbox. Approve and send it first.');
     if (!d) problems.push(WAIT_SECOND);
   }
   if (!send.length) problems.push('Tick at least one to send, or skip them all.');
@@ -452,7 +457,7 @@ export function assembleFollowUp(v, eventId, slug, { second = false } = {}) {
   else if (d.refused === 'too long') problems.push('The event agent\'s draft is not used (it is larger than 64 KB). Ask the event agent for a shorter one.');
   else if (d.refused) problems.push('The event agent\'s draft could not be read. Ask the event agent to save it again.');
   else if (d.hidden) problems.push(`The draft has ${d.hidden === 1 ? '1 character' : `${d.hidden} characters`} you cannot see, which can change how the text reads (${d.hidden_lines.length === 1 ? 'line' : 'lines'} ${d.hidden_lines.join(', ')} of ${d.file.slice(d.file.indexOf('/') + 1)}). Ask the event agent for a clean one.`);
-  else if (d.address_lines.length) problems.push(`The event agent's draft names an address (${d.address_lines.length === 1 ? 'line' : 'lines'} ${d.address_lines.join(', ')} of ${d.file.slice(d.file.indexOf('/') + 1)}); the address comes from their record. Ask the event agent to remove it.`);
+  else if (d.address_lines.length) problems.push(`The event agent's draft names an email address (${d.address_lines.length === 1 ? 'line' : 'lines'} ${d.address_lines.join(', ')} of ${d.file.slice(d.file.indexOf('/') + 1)}); the address comes from their record. Ask the event agent to remove it.`);
   else if (!d.subject) problems.push('The agent\'s draft has no "Subject:" line. Ask the event agent to add one.');
   if (!m.person) problems.push('They have no shared record (people/<slug>.json) with a company and an email address yet.');
   // qa Q21: what the write would refuse, said before the button.
@@ -470,5 +475,5 @@ export function followUpDraftFiles(v, eventId, slug, { id, at, by, second = fals
   if (a.problems.length) throw new Error(a.problems[0]);
   if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(String(id || '')) || isSecond({ id }) !== second) throw new Error('The new draft needs an id made by the page.');
   if ((v.outbox || []).some((d) => d.id === id) || (v.drafts || []).some((d) => d?.id === id)) throw new Error('A draft with this id is already there; nothing is overwritten.');
-  return outboxDraftFile(v, { id, org: a.person.org, person: a.person.id, subject: a.subject, text: a.text, created_at: at, created_by: by });
+  return outboxDraftFile(v, { id, org: a.person.org, person: a.person.id, event: eventId, subject: a.subject, text: a.text, created_at: at, created_by: by });
 }

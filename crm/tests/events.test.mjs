@@ -749,19 +749,19 @@ test('security R38-4c 1: the gates come from real state, never from a day folder
   const unapproved = sec(); delete unapproved['drafts/fu-00000001.approved.json'];
   assert.ok(EV.assembleFollowUp(CRM.readVault(unapproved), EID, 'ana-a', { second: true }).problems.includes('The first follow-up is not sent yet.'), 'a sent marker without a sign-off is not "sent"');
   const badPicks = CRM.readVault(sec({ [PK]: j({ v: 1, event: EID, person: 'ana-a', placement: 'second', items: [{ file: '2026-12-09/article-one.md', choice: 'send', order: 0 }], by: 'Dinis', at: 'yesterday' }) }));
-  assert.ok(EV.assembleFollowUp(badPicks, EID, 'ana-a', { second: true }).problems.includes('The links are not kept for a second message.'));
+  assert.ok(EV.assembleFollowUp(badPicks, EID, 'ana-a', { second: true }).problems.includes('Choose "In a second message" for these links first.'));
   const first = CRM.readVault(sec({}, { placement: 'first' }));
-  assert.ok(EV.assembleFollowUp(first, EID, 'ana-a', { second: true }).problems.includes('The links are not kept for a second message.'));
+  assert.ok(EV.assembleFollowUp(first, EID, 'ana-a', { second: true }).problems.includes('You chose to put the links in the first follow-up.'));
 });
 
 test('security R38-4c 2 and 3: no address from the agent\'s file; the same reader rules as draft.md; nothing leaks', async () => {
   for (const h of ['To: someone@else.example', 'cc: x@else.example', 'BCC: y@else.example', 'Reply-To: z@else.example']) {
     const v = CRM.readVault(sec({ [S2]: `Subject: Links\n${h}\n\nHello\n` }));
-    assert.ok(EV.assembleFollowUp(v, EID, 'ana-a', { second: true }).problems.includes("The event agent's draft names an address (line 2 of draft-second.md); the address comes from their record. Ask the event agent to remove it."), h);
-    assert.throws(() => mk2(v), /names an address/);
+    assert.ok(EV.assembleFollowUp(v, EID, 'ana-a', { second: true }).problems.includes("The event agent's draft names an email address (line 2 of draft-second.md); the address comes from their record. Ask the event agent to remove it."), h);
+    assert.throws(() => mk2(v), /names an email address/);
   }
   const first = CRM.readVault(l4({ 'days/2026-12-09/people/ana-a/draft.md': 'Subject: Hi\n\nHello\nTo: x@else.example\n' }));
-  assert.ok(EV.assembleFollowUp(first, EID, 'ana-a').problems.some((p) => /names an address \(line 4 of draft\.md\)/.test(p)), 'the first follow-up too');
+  assert.ok(EV.assembleFollowUp(first, EID, 'ana-a').problems.some((p) => /names an email address \(line 4 of draft\.md\)/.test(p)), 'the first follow-up too');
   for (const [t, stop] of [['Subject: Hi\n\n' + 'x'.repeat(65536), /larger than 64 KB/], ['Subject: Hi\n\nA\u0000B\n', /could not be read/], ['Subject: Hi\n\nA‮B\n', /1 character you cannot see.*line 3 of draft-second\.md/], ['Hello, no subject\n', /no "Subject:" line/]])
     assert.ok(EV.assembleFollowUp(CRM.readVault(sec({ [S2]: t })), EID, 'ana-a', { second: true }).problems.some((p) => stop.test(p)), String(stop));
   const missing = sec(); delete missing[S2];
@@ -777,13 +777,13 @@ test('security R38-4c 2 and 3: no address from the agent\'s file; the same reade
 test('security R38-4c 4: one open second message per person, fu2- ids only, never an overwrite; signed only by his sign-off', async () => {
   const files = sec(), out = mk2(CRM.readVault(files));
   const v2 = CRM.readVault({ ...files, [out[0].path]: out[0].text });
-  assert.ok(EV.assembleFollowUp(v2, EID, 'ana-a', { second: true }).problems.includes('A second message for them is already in the outbox. Approve and send it, or remove it, first.'));
+  assert.ok(EV.assembleFollowUp(v2, EID, 'ana-a', { second: true }).problems.includes('A second message for them is already in the outbox. Approve and send it first.'));
   assert.throws(() => mk2(v2, 'fu2-00000002'), /already in the outbox/);
   assert.throws(() => mk2(CRM.readVault(files), 'fu-00000009'), /id made by the page/, 'a second message needs an fu2- id');
   assert.throws(() => EV.followUpDraftFiles(CRM.readVault(l4()), EID, 'ana-a', { id: 'fu2-00000003', at: '2026-12-09T16:00:00Z', by: 'Dinis' }), /./, 'and a first one may not take one');
   const sentToo = CRM.readVault({ ...files, [out[0].path]: out[0].text, 'drafts/fu2-00000001.approved.json': j({ draft_id: 'fu2-00000001', signed_at: '2026-12-09T16:05:00Z', draft_sha256: 'a'.repeat(64) }), 'sent/fu2-00000001.json': j({ draft_id: 'fu2-00000001', sent_at: '2026-12-09T16:10:00Z' }) });
-  assert.equal(EV.openSecond(sentToo, anaOf(sentToo)), null, 'a sent one no longer blocks');
-  assert.equal(EV.firstSent(sentToo, anaOf(sentToo)).draft.id, 'fu-00000001', 'a second message is never taken for the first');
+  assert.equal(EV.openSecond(sentToo, anaOf(sentToo), EID), null, 'a sent one no longer blocks');
+  assert.equal(EV.firstSent(sentToo, anaOf(sentToo), EID).draft.id, 'fu-00000001', 'a second message is never taken for the first');
   const { existsSync, mkdtempSync } = await import('node:fs');
   if (existsSync(new URL('../scripts/build-gmail.mjs', import.meta.url))) {
     const { buildGmail } = await import('../scripts/build-gmail.mjs'); const { join } = await import('node:path'); const { tmpdir } = await import('node:os');
@@ -798,5 +798,25 @@ test('security R38-4a-1: at sign-off, characters that do not show are said with 
   const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
   assert.match(app, /\$\{hiddenNote\(r\.draft\)\}<tr class="sub">/); assert.match(app, /<pre>\$\{esc\(EV\.markHidden\('To: '/);
   assert.match(app, /note: `\$\{hiddenWords\(d\) \? hiddenWords\(d\) \+ ' ' : ''\}Signed by your key/);
-  assert.match(app, /They show as \[U\+…\] marks under Show the email\. Sign off only if you mean them\./);
+  assert.match(app, /They show as \[U\+…\] marks under Show the email\. Sign off only if you mean them; the follow-up maker refuses such drafts\./);
+});
+
+test('security R38-4c-1: a follow-up sent after another event does not open the second message for this one', () => {
+  // ana-a met at a made-up earlier event (5 Dec, record ev-a) and here (9 Dec, days-2026-12-08 run).
+  const other = { 'crm/gatherings/ev-a.json': j({ schema: 'crm.gathering/1', id: 'ev-a', name: 'Earlier Con', starts: '2026-12-05', ends: '2026-12-05', added_by: 'Dinis', added_at: '2026-12-05T18:00:00Z' }),
+    'days/2026-12-05/people/ana-a/record.json': rec('ana-a', '2026-12-05') };
+  const files = sec(other);
+  // The sent first follow-up, made by the CRM for ev-a, carries crm.event ev-a.
+  files['drafts/fu-00000001.json'] = j({ ...JSON.parse(files['drafts/fu-00000001.json']), crm: { org: 'acme', person: 'ana-a', event: 'ev-a' } });
+  const v = CRM.readVault(files);
+  assert.ok(EV.assembleFollowUp(v, EID, 'ana-a', { second: true }).problems.includes('The first follow-up is not sent yet.'));
+  const here = { ...files, 'drafts/fu-00000001.json': j({ ...JSON.parse(files['drafts/fu-00000001.json']), crm: { org: 'acme', person: 'ana-a', event: EID } }) };
+  assert.deepEqual(EV.assembleFollowUp(CRM.readVault(here), EID, 'ana-a', { second: true }).problems, []);
+  // A draft made elsewhere (no crm.event) counts only when made on or after the day they were met here.
+  const old = { ...files, 'drafts/fu-00000001.json': j({ ...JSON.parse(files['drafts/fu-00000001.json']), crm: { org: 'acme', person: 'ana-a' }, created_at: '2026-12-06T10:00:00Z' }) };
+  assert.ok(EV.assembleFollowUp(CRM.readVault(old), EID, 'ana-a', { second: true }).problems.includes('The first follow-up is not sent yet.'));
+  assert.deepEqual(EV.assembleFollowUp(CRM.readVault(sec()), EID, 'ana-a', { second: true }).problems, [], 'made on the day met: counts');
+  // The drafts the CRM makes carry the event; gmail's draftProblems allows it (crm needs org and person).
+  const d = JSON.parse(mk2(CRM.readVault(here))[0].text);
+  assert.deepEqual(d.crm, { org: 'acme', person: 'ana-a', event: EID });
 });

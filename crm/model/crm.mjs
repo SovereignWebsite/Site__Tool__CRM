@@ -1277,7 +1277,7 @@ export function outbox(v, org = null) {
 }
 
 // A new outbox draft for one person: drafts/<id>.json, v:1. One To address, no Cc, no Bcc; attachments come later.
-export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to = '', send_after = '', created_at, created_by }) {
+export function outboxDraftFile(v, { id, org, person, event = '', subject, text, in_reply_to = '', send_after = '', created_at, created_by }) {
   subject = String(subject || '').trim(); text = String(text || '');
   const p = v.people.find((x) => x.id === person);
   if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
@@ -1290,7 +1290,7 @@ export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to
   if (send_after && !(send_after = wIso(send_after))) throw new Error('send after must be an ISO time');
   if (!(created_at = wIso(created_at))) throw new Error('needs the time, as an ISO time');
   if (!created_by) throw new Error('set your name first (top right)');
-  const d = { v: 1, id, crm: { org, person }, to: [to], subject, text: text.endsWith('\n') ? text : text + '\n', attachments: [], ...(in_reply_to ? { in_reply_to } : {}), ...(send_after ? { send_after } : {}), created_at, created_by };
+  const d = { v: 1, id, crm: { org, person, ...(event ? { event: String(event) } : {}) }, to: [to], subject, text: text.endsWith('\n') ? text : text + '\n', attachments: [], ...(in_reply_to ? { in_reply_to } : {}), ...(send_after ? { send_after } : {}), created_at, created_by };
   return [{ path: `drafts/${id}.json`, record: d, text: JSON.stringify(d, null, 2) + '\n' }];
 }
 export const approvalFile = (a) => ({ path: `drafts/${a.draft_id}.approved.json`, record: a, text: JSON.stringify(a, null, 2) + '\n' });

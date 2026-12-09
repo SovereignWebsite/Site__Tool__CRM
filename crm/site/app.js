@@ -455,7 +455,7 @@ let BATCH_ID = null;
 // crm.security R38-4a-1: characters that do not show, at sign-off, where the approval happens: how many, on which lines,
 // and shown in the email as [U+202E] marks (the preview only; the draft is never changed).
 const hiddenText = (d) => `Subject: ${d.subject}\n\n${d.text}`;
-const hiddenWords = (d) => { const n = EV.hiddenChars(hiddenText(d)), l = EV.hiddenLines(hiddenText(d)); return n ? `This email has ${n === 1 ? '1 character' : `${n} characters`} you cannot see, which can change how the text reads (${l.length === 1 ? 'line' : 'lines'} ${l.join(', ')}). They show as [U+…] marks under Show the email. Sign off only if you mean them.` : ''; };
+const hiddenWords = (d) => { const n = EV.hiddenChars(hiddenText(d)), l = EV.hiddenLines(hiddenText(d)); return n ? `This email has ${n === 1 ? '1 character' : `${n} characters`} you cannot see, which can change how the text reads (${l.length === 1 ? 'line' : 'lines'} ${l.join(', ')}). They show as [U+…] marks under Show the email. Sign off only if you mean them; the follow-up maker refuses such drafts.` : ''; };
 const hiddenNote = (d) => (hiddenWords(d) ? `<tr class="sub"><td colspan="5"><p class="warn small hidden-chars">${esc(hiddenWords(d))}</p></td></tr>` : '');
 function outboxPage() {
   const rows = outbox(V), who = (pid) => V.people.find((p) => p.id === pid)?.name || pid, org = (id) => V.orgs.find((o) => o.id === id)?.name || id;
