@@ -3,7 +3,7 @@
 // (L1), the people met at it, and five strands per person (L2), all read only: every state comes from data, never guessed.
 // Kept out of crm.mjs to hold its size; runs the same in Node and the browser (build-site copies it next to crm.mjs).
 // By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { outbox, isoSeconds, registerPageView, outboxDraftFile, checkLink as readerLink } from './crm.mjs';
+import { outbox, isoSeconds, registerPageView, outboxDraftFile, emailBasis, checkLink as readerLink } from './crm.mjs';
 import { pathSteps } from './path.mjs';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -66,16 +66,20 @@ export function gatheringWarnings(v) {
     if (why.length) w.push(`An event record ${usable(g) ? 'is incomplete' : 'is not used'} (${why.join('; ')}): ${g.__path}`);
   }
   for (const b of dd.badDues) w.push(`A due date is not used (${b.why}): ${b.path}`);
-  for (const [p, t] of Object.entries(v.day_files || {})) if (typeof t === 'string' && t.startsWith('\u0000')) w.push(`An event agent's draft is not used (${t.slice(1)}): ${p}`);
+  // crm.security R38-4-2's words.
+  for (const [p, t] of Object.entries(v.day_files || {})) if (typeof t === 'string' && t.startsWith('\u0000')) w.push(`${t === '\u0000too long' ? 'The draft is too long to use' : 'The draft could not be read'}: ${p}`);
   for (const b of dd.badPicks) w.push(`Ticks are not used (${b.why}): ${b.path}`);
-  for (const [k, { record, path }] of dd.picks) { const [e, slug] = k.split('/'), m = gatheringPeople(v, e).find((x) => x.slug === slug);
-    const why = !m ? 'they are for someone not met at an event this vault holds' : picksProblem(record, e, slug, itemFiles(m));
-    if (why) w.push(`Ticks are not used (${why}): ${path}`); }
+  const carriedPicks = new Set(gatherings(v).flatMap((g) => gatheringPeople(v, g.id).filter((m) => !dd.picks.has(`${g.id}/${m.slug}`)).map((m) => carried(v, g, m, dd.picks)?.key).filter(Boolean)));
+  for (const [k, { record, path }] of dd.picks) { if (carriedPicks.has(k)) continue; const [e, slug] = k.split('/'), m = gatheringPeople(v, e).find((x) => x.slug === slug);
+    const kept = m ? keepFound(record, itemFiles(m)) : { record, gone: [] };
+    const why = !m ? 'they are for someone not met at an event this vault holds' : picksProblem(kept.record, e, slug, itemFiles(m));
+    if (why) w.push(`Ticks are not used (${why}): ${path}`);
+    else for (const f of kept.gone) w.push(`A tick is not used (it names a file not among their articles and materials, ${f}); the other ticks are kept: ${path}`); }
   // crm.security gen 4 (7): a due date for an event the vault does not hold, or for someone not met at it, is said, not used.
   const gs = gatherings(v);
-  const carried = new Set(gs.flatMap((g) => gatheringPeople(v, g.id).filter((m) => !dd.dues.has(`${g.id}/${m.slug}`)).map((m) => carriedDue(v, g, m)?.key).filter(Boolean)));
+  const carriedDues = new Set(gs.flatMap((g) => gatheringPeople(v, g.id).filter((m) => !dd.dues.has(`${g.id}/${m.slug}`)).map((m) => carriedDue(v, g, m)?.key).filter(Boolean)));
   for (const k of dd.dues.keys()) { const [e, slug] = k.split('/'), g = gs.find((x) => x.id === e);
-    if (carried.has(k)) continue;
+    if (carriedDues.has(k)) continue;
     if (!g) w.push(`A due date is for an event this vault does not hold: crm/follow-up/${k}.json`);
     else if (!gatheringPeople(v, e).some((m) => m.slug === slug)) w.push(`A due date is for someone not met at this event: crm/follow-up/${k}.json`); }
   const fu = v.manifest?.follow_up;
@@ -249,18 +253,21 @@ export function dueState(date, now = Date.now()) {
   const n = Math.round((dayMs(date) - dayMs(utcDay(now))) / 864e5);
   return n < 0 ? { state: 'overdue', days: -n } : n === 0 ? { state: 'today', days: 0 } : n === 1 ? { state: 'tomorrow', days: 1 } : { state: 'later', days: n };
 }
-// qa Q17: a due date Dinis set while the event had no record (on the derived event days-<X>) stays his once a record
-// takes those days: read from the derived id whose run held the person's first day (X on or before it, a day folder on
-// every day from X to it), only while no event of that id holds the person. The file is not moved or rewritten.
-export function carriedDue(v, g, m) {
-  if (!g || !m || g.derived) return null;
-  const dd = dayData(v), held = new Set(dd.days.map((d) => d.day)), gs = gatherings(v);
+// qa Q17: what Dinis set (a due date, his ticks) under a derived event id stays his when that id moves: a record takes
+// those days, or a person is filed a day earlier so the run's first day moves (qa probes 11, 12). Read from the derived
+// id whose run held the person's first day (days-<X> or _days-<X>, X on or before it, a day folder on every day from X to
+// it), only while no event of that id holds the person. The file is not moved or rewritten; a newer one under the
+// event's own id wins.
+function carried(v, g, m, map) {
+  if (!g || !m) return null;
+  const held = new Set(dayData(v).days.map((d) => d.day)), gs = gatherings(v);
   for (let x = m.day; held.has(x); x = plusDays(x, -1)) for (const id of [`days-${x}`, `_days-${x}`]) {
-    const r = dd.dues.get(`${id}/${m.slug}`);
+    const r = id !== g.id && map.get(`${id}/${m.slug}`);
     if (r && !gs.some((e) => e.id === id && gatheringPeople(v, id).some((p) => p.slug === m.slug))) return { key: `${id}/${m.slug}`, from_event: id, record: r };
   }
   return null;
 }
+export const carriedDue = (v, g, m) => carried(v, g, m, dayData(v).dues);
 export function dueFor(v, g, m, s, now = Date.now()) {
   if (!g || !m) return null;
   const c = dayData(v).dues.get(`${g.id}/${m.slug}`) ? null : carriedDue(v, g, m);
@@ -346,10 +353,17 @@ export function picksProblem(r, event, person, allowed) {
   if (!ISO.test(r.at || '')) return 'its time is not an ISO time';
   return '';
 }
+// qa Q20: a tick for a file not (or no longer) among their articles and materials is dropped alone; the rest are kept, and the warnings say which.
+function keepFound(r, allowed) {
+  if (!r || typeof r !== 'object' || !Array.isArray(r.items)) return { record: r, gone: [] };
+  const gone = r.items.filter((i) => i && typeof i === 'object' && typeof i.file === 'string' && !allowed.includes(i.file)).map((i) => i.file);
+  return { record: gone.length ? { ...r, items: r.items.filter((i) => !gone.includes(i?.file)) } : r, gone };
+}
 function validPicks(v, m) {
-  const e = gatherings(v).find((g) => gatheringPeople(v, g.id).some((x) => x.slug === m.slug && x.day === m.day))?.id;
-  const k = e && dayData(v).picks.get(`${e}/${m.slug}`);
-  return k && !picksProblem(k.record, e, m.slug, itemFiles(m)) ? k.record : null;
+  const g = gatherings(v).find((x) => gatheringPeople(v, x.id).some((y) => y.slug === m.slug && y.day === m.day)), e = g?.id;
+  const own = e && dayData(v).picks.get(`${e}/${m.slug}`), c = own ? null : carried(v, g, m, dayData(v).picks);
+  const k = own || c?.record, at = own ? e : c?.from_event, r = k && keepFound(k.record, itemFiles(m)).record;
+  return r && !picksProblem(r, at, m.slug, itemFiles(m)) ? r : null;
 }
 // The strand words (ux gen 5): "2 of 5 decided (1 to send, 1 to skip); 3 waiting for you"; "Decided: 2 to send, 3 skipped".
 function tickState(files, pk) {
@@ -365,6 +379,7 @@ const NO_LINK = 'No link yet. Ask the newsroom agent for its link.';
 // The checks live in readVault's reader (crm.mjs checkLink, R38-4a), which keeps only url.href or an error; they run
 // again here on what it kept.
 export function checkLink(raw) { const c = readerLink(raw); return c.error ? c : { href: c.url, host: c.host }; }
+const linkTitle = (t) => (typeof t === 'string' && t.length <= 200 && !/[\u0000-\u001f\u007f-\u009f]/.test(t) && !hiddenChars(t) ? t : '');
 // m: a person met (gatheringPeople); file: "<day>/<name>" from their own list.
 export function linkFor(v, m, file) {
   if (!itemFiles(m).includes(file) || !/\.md$/.test(file)) return { error: NO_LINK };
@@ -373,7 +388,7 @@ export function linkFor(v, m, file) {
   if (r && typeof r.error === 'string') return { error: /no url/.test(r.error) ? NO_LINK : `${NO_LINK} (${r.error})` };
   if (!r || typeof r.url !== 'string') return { error: NO_LINK };
   const c = checkLink(r.url);
-  return c.error ? { error: `${NO_LINK} (${c.error})` } : c;
+  return c.error ? { error: `${NO_LINK} (${c.error})` } : { ...c, ...(linkTitle(r.title) ? { title: r.title } : {}) };
 }
 // The items on one person's page: each found file, its tick, its order and its link.
 export function pickItems(v, m) {
@@ -392,18 +407,21 @@ export function picksFile(v, eventId, slug, { items, placement = '', by, at }) {
   if (why) throw new Error(`These ticks cannot be saved: ${why}.`);
   return { path, text: JSON.stringify(r, null, 2) + '\n' };
 }
-// crm.security gen 4 (R38-4a): characters that do not show but can reorder or hide text (bidi controls U+202A to U+202E
-// and U+2066 to U+2069, zero width U+200B to U+200D, U+FEFF). Said in a plain warning, never removed silently.
-export const HIDDEN = /[\u202a-\u202e\u2066-\u2069\u200b-\u200d\ufeff]/g;
+// crm.security gen 4 (R38-4-1): characters that do not show but can reorder or hide text (bidi controls and marks U+200E,
+// U+200F, U+202A to U+202E, U+2066 to U+2069, as crm/site/unzip.mjs; zero width U+200B to U+200D, U+2060, U+FEFF). They
+// stop the follow-up, said with how many and on which lines, until the event agent removes them; never removed here.
+export const HIDDEN = /[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
 export const hiddenChars = (t) => (String(t || '').match(HIDDEN) || []).length;
+export const hiddenLines = (t) => String(t || '').split('\n').flatMap((l, i) => (l.match(HIDDEN) ? [i + 1] : []));
 // The agent's draft (draft.md, else the first draft-*.md): its "Subject:" first line and the rest as the body.
 export function agentDraft(v, m) {
   const f = m.files.filter((x) => /\/draft\.md$/.test(x)).concat(m.files.filter((x) => /\/draft-[^/]*\.md$/.test(x)).sort())[0];
   if (!f) return null;
   const [day, name] = f.split('/'), t = String((v.day_files || {})[`days/${day}/people/${m.slug}/${name}`] || '');
   if (t.startsWith('\u0000')) return { file: f, refused: t.slice(1), subject: '', body: '' };
+  const n = hiddenChars(t), lines = hiddenLines(t);
   const s = /^Subject:[ \t]*(.*)\r?\n/.exec(t);
-  return { file: f, subject: s ? s[1].trim() : '', body: (s ? t.slice(s[0].length) : t).replace(/^\s*\n/, '') };
+  return { file: f, subject: s ? s[1].trim() : '', body: (s ? t.slice(s[0].length) : t).replace(/^\s*\n/, ''), hidden: n, hidden_lines: lines };
 }
 // What "Make the follow-up with N links" would write: the agent's text, then each Send item's title and link, in his
 // order. Problems stop it, in words; nothing is made up (no subject, body or link that is not in the folder).
@@ -414,14 +432,18 @@ export function assembleFollowUp(v, eventId, slug) {
   if (!send.length) problems.push('Tick at least one to send, or skip them all.');
   for (const i of send) if (i.link.error) problems.push(`${i.title}: ${i.link.error}`);
   if (!d) problems.push('There is no draft from the event agent yet.');
-  else if (d.refused) problems.push(`The event agent's draft is not used (${d.refused}). Ask the event agent for a shorter one.`);
+  else if (d.refused === 'too long') problems.push('The event agent\'s draft is not used (it is larger than 64 KB). Ask the event agent for a shorter one.');
+  else if (d.refused) problems.push('The event agent\'s draft could not be read. Ask the event agent to save it again.');
+  else if (d.hidden) problems.push(`The draft has ${d.hidden === 1 ? '1 character' : `${d.hidden} characters`} you cannot see, which can change how the text reads (${d.hidden_lines.length === 1 ? 'line' : 'lines'} ${d.hidden_lines.join(', ')} of ${d.file.slice(d.file.indexOf('/') + 1)}). Ask the event agent for a clean one.`);
   else if (!d.subject) problems.push('The agent\'s draft has no "Subject:" line. Ask the event agent to add one.');
   if (!m.person) problems.push('They have no shared record (people/<slug>.json) with a company and an email address yet.');
-  const links = send.filter((i) => !i.link.error).map((i) => ({ title: i.title, href: i.link.href, host: i.link.host }));
-  const text = d && !d.refused ? `${d.body.replace(/\s+$/, '')}\n\n${links.map((l) => `${l.title}: ${l.href}`).join('\n')}\n` : '';
-  const hidden = hiddenChars(`${d?.subject || ''}\n${text}`);
-  return { problems, links, subject: d?.subject || '', text, person: m.person, placement: picksFor(v, m)?.placement || '',
-    warnings: hidden ? [`The draft has ${hidden === 1 ? 'a character' : `${hidden} characters`} you cannot see, which can change how the text reads. Read it with care before you approve, or ask the event agent for a clean one.`] : [] };
+  // qa Q21: what the write would refuse, said before the button.
+  else if (!(m.person.emails || []).length) problems.push(`${m.person.name || m.slug} has no email address in their shared record yet.`);
+  else if (!emailBasis(m.person)) problems.push(`${m.person.name || m.slug} has no recorded basis for email: record one first (People, on the company's page).`);
+  // qa Q18: each link labelled with the article's own title, or alone; never the file name.
+  const links = send.filter((i) => !i.link.error).map((i) => ({ title: i.title, label: i.link.title || '', href: i.link.href, host: i.link.host }));
+  const text = d && !d.refused ? `${d.body.replace(/\s+$/, '')}\n\n${links.map((l) => (l.label ? `${l.label}: ${l.href}` : l.href)).join('\n')}\n` : '';
+  return { problems, links, subject: d?.subject || '', text, person: m.person, placement: picksFor(v, m)?.placement || '' };
 }
 // The new outbox draft (never the agent's draft.md, an existing draft or a signed one): id made by the page, refused if
 // it exists; approved only through the existing sign-off, which binds these bytes.

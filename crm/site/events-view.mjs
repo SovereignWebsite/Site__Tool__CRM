@@ -19,7 +19,7 @@ export function dueWords(d) {
   return `${day(d.date)}${st ? `, ${st}` : ''}`;
 }
 const dueHtml = (d) => (d?.counts ? `<span class="due due-${esc(d.state)}">${d.state === 'overdue' ? '<span class="due-mark" aria-hidden="true">!</span> ' : ''}${esc(dueWords(d))}</span>` : '');
-const dueSource = (d) => (d.from === 'set' ? `set by ${d.by}${d.at ? `, ${day(d.at)}` : ''}${d.carried_from ? ', when this event had no record' : ''}` : `worked out from: met ${day(d.met)} plus ${plural(d.gap.due_after, d.gap.unit === 'working days' ? 'working day' : 'day', d.gap.unit)}`);
+const dueSource = (d) => (d.from === 'set' ? `set by ${d.by}${d.at ? `, ${day(d.at)}` : ''}${d.carried_from ? ', before this event had a record' : ''}` : `worked out from: met ${day(d.met)} plus ${plural(d.gap.due_after, d.gap.unit === 'working days' ? 'working day' : 'day', d.gap.unit)}`);
 // Error names are for agents (ux gen 5 W1, as patch V): to the console once each, never on the page.
 const LOGGED = new Set();
 const logOnce = (msg) => { if (LOGGED.has(msg)) return; LOGGED.add(msg); if (typeof window !== 'undefined') console.warn(msg); };
@@ -116,8 +116,9 @@ export function picksBlock(v, g, m, s, { canSet = true } = {}) {
   const why = a.problems?.[0] || '';
   const make = placement === 'first' ? `<p><button type="button" id="fu-make"${why ? ' disabled aria-describedby="fu-why"' : ''}>Make the follow-up with ${n} ${n === 1 ? 'link' : 'links'}</button>${why ? ` <span class="small warn" id="fu-why">${esc(why)}</span>` : ''}</p>`
     : placement === 'second' ? '<p class="small muted">The links wait for a second message, made once the follow-up is sent.</p>' : '';
-  // crm.security gen 4 (R38-4a): characters that do not show are said plainly, beside the button and in the confirm step.
-  const hidden = placement === 'first' && a.warnings?.length ? `<p class="warn hidden-chars">${esc(a.warnings[0])}</p>` : '';
+  // crm.security R38-4-1: characters that do not show stop the follow-up; said in full beside the button even when
+  // another reason is first.
+  const hid = (a.problems || []).find((p) => /you cannot see/.test(p)), hidden = placement === 'first' && hid && hid !== why ? `<p class="warn hidden-chars">${esc(hid)}</p>` : '';
   return `<section aria-labelledby="picks-h" class="picks"><h2 id="picks-h">Articles and materials</h2>
   <form id="picks-form" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}">${items.map(item).join('')}${canSet ? '<p><button type="submit">Save these ticks</button> <span class="warn" role="alert"></span></p>' : ''}</form>
   ${canSet ? `<div class="picks-place" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}">${ask}${make}${hidden}</div>` : ''}</section>`;

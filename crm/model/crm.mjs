@@ -193,17 +193,24 @@ export function checkLink(raw) {
   if (u.protocol !== 'https:') return { error: 'its link is not https' };
   if (u.username || u.password) return { error: 'its link carries a user name or password' };
   if (!/^[a-z0-9.-]+$/.test(u.hostname) || /(^|\.)xn--/.test(u.hostname)) return { error: 'its link goes to a host that is not plain ASCII' };
+  // qa Q22: a public name, not a number or a one-word name only this network knows (10.0.0.1, localhost).
+  if (/^[0-9.]+$/.test(u.hostname) || !/[a-z0-9-]\.[a-z]{2,}\.?$/.test(u.hostname)) return { error: 'its link goes to a host that is not a public name' };
   return { url: u.href, host: u.hostname };
 }
 export const DRAFT_MAX = 65536;
 function dayFileText(p, t) {
   t = typeof t === 'string' ? t : '';
   if (p.endsWith('.json')) return t;
-  if (/^days\/[^/]+\/people\/[^/]+\/draft(-[^/]*)?\.md$/.test(p)) return new TextEncoder().encode(t).length > DRAFT_MAX ? '\u0000it is larger than 64 KB' : t.includes('\u0000') ? '\u0000it holds a NUL character' : t;
+  if (/^days\/[^/]+\/people\/[^/]+\/draft(-[^/]*)?\.md$/.test(p)) return new TextEncoder().encode(t).length > DRAFT_MAX ? '\u0000too long' : t.includes('\u0000') ? '\u0000unreadable' : t;
   if (!/^days\/[^/]+\/people\/[^/]+\/(article|page)-[^/]*\.md$/.test(p)) return '';
   const head = t.slice(0, 4096), m = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(head);
-  const urls = m ? m[1].split(/\r?\n/).filter((l) => /^url\s*:/.test(l)) : [];
-  return JSON.stringify(urls.length === 1 ? checkLink(urls[0].replace(/^url\s*:\s*/, '').trim()) : { error: urls.length ? 'it has more than one url: line' : 'it has no url: in its front matter' });
+  // qa Q19: one pair of matching quotes around a value is YAML's, not the value's.
+  const lines = m ? m[1].split(/\r?\n/) : [], val = (k) => lines.filter((l) => new RegExp(`^${k}\\s*:`).test(l)).map((l) => l.replace(/^[a-z]+\s*:\s*/, '').trim().replace(/^(["'])(.*)\1$/, '$2'));
+  const urls = val('url'), titles = val('title'), c = urls.length === 1 ? checkLink(urls[0]) : { error: urls.length ? 'it has more than one url: line' : 'it has no url: in its front matter' };
+  // qa Q18: the article's own title labels its link in the email; kept only when plain (one line, 200 at most, nothing
+  // that does not show), else the link goes alone. Never the file name.
+  const title = titles.length === 1 && titles[0].length <= 200 && !/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/.test(titles[0]) ? titles[0] : '';
+  return JSON.stringify(c.error || !title ? c : { ...c, title });
 }
 export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();
