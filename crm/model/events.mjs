@@ -21,7 +21,7 @@ const dayMs = (d) => Date.parse(d + 'T00:00:00Z');
 const plusDays = (d, n) => new Date(dayMs(d) + n * 864e5).toISOString().slice(0, 10);
 export function dayData(v) {
   if (READ.has(v)) return READ.get(v);
-  const out = { records: [], unreadable: [], days: [], skipped: [], dues: new Map(), badDues: [], picks: new Map(), badPicks: [] }, days = new Map(), files = v.day_files || {};
+  const out = { records: [], unreadable: [], days: [], skipped: [], dues: new Map(), badDues: [], picks: new Map(), badPicks: [], requests: [], delivered: [] }, days = new Map(), files = v.day_files || {};
   for (const p of Object.keys(files).sort()) {
     const g = /^crm\/gatherings\/([^/]+)\.json$/.exec(p);
     if (g) { const r = parse(files[p]); r.error ? out.unreadable.push({ path: p, error: r.error }) : out.records.push({ ...(r.record && typeof r.record === 'object' ? r.record : {}), __path: p }); continue; }
@@ -30,6 +30,9 @@ export function dayData(v) {
     const fu = /^crm\/follow-up\/([^/]+)\/([^/.]+)\.json$/.exec(p);
     if (fu) { const r = parse(files[p]), why = r.error ? 'it could not be read' : dueProblem(r.record, fu[1], fu[2]);
       if (why) out.badDues.push({ path: p, why }); else out.dues.set(`${fu[1]}/${fu[2]}`, r.record); continue; }
+    const mr = /^crm\/materials\/([^/]+)\/([^/]+)\/([^/]+?)(\.delivered)?\.json$/.exec(p);
+    if (mr) { const r = parse(files[p]); (mr[4] ? out.delivered : out.requests).push({ event: mr[1], slug: mr[2], id: mr[3], path: p, record: r.error ? null : r.record, error: !!r.error }); continue; }
+    if (p.startsWith('crm/materials/')) { out.skipped.push({ path: p, why: 'A file among the materials requests is not a request' }); continue; }
     if (p.startsWith('crm/follow-up/')) { out.skipped.push({ path: p, why: 'A file among the due dates is not a due date' }); continue; }
     if (p.startsWith('crm/gatherings/')) { out.skipped.push({ path: p, why: 'A file among the event records is not an event record' }); continue; }
     const m = /^days\/([^/]+)\/people\/([^/]+)\/([^/]+)$/.exec(p);
@@ -75,6 +78,7 @@ export function gatheringWarnings(v) {
     const why = !m ? 'they are for someone not met at an event this vault holds' : picksProblem(kept.record, e, slug, itemFiles(m));
     if (why) w.push(`Ticks are not used (${why}): ${path}`);
     else for (const f of kept.gone) w.push(`A tick is not used (it names a file not among their articles and materials, ${f}); the other ticks are kept: ${path}`); }
+  for (const w2 of materialWarnings(v)) w.push(w2);
   // crm.security gen 4 (7): a due date for an event the vault does not hold, or for someone not met at it, is said, not used.
   const gs = gatherings(v);
   const carriedDues = new Set(gs.flatMap((g) => gatheringPeople(v, g.id).filter((m) => !dd.dues.has(`${g.id}/${m.slug}`)).map((m) => carriedDue(v, g, m)?.key).filter(Boolean)));
@@ -180,7 +184,7 @@ export function strands(v, m) {
     debrief: { ...debrief, source: src },
     articles: { ...articles, source: src },
     'follow-up': { ...followUp, source: src },
-    materials: { ...materials, source: src },
+    materials: { ...materialsWithAsks(v, m, materials), source: src },
   };
   const placement = pk?.placement || '', sendCount = (pk?.items || []).filter((i) => i.choice === 'send').length;
   const second = placement === 'second' && sendCount > 0 && sentAt && !mine.some((o) => String(o.draft.created_at || '') > String(sentAt));
@@ -318,7 +322,7 @@ export function eventsView(v, { now = Date.now() } = {}) {
   const plural = (k, one, many) => `${k} ${k === 1 ? one : many}`;
   return { data, flows: [], human: '#/events',
     summary: { line: `${plural(data.length, 'event', 'events')}, ${n('people')} met, ${n('waiting_for_you')} waiting for you, ${n('overdue')} overdue (today ${today})`, counts: { events: data.length, met: n('people'), waiting: n('waiting_for_you'), overdue: n('overdue') }, next: first ? { label: first.name, id: first.id } : null },
-    actions: [{ id: 'due', label: 'Set or clear a due date', who: 'Dinis', writes: 'crm/follow-up/<event-id>/<slug>.json (crm.due/1; clear deletes it)', via: 'dueFile, clearDueFile' }] };
+    actions: [{ id: 'due', label: 'Set or clear a due date', who: 'Dinis', writes: 'crm/follow-up/<event-id>/<slug>.json (crm.due/1; clear deletes it)', via: 'dueFile, clearDueFile' }, { id: 'materials', label: 'Ask for, or cancel, an infographic, a deck or a page', who: 'Dinis', writes: 'crm/materials/<event-id>/<slug>/<id>.json (crm.material-request/1; cancel deletes it)', via: 'materialRequestFile, cancelMaterialFile' }] };
 }
 registerPageView('events', eventsView);
 function orgName(v, m) {
@@ -474,6 +478,8 @@ export function assembleFollowUp(v, eventId, slug, { second = false } = {}) {
     if (openSecond(v, m, eventId)) problems.push('A second message for them is already in the outbox. Approve and send it first.');
     if (!d) problems.push(WAIT_SECOND);
   }
+  // qa Q23: with "In a second message" chosen, the first follow-up never carries the links.
+  else if (picksFor(v, m)?.placement === 'second') problems.push('You chose to keep the links for a second message.');
   if (!send.length) problems.push('Tick at least one to send, or skip them all.');
   for (const i of send) if (i.link.error) problems.push(`${i.title}: ${i.link.error}`);
   if (!d) { if (!second) problems.push('There is no draft from the event agent yet.'); }
@@ -500,3 +506,94 @@ export function followUpDraftFiles(v, eventId, slug, { id, at, by, second = fals
   if ((v.outbox || []).some((d) => d.id === id) || (v.drafts || []).some((d) => d?.id === id)) throw new Error('A draft with this id is already there; nothing is overwritten.');
   return outboxDraftFile(v, { id, org: a.person.org, person: a.person.id, event: eventId, subject: a.subject, text: a.text, created_at: at, created_by: by });
 }
+
+// R38-6, L4 materials requests (ux S4; conductor gen 11's word 15:53 UTC; crm.security gen 4's rules, Site__Agent__Security
+// 3ee7bfb). Dinis asks for an infographic, a short deck or a page for one person met at an event; the request is one file,
+// crm/materials/<event-id>/<slug>/<id>.json (crm.material-request/1, new schema), read by the designer agent. Delivery is
+// the agent's sidecar <id>.delivered.json { v, file, by, at }, naming a file already in the person's day folder; it never
+// changes the request. Nothing paid runs from here: the spend line is fixed.
+export const MATERIAL_KINDS = [{ id: 'infographic', label: 'An infographic' }, { id: 'deck', label: 'A short deck' }, { id: 'page', label: 'A page made for them' }];
+export const SPEND = 'none without Dinis\'s quote and yes';
+const REQ_KEYS = ['v', 'id', 'event', 'person', 'kind', 'what', 'why', 'spend', 'by', 'at'], DEL_KEYS = ['v', 'file', 'by', 'at'];
+const REQ_ID = /^mr-[0-9a-f]{8}$/;
+const plain = (t, name) => (typeof t !== 'string' || !t.trim() ? `${name} is empty` : t.length > 500 ? `${name} is longer than 500 characters`
+  : /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(t) ? `${name} has control characters` : hiddenChars(t) ? `${name} has characters you cannot see` : '');
+export function requestProblem(r, event, person, id) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return 'it is not a materials request';
+  if (Object.keys(r).some((k) => !REQ_KEYS.includes(k))) return 'it has fields a materials request does not have';
+  if (r.v !== 1) return 'v must be 1';
+  if (r.id !== id || !REQ_ID.test(String(r.id))) return 'its id is not the one in its path';
+  if (r.event !== event) return 'its event is not the one in its path';
+  if (r.person !== person) return 'its person is not the one in its path';
+  if (!MATERIAL_KINDS.some((k) => k.id === r.kind)) return 'its kind is not infographic, deck or page';
+  const p = plain(r.what, 'what') || plain(r.why, 'why'); if (p) return p;
+  if (r.spend !== SPEND) return 'its spend line is not the fixed one';
+  if (!String(r.by || '').trim()) return 'it does not say who asked';
+  if (!ISO.test(r.at || '')) return 'its time asked is not an ISO time';
+  return '';
+}
+const materialFiles = (m) => (m?.files || []).filter(isMaterial);
+function deliveredProblem(d, m) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return 'it is not a delivery';
+  if (Object.keys(d).some((k) => !DEL_KEYS.includes(k))) return 'it has fields a delivery does not have';
+  if (d.v !== 1) return 'v must be 1';
+  if (typeof d.file !== 'string' || !materialFiles(m).includes(d.file)) return 'its file is not among their materials';
+  if (!String(d.by || '').trim()) return 'it does not say who delivered it';
+  if (!ISO.test(d.at || '')) return 'its time delivered is not an ISO time';
+  return '';
+}
+// Every request file read once: usable ones per event/person, with their delivery when it checks; the rest as warnings.
+const MAT = new WeakMap();
+function materialData(v) {
+  if (MAT.has(v)) return MAT.get(v);
+  const dd = dayData(v), ok = new Map(), warn = [], at = (e, s) => (gatherings(v).some((g) => g.id === e) ? gatheringPeople(v, e).find((x) => x.slug === s) : null);
+  for (const q of dd.requests) {
+    const m = at(q.event, q.slug), why = q.error ? 'it could not be read' : !m ? 'it is for someone not met at an event this vault holds' : requestProblem(q.record, q.event, q.slug, q.id);
+    if (why) { warn.push(`A materials request is not used (${why}): ${q.path}`); continue; }
+    const k = `${q.event}/${q.slug}`; ok.set(k, [...(ok.get(k) || []), { ...q.record, path: q.path, delivered: null }]);
+  }
+  for (const d of dd.delivered) {
+    const req = (ok.get(`${d.event}/${d.slug}`) || []).find((r) => r.id === d.id);
+    const why = !req ? 'there is no request beside it' : d.error ? 'it could not be read' : deliveredProblem(d.record, at(d.event, d.slug));
+    if (why) warn.push(`A delivery is not used (${why}): ${d.path}`); else req.delivered = { file: d.record.file, by: String(d.record.by), at: d.record.at };
+  }
+  for (const l of ok.values()) l.sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.id.localeCompare(b.id));
+  const out = { ok, warn }; MAT.set(v, out); return out;
+}
+export const materialWarnings = (v) => materialData(v).warn;
+export const materialRequests = (v, eventId, slug) => materialData(v).ok.get(`${eventId}/${slug}`) || [];
+// The Materials strand counts what was asked: an open request is "being made" by the designer agent until delivered.
+function materialsWithAsks(v, m, t) {
+  const e = gatherings(v).find((g) => gatheringPeople(v, g.id).some((y) => y.slug === m.slug && y.day === m.day))?.id;
+  const rs = e ? materialRequests(v, e, m.slug) : [], open = rs.filter((r) => !r.delivered).length;
+  if (!open) return t;
+  const asked = `${open} asked for, the designer agent makes ${open === 1 ? 'it' : 'them'}`;
+  return t.state === 'none' ? { state: 'making', why: asked, files: [] } : { ...t, why: `${t.why}; ${asked}` };
+}
+export const materialPath = (eventId, slug, id) => {
+  if (!EVENT_ID.test(String(eventId ?? '')) || !SLUG.test(String(slug ?? '')) || !REQ_ID.test(String(id ?? ''))) throw new Error('This is not an event, a person and a request this page can name.');
+  return `crm/materials/${eventId}/${slug}/${id}.json`;
+};
+export function materialRequestFile(v, eventId, slug, { id, kind, what, why, by, at }) {
+  const path = materialPath(eventId, slug, id);
+  if (!gatherings(v).some((g) => g.id === eventId)) throw new Error('There is no such event in this vault.');
+  if (!gatheringPeople(v, eventId).some((m) => m.slug === slug)) throw new Error('This person was not met at this event.');
+  const files = v.day_files || {};
+  if (path in files || path.replace(/\.json$/, '.delivered.json') in files) throw new Error('A request with this id is already there; nothing is overwritten.');
+  const r = { v: 1, id, event: eventId, person: slug, kind, what: String(what ?? '').trim(), why: String(why ?? '').trim(), spend: SPEND, by: String(by || ''), at };
+  const p = requestProblem(r, eventId, slug, id);
+  if (p) throw new Error(`This request cannot be saved: ${p}.`);
+  return { path, text: JSON.stringify(r, null, 2) + '\n' };
+}
+// Cancel deletes the one request file: only Dinis's own (asked by the name this page has for him), never once delivered.
+export function cancelMaterialFile(v, eventId, slug, id, { by }) {
+  const path = materialPath(eventId, slug, id), r = materialRequests(v, eventId, slug).find((x) => x.id === id);
+  if (!r) throw new Error('There is no such request here.');
+  if (r.delivered || `${path.slice(0, -5)}.delivered.json` in (v.day_files || {})) throw new Error('It is already delivered, so it stays.');
+  if (!String(by || '').trim() || r.by !== String(by)) throw new Error('Only the person who asked can cancel it.');
+  return { path, text: null };
+}
+// ux gen 5 (R38-5 addition 1): a tick changed after the person's follow-up draft is already in the outbox does not change it.
+export const followUpMade = (v, eventId, slug) => { const m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
+  return !!m?.person && outbox(v).some((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && forEvent(r.draft, eventId, m)); };
+export const MADE_NOTE = 'Their follow-up is already made with the earlier ticks; it does not change. Make it again from their page if you want this in it.';

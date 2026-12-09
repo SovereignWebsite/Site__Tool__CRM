@@ -179,7 +179,7 @@ export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind =
 // Read a vault (paths to text, or to parsed objects) into records.
 // vault_id: the id of the vault these files came from, when the page knows it (the open vault's own id; cl-1.conductor.crm
 // with cl-1.crm.ontologist, 1 Dec 2026). Absent for the demo and for a twin. Used by checks that need to know where they are.
-// R38-4 (crm.security gen 4, 9 Dec 2026): what readVault keeps of a file under days/, crm/gatherings/ or crm/follow-up/.
+// R38-4 (crm.security gen 4, 9 Dec 2026): what readVault keeps of a file under days/, crm/gatherings/, crm/follow-up/ or crm/materials/.
 // .json whole; the event agent's draft (draft.md, draft-*.md) whole up to 64 KB with no NUL, as it becomes a follow-up
 // Dinis reads in full (else "\u0000" and why, which no kept draft can start with); an article's or page's front matter url
 // only (the first --- block, 4 KB at most, one url: line), checked here (R38-4a) and kept as {"url","host"} (url.href,
@@ -240,7 +240,7 @@ export function readVault(files, { vault_id = null } = {}) {
     // never changes; agreed by cl-2.crm.gmail and outreach gen 2, 8 Dec 2026).
     // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
     // R38: event records and day folders as found (.json text kept, other files by name only), only when a vault has them; crm/model/events.mjs reads them.
-    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}),
+    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}),
     ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),

@@ -1,7 +1,7 @@
 // R38-2: the event batch view (S1) and one person's Communication block (S2), read only (cl-2.crm.ux gen 4's flows,
 // Site__Agent__UX 8ba86a5, section 2). HTML from the vault as read; nothing here reads the page, the network or writes.
 // app.js routes #/events, #/event/<id> and #/event/<id>/<slug> here. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, firstSent, eventArticles, WAIT_SECOND, STRANDS, STRAND_STATES } from './events.mjs';
+import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, firstSent, eventArticles, WAIT_SECOND, STRANDS, STRAND_STATES, materialRequests, MATERIAL_KINDS, SPEND } from './events.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -84,6 +84,7 @@ export function eventPersonPage(v, id, slug, { now = Date.now(), canSet = true }
   <p class="next-step"><strong>Next: ${esc(s.status.step)}</strong> <span class="muted">(waits on ${esc(WHO[s.status.who])})</span></p>
   ${dueBlock(v, g, m, s, { now, canSet })}
   ${picksBlock(v, g, m, s, { canSet })}
+  ${materialsBlock(v, g, m, { canSet })}
   <section aria-labelledby="comm-h"><h2 id="comm-h">Communication</h2>${STRANDS.map(line).join('')}</section>
   <p class="small muted">Nothing goes out without your tick; the follow-up stays a draft you send yourself.</p>`;
 }
@@ -133,6 +134,9 @@ function secondButton(a, n) {
   return `<p><button type="button" id="fu2-make"${why ? ' disabled aria-describedby="fu2-why"' : ''}>Make the second message with ${n} ${n === 1 ? 'link' : 'links'}</button>${why ? ` <span class="small warn" id="fu2-why">${esc(why)}</span>` : ''}</p>`;
 }
 
+// ux gen 5 (R38-5 addition 2): "2 send, 1 skip, 2 not decided", each part only when there is one.
+const decided = (ps) => [['send', 'send'], ['skip', 'skip'], ['', 'not decided']].map(([c, w]) => [ps.filter((p) => (p.choice || '') === c).length, w]).filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ');
+
 // R38-5 (ux S3): "Articles at this event": each article once, who it is for and why, and each person's tick. A press
 // writes that one person's ticks file through the confirm step (only that article's item changes).
 export function eventArticlesPage(v, id, { canSet = true } = {}) {
@@ -140,7 +144,7 @@ export function eventArticlesPage(v, id, { canSet = true } = {}) {
   if (!g) return `<h1>No such event</h1><p><a href="#/events">All events</a></p>`;
   const { articles, unlinked } = eventArticles(v, id), CH = { send: 'Send', skip: 'Skip', '': 'not decided' };
   const person = (a, p) => `<li data-slug="${esc(p.slug)}" data-file="${esc(p.file)}"><a href="#/event/${enc(id)}/${enc(p.slug)}">${esc(p.name)}</a>: ${p.why ? `${esc(p.why)}` : '<span class="muted">No reason given yet.</span>'} <span class="small">(${esc(CH[p.choice] || CH[''])})</span>${canSet ? ` ${['send', 'skip'].filter((c) => c !== p.choice).map((c) => `<button type="button" class="quiet small" data-tick="${c}" aria-label="${c === 'send' ? 'Send' : 'Skip'} ${esc(a)} for ${esc(p.name)}">${c === 'send' ? 'Send' : 'Skip'}</button>`).join(' ')}` : ''}</li>`;
-  const art = (a) => `<section class="article-row" aria-labelledby="art-${esc(String(articles.indexOf(a)))}"><h2 id="art-${esc(String(articles.indexOf(a)))}">${esc(a.name)}</h2><p class="small muted">goes to: ${esc(a.host)}; for ${a.people.length} ${a.people.length === 1 ? 'person' : 'people'}</p><ul>${a.people.map((p) => person(a.name, p)).join('')}</ul></section>`;
+  const art = (a) => `<section class="article-row" aria-labelledby="art-${esc(String(articles.indexOf(a)))}"><h2 id="art-${esc(String(articles.indexOf(a)))}">${esc(a.name)}</h2><p class="small muted">goes to: ${esc(a.host)}; for ${a.people.length} ${a.people.length === 1 ? 'person' : 'people'} (${decided(a.people)})</p><ul>${a.people.map((p) => person(a.name, p)).join('')}</ul></section>`;
   return `<h1>Articles at ${esc(g.name)}</h1>
   <p class="lead">Each article once, who it is for and why. Send or Skip here is the same tick as on their page; nothing is sent from here.</p>
   <p><a href="#/event/${enc(id)}">Back to the event</a></p><span class="warn" id="art-error" role="alert"></span>
@@ -158,5 +162,23 @@ export function todayLine(v, { now = Date.now() } = {}) {
 
 // What Ask may be given on these pages: the rows the page shows, nothing else.
 export function eventAskRecords(v, id, { now = Date.now() } = {}) {
-  return eventBatch(v, id, { now }).map((r) => ({ kind: 'person met', data: { name: r.name, company: r.org, next_step: r.next.step, waits_on: WHO[r.next.who], due: dueWords(r.due), ...Object.fromEntries(['debrief', 'articles', 'follow-up', 'materials'].map((k) => [k, stateLabel(r.strands[k].state)])) } }));
+  return eventBatch(v, id, { now }).map((r) => ({ kind: 'person met', data: { name: r.name, company: r.org, next_step: r.next.step, waits_on: WHO[r.next.who], due: dueWords(r.due), ...Object.fromEntries(['debrief', 'articles', 'follow-up', 'materials'].map((k) => [k, stateLabel(r.strands[k].state)])), materials_asked: materialRequests(v, id, r.slug).length } }));
+}
+
+// R38-6 (ux S4; crm.security gen 4's rules): what was asked for this person, its state, Cancel for Dinis's own open ones,
+// and "Ask for an infographic, a deck or a page" (what, why; for whom is this person). Each write through the confirm step.
+export function materialsBlock(v, g, m, { canSet = true } = {}) {
+  const rs = materialRequests(v, g.id, m.slug), K = Object.fromEntries(MATERIAL_KINDS.map((k) => [k.id, k.label]));
+  const row = (r) => `<li class="mat-req" data-id="${esc(r.id)}"><strong>${esc(K[r.kind])}</strong>: ${esc(r.what)} <span class="small muted">(why: ${esc(r.why)}; asked by ${esc(r.by)}, ${esc(day(r.at))})</span>
+    ${r.delivered ? `<p class="small">Delivered: <code>${esc(r.delivered.file)}</code> (by ${esc(r.delivered.by)}, ${esc(day(r.delivered.at))}). Tick it under Articles and materials.</p>` : `<p class="small">Asked; the designer agent makes it.${canSet ? ` <button type="button" class="quiet small" data-mat-cancel="${esc(r.id)}">Cancel this request</button>` : ''}</p>`}</li>`;
+  const form = canSet ? `<details class="mat-ask"><summary>Ask for an infographic, a deck or a page</summary>
+  <form id="mat-form" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}">
+    <fieldset><legend>What kind</legend>${MATERIAL_KINDS.map((k, i) => `<label><input type="radio" name="mat-kind" value="${k.id}"${i ? '' : ' checked'}> ${esc(k.label)}</label>`).join(' ')}</fieldset>
+    <p><label for="mat-what">What it should show</label><br><textarea id="mat-what" name="what" maxlength="500" rows="3" required></textarea></p>
+    <p><label for="mat-why">Why it helps them</label><br><textarea id="mat-why" name="why" maxlength="500" rows="2" required></textarea></p>
+    <p class="small muted">Spend: ${esc(SPEND)}. Anything paid is quoted to you first.</p>
+    <p><button type="submit">Ask for it</button> <span class="warn" role="alert"></span></p></form></details>` : '';
+  if (!rs.length && !form) return '';
+  return `<section aria-labelledby="mat-h" class="materials" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}"><h2 id="mat-h">Materials asked for</h2>
+  ${rs.length ? `<ul>${rs.map(row).join('')}</ul>` : '<p class="muted">Nothing asked for yet.</p>'}<span class="warn" id="mat-error" role="alert"></span>${form}</section>`;
 }

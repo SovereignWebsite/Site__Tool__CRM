@@ -343,13 +343,13 @@ test('R38-3: Overdue filter, sort by due (overdue first, soonest, none last, tie
   assert.equal(EVV.eventAskRecords(v, 'days-2026-12-08', { now: NOW }).find((x) => x.data.name === 'bo-b Example').data.due, '10 Dec 2026, overdue by 1 day');
 });
 
-test('R38-3: events has an agent view (out of VIEW_EXEMPT), with its counts and the one write it allows', () => {
+test('R38-3: events has an agent view (out of VIEW_EXEMPT), with its counts and the writes it allows', () => {
   assert.ok(CRM.VIEW_PAGES.includes('events')); assert.ok(!('events' in CRM.VIEW_EXEMPT));
   const v = CRM.readVault({ ...base(), 'crm/follow-up/days-2026-12-08/bo-b.json': dueRec('days-2026-12-08', 'bo-b', '2026-12-10') });
   const view = CRM.pageView(v, 'events', { now: NOW });
   assert.equal(view.schema, 'crm.view/1'); assert.equal(view.links.human, '#/events');
   assert.equal(view.summary.line, '1 event, 3 met, 1 waiting for you, 1 overdue (today 2026-12-11)');
-  assert.deepEqual(view.actions.map((a) => [a.id, a.who, a.via]), [['due', 'Dinis', 'dueFile, clearDueFile']]);
+  assert.deepEqual(view.actions.map((a) => [a.id, a.who, a.via]), [['due', 'Dinis', 'dueFile, clearDueFile'], ['materials', 'Dinis', 'materialRequestFile, cancelMaterialFile']]);
   assert.equal(view.data[0].rows.find((r) => r.id === 'bo-b').due_state, 'overdue');
   const md = CRM.viewMarkdown(view);
   assert.match(md, /crm\/follow-up\/<event-id>\/<slug>\.json/); assert.ok(!md.includes('# raw'), 'no notes text');
@@ -875,5 +875,102 @@ test('security R38-5: a tick from the articles page changes only that item; two 
   assert.throws(() => EV.articleTickFile(CRM.readVault(files), EID, 'zz-z', '2026-12-09/article-one.md', 'send', { by: 'Dinis', at: '2026-12-09T16:00:00Z' }), /not met/);
   const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
   assert.match(app, /if \(slug === '_articles'\) return EVV\.eventArticlesPage/);
-  assert.match(app, /every other tick and the first-or-second choice stay as they are\.<\/p><pre tabindex="0">\$\{esc\(files\[0\]\.text\)\}<\/pre>/, 'the whole resulting file in the confirm step');
+  assert.match(app, /every other tick and the first-or-second choice stay as they are\.<\/p>\$\{EV\.followUpMade\(V, e, li\.dataset\.slug\) \? `<p>\$\{esc\(EV\.MADE_NOTE\)\}<\/p>` : ''\}<pre tabindex="0">\$\{esc\(files\[0\]\.text\)\}<\/pre>/, 'the whole resulting file in the confirm step');
+});
+
+// R38-6, L4 materials requests (ux S4; conductor gen 11 15:53 UTC; crm.security gen 4's rules, Site__Agent__Security
+// 3ee7bfb). Made-up people and words only.
+const MR = 'mr-0000000a', MRP = `crm/materials/${EID}/ana-a/${MR}.json`, MRD = MRP.replace(/\.json$/, '.delivered.json');
+const ask6 = (more = {}) => ({ v: 1, id: MR, event: EID, person: 'ana-a', kind: 'infographic', what: 'Their three agent roles on one page', why: 'She asked how the cell splits work', spend: EV.SPEND, by: 'Dinis', at: '2026-12-09T16:10:00Z', ...more });
+const mk6 = (v, more = {}) => EV.materialRequestFile(v, EID, 'ana-a', { id: MR, kind: 'deck', what: 'A short deck on keys', why: 'He asked', by: 'Dinis', at: '2026-12-09T16:10:00Z', ...more });
+
+test('R38-6: a materials request is one new file with the fixed spend line, never an overwrite', () => {
+  const v = CRM.readVault(l4());
+  const f = mk6(v);
+  assert.equal(f.path, MRP);
+  assert.deepEqual(JSON.parse(f.text), { v: 1, id: MR, event: EID, person: 'ana-a', kind: 'deck', what: 'A short deck on keys', why: 'He asked', spend: 'none without Dinis\'s quote and yes', by: 'Dinis', at: '2026-12-09T16:10:00Z' });
+  assert.throws(() => mk6(CRM.readVault(l4({ [MRP]: j(ask6()) }))), /already there/);
+  assert.throws(() => mk6(CRM.readVault(l4({ [MRD]: j({ v: 1, file: '2026-12-09/deck-x.svg', by: 'designer', at: '2026-12-09T17:00:00Z' }) }))), /already there/, 'a delivery alone also refuses the id');
+  for (const [more, re] of [[{ id: 'mr-x' }, /page can name/], [{ id: '../x' }, /page can name/], [{ kind: 'video' }, /kind/], [{ what: '' }, /what is empty/], [{ what: 'a'.repeat(501) }, /longer than 500/],
+    [{ why: 'hidden‮here' }, /cannot see/], [{ why: 'bell\u0007' }, /control/], [{ by: '' }, /who asked/], [{ at: 'today' }, /ISO/]]) assert.throws(() => mk6(v, more), re, JSON.stringify(more));
+  assert.throws(() => EV.materialRequestFile(v, EID, 'zz-z', { id: MR, kind: 'deck', what: 'w', why: 'y', by: 'Dinis', at: '2026-12-09T16:10:00Z' }), /not met/);
+  assert.throws(() => EV.materialRequestFile(v, 'nope', 'ana-a', { id: MR, kind: 'deck', what: 'w', why: 'y', by: 'Dinis', at: '2026-12-09T16:10:00Z' }), /no such event/);
+});
+
+test('security R38-6: a request is checked on read; anything else is a warning and not used, never a throw', () => {
+  const p = (id) => `crm/materials/${EID}/ana-a/${id}.json`;
+  const v = CRM.readVault(l4({ [p('mr-00000001')]: j(ask6({ id: 'mr-00000001', extra: 1 })), [p('mr-00000002')]: j(ask6({ id: 'mr-00000002', spend: 'whatever it costs' })),
+    [p('mr-00000003')]: j(ask6()), [p('mr-00000004')]: '{', [p('mr-00000005')]: j(ask6({ id: 'mr-00000005', v: 2 })),
+    [`crm/materials/${EID}/zz-z/mr-00000006.json`]: j(ask6({ id: 'mr-00000006', person: 'zz-z' })), [`crm/materials/${EID}/ana-a/notes.txt`]: 'x', [p(MR)]: j(ask6()) }));
+  assert.deepEqual(EV.materialRequests(v, EID, 'ana-a').map((r) => r.id), [MR]);
+  const w = EV.gatheringWarnings(v).filter((x) => /materials/.test(x)).join('\n');
+  for (const why of ['fields a materials request does not have', 'spend line is not the fixed one', 'its id is not the one in its path', 'could not be read', 'v must be 1', 'someone not met', 'not a request']) assert.match(w, new RegExp(why), why);
+});
+
+test('security R38-6: a delivery is checked hard, names a file already in their folder, and never changes the request', () => {
+  const del = (more = {}) => j({ v: 1, file: '2026-12-09/deck-x.svg', by: 'designer', at: '2026-12-09T17:00:00Z', ...more });
+  const ok = CRM.readVault(l4({ [MRP]: j(ask6()), [MRD]: del() }));
+  const r = EV.materialRequests(ok, EID, 'ana-a')[0];
+  assert.deepEqual(r.delivered, { file: '2026-12-09/deck-x.svg', by: 'designer', at: '2026-12-09T17:00:00Z' });
+  assert.equal(r.what, ask6().what, 'the request stays as asked');
+  for (const [d, why] of [[del({ note: 'x' }), 'fields a delivery does not have'], [del({ file: '2026-12-09/notes.md' }), 'not among their materials'], [del({ file: 'days/2026-12-09/people/ana-a/deck-x.svg' }), 'not among their materials'], [del({ v: 0 }), 'v must be 1'], ['{', 'could not be read']]) {
+    const v = CRM.readVault(l4({ [MRP]: j(ask6()), [MRD]: d }));
+    assert.equal(EV.materialRequests(v, EID, 'ana-a')[0].delivered, null, why);
+    assert.ok(EV.gatheringWarnings(v).some((x) => x.includes(why) && x.endsWith(MRD)), why);
+  }
+  assert.ok(EV.gatheringWarnings(CRM.readVault(l4({ [MRD]: del() }))).some((x) => /no request beside it/.test(x)), 'a delivery alone is said, not used');
+  assert.throws(() => EV.cancelMaterialFile(ok, EID, 'ana-a', MR, { by: 'Dinis' }), /already delivered/);
+});
+
+test('security R38-6: Cancel deletes one file, Dinis\'s own open request only', () => {
+  const v = CRM.readVault(l4({ [MRP]: j(ask6()) }));
+  assert.deepEqual(EV.cancelMaterialFile(v, EID, 'ana-a', MR, { by: 'Dinis' }), { path: MRP, text: null });
+  assert.throws(() => EV.cancelMaterialFile(v, EID, 'ana-a', MR, { by: 'Someone Else' }), /Only the person who asked/);
+  assert.throws(() => EV.cancelMaterialFile(v, EID, 'ana-a', 'mr-0000000b', { by: 'Dinis' }), /no such request/);
+  assert.throws(() => EV.cancelMaterialFile(v, EID, 'ana-a', '../../x', { by: 'Dinis' }), /page can name/);
+});
+
+test('R38-6: the Materials strand and their page show what was asked; Cancel only on an open one; read only without access', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const v = CRM.readVault({ ...base(), [`crm/materials/${EID}/bo-b/${MR}.json`]: j(ask6({ person: 'bo-b', what: '<img src=x onerror=alert(1)>' })) });
+  const bo = EV.gatheringPeople(v, EID).find((m) => m.slug === 'bo-b');
+  assert.deepEqual([EV.strands(v, bo).materials.state, EV.strands(v, bo).materials.why], ['making', '1 asked for, the designer agent makes it']);
+  const page = EVV.eventPersonPage(v, EID, 'bo-b', { now: NOW });
+  assert.match(page, /<h2 id="mat-h">Materials asked for<\/h2>/); assert.match(page, /data-mat-cancel="mr-0000000a"/); assert.ok(!page.includes('<img'), 'escaped');
+  assert.match(page, /Spend: none without Dinis&#39;s quote and yes\. Anything paid is quoted to you first\./);
+  const ro = EVV.eventPersonPage(v, EID, 'bo-b', { now: NOW, canSet: false });
+  assert.ok(!ro.includes('data-mat-cancel') && !ro.includes('mat-form'), 'no writes without access');
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  assert.match(app, /A request for the designer agent\. Anything paid is quoted to you first\. Only this file is written\.<\/p><pre tabindex="0">\$\{esc\(files\[0\]\.text\)\}<\/pre>/, 'the whole file in the confirm step');
+  assert.match(app, /EV\.cancelMaterialFile\(V, sec\.dataset\.event, sec\.dataset\.slug, b\.dataset\.matCancel, \{ by: me\(\) \}\)/);
+});
+
+test('security R38-6: what, why and the delivery stay off Ask, the tools and the agent view; Ask gets a count only', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const { makeReadTools } = await import('../llm/tools.mjs');
+  const W = 'WHAT-MARKER-6b1', Y = 'WHY-MARKER-6b2';
+  const v = CRM.readVault(l4({ [MRP]: j(ask6({ what: W, why: Y })), [MRD]: j({ v: 1, file: '2026-12-09/deck-x.svg', by: 'designer', at: '2026-12-09T17:00:00Z' }) }));
+  const asks = EVV.eventAskRecords(v, EID);
+  assert.equal(asks.find((r) => r.data.name === 'Ana Example').data.materials_asked, 1);
+  const outs = [asks, CRM.pageView(v, 'events', { now: NOW }), CRM.viewMarkdown(CRM.pageView(v, 'events', { now: NOW }))];
+  for (const t of makeReadTools({ v, crm: CRM, now: NOW })) outs.push(await t.run({ stage: '', name_or_id: 'Acme Example', open_only: false, id: 'x', name: 'Ana', days: 30 }));
+  for (const o of outs) { const s = JSON.stringify(o); assert.ok(!s.includes(W) && !s.includes(Y) && !s.includes('"designer"') && !s.includes(MRD), 'no request text or delivery'); }
+});
+
+test('qa Q23: with "In a second message" chosen, the first follow-up does not carry the links', () => {
+  const v = CRM.readVault(l4({ [PK]: pick([{ file: '2026-12-09/article-one.md', choice: 'send', order: 0 }], { placement: 'second' }) }));
+  assert.ok(EV.assembleFollowUp(v, EID, 'ana-a').problems.includes('You chose to keep the links for a second message.'));
+  assert.throws(() => EV.followUpDraftFiles(v, EID, 'ana-a', { id: 'fu-00000001', at: '2026-12-09T16:00:00Z', by: 'Dinis' }), /second message/);
+});
+
+test('ux gen 5 (R38-5 additions): a tick after their follow-up is made says it does not change; counts say who decided', async () => {
+  const files = r5({ [PK]: pick([{ file: '2026-12-09/article-one.md', choice: 'send', order: 0 }], { placement: 'first' }) });
+  assert.equal(EV.followUpMade(CRM.readVault(files), EID, 'ana-a'), false);
+  assert.equal(EV.followUpMade(CRM.readVault(draft({ ...files }, '2026-12-09T16:00:00Z')), EID, 'ana-a'), true);
+  assert.equal(EV.followUpMade(CRM.readVault(draft({ ...files }, '2026-12-01T16:00:00Z')), EID, 'ana-a'), false, 'a draft from before the event is not this follow-up');
+  assert.match(EV.MADE_NOTE, /^Their follow-up is already made with the earlier ticks; it does not change\. Make it again from their page if you want this in it\.$/);
+  const EVV = await import('../site/events-view.mjs');
+  assert.match(EVV.eventArticlesPage(CRM.readVault(files), EID), /Agents in a cell<\/h2><p class="small muted">goes to: news\.example\.com; for 2 people \(1 send, 1 not decided\)<\/p>/);
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  assert.match(app, /to skip\. Only this file is written\.\$\{EV\.followUpMade\(V, e, slug\) \? ` \$\{EV\.MADE_NOTE\}` : ''\}/);
 });
