@@ -108,7 +108,7 @@ async function open(browser, width) {
       check(tag, 'axe: materials form clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.click('#mat-form button[type="submit"]'); await p.waitForFunction(() => /Ask for this\?/.test(document.querySelector('#pending')?.textContent || ''));
       const mt = await p.locator('#pending').textContent();
-      check(tag, 'materials: Ask asks first and shows the whole request file', /crm\/materials\/days-2026-12-08\/dee-d\/mr-[0-9a-f]{8}\.json/.test(mt) && /"kind": "deck"/.test(mt) && /Anything paid is quoted to you first/.test(mt) && /"spend": "none without Dinis's quote and yes"/.test(mt), mt.slice(0, 300));
+      check(tag, 'materials: Ask asks first and shows the whole request file', /crm\/materials\/days-2026-12-08\/dee-d\/mr-[0-9a-f]{8}\.json/.test(mt) && /"kind": "deck"/.test(mt) && /Anything paid is quoted to Dinis first/.test(mt) && /"spend": "none without Dinis's quote and yes"/.test(mt), mt.slice(0, 300));
       // R38-5: the articles at the event, each once, with who it is for; a tick asks first and shows the whole file.
       await p.goto(`${ORIGIN}/#/event/days-2026-12-08`); await p.waitForSelector('#main h1');
       await p.click('a[href="#/event/days-2026-12-08/_articles"]'); await p.waitForSelector('.article-row');

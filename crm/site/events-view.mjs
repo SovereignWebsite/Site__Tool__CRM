@@ -176,7 +176,7 @@ export function materialsBlock(v, g, m, { canSet = true } = {}) {
     <fieldset><legend>What kind</legend>${MATERIAL_KINDS.map((k, i) => `<label><input type="radio" name="mat-kind" value="${k.id}"${i ? '' : ' checked'}> ${esc(k.label)}</label>`).join(' ')}</fieldset>
     <p><label for="mat-what">What it should show</label><br><textarea id="mat-what" name="what" maxlength="500" rows="3" required></textarea></p>
     <p><label for="mat-why">Why it helps them</label><br><textarea id="mat-why" name="why" maxlength="500" rows="2" required></textarea></p>
-    <p class="small muted">Spend: none until you have a quote and say yes. Anything paid is quoted to you first.</p>
+    <p class="small muted">Spend: none until Dinis has a quote and says yes. Anything paid is quoted to Dinis first.</p>
     <p><button type="submit">Ask for it</button> <span class="warn" role="alert"></span></p></form></details>` : '';
   if (!rs.length && !form) return '';
   return `<section aria-labelledby="mat-h" class="materials" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}"><h2 id="mat-h">Materials asked for</h2>

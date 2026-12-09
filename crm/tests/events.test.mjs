@@ -937,11 +937,11 @@ test('R38-6: the Materials strand and their page show what was asked; Cancel onl
   assert.deepEqual([EV.strands(v, bo).materials.state, EV.strands(v, bo).materials.why], ['making', '1 asked for, the designer agent makes it']);
   const page = EVV.eventPersonPage(v, EID, 'bo-b', { now: NOW });
   assert.match(page, /<h2 id="mat-h">Materials asked for<\/h2>/); assert.match(page, /data-mat-cancel="mr-0000000a"/); assert.ok(!page.includes('<img'), 'escaped');
-  assert.match(page, /Spend: none until you have a quote and say yes\. Anything paid is quoted to you first\./);
+  assert.match(page, /Spend: none until Dinis has a quote and says yes\. Anything paid is quoted to Dinis first\./);
   const ro = EVV.eventPersonPage(v, EID, 'bo-b', { now: NOW, canSet: false });
   assert.ok(!ro.includes('data-mat-cancel') && !ro.includes('mat-form'), 'no writes without access');
   const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
-  assert.match(app, /A request for the designer agent\. Anything paid is quoted to you first\. Only this file is written\.<\/p><pre tabindex="0">\$\{esc\(files\[0\]\.text\)\}<\/pre>/, 'the whole file in the confirm step');
+  assert.match(app, /A request for the designer agent\. Anything paid is quoted to Dinis first\. Only this file is written\.<\/p><pre tabindex="0">\$\{esc\(files\[0\]\.text\)\}<\/pre>/, 'the whole file in the confirm step');
   assert.match(app, /EV\.cancelMaterialFile\(V, sec\.dataset\.event, sec\.dataset\.slug, b\.dataset\.matCancel, \{ by: me\(\) \}\)/);
 });
 

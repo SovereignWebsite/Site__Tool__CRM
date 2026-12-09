@@ -1394,7 +1394,7 @@ function wireCrud() {
   // R38-6: a materials request (one new file, shown whole) and Cancel (deletes Dinis's own open one), each through the confirm step.
   $('#mat-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target, e = f.dataset.event, slug = f.dataset.slug;
     let files; try { if (!me()) return askName(); files = [EV.materialRequestFile(V, e, slug, { id: newId('mr'), kind: f.querySelector('input[name="mat-kind"]:checked')?.value || '', what: $('#mat-what').value, why: $('#mat-why').value, by: me(), at: nowIso() })]; } catch (err) { f.querySelector('.warn').textContent = err.message; return; }
-    ask('Ask for this?', () => files, `<p>A request for the designer agent. Anything paid is quoted to you first. Only this file is written.</p><pre tabindex="0">${esc(files[0].text)}</pre>`); });
+    ask('Ask for this?', () => files, `<p>A request for the designer agent. Anything paid is quoted to Dinis first. Only this file is written.</p><pre tabindex="0">${esc(files[0].text)}</pre>`); });
   for (const b of document.querySelectorAll('[data-mat-cancel]')) b.addEventListener('click', () => { const sec = b.closest('section');
     let files; try { if (!me()) return askName(); files = [EV.cancelMaterialFile(V, sec.dataset.event, sec.dataset.slug, b.dataset.matCancel, { by: me() })]; } catch (err) { sec.querySelector('#mat-error').textContent = err.message; return; }
     ask('Cancel this request?', () => files, '<p>The request is removed; the vault keeps it in its history. Only this file changes.</p>'); });
