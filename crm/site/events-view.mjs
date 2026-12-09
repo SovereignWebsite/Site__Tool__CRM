@@ -1,7 +1,7 @@
 // R38-2: the event batch view (S1) and one person's Communication block (S2), read only (cl-2.crm.ux gen 4's flows,
 // Site__Agent__UX 8ba86a5, section 2). HTML from the vault as read; nothing here reads the page, the network or writes.
 // app.js routes #/events, #/event/<id> and #/event/<id>/<slug> here. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { gatherings, gatheringPeople, strands, eventBatch, STRANDS, STRAND_STATES } from './events.mjs';
+import { gatherings, gatheringPeople, gatheringWarnings, strands, eventBatch, STRANDS, STRAND_STATES } from './events.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -17,11 +17,18 @@ function marks(s) {
     return `<span class="strand-mark st-${esc(st)}" title="${esc(k.label)}: ${esc(stateLabel(st))}"><span aria-hidden="true">${esc(k.label[0])}</span><span class="sr-only">${esc(k.label)}: ${esc(stateLabel(st))}</span></span>`; }).join('')}</span>`;
 }
 
+// What could not be used under days/ or crm/gatherings/, said under the lead line so nothing drops silently (qa Q11, Q12).
+function warningsHtml(v) {
+  const w = gatheringWarnings(v);
+  if (!w.length) return '';
+  return `<details class="event-warnings"><summary class="warn">${w.length} ${w.length === 1 ? 'thing' : 'things'} in the vault not shown here</summary><ul class="small">${w.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
+}
+
 // #/events: every event in the vault, with its counts. One event opens straight into its batch view (app.js).
 export function eventsPage(v) {
   const gs = gatherings(v);
-  if (!gs.length) return `<h1>Events</h1><p class="muted">No events in this vault yet. An event agent's day folders (days/&lt;date&gt;/people/) or an event record (crm/gatherings/&lt;id&gt;.json) show here.</p>`;
-  return `<h1>Events</h1><ul class="event-list">${gs.map((g) => { const rows = eventBatch(v, g.id), mine = rows.filter((r) => r.next.who === 'you').length;
+  if (!gs.length) return `<h1>Events</h1>${warningsHtml(v)}<p class="muted">No events in this vault yet. An event agent's day folders (days/&lt;date&gt;/people/) or an event record (crm/gatherings/&lt;id&gt;.json) show here.</p>`;
+  return `<h1>Events</h1>${warningsHtml(v)}<ul class="event-list">${gs.map((g) => { const rows = eventBatch(v, g.id), mine = rows.filter((r) => r.next.who === 'you').length;
     return `<li><a href="#/event/${enc(g.id)}">${esc(g.name)}</a> <span class="muted">${esc(dates(g))}: ${rows.length} ${rows.length === 1 ? 'person' : 'people'}, ${mine} waiting for you</span></li>`; }).join('')}</ul>`;
 }
 
@@ -36,7 +43,7 @@ export function eventPage(v, id, { filter = '' } = {}) {
   const row = (r) => `<tr><td><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a></td><td>${esc(r.org)}</td><td>${marks(r.strands)}</td><td>${esc(r.next.step)} <span class="small muted">(${esc(WHO[r.next.who])})</span></td><td class="muted">not set yet</td></tr>`;
   const card = (r) => `<li class="event-card"><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a><span class="small muted"> ${esc(r.org)}</span><br><strong>${esc(r.next.step)}</strong> <span class="small muted">(${esc(WHO[r.next.who])})</span><br>${marks(r.strands)}</li>`;
   return `<h1>${esc(g.name)}</h1>
-  <p class="lead">${esc(dates(g))}${g.where ? `, ${esc(g.where)}` : ''}: ${all.length} ${all.length === 1 ? 'person' : 'people'}, ${mine} waiting for you. Read only: nothing is sent from here.</p>${derived}
+  <p class="lead">${esc(dates(g))}${g.where ? `, ${esc(g.where)}` : ''}: ${all.length} ${all.length === 1 ? 'person' : 'people'}, ${mine} waiting for you. Read only: nothing is sent from here.</p>${derived}${warningsHtml(v)}
   ${chips}
   <p class="small muted">Marks: D debrief, A articles, F follow-up, M materials, S status. Due dates come next.</p>
   ${rows.length ? `<div class="scroll event-table"><table class="grid"><thead><tr><th>Name</th><th>Company</th><th>Strands</th><th>Next step</th><th>Due</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>

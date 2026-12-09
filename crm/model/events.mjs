@@ -7,16 +7,44 @@ import { outbox, isoSeconds } from './crm.mjs';
 import { pathSteps } from './path.mjs';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/; // the event agents' slugs, also the shared people/<slug>.json id
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?Z$/;
+
+// What readVault kept (v.day_files: path to .json text, other files by name only), read once per vault: event records,
+// day folders and every path that could not be used, so nothing under days/ or crm/gatherings/ is dropped silently (qa Q11,
+// Q12). A day counts only when it is a real date (Q14).
+const realDay = (d) => DAY.test(d || '') && !Number.isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
+const parse = (t) => { try { return { record: typeof t === 'string' ? JSON.parse(t) : t }; } catch (e) { return { error: e?.name || 'Error' }; } };
+const READ = new WeakMap();
+export function dayData(v) {
+  if (READ.has(v)) return READ.get(v);
+  const out = { records: [], unreadable: [], days: [], skipped: [] }, days = new Map(), files = v.day_files || {};
+  for (const p of Object.keys(files).sort()) {
+    const g = /^crm\/gatherings\/([^/]+)\.json$/.exec(p);
+    if (g) { const r = parse(files[p]); r.error ? out.unreadable.push({ path: p, error: r.error }) : out.records.push(r.record); continue; }
+    if (p.startsWith('crm/gatherings/')) { out.skipped.push({ path: p, why: 'not an event record (crm/gatherings/<id>.json)' }); continue; }
+    const m = /^days\/([^/]+)\/people\/([^/]+)\/([^/]+)$/.exec(p);
+    if (!m) { if (/^days\/[^/]+\/people\//.test(p)) out.skipped.push({ path: p, why: 'nested deeper than days/<date>/people/<slug>/<file>' }); continue; }
+    if (!realDay(m[1])) { out.skipped.push({ path: p, why: `${m[1]} is not a date` }); continue; }
+    if (!SLUG.test(m[2])) { out.skipped.push({ path: p, why: `${m[2]} is not a slug (lower-case letters, digits and -)` }); continue; }
+    const k = `${m[1]}/${m[2]}`, d = days.get(k) || { day: m[1], slug: m[2], record: null, files: [] };
+    d.files.push(m[3]);
+    if (m[3] === 'record.json') { const r = parse(files[p]); if (r.error) d.error = r.error; else d.record = r.record; }
+    days.set(k, d);
+  }
+  out.days = [...days.values()];
+  READ.set(v, out);
+  return out;
+}
 
 // An event record, crm/gatherings/<id>.json, schema crm.gathering/1 (crm.event/1 is the page's observability event):
 // { schema, id, name, starts, ends (YYYY-MM-DD, inclusive), where?, added_by, added_at }. Its people are the day folders
 // days/<date>/people/<slug>/ whose date falls in starts..ends (the event agents' layout: record.json, notes.md, draft.md).
 export function gatheringWarnings(v) {
-  const w = [];
-  for (const [i, g] of (v.gatherings || []).entries()) {
+  const w = [], dd = dayData(v);
+  for (const u of dd.unreadable) w.push(`${u.path}: could not be read (${u.error}); it is not used`);
+  for (const [i, g] of dd.records.entries()) {
     const who = `gathering ${g?.id || i + 1}`;
     if (g?.schema !== 'crm.gathering/1') w.push(`${who}: schema must be crm.gathering/1`);
     if (!ID.test(g?.id || '')) w.push(`${who}: id must be letters, digits, - or _`);
@@ -26,6 +54,11 @@ export function gatheringWarnings(v) {
     if (!String(g?.added_by || '').trim()) w.push(`${who}: added_by is missing`);
     if (!ISO.test(g?.added_at || '')) w.push(`${who}: added_at must be an ISO time`);
   }
+  for (const s of dd.skipped) w.push(`${s.path}: skipped, ${s.why}`);
+  const gs = gatherings(v).filter((g) => !g.derived);
+  if (gs.length) for (const day of [...new Set(dd.days.map((d) => d.day))].sort()) {
+    if (!gs.some((g) => day >= g.starts && day <= g.ends)) { const n = dd.days.filter((d) => d.day === day).length; w.push(`days/${day}/: ${n} ${n === 1 ? 'person' : 'people'} in no event (no event record covers ${day})`); }
+  }
   return w;
 }
 
@@ -33,11 +66,11 @@ export function gatheringWarnings(v) {
 // (named by its dates, ux gen 4: a vault's name means nothing in an event list) and says so: Dinis sees his people now, and the view asks
 // for the record rather than inventing a name or dates.
 export function gatherings(v) {
-  const ok = (v.gatherings || []).filter((g) => g?.schema === 'crm.gathering/1' && ID.test(g.id || '') && DAY.test(g.starts || '') && DAY.test(g.ends || '') && g.ends >= g.starts)
+  const ok = dayData(v).records.filter((g) => g?.schema === 'crm.gathering/1' && ID.test(g.id || '') && DAY.test(g.starts || '') && DAY.test(g.ends || '') && g.ends >= g.starts)
     .map((g) => ({ id: g.id, name: String(g.name || g.id), starts: g.starts, ends: g.ends, where: g.where ? String(g.where) : '', derived: false, source: { by: g.added_by || '', at: g.added_at || '' } }))
     .sort((a, b) => a.starts.localeCompare(b.starts) || a.name.localeCompare(b.name));
   if (ok.length) return ok;
-  const days = [...new Set((v.days || []).map((d) => d.day))].sort();
+  const days = [...new Set(dayData(v).days.map((d) => d.day))].sort();
   if (!days.length) return [];
   return [{ id: 'days', name: derivedName(days[0], days.at(-1)), starts: days[0], ends: days.at(-1), where: '', derived: true, source: { by: 'the day folders', at: '' } }];
 }
@@ -52,17 +85,18 @@ export function derivedName(a, b) {
 }
 
 // The people met at one event: one entry per slug (a person met on two days is one entry, their first day kept, every
-// day listed). The shared record people/<slug>.json is joined by slug; record.json is the day agent's (bh.person/1).
+// day listed; the first record.json that parses is kept). The shared record people/<slug>.json is joined by slug; record.json is the day agent's (bh.person/1).
 export function gatheringPeople(v, id) {
   const g = gatherings(v).find((x) => x.id === id);
   if (!g) return [];
   const bySlug = new Map();
-  for (const d of (v.days || []).filter((x) => x.day >= g.starts && x.day <= g.ends).sort((a, b) => a.day.localeCompare(b.day))) {
-    const had = bySlug.get(d.slug);
-    if (had) { had.days.push(d.day); for (const f of d.files) if (!had.files.includes(`${d.day}/${f}`)) had.files.push(`${d.day}/${f}`); continue; }
-    bySlug.set(d.slug, { slug: d.slug, day: d.day, days: [d.day], record: d.record, error: d.error || '', files: d.files.map((f) => `${d.day}/${f}`), person: (v.people || []).find((p) => p.id === d.slug) || null });
+  for (const d of dayData(v).days.filter((x) => x.day >= g.starts && x.day <= g.ends).sort((a, b) => a.day.localeCompare(b.day))) {
+    const had = bySlug.get(d.slug), errors = d.error ? [`${d.day}: ${d.error}`] : [];
+    if (had) { had.days.push(d.day); had.errors.push(...errors); had.record ||= d.record; for (const f of d.files) if (!had.files.includes(`${d.day}/${f}`)) had.files.push(`${d.day}/${f}`); continue; }
+    bySlug.set(d.slug, { slug: d.slug, day: d.day, days: [d.day], record: d.record, errors, files: d.files.map((f) => `${d.day}/${f}`), person: (v.people || []).find((p) => p.id === d.slug) || null });
   }
-  return [...bySlug.values()];
+  // The first record that parses is kept (qa Q13); errors stay per day, said only when no day's record could be read.
+  return [...bySlug.values()].map((m) => ({ ...m, error: m.record ? '' : m.errors.join('; ') }));
 }
 
 // The five strands (ux gen 4, section 1) and their states. Labels are the view's words.

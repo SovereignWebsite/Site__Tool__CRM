@@ -2044,7 +2044,7 @@ DR.installDrawerKeys();
 function eventsRoute() {
   if (!V) return '<h1>Events</h1><p class="muted">Open a vault first.</p>';
   const gs = EV.gatherings(V);
-  return gs.length === 1 ? EVV.eventPage(V, gs[0].id) : EVV.eventsPage(V);
+  return gs.length === 1 ? EVV.eventPage(V, gs[0].id) : EVV.eventsPage(V); // either page says what was not shown (qa Q11)
 }
 function eventRoute(id, slug, query) {
   if (!V) return '<h1>Events</h1><p class="muted">Open a vault first.</p>';
