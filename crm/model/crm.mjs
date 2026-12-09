@@ -255,7 +255,7 @@ export const SECTIONS = [
   { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' },
   { id: 'outbox', title: 'Outbox' }, { id: 'import', title: 'Import' }, { id: 'threads', title: 'Unlinked threads' },
   { id: 'inbox', title: 'Inbox' }, { id: 'calendar', title: 'Calendar' }, { id: 'drive', title: 'Drive' }, { id: 'files', title: 'Files' },
-  { id: 'decisions', title: 'Decisions' },
+  { id: 'decisions', title: 'Decisions' }, { id: 'events', title: 'Events' },
 ];
 export const DEFAULT_SECTIONS = ['today', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads'];
 const SECTION_TITLE = new Map(SECTIONS.map((x) => [x.id, x.title]));
@@ -2778,7 +2778,7 @@ export function waitingOn(v, who = {}) {
 // the pages in VIEW_PAGES; viewMarkdown(view) renders the same rows as Markdown.
 export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions'];
 // Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
-export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
+export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet', events: 'R38: read by crm/model/events.mjs; Ask gets its rows (events-view.mjs eventAskRecords); an agent view comes with R38-3' };
 // The agent view leads with what the human page says in one line, and lists what can be done there (cl-1.crm.sherpa's
 // agent-view walk, via cl-1.conductor.crm, 1 Dec 2026). summary: { line, counts, next: { label, id } | null }, worked out
 // from the view's own data, so it cannot say anything the page does not. actions: [{ id, label, who, writes, via }]:

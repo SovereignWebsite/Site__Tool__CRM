@@ -135,3 +135,17 @@ test('the schema file matches what the model checks', () => {
   assert.deepEqual(s.required, ['schema', 'id', 'name', 'starts', 'ends', 'added_by', 'added_at']);
   assert.deepEqual(EV.STRAND_STATES.map((x) => x.label), ['none yet', 'being made', 'waiting for you', 'ready', 'sent']);
 });
+
+test('the view escapes what the folders hold and links by slug only', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const f = { ...base(), 'days/2026-12-09/people/ev-e/record.json': rec('ev-e', '2026-12-09', { name: '<img src=x onerror=alert(1)>', org: '"Quoted" & Co' }) };
+  const v = CRM.readVault(f);
+  const html = EVV.eventPage(v, 'days') + EVV.eventPersonPage(v, 'days', 'ev-e') + EVV.todayLine(v);
+  assert.ok(!html.includes('<img'), 'no raw markup from a record');
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.match(html, /&quot;Quoted&quot; &amp; Co/);
+  assert.match(EVV.eventPage(v, 'days', { filter: 'bogus' }), /aria-current="true">Everyone/, 'an unknown filter shows everyone');
+  assert.match(EVV.eventPage(v, 'nope'), /No such event/);
+  assert.equal(EVV.todayLine(CRM.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', name: 'T' }) })), '');
+  assert.equal(EVV.eventAskRecords(v, 'days').length, 4);
+});

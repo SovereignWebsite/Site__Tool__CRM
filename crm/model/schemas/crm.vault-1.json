@@ -86,7 +86,8 @@
               "calendar",
               "drive",
               "files",
-              "decisions"
+              "decisions",
+              "events"
             ]
           },
           "title": {

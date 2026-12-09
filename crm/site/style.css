@@ -715,3 +715,16 @@ fieldset.ticks legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 /* A field's edge needs 3:1 against the page (WCAG 1.4.11; design's check, 3 Dec 2026): --line is 1.35:1 in light, so the
    search box takes --muted, which every theme sets for text (4.5:1 or more). */
 input[type=search] { background: var(--bg); color: var(--fg); border: 1px solid var(--muted); border-radius: 6px; padding: 6px 8px; font: inherit; }
+
+/* R38: the event batch view and the Communication block (cl-2.crm.ux gen 4, S1 and S2). States carry words, not colour alone. */
+.strand-marks { display: inline-flex; gap: 2px; }
+.strand-mark { display: inline-block; min-width: 1.5em; text-align: center; border: 1px solid currentColor; border-radius: 3px; font-size: .8em; line-height: 1.4; }
+.strand-mark.st-none { opacity: .55; border-style: dashed; }
+.strand-mark.st-waiting { font-weight: 700; border-width: 2px; }
+.strand-mark.st-sent, .strand-mark.st-ready { text-decoration: underline; }
+.event-cards { display: none; list-style: none; padding: 0; }
+.event-card { border: 1px solid currentColor; border-radius: 6px; padding: .5em .75em; margin: .5em 0; }
+@media (max-width: 640px) { .event-table { display: none; } .event-cards { display: block; } }
+details.strand { border-bottom: 1px solid rgba(127, 127, 127, .35); padding: .35em 0; }
+details.strand summary { cursor: pointer; }
+.strand-name { font-weight: 600; }
