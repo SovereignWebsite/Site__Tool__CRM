@@ -180,17 +180,30 @@ export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind =
 // vault_id: the id of the vault these files came from, when the page knows it (the open vault's own id; cl-1.conductor.crm
 // with cl-1.crm.ontologist, 1 Dec 2026). Absent for the demo and for a twin. Used by checks that need to know where they are.
 // R38-4 (crm.security gen 4, 9 Dec 2026): what readVault keeps of a file under days/, crm/gatherings/ or crm/follow-up/.
-// .json whole; the event agent's draft (draft.md, draft-*.md) whole, as it becomes a follow-up Dinis reads in full; an
-// article's or page's front matter url only (the first --- block, 4 KB at most, one url: line), as {"url"} or {"error"};
-// any other file, its name only.
+// .json whole; the event agent's draft (draft.md, draft-*.md) whole up to 64 KB with no NUL, as it becomes a follow-up
+// Dinis reads in full (else "\u0000" and why, which no kept draft can start with); an article's or page's front matter url
+// only (the first --- block, 4 KB at most, one url: line), checked here (R38-4a) and kept as {"url","host"} (url.href,
+// never the raw line) or {"error"}; any other file, its name only.
+// A link Dinis can see the end of (crm.security gen 4, 2): https, no user or password, an ASCII host that is not punycode,
+// no spaces or control characters, 2048 at most; re-serialised by URL.
+export function checkLink(raw) {
+  const t = String(raw ?? '');
+  if (!t || t.length > 2048 || /[^\x21-\x7e]/.test(t)) return { error: 'its link has spaces, other characters or is too long' };
+  let u; try { u = new URL(t); } catch { return { error: 'its link is not a web address' }; }
+  if (u.protocol !== 'https:') return { error: 'its link is not https' };
+  if (u.username || u.password) return { error: 'its link carries a user name or password' };
+  if (!/^[a-z0-9.-]+$/.test(u.hostname) || /(^|\.)xn--/.test(u.hostname)) return { error: 'its link goes to a host that is not plain ASCII' };
+  return { url: u.href, host: u.hostname };
+}
+export const DRAFT_MAX = 65536;
 function dayFileText(p, t) {
   t = typeof t === 'string' ? t : '';
   if (p.endsWith('.json')) return t;
-  if (/^days\/[^/]+\/people\/[^/]+\/draft(-[^/]*)?\.md$/.test(p)) return t;
+  if (/^days\/[^/]+\/people\/[^/]+\/draft(-[^/]*)?\.md$/.test(p)) return new TextEncoder().encode(t).length > DRAFT_MAX ? '\u0000it is larger than 64 KB' : t.includes('\u0000') ? '\u0000it holds a NUL character' : t;
   if (!/^days\/[^/]+\/people\/[^/]+\/(article|page)-[^/]*\.md$/.test(p)) return '';
   const head = t.slice(0, 4096), m = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(head);
   const urls = m ? m[1].split(/\r?\n/).filter((l) => /^url\s*:/.test(l)) : [];
-  return JSON.stringify(urls.length === 1 ? { url: urls[0].replace(/^url\s*:\s*/, '').trim() } : { error: urls.length ? 'it has more than one url: line' : 'it has no url: in its front matter' });
+  return JSON.stringify(urls.length === 1 ? checkLink(urls[0].replace(/^url\s*:\s*/, '').trim()) : { error: urls.length ? 'it has more than one url: line' : 'it has no url: in its front matter' });
 }
 export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();
