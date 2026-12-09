@@ -2124,7 +2124,14 @@ async function route() {
   if (STALE_NOTE) { addHTML($('#main'), 'afterbegin', `<p class="warn" id="stale-note" role="alert">${esc(STALE_NOTE)}</p>`); STALE_NOTE = ''; } // once, after a write stopped (R17 S4): above his kept change
   if (TOKEN_NOTE) { addHTML($('#main h1'), 'afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
   // Admin's Experiments "Ask to promote" (R13 E4) comes here with ?feedback=open and its words already in the draft.
-  if (new URLSearchParams(query || '').get('feedback') === 'open') { history.replaceState(null, '', location.hash.replace(/([?&])feedback=open&?/, '$1').replace(/[?&]$/, '')); openFeedback(null); }
+  // An Admin page whose Feedback could not load sends the person here with from= (its path) and fromname= (its name),
+  // so "Sent with it" names that page (patch Z1, ux gen 4).
+  const fq = new URLSearchParams(query || '');
+  if (fq.get('feedback') === 'open') {
+    const from = /^\/(admin|workshop)\/[A-Za-z0-9._/-]{0,80}$/.test(fq.get('from') || '') ? { name: fq.get('fromname') || '', path: fq.get('from') } : null;
+    history.replaceState(null, '', location.hash.replace(/([?&])(feedback|from|fromname)=[^&]*/g, '$1').replace(/[?&]+$/, '').replace(/\?&+/, '?').replace(/&&+/g, '&'));
+    openFeedback(null, from);
+  }
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(page); drawVaultHead(page, query); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
@@ -2161,7 +2168,7 @@ $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggl
 addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open aria-controls="fb-dialog" aria-expanded="false">Feedback</button>');
 // No floating Feedback button (cl-4.crm.design, 3 Dec 2026): on phones (up to 640 px) Feedback is the Menu's last item.
 const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
-const openFeedback = (opener) => FBD.openFeedback(opener, { profile: profile(), peopleOnly: fbPeopleOnly(), from: me(), fallback: () => $('#menu-toggle') });
+const openFeedback = (opener, page = null) => FBD.openFeedback(opener, { profile: profile(), peopleOnly: fbPeopleOnly(), from: me(), page, fallback: () => $('#menu-toggle') });
 document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-fb-open]'); if (!b) return; document.body.classList.remove('menu-open'); if (FBD.isOpen()) FBD.close(); else openFeedback(b); }); // pressing Feedback again closes it
 // More, as a dropdown (org-task0087): the button opens and closes its panel; Esc, a click outside and choosing an item
 // close it, and focus goes back to the button (except when an item was chosen: the page then takes focus).

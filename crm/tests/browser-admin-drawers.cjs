@@ -7,7 +7,7 @@
 //     sent" names "Admin, Requests (/admin/requests/)"; Feedback then takes the slot, its "Sent with it" names the
 //     page; Escape closes each and focus goes back to its button; axe finds nothing in either open drawer;
 //   - from 1100 px a kept width that would leave the page under 680 px lies over the page (ux gen 4);
-//   - when the Feedback code cannot load, the page says so and links to /app/.
+//   - when the Feedback code cannot load, the page says so and links to the app's Feedback, which names the page.
 //   node crm/scripts/build-site.mjs && NODE_PATH=<folder with @axe-core/playwright@4.10.1>/node_modules:<playwright's node_modules> node crm/tests/browser-admin-drawers.cjs
 // By cl-2.crm.llm-dev@dinis, 9 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
@@ -67,6 +67,7 @@ const mode = (p) => p.evaluate(() => (document.body.classList.contains('drawer-s
       check(tag, `Ask opens as ${want}`, await mode(p) === want, await mode(p));
       if (want === 'push') check(tag, 'the page keeps 680 px or more beside it', await p.evaluate(() => document.querySelector('main').getBoundingClientRect().right <= innerWidth - document.getElementById('ask').getBoundingClientRect().width + 1 && innerWidth - document.getElementById('ask').getBoundingClientRect().width >= 680));
       const sent = await p.textContent('#ask-sent');
+      check(tag, 'Ask says the page you are on and no vault records', sent.includes(`from the page you are on, ${LABEL}; no records from your vault`), sent);
       check(tag, `Ask's "what is sent" names ${LABEL}`, sent.includes(LABEL), sent);
       check(tag, 'loads came from this site only', extra().every((u) => u.startsWith(ORIGIN)));
       const a1 = await axeIds(p, '#ask'); check(tag, 'axe: nothing in the open Ask', !a1.length, a1.join(', '));
@@ -97,8 +98,16 @@ const mode = (p) => p.evaluate(() => (document.body.classList.contains('drawer-s
     { const { ctx, p } = await load(browser, 1440, { block: '/app/feedback-drawer.js' });
       await p.click('#fb-open'); await p.waitForFunction(() => /could not load/.test(document.getElementById('admin-drawers-live')?.textContent || ''));
       const t = await p.textContent('#admin-drawers-live');
-      check('[1440]', 'Feedback that cannot load says so and links to the app', /^Feedback could not load here\. Open it in the app, and say it is about Admin, Requests/.test(t) && await p.getAttribute('#admin-drawers-live a', 'href') === '/app/', t);
-      await ctx.close(); }
+      const href = await p.getAttribute('#admin-drawers-live a', 'href');
+      check('[1440]', 'Feedback that cannot load says so and links to the app', t === 'Feedback could not load here. Open it in the app; it will say you came from Admin, Requests.' && href.startsWith('/app/#/today?feedback=open&from='), t);
+      await ctx.close();
+      // Followed where the app's code loads (this context blocked feedback-drawer.js for the whole origin).
+      const c2 = await browser.newContext({ viewport: { width: 1440, height: 800 } }), p2 = await c2.newPage();
+      await p2.goto(ORIGIN + href); await p2.waitForSelector('#fb-dialog');
+      const w = await p2.textContent('#fb-with');
+      check('[1440]', `the app's Feedback, opened from that link, names ${LABEL}`, w.startsWith(`Page ${LABEL} · `), w);
+      check('[1440]', 'the link\'s from= and fromname= leave the address', !/from=|fromname=|feedback=/.test(await p2.evaluate(() => location.hash)), await p2.evaluate(() => location.hash));
+      await c2.close(); }
   } finally { await browser.close(); server.kill(); fs.rmSync(root, { recursive: true, force: true }); }
   console.log(bad ? `${bad} FAILED` : 'all passed');
   process.exit(bad ? 1 : 0);

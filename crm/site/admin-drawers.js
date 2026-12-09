@@ -20,6 +20,8 @@ export function pageOf(doc = globalThis.document, loc = globalThis.location) {
   return { name, path: loc.pathname };
 }
 export const pageLabel = (p) => `${p.name} (${p.path})`;
+// The app's Feedback, opened and told which Admin page the person came from (app.js reads from= and fromname=).
+export const appLink = (p) => `/app/#/today?feedback=open&from=${encodeURIComponent(p.path)}&fromname=${encodeURIComponent(p.name)}`;
 
 // What Ask reads: the page's agent view (index.json) when there is one, else the text of <main>; titled with the page's name.
 export function viewOf(json, doc, page) {
@@ -27,7 +29,7 @@ export function viewOf(json, doc, page) {
   let text = '';
   if (json && json.schema === 'crm.view/1') text = typeof json.data?.text === 'string' ? json.data.text : JSON.stringify(json.data ?? {});
   else { const main = doc.querySelector('main') || doc.body; text = (main?.innerText || main?.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
-  return { title, vault: `none: ${title}, a page of this site`, confidential: false, records: text ? [{ kind: 'page', data: text.slice(0, MAX_TEXT) }] : [] };
+  return { title, vault: `the page you are on, ${title}; no records from your vault`, confidential: false, records: text ? [{ kind: 'page', data: text.slice(0, MAX_TEXT) }] : [] };
 }
 
 const BTN = { font: 'inherit', fontSize: '15px', padding: '8px 16px', minHeight: '44px', borderRadius: '999px', border: '1px solid currentColor', background: 'Canvas', color: 'CanvasText', cursor: 'pointer' };
@@ -93,8 +95,8 @@ export function install({ doc = globalThis.document, store = globalThis.localSto
       try { await loadBase(); FBD = await import(new URL('feedback-drawer.js', HERE).href); live.textContent = ''; }
       catch {
         live.textContent = '';
-        const a = doc.createElement('a'); a.href = '/app/'; a.textContent = 'Open it in the app';
-        live.append(`Feedback could not load here. `, a, `, and say it is about ${pageLabel(page)}.`);
+        const a = doc.createElement('a'); a.href = appLink(page); a.textContent = 'Open it in the app';
+        live.append('Feedback could not load here. ', a, `; it will say you came from ${page.name}.`);
       }
       fb.disabled = false;
       if (!FBD) return;
