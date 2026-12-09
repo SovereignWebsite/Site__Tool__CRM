@@ -64,6 +64,11 @@ export function gatheringWarnings(v) {
     if (why.length) w.push(`An event record ${usable(g) ? 'is incomplete' : 'is not used'} (${why.join('; ')}): ${g.__path}`);
   }
   for (const b of dd.badDues) w.push(`A due date is not used (${b.why}): ${b.path}`);
+  // crm.security gen 4 (7): a due date for an event the vault does not hold, or for someone not met at it, is said, not used.
+  const gs = gatherings(v);
+  for (const k of dd.dues.keys()) { const [e, slug] = k.split('/'), g = gs.find((x) => x.id === e);
+    if (!g) w.push(`A due date is for an event this vault does not hold: crm/follow-up/${k}.json`);
+    else if (!gatheringPeople(v, e).some((m) => m.slug === slug)) w.push(`A due date is for someone not met at this event: crm/follow-up/${k}.json`); }
   const fu = v.manifest?.follow_up;
   if (fu != null && !followUpGap(v)) w.push('The follow-up gap in the vault settings is not used (it needs due_after, a whole number of days from 0 to 365, and unit "days" or "working days"): manifest.json');
   const seen = new Set();
@@ -207,7 +212,9 @@ export function eventBatch(v, id, { filter = '', sort = '', now = Date.now() } =
 //    the first day the person was met. The gap has NO built-in value (Dinis's open question): unset, no due date.
 // A due date counts only before the follow-up is sent; after that it is kept and said as "was due" on the person page.
 export const DUE_SCHEMA = 'crm.due/1';
+const DUE_KEYS = ['v', 'event', 'person', 'due', 'by', 'at'];
 const dueProblem = (r, event, person) => (!r || typeof r !== 'object' || Array.isArray(r) ? 'it is not a due date'
+  : Object.keys(r).some((k) => !DUE_KEYS.includes(k)) ? 'it has fields a due date does not have'
   : r.v !== 1 ? 'v must be 1' : r.event !== event ? 'its event is not the one in its path' : r.person !== person ? 'its person is not the one in its path'
   : !realDay(r.due) ? 'due is not a date, YYYY-MM-DD' : !String(r.by || '').trim() ? 'it does not say who set it' : !ISO.test(r.at || '') ? 'its time set is not an ISO time' : '');
 export function followUpGap(v) {
@@ -236,19 +243,29 @@ export function dueFor(v, g, m, s, now = Date.now()) {
   return d ? { ...d, counts, ...dueState(d.date, now) } : null;
 }
 // Dinis sets a due date: one sidecar file, nothing else touched. Throws in words when it cannot be written.
+// crm.security gen 4 (1): the path is built only from an event id and a slug that pass the same checks as the routes and
+// name an event the vault holds and a person met at it, so it cannot leave crm/follow-up/.
+const EVENT_ID = /^_?[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+export const duePath = (eventId, slug) => {
+  if (!EVENT_ID.test(String(eventId ?? '')) || !SLUG.test(String(slug ?? ''))) throw new Error('This is not an event and a person this page can name.');
+  return `crm/follow-up/${eventId}/${slug}.json`;
+};
+// The date Dinis set before, if any (the confirm step names it before it is replaced: security gen 4 (2)).
+export const dueSet = (v, eventId, slug) => dayData(v).dues.get(`${eventId}/${slug}`) || null;
 export function dueFile(v, eventId, slug, { due, by, at }) {
-  const g = gatherings(v).find((x) => x.id === eventId);
+  const path = duePath(eventId, slug), g = gatherings(v).find((x) => x.id === eventId);
   if (!g) throw new Error('There is no such event in this vault.');
   if (!gatheringPeople(v, eventId).some((m) => m.slug === slug)) throw new Error('This person was not met at this event.');
   if (!realDay(due)) throw new Error('Give the due date as a date (YYYY-MM-DD).');
   if (!String(by || '').trim()) throw new Error('Say who sets the due date.');
   if (!ISO.test(at || '')) throw new Error('The time it is set must be an ISO time.');
-  return { path: `crm/follow-up/${eventId}/${slug}.json`, text: JSON.stringify({ v: 1, event: eventId, person: slug, due, by: String(by), at }, null, 2) + '\n' };
+  return { path, text: JSON.stringify({ v: 1, event: eventId, person: slug, due, by: String(by), at }, null, 2) + '\n' };
 }
 // Clear deletes the sidecar; the gap (if set) applies again.
 export function clearDueFile(v, eventId, slug) {
+  const path = duePath(eventId, slug);
   if (!dayData(v).dues.has(`${eventId}/${slug}`)) throw new Error('No due date was set here.');
-  return { path: `crm/follow-up/${eventId}/${slug}.json`, text: null };
+  return { path, text: null };
 }
 
 // The agent view for #/events (R38-3; the drift check wanted one): every event, its counts and its rows as the batch view

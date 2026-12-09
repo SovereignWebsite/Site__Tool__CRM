@@ -293,7 +293,7 @@ test('R38-3: the writer writes one sidecar and refuses what it cannot stand behi
   const ok = { due: '2026-12-12', by: 'Dinis', at: '2026-12-09T15:10:00Z' };
   assert.throws(() => EV.dueFile(v, 'nope', 'bo-b', ok), /no such event/);
   assert.throws(() => EV.dueFile(v, 'days-2026-12-08', 'zed-z', ok), /not met at this event/);
-  assert.throws(() => EV.dueFile(v, 'days-2026-12-08', '../x', ok), /not met at this event/);
+  assert.throws(() => EV.dueFile(v, 'days-2026-12-08', '../x', ok), /not an event and a person this page can name/);
   for (const due of ['', '2026-02-30', '12/12/2026', '2026-12-12T00:00:00Z']) assert.throws(() => EV.dueFile(v, 'days-2026-12-08', 'bo-b', { ...ok, due }), /as a date/, due);
   assert.throws(() => EV.dueFile(v, 'days-2026-12-08', 'bo-b', { ...ok, by: ' ' }), /who sets/);
   assert.throws(() => EV.dueFile(v, 'days-2026-12-08', 'bo-b', { ...ok, at: 'now' }), /ISO time/);
@@ -368,4 +368,69 @@ test('qa Q16: one derived event per run of consecutive uncovered days, never a s
   // The id stays when another run appears before it, so a due date set on it stays with it.
   const w = CRM.readVault({ ...f, 'days/2026-11-20/people/first-f/record.json': rec('first-f', '2026-11-20') });
   assert.ok(EV.gatherings(w).some((g) => g.id === 'days-2026-12-20'));
+});
+
+// cl-2.crm.security gen 4's seven points on the first R38 write (9 Dec 15:07 UTC), one test each.
+const EID = 'days-2026-12-08';
+test('security 1: the due path is built only from a checked event id and slug, under crm/follow-up/', () => {
+  const v = CRM.readVault(base()), ok = { due: '2026-12-12', by: 'Dinis', at: '2026-12-09T15:10:00Z' };
+  for (const [e, sl] of [['..', 'bo-b'], [EID, '..'], [EID, 'a/b'], [EID, 'a\\b'], [EID, 'a%2fb'], ['.x', 'bo-b'], [EID, '.bo'], ['', 'bo-b'], [EID, ''], ['a/b', 'bo-b'], [EID, 'Bo-B']]) {
+    assert.throws(() => EV.dueFile(v, e, sl, ok), /not an event and a person this page can name/, `${e} ${sl}`);
+    assert.throws(() => EV.clearDueFile(v, e, sl), /not an event and a person this page can name/, `${e} ${sl}`);
+  }
+  assert.equal(EV.duePath(EID, 'bo-b'), `crm/follow-up/${EID}/bo-b.json`);
+  assert.equal(EV.duePath(`_${EID}`, 'bo-b'), `crm/follow-up/_${EID}/bo-b.json`, 'a derived id moved aside by a record');
+});
+
+test('security 2: the app writes only through its confirm step, and names the date it replaces', () => {
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  const wire = app.slice(app.indexOf("$('#due-form')"), app.indexOf("for (const b of document.querySelectorAll('[data-restore]'))"));
+  assert.ok(wire.length > 100 && !/writeFiles|addFiles|updateFile|removeFile/.test(wire), 'no direct write');
+  assert.match(wire, /dueAsk\(f, 'Set this due date\?'/); assert.match(wire, /It replaces \$\{was\.due\}/);
+  assert.match(app, /const dueAsk = \(f, title, make, line\) => \{[^\n]*ask\(title, \(\) => files/);
+  const v = CRM.readVault({ ...base(), [`crm/follow-up/${EID}/bo-b.json`]: dueRec(EID, 'bo-b', '2026-12-10') });
+  assert.equal(EV.dueSet(v, EID, 'bo-b').due, '2026-12-10'); assert.equal(EV.dueSet(v, EID, 'ana-a'), null);
+});
+
+test('security 3: one file per write, and its content names the event and the slug only', () => {
+  const v = CRM.readVault(base());
+  const f = EV.dueFile(v, EID, 'bo-b', { due: '2026-12-12', by: 'Dinis', at: '2026-12-09T15:10:00Z' });
+  assert.deepEqual(Object.keys(JSON.parse(f.text)), ['v', 'event', 'person', 'due', 'by', 'at']);
+  assert.ok(!f.text.includes('Example') && !f.text.includes('Org'), 'no name or company from the records');
+});
+
+test('security 4: crm.due/1 is checked on read; anything else is a plain warning and no due, never a throw', () => {
+  const bad = { a: '[1]', b: '"text"', c: 'null', d: dueRec(EID, 'cy-c', '2026-12-10', { extra: 1 }), e: dueRec(EID, 'cy-c', '2026-12-10', { v: 2 }), f: '{ broken' };
+  const files = { ...base() }; for (const [k, t] of Object.entries(bad)) files[`crm/follow-up/${EID}/${k}.json`] = t;
+  const v = CRM.readVault(files);
+  assert.doesNotThrow(() => EV.eventBatch(v, EID, { now: NOW }));
+  const w = EV.gatheringWarnings(v).join('\n');
+  for (const k of Object.keys(bad)) assert.match(w, new RegExp(`A due date is not used \\([^)]*\\): crm/follow-up/${EID}/${k}\\.json`), k);
+  assert.match(w, /it has fields a due date does not have/);
+  assert.ok(EV.eventBatch(v, EID, { now: NOW }).every((r) => r.due === null));
+});
+
+test('security 5: no built-in gap; absent or invalid means no due date yet', () => {
+  for (const m of [{ schema: 'crm.vault/1', name: 'T' }, { schema: 'crm.vault/1', name: 'T', follow_up: {} }, { schema: 'crm.vault/1', name: 'T', follow_up: { due_after: 2 } }, { schema: 'crm.vault/1', name: 'T', follow_up: 'two days' }]) {
+    const v = CRM.readVault({ ...base(), 'manifest.json': j(m) });
+    assert.equal(EV.followUpGap(v), null); assert.ok(EV.eventBatch(v, EID, { now: NOW }).every((r) => r.due === null), JSON.stringify(m));
+  }
+});
+
+test('security 6: the events agent view and the due sidecar carry no day file text and no day_files', () => {
+  const SECRET = 'MADE-UP-NOTE-TEXT-9c1d';
+  const v = CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/notes.md': SECRET, 'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09', { met: SECRET }),
+    [`crm/follow-up/${EID}/bo-b.json`]: dueRec(EID, 'bo-b', '2026-12-10'), [`crm/follow-up/${EID}/cy-c.json`]: dueRec(EID, 'cy-c', '2026-12-10', { note: SECRET }) });
+  const view = CRM.pageView(v, 'events', { now: NOW });
+  for (const t of [JSON.stringify(view), CRM.viewMarkdown(view)]) { assert.ok(!t.includes(SECRET)); assert.ok(!t.includes('day_files')); }
+  assert.equal(view.data[0].rows.find((r) => r.id === 'bo-b').due, '2026-12-10', 'the sidecar is read');
+  assert.equal(view.data[0].rows.find((r) => r.id === 'cy-c').due, '', 'a sidecar with an extra field is not');
+});
+
+test('security 7: a due date for someone not met at the event, or for an event not held, is said and not used', () => {
+  const v = CRM.readVault({ ...base(), [`crm/follow-up/${EID}/zed-z.json`]: dueRec(EID, 'zed-z', '2026-12-10'), 'crm/follow-up/gone/bo-b.json': dueRec('gone', 'bo-b', '2026-12-10') });
+  const w = EV.gatheringWarnings(v);
+  assert.ok(w.includes(`A due date is for someone not met at this event: crm/follow-up/${EID}/zed-z.json`));
+  assert.ok(w.includes('A due date is for an event this vault does not hold: crm/follow-up/gone/bo-b.json'));
+  assert.ok(EV.eventBatch(v, EID, { now: NOW }).every((r) => r.due === null));
 });
