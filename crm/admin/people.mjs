@@ -5,6 +5,7 @@
 // build time from the published key file key_ref names (the pki.sgit.ai/qr/key/v1 object the CRM reads), or a link to
 // the register record when key_ref points there. Text is escaped everywhere; a contact value is a link only when it is
 // an https:// address. By cl-1.crm.admin-dev@SovereignWebsite.dinis, 2 Dec 2026. Apache-2.0.
+import { cspMeta } from './csp.mjs'; // the app's CSP on every page (security R37)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -179,6 +180,7 @@ export function publicPage({ path, title, description, h1, lead = '', body }) {
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+${cspMeta()}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(description)}">

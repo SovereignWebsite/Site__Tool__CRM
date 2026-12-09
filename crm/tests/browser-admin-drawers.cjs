@@ -106,7 +106,12 @@ const mode = (p) => p.evaluate(() => (document.body.classList.contains('drawer-s
       await p2.goto(ORIGIN + href); await p2.waitForSelector('#fb-dialog');
       const w = await p2.textContent('#fb-with');
       check('[1440]', `the app's Feedback, opened from that link, names ${LABEL}`, w.startsWith(`Page ${LABEL} · `), w);
-      check('[1440]', 'the link\'s from= and fromname= leave the address', !/from=|fromname=|feedback=/.test(await p2.evaluate(() => location.hash)), await p2.evaluate(() => location.hash));
+      check('[1440]', 'the link\'s from= leaves the address', !/from=|feedback=/.test(await p2.evaluate(() => location.hash)), await p2.evaluate(() => location.hash));
+      // A crafted link: a name in the address is ignored, an unknown path names nothing, a path off /admin/ is refused.
+      for (const [q, ok] of [['from=/admin/requests/&fromname=Pay%20here', (w) => w.startsWith(`Page ${LABEL} · `)], ['from=/admin/nothing-here/', (w) => w.startsWith('Page #/today · ')], ['from=https://example.com/admin/', (w) => w.startsWith('Page #/today · ')]]) {
+        const p3 = await c2.newPage(); await p3.goto(`${ORIGIN}/app/#/today?feedback=open&${q}`); await p3.waitForSelector('#fb-dialog');
+        const w3 = await p3.textContent('#fb-with'); check('[1440]', `crafted link ${q}: Sent with it as expected`, ok(w3), w3); await p3.close();
+      }
       await c2.close(); }
   } finally { await browser.close(); server.kill(); fs.rmSync(root, { recursive: true, force: true }); }
   console.log(bad ? `${bad} FAILED` : 'all passed');

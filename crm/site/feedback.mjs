@@ -33,6 +33,18 @@ export function pageName(page) {
   const path = String(page?.path || '').replace(/[^/A-Za-z0-9._-]/g, '').slice(0, 80);
   return name && path ? `${name} (${path})` : path || name || null;
 }
+// An Admin page named by its own path (from= on the app's ?feedback=open): only a path under /admin/ or /workshop/, and
+// only when the page is on this site and names itself (<meta name="crm-page">); otherwise null. Read with a regular
+// expression, not parsed as HTML (Trusted Types).
+export const ADMIN_PATH = /^\/(admin|workshop)\/(?:[A-Za-z0-9][A-Za-z0-9._-]*\/){0,4}$/; // no ".." segment
+export async function adminPage(path, get = (u) => fetch(u, { credentials: 'omit', cache: 'no-cache' })) {
+  if (!ADMIN_PATH.test(String(path || ''))) return null;
+  try {
+    const r = await get(new URL(path, globalThis.location?.origin || 'http://localhost')); if (!r.ok) return null;
+    const m = /<meta name="crm-page" content="([^"<>]{1,60})">/.exec(await r.text());
+    return m ? { name: m[1].replace(/&amp;/g, '&').replace(/&#39;/g, "'"), path } : null;
+  } catch { return null; }
+}
 export function sentWith({ hash, page = null, version = 'unknown', width = 0, height = 0, dark = false, profile = '', at = new Date().toISOString() }) {
   return { route: (page && pageName(page)) || safeRoute(hash), version: String(version).slice(0, 60), screen: `${Math.round(width)}x${Math.round(height)}`, theme: dark ? 'dark' : 'light', profile: String(profile).replace(/[^a-z]/g, '').slice(0, 20), at: String(at).replace(/\.\d+Z$/, 'Z') };
 }

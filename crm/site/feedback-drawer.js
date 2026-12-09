@@ -50,6 +50,7 @@ async function fbAdd(files) {
   }
 }
 
+export { adminPage } from './feedback.mjs'; // an Admin page named by its own path (patch Z2)
 export const isOpen = () => DR.openName() === 'feedback';
 export const close = () => $('#fb-dialog')?.close();
 

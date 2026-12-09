@@ -3,6 +3,7 @@
 // Every page opens with one line saying what to do next (Dinis's lesson, 1 Dec 2026: Angelo was stuck).
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 
+import { cspMeta } from './csp.mjs'; // the app's CSP on every page (security R37)
 import { ARTICLES, DESIGN_ARTICLES_CSS } from './articles.mjs';
 import { teamModel, waitWho, waitWhat, ago, TEAM_CSS } from './team.mjs';
 import { views } from './views.mjs';
@@ -45,6 +46,7 @@ export function page({ path, title, description, mark, h1, next, body, wide = fa
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+${cspMeta()}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(description)}">

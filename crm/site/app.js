@@ -2124,13 +2124,14 @@ async function route() {
   if (STALE_NOTE) { addHTML($('#main'), 'afterbegin', `<p class="warn" id="stale-note" role="alert">${esc(STALE_NOTE)}</p>`); STALE_NOTE = ''; } // once, after a write stopped (R17 S4): above his kept change
   if (TOKEN_NOTE) { addHTML($('#main h1'), 'afterend', `<p class="small muted" id="token-kept" role="status">${esc(TOKEN_NOTE)}</p>`); TOKEN_NOTE = ''; } // once, after a typed token is kept
   // Admin's Experiments "Ask to promote" (R13 E4) comes here with ?feedback=open and its words already in the draft.
-  // An Admin page whose Feedback could not load sends the person here with from= (its path) and fromname= (its name),
-  // so "Sent with it" names that page (patch Z1, ux gen 4).
+  // An Admin page whose Feedback could not load sends the person here with from= (its path, nothing else), so "Sent
+  // with it" names that page (patch Z1, ux gen 4). The name is read from the page itself (its crm-page meta), never from
+  // the address; an unknown path is left out and the route is named as usual.
   const fq = new URLSearchParams(query || '');
   if (fq.get('feedback') === 'open') {
-    const from = /^\/(admin|workshop)\/[A-Za-z0-9._/-]{0,80}$/.test(fq.get('from') || '') ? { name: fq.get('fromname') || '', path: fq.get('from') } : null;
+    const fromPath = fq.get('from') || '';
     history.replaceState(null, '', location.hash.replace(/([?&])(feedback|from|fromname)=[^&]*/g, '$1').replace(/[?&]+$/, '').replace(/\?&+/, '?').replace(/&&+/g, '&'));
-    openFeedback(null, from);
+    FBD.adminPage(fromPath).then((from) => openFeedback(null, from));
   }
   $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');

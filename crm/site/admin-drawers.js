@@ -20,8 +20,8 @@ export function pageOf(doc = globalThis.document, loc = globalThis.location) {
   return { name, path: loc.pathname };
 }
 export const pageLabel = (p) => `${p.name} (${p.path})`;
-// The app's Feedback, opened and told which Admin page the person came from (app.js reads from= and fromname=).
-export const appLink = (p) => `/app/#/today?feedback=open&from=${encodeURIComponent(p.path)}&fromname=${encodeURIComponent(p.name)}`;
+// The app's Feedback, opened and told which Admin page the person came from (app.js reads from=, the path only).
+export const appLink = (p) => `/app/#/today?feedback=open&from=${encodeURIComponent(p.path)}`; // the app reads the page's name from the page itself
 
 // What Ask reads: the page's agent view (index.json) when there is one, else the text of <main>; titled with the page's name.
 export function viewOf(json, doc, page) {

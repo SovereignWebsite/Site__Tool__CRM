@@ -57,3 +57,29 @@ test('Feedback has one send code: the app imports it from feedback-drawer.js and
   const fd = readFileSync(new URL('../site/feedback-drawer.js', import.meta.url), 'utf8');
   assert.match(fd, /export async function fbTransport/); assert.match(fd, /new URL\('feedback\/recipients\.json', HERE\)/);
 });
+test('every page build-admin writes carries the app\'s CSP, the same string as the app\'s (security R37, Z-1)', async () => {
+  const { APP_CSP } = await import('../admin/csp.mjs');
+  const app = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  assert.ok(app.includes(`content="${APP_CSP}"`), 'APP_CSP differs from crm/site/index.html');
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, readdirSync, statSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path'); const { tmpdir } = await import('node:os');
+  const out = mkdtempSync(join(tmpdir(), 'crm-csp-'));
+  try {
+    execFileSync('node', [new URL('../scripts/build-admin.mjs', import.meta.url).pathname, '--offline', '--out', out], { stdio: 'ignore' });
+    const html = []; const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) html.push(p); } }; walk(out);
+    assert.ok(html.length > 20, `only ${html.length} pages`);
+    const missing = html.filter((p) => !readFileSync(p, 'utf8').includes('http-equiv="Content-Security-Policy"'));
+    assert.deepEqual(missing.map((p) => p.slice(out.length)), []);
+    const admin = html.filter((p) => /\/admin\//.test(p)).map((p) => readFileSync(p, 'utf8'));
+    assert.ok(admin.length && admin.every((h) => h.includes(`content="${APP_CSP}"`)));
+  } finally { rmSync(out, { recursive: true, force: true }); }
+});
+test('the app names an Admin page only from its path and the page\'s own name; anything else names nothing', async () => {
+  const FBD = FB_;
+  const page = (body, ok = true) => async () => ({ ok, text: async () => body });
+  assert.deepEqual(await FBD.adminPage('/admin/requests/', page('<meta name="crm-page" content="Admin, Requests">')), { name: 'Admin, Requests', path: '/admin/requests/' });
+  for (const p of ['https://x.example/admin/', '/app/', '/admin/../app/', '//x.example/admin/', '/admin/requests/?a=1']) assert.equal(await FBD.adminPage(p, page('<meta name="crm-page" content="X">')), null, p);
+  assert.equal(await FBD.adminPage('/admin/none/', page('', false)), null);
+  assert.equal(await FBD.adminPage('/admin/x/', page('<p>no name</p>')), null);
+});
