@@ -1,0 +1,13 @@
+/* The Add to Gmail page: plain, readable, one column. */
+:root { --fg: #1b1b1b; --bg: #fff; --muted: #5a5a5a; --line: #d0d0d0; --bad: #a00000; --ok: #146c2e; }
+@media (prefers-color-scheme: dark) { :root { --fg: #ececec; --bg: #161616; --muted: #b0b0b0; --line: #444; --bad: #ff8a8a; --ok: #7ad48f; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 1rem; }
+section { border-top: 1px solid var(--line); padding: 0.5rem 0 1rem; }
+label { display: block; margin-top: 0.5rem; }
+input { width: 100%; box-sizing: border-box; padding: 0.4rem; font: inherit; }
+button { margin-top: 0.5rem; padding: 0.4rem 0.8rem; font: inherit; }
+pre { white-space: pre-wrap; word-break: break-word; border: 1px solid var(--line); padding: 0.5rem; }
+.muted, .note { color: var(--muted); }
+.bad { color: var(--bad); }
+.ok { color: var(--ok); }

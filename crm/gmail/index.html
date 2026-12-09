@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://dev.send.sgraph.ai https://gmail.googleapis.com https://oauth2.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Add to Gmail: CRM</title>
+<meta name="description" content="An experiment, off by default: put a signed-off CRM Outbox draft into your own Gmail drafts, from your browser. Nothing is sent.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CRM">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="__URL__">
+<meta property="og:title" content="Add to Gmail: CRM">
+<meta property="og:description" content="An experiment, off by default: put a signed-off CRM Outbox draft into your own Gmail drafts, from your browser. Nothing is sent.">
+<meta property="og:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CRM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Add to Gmail: CRM">
+<meta name="twitter:description" content="An experiment, off by default: put a signed-off CRM Outbox draft into your own Gmail drafts, from your browser. Nothing is sent.">
+<meta name="twitter:image" content="https://crm.tool.sovereignweb.site/assets/share/card-1200x630.jpg">
+<link rel="stylesheet" href="gmail.css">
+</head>
+<body>
+<main id="page" hidden>
+  <h1>Add to Gmail</h1>
+  <p class="note">An experiment, off by default. This page puts a signed-off Outbox draft into your own Gmail drafts. It never sends: you send from Gmail yourself. Your Gmail access stays in this tab's memory and is gone when you close it.</p>
+
+  <section aria-labelledby="h-connect">
+    <h2 id="h-connect">1. Gmail</h2>
+    <p id="g-status" class="muted">Not connected.</p>
+    <button type="button" id="g-connect">Connect Gmail (drafts only)</button>
+    <button type="button" id="g-disconnect" hidden>Disconnect</button>
+  </section>
+
+  <section aria-labelledby="h-vault">
+    <h2 id="h-vault">2. Your CRM vault</h2>
+    <label for="v-key">Vault key</label>
+    <input id="v-key" type="password" autocomplete="off" spellcheck="false">
+    <label for="v-token">Write token (to record where the draft went)</label>
+    <input id="v-token" type="password" autocomplete="off" spellcheck="false">
+    <label for="v-me">Your name (recorded with the draft's placing)</label>
+    <input id="v-me" type="text" autocomplete="name">
+    <button type="button" id="v-open">Open</button>
+    <p id="v-status" class="muted">Kept in this tab's memory only.</p>
+  </section>
+
+  <section aria-labelledby="h-draft">
+    <h2 id="h-draft">3. The draft</h2>
+    <label for="d-id">Outbox draft id</label>
+    <input id="d-id" type="text" autocomplete="off" spellcheck="false">
+    <button type="button" id="d-check">Check</button>
+    <div id="d-out"></div>
+  </section>
+
+  <section aria-labelledby="h-placed">
+    <h2 id="h-placed">Drafts this page put in Gmail</h2>
+    <div id="p-out"><p class="muted">Open your vault to see them.</p></div>
+  </section>
+</main>
+<script defer src="vendor/sg-vault/v0.2.3/sg-send/sg-send-crypto.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-send/sg-send.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault-crypto.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault-object-store.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault-ref-manager.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault-commit.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault--file-ops.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault--folder-ops.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault--sync.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault--history.js"></script>
+<script defer src="vendor/sg-vault/v0.2.3/sg-vault/sg-vault--branches.js"></script>
+<script type="module" src="gmail.js"></script>
+</body>
+</html>

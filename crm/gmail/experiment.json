@@ -1,0 +1,7 @@
+{
+  "id": "gmail-add-to-gmail",
+  "title": "Add to Gmail",
+  "line": "Put a signed-off Outbox draft into your own Gmail drafts (G0 Connect and G1 Add to Gmail). Nothing is sent.",
+  "owner": "cl-2.crm.gmail@dinis",
+  "default": false
+}
