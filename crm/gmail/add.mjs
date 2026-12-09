@@ -14,19 +14,21 @@ import { parseKeyCode } from './vendor/pki/v0.2.28/message.js';
 const ISO = (d) => d.toISOString().replace(/\.\d+Z$/, 'Z');
 const unpemDer = (pem) => Uint8Array.from(atob(String(pem).replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
 
-// The signing keys this page trusts for sign-offs: the vault's verified key records (crm/keys/<person>.json, crm.key/1),
-// each read from its key code and kept only if its signing fingerprint is the one recorded. extra: keys the host adds
-// (on the CRM's origin, this browser's own key, as the Outbox's checkApproval pins it).
-export async function pinnedKeys(V, extra = []) {
-  const out = [...extra];
+// The signing keys this page trusts for sign-offs: only the approvers pinned in config.mjs (APPROVERS, in the signed
+// repository; security's G1-1). The vault supplies the key itself (crm/keys/<person>.json, crm.key/1, read from its key
+// code), kept only if its fingerprint is pinned and the code really is that key. Anyone who can write the vault can add
+// a key record, so a record alone never makes a signer. extra: keys the host adds, also only if pinned.
+export async function pinnedKeys(V, approvers, extra = []) {
+  const allowed = new Set((approvers || []).filter((f) => /^sha256:[0-9a-f]{16}$/.test(f)));
+  const out = extra.filter((k) => allowed.has(k.fingerprint));
   for (const k of V?.keys || []) {
-    if (k?.schema !== 'crm.key/1' || !k.verified_by) continue;
+    if (k?.schema !== 'crm.key/1' || !allowed.has(k.fp) || out.some((o) => o.fingerprint === k.fp)) continue;
     const b = await parseKeyCode(k.code).catch(() => null);
     if (!b || b.signing_fingerprint !== k.fp) continue;
     const spki = unpemDer(b.sign);
     if ((await fingerprint(spki)) !== k.fp) continue;
     const who = (V.people || []).find((p) => p.id === k.person)?.name || k.person;
-    out.push({ fingerprint: k.fp, spki, name: who });
+    out.push({ fingerprint: k.fp, spki, name: `${who} (${k.fp})` });
   }
   return out;
 }

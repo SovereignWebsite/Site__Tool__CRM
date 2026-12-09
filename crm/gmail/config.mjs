@@ -16,10 +16,15 @@ export const HOMES = {
 export const HOME = 'own-origin';
 export const CLIENT_ID = '';
 export const HOSTED_DOMAIN = 'riskmandate.ai';
+// The people whose sign-off this page accepts, by their signing key's fingerprint ("sha256:" + 16 hex), pinned here in
+// the signed repository (as the CRM's trusted.js pins its senders), never taken from a vault (cl-2.crm.security G1-1,
+// Site__Agent__Security 2831b67). A vault's crm/keys/ record gives the key itself; it counts only if its fingerprint is
+// on this list. Empty until the keeper adds the approvers' fingerprints with Dinis's yes; while empty, no draft passes.
+export const APPROVERS = [];
 
-export function configFor(home = HOME, clientId = CLIENT_ID) {
+export function configFor(home = HOME, clientId = CLIENT_ID, approvers = APPROVERS) {
   const h = HOMES[home];
   if (!h) throw new Error(`no such home for the Gmail page: ${home}`);
-  return { home, origin: h.origin, redirect_uri: h.origin + h.path, crm: h.crm, client_id: clientId, hosted_domain: HOSTED_DOMAIN };
+  return { home, origin: h.origin, redirect_uri: h.origin + h.path, crm: h.crm, client_id: clientId, hosted_domain: HOSTED_DOMAIN, approvers: [...approvers] };
 }
 export const CONFIG = configFor();

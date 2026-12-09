@@ -119,6 +119,11 @@ test('G0: Disconnect revokes at Google; calls carry the token only in the header
   assert.equal(s.calls[1].referrerPolicy, 'no-referrer');
   assert.equal(s.calls[1].credentials, 'omit');
   assert.throws(() => A.getDraft(s.fetchFn, FAKE, '../send'), /not a Gmail draft id/);
+  const info = await A.tokenInfo(s.fetchFn, FAKE);
+  assert.equal(info.aud, CFG.client_id);
+  const t = s.calls.at(-1);
+  assert.equal(t.url, 'https://oauth2.googleapis.com/tokeninfo'); assert.equal(t.method, 'POST');
+  assert.ok(!t.url.includes(FAKE), 'tokeninfo carries the token in the body, not the URL');
 });
 
 // A made-up vault: one company, one person with a basis, a verified signing key, one draft signed off by that key.
@@ -142,12 +147,16 @@ async function vault({ basis = true, sign = true, keyRecorded = true } = {}) {
   return files;
 }
 
+// The signer's fingerprint, from the draft's sign-off (or its key record when unsigned).
+const fpOf = (files) => files['drafts/d-g1.approved.json'] ? JSON.parse(files['drafts/d-g1.approved.json']).key_fingerprint : files['crm/keys/p01.json']?.fp;
+const check = async (files, approvers = [fpOf(files)]) => { const V = readVault(files); return ADD.addCheck(V, 'd-g1', await ADD.pinnedKeys(V, approvers)); };
+
 test('G1: a signed-off draft with a basis passes, shows the exact email, and is placed as a Gmail draft only', async () => {
-  const V = readVault(await vault()), pinned = await ADD.pinnedKeys(V);
+  const files = await vault(), V = readVault(files), pinned = await ADD.pinnedKeys(V, [fpOf(files)]);
   assert.equal(pinned.length, 1);
   const c = await ADD.addCheck(V, 'd-g1', pinned);
   assert.deepEqual(c.problems, []);
-  assert.equal(c.signer, 'Pat Example (demo)');
+  assert.equal(c.signer, `Pat Example (demo) (${fpOf(files)})`, 'the fingerprint is shown beside the name');
   assert.deepEqual(c.message.to, ['pat@analytics.example.com']);
   const s = standIn();
   const res = await A.createDraft(s.fetchFn, FAKE, { raw: c.raw, threadId: c.message.threadId });
@@ -173,20 +182,32 @@ test('G1: a signed-off draft with a basis passes, shows the exact email, and is 
 test('G1: refuses a changed draft, an unsigned draft, an unknown signer, a draft without basis, and one the rules refuse', async () => {
   const files = await vault();
   const changed = { ...files, 'drafts/d-g1.json': JSON.stringify({ ...JSON.parse(files['drafts/d-g1.json']), subject: 'Changed after sign-off' }, null, 2) + '\n' };
-  let V = readVault(changed); assert.match((await ADD.addCheck(V, 'd-g1', await ADD.pinnedKeys(V))).problems.join(), /changed after it was signed off/);
-  V = readVault(await vault({ sign: false })); assert.match((await ADD.addCheck(V, 'd-g1', await ADD.pinnedKeys(V))).problems.join(), /not signed off/);
-  V = readVault(await vault({ keyRecorded: false })); assert.match((await ADD.addCheck(V, 'd-g1', await ADD.pinnedKeys(V))).problems.join(), /not pinned/);
-  V = readVault(await vault({ basis: false })); assert.match((await ADD.addCheck(V, 'd-g1', await ADD.pinnedKeys(V))).problems.join(), /no recorded basis/);
+  assert.match((await check(changed)).problems.join(), /changed after it was signed off/);
+  assert.match((await check(await vault({ sign: false }))).problems.join(), /not signed off/);
+  assert.match((await check(await vault({ keyRecorded: false }))).problems.join(), /not pinned/);
+  assert.match((await check(await vault({ basis: false }))).problems.join(), /no recorded basis/);
   const leaky = { ...files, 'drafts/d-g1.json': JSON.stringify({ ...JSON.parse(files['drafts/d-g1.json']), text: 'key: ' + '-----BEGIN ' + 'PRIVATE KEY-----' + '\n' }, null, 2) + '\n' };
-  V = readVault(leaky); assert.match((await ADD.addCheck(V, 'd-g1', await ADD.pinnedKeys(V))).problems.join(), /private key/);
-  V = readVault(files); assert.match((await ADD.addCheck(V, 'nope', [])).problems.join(), /no Outbox draft/);
+  assert.match((await check(leaky)).problems.join(), /private key/);
+  assert.match((await ADD.addCheck(readVault(files), 'nope', [])).problems.join(), /no Outbox draft/);
   const c = await ADD.addCheck(readVault(leaky), 'd-g1', []); assert.equal(c.raw, '', 'nothing to place when refused');
 });
 
 test('G1: a key record whose code is not its fingerprint is not pinned', async () => {
   const files = await vault();
   files['crm/keys/p01.json'] = { ...files['crm/keys/p01.json'], fp: 'sha256:1111111111111111' };
-  assert.equal((await ADD.pinnedKeys(readVault(files))).length, 0);
+  assert.equal((await ADD.pinnedKeys(readVault(files), ['sha256:1111111111111111'])).length, 0);
+});
+
+test('G1 (security G1-1): a self-made key record with a well-formed verifier is refused unless its fingerprint is pinned in the build', async () => {
+  const files = await vault();
+  const rec = files['crm/keys/p01.json'];
+  // Looks fully verified: a k1 verifier code, its fingerprint and a made-up signature; still not on the approvers list.
+  files['crm/keys/p01.json'] = { ...rec, verifier: rec.code, verifier_fp: 'sha256:2222222222222222', sig: 'AAAA' };
+  assert.match((await check(files, [])).problems.join(), /not pinned/);
+  assert.match((await check(files, ['sha256:3333333333333333'])).problems.join(), /not pinned/);
+  assert.deepEqual((await check(files)).problems, [], 'only a fingerprint pinned in the build makes a signer');
+  assert.deepEqual(C.APPROVERS, [], 'no approver until the keeper pins one with Dinis\'s yes');
+  assert.deepEqual(CFG.approvers, []);
 });
 
 test('experiment toggle: one entry, ux\'s shape, off by default', () => {

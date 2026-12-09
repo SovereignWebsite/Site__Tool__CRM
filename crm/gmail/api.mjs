@@ -15,7 +15,8 @@ async function call(fetchFn, url, token, init = {}) {
 }
 
 export async function tokenInfo(fetchFn, token) {
-  const r = await fetchFn(`${TOKENINFO}?access_token=${encodeURIComponent(token)}`, { referrerPolicy: 'no-referrer', cache: 'no-store', credentials: 'omit' });
+  // By POST body, so the token is in no URL (security's note, 2831b67).
+  const r = await fetchFn(TOKENINFO, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ access_token: token }).toString(), referrerPolicy: 'no-referrer', cache: 'no-store', credentials: 'omit' });
   return r.json().catch(() => ({ error: 'unreadable answer' }));
 }
 

@@ -53,9 +53,9 @@ async function openIt() {
   const key = $('#v-key').value.trim(); $('#v-key').value = '';
   if (!key) return say('#v-status', 'Give the vault key first.', 'bad');
   say('#v-status', 'Reading your vault…');
-  try { VAULT = await openVault(key); V = readVault(await readAll(VAULT)); PINNED = await pinnedKeys(V); }
+  try { VAULT = await openVault(key); V = readVault(await readAll(VAULT)); PINNED = await pinnedKeys(V, CONFIG.approvers); }
   catch (e) { VAULT = null; V = null; return say('#v-status', 'Not opened: ' + e.message, 'bad'); }
-  say('#v-status', `Open. ${V.outbox.length} Outbox drafts; ${PINNED.length} verified signing keys.`, 'ok');
+  say('#v-status', `Open. ${V.outbox.length} Outbox drafts; ${PINNED.length} of ${CONFIG.approvers.length} pinned approvers' keys found.` + (CONFIG.approvers.length ? '' : ' No approver is pinned in this build yet, so no draft can be added.'), PINNED.length ? 'ok' : 'bad');
   drawPlaced();
 }
 
