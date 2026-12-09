@@ -870,9 +870,12 @@ async function doPending() {
     $('#w-go').disabled = true; st('Checking the vault for newer changes…');
     // R17 S4: the note-taking agent writes this vault too. If it changed a file this write would replace, stop and show theirs.
     // R32 (cl-2.crm.qa): if the check itself fails, nothing is written: a failure is never read as "nothing changed".
-    const paths = p.files.map((f) => f.path);
+    const watch = p.files.flatMap((f) => f.watch || []); // crm.security R38-6-1: files that stop this write if they appeared
+    const paths = [...p.files.map((f) => f.path), ...watch];
     let fresh;
     try { fresh = await freshen(CRMV, paths, token); } catch (e) { $('#w-go').disabled = false; return st(STALE.checkFailedText(e), true); }
+    const stop = EV.watchStop(p.files, fresh.now);
+    if (stop) { for (const w of watch) if (fresh.now[w] != null) FILES[w] = fresh.now[w]; V = readVault(FILES, { vault_id: V?.vault_id }); return st(stop, true); }
     if (fresh.behind) {
       const stale = STALE.staleFiles({ shown: FILES, now: fresh.now || {}, paths });
       if (stale.length) {

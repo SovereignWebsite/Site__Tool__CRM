@@ -32,7 +32,7 @@ export function dayData(v) {
       if (why) out.badDues.push({ path: p, why }); else out.dues.set(`${fu[1]}/${fu[2]}`, r.record); continue; }
     const mr = /^crm\/materials\/([^/]+)\/([^/]+)\/([^/]+?)(\.delivered)?\.json$/.exec(p);
     if (mr) { const r = parse(files[p]); (mr[4] ? out.delivered : out.requests).push({ event: mr[1], slug: mr[2], id: mr[3], path: p, record: r.error ? null : r.record, error: !!r.error }); continue; }
-    if (p.startsWith('crm/materials/')) { out.skipped.push({ path: p, why: 'A file among the materials requests is not a request' }); continue; }
+    if (p.startsWith('crm/materials/')) { out.skipped.push({ path: p, why: 'Not a materials request (wrong name), so it was left out' }); continue; }
     if (p.startsWith('crm/follow-up/')) { out.skipped.push({ path: p, why: 'A file among the due dates is not a due date' }); continue; }
     if (p.startsWith('crm/gatherings/')) { out.skipped.push({ path: p, why: 'A file among the event records is not an event record' }); continue; }
     const m = /^days\/([^/]+)\/people\/([^/]+)\/([^/]+)$/.exec(p);
@@ -579,7 +579,7 @@ function materialsWithAsks(v, m, t) {
   return t.state === 'none' ? { state: 'making', why: asked, files: [] } : { ...t, why: `${t.why}; ${asked}` };
 }
 export const materialPath = (eventId, slug, id) => {
-  if (!EVENT_ID.test(String(eventId ?? '')) || !SLUG.test(String(slug ?? '')) || !REQ_ID.test(String(id ?? ''))) throw new Error('This is not an event, a person and a request this page can name.');
+  if (!EVENT_ID.test(String(eventId ?? '')) || !SLUG.test(String(slug ?? '')) || !REQ_ID.test(String(id ?? ''))) throw new Error('This link does not name an event, a person and a request. Open it again from the event page. Nothing changed.');
   return `crm/materials/${eventId}/${slug}/${id}.json`;
 };
 export function materialRequestFile(v, eventId, slug, { id, kind, what, why, by, at }) {
@@ -597,10 +597,14 @@ export function materialRequestFile(v, eventId, slug, { id, kind, what, why, by,
 export function cancelMaterialFile(v, eventId, slug, id, { by }) {
   const path = materialPath(eventId, slug, id), r = materialRequests(v, eventId, slug).find((x) => x.id === id);
   if (!r) throw new Error('There is no such request here.');
-  if (r.delivered || `${path.slice(0, -5)}.delivered.json` in (v.day_files || {})) throw new Error('It is already delivered, so it stays.');
-  if (!String(by || '').trim() || r.by !== String(by)) throw new Error('Only the person who asked can cancel it.');
-  return { path, text: null };
+  if (r.delivered || `${path.slice(0, -5)}.delivered.json` in (v.day_files || {})) throw new Error(DELIVERED_STOP);
+  if (!String(by || '').trim() || r.by !== String(by)) throw new Error('Only the person who asked can cancel it. Nothing changed.');
+  return { path, text: null, watch: [`${path.slice(0, -5)}.delivered.json`] };
 }
+// crm.security R38-6-1: the check before the write also reads the files in watch; a delivery that arrived after the page
+// read the vault stops the cancel (nothing is written).
+export const DELIVERED_STOP = 'It is already delivered, so it cannot be cancelled. Nothing changed.';
+export const watchStop = (files, now) => ((files || []).some((f) => (f.watch || []).some((w) => now?.[w] != null)) ? DELIVERED_STOP : '');
 // ux gen 5 (R38-5 addition 1): a tick changed after the person's follow-up draft is already in the outbox does not change it.
 export const followUpMade = (v, eventId, slug) => { const m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
   return !!m?.person && outbox(v).some((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && forEvent(r.draft, eventId, m, v)); };

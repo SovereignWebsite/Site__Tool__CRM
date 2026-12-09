@@ -1,7 +1,7 @@
 // R38-2: the event batch view (S1) and one person's Communication block (S2), read only (cl-2.crm.ux gen 4's flows,
 // Site__Agent__UX 8ba86a5, section 2). HTML from the vault as read; nothing here reads the page, the network or writes.
 // app.js routes #/events, #/event/<id> and #/event/<id>/<slug> here. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, firstSent, eventArticles, WAIT_SECOND, STRANDS, STRAND_STATES, materialRequests, MATERIAL_KINDS, SPEND } from './events.mjs';
+import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, firstSent, eventArticles, WAIT_SECOND, STRANDS, STRAND_STATES, materialRequests, MATERIAL_KINDS } from './events.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -176,7 +176,7 @@ export function materialsBlock(v, g, m, { canSet = true } = {}) {
     <fieldset><legend>What kind</legend>${MATERIAL_KINDS.map((k, i) => `<label><input type="radio" name="mat-kind" value="${k.id}"${i ? '' : ' checked'}> ${esc(k.label)}</label>`).join(' ')}</fieldset>
     <p><label for="mat-what">What it should show</label><br><textarea id="mat-what" name="what" maxlength="500" rows="3" required></textarea></p>
     <p><label for="mat-why">Why it helps them</label><br><textarea id="mat-why" name="why" maxlength="500" rows="2" required></textarea></p>
-    <p class="small muted">Spend: ${esc(SPEND)}. Anything paid is quoted to you first.</p>
+    <p class="small muted">Spend: none until you have a quote and say yes. Anything paid is quoted to you first.</p>
     <p><button type="submit">Ask for it</button> <span class="warn" role="alert"></span></p></form></details>` : '';
   if (!rs.length && !form) return '';
   return `<section aria-labelledby="mat-h" class="materials" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}"><h2 id="mat-h">Materials asked for</h2>
