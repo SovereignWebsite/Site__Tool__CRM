@@ -179,6 +179,22 @@ export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind =
 // Read a vault (paths to text, or to parsed objects) into records.
 // vault_id: the id of the vault these files came from, when the page knows it (the open vault's own id; cl-1.conductor.crm
 // with cl-1.crm.ontologist, 1 Dec 2026). Absent for the demo and for a twin. Used by checks that need to know where they are.
+// R38 (cl-2.crm.llm-dev gen 6, 9 Dec 2026): crm/gatherings/<id>.json (crm.gathering/1) and the event agents' day folders
+// days/<date>/people/<slug>/ (record.json, notes.md, draft.md, ...). Only names of the other files are kept, never their text.
+function readDays(files) {
+  const days = new Map(), gat = Object.keys(files).filter((p) => /^crm\/gatherings\/[^/]+\.json$/.test(p)).sort();
+  for (const p of Object.keys(files).sort()) {
+    const m = /^days\/(\d{4}-\d{2}-\d{2})\/people\/([a-z0-9][a-z0-9-]{0,63})\/([^/]+)$/.exec(p);
+    if (!m) continue;
+    const k = `${m[1]}/${m[2]}`, d = days.get(k) || { day: m[1], slug: m[2], record: null, files: [] };
+    d.files.push(m[3]);
+    if (m[3] === 'record.json') { try { d.record = json(files[p]); } catch (e) { d.error = e.name; } }
+    days.set(k, d);
+  }
+  if (!days.size && !gat.length) return {};
+  return { gatherings: gat.map((p) => { try { return json(files[p]); } catch { return null; } }).filter(Boolean), days: [...days.values()] };
+}
+
 export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();
   // Deleted tasks and initiatives are tombstones (record 2026-12-04__crm-feature-requests-final, item 2): kept in the vault
@@ -204,6 +220,7 @@ export function readVault(files, { vault_id = null } = {}) {
     // Where an approved draft was placed to be sent (drafts/<id>.placed.json, a sidecar like the sign-off, so the signed draft
     // never changes; agreed by cl-2.crm.gmail and outreach gen 2, 8 Dec 2026).
     // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
+    ...readDays(files), // R38: event records and day folders, only when a vault has them (api/v1 unchanged); crm/model/events.mjs reads them
     ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),

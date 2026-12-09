@@ -21,6 +21,7 @@ export function buildSite(out = join(ROOT, 'crm/_build/site')) {
   cpSync(join(ROOT, 'crm/site'), out, { recursive: true });
   cpSync(join(ROOT, 'crm/model/crm.mjs'), join(out, 'crm.mjs'));
   cpSync(join(ROOT, 'crm/model/path.mjs'), join(out, 'path.mjs')); // priority and the eight-step path (imports ./crm.mjs)
+  cpSync(join(ROOT, 'crm/model/events.mjs'), join(out, 'events.mjs')); // R38 events, day folders and strands (imports ./crm.mjs, ./path.mjs)
   cpSync(join(ROOT, 'crm/llm/llm.mjs'), join(out, 'llm.mjs')); // the Ask panel's providers (site/ask.js), cl-1.crm.llm
   cpSync(join(ROOT, 'crm/llm/panel.mjs'), join(out, 'panel.mjs')); // the Ask panel itself, shared with the vault app
   cpSync(join(ROOT, 'crm/llm/agent.mjs'), join(out, 'agent.mjs')); // the browser agent's loop (org-task0059), cl-1.crm.llm

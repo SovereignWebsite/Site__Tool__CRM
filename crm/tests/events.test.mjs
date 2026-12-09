@@ -1,0 +1,137 @@
+// R38-1: events, day folders and the five strands, read only (cl-2.crm.ux gen 4's flows, Site__Agent__UX 8ba86a5).
+// Made-up people at example domains only. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as CRM from '../model/crm.mjs';
+import * as EV from '../model/events.mjs';
+
+const j = (o) => JSON.stringify(o);
+const rec = (slug, day, extra = {}) => j({ schema: 'bh.person/1', id: `person:${slug}`, day, name: `${slug} Example`, role: 'not listed', org: 'Example Org', source: { file: 'x' }, status: 'met', added_by: 'day-agent', added_at: `${day}T12:00:00Z`, ...extra });
+const base = () => ({
+  'manifest.json': j({ schema: 'crm.vault/1', name: 'Made-up Conference week' }),
+  'orgs/acme.json': j({ schema: 'crm.org/1', id: 'acme', name: 'Acme Example', domain: 'acme.example' }),
+  'people/ana-a.json': j({ schema: 'crm.person/1', id: 'ana-a', name: 'Ana Example', org: 'acme', emails: ['ana@acme.example'], added_at: '2026-12-09T10:00:00Z' }),
+  'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'),
+  'days/2026-12-09/people/ana-a/notes.md': '# raw\n',
+  'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09'),
+  'days/2026-12-08/people/cy-c/record.json': rec('cy-c', '2026-12-08'),
+  'days/2026-12-08/people/cy-c/notes.md': 'n',
+  'days/2026-12-08/people/cy-c/draft.md': 'd',
+  'days/2026-12-08/people/cy-c/article-topic.md': 'a',
+});
+const draft = (files, at, { approved, sent } = {}) => {
+  files['drafts/d1.json'] = j({ v: 1, id: 'd1', crm: { org: 'acme', person: 'ana-a' }, to: 'ana@acme.example', subject: 's', text: 't', created_at: at, created_by: 'agent' });
+  if (approved) files['drafts/d1.approved.json'] = j({ draft_id: 'd1', signed_at: approved, draft_sha256: 'a'.repeat(64) });
+  if (sent) files['sent/d1.json'] = j({ draft_id: 'd1', sent_at: sent });
+  return files;
+};
+
+test('a vault without day folders or events reads as before', () => {
+  const v = CRM.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', name: 'T' }) });
+  assert.equal(v.days, undefined); assert.equal(v.gatherings, undefined);
+  assert.deepEqual(EV.gatherings(v), []);
+});
+
+test('day folders are read by date and slug, file names only, never the notes text', () => {
+  const v = CRM.readVault(base());
+  assert.equal(v.days.length, 3);
+  const cy = v.days.find((d) => d.slug === 'cy-c');
+  assert.deepEqual(cy.files.sort(), ['article-topic.md', 'draft.md', 'notes.md', 'record.json']);
+  assert.equal(cy.record.schema, 'bh.person/1');
+  assert.ok(!JSON.stringify(v.days).includes('# raw'));
+});
+
+test('with no event record, one event is read from the folders and says so', () => {
+  const [g] = EV.gatherings(CRM.readVault(base()));
+  assert.deepEqual({ id: g.id, name: g.name, starts: g.starts, ends: g.ends, derived: g.derived }, { id: 'days', name: 'Event, 8 to 9 Dec 2026 (no event record yet)', starts: '2026-12-08', ends: '2026-12-09', derived: true });
+});
+
+test('a derived event is named by its dates, never the vault', () => {
+  assert.equal(EV.derivedName('2026-12-09', '2026-12-09'), 'Event on 9 Dec 2026 (no event record yet)');
+  assert.equal(EV.derivedName('2026-11-30', '2026-12-02'), 'Event, 30 Nov to 2 Dec 2026 (no event record yet)');
+  assert.equal(EV.derivedName('2026-12-30', '2027-01-02'), 'Event, 30 Dec 2026 to 2 Jan 2027 (no event record yet)');
+});
+
+test('an event record dates its people; folders outside its dates are not its people', () => {
+  const f = { ...base(), 'crm/gatherings/conf-d2.json': j({ schema: 'crm.gathering/1', id: 'conf-d2', name: 'Made-up Conference, day 2', starts: '2026-12-09', ends: '2026-12-09', added_by: 'owner', added_at: '2026-12-09T14:00:00Z' }) };
+  const v = CRM.readVault(f);
+  assert.deepEqual(EV.gatherings(v).map((g) => [g.id, g.derived]), [['conf-d2', false]]);
+  assert.deepEqual(EV.gatheringPeople(v, 'conf-d2').map((m) => m.slug).sort(), ['ana-a', 'bo-b']);
+  assert.deepEqual(EV.gatheringWarnings(v), []);
+});
+
+test('a broken event record is warned about and not used', () => {
+  const f = { ...base(), 'crm/gatherings/bad.json': j({ schema: 'crm.gathering/1', id: 'bad', name: '', starts: '2026-12-10', ends: '2026-12-09', added_by: '', added_at: 'today' }) };
+  const v = CRM.readVault(f);
+  const w = EV.gatheringWarnings(v).join('\n');
+  assert.match(w, /name is missing/); assert.match(w, /ends is before starts/); assert.match(w, /added_by/); assert.match(w, /added_at/);
+  assert.equal(EV.gatherings(v)[0].derived, true, 'falls back to the folders');
+});
+
+test('a person met on two days is one entry with both days', () => {
+  const f = { ...base(), 'days/2026-12-08/people/ana-a/record.json': rec('ana-a', '2026-12-08') };
+  const ms = EV.gatheringPeople(CRM.readVault(f), 'days');
+  const ana = ms.filter((m) => m.slug === 'ana-a');
+  assert.equal(ana.length, 1); assert.deepEqual(ana[0].days, ['2026-12-08', '2026-12-09']); assert.equal(ana[0].day, '2026-12-08');
+  assert.equal(ana[0].person.name, 'Ana Example', 'joined to the shared record by slug');
+});
+
+test('strands from the folder alone: debrief, a draft and an article waiting for Dinis', () => {
+  const v = CRM.readVault(base());
+  const st = (slug) => EV.strands(v, EV.gatheringPeople(v, 'days').find((m) => m.slug === slug));
+  const cy = st('cy-c');
+  assert.match(cy.articles.why, /found in the folder, waiting for you/);
+  assert.equal(cy.debrief.state, 'ready'); assert.equal(cy['follow-up'].state, 'waiting'); assert.equal(cy.articles.state, 'waiting'); assert.equal(cy.materials.state, 'none');
+  assert.deepEqual([cy.status.step, cy.status.who], ['Approve the follow-up', 'you']);
+  assert.equal(cy.debrief.source.by, 'day-agent');
+  const bo = st('bo-b');
+  assert.equal(bo.debrief.state, 'making'); assert.deepEqual([bo.status.step, bo.status.who], ['Make the follow-up draft', 'agent']);
+});
+
+test('the follow-up strand follows the outbox: draft, approved, sent, replied', () => {
+  const at = (files) => { const v = CRM.readVault(files); return EV.strands(v, EV.gatheringPeople(v, 'days').find((m) => m.slug === 'ana-a')); };
+  let s = at(draft(base(), '2026-12-09T15:00:00Z'));
+  assert.equal(s['follow-up'].state, 'waiting'); assert.equal(s.status.step, 'Approve the follow-up');
+  s = at(draft(base(), '2026-12-09T15:00:00Z', { approved: '2026-12-09T16:00:00Z' }));
+  assert.equal(s['follow-up'].state, 'ready'); assert.deepEqual([s.status.step, s.status.who], ['Send the follow-up', 'you']);
+  s = at(draft(base(), '2026-12-09T15:00:00Z', { approved: '2026-12-09T16:00:00Z', sent: '2026-12-09T17:00:00Z' }));
+  assert.equal(s['follow-up'].state, 'sent'); assert.deepEqual([s.status.step, s.status.who], ['Wait for a reply', 'them']);
+  const f = draft(base(), '2026-12-09T15:00:00Z', { approved: '2026-12-09T16:00:00Z', sent: '2026-12-09T17:00:00Z' });
+  f['crm/actions/a1.json'] = j({ schema: 'crm.action/1', id: 'a1', org: 'acme', person: 'ana-a', kind: 'email', direction: 'in', at: '2026-12-10T09:00:00Z', by: 'owner', summary: 'made up', logged_at: '2026-12-10T09:00:00Z' });
+  s = at(f);
+  assert.deepEqual([s.status.step, s.status.who], ['Follow up on their reply', 'you']);
+});
+
+test('ticks wait before the send: an approved draft with an article proposed asks for the ticks first', () => {
+  const f = draft(base(), '2026-12-09T15:00:00Z', { approved: '2026-12-09T16:00:00Z' });
+  f['days/2026-12-09/people/ana-a/infographic.svg'] = '<svg/>';
+  const v = CRM.readVault(f);
+  const s = EV.strands(v, EV.gatheringPeople(v, 'days').find((m) => m.slug === 'ana-a'));
+  assert.equal(s.materials.state, 'waiting'); assert.equal(s.status.step, 'Tick articles and materials');
+});
+
+test('an unreadable record.json is said, not fatal', () => {
+  const f = { ...base(), 'days/2026-12-09/people/dee-d/record.json': '{ not json' };
+  const v = CRM.readVault(f);
+  const s = EV.strands(v, EV.gatheringPeople(v, 'days').find((m) => m.slug === 'dee-d'));
+  assert.equal(s.debrief.state, 'making'); assert.match(s.debrief.why, /could not be read: SyntaxError/);
+});
+
+test('the batch view: Dinis\'s waits first, then by name; filters waiting and not started', () => {
+  const v = CRM.readVault(base());
+  const rows = EV.eventBatch(v, 'days');
+  assert.deepEqual(rows.map((r) => [r.slug, r.next.who]), [['cy-c', 'you'], ['ana-a', 'agent'], ['bo-b', 'agent']]);
+  assert.equal(rows.find((r) => r.slug === 'ana-a').org, 'Acme Example', 'the shared org name');
+  assert.equal(rows.find((r) => r.slug === 'bo-b').org, 'Example Org', 'the folder\'s org when no shared record');
+  assert.deepEqual(EV.eventBatch(v, 'days', { filter: 'waiting' }).map((r) => r.slug), ['cy-c']);
+  assert.deepEqual(EV.eventBatch(v, 'days', { filter: 'not-started' }).map((r) => r.slug), ['ana-a', 'bo-b']);
+  assert.deepEqual(EV.eventBatch(v, 'nope'), []);
+});
+
+test('the schema file matches what the model checks', () => {
+  const s = JSON.parse(readFileSync(new URL('../model/schemas/crm.gathering-1.json', import.meta.url), 'utf8'));
+  assert.equal(s.title, 'crm.gathering/1');
+  assert.deepEqual(s.required, ['schema', 'id', 'name', 'starts', 'ends', 'added_by', 'added_at']);
+  assert.deepEqual(EV.STRAND_STATES.map((x) => x.label), ['none yet', 'being made', 'waiting for you', 'ready', 'sent']);
+});
