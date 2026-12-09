@@ -28,9 +28,10 @@ test('gmail page: CSP is the agreed one, with no inline script and no Google scr
   assert.ok(!html.includes('__URL__'), 'the page URL is filled in');
 });
 
+// The CSP as patch K (Security R2-1, Trusted Types) left it; G0 was written before K (fixup by cl-2.crm.llm-dev gen 6, 9 Dec 2026).
 test('gmail page: the main CRM page CSP is unchanged', () => {
   const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
-  assert.equal(html.match(/Content-Security-Policy" content="([^"]+)"/)[1], "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://dev.send.sgraph.ai; base-uri 'none'; form-action 'none'");
+  assert.equal(html.match(/Content-Security-Policy" content="([^"]+)"/)[1], "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://dev.send.sgraph.ai; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types crm-html");
 });
 
 test('gmail page: no send call anywhere in its own code, and only the agreed hosts', () => {
