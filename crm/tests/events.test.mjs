@@ -171,7 +171,7 @@ test('qa Q11, Q12, Q14: nothing under days/ or crm/gatherings/ is dropped silent
   // ux gen 5 (14:54 UTC): plain words first, the path second, no error name.
   assert.deepEqual(EV.gatheringWarnings(v), [
     'An event record could not be read: crm/gatherings/broken.json',
-    'A folder name is not a person\'s name in lower case (letters, digits and -): days/2026-12-09/people/Caps-C/',
+    'A folder is not named like a person (lower case letters, digits and -): days/2026-12-09/people/Caps-C/',
     'A file is nested deeper than a person\'s folder: days/2026-12-09/people/ana-a/photos/1.jpg',
     'A folder is not a date: days/2026-13-45/',
   ]);
@@ -236,4 +236,121 @@ test('security R38-2a-1: Ask payloads and the read tools never carry day files o
   const ask = app.slice(app.indexOf('function askView()'), app.indexOf('function agentPageText()'));
   assert.ok(ask.length > 100 && !ask.includes('day_files') && !ask.includes('dayData'), 'askView never reads the day files');
   assert.match(ask, /page === 'event' && id\) return \{[^}]*records: EVV\.eventAskRecords\(/, 'the event page gives Ask its rows only');
+});
+
+// R38-3, L6 due dates (ux gen 5, 9 Dec 15:03 UTC). Made-up dates: base() meets cy-c on 8 Dec (a draft waits), ana-a and
+// bo-b on 9 Dec (Wednesday).
+const NOW = Date.parse('2026-12-11T10:00:00Z'); // Friday 11 Dec
+const withGap = (f, due_after, unit) => ({ ...f, 'manifest.json': j({ schema: 'crm.vault/1', name: 'T', follow_up: { due_after, unit } }) });
+const dueRec = (event, person, due, extra = {}) => j({ v: 1, event, person, due, by: 'Dinis', at: '2026-12-09T15:00:00Z', ...extra });
+
+test('R38-3: no gap set and no date of his own: no due date anywhere (never a built-in value)', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const v = CRM.readVault(base());
+  assert.equal(EV.followUpGap(v), null);
+  assert.ok(EV.eventBatch(v, 'days', { now: NOW }).every((r) => r.due === null));
+  assert.match(EVV.eventPersonPage(v, 'days', 'ana-a', { now: NOW }), /No due date yet\. Set one here, or set the follow-up gap for the vault\./);
+  assert.match(EVV.eventPage(v, 'days', { now: NOW }), /<td><\/td><\/tr>/, 'an empty Due cell');
+});
+
+test('R38-3: the gap counts from the day they were met, in days or working days', () => {
+  assert.equal(EV.addDays('2026-12-09', 2), '2026-12-11');
+  assert.equal(EV.addDays('2026-12-11', 2, true), '2026-12-15', 'Friday plus 2 working days is Tuesday');
+  assert.equal(EV.addDays('2026-12-12', 1, true), '2026-12-14', 'Saturday plus 1 working day is Monday');
+  assert.equal(EV.addDays('2026-12-09', 0, true), '2026-12-09');
+  const v = CRM.readVault(withGap(base(), 2, 'working days'));
+  const by = Object.fromEntries(EV.eventBatch(v, 'days', { now: NOW }).map((r) => [r.slug, r.due]));
+  assert.equal(by['cy-c'].date, '2026-12-10'); assert.equal(by['cy-c'].state, 'overdue'); assert.equal(by['cy-c'].days, 1);
+  assert.equal(by['ana-a'].date, '2026-12-11'); assert.equal(by['ana-a'].state, 'today'); assert.equal(by['ana-a'].from, 'gap');
+  const d = CRM.readVault(withGap(base(), 3, 'days'));
+  assert.equal(EV.eventBatch(d, 'days', { now: NOW }).find((r) => r.slug === 'ana-a').due.state, 'tomorrow');
+  for (const bad of [{ due_after: -1, unit: 'days' }, { due_after: 2.5, unit: 'days' }, { due_after: 2, unit: 'weeks' }, { due_after: '2', unit: 'days' }]) {
+    const b = CRM.readVault({ ...base(), 'manifest.json': j({ schema: 'crm.vault/1', name: 'T', follow_up: bad }) });
+    assert.equal(EV.followUpGap(b), null, JSON.stringify(bad));
+    assert.match(EV.gatheringWarnings(b).join('\n'), /The follow-up gap in the vault settings is not used .*: manifest\.json/);
+  }
+});
+
+test('R38-3: his own date wins over the gap, says who set it, and Clear deletes only that file', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const f = { ...withGap(base(), 2, 'days'), 'crm/follow-up/days/ana-a.json': dueRec('days', 'ana-a', '2026-12-09') };
+  const v = CRM.readVault(f);
+  const r = EV.eventBatch(v, 'days', { now: NOW }).find((x) => x.slug === 'ana-a');
+  assert.deepEqual([r.due.date, r.due.from, r.due.by, r.due.state, r.due.days], ['2026-12-09', 'set', 'Dinis', 'overdue', 2]);
+  const page = EVV.eventPersonPage(v, 'days', 'ana-a', { now: NOW });
+  assert.match(page, /9 Dec 2026, overdue by 2 days/); assert.match(page, /\(set by Dinis, 9 Dec 2026\)/); assert.match(page, /id="due-clear"/);
+  assert.match(EVV.eventPersonPage(v, 'days', 'bo-b', { now: NOW }), /\(worked out from: met 9 Dec 2026 plus 2 days\)/);
+  assert.ok(!EVV.eventPersonPage(v, 'days', 'bo-b', { now: NOW, canSet: false }).includes('due-form'), 'no form for a reader who cannot write');
+  assert.deepEqual(EV.clearDueFile(v, 'days', 'ana-a'), { path: 'crm/follow-up/days/ana-a.json', text: null });
+  assert.throws(() => EV.clearDueFile(v, 'days', 'bo-b'), /No due date was set here/);
+});
+
+test('R38-3: the writer writes one sidecar and refuses what it cannot stand behind', () => {
+  const v = CRM.readVault(base());
+  const fi = EV.dueFile(v, 'days', 'bo-b', { due: '2026-12-12', by: 'Dinis', at: '2026-12-09T15:10:00Z' });
+  assert.equal(fi.path, 'crm/follow-up/days/bo-b.json');
+  assert.deepEqual(JSON.parse(fi.text), { v: 1, event: 'days', person: 'bo-b', due: '2026-12-12', by: 'Dinis', at: '2026-12-09T15:10:00Z' });
+  const ok = { due: '2026-12-12', by: 'Dinis', at: '2026-12-09T15:10:00Z' };
+  assert.throws(() => EV.dueFile(v, 'nope', 'bo-b', ok), /no such event/);
+  assert.throws(() => EV.dueFile(v, 'days', 'zed-z', ok), /not met at this event/);
+  assert.throws(() => EV.dueFile(v, 'days', '../x', ok), /not met at this event/);
+  for (const due of ['', '2026-02-30', '12/12/2026', '2026-12-12T00:00:00Z']) assert.throws(() => EV.dueFile(v, 'days', 'bo-b', { ...ok, due }), /as a date/, due);
+  assert.throws(() => EV.dueFile(v, 'days', 'bo-b', { ...ok, by: ' ' }), /who sets/);
+  assert.throws(() => EV.dueFile(v, 'days', 'bo-b', { ...ok, at: 'now' }), /ISO time/);
+  // Read back as written, and a schema file that says the same.
+  const back = CRM.readVault({ ...base(), [fi.path]: fi.text });
+  assert.equal(EV.eventBatch(back, 'days', { now: NOW }).find((r) => r.slug === 'bo-b').due.date, '2026-12-12');
+  const s = JSON.parse(readFileSync(new URL('../model/schemas/crm.due-1.json', import.meta.url), 'utf8'));
+  assert.equal(s.title, 'crm.due/1'); assert.deepEqual(s.required, ['v', 'event', 'person', 'due', 'by', 'at']);
+});
+
+test('R38-3: a due file that does not match its path or is broken is said and not used', () => {
+  const f = { ...base(), 'crm/follow-up/days/ana-a.json': dueRec('days', 'bo-b', '2026-12-10'), 'crm/follow-up/days/bo-b.json': '{ nope', 'crm/follow-up/days/cy-c.json': dueRec('days', 'cy-c', '2026-13-01'), 'crm/follow-up/x.txt': 'x' };
+  const v = CRM.readVault(f);
+  assert.ok(EV.eventBatch(v, 'days', { now: NOW }).every((r) => r.due === null));
+  assert.deepEqual(EV.gatheringWarnings(v), [
+    'A due date is not used (its person is not the one in its path): crm/follow-up/days/ana-a.json',
+    'A due date is not used (it could not be read): crm/follow-up/days/bo-b.json',
+    'A due date is not used (due is not a date, YYYY-MM-DD): crm/follow-up/days/cy-c.json',
+    'A file among the due dates is not a due date: crm/follow-up/x.txt',
+  ]);
+});
+
+test('R38-3: once sent, a due date no longer shows or counts; the person page says "was due"', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const f = draft({ ...base(), 'crm/follow-up/days/ana-a.json': dueRec('days', 'ana-a', '2026-12-10') }, '2026-12-09T13:00:00Z', { approved: '2026-12-09T14:00:00Z', sent: '2026-12-09T16:00:00Z' });
+  const v = CRM.readVault(f);
+  const r = EV.eventBatch(v, 'days', { now: NOW }).find((x) => x.slug === 'ana-a');
+  assert.equal(r.strands['follow-up'].state, 'sent'); assert.equal(r.due.counts, false);
+  assert.deepEqual(EV.eventBatch(v, 'days', { filter: 'overdue', now: NOW }).map((x) => x.slug), []);
+  const html = EVV.eventPersonPage(v, 'days', 'ana-a', { now: NOW });
+  assert.match(html, /Was due 10 Dec 2026 \(set by Dinis/); assert.ok(!html.includes('due-form') && !html.includes('overdue'));
+});
+
+test('R38-3: Overdue filter, sort by due (overdue first, soonest, none last, ties by name), Today and Ask', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const f = { ...base(), 'days/2026-12-09/people/ab-a/record.json': rec('ab-a', '2026-12-09'),
+    'crm/follow-up/days/bo-b.json': dueRec('days', 'bo-b', '2026-12-10'), 'crm/follow-up/days/ab-a.json': dueRec('days', 'ab-a', '2026-12-10'), 'crm/follow-up/days/cy-c.json': dueRec('days', 'cy-c', '2026-12-14') };
+  const v = CRM.readVault(f);
+  assert.deepEqual(EV.eventBatch(v, 'days', { sort: 'due', now: NOW }).map((r) => r.slug), ['ab-a', 'bo-b', 'cy-c', 'ana-a']);
+  assert.deepEqual(EV.eventBatch(v, 'days', { filter: 'overdue', now: NOW }).map((r) => r.slug), ['ab-a', 'bo-b']);
+  const page = EVV.eventPage(v, 'days', { filter: 'overdue', sort: 'due', now: NOW });
+  assert.match(page, /<span class="due due-overdue"><span class="due-mark" aria-hidden="true">!<\/span> 10 Dec 2026, overdue by 1 day<\/span>/, 'words and a mark, not colour alone');
+  assert.match(page, /href="#\/event\/days\?show=overdue&amp;sort=due"|href="#\/event\/days\?show=overdue&sort=due"/);
+  assert.match(page, /, 2 overdue\. Nothing is sent from here\./);
+  assert.match(EVV.todayLine(v, { now: NOW }), /\(4 met, 1 waiting for you, 2 overdue\)/);
+  assert.match(EVV.todayLine(v, { now: NOW }), /href="#\/event\/days\?show=overdue"/);
+  assert.equal(EVV.eventAskRecords(v, 'days', { now: NOW }).find((x) => x.data.name === 'bo-b Example').data.due, '10 Dec 2026, overdue by 1 day');
+});
+
+test('R38-3: events has an agent view (out of VIEW_EXEMPT), with its counts and the one write it allows', () => {
+  assert.ok(CRM.VIEW_PAGES.includes('events')); assert.ok(!('events' in CRM.VIEW_EXEMPT));
+  const v = CRM.readVault({ ...base(), 'crm/follow-up/days/bo-b.json': dueRec('days', 'bo-b', '2026-12-10') });
+  const view = CRM.pageView(v, 'events', { now: NOW });
+  assert.equal(view.schema, 'crm.view/1'); assert.equal(view.links.human, '#/events');
+  assert.equal(view.summary.line, '1 event, 3 met, 1 waiting for you, 1 overdue (today 2026-12-11)');
+  assert.deepEqual(view.actions.map((a) => [a.id, a.who, a.via]), [['due', 'Dinis', 'dueFile, clearDueFile']]);
+  assert.equal(view.data[0].rows.find((r) => r.id === 'bo-b').due_state, 'overdue');
+  const md = CRM.viewMarkdown(view);
+  assert.match(md, /crm\/follow-up\/<event-id>\/<slug>\.json/); assert.ok(!md.includes('# raw'), 'no notes text');
 });

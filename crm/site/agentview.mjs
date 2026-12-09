@@ -6,6 +6,7 @@
 // summary and actions are cl-1.crm.ontologist's); the queue is the site's one queue (oneQueue in firstvisit.mjs).
 // Pure: no page, no network. By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 import { decisionQueue, decisionFor, dashboard, pageView, viewActions, viewMarkdown, boardLayout, boardMigration, readVault } from './crm.mjs';
+import './events.mjs'; // R38-3: registers the events agent view with pageView
 import * as BI from './board-items.mjs';
 import * as FV from './firstvisit.mjs';
 import * as FU from './followup.mjs';

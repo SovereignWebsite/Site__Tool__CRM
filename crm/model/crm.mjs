@@ -205,7 +205,7 @@ export function readVault(files, { vault_id = null } = {}) {
     // never changes; agreed by cl-2.crm.gmail and outreach gen 2, 8 Dec 2026).
     // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
     // R38: event records and day folders as found (.json text kept, other files by name only), only when a vault has them; crm/model/events.mjs reads them.
-    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings)\//.test(p)).sort().map((p) => [p, p.endsWith('.json') ? files[p] : ''])) } : {}),
+    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up)\//.test(p)).sort().map((p) => [p, p.endsWith('.json') ? files[p] : ''])) } : {}),
     ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),
@@ -2761,9 +2761,13 @@ export function waitingOn(v, who = {}) {
 // The agent view of a page (org-task0045 part 2): crm.view/1 = { schema, page, title, vault, confidential, at, filters, data, flows, links }.
 // data is the page's own model output as it is, so the human and agent views cannot drift. pageView(v, page, opts) for
 // the pages in VIEW_PAGES; viewMarkdown(view) renders the same rows as Markdown.
-export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions'];
+export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions', 'events'];
+// Agent views kept in other modules register here when they load (R38: crm/model/events.mjs gives 'events'), so crm.mjs
+// imports nothing and pages built from it alone (gmail, api) still load. fn(v, { now, filters }) => { data, flows, human, summary, actions }.
+const VIEWS_ELSEWHERE = {};
+export function registerPageView(page, fn) { VIEWS_ELSEWHERE[page] = fn; }
 // Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
-export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet', events: 'R38: read by crm/model/events.mjs; Ask gets its rows (events-view.mjs eventAskRecords); an agent view comes with R38-3' };
+export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
 // The agent view leads with what the human page says in one line, and lists what can be done there (cl-1.crm.sherpa's
 // agent-view walk, via cl-1.conductor.crm, 1 Dec 2026). summary: { line, counts, next: { label, id } | null }, worked out
 // from the view's own data, so it cannot say anything the page does not. actions: [{ id, label, who, writes, via }]:
@@ -2832,7 +2836,8 @@ export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who
     case 'threads': return make(unlinkedThreads(v), [], '#/threads');
     case 'tasks': return make(taskBoard(v, now), ['task'], '#/tasks');
     case 'decisions': return make(decisionQueue(v, now), ['decision'], '#/decisions');
-    default: throw new Error(`no agent view for page ${page}`);
+    default: { const f = VIEWS_ELSEWHERE[page]; if (!f) throw new Error(`no agent view for page ${page}`); const x = f(v, { now, filters });
+      return { ...make(x.data, x.flows, x.human), summary: x.summary, actions: x.actions }; }
   }
 }
 // Markdown for agents that read text: a heading and one table per list in the view's data. Values are shortened, never

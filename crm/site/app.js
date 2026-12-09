@@ -593,7 +593,7 @@ function todayPage(query = '') {
   ${dashboardPanel()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
-  ${V ? EVV.todayLine(V) : ''}
+  ${V ? EVV.todayLine(V, { now: NOW }) : ''}
   ${(() => { const t = openTasks().length, n = openDecisions().length; return t || n ? `<p class="today-items">Also open: ${[t ? `<a href="#/board#tasks">${t} ${t === 1 ? 'task' : 'tasks'}</a>` : '', n ? `<a href="#/decisions">${n} ${n === 1 ? 'decision waiting' : 'decisions waiting'}</a>` : ''].filter(Boolean).join(' and ')}.</p>` : ''; })()}
   ${switcher}
   <p class="stages">${d.stages.map((s) => `<a class="stage s-${esc(s.id)}" href="#/board?stage=${esc(s.id)}">${esc(s.name)} <strong>${s.count}</strong></a>`).join(' ')}</p>
@@ -1368,6 +1368,12 @@ function wireCrud() {
   for (const f of document.querySelectorAll('form[data-c-claim]')) f.addEventListener('submit', (ev) => { ev.preventDefault();
     prep(f, 'Say whose this comment is?', () => claimCommentFiles(V, f.dataset.cClaim, { person: f.querySelector('[name="cc-person"]').value }, { by: me(), by_id: myPersonId() || '', at: nowIso(), fp: MY_FP }), 'claim'); });
   for (const b of document.querySelectorAll('[data-delete]')) b.addEventListener('click', () => prep(b.closest('details'), `Delete this ${b.dataset.delete}?`, () => deleteRecordFiles(V, b.dataset.delete, b.dataset.id, w()), 'delete'));
+  // R38-3: Dinis's own due date for one person at one event (crm/follow-up/<event-id>/<slug>.json); Clear deletes it.
+  const dueAsk = (f, title, make, line) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const el = f.querySelector('.warn'); if (el) el.textContent = e.message; return; } ask(title, () => files, `<p>${esc(line)}</p>`); };
+  $('#due-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target, due = $('#due-date').value;
+    dueAsk(f, 'Set this due date?', () => [EV.dueFile(V, f.dataset.event, f.dataset.slug, { due, by: me(), at: nowIso() })], `Due date ${due}, set by ${me()}. Only this file is written.`); });
+  $('#due-clear')?.addEventListener('click', (ev) => { const f = ev.target.closest('form');
+    dueAsk(f, 'Clear this due date?', () => [EV.clearDueFile(V, f.dataset.event, f.dataset.slug)], 'Your due date is removed; the vault keeps it in its history. The follow-up gap applies again, if the vault has one.'); });
   for (const b of document.querySelectorAll('[data-restore]')) b.addEventListener('click', () => prep(b.closest('main') || null, `Restore this ${b.dataset.restore}?`, () => restoreRecordFiles(V, b.dataset.restore, b.dataset.id, w()), 'restore'));
 }
 function wireFollowUp() {
@@ -2017,7 +2023,7 @@ function askView() {
     const d = dashboard(CV(), NOW, { me: me() });
     return { title: 'Today', vault, confidential, records: [rec('numbers', d.stats), ...waiting(), ...d.needsYou.map((r) => rec('needs you', r)), ...d.recent.map((e) => rec('what changed', e)), ...d.stale.map((r) => rec('gone quiet', r))] };
   }
-  if (page === 'event' && id) return { title: 'Event', vault, confidential, records: EVV.eventAskRecords(V, safeDecode(id)) };
+  if (page === 'event' && id) return { title: 'Event', vault, confidential, records: EVV.eventAskRecords(V, safeDecode(id), { now: NOW }) };
   if (page === 'board') return { title: 'Lead board', vault, confidential, records: filterBoard(leadBoard(CV(), NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
   return { title: page || 'page', vault, confidential, records: [] };
 }
@@ -2040,16 +2046,18 @@ const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () 
 DR.installDrawerKeys();
 
 // R38: #/events lists the vault's events (one opens straight into its batch view); #/event/<id> is the batch view,
-// ?show=waiting or not-started; #/event/<id>/<slug> is one person's Communication block. Read only.
+// ?show=waiting, overdue or not-started and ?sort=due; #/event/<id>/<slug> is one person's Communication block, where
+// Dinis sets or clears a due date (R38-3: one sidecar, written through the usual confirm step in wireCrud).
 function eventsRoute() {
   if (!V) return '<h1>Events</h1><p class="muted">Open a vault first.</p>';
   const gs = EV.gatherings(V);
-  return gs.length === 1 ? EVV.eventPage(V, gs[0].id) : EVV.eventsPage(V); // either page says what was not shown (qa Q11)
+  return gs.length === 1 ? EVV.eventPage(V, gs[0].id, { now: NOW }) : EVV.eventsPage(V, { now: NOW }); // either page says what was not shown (qa Q11)
 }
 function eventRoute(id, slug, query) {
   if (!V) return '<h1>Events</h1><p class="muted">Open a vault first.</p>';
   id = safeDecode(id);
-  return slug ? EVV.eventPersonPage(V, id, safeDecode(slug)) : EVV.eventPage(V, id, { filter: new URLSearchParams(query || '').get('show') || '' });
+  const q = new URLSearchParams(query || '');
+  return slug ? EVV.eventPersonPage(V, id, safeDecode(slug), { now: NOW, canSet: canEdit() }) : EVV.eventPage(V, id, { filter: q.get('show') || '', sort: q.get('sort') || '', now: NOW });
 }
 
 // One draft, read only: who it is to, the subject and the text, and how it would be sent.

@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as crm from '../model/crm.mjs';
+import '../model/events.mjs'; // R38-3: registers the events agent view (crm.mjs imports nothing)
 
 const j = (x) => JSON.stringify(x), AT = '2026-12-01T15:30:00Z';
 const vaultFiles = () => ({

@@ -101,6 +101,28 @@
       "type": "boolean",
       "description": "the vault holds confidential data: opening it asks for the passkey afresh (org-task0035)"
     },
+    "follow_up": {
+      "type": "object",
+      "required": [
+        "due_after",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "description": "R38-3: the gap from the day a person was met at an event to their follow-up's due date. No built-in value: unset, no due date is worked out (Dinis sets it)",
+      "properties": {
+        "due_after": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "unit": {
+          "enum": [
+            "days",
+            "working days"
+          ]
+        }
+      }
+    },
     "trust_root": {
       "type": "object",
       "required": [

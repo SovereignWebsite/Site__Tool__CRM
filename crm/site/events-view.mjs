@@ -1,15 +1,25 @@
 // R38-2: the event batch view (S1) and one person's Communication block (S2), read only (cl-2.crm.ux gen 4's flows,
 // Site__Agent__UX 8ba86a5, section 2). HTML from the vault as read; nothing here reads the page, the network or writes.
 // app.js routes #/events, #/event/<id> and #/event/<id>/<slug> here. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, STRANDS, STRAND_STATES } from './events.mjs';
+import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, STRANDS, STRAND_STATES } from './events.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
 const dates = (g) => (g.starts === g.ends ? day(g.starts) : `${day(g.starts)} to ${day(g.ends)}`);
 const stateLabel = (id) => STRAND_STATES.find((s) => s.id === id)?.label || id;
 const WHO = { you: 'you', agent: 'an agent', them: 'them' };
-export const FILTERS = [{ id: '', label: 'Everyone' }, { id: 'waiting', label: 'Waiting for me' }, { id: 'not-started', label: 'Not started' }];
+export const FILTERS = [{ id: '', label: 'Everyone' }, { id: 'waiting', label: 'Waiting for me' }, { id: 'overdue', label: 'Overdue' }, { id: 'not-started', label: 'Not started' }];
+export const SORTS = [{ id: '', label: 'Who it waits on' }, { id: 'due', label: 'Due date' }];
 const enc = encodeURIComponent;
+// R38-3, ux gen 5 (9 Dec 15:03 UTC): the date, then its state in words; "overdue" also carries a mark (never colour alone).
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export function dueWords(d) {
+  if (!d?.counts) return '';
+  const st = d.state === 'overdue' ? `overdue by ${plural(d.days, 'day', 'days')}` : d.state === 'today' ? 'due today' : d.state === 'tomorrow' ? 'due tomorrow' : '';
+  return `${day(d.date)}${st ? `, ${st}` : ''}`;
+}
+const dueHtml = (d) => (d?.counts ? `<span class="due due-${esc(d.state)}">${d.state === 'overdue' ? '<span class="due-mark" aria-hidden="true">!</span> ' : ''}${esc(dueWords(d))}</span>` : '');
+const dueSource = (d) => (d.from === 'set' ? `set by ${d.by}${d.at ? `, ${day(d.at)}` : ''}` : `worked out from: met ${day(d.met)} plus ${plural(d.gap.due_after, d.gap.unit === 'working days' ? 'working day' : 'day', d.gap.unit)}`);
 // Error names are for agents (ux gen 5 W1, as patch V): to the console once each, never on the page.
 const LOGGED = new Set();
 const logOnce = (msg) => { if (LOGGED.has(msg)) return; LOGGED.add(msg); if (typeof window !== 'undefined') console.warn(msg); };
@@ -29,33 +39,36 @@ function warningsHtml(v) {
 }
 
 // #/events: every event in the vault, with its counts. One event opens straight into its batch view (app.js).
-export function eventsPage(v) {
+const overdueCount = (rows) => rows.filter((r) => r.due?.counts && r.due.state === 'overdue').length;
+export function eventsPage(v, { now = Date.now() } = {}) {
   const gs = gatherings(v);
   if (!gs.length) return `<h1>Events</h1>${warningsHtml(v)}<p class="muted">No events yet. They show here once an event agent records the people met on a day.</p>`;
-  return `<h1>Events</h1>${warningsHtml(v)}<ul class="event-list">${gs.map((g) => { const rows = eventBatch(v, g.id), mine = rows.filter((r) => r.next.who === 'you').length;
-    return `<li><a href="#/event/${enc(g.id)}">${esc(g.name)}</a> <span class="muted">${esc(dates(g))}: ${rows.length} ${rows.length === 1 ? 'person' : 'people'}, ${mine} waiting for you</span></li>`; }).join('')}</ul>`;
+  return `<h1>Events</h1>${warningsHtml(v)}<ul class="event-list">${gs.map((g) => { const rows = eventBatch(v, g.id, { now }), mine = rows.filter((r) => r.next.who === 'you').length, late = overdueCount(rows);
+    return `<li><a href="#/event/${enc(g.id)}">${esc(g.name)}</a> <span class="muted">${esc(dates(g))}: ${rows.length} ${rows.length === 1 ? 'person' : 'people'}, ${mine} waiting for you${late ? `, ${late} overdue` : ''}</span></li>`; }).join('')}</ul>`;
 }
 
 // #/event/<id>: S1, one row per person met; Dinis's waits first; filters waiting for me and not started; cards on phones.
-export function eventPage(v, id, { filter = '' } = {}) {
+export function eventPage(v, id, { filter = '', sort = '', now = Date.now() } = {}) {
   const g = gatherings(v).find((x) => x.id === id);
   if (!g) return `<h1>No such event</h1><p><a href="#/events">All events</a></p>`;
-  filter = FILTERS.some((f) => f.id === filter) ? filter : '';
-  const all = eventBatch(v, id), rows = filter ? eventBatch(v, id, { filter }) : all, mine = all.filter((r) => r.next.who === 'you').length;
+  filter = FILTERS.some((f) => f.id === filter) ? filter : ''; sort = SORTS.some((f) => f.id === sort) ? sort : '';
+  const all = eventBatch(v, id, { now }), rows = eventBatch(v, id, { filter, sort, now }), mine = all.filter((r) => r.next.who === 'you').length, late = overdueCount(all);
+  const q = (f, so) => { const p = new URLSearchParams(); if (f) p.set('show', f); if (so) p.set('sort', so); const t = p.toString(); return `#/event/${enc(id)}${t ? `?${t}` : ''}`; };
   const derived = g.derived ? `<p class="small muted" id="event-derived">Named by its dates: there is no event record yet. Ask the event agent to add one to give it a name.</p>` : '';
-  const chips = `<p class="filters" role="group" aria-label="Show">${FILTERS.map((f) => `<a href="#/event/${enc(id)}${f.id ? `?show=${f.id}` : ''}"${f.id === filter ? ' class="on" aria-current="true"' : ''}>${esc(f.label)}</a>`).join(' ')}</p>`;
-  const row = (r) => `<tr><td><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a></td><td>${esc(r.org)}</td><td>${marks(r.strands)}</td><td>${esc(r.next.step)} <span class="small muted">(${esc(WHO[r.next.who])})</span></td><td></td></tr>`;
-  const card = (r) => `<li class="event-card"><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a><span class="small muted"> ${esc(r.org)}</span><br><strong>${esc(r.next.step)}</strong> <span class="small muted">(${esc(WHO[r.next.who])})</span><br>${marks(r.strands)}</li>`;
+  const chips = `<p class="filters" role="group" aria-label="Show">${FILTERS.map((f) => `<a href="${q(f.id, sort)}"${f.id === filter ? ' class="on" aria-current="true"' : ''}>${esc(f.label)}</a>`).join(' ')}</p>
+  <p class="filters" role="group" aria-label="Sort by">Sort by: ${SORTS.map((f) => `<a href="${q(filter, f.id)}"${f.id === sort ? ' class="on" aria-current="true"' : ''}>${esc(f.label)}</a>`).join(' ')}</p>`;
+  const row = (r) => `<tr><td><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a></td><td>${esc(r.org)}</td><td>${marks(r.strands)}</td><td>${esc(r.next.step)} <span class="small muted">(${esc(WHO[r.next.who])})</span></td><td>${dueHtml(r.due)}</td></tr>`;
+  const card = (r) => `<li class="event-card"><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a><span class="small muted"> ${esc(r.org)}</span><br><strong>${esc(r.next.step)}</strong> <span class="small muted">(${esc(WHO[r.next.who])})</span>${r.due?.counts ? `<br>Due ${dueHtml(r.due)}` : ''}<br>${marks(r.strands)}</li>`;
   return `<h1>${esc(g.name)}</h1>
-  <p class="lead">${esc(dates(g))}${g.where ? `, ${esc(g.where)}` : ''}: ${all.length} ${all.length === 1 ? 'person' : 'people'}, ${mine} waiting for you. Read only: nothing is sent from here.</p>${derived}${warningsHtml(v)}
+  <p class="lead">${esc(dates(g))}${g.where ? `, ${esc(g.where)}` : ''}: ${all.length} ${all.length === 1 ? 'person' : 'people'}, ${mine} waiting for you${late ? `, ${late} overdue` : ''}. Nothing is sent from here.</p>${derived}${warningsHtml(v)}
   ${chips}
-  <p class="small muted">Marks: D debrief, A articles, F follow-up, M materials, S status. Due dates come next.</p>
+  <p class="small muted">Marks: D debrief, A articles, F follow-up, M materials, S status. Due: the date the follow-up should go by; "!" marks one overdue.</p>
   ${rows.length ? `<div class="scroll event-table"><table class="grid"><thead><tr><th>Name</th><th>Company</th><th>Strands</th><th>Next step</th><th>Due</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>
   <ul class="event-cards">${rows.map(card).join('')}</ul>` : `<p class="muted">Nobody here for this filter.</p>`}`;
 }
 
 // #/event/<id>/<slug>: S2, the Communication block for one person met at the event, strands folded to one line each.
-export function eventPersonPage(v, id, slug) {
+export function eventPersonPage(v, id, slug, { now = Date.now(), canSet = true } = {}) {
   const g = gatherings(v).find((x) => x.id === id), m = g ? gatheringPeople(v, id).find((x) => x.slug === slug) : null;
   if (!m) return `<h1>Not found</h1><p><a href="#/event/${enc(id || '')}">Back to the event</a></p>`;
   const s = strands(v, m), name = String(m.person?.name || m.record?.name || m.slug);
@@ -67,20 +80,32 @@ export function eventPersonPage(v, id, slug) {
   const org = m.person?.org ? `<a href="#/company/${enc(m.person.org)}">${esc((v.orgs || []).find((o) => o.id === m.person.org)?.name || m.person.org)}</a>` : esc(m.record?.org || '');
   return `<h1>${esc(name)}</h1>
   <p class="lead">${org}${org ? '. ' : ''}Met at <a href="#/event/${enc(id)}">${esc(g.name)}</a>, ${esc(m.days.map(day).join(', '))}.</p>
-  <p class="next-step"><strong>Next: ${esc(s.status.step)}</strong> <span class="muted">(waits on ${esc(WHO[s.status.who])}; due date not set yet)</span></p>
+  <p class="next-step"><strong>Next: ${esc(s.status.step)}</strong> <span class="muted">(waits on ${esc(WHO[s.status.who])})</span></p>
+  ${dueBlock(v, g, m, s, { now, canSet })}
   <section aria-labelledby="comm-h"><h2 id="comm-h">Communication</h2>${STRANDS.map(line).join('')}</section>
-  <p class="small muted">Read only. Nothing goes out without your tick; the follow-up stays a draft you send yourself.</p>`;
+  <p class="small muted">Nothing goes out without your tick; the follow-up stays a draft you send yourself.</p>`;
+}
+
+// R38-3: the due date on one person's page, its source, and Dinis's own date (Save writes one sidecar; Clear deletes it).
+// Once the follow-up is sent the date no longer counts; it is said as "was due" here only (ux gen 5).
+function dueBlock(v, g, m, s, { now, canSet }) {
+  const d = dueFor(v, g, m, s, now), own = d?.from === 'set';
+  if (d && !d.counts) return `<p class="due-line small muted" id="due-line">Was due ${esc(day(d.date))} (${esc(dueSource(d))}).</p>`;
+  const line = d ? `<p class="due-line" id="due-line"><strong>Due:</strong> ${dueHtml(d)} <span class="small muted">(${esc(dueSource(d))})</span></p>`
+    : `<p class="due-line muted" id="due-line">No due date yet. Set one here, or set the follow-up gap for the vault.</p>`;
+  if (!canSet) return line;
+  return `${line}<form class="due-form" id="due-form" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}"><label for="due-date">Due date</label> <input type="date" id="due-date" name="due" required value="${esc(own ? d.date : '')}"> <button type="submit">Save</button>${own ? ' <button type="button" id="due-clear">Clear</button>' : ''} <span class="warn" id="form-error" role="alert"></span></form>`;
 }
 
 // Today's one line (R38): each event, how many met and how many wait for Dinis; nothing when the vault has no events.
-export function todayLine(v) {
+export function todayLine(v, { now = Date.now() } = {}) {
   const gs = gatherings(v);
   if (!gs.length) return '';
-  return `<p class="today-events">Events: ${gs.map((g) => { const rows = eventBatch(v, g.id), mine = rows.filter((r) => r.next.who === 'you').length;
-    return `<a href="#/event/${enc(g.id)}">${esc(g.name)}</a> (${rows.length} met, ${mine} waiting for you)`; }).join('; ')}.</p>`;
+  return `<p class="today-events">Events: ${gs.map((g) => { const rows = eventBatch(v, g.id, { now }), mine = rows.filter((r) => r.next.who === 'you').length, late = overdueCount(rows);
+    return `<a href="#/event/${enc(g.id)}${late ? '?show=overdue' : ''}">${esc(g.name)}</a> (${rows.length} met, ${mine} waiting for you${late ? `, ${late} overdue` : ''})`; }).join('; ')}.</p>`;
 }
 
 // What Ask may be given on these pages: the rows the page shows, nothing else.
-export function eventAskRecords(v, id) {
-  return eventBatch(v, id).map((r) => ({ kind: 'person met', data: { name: r.name, company: r.org, next_step: r.next.step, waits_on: WHO[r.next.who], ...Object.fromEntries(['debrief', 'articles', 'follow-up', 'materials'].map((k) => [k, stateLabel(r.strands[k].state)])) } }));
+export function eventAskRecords(v, id, { now = Date.now() } = {}) {
+  return eventBatch(v, id, { now }).map((r) => ({ kind: 'person met', data: { name: r.name, company: r.org, next_step: r.next.step, waits_on: WHO[r.next.who], due: dueWords(r.due), ...Object.fromEntries(['debrief', 'articles', 'follow-up', 'materials'].map((k) => [k, stateLabel(r.strands[k].state)])) } }));
 }

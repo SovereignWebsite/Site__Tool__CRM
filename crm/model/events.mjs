@@ -3,7 +3,7 @@
 // (L1), the people met at it, and five strands per person (L2), all read only: every state comes from data, never guessed.
 // Kept out of crm.mjs to hold its size; runs the same in Node and the browser (build-site copies it next to crm.mjs).
 // By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { outbox, isoSeconds } from './crm.mjs';
+import { outbox, isoSeconds, registerPageView } from './crm.mjs';
 import { pathSteps } from './path.mjs';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -19,15 +19,19 @@ const parse = (t) => { try { return { record: typeof t === 'string' ? JSON.parse
 const READ = new WeakMap();
 export function dayData(v) {
   if (READ.has(v)) return READ.get(v);
-  const out = { records: [], unreadable: [], days: [], skipped: [] }, days = new Map(), files = v.day_files || {};
+  const out = { records: [], unreadable: [], days: [], skipped: [], dues: new Map(), badDues: [] }, days = new Map(), files = v.day_files || {};
   for (const p of Object.keys(files).sort()) {
     const g = /^crm\/gatherings\/([^/]+)\.json$/.exec(p);
     if (g) { const r = parse(files[p]); r.error ? out.unreadable.push({ path: p, error: r.error }) : out.records.push({ ...(r.record && typeof r.record === 'object' ? r.record : {}), __path: p }); continue; }
+    const fu = /^crm\/follow-up\/([^/]+)\/([^/]+)\.json$/.exec(p);
+    if (fu) { const r = parse(files[p]), why = r.error ? 'it could not be read' : dueProblem(r.record, fu[1], fu[2]);
+      if (why) out.badDues.push({ path: p, why }); else out.dues.set(`${fu[1]}/${fu[2]}`, r.record); continue; }
+    if (p.startsWith('crm/follow-up/')) { out.skipped.push({ path: p, why: 'A file among the due dates is not a due date' }); continue; }
     if (p.startsWith('crm/gatherings/')) { out.skipped.push({ path: p, why: 'A file among the event records is not an event record' }); continue; }
     const m = /^days\/([^/]+)\/people\/([^/]+)\/([^/]+)$/.exec(p);
     if (!m) { if (/^days\/[^/]+\/people\//.test(p)) out.skipped.push({ path: p, why: 'A file is nested deeper than a person\'s folder' }); continue; }
     if (!realDay(m[1])) { out.skipped.push({ path: p, folder: `days/${m[1]}/`, why: 'A folder is not a date' }); continue; }
-    if (!SLUG.test(m[2])) { out.skipped.push({ path: p, folder: `days/${m[1]}/people/${m[2]}/`, why: 'A folder name is not a person\'s name in lower case (letters, digits and -)' }); continue; }
+    if (!SLUG.test(m[2])) { out.skipped.push({ path: p, folder: `days/${m[1]}/people/${m[2]}/`, why: 'A folder is not named like a person (lower case letters, digits and -)' }); continue; }
     const k = `${m[1]}/${m[2]}`, d = days.get(k) || { day: m[1], slug: m[2], record: null, files: [] };
     d.files.push(m[3]);
     if (m[3] === 'record.json') { const r = parse(files[p]); if (r.error) d.error = r.error; else d.record = r.record; }
@@ -57,6 +61,9 @@ export function gatheringWarnings(v) {
     if (!ISO.test(g.added_at || '')) why.push('its time added is not an ISO time');
     if (why.length) w.push(`An event record ${usable(g) ? 'is incomplete' : 'is not used'} (${why.join('; ')}): ${g.__path}`);
   }
+  for (const b of dd.badDues) w.push(`A due date is not used (${b.why}): ${b.path}`);
+  const fu = v.manifest?.follow_up;
+  if (fu != null && !followUpGap(v)) w.push('The follow-up gap in the vault settings is not used (it needs due_after, a whole number of days from 0 to 365, and unit "days" or "working days"): manifest.json');
   const seen = new Set();
   for (const s of dd.skipped) { const k = s.folder || s.path; if (!seen.has(k)) { seen.add(k); w.push(`${s.why}: ${k}`); } }
   return w;
@@ -170,18 +177,91 @@ export function nextStep(s, { sentAt = null, replyAt = null } = {}) {
 
 // The batch view's rows for one event (S1): one row per person met, strand states and the next step. Sorted by who
 // waits on whom (Dinis first), then name; filters: 'waiting' (for Dinis), 'not-started' (no draft and nothing proposed).
-export function eventBatch(v, id, { filter = '' } = {}) {
-  const order = { you: 0, agent: 1, them: 2 };
+// R38-3: each row carries its due date (dueFor, null when none counts); filter 'overdue'; sort 'due' puts overdue first,
+// then the soonest, rows with no due date last, ties by name (ux gen 5). now: the time "today" is read from (UTC days).
+export function eventBatch(v, id, { filter = '', sort = '', now = Date.now() } = {}) {
+  const order = { you: 0, agent: 1, them: 2 }, g = gatherings(v).find((x) => x.id === id);
   const rows = gatheringPeople(v, id).map((m) => {
     const s = strands(v, m);
     const name = String(m.person?.name || m.record?.name || m.slug), org = orgName(v, m);
-    return { slug: m.slug, day: m.day, days: m.days, name, org, strands: s, next: s.status };
+    return { slug: m.slug, day: m.day, days: m.days, name, org, strands: s, next: s.status, due: dueFor(v, g, m, s, now) };
   });
   const keep = filter === 'waiting' ? (r) => r.next.who === 'you'
     : filter === 'not-started' ? (r) => ['articles', 'follow-up', 'materials'].every((k) => r.strands[k].state === 'none')
+    : filter === 'overdue' ? (r) => r.due?.counts && r.due.state === 'overdue'
     : () => true;
-  return rows.filter(keep).sort((a, b) => order[a.next.who] - order[b.next.who] || a.name.localeCompare(b.name));
+  const byDue = (a, b) => { const x = a.due?.counts ? a.due.date : '9999', y = b.due?.counts ? b.due.date : '9999'; return x < y ? -1 : x > y ? 1 : 0; };
+  return rows.filter(keep).sort((a, b) => (sort === 'due' ? byDue(a, b) : order[a.next.who] - order[b.next.who]) || a.name.localeCompare(b.name));
 }
+
+// R38-3, L6 due dates (Dinis, 9 Dec 2026 ~14:08 UTC: "Status and next step per contact, with due dates, so nothing
+// drops"; ux gen 5 settled the file and the words, 9 Dec 15:03 UTC). Two sources, never a guess:
+// 1. Dinis's own date, a sidecar crm/follow-up/<event-id>/<slug>.json, crm.due/1 { v: 1, event, person, due, by, at };
+// 2. else the vault's follow-up gap, manifest.json follow_up { due_after, unit: 'days' | 'working days' }, counted from
+//    the first day the person was met. The gap has NO built-in value (Dinis's open question): unset, no due date.
+// A due date counts only before the follow-up is sent; after that it is kept and said as "was due" on the person page.
+export const DUE_SCHEMA = 'crm.due/1';
+const dueProblem = (r, event, person) => (!r || typeof r !== 'object' || Array.isArray(r) ? 'it is not a due date'
+  : r.v !== 1 ? 'v must be 1' : r.event !== event ? 'its event is not the one in its path' : r.person !== person ? 'its person is not the one in its path'
+  : !realDay(r.due) ? 'due is not a date, YYYY-MM-DD' : !String(r.by || '').trim() ? 'it does not say who set it' : !ISO.test(r.at || '') ? 'its time set is not an ISO time' : '');
+export function followUpGap(v) {
+  const f = v.manifest?.follow_up;
+  return f && Number.isInteger(f.due_after) && f.due_after >= 0 && f.due_after <= 365 && ['days', 'working days'].includes(f.unit) ? { due_after: f.due_after, unit: f.unit } : null;
+}
+const dayMs = (d) => Date.parse(d + 'T00:00:00Z');
+const plusDays = (d, n) => new Date(dayMs(d) + n * 864e5).toISOString().slice(0, 10);
+// n working days after d (Monday to Friday; no holidays known): met on a Friday, 2 working days is the Tuesday.
+export function addDays(d, n, working = false) {
+  if (!working) return plusDays(d, n);
+  let x = d;
+  for (let k = 0; k < n;) { x = plusDays(x, 1); const wd = new Date(dayMs(x)).getUTCDay(); if (wd !== 0 && wd !== 6) k++; }
+  return x;
+}
+export const utcDay = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+// The due date's state against today (UTC days): overdue (by N days), today, tomorrow or later.
+export function dueState(date, now = Date.now()) {
+  const n = Math.round((dayMs(date) - dayMs(utcDay(now))) / 864e5);
+  return n < 0 ? { state: 'overdue', days: -n } : n === 0 ? { state: 'today', days: 0 } : n === 1 ? { state: 'tomorrow', days: 1 } : { state: 'later', days: n };
+}
+export function dueFor(v, g, m, s, now = Date.now()) {
+  if (!g || !m) return null;
+  const own = dayData(v).dues.get(`${g.id}/${m.slug}`), gap = followUpGap(v);
+  const counts = s?.['follow-up']?.state !== 'sent';
+  const d = own ? { date: own.due, from: 'set', by: String(own.by), at: String(own.at) }
+    : gap ? { date: addDays(m.day, gap.due_after, gap.unit === 'working days'), from: 'gap', gap, met: m.day } : null;
+  return d ? { ...d, counts, ...dueState(d.date, now) } : null;
+}
+// Dinis sets a due date: one sidecar file, nothing else touched. Throws in words when it cannot be written.
+export function dueFile(v, eventId, slug, { due, by, at }) {
+  const g = gatherings(v).find((x) => x.id === eventId);
+  if (!g) throw new Error('There is no such event in this vault.');
+  if (!gatheringPeople(v, eventId).some((m) => m.slug === slug)) throw new Error('This person was not met at this event.');
+  if (!realDay(due)) throw new Error('Give the due date as a date (YYYY-MM-DD).');
+  if (!String(by || '').trim()) throw new Error('Say who sets the due date.');
+  if (!ISO.test(at || '')) throw new Error('The time it is set must be an ISO time.');
+  return { path: `crm/follow-up/${eventId}/${slug}.json`, text: JSON.stringify({ v: 1, event: eventId, person: slug, due, by: String(by), at }, null, 2) + '\n' };
+}
+// Clear deletes the sidecar; the gap (if set) applies again.
+export function clearDueFile(v, eventId, slug) {
+  if (!dayData(v).dues.has(`${eventId}/${slug}`)) throw new Error('No due date was set here.');
+  return { path: `crm/follow-up/${eventId}/${slug}.json`, text: null };
+}
+
+// The agent view for #/events (R38-3; the drift check wanted one): every event, its counts and its rows as the batch view
+// has them, plus what can be done there. No day file's text: the rows carry what the page shows.
+export function eventsView(v, { now = Date.now() } = {}) {
+  const gs = gatherings(v), today = utcDay(now);
+  const data = gs.map((g) => { const rows = eventBatch(v, g.id, { now });
+    return { id: g.id, name: g.name, starts: g.starts, ends: g.ends, derived: g.derived, people: rows.length, waiting_for_you: rows.filter((r) => r.next.who === 'you').length,
+      overdue: rows.filter((r) => r.due?.counts && r.due.state === 'overdue').length,
+      rows: rows.map((r) => ({ id: r.slug, name: r.name, company: r.org, next_step: r.next.step, waits_on: r.next.who, due: r.due?.counts ? r.due.date : '', due_state: r.due?.counts ? r.due.state : '', due_from: r.due?.counts ? r.due.from : '' })) }; });
+  const n = (k) => data.reduce((a, x) => a + x[k], 0), first = data.find((x) => x.overdue) || data.find((x) => x.waiting_for_you) || data[0];
+  const plural = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  return { data, flows: [], human: '#/events',
+    summary: { line: `${plural(data.length, 'event', 'events')}, ${n('people')} met, ${n('waiting_for_you')} waiting for you, ${n('overdue')} overdue (today ${today})`, counts: { events: data.length, met: n('people'), waiting: n('waiting_for_you'), overdue: n('overdue') }, next: first ? { label: first.name, id: first.id } : null },
+    actions: [{ id: 'due', label: 'Set or clear a due date', who: 'Dinis', writes: 'crm/follow-up/<event-id>/<slug>.json (crm.due/1; clear deletes it)', via: 'dueFile, clearDueFile' }] };
+}
+registerPageView('events', eventsView);
 function orgName(v, m) {
   const o = m.person?.org ? (v.orgs || []).find((x) => x.id === m.person.org) : null;
   return String(o?.name || m.record?.org || '');

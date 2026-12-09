@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.due/1",
+  "title": "crm.due/1",
+  "description": "R38-3: a due date Dinis set for one person's follow-up at one event. Path crm/follow-up/<event-id>/<slug>.json, a sidecar: the person's own file is not touched (cl-2.crm.ux gen 5, 9 Dec 2026). Clearing it deletes the file.",
+  "type": "object",
+  "required": [
+    "v",
+    "event",
+    "person",
+    "due",
+    "by",
+    "at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "event": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+      "description": "the event id, as in the path"
+    },
+    "person": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "the person's slug, as in the path"
+    },
+    "due": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "x-crm": {
+    "path": "crm/follow-up/<event-id>/<slug>.json",
+    "status": "current",
+    "model": "Site__Tool__CRM crm/model/events.mjs dueFor, dueFile, clearDueFile",
+    "read_as_same": [],
+    "key": "the event id and slug in the path"
+  }
+}

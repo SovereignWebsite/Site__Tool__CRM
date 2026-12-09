@@ -723,6 +723,9 @@ input[type=search] { background: var(--bg); color: var(--fg); border: 1px solid 
 .strand-mark.st-waiting { font-weight: 700; border-width: 2px; }
 .strand-mark.st-sent, .strand-mark.st-ready { text-decoration: underline; }
 .strand-mark.st-unreadable { border-style: dotted; border-width: 2px; }
+.due-overdue { font-weight: 700; }
+.due-mark { display: inline-block; min-width: 1.1em; text-align: center; border: 2px solid currentColor; border-radius: 50%; font-size: .8em; line-height: 1.1em; }
+.due-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 1rem; }
 .event-cards { display: none; list-style: none; padding: 0; }
 .event-card { border: 1px solid currentColor; border-radius: 6px; padding: .5em .75em; margin: .5em 0; }
 @media (max-width: 640px) { .event-table { display: none; } .event-cards { display: block; } }

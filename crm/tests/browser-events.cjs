@@ -1,4 +1,5 @@
-// Browser check of R38-2 (crm/site/events-view.mjs): the event batch view and one person's Communication block, read only.
+// Browser check of R38-2 and R38-3 (crm/site/events-view.mjs): the event batch view, one person's Communication block and
+// due dates (R38-3: a made-up due date of Dinis's, the Overdue filter, sort by due, the Due form up to its confirm step).
 // Serves crm/_build/site on 8771 and adds made-up day folders (days/<date>/people/<slug>/) to the demo bundle as it loads.
 // At 390, 900 and 1440: Today names the event; #/events opens the one event's batch view (table from 641 px, cards below);
 // Dinis's waits come first; the filters keep the right rows; a person's page shows the five strands folded, the next step
@@ -19,6 +20,7 @@ const rec = (slug, day) => j({ schema: 'bh.person/1', id: `person:${slug}`, day,
 const DAYS = {
   'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'), 'days/2026-12-09/people/ana-a/notes.md': 'n',
   'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09'), 'days/2026-12-09/people/bo-b/notes.md': 'n', 'days/2026-12-09/people/bo-b/draft.md': 'd',
+  'crm/follow-up/days/cy-c.json': j({ v: 1, event: 'days', person: 'cy-c', due: '2026-11-20', by: 'Made-up Owner', at: '2026-11-19T10:00:00Z' }), // the demo's today is 23 Nov 2026
   'days/2026-12-08/people/cy-c/record.json': rec('cy-c', '2026-12-08'), 'days/2026-12-08/people/cy-c/notes.md': 'n', 'days/2026-12-08/people/cy-c/draft.md': 'd', 'days/2026-12-08/people/cy-c/article-x.md': 'a',
 };
 
@@ -47,7 +49,7 @@ async function open(browser, width) {
       const tag = `[${width}]`, { ctx, p, writes } = await open(browser, width);
       await p.goto(`${ORIGIN}/#/today`); await p.waitForSelector('#main h1');
       const line = await p.locator('.today-events').textContent().catch(() => '');
-      check(tag, 'Today names the event with its counts', /3 met, 2 waiting for you/.test(line || ''), line);
+      check(tag, 'Today names the event with its counts', /3 met, 2 waiting for you, 1 overdue/.test(line || ''), line);
       await p.goto(`${ORIGIN}/#/events`); await p.waitForSelector('#main h1');
       check(tag, 'one event opens straight into its batch view', await p.locator('#event-derived').count() === 1);
       const table = await p.locator('.event-table').isVisible(), cards = await p.locator('.event-cards').isVisible();
@@ -59,7 +61,14 @@ async function open(browser, width) {
       check(tag, 'axe: batch view clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/event/days?show=waiting`); await p.waitForSelector('#main h1');
       check(tag, 'Waiting for me keeps the two drafts', (await p.locator(sel).allTextContents()).length === 2);
-      check(tag, 'the chosen filter is marked current', (await p.locator('.filters a[aria-current="true"]').textContent()) === 'Waiting for me');
+      check(tag, 'the chosen filter is marked current', (await p.locator('.filters[aria-label="Show"] a[aria-current="true"]').textContent()) === 'Waiting for me');
+      await p.goto(`${ORIGIN}/#/event/days?show=overdue`); await p.waitForSelector('#main h1');
+      check(tag, 'Overdue keeps the one past its date', JSON.stringify(await p.locator(sel).allTextContents()) === JSON.stringify(['cy Example']));
+      const due = await p.locator('.due-overdue').first().textContent();
+      check(tag, 'overdue said in words, with a mark', /20 Nov 2026, overdue by 3 days/.test(due || '') && await p.locator('.due-overdue .due-mark').count() > 0, due);
+      await p.goto(`${ORIGIN}/#/event/days?sort=due`); await p.waitForSelector('#main h1');
+      check(tag, 'sort by due puts the dated one first', (await p.locator(sel).first().textContent()) === 'cy Example');
+      check(tag, 'axe: sorted view clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/event/days?show=not-started`); await p.waitForSelector('#main h1');
       check(tag, 'Not started keeps the one with nothing made', JSON.stringify(await p.locator(sel).allTextContents()) === JSON.stringify(['ana Example']));
       await p.goto(`${ORIGIN}/#/event/%E0`); await p.waitForSelector('#main h1');
@@ -72,8 +81,15 @@ async function open(browser, width) {
       check(tag, 'the next step and who it waits on', /Next: Approve the follow-up/.test(await p.locator('.next-step').textContent()) && /waits on you/.test(await p.locator('.next-step').textContent()));
       await p.locator('details.strand').nth(1).locator('summary').click();
       check(tag, 'opening Articles lists the proposal and its source', /article-x\.md/.test(await p.locator('details.strand').nth(1).textContent()) && /made-up-day-agent/.test(await p.locator('details.strand').nth(1).textContent()));
+      check(tag, 'his own date and who set it', /set by Made-up Owner, 19 Nov 2026/.test(await p.locator('#due-line').textContent()) && await p.locator('#due-clear').count() === 1);
       check(tag, 'axe: person page clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
-      check(tag, 'nothing written from these pages', writes.length === 0, writes.join(', '));
+      await p.goto(`${ORIGIN}/#/event/days/ana-a`); await p.waitForSelector('#due-form');
+      check(tag, 'no due date yet, in words', /No due date yet\. Set one here/.test(await p.locator('#due-line').textContent()));
+      await p.fill('#due-date', '2026-11-30'); await p.click('#due-form button[type="submit"]');
+      await p.waitForSelector('#pending');
+      const pend = await p.locator('#pending').textContent();
+      check(tag, 'Save asks first, naming the one file it writes', /crm\/follow-up\/days\/ana-a\.json/.test(pend) && /"due": "2026-11-30"/.test(pend), pend.slice(0, 200));
+      check(tag, 'nothing sent over the network', writes.length === 0, writes.join(', '));
       const sideways = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       check(tag, 'no sideways scroll', !sideways);
       await ctx.close();
