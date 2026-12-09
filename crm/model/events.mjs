@@ -17,6 +17,8 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?Z$/;
 const realDay = (d) => DAY.test(d || '') && !Number.isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 const parse = (t) => { try { return { record: typeof t === 'string' ? JSON.parse(t) : t }; } catch (e) { return { error: e?.name || 'Error' }; } };
 const READ = new WeakMap();
+const dayMs = (d) => Date.parse(d + 'T00:00:00Z');
+const plusDays = (d, n) => new Date(dayMs(d) + n * 864e5).toISOString().slice(0, 10);
 export function dayData(v) {
   if (READ.has(v)) return READ.get(v);
   const out = { records: [], unreadable: [], days: [], skipped: [], dues: new Map(), badDues: [] }, days = new Map(), files = v.day_files || {};
@@ -71,8 +73,8 @@ export function gatheringWarnings(v) {
 
 const usable = (g) => g?.schema === 'crm.gathering/1' && ID.test(g.id || '') && DAY.test(g.starts || '') && DAY.test(g.ends || '') && g.ends >= g.starts;
 
-// The events the vault holds. Day folders no event record covers make one event of their own, read from the folders
-// (id "days", named by its dates, ux gen 4: a vault's name means nothing in an event list) and holding only those days
+// The events the vault holds. Day folders no event record covers make events of their own, read from the folders
+// (named by their dates, ux gen 4: a vault's name means nothing in an event list) and holding only those days
 // (ux gen 5 W4: nobody vanishes when an event record covers some days and not others). Dinis sees his people now, and
 // the view asks for the record rather than inventing a name or dates.
 export function gatherings(v) {
@@ -80,9 +82,13 @@ export function gatherings(v) {
     .map((g) => ({ id: g.id, name: String(g.name || g.id), starts: g.starts, ends: g.ends, where: g.where ? String(g.where) : '', derived: false, source: { by: g.added_by || '', at: g.added_at || '' } }))
     .sort((a, b) => a.starts.localeCompare(b.starts) || a.name.localeCompare(b.name));
   const days = [...new Set(dayData(v).days.map((d) => d.day))].sort().filter((d) => !ok.some((g) => d >= g.starts && d <= g.ends));
-  if (!days.length) return ok;
-  // A record may not start with _ (ID), so '_days' never meets one; 'days' when free keeps old addresses working.
-  return [...ok, { id: ok.some((g) => g.id === 'days') ? '_days' : 'days', name: derivedName(days[0], days.at(-1)), starts: days[0], ends: days.at(-1), days, where: '', derived: true, source: { by: 'the day folders', at: '' } }];
+  // qa Q16: one derived event per run of consecutive days, so a derived span never contains a real event. Its id comes
+  // from its first day (days-YYYY-MM-DD), so it stays the same when other days come and go and Dinis's due dates
+  // (crm/follow-up/<event-id>/) stay with it; '_' first if a record took that id (a record id may not start with '_').
+  const runs = [];
+  for (const d of days) { const r = runs.at(-1); if (r && plusDays(r.at(-1), 1) === d) r.push(d); else runs.push([d]); }
+  return [...ok, ...runs.map((r) => { const id = `days-${r[0]}`;
+    return { id: ok.some((g) => g.id === id) ? `_${id}` : id, name: derivedName(r[0], r.at(-1)), starts: r[0], ends: r.at(-1), days: r, where: '', derived: true, source: { by: 'the day folders', at: '' } }; })];
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -208,8 +214,6 @@ export function followUpGap(v) {
   const f = v.manifest?.follow_up;
   return f && Number.isInteger(f.due_after) && f.due_after >= 0 && f.due_after <= 365 && ['days', 'working days'].includes(f.unit) ? { due_after: f.due_after, unit: f.unit } : null;
 }
-const dayMs = (d) => Date.parse(d + 'T00:00:00Z');
-const plusDays = (d, n) => new Date(dayMs(d) + n * 864e5).toISOString().slice(0, 10);
 // n working days after d (Monday to Friday; no holidays known): met on a Friday, 2 working days is the Tuesday.
 export function addDays(d, n, working = false) {
   if (!working) return plusDays(d, n);

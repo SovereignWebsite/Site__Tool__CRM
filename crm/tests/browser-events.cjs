@@ -20,7 +20,7 @@ const rec = (slug, day) => j({ schema: 'bh.person/1', id: `person:${slug}`, day,
 const DAYS = {
   'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'), 'days/2026-12-09/people/ana-a/notes.md': 'n',
   'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09'), 'days/2026-12-09/people/bo-b/notes.md': 'n', 'days/2026-12-09/people/bo-b/draft.md': 'd',
-  'crm/follow-up/days/cy-c.json': j({ v: 1, event: 'days', person: 'cy-c', due: '2026-11-20', by: 'Made-up Owner', at: '2026-11-19T10:00:00Z' }), // the demo's today is 23 Nov 2026
+  'crm/follow-up/days-2026-12-08/cy-c.json': j({ v: 1, event: 'days-2026-12-08', person: 'cy-c', due: '2026-11-20', by: 'Made-up Owner', at: '2026-11-19T10:00:00Z' }), // the demo's today is 23 Nov 2026
   'days/2026-12-08/people/cy-c/record.json': rec('cy-c', '2026-12-08'), 'days/2026-12-08/people/cy-c/notes.md': 'n', 'days/2026-12-08/people/cy-c/draft.md': 'd', 'days/2026-12-08/people/cy-c/article-x.md': 'a',
 };
 
@@ -59,23 +59,23 @@ async function open(browser, width) {
       check(tag, 'Dinis\'s waits first, then by name', JSON.stringify(names) === JSON.stringify(['bo Example', 'cy Example', 'ana Example']), JSON.stringify(names));
       check(tag, 'each mark says its strand and state in words', (await p.locator('.strand-mark .sr-only').first().textContent()) === 'Debrief: ready');
       check(tag, 'axe: batch view clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
-      await p.goto(`${ORIGIN}/#/event/days?show=waiting`); await p.waitForSelector('#main h1');
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08?show=waiting`); await p.waitForSelector('#main h1');
       check(tag, 'Waiting for me keeps the two drafts', (await p.locator(sel).allTextContents()).length === 2);
       check(tag, 'the chosen filter is marked current', (await p.locator('.filters[aria-label="Show"] a[aria-current="true"]').textContent()) === 'Waiting for me');
-      await p.goto(`${ORIGIN}/#/event/days?show=overdue`); await p.waitForSelector('#main h1');
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08?show=overdue`); await p.waitForSelector('#main h1');
       check(tag, 'Overdue keeps the one past its date', JSON.stringify(await p.locator(sel).allTextContents()) === JSON.stringify(['cy Example']));
       const due = await p.locator('.due-overdue').first().textContent();
       check(tag, 'overdue said in words, with a mark', /20 Nov 2026, overdue by 3 days/.test(due || '') && await p.locator('.due-overdue .due-mark').count() > 0, due);
-      await p.goto(`${ORIGIN}/#/event/days?sort=due`); await p.waitForSelector('#main h1');
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08?sort=due`); await p.waitForSelector('#main h1');
       check(tag, 'sort by due puts the dated one first', (await p.locator(sel).first().textContent()) === 'cy Example');
       check(tag, 'axe: sorted view clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
-      await p.goto(`${ORIGIN}/#/event/days?show=not-started`); await p.waitForSelector('#main h1');
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08?show=not-started`); await p.waitForSelector('#main h1');
       check(tag, 'Not started keeps the one with nothing made', JSON.stringify(await p.locator(sel).allTextContents()) === JSON.stringify(['ana Example']));
       await p.goto(`${ORIGIN}/#/event/%E0`); await p.waitForSelector('#main h1');
       check(tag, 'a malformed address says No such event (security R38-a)', (await p.locator('#main h1').textContent()) === 'No such event');
-      await p.goto(`${ORIGIN}/#/event/days/%E0`); await p.waitForSelector('#main h1');
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08/%E0`); await p.waitForSelector('#main h1');
       check(tag, 'a malformed person address says Not found', (await p.locator('#main h1').textContent()) === 'Not found');
-      await p.goto(`${ORIGIN}/#/event/days/cy-c`); await p.waitForSelector('#main h1');
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08/cy-c`); await p.waitForSelector('#main h1');
       check(tag, 'the person page names them', (await p.locator('#main h1').textContent()) === 'cy Example');
       check(tag, 'five strands, folded', await p.locator('details.strand').count() === 5 && await p.locator('details.strand[open]').count() === 0);
       check(tag, 'the next step and who it waits on', /Next: Approve the follow-up/.test(await p.locator('.next-step').textContent()) && /waits on you/.test(await p.locator('.next-step').textContent()));
@@ -83,12 +83,12 @@ async function open(browser, width) {
       check(tag, 'opening Articles lists the proposal and its source', /article-x\.md/.test(await p.locator('details.strand').nth(1).textContent()) && /made-up-day-agent/.test(await p.locator('details.strand').nth(1).textContent()));
       check(tag, 'his own date and who set it', /set by Made-up Owner, 19 Nov 2026/.test(await p.locator('#due-line').textContent()) && await p.locator('#due-clear').count() === 1);
       check(tag, 'axe: person page clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
-      await p.goto(`${ORIGIN}/#/event/days/ana-a`); await p.waitForSelector('#due-form');
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08/ana-a`); await p.waitForSelector('#due-form');
       check(tag, 'no due date yet, in words', /No due date yet\. Set one here/.test(await p.locator('#due-line').textContent()));
       await p.fill('#due-date', '2026-11-30'); await p.click('#due-form button[type="submit"]');
       await p.waitForSelector('#pending');
       const pend = await p.locator('#pending').textContent();
-      check(tag, 'Save asks first, naming the one file it writes', /crm\/follow-up\/days\/ana-a\.json/.test(pend) && /"due": "2026-11-30"/.test(pend), pend.slice(0, 200));
+      check(tag, 'Save asks first, naming the one file it writes', /crm\/follow-up\/days-2026-12-08\/ana-a\.json/.test(pend) && /"due": "2026-11-30"/.test(pend), pend.slice(0, 200));
       check(tag, 'nothing sent over the network', writes.length === 0, writes.join(', '));
       const sideways = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       check(tag, 'no sideways scroll', !sideways);
