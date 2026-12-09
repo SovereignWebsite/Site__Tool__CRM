@@ -722,6 +722,7 @@ input[type=search] { background: var(--bg); color: var(--fg); border: 1px solid 
 .strand-mark.st-none { opacity: .55; border-style: dashed; }
 .strand-mark.st-waiting { font-weight: 700; border-width: 2px; }
 .strand-mark.st-sent, .strand-mark.st-ready { text-decoration: underline; }
+.strand-mark.st-unreadable { border-style: dotted; border-width: 2px; }
 .event-cards { display: none; list-style: none; padding: 0; }
 .event-card { border: 1px solid currentColor; border-radius: 6px; padding: .5em .75em; margin: .5em 0; }
 @media (max-width: 640px) { .event-table { display: none; } .event-cards { display: block; } }

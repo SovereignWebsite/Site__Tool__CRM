@@ -57,16 +57,20 @@ test('a derived event is named by its dates, never the vault', () => {
 test('an event record dates its people; folders outside its dates are not its people', () => {
   const f = { ...base(), 'crm/gatherings/conf-d2.json': j({ schema: 'crm.gathering/1', id: 'conf-d2', name: 'Made-up Conference, day 2', starts: '2026-12-09', ends: '2026-12-09', added_by: 'owner', added_at: '2026-12-09T14:00:00Z' }) };
   const v = CRM.readVault(f);
-  assert.deepEqual(EV.gatherings(v).map((g) => [g.id, g.derived]), [['conf-d2', false]]);
+  assert.deepEqual(EV.gatherings(v).map((g) => [g.id, g.derived]), [['conf-d2', false], ['days', true]]);
   assert.deepEqual(EV.gatheringPeople(v, 'conf-d2').map((m) => m.slug).sort(), ['ana-a', 'bo-b']);
-  assert.deepEqual(EV.gatheringWarnings(v), ['days/2026-12-08/: 1 person in no event (no event record covers 2026-12-08)'], 'the day outside it is said (qa Q11)');
+  // ux gen 5 W4: the day no record covers is its own event, named by its date, holding only that day; no warning line.
+  const d = EV.gatherings(v).find((g) => g.id === 'days');
+  assert.equal(d.name, 'Event on 8 Dec 2026 (no event record yet)'); assert.deepEqual(d.days, ['2026-12-08']);
+  assert.deepEqual(EV.gatheringPeople(v, 'days').map((m) => m.slug), ['cy-c']);
+  assert.deepEqual(EV.gatheringWarnings(v), []);
 });
 
 test('a broken event record is warned about and not used', () => {
   const f = { ...base(), 'crm/gatherings/bad.json': j({ schema: 'crm.gathering/1', id: 'bad', name: '', starts: '2026-12-10', ends: '2026-12-09', added_by: '', added_at: 'today' }) };
   const v = CRM.readVault(f);
   const w = EV.gatheringWarnings(v).join('\n');
-  assert.match(w, /name is missing/); assert.match(w, /ends is before starts/); assert.match(w, /added_by/); assert.match(w, /added_at/);
+  assert.equal(w, 'An event record is not used (it has no name; it ends before it starts; it does not say who added it; its time added is not an ISO time): crm/gatherings/bad.json');
   assert.equal(EV.gatherings(v)[0].derived, true, 'falls back to the folders');
 });
 
@@ -116,7 +120,10 @@ test('an unreadable record.json is said, not fatal', () => {
   const f = { ...base(), 'days/2026-12-09/people/dee-d/record.json': '{ not json' };
   const v = CRM.readVault(f);
   const s = EV.strands(v, EV.gatheringPeople(v, 'days').find((m) => m.slug === 'dee-d'));
-  assert.equal(s.debrief.state, 'making'); assert.match(s.debrief.why, /could not be read: 2026-12-09: SyntaxError/);
+  // ux gen 5 W1: its own words, no error name; the agent saves it again before a draft is made.
+  assert.equal(s.debrief.state, 'unreadable'); assert.equal(s.debrief.why, 'The record could not be read. Ask the event agent to save it again.');
+  assert.equal(s.status.step, 'Save the record again'); assert.equal(s.status.who, 'agent');
+  assert.ok(!JSON.stringify(s).includes('SyntaxError'), 'the error name stays off the page');
 });
 
 test('the batch view: Dinis\'s waits first, then by name; filters waiting and not started', () => {
@@ -134,7 +141,7 @@ test('the schema file matches what the model checks', () => {
   const s = JSON.parse(readFileSync(new URL('../model/schemas/crm.gathering-1.json', import.meta.url), 'utf8'));
   assert.equal(s.title, 'crm.gathering/1');
   assert.deepEqual(s.required, ['schema', 'id', 'name', 'starts', 'ends', 'added_by', 'added_at']);
-  assert.deepEqual(EV.STRAND_STATES.map((x) => x.label), ['none yet', 'being made', 'waiting for you', 'ready', 'sent']);
+  assert.deepEqual(EV.STRAND_STATES.map((x) => x.label), ['none yet', 'being made', 'waiting for you', 'ready', 'sent', 'could not be read']);
 });
 
 test('the view escapes what the folders hold and links by slug only', async () => {
@@ -161,12 +168,17 @@ test('qa Q11, Q12, Q14: nothing under days/ or crm/gatherings/ is dropped silent
     'days/2026-12-09/people/ana-a/photos/1.jpg': '',
   };
   const v = CRM.readVault(f), w = EV.gatheringWarnings(v).join('\n');
-  assert.match(w, /crm\/gatherings\/broken\.json: could not be read \(SyntaxError\)/);
-  assert.match(w, /days\/2026-12-11\/: 1 person in no event/);
-  assert.match(w, /2026-13-45 is not a date/);
-  assert.match(w, /Caps-C is not a slug/);
-  assert.match(w, /photos\/1\.jpg: skipped, nested deeper/);
-  assert.deepEqual(EV.gatherings(v).map((g) => g.id), ['conf']);
+  // ux gen 5 (14:54 UTC): plain words first, the path second, no error name.
+  assert.deepEqual(EV.gatheringWarnings(v), [
+    'An event record could not be read: crm/gatherings/broken.json',
+    'A folder name is not a person\'s name in lower case (letters, digits and -): days/2026-12-09/people/Caps-C/',
+    'A file is nested deeper than a person\'s folder: days/2026-12-09/people/ana-a/photos/1.jpg',
+    'A folder is not a date: days/2026-13-45/',
+  ]);
+  assert.ok(!w.includes('SyntaxError'));
+  // W4: the 11th, which conf does not cover, is its own event; late-l is in it.
+  assert.deepEqual(EV.gatherings(v).map((g) => g.id), ['conf', 'days']);
+  assert.deepEqual(EV.gatheringPeople(v, 'days').map((m) => m.slug), ['late-l']);
   assert.ok(!EV.gatherings(CRM.readVault({ 'days/2026-13-45/people/odd-o/record.json': rec('odd-o', '2026-13-45') })).length, 'an impossible date makes no event');
 });
 
@@ -182,7 +194,46 @@ test('qa Q12: the event pages say what was not shown, escaped', async () => {
   const v = CRM.readVault({ ...base(), 'crm/gatherings/<b>.json': '{ nope' });
   for (const html of [EVV.eventPage(v, 'days'), EVV.eventsPage(v)]) {
     assert.match(html, /1 thing in the vault not shown here/);
-    assert.match(html, /crm\/gatherings\/&lt;b&gt;\.json: could not be read/);
+    assert.match(html, /An event record could not be read: crm\/gatherings\/&lt;b&gt;\.json/);
   }
   assert.ok(!EVV.eventPage(CRM.readVault(base()), 'days').includes('not shown here'));
+});
+
+test('ux gen 5 W2, W6: no file paths in the page words; an empty Due cell', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const empty = EVV.eventsPage(CRM.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', name: 'T' }) }));
+  assert.match(empty, /No events yet\. They show here once an event agent records the people met on a day\./);
+  const page = EVV.eventPage(CRM.readVault(base()), 'days');
+  assert.match(page, /Named by its dates: there is no event record yet\. Ask the event agent to add one to give it a name\./);
+  for (const html of [empty, page]) assert.ok(!/days\/&lt;date|crm\/gatherings/.test(html), 'no paths in the words');
+  assert.ok(!page.includes('not set yet</td>')); assert.match(page, /<td><\/td><\/tr>/);
+});
+
+test('a real event with the id "days" does not hide the uncovered days', () => {
+  const f = { ...base(), 'crm/gatherings/days.json': j({ schema: 'crm.gathering/1', id: 'days', name: 'Made-up Days', starts: '2026-12-09', ends: '2026-12-09', added_by: 'owner', added_at: '2026-12-09T09:00:00Z' }) };
+  const v = CRM.readVault(f);
+  assert.deepEqual(EV.gatherings(v).map((g) => [g.id, g.derived]), [['days', false], ['_days', true]]);
+  assert.deepEqual(EV.gatheringPeople(v, '_days').map((m) => m.slug), ['cy-c']);
+});
+
+// cl-2.crm.security gen 3, R38-2a-1 (Site__Agent__Security df418bc): what goes to a model never carries the day files
+// (v.day_files) or a day file's text. Ask on the event pages, the read tools and askView itself are checked.
+test('security R38-2a-1: Ask payloads and the read tools never carry day files or their text', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const { makeReadTools } = await import('../llm/tools.mjs');
+  const SECRET = 'MADE-UP-NOTE-TEXT-7f3a';
+  const f = { ...base(), 'days/2026-12-09/people/ana-a/notes.md': SECRET, 'days/2026-12-09/people/ana-a/draft.md': SECRET,
+    'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09', { met: SECRET, questions: [SECRET] }),
+    'crm/gatherings/conf.json': j({ schema: 'crm.gathering/1', id: 'conf', name: 'Made-up Conference', starts: '2026-12-08', ends: '2026-12-09', added_by: 'owner', added_at: '2026-12-08T09:00:00Z', where: 'x', notes: SECRET }) };
+  const v = CRM.readVault(f);
+  assert.ok(Object.keys(v.day_files).length, 'the vault does hold day files');
+  const clean = (x, what) => { const t = typeof x === 'string' ? x : JSON.stringify(x); assert.ok(!t.includes(SECRET), `${what}: no day file text`); assert.ok(!t.includes('day_files'), `${what}: no day_files`); };
+  for (const id of ['conf', 'days', 'nope']) clean(EVV.eventAskRecords(v, id), `eventAskRecords ${id}`);
+  const tools = makeReadTools({ v, crm: CRM, now: Date.parse('2026-12-09T15:00:00Z') });
+  const args = { stage: '', name_or_id: 'Acme Example', open_only: false, id: 'x', name: 'Ana', days: 30 };
+  for (const t of tools) clean(await t.run(args), `tool ${t.name}`);
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  const ask = app.slice(app.indexOf('function askView()'), app.indexOf('function agentPageText()'));
+  assert.ok(ask.length > 100 && !ask.includes('day_files') && !ask.includes('dayData'), 'askView never reads the day files');
+  assert.match(ask, /page === 'event' && id\) return \{[^}]*records: EVV\.eventAskRecords\(/, 'the event page gives Ask its rows only');
 });

@@ -22,12 +22,12 @@ export function dayData(v) {
   const out = { records: [], unreadable: [], days: [], skipped: [] }, days = new Map(), files = v.day_files || {};
   for (const p of Object.keys(files).sort()) {
     const g = /^crm\/gatherings\/([^/]+)\.json$/.exec(p);
-    if (g) { const r = parse(files[p]); r.error ? out.unreadable.push({ path: p, error: r.error }) : out.records.push(r.record); continue; }
-    if (p.startsWith('crm/gatherings/')) { out.skipped.push({ path: p, why: 'not an event record (crm/gatherings/<id>.json)' }); continue; }
+    if (g) { const r = parse(files[p]); r.error ? out.unreadable.push({ path: p, error: r.error }) : out.records.push({ ...(r.record && typeof r.record === 'object' ? r.record : {}), __path: p }); continue; }
+    if (p.startsWith('crm/gatherings/')) { out.skipped.push({ path: p, why: 'A file among the event records is not an event record' }); continue; }
     const m = /^days\/([^/]+)\/people\/([^/]+)\/([^/]+)$/.exec(p);
-    if (!m) { if (/^days\/[^/]+\/people\//.test(p)) out.skipped.push({ path: p, why: 'nested deeper than days/<date>/people/<slug>/<file>' }); continue; }
-    if (!realDay(m[1])) { out.skipped.push({ path: p, why: `${m[1]} is not a date` }); continue; }
-    if (!SLUG.test(m[2])) { out.skipped.push({ path: p, why: `${m[2]} is not a slug (lower-case letters, digits and -)` }); continue; }
+    if (!m) { if (/^days\/[^/]+\/people\//.test(p)) out.skipped.push({ path: p, why: 'A file is nested deeper than a person\'s folder' }); continue; }
+    if (!realDay(m[1])) { out.skipped.push({ path: p, folder: `days/${m[1]}/`, why: 'A folder is not a date' }); continue; }
+    if (!SLUG.test(m[2])) { out.skipped.push({ path: p, folder: `days/${m[1]}/people/${m[2]}/`, why: 'A folder name is not a person\'s name in lower case (letters, digits and -)' }); continue; }
     const k = `${m[1]}/${m[2]}`, d = days.get(k) || { day: m[1], slug: m[2], record: null, files: [] };
     d.files.push(m[3]);
     if (m[3] === 'record.json') { const r = parse(files[p]); if (r.error) d.error = r.error; else d.record = r.record; }
@@ -41,38 +41,41 @@ export function dayData(v) {
 // An event record, crm/gatherings/<id>.json, schema crm.gathering/1 (crm.event/1 is the page's observability event):
 // { schema, id, name, starts, ends (YYYY-MM-DD, inclusive), where?, added_by, added_at }. Its people are the day folders
 // days/<date>/people/<slug>/ whose date falls in starts..ends (the event agents' layout: record.json, notes.md, draft.md).
+// Each line leads with plain words and ends with the path (ux gen 5, 9 Dec 14:54 UTC); no error names (they go to the
+// console). A folder the reader skips is said once, not once per file in it.
 export function gatheringWarnings(v) {
   const w = [], dd = dayData(v);
-  for (const u of dd.unreadable) w.push(`${u.path}: could not be read (${u.error}); it is not used`);
-  for (const [i, g] of dd.records.entries()) {
-    const who = `gathering ${g?.id || i + 1}`;
-    if (g?.schema !== 'crm.gathering/1') w.push(`${who}: schema must be crm.gathering/1`);
-    if (!ID.test(g?.id || '')) w.push(`${who}: id must be letters, digits, - or _`);
-    if (!String(g?.name || '').trim()) w.push(`${who}: name is missing`);
-    if (!DAY.test(g?.starts || '') || !DAY.test(g?.ends || '')) w.push(`${who}: starts and ends must be dates, YYYY-MM-DD`);
-    else if (g.ends < g.starts) w.push(`${who}: ends is before starts`);
-    if (!String(g?.added_by || '').trim()) w.push(`${who}: added_by is missing`);
-    if (!ISO.test(g?.added_at || '')) w.push(`${who}: added_at must be an ISO time`);
+  for (const u of dd.unreadable) w.push(`An event record could not be read: ${u.path}`);
+  for (const g of dd.records) {
+    const why = [];
+    if (g.schema !== 'crm.gathering/1') why.push('its schema is not crm.gathering/1');
+    if (!ID.test(g.id || '')) why.push('its id is not letters, digits, - or _');
+    if (!String(g.name || '').trim()) why.push('it has no name');
+    if (!DAY.test(g.starts || '') || !DAY.test(g.ends || '')) why.push('its dates are not YYYY-MM-DD');
+    else if (g.ends < g.starts) why.push('it ends before it starts');
+    if (!String(g.added_by || '').trim()) why.push('it does not say who added it');
+    if (!ISO.test(g.added_at || '')) why.push('its time added is not an ISO time');
+    if (why.length) w.push(`An event record ${usable(g) ? 'is incomplete' : 'is not used'} (${why.join('; ')}): ${g.__path}`);
   }
-  for (const s of dd.skipped) w.push(`${s.path}: skipped, ${s.why}`);
-  const gs = gatherings(v).filter((g) => !g.derived);
-  if (gs.length) for (const day of [...new Set(dd.days.map((d) => d.day))].sort()) {
-    if (!gs.some((g) => day >= g.starts && day <= g.ends)) { const n = dd.days.filter((d) => d.day === day).length; w.push(`days/${day}/: ${n} ${n === 1 ? 'person' : 'people'} in no event (no event record covers ${day})`); }
-  }
+  const seen = new Set();
+  for (const s of dd.skipped) { const k = s.folder || s.path; if (!seen.has(k)) { seen.add(k); w.push(`${s.why}: ${k}`); } }
   return w;
 }
 
-// The events the vault holds. With no event record but day folders, one event is read from the folders themselves
-// (named by its dates, ux gen 4: a vault's name means nothing in an event list) and says so: Dinis sees his people now, and the view asks
-// for the record rather than inventing a name or dates.
+const usable = (g) => g?.schema === 'crm.gathering/1' && ID.test(g.id || '') && DAY.test(g.starts || '') && DAY.test(g.ends || '') && g.ends >= g.starts;
+
+// The events the vault holds. Day folders no event record covers make one event of their own, read from the folders
+// (id "days", named by its dates, ux gen 4: a vault's name means nothing in an event list) and holding only those days
+// (ux gen 5 W4: nobody vanishes when an event record covers some days and not others). Dinis sees his people now, and
+// the view asks for the record rather than inventing a name or dates.
 export function gatherings(v) {
-  const ok = dayData(v).records.filter((g) => g?.schema === 'crm.gathering/1' && ID.test(g.id || '') && DAY.test(g.starts || '') && DAY.test(g.ends || '') && g.ends >= g.starts)
+  const ok = dayData(v).records.filter(usable)
     .map((g) => ({ id: g.id, name: String(g.name || g.id), starts: g.starts, ends: g.ends, where: g.where ? String(g.where) : '', derived: false, source: { by: g.added_by || '', at: g.added_at || '' } }))
     .sort((a, b) => a.starts.localeCompare(b.starts) || a.name.localeCompare(b.name));
-  if (ok.length) return ok;
-  const days = [...new Set(dayData(v).days.map((d) => d.day))].sort();
-  if (!days.length) return [];
-  return [{ id: 'days', name: derivedName(days[0], days.at(-1)), starts: days[0], ends: days.at(-1), where: '', derived: true, source: { by: 'the day folders', at: '' } }];
+  const days = [...new Set(dayData(v).days.map((d) => d.day))].sort().filter((d) => !ok.some((g) => d >= g.starts && d <= g.ends));
+  if (!days.length) return ok;
+  // A record may not start with _ (ID), so '_days' never meets one; 'days' when free keeps old addresses working.
+  return [...ok, { id: ok.some((g) => g.id === 'days') ? '_days' : 'days', name: derivedName(days[0], days.at(-1)), starts: days[0], ends: days.at(-1), days, where: '', derived: true, source: { by: 'the day folders', at: '' } }];
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -90,7 +93,7 @@ export function gatheringPeople(v, id) {
   const g = gatherings(v).find((x) => x.id === id);
   if (!g) return [];
   const bySlug = new Map();
-  for (const d of dayData(v).days.filter((x) => x.day >= g.starts && x.day <= g.ends).sort((a, b) => a.day.localeCompare(b.day))) {
+  for (const d of dayData(v).days.filter((x) => (g.days ? g.days.includes(x.day) : x.day >= g.starts && x.day <= g.ends)).sort((a, b) => a.day.localeCompare(b.day))) {
     const had = bySlug.get(d.slug), errors = d.error ? [`${d.day}: ${d.error}`] : [];
     if (had) { had.days.push(d.day); had.errors.push(...errors); had.record ||= d.record; for (const f of d.files) if (!had.files.includes(`${d.day}/${f}`)) had.files.push(`${d.day}/${f}`); continue; }
     bySlug.set(d.slug, { slug: d.slug, day: d.day, days: [d.day], record: d.record, errors, files: d.files.map((f) => `${d.day}/${f}`), person: (v.people || []).find((p) => p.id === d.slug) || null });
@@ -113,6 +116,7 @@ export const STRAND_STATES = [
   { id: 'waiting', label: 'waiting for you' },
   { id: 'ready', label: 'ready' },
   { id: 'sent', label: 'sent' },
+  { id: 'unreadable', label: 'could not be read' },
 ];
 const base = (f) => f.slice(f.lastIndexOf('/') + 1);
 const isArticle = (f) => /^article-[^/]*\.md$/.test(base(f));
@@ -125,7 +129,7 @@ const stamp = (r) => ({ by: String(r?.added_by || ''), at: String(r?.added_at ||
 export function strands(v, m) {
   const src = stamp(m.record), mine = m.person ? outbox(v).filter((o) => o.draft.crm?.person === m.person.id) : [];
   const has = (name) => m.files.some((f) => base(f) === name);
-  const debrief = m.error ? { state: 'making', why: `record.json could not be read: ${m.error}` }
+  const debrief = m.error ? { state: 'unreadable', why: 'The record could not be read. Ask the event agent to save it again.' }
     : has('notes.md') ? { state: 'ready', why: 'record and notes in the folder' }
     : m.record ? { state: 'making', why: 'record only, no notes yet' } : { state: 'none', why: 'no record yet' };
   const arts = m.files.filter(isArticle), mats = m.files.filter(isMaterial);
@@ -155,6 +159,7 @@ export function strands(v, m) {
 export function nextStep(s, { sentAt = null, replyAt = null } = {}) {
   const fu = s['follow-up'].state;
   if (s.debrief.state === 'none') return { state: 'making', step: 'Record a debrief', who: 'agent', why: 'nothing collected yet' };
+  if (s.debrief.state === 'unreadable' && fu === 'none') return { state: 'making', step: 'Save the record again', who: 'agent', why: 'the record could not be read' };
   if (fu === 'none') return { state: 'making', step: 'Make the follow-up draft', who: 'agent', why: 'a debrief with no draft yet' };
   if (fu === 'waiting') return { state: 'waiting', step: 'Approve the follow-up', who: 'you', why: s['follow-up'].why };
   if (s.articles.state === 'waiting' || s.materials.state === 'waiting') return { state: 'waiting', step: 'Tick articles and materials', who: 'you', why: 'proposals not yet ticked' };

@@ -1,7 +1,7 @@
 // R38-2: the event batch view (S1) and one person's Communication block (S2), read only (cl-2.crm.ux gen 4's flows,
 // Site__Agent__UX 8ba86a5, section 2). HTML from the vault as read; nothing here reads the page, the network or writes.
 // app.js routes #/events, #/event/<id> and #/event/<id>/<slug> here. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { gatherings, gatheringPeople, gatheringWarnings, strands, eventBatch, STRANDS, STRAND_STATES } from './events.mjs';
+import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, STRANDS, STRAND_STATES } from './events.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -10,6 +10,9 @@ const stateLabel = (id) => STRAND_STATES.find((s) => s.id === id)?.label || id;
 const WHO = { you: 'you', agent: 'an agent', them: 'them' };
 export const FILTERS = [{ id: '', label: 'Everyone' }, { id: 'waiting', label: 'Waiting for me' }, { id: 'not-started', label: 'Not started' }];
 const enc = encodeURIComponent;
+// Error names are for agents (ux gen 5 W1, as patch V): to the console once each, never on the page.
+const LOGGED = new Set();
+const logOnce = (msg) => { if (LOGGED.has(msg)) return; LOGGED.add(msg); if (typeof window !== 'undefined') console.warn(msg); };
 
 // The five marks of one row: a letter and its state, each with its words for a screen reader (never colour alone).
 function marks(s) {
@@ -20,6 +23,7 @@ function marks(s) {
 // What could not be used under days/ or crm/gatherings/, said under the lead line so nothing drops silently (qa Q11, Q12).
 function warningsHtml(v) {
   const w = gatheringWarnings(v);
+  for (const u of dayData(v).unreadable) logOnce(`events: ${u.path} could not be read (${u.error})`);
   if (!w.length) return '';
   return `<details class="event-warnings"><summary class="warn">${w.length} ${w.length === 1 ? 'thing' : 'things'} in the vault not shown here</summary><ul class="small">${w.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
 }
@@ -27,7 +31,7 @@ function warningsHtml(v) {
 // #/events: every event in the vault, with its counts. One event opens straight into its batch view (app.js).
 export function eventsPage(v) {
   const gs = gatherings(v);
-  if (!gs.length) return `<h1>Events</h1>${warningsHtml(v)}<p class="muted">No events in this vault yet. An event agent's day folders (days/&lt;date&gt;/people/) or an event record (crm/gatherings/&lt;id&gt;.json) show here.</p>`;
+  if (!gs.length) return `<h1>Events</h1>${warningsHtml(v)}<p class="muted">No events yet. They show here once an event agent records the people met on a day.</p>`;
   return `<h1>Events</h1>${warningsHtml(v)}<ul class="event-list">${gs.map((g) => { const rows = eventBatch(v, g.id), mine = rows.filter((r) => r.next.who === 'you').length;
     return `<li><a href="#/event/${enc(g.id)}">${esc(g.name)}</a> <span class="muted">${esc(dates(g))}: ${rows.length} ${rows.length === 1 ? 'person' : 'people'}, ${mine} waiting for you</span></li>`; }).join('')}</ul>`;
 }
@@ -38,9 +42,9 @@ export function eventPage(v, id, { filter = '' } = {}) {
   if (!g) return `<h1>No such event</h1><p><a href="#/events">All events</a></p>`;
   filter = FILTERS.some((f) => f.id === filter) ? filter : '';
   const all = eventBatch(v, id), rows = filter ? eventBatch(v, id, { filter }) : all, mine = all.filter((r) => r.next.who === 'you').length;
-  const derived = g.derived ? `<p class="small muted" id="event-derived">Read from the day folders (${esc(g.starts)} to ${esc(g.ends)}); no event record yet. An event record (crm/gatherings/&lt;id&gt;.json) gives it a name.</p>` : '';
+  const derived = g.derived ? `<p class="small muted" id="event-derived">Named by its dates: there is no event record yet. Ask the event agent to add one to give it a name.</p>` : '';
   const chips = `<p class="filters" role="group" aria-label="Show">${FILTERS.map((f) => `<a href="#/event/${enc(id)}${f.id ? `?show=${f.id}` : ''}"${f.id === filter ? ' class="on" aria-current="true"' : ''}>${esc(f.label)}</a>`).join(' ')}</p>`;
-  const row = (r) => `<tr><td><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a></td><td>${esc(r.org)}</td><td>${marks(r.strands)}</td><td>${esc(r.next.step)} <span class="small muted">(${esc(WHO[r.next.who])})</span></td><td class="muted">not set yet</td></tr>`;
+  const row = (r) => `<tr><td><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a></td><td>${esc(r.org)}</td><td>${marks(r.strands)}</td><td>${esc(r.next.step)} <span class="small muted">(${esc(WHO[r.next.who])})</span></td><td></td></tr>`;
   const card = (r) => `<li class="event-card"><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a><span class="small muted"> ${esc(r.org)}</span><br><strong>${esc(r.next.step)}</strong> <span class="small muted">(${esc(WHO[r.next.who])})</span><br>${marks(r.strands)}</li>`;
   return `<h1>${esc(g.name)}</h1>
   <p class="lead">${esc(dates(g))}${g.where ? `, ${esc(g.where)}` : ''}: ${all.length} ${all.length === 1 ? 'person' : 'people'}, ${mine} waiting for you. Read only: nothing is sent from here.</p>${derived}${warningsHtml(v)}
@@ -55,6 +59,7 @@ export function eventPersonPage(v, id, slug) {
   const g = gatherings(v).find((x) => x.id === id), m = g ? gatheringPeople(v, id).find((x) => x.slug === slug) : null;
   if (!m) return `<h1>Not found</h1><p><a href="#/event/${enc(id || '')}">Back to the event</a></p>`;
   const s = strands(v, m), name = String(m.person?.name || m.record?.name || m.slug);
+  for (const e of m.errors || []) logOnce(`events: days/${e.split(':')[0]}/people/${m.slug}/record.json could not be read (${e.split(': ')[1] || 'error'})`);
   const src = (x) => (x.source?.by ? `<span class="small muted"> (from ${esc(x.source.by)}${x.source.at ? `, ${esc(day(x.source.at))}` : ''})</span>` : '');
   const files = (x) => (x.files?.length ? `<ul class="small">${x.files.map((f) => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : '');
   const line = (k) => { const x = s[k.id];
