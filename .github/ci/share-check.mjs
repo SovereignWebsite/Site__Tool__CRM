@@ -5,6 +5,8 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 const dir = process.argv[2] || 'site';
 const host = existsSync(join(dir, 'CNAME')) ? readFileSync(join(dir, 'CNAME'), 'utf8').trim() : '';
+// A github.io site's CNAME holds host and path (sovereignwebsite.github.io/<repo>): compare the host, strip the path.
+const [hostName, ...hostPath] = host.split('/'); const prefix = hostPath.length ? `/${hostPath.join('/')}` : '';
 const NEED = ['og:title', 'og:description', 'og:url', 'og:type', 'og:site_name', 'og:locale', 'og:image', 'og:image:width', 'og:image:height', 'og:image:alt', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image'];
 // The seed's own neutral card: allowed so a new site deploys, but the site's agent replaces it with the owner's.
 const SEED_CARD = 'sovereignwebsite-seed-card'; // a JPEG comment in the seed's card
@@ -35,8 +37,9 @@ for (const p of pages) {
   if (!img) continue;
   const m = img.match(/^https:\/\/([^/]+)(\/.*)$/);
   if (!m) { errors.push(`${at}: og:image must be an absolute https address`); continue; }
-  if (host && m[1] !== host) { errors.push(`${at}: og:image must be served from ${host}, not ${m[1]}`); continue; }
-  const file = join(dir, decodeURI(m[2]));
+  if (host && m[1] !== hostName) { errors.push(`${at}: og:image must be served from ${host}, not ${m[1]}`); continue; }
+  if (prefix && !m[2].startsWith(`${prefix}/`)) { errors.push(`${at}: og:image must be served from ${host}, not ${m[1]}${m[2]}`); continue; }
+  const file = join(dir, decodeURI(m[2].slice(prefix.length)));
   if (checked.has(file)) continue; checked.add(file);
   if (!existsSync(file)) { errors.push(`${at}: og:image ${m[2]} is not in ${dir}/`); continue; }
   const b = readFileSync(file); const s = jpegSize(b);
