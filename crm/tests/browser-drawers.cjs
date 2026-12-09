@@ -1,5 +1,5 @@
 // Ask and Feedback as one right-hand drawer slot (patch Y; Dinis Cruz, 8 Dec 2026 23:51 UTC, "push"; ux gen 4 section 15):
-// from 1100 px the open drawer pushes the page aside by its width (the page keeps 680 px), 641 to 1099 px it lies over it; one open at a time; the grip sets the width by keys (and is a separator);
+// from 1100 px the open drawer pushes the page aside by its width while the page keeps 680 px, and a wider one lies over it (patch Z); 641 to 1099 px it lies over it; one open at a time; the grip sets the width by keys (and is a separator);
 // the width is kept per drawer in this browser; Escape closes and focus goes back to the button; on a phone a
 // full-width sheet with the page's scroll locked.
 //   node crm/tests/browser-drawers.cjs   (built site at http://localhost:8765, or CRM_BASE)
@@ -30,7 +30,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.focus(grip); await p.keyboard.press('ArrowLeft');
     check(await pushed() === E(wide + 20) && await p.getAttribute(grip, 'aria-valuenow') === String(wide + 20), `${width}: Left did not widen by 20 px`);
     await p.keyboard.press('Home'); check(await pushed() === E(320), `${width}: Home is not 320 px`);
-    await p.keyboard.press('End'); check(await pushed() === E(push ? width - 680 : Math.floor(width * 0.6)), `${width}: End is not the most (${await pushed()})`);
+    await p.keyboard.press('End'); check(await pushed() === -Math.floor(width * 0.6), `${width}: End is not the most, over the page (${await pushed()})`); // 60%: from 1100 px a width that leaves the page under 680 px lies over it (ux gen 4, patch Z)
+    if (push) { for (let i = 0; i < 6 && await pushed() < 0; i++) await p.keyboard.press('ArrowRight'); const n = await pushed(); check(n > 0 && n <= width - 680, `${width}: narrowed to leave the page 680 px, it does not push again (${n})`); }
     await p.keyboard.press('Home');
     // Feedback opens in the same slot: Ask closes, the page is pushed by Feedback's own width.
     await p.click('#fb-open'); await p.locator('#fb-dialog.drawer').waitFor();

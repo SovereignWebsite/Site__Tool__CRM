@@ -27,8 +27,14 @@ export function safeRoute(hash) {
   return keep && /^(member|owner)$/.test(keep) ? `${clean}?demo=${keep}` : clean;
 }
 // What goes with the message, shown read-only before sending: never vault content, keys, tokens or contact ids.
-export function sentWith({ hash, version = 'unknown', width = 0, height = 0, dark = false, profile = '', at = new Date().toISOString() }) {
-  return { route: safeRoute(hash), version: String(version).slice(0, 60), screen: `${Math.round(width)}x${Math.round(height)}`, theme: dark ? 'dark' : 'light', profile: String(profile).replace(/[^a-z]/g, '').slice(0, 20), at: String(at).replace(/\.\d+Z$/, 'Z') };
+// A static page (an Admin page, patch Z) names itself instead of a route: "Admin, Requests (/admin/requests/)".
+export function pageName(page) {
+  const name = String(page?.name || '').replace(/[^A-Za-z0-9 ,.'&-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const path = String(page?.path || '').replace(/[^/A-Za-z0-9._-]/g, '').slice(0, 80);
+  return name && path ? `${name} (${path})` : path || name || null;
+}
+export function sentWith({ hash, page = null, version = 'unknown', width = 0, height = 0, dark = false, profile = '', at = new Date().toISOString() }) {
+  return { route: (page && pageName(page)) || safeRoute(hash), version: String(version).slice(0, 60), screen: `${Math.round(width)}x${Math.round(height)}`, theme: dark ? 'dark' : 'light', profile: String(profile).replace(/[^a-z]/g, '').slice(0, 20), at: String(at).replace(/\.\d+Z$/, 'Z') };
 }
 export const sentWithLine = (c) => `Page ${c.route} · version ${c.version} · screen ${c.screen} · ${c.theme} · ${c.profile || 'visitor'} · ${c.at.replace('T', ' ').slice(0, 16)} UTC`;
 

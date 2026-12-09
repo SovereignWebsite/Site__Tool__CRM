@@ -25,7 +25,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderPages } from '../admin/pages.mjs';
+import { renderPages, setAdminDrawers } from '../admin/pages.mjs';
 import { guideViews } from '../admin/views.mjs';
 import { declaredWiring, nameCheck, cleanup } from '../admin/map.mjs';
 import { checkExperiment } from '../admin/workshop.mjs';
@@ -492,6 +492,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
   // A commit no remote branch holds (this checkout's HEAD before a push) is not linked: GitHub answers 404 for it, and
   // tools/check.sh, which builds these pages before the push, would fail its link check (keeper (2), 15:17 UTC).
   markUnpushed([team, reposOut], { Site__Tool__CRM: site, Site__Agent__Conductor: conductor, Site__Agent__CRM: agentsCrm });
+  setAdminDrawers(existsSync(join(site, 'site/app/admin-drawers.js'))); // Ask and Feedback for the owner, once the deployed app has them (patch Z)
   for (const [p, html] of Object.entries(renderPages({ team, repos: reposOut, decisions: decisionsOut, requests: reqOut, map: mapOut, pageRecords, workshop, people, otherKeys, at: new Date(now).toISOString().replace(/\.\d+Z$/, 'Z') }))) w(p, html);
   // The guide is cl-1.crm.librarian's page, and so are its agent views (site/guide/index.{json,md}): read and carried as
   // they are, never overwritten by a view scraped from its HTML; made from the page only when the site has neither

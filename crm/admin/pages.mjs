@@ -30,8 +30,16 @@ const SOURCE = `${GH}/SovereignWebsite/Site__Tool__CRM/tree/dev/crm`;
 // A commit not yet on any remote branch (build-admin's markUnpushed) is shown, not linked: GitHub has no page for it yet.
 export const commitLink = (c) => c.pushed === false ? `<code>${esc(c.hash)}</code> <span class="muted">(not pushed)</span>` : `<a href="${esc(repoUrl(c.repo))}/commit/${esc(c.hash)}"><code>${esc(c.hash)}</code></a>`;
 
+// Admin pages (their mark starts "Admin") name themselves for Ask and Feedback ("Admin, Requests") and carry the one
+// module that shows those two to the owner only (crm/site/admin-drawers.js, patch Z): it adds nothing until pressed.
+// The module line is written only once the deployed app (site/app/) holds admin-drawers.js, so a page never links to a
+// file that is not there: build-admin says whether it does (setAdminDrawers).
+let ADMIN_DRAWERS = false;
+export function setAdminDrawers(on) { ADMIN_DRAWERS = !!on; }
+export const adminName = (mark, title) => (/^Admin · /.test(mark) ? mark.replace(/ · /g, ', ') : /^Admin\b/.test(title) ? 'Admin' : `Admin, ${title}`);
 export function page({ path, title, description, mark, h1, next, body, wide = false, css = null, script = null }) {
   const url = `${SITE}${path}`;
+  const admin = /^Admin\b/.test(String(mark || ''));
   const t = `${title}: CRM`;
   return `<!doctype html>
 <html lang="en-GB">
@@ -59,7 +67,7 @@ export function page({ path, title, description, mark, h1, next, body, wide = fa
 <link rel="alternate" type="application/json" href="${path}index.json" title="Agent view (JSON, crm.view/1)">
 <link rel="alternate" type="text/markdown" href="${path}index.md" title="Agent view (Markdown)">
 <link rel="stylesheet" href="/policy/policy.css">
-<link rel="stylesheet" href="/admin/admin.css">${css ? `\n<link rel="stylesheet" href="${css}">` : ''}${script ? `\n<script defer src="${script}"></script>` : ''}
+<link rel="stylesheet" href="/admin/admin.css">${css ? `\n<link rel="stylesheet" href="${css}">` : ''}${script ? `\n<script defer src="${script}"></script>` : ''}${admin ? `\n<meta name="crm-page" content="${esc(adminName(mark, title))}">${ADMIN_DRAWERS ? '\n<script type="module" src="/app/admin-drawers.js"></script>' : ''}` : ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

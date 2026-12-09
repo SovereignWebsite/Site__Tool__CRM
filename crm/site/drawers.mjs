@@ -1,7 +1,7 @@
 // Ask and Feedback as right-hand drawers, one open at a time, pushing the page aside (Dinis Cruz, 8 Dec 2026
 // 23:51 UTC, "1 push, yes": the drawers push the page on wide screens), as cl-2.crm.ux gen 4 recorded it (flows
 // section 15, Site__Agent__UX bd79cda; width rule of section 3, 8ca681d): from 1100 px the drawer pushes the page aside
-// and the page keeps 680 px or more; 641 to 1099 px it lies over the page; up to 640 px a full-width sheet with the
+// while the page keeps 680 px or more, and a wider one lies over it; 641 to 1099 px it lies over the page; up to 640 px a full-width sheet with the
 // page's scroll locked. It opens at 420 px; a width the person dragged wins; a grip on the left edge (pointer, and keys: Left and Right 20 px, Home and End), between 320 px and 60%
 // of the window, the width kept per drawer in this browser only; Escape closes, focus returns to the control that
 // opened it. No HTML is written here: elements are made with createElement (Trusted Types).
@@ -9,8 +9,10 @@
 export const MIN = 320, STEP = 20, PHONE = 640, PUSH = 1100, PAGE_KEEPS = 680, DEFAULT = 420;
 export const isSheet = (vw) => vw <= PHONE;
 export const isPush = (vw) => vw >= PUSH;
-export const mode = (vw) => (isSheet(vw) ? 'sheet' : isPush(vw) ? 'push' : 'overlay');
-export const maxWidth = (vw) => Math.max(MIN, Math.min(Math.floor(vw * 0.6), isPush(vw) ? vw - PAGE_KEEPS : Infinity));
+// From 1100 px the drawer pushes only while the page keeps 680 px: a wider drawer (dragged, or kept from before) lies
+// over the page instead of being cut short (ux gen 4, 9 Dec 2026 00:06 UTC, carried into patch Z).
+export const mode = (vw, w = DEFAULT) => (isSheet(vw) ? 'sheet' : isPush(vw) && vw - w >= PAGE_KEEPS ? 'push' : 'overlay');
+export const maxWidth = (vw) => Math.max(MIN, Math.floor(vw * 0.6));
 export const clamp = (w, vw) => Math.min(maxWidth(vw), Math.max(MIN, Math.round(Number(w) || 0)));
 // The width a drawer opens at: the dragged one if kept, else 420 px, within the limits.
 export function widthFor(vw, saved = null) {
@@ -37,7 +39,7 @@ export const openName = () => current?.name || null;
 
 // Lays out an open drawer: its width, and the page pushed aside by it (or locked behind a sheet on phones).
 function apply(doc, el, w, vw) {
-  const m = mode(vw);
+  const m = mode(vw, w);
   el.style.width = m === 'sheet' ? '' : `${w}px`;
   doc.body.style.setProperty('--drawer-w', m === 'push' ? `${w}px` : '0px');
   doc.body.classList.add('drawer-open'); doc.body.classList.toggle('drawer-sheet', m === 'sheet'); doc.body.classList.toggle('drawer-push', m === 'push');

@@ -22,7 +22,8 @@ import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editT
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as FB_ from './feedback.mjs'; // Feedback with pasted screenshots (org-task0089)
-import * as SEAL from './feedback-seal.mjs'; // its envelope to many recipients (vault-app)
+import * as FBD from './feedback-drawer.js'; // Feedback in the drawer slot, its form and sending (shared with Admin pages, patch Z)
+import * as OWNER from './owner-here.mjs'; // crm.owner-here: Ask and Feedback shown on Admin pages to the owner (hides, never protects)
 import * as AV from './agentview.mjs'; // the one queue, and each page's agent view in the order an agent reads it (org-task0079)
 import * as JN from './join.mjs'; // the self-serve join on You: Send my key, Show it is you, Waiting, Ready (org-task0063)
 import * as DV from './devices.mjs'; // Your devices on You: add your iPhone's key from its picture (org-task0066)
@@ -2094,6 +2095,7 @@ async function route() {
   const [path, part] = path0.split('#');
   const [, page, id] = path.split('/');
   noteDemoMember(query); drawDemoBand(); showName(); // the demo as a member, across pages (org-task0085)
+  OWNER.sync(localStorage, { mode: MODE, profile: MODE === 'vault' ? profile() : '', vaultId: VAULT_ID }); // Admin pages' Ask and Feedback: the owner's open vault only; hides, never protects (patch Z)
   applyUxLook(); // the person's design and theme, unless this browser chose one (org-task0044)
   const viewKind = new URLSearchParams(query || '').get('view') || (NO_HUMAN_PAGE.includes(page) ? 'md' : null);
   // The role decides what may appear, menu and route alike (cl-1.crm.design after walk 17): a member's barred page is an
@@ -2154,86 +2156,13 @@ document.addEventListener('click', (e) => {
 });
 $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
 // ===== Feedback with pasted screenshots (org-task0089; cl-1.crm.design's spec; Dinis Cruz, 2 Dec 2026) =====
-// A Feedback button in the header on every page (on phones: the drawer's last item and a small fixed button), opening a
-// dialog: the words, Dinis's note above the screenshots, up to three pictures shrunk in the browser, who it goes to, and
-// the "Sent with it" line. Sending (vault-app's feedback-seal.mjs, agreed 2 Dec 14:04 UTC): signed with this browser's
-// key as Requests is, sealed once to every key in feedback/recipients.json (envelope v3), appended to the lane in
-// send/inbox.json, whose own recipient is never used. Where either file is missing nothing is sent, and the page says so.
-async function fbSetup() {
-  try {
-    const [r, c] = await Promise.all([fetch('feedback/recipients.json', { cache: 'no-store' }), fetch('send/inbox.json', { cache: 'no-store' })]);
-    if (!r.ok || !c.ok) return null;
-    const recipients = ((await r.json()).recipients || []).filter((x) => x?.encrypt), cfg = await c.json();
-    return recipients.length && cfg?.endpoint && cfg?.vault_id && cfg?.append_token ? { recipients, cfg } : null;
-  } catch { return null; }
-}
-async function fbTransport(setup, message) {
-  const fit = SEAL.picturesFit(FB.pictures.map((p) => p.bytes)); if (!fit.ok) throw new Error(fit.why);
-  const id = await existingIdentity().catch(() => null);
-  if (!id) throw new Error("make your key on You first: feedback is signed with this browser's key");
-  const items_json = JSON.stringify(message);
-  const sig = FB_.b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, new TextEncoder().encode(items_json)));
-  const request = FB_.signedRequest({ message, sig, bundle: id.bundle, site: location.origin, at: new Date().toISOString() });
-  const { payload } = await SEAL.sealToMany(setup.recipients, JSON.stringify(request)); // err.tooBig carries its own words
-  const { endpoint, vault_id, append_token } = setup.cfg;
-  const res = await fetch(`${endpoint}/api/vault/append/write/${encodeURIComponent(vault_id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ append_token, payload }) }).catch(() => { throw new Error('the inbox could not be reached. Check you are online'); });
-  if (!res.ok) throw new Error(res.status === 413 ? 'too big for one message. Remove a picture or use a smaller one' : res.status === 507 ? 'the inbox is full until it is read' : `the inbox answered ${res.status}`);
-}
-const FB = { pictures: [], opener: null };
+// A Feedback button in the header on every page (on phones: the Menu's last item), opening Feedback in the drawer slot.
+// The form and its sending live in feedback-drawer.js, shared with the Admin pages (patch Z).
 addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open aria-controls="fb-dialog" aria-expanded="false">Feedback</button>');
 // No floating Feedback button (cl-4.crm.design, 3 Dec 2026): on phones (up to 640 px) Feedback is the Menu's last item.
 const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
-async function fbVersion() { try { const v = (await (await fetch('/version.json', { cache: 'no-store' })).json()).commit; return /^[A-Za-z0-9._-]{1,32}$/.test(v || '') ? v : 'unknown'; } catch { return 'unknown'; } } // the commit, as me.js and observe.js read it
-const fbLive = (t) => { const el = $('#fb-live'); if (el) el.textContent = t; };
-function fbThumbs() {
-  setHTML($('#fb-thumbs'), FB.pictures.map(FB_.thumbHtml).join(''));
-  $('#fb-count').textContent = `${FB.pictures.length} of ${FB_.MAX_PICTURES}`;
-}
-async function fbAdd(files) {
-  for (const f of files) {
-    if (FB.pictures.length >= FB_.MAX_PICTURES) { fbLive(`At most ${FB_.MAX_PICTURES} screenshots.`); return; }
-    try { const s = await FB_.shrink(f); if (!FB_.fitsTogether(FB.pictures.map((x) => x.bytes), s.bytes)) { URL.revokeObjectURL(s.url); fbLive(FB_.TOO_LARGE_TOGETHER); return; } FB.pictures.push({ ...s, alt: '' }); fbThumbs(); fbLive(`Screenshot added (${FB.pictures.length} of ${FB_.MAX_PICTURES})`); }
-    catch (e) { fbLive(e.message === FB_.TOO_LARGE ? FB_.TOO_LARGE : 'That is not a picture this page can read.'); }
-  }
-}
-async function openFeedback(opener) {
-  $('#fb-dialog')?.remove(); FB.pictures = []; FB.opener = opener || document.activeElement;
-  const context = FB_.sentWith({ hash: location.hash, version: 'checking…', width: innerWidth, height: innerHeight, dark: matchMedia('(prefers-color-scheme: dark)').matches || ['night', 'map'].includes(document.documentElement.dataset.theme), profile: profile(), at: new Date().toISOString() });
-  addHTML(document.body, 'beforeend', FB_.dialogHtml({ peopleOnly: fbPeopleOnly(), context, draft: FB_.readDraft(sessionStorage) }));
-  const dlg = $('#fb-dialog');
-  // In the drawer slot (not modal): closing removes it, keeps the draft for this tab, and gives focus back to the opener.
-  const closeFb = () => { if (!dlg.isConnected) return; DR.drawerClosed('feedback'); $('#fb-open')?.setAttribute('aria-expanded', 'false'); dlg.dispatchEvent(new Event('close')); };
-  dlg.close = closeFb; DR.drawerOpened('feedback', dlg, closeFb); $('#fb-open')?.setAttribute('aria-expanded', 'true'); $('#fb-text').focus();
-  dlg.addEventListener('submit', (e) => e.preventDefault());
-  fbVersion().then((v) => { context.version = v; const w = $('#fb-with'); if (w) w.textContent = FB_.sentWithLine(context); });
-  const setupP = fbSetup(); setupP.then((s) => { const t = $('#fb-to'); if (t && s) t.textContent = FB_.recipientsLine(s.recipients); });
-  dlg.addEventListener('close', () => { dlg.remove(); FB.pictures = []; const o = FB.opener, seen = (el) => !!el?.getClientRects?.().length; (seen(o) ? o : [$('#menu-toggle')].find(seen))?.focus?.(); }); // from the drawer, which closes: back to the menu button
-  $('#fb-text').addEventListener('input', (e) => FB_.keepDraft(sessionStorage, e.target.value));
-  dlg.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file' && /^image\//.test(i.type)).map((i) => i.getAsFile()).filter(Boolean); if (f.length) { e.preventDefault(); fbAdd(f); } });
-  const zone = $('#fb-zone');
-  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
-  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
-  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); fbAdd([...(e.dataTransfer?.files || [])]); });
-  $('#fb-choose').addEventListener('click', () => $('#fb-file').click());
-  $('#fb-file').addEventListener('change', (e) => { fbAdd([...(e.target.files || [])]); e.target.value = ''; });
-  dlg.addEventListener('click', (e) => {
-    const rm = e.target.closest('[data-fb-remove]'); if (rm) { const i = +rm.dataset.fbRemove; URL.revokeObjectURL(FB.pictures[i]?.url || ''); FB.pictures.splice(i, 1); fbThumbs(); fbLive(`Screenshot removed (${FB.pictures.length} of ${FB_.MAX_PICTURES})`); return; }
-    if (e.target.closest('#fb-cancel, #fb-close')) dlg.close();
-  });
-  dlg.addEventListener('input', (e) => { const a = e.target.closest('[data-fb-alt]'); if (a && FB.pictures[+a.dataset.fbAlt]) FB.pictures[+a.dataset.fbAlt].alt = a.value; });
-  $('#fb-send').addEventListener('click', async (ev) => {
-    let msg; try { msg = FB_.feedbackMessage({ text: $('#fb-text').value, pictures: FB.pictures, context, from: me() }); } catch (e) { fbLive(e.message.replace(/^./, (c) => c.toUpperCase()) + '.'); $('#fb-text').focus(); return; }
-    const setup = await setupP;
-    if (!setup) { fbLive('Not sent: feedback is still being set up. Your words and pictures are kept here; use Requests on You meanwhile.'); return; }
-    ev.target.disabled = true; fbLive('Signing, sealing and sending…');
-    try {
-      await fbTransport(setup, msg);
-      FB_.noteSent(localStorage, { text: msg.text, pictures: msg.pictures.length, at: new Date().toISOString() }); FB_.keepDraft(sessionStorage, '');
-      setHTML($('#fb-form'), FB_.sentHtml()); $('#fb-close').focus();
-    } catch (e) { ev.target.disabled = false; fbLive(`Not sent: ${e.message}. Everything is kept; press Send to try again.`); }
-  });
-}
-document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-fb-open]'); if (!b) return; document.body.classList.remove('menu-open'); if (DR.openName() === 'feedback') $('#fb-dialog')?.close(); else openFeedback(b); }); // pressing Feedback again closes it
+const openFeedback = (opener) => FBD.openFeedback(opener, { profile: profile(), peopleOnly: fbPeopleOnly(), from: me(), fallback: () => $('#menu-toggle') });
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-fb-open]'); if (!b) return; document.body.classList.remove('menu-open'); if (FBD.isOpen()) FBD.close(); else openFeedback(b); }); // pressing Feedback again closes it
 // More, as a dropdown (org-task0087): the button opens and closes its panel; Esc, a click outside and choosing an item
 // close it, and focus goes back to the button (except when an item was chosen: the page then takes focus).
 function moreOpen(open, { focus = false } = {}) {
