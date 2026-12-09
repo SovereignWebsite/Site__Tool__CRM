@@ -1,7 +1,7 @@
 // R38-2: the event batch view (S1) and one person's Communication block (S2), read only (cl-2.crm.ux gen 4's flows,
 // Site__Agent__UX 8ba86a5, section 2). HTML from the vault as read; nothing here reads the page, the network or writes.
 // app.js routes #/events, #/event/<id> and #/event/<id>/<slug> here. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, firstSent, WAIT_SECOND, STRANDS, STRAND_STATES } from './events.mjs';
+import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, firstSent, eventArticles, WAIT_SECOND, STRANDS, STRAND_STATES } from './events.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -59,8 +59,9 @@ export function eventPage(v, id, { filter = '', sort = '', now = Date.now() } = 
   <p class="filters" role="group" aria-label="Sort by">Sort by: ${SORTS.map((f) => `<a href="${q(filter, f.id)}"${f.id === sort ? ' class="on" aria-current="true"' : ''}>${esc(f.label)}</a>`).join(' ')}</p>`;
   const row = (r) => `<tr><td><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a></td><td>${esc(r.org)}</td><td>${marks(r.strands)}</td><td>${esc(r.next.step)} <span class="small muted">(${esc(WHO[r.next.who])})</span></td><td>${dueHtml(r.due)}</td></tr>`;
   const card = (r) => `<li class="event-card"><a href="#/event/${enc(id)}/${enc(r.slug)}">${esc(r.name)}</a><span class="small muted"> ${esc(r.org)}</span><br><strong>${esc(r.next.step)}</strong> <span class="small muted">(${esc(WHO[r.next.who])})</span>${r.due?.counts ? `<br>Due ${dueHtml(r.due)}` : ''}<br>${marks(r.strands)}</li>`;
+  const arts = eventArticles(v, id), nArts = arts.articles.length + arts.unlinked.length;
   return `<h1>${esc(g.name)}</h1>
-  <p class="lead">${esc(dates(g))}${g.where ? `, ${esc(g.where)}` : ''}: ${all.length} ${all.length === 1 ? 'person' : 'people'}, ${mine} waiting for you${late ? `, ${late} overdue` : ''}. Nothing is sent from here.</p>${derived}${warningsHtml(v)}
+  <p class="lead">${esc(dates(g))}${g.where ? `, ${esc(g.where)}` : ''}: ${all.length} ${all.length === 1 ? 'person' : 'people'}, ${mine} waiting for you${late ? `, ${late} overdue` : ''}. Nothing is sent from here.</p>${derived}${nArts ? `<p><a href="#/event/${enc(id)}/_articles">Articles at this event (${arts.articles.length})</a></p>` : ''}${warningsHtml(v)}
   ${chips}
   <p class="small muted">Marks: D debrief, A articles, F follow-up, M materials, S status. Due: the date the follow-up should go by; "!" marks one overdue.</p>
   ${rows.length ? `<div class="scroll event-table"><table class="grid"><thead><tr><th>Name</th><th>Company</th><th>Strands</th><th>Next step</th><th>Due</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>
@@ -107,7 +108,7 @@ export function picksBlock(v, g, m, s, { canSet = true } = {}) {
   const pk = picksFor(v, m), placement = pk?.placement || '', a = assembleFollowUp(v, g.id, m.slug);
   const sends = items.filter((i) => i.choice === 'send'), id = (i) => `pick-${items.indexOf(i)}`;
   const item = (i) => { const k = sends.indexOf(i), t = esc(i.title);
-    const link = i.link.error ? `<p class="small warn">${esc(i.link.error)}</p>` : `<p class="small muted">goes to: ${esc(i.link.host)}</p>`;
+    const link = (i.link.error ? `<p class="small warn">${esc(i.link.error)}</p>` : `<p class="small muted">goes to: ${esc(i.link.host)}</p>`) + (i.kind === 'article' ? `<p class="small why">${i.link.why ? `Why: ${esc(i.link.why)}` : 'No reason given yet.'}</p>` : '');
     const moves = canSet && i.choice === 'send' ? `${k > 0 ? ` <button type="button" class="quiet" data-move="up" aria-label="Move ${t} up">Move up</button>` : ''}${k >= 0 && k < sends.length - 1 ? ` <button type="button" class="quiet" data-move="down" aria-label="Move ${t} down">Move down</button>` : ''}` : '';
     return `<fieldset class="pick" data-file="${esc(i.file)}" role="radiogroup" aria-label="${t}"><legend>${t}</legend>${['send', 'skip'].map((c) => `<label><input type="radio" name="${id(i)}" value="${c}"${i.choice === c ? ' checked' : ''}${canSet ? '' : ' disabled'}> ${c === 'send' ? 'Send' : 'Skip'}</label>`).join(' ')}${moves}${link}</fieldset>`; };
   const n = sends.length, ask = `<p>Put these links in this follow-up, or keep them for a second message?</p>
@@ -130,6 +131,21 @@ export function picksBlock(v, g, m, s, { canSet = true } = {}) {
 function secondButton(a, n) {
   const why = a.problems?.[0] || '';
   return `<p><button type="button" id="fu2-make"${why ? ' disabled aria-describedby="fu2-why"' : ''}>Make the second message with ${n} ${n === 1 ? 'link' : 'links'}</button>${why ? ` <span class="small warn" id="fu2-why">${esc(why)}</span>` : ''}</p>`;
+}
+
+// R38-5 (ux S3): "Articles at this event": each article once, who it is for and why, and each person's tick. A press
+// writes that one person's ticks file through the confirm step (only that article's item changes).
+export function eventArticlesPage(v, id, { canSet = true } = {}) {
+  const g = gatherings(v).find((x) => x.id === id);
+  if (!g) return `<h1>No such event</h1><p><a href="#/events">All events</a></p>`;
+  const { articles, unlinked } = eventArticles(v, id), CH = { send: 'Send', skip: 'Skip', '': 'not decided' };
+  const person = (a, p) => `<li data-slug="${esc(p.slug)}" data-file="${esc(p.file)}"><a href="#/event/${enc(id)}/${enc(p.slug)}">${esc(p.name)}</a>: ${p.why ? `${esc(p.why)}` : '<span class="muted">No reason given yet.</span>'} <span class="small">(${esc(CH[p.choice] || CH[''])})</span>${canSet ? ` ${['send', 'skip'].filter((c) => c !== p.choice).map((c) => `<button type="button" class="quiet small" data-tick="${c}" aria-label="${c === 'send' ? 'Send' : 'Skip'} ${esc(a)} for ${esc(p.name)}">${c === 'send' ? 'Send' : 'Skip'}</button>`).join(' ')}` : ''}</li>`;
+  const art = (a) => `<section class="article-row" aria-labelledby="art-${esc(String(articles.indexOf(a)))}"><h2 id="art-${esc(String(articles.indexOf(a)))}">${esc(a.name)}</h2><p class="small muted">goes to: ${esc(a.host)}; for ${a.people.length} ${a.people.length === 1 ? 'person' : 'people'}</p><ul>${a.people.map((p) => person(a.name, p)).join('')}</ul></section>`;
+  return `<h1>Articles at ${esc(g.name)}</h1>
+  <p class="lead">Each article once, who it is for and why. Send or Skip here is the same tick as on their page; nothing is sent from here.</p>
+  <p><a href="#/event/${enc(id)}">Back to the event</a></p><span class="warn" id="art-error" role="alert"></span>
+  ${articles.length ? articles.map(art).join('') : '<p class="muted">No articles with a link at this event yet.</p>'}
+  ${unlinked.length ? `<section aria-labelledby="art-nolink"><h2 id="art-nolink">Articles with no link yet</h2><ul>${unlinked.map((p) => `<li><a href="#/event/${enc(id)}/${enc(p.slug)}">${esc(p.name)}</a>: ${esc(p.title)}. <span class="small warn">${esc(p.error)}</span></li>`).join('')}</ul></section>` : ''}`;
 }
 
 // Today's one line (R38): each event, how many met and how many wait for Dinis; nothing when the vault has no events.

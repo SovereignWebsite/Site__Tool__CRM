@@ -820,3 +820,60 @@ test('security R38-4c-1: a follow-up sent after another event does not open the 
   const d = JSON.parse(mk2(CRM.readVault(here))[0].text);
   assert.deepEqual(d.crm, { org: 'acme', person: 'ana-a', event: EID });
 });
+
+// R38-5 (L3, ux S3): articles to contacts (conductor gen 11, 15:53 UTC; crm.security gen 4's rules, 15:53 UTC 9 Dec).
+const AW = (url, title, why) => `---\ntitle: ${title}\nurl: ${url}\n${why == null ? '' : `why: ${why}\n`}---\nBODY-MARKER-55e1 never leaves the reader\n`;
+const r5 = (more = {}) => l4({
+  'days/2026-12-09/people/ana-a/article-one.md': AW('https://news.example.com/one', 'Agents in a cell', 'She asked about agent teams'),
+  'days/2026-12-09/people/bo-b/article-one-copy.md': AW('https://News.Example.com/one', 'Agents in a cell', 'His talk on triage'),
+  'days/2026-12-09/people/bo-b/article-three.md': AW('https://news.example.com/three', 'Keys per contact', null), ...more });
+
+test('R38-5: why: is kept under title:\'s rules and shown under the article on their page', async () => {
+  const at = (why) => JSON.parse(CRM.readVault(r5({ 'days/2026-12-09/people/ana-a/article-one.md': AW('https://news.example.com/one', 'T', why) })).day_files['days/2026-12-09/people/ana-a/article-one.md']).why;
+  assert.equal(at('"She asked"'), 'She asked', 'quotes are YAML\'s');
+  for (const bad of ['a'.repeat(201), 'hidden‮here', 'tab\there']) assert.equal(at(bad), undefined, JSON.stringify(bad));
+  const EVV = await import('../site/events-view.mjs');
+  const v = CRM.readVault(r5()), html = EVV.picksBlock(v, EV.gatherings(v).find((g) => g.id === EID), anaOf(v), {});
+  assert.match(html, /<p class="small why">Why: She asked about agent teams<\/p>/);
+  const bo = EV.gatheringPeople(v, EID).find((m) => m.slug === 'bo-b');
+  assert.match(EVV.picksBlock(v, EV.gatherings(v).find((g) => g.id === EID), bo, {}), /<p class="small why">No reason given yet\.<\/p>/);
+  const esc = CRM.readVault(r5({ 'days/2026-12-09/people/ana-a/article-one.md': AW('https://news.example.com/one', 'T', '<img src=x onerror=alert(1)>') }));
+  assert.ok(!EVV.picksBlock(esc, EV.gatherings(esc).find((g) => g.id === EID), anaOf(esc), {}).includes('<img'), 'escaped');
+});
+
+test('R38-5: each article once at an event, by its checked link, with who it is for and why', async () => {
+  const v = CRM.readVault(r5({ [PK]: pick([{ file: '2026-12-09/article-one.md', choice: 'send', order: 0 }]) }));
+  const { articles, unlinked } = EV.eventArticles(v, EID);
+  assert.deepEqual(articles.map((a) => [a.name, a.href, a.people.map((p) => [p.slug, p.why, p.choice])]), [
+    ['Agents in a cell', 'https://news.example.com/one', [['ana-a', 'She asked about agent teams', 'send'], ['bo-b', 'His talk on triage', '']]],
+    ['Keys per contact', 'https://news.example.com/three', [['bo-b', '', '']]],
+    ['Made-up', 'https://news.example.com/two?x=1', [['ana-a', '', '']]]], 'most people first, then by name');
+  assert.deepEqual(unlinked.map((p) => [p.slug, p.title]), [['cy-c', 'article-topic.md']], 'no usable link: listed by person');
+  const EVV = await import('../site/events-view.mjs');
+  const page = EVV.eventArticlesPage(v, EID);
+  assert.match(page, /<h1>Articles at /); assert.match(page, /Agents in a cell<\/h2><p class="small muted">goes to: news\.example\.com; for 2 people/);
+  assert.match(page, /aria-label="Skip Agents in a cell for Ana Example">Skip<\/button>/); assert.ok(!/aria-label="Send Agents in a cell for Ana Example"/.test(page), 'only the other choice is offered');
+  assert.ok(!EVV.eventArticlesPage(v, EID, { canSet: false }).includes('data-tick'), 'read only without write access');
+  assert.match(EVV.eventPage(v, EID, { now: NOW }), /href="#\/event\/days-2026-12-08\/_articles">Articles at this event \(3\)<\/a>/);
+  for (const o of [page, EV.eventArticles(v, EID), CRM.pageView(v, 'events', { now: NOW })]) assert.ok(!JSON.stringify(o).includes('BODY-MARKER-55e1'), 'no article body (leak guard)');
+});
+
+test('security R38-5: a tick from the articles page changes only that item; two articles ticked on two pages leave both', () => {
+  let files = r5({ 'people/ana-a.json': j({ schema: 'crm.person/1', id: 'ana-a', name: 'Ana Example', org: 'acme', emails: ['ana@acme.example'], added_at: '2026-12-09T10:00:00Z' }),
+    [PK]: pick([{ file: '2026-12-09/deck-x.svg', choice: 'skip', order: 4 }], { placement: 'second' }) });
+  const one = EV.articleTickFile(CRM.readVault(files), EID, 'ana-a', '2026-12-09/article-one.md', 'send', { by: 'Dinis', at: '2026-12-09T16:00:00Z' });
+  assert.equal(one.path, PK);
+  files = { ...files, [one.path]: one.text };
+  // The person page ticks another article; the articles page then changes only its own item.
+  const two = EV.articleTickFile(CRM.readVault(files), EID, 'ana-a', '2026-12-09/article-two.md', 'skip', { by: 'Dinis', at: '2026-12-09T16:01:00Z' });
+  const r = JSON.parse(two.text);
+  assert.deepEqual(r.items, [{ file: '2026-12-09/deck-x.svg', choice: 'skip', order: 4 }, { file: '2026-12-09/article-one.md', choice: 'send', order: 5 }, { file: '2026-12-09/article-two.md', choice: 'skip', order: 6 }]);
+  assert.equal(r.placement, 'second', 'the first-or-second choice is kept');
+  const three = JSON.parse(EV.articleTickFile(CRM.readVault({ ...files, [two.path]: two.text }), EID, 'ana-a', '2026-12-09/article-one.md', 'skip', { by: 'Dinis', at: '2026-12-09T16:02:00Z' }).text);
+  assert.deepEqual(three.items.map((i) => [i.file, i.choice, i.order]), [['2026-12-09/deck-x.svg', 'skip', 4], ['2026-12-09/article-one.md', 'skip', 5], ['2026-12-09/article-two.md', 'skip', 6]], 'changed in place, order kept');
+  assert.throws(() => EV.articleTickFile(CRM.readVault(files), EID, 'ana-a', '2026-12-09/notes.md', 'send', { by: 'Dinis', at: '2026-12-09T16:00:00Z' }), /cannot be saved/, 'only files in the reader\'s list');
+  assert.throws(() => EV.articleTickFile(CRM.readVault(files), EID, 'zz-z', '2026-12-09/article-one.md', 'send', { by: 'Dinis', at: '2026-12-09T16:00:00Z' }), /not met/);
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(slug === '_articles'\) return EVV\.eventArticlesPage/);
+  assert.match(app, /every other tick and the first-or-second choice stay as they are\.<\/p><pre tabindex="0">\$\{esc\(files\[0\]\.text\)\}<\/pre>/, 'the whole resulting file in the confirm step');
+});

@@ -1375,6 +1375,10 @@ function wireCrud() {
   for (const b of document.querySelectorAll('[data-delete]')) b.addEventListener('click', () => prep(b.closest('details'), `Delete this ${b.dataset.delete}?`, () => deleteRecordFiles(V, b.dataset.delete, b.dataset.id, w()), 'delete'));
   // R38-3: Dinis's own due date for one person at one event (crm/follow-up/<event-id>/<slug>.json); Clear deletes it.
   const dueAsk = (f, title, make, line) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const el = f.querySelector('.warn'); if (el) el.textContent = e.message; return; } ask(title, () => files, `<p>${esc(line)}</p>`); };
+  // R38-5: a tick on the articles page; the confirm step shows the whole resulting ticks file (crm.security gen 4).
+  for (const b of document.querySelectorAll('.article-row [data-tick]')) b.addEventListener('click', () => { const li = b.closest('li'), e = safeDecode((location.hash.split('/')[2] || '').split('?')[0]);
+    let files; try { if (!me()) return askName(); files = [EV.articleTickFile(V, e, li.dataset.slug, li.dataset.file, b.dataset.tick, { by: me(), at: nowIso() })]; } catch (err) { $('#art-error').textContent = err.message; return; }
+    ask(b.dataset.tick === 'send' ? 'Send this article to them?' : 'Skip this article for them?', () => files, `<p>Only their ticks file changes; every other tick and the first-or-second choice stay as they are.</p><pre tabindex="0">${esc(files[0].text)}</pre>`); });
   $('#due-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target, due = $('#due-date').value;
     const was = EV.dueSet(V, f.dataset.event, f.dataset.slug), bad = EV.dueBad(V, f.dataset.event, f.dataset.slug); // security gen 4 (2), R38-3-1: say what it replaces
     dueAsk(f, 'Set this due date?', () => [EV.dueFile(V, f.dataset.event, f.dataset.slug, { due, by: me(), at: nowIso() })], `Due date ${due}, set by ${me()}.${was ? ` It replaces ${was.due}, set by ${was.by} at ${was.at}.` : ''}${bad ? ` It replaces a file there that is not a due date (${bad.why}).` : ''} Only this file is written.`); });
@@ -2077,6 +2081,7 @@ function eventRoute(id, slug, query) {
   if (!V) return '<h1>Events</h1><p class="muted">Open a vault first.</p>';
   id = safeDecode(id);
   const q = new URLSearchParams(query || '');
+  if (slug === '_articles') return EVV.eventArticlesPage(V, id, { canSet: canEdit() }); // R38-5: '_' is never a person's slug
   return slug ? EVV.eventPersonPage(V, id, safeDecode(slug), { now: NOW, canSet: canEdit() }) : EVV.eventPage(V, id, { filter: q.get('show') || '', sort: q.get('sort') || '', now: NOW });
 }
 

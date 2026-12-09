@@ -206,11 +206,13 @@ function dayFileText(p, t) {
   const head = t.slice(0, 4096), m = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(head);
   // qa Q19: one pair of matching quotes around a value is YAML's, not the value's.
   const lines = m ? m[1].split(/\r?\n/) : [], val = (k) => lines.filter((l) => new RegExp(`^${k}\\s*:`).test(l)).map((l) => l.replace(/^[a-z]+\s*:\s*/, '').trim().replace(/^(["'])(.*)\1$/, '$2'));
-  const urls = val('url'), titles = val('title'), c = urls.length === 1 ? checkLink(urls[0]) : { error: urls.length ? 'it has more than one url: line' : 'it has no url: in its front matter' };
+  const urls = val('url'), titles = val('title'), whys = val('why'), c = urls.length === 1 ? checkLink(urls[0]) : { error: urls.length ? 'it has more than one url: line' : 'it has no url: in its front matter' };
   // qa Q18: the article's own title labels its link in the email; kept only when plain (one line, 200 at most, nothing
   // that does not show), else the link goes alone. Never the file name.
-  const title = titles.length === 1 && titles[0].length <= 200 && !/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/.test(titles[0]) ? titles[0] : '';
-  return JSON.stringify(c.error || !title ? c : { ...c, title });
+  // R38-5: why: (the one-line reason this article is for this person), under exactly title:'s rules (crm.security gen 4).
+  const plain = (a) => (a.length === 1 && a[0].length <= 200 && !/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/.test(a[0]) ? a[0] : '');
+  const title = plain(titles), why = plain(whys);
+  return JSON.stringify(c.error ? c : { ...c, ...(title ? { title } : {}), ...(why ? { why } : {}) });
 }
 export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();

@@ -389,7 +389,7 @@ export function linkFor(v, m, file) {
   if (r && typeof r.error === 'string') return { error: /no url/.test(r.error) ? NO_LINK : `${NO_LINK} (${r.error})` };
   if (!r || typeof r.url !== 'string') return { error: NO_LINK };
   const c = checkLink(r.url);
-  return c.error ? { error: `${NO_LINK} (${c.error})` } : { ...c, ...(linkTitle(r.title) ? { title: r.title } : {}) };
+  return c.error ? { error: `${NO_LINK} (${c.error})` } : { ...c, ...(linkTitle(r.title) ? { title: r.title } : {}), ...(linkTitle(r.why) ? { why: r.why } : {}) };
 }
 // The items on one person's page: each found file, its tick, its order and its link.
 export function pickItems(v, m) {
@@ -399,6 +399,29 @@ export function pickItems(v, m) {
     .sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.file.localeCompare(b.file));
 }
 export const picksFor = (v, m) => validPicks(v, m);
+// R38-5 (L3, ux S3): the articles at one event, each once (identified by its checked link), with who it is for, why and
+// each person's tick. Articles with no usable link are listed by person, since they cannot be told apart.
+export function eventArticles(v, eventId) {
+  const by = new Map(), unlinked = [];
+  for (const m of gatheringPeople(v, eventId)) for (const i of pickItems(v, m).filter((x) => x.kind === 'article')) {
+    const who = { slug: m.slug, name: String(m.person?.name || m.record?.name || m.slug), file: i.file, why: i.link.why || '', choice: i.choice };
+    if (i.link.error) { unlinked.push({ ...who, title: i.title, error: i.link.error }); continue; }
+    const a = by.get(i.link.href) || { href: i.link.href, host: i.link.host, title: i.link.title || '', files: new Set(), people: [] };
+    a.title ||= i.link.title || ''; a.files.add(i.title); a.people.push(who); by.set(i.link.href, a);
+  }
+  const articles = [...by.values()].map((a) => ({ ...a, name: a.title || [...a.files][0], files: [...a.files] })).sort((x, y) => y.people.length - x.people.length || x.name.localeCompare(y.name));
+  return { articles, unlinked };
+}
+// One tick from the articles page (crm.security gen 4, R38-5): the person's ticks file as it stands (their own, or the
+// one carried over), with only this file's item changed or added; every other item and the placement kept.
+export function articleTickFile(v, eventId, slug, file, choice, { by, at }) {
+  const m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
+  if (!m) throw new Error('This person was not met at this event.');
+  if (!['send', 'skip'].includes(choice)) throw new Error('Choose Send or Skip.');
+  const pk = validPicks(v, m), items = (pk?.items || []).map((i) => ({ ...i })), had = items.find((i) => i.file === file);
+  if (had) had.choice = choice; else items.push({ file, choice, order: items.reduce((n, i) => Math.max(n, i.order + 1), 0) });
+  return picksFile(v, eventId, slug, { items, placement: pk?.placement || '', by, at });
+}
 // Dinis's ticks: one sidecar, checked as it is read. items: [{ file, choice, order }]; placement: 'first' | 'second' | ''.
 export function picksFile(v, eventId, slug, { items, placement = '', by, at }) {
   const path = duePath(eventId, slug).replace(/\.json$/, '.picks.json'), m = gatheringPeople(v, eventId).find((x) => x.slug === slug);

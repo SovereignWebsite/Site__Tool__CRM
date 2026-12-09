@@ -100,6 +100,15 @@ async function open(browser, width) {
       await p.click('#picks-form button[type="submit"]'); await p.waitForSelector('#pending');
       const tk = await p.locator('#pending').textContent();
       check(tag, 'Save asks first, naming the ticks file', /crm\/follow-up\/days-2026-12-08\/dee-d\.picks\.json/.test(tk) && /1 to send, 1 to skip/.test(tk), tk.slice(0, 200));
+      // R38-5: the articles at the event, each once, with who it is for; a tick asks first and shows the whole file.
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08`); await p.waitForSelector('#main h1');
+      await p.click('a[href="#/event/days-2026-12-08/_articles"]'); await p.waitForSelector('.article-row');
+      check(tag, 'articles page: one row per linked article, who and where', /^Articles at /.test(await p.locator('#main h1').textContent()) && /goes to: news\.example\.com; for 1 person/.test(await p.locator('.article-row').first().textContent()));
+      check(tag, 'articles page: one with no link is listed by person', /Articles with no link yet/.test(await p.locator('#main').textContent()));
+      check(tag, 'axe: articles page clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
+      await p.locator('.article-row [data-tick="send"]').first().click(); await p.waitForSelector('#pending');
+      const at = await p.locator('#pending').textContent();
+      check(tag, 'articles page: a tick asks first and shows the whole ticks file', /crm\/follow-up\/days-2026-12-08\/dee-d\.picks\.json/.test(at) && /"choice": "send"/.test(at) && /every other tick/.test(at), at.slice(0, 200));
       check(tag, 'nothing sent over the network', writes.length === 0, writes.join(', '));
       const sideways = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       check(tag, 'no sideways scroll', !sideways);
