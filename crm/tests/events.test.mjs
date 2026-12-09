@@ -1003,3 +1003,25 @@ test('security R38-6-1: a delivery that arrives between the page\'s read and the
   assert.match(app, /const paths = \[\.\.\.p\.files\.map\(\(f\) => f\.path\), \.\.\.watch\];/);
   assert.match(app, /const stop = EV\.watchStop\(p\.files, fresh\.now\);\n    if \(stop\) \{[^\n]*return st\(stop, true\); \}/, 'stops before any write');
 });
+
+test('qa Q26: a materials request made under the derived event stays used once a record takes those days', () => {
+  const bh = { 'crm/gatherings/bh.json': j({ schema: 'crm.gathering/1', id: 'bh', name: 'Made-up Con', starts: '2026-12-08', ends: '2026-12-09', added_by: 'Dinis', added_at: '2026-12-09T18:00:00Z' }) };
+  const del = j({ v: 1, file: '2026-12-09/deck-x.svg', by: 'designer', at: '2026-12-09T17:00:00Z' });
+  const v = CRM.readVault(l4({ [MRP]: j(ask6()), ...bh }));
+  assert.ok(!EV.gatherings(v).some((g) => g.id === EID), 'the derived event is gone');
+  assert.deepEqual(EV.materialRequests(v, 'bh', 'ana-a').map((r) => [r.id, r.event, r.path]), [[MR, EID, MRP]], 'read for the event that holds her now; its own path kept');
+  assert.ok(!EV.gatheringWarnings(v).some((x) => x.includes(MRP)), EV.gatheringWarnings(v).join(' | '));
+  const ana = EV.gatheringPeople(v, 'bh').find((m) => m.slug === 'ana-a');
+  assert.equal(EV.strands(v, ana).materials.why.includes('1 asked for'), true, 'the strand counts it');
+  const c = EV.cancelMaterialFile(v, 'bh', 'ana-a', MR, { by: 'Dinis' });
+  assert.equal(c.path, MRP, 'Cancel deletes the file where it is'); assert.equal(c.text, null);
+  assert.deepEqual(c.watch, [MRD], 'and watches its own delivery path');
+  const d = CRM.readVault(l4({ [MRP]: j(ask6()), [MRD]: del, ...bh }));
+  assert.equal(EV.materialRequests(d, 'bh', 'ana-a')[0].delivered?.file, '2026-12-09/deck-x.svg', 'the delivery follows its request');
+  assert.throws(() => EV.cancelMaterialFile(d, 'bh', 'ana-a', MR, { by: 'Dinis' }), /already delivered/);
+  // A derived id outside the person's run is still not used.
+  const farP = `crm/materials/days-2026-12-01/ana-a/${MR}.json`;
+  const far = CRM.readVault(l4({ [farP]: j(ask6({ event: 'days-2026-12-01' })), ...bh }));
+  assert.deepEqual(EV.materialRequests(far, 'bh', 'ana-a'), []);
+  assert.ok(EV.gatheringWarnings(far).some((x) => x.includes('someone not met') && x.endsWith(farP)));
+});

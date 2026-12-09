@@ -554,15 +554,21 @@ function deliveredProblem(d, m) {
 const MAT = new WeakMap();
 function materialData(v) {
   if (MAT.has(v)) return MAT.get(v);
-  const dd = dayData(v), ok = new Map(), warn = [], at = (e, s) => (gatherings(v).some((g) => g.id === e) ? gatheringPeople(v, e).find((x) => x.slug === s) : null);
+  const dd = dayData(v), ok = new Map(), warn = [], own = new Map(), at = (e, s) => (gatherings(v).some((g) => g.id === e) ? gatheringPeople(v, e).find((x) => x.slug === s) : null);
+  // qa Q26 (the Q17 class): a request made under a derived event id stays used once a record takes those days. It is
+  // read for the event that now holds the person when its id is a derived id whose run held their first day (derivedIds);
+  // the file keeps its own path, and its delivery follows it.
+  const host = (e, s) => { for (const g of gatherings(v)) { const m = gatheringPeople(v, g.id).find((x) => x.slug === s); if (m && derivedIds(v, g.id, m).has(e)) return { g, m }; } return null; };
   for (const q of dd.requests) {
-    const m = at(q.event, q.slug), why = q.error ? 'it could not be read' : !m ? 'it is for someone not met at an event this vault holds' : requestProblem(q.record, q.event, q.slug, q.id);
+    const h = at(q.event, q.slug) ? null : host(q.event, q.slug), m = at(q.event, q.slug) || h?.m;
+    const why = q.error ? 'it could not be read' : !m ? 'it is for someone not met at an event this vault holds' : requestProblem(q.record, q.event, q.slug, q.id);
     if (why) { warn.push(`A materials request is not used (${why}): ${q.path}`); continue; }
-    const k = `${q.event}/${q.slug}`; ok.set(k, [...(ok.get(k) || []), { ...q.record, path: q.path, delivered: null }]);
+    const k = `${h ? h.g.id : q.event}/${q.slug}`, r = { ...q.record, path: q.path, delivered: null };
+    ok.set(k, [...(ok.get(k) || []), r]); own.set(`${q.event}/${q.slug}/${q.id}`, { r, m });
   }
   for (const d of dd.delivered) {
-    const req = (ok.get(`${d.event}/${d.slug}`) || []).find((r) => r.id === d.id);
-    const why = !req ? 'there is no request beside it' : d.error ? 'it could not be read' : deliveredProblem(d.record, at(d.event, d.slug));
+    const o = own.get(`${d.event}/${d.slug}/${d.id}`), req = o?.r;
+    const why = !req ? 'there is no request beside it' : d.error ? 'it could not be read' : deliveredProblem(d.record, o.m);
     if (why) warn.push(`A delivery is not used (${why}): ${d.path}`); else req.delivered = { file: d.record.file, by: String(d.record.by), at: d.record.at };
   }
   for (const l of ok.values()) l.sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.id.localeCompare(b.id));
@@ -595,8 +601,10 @@ export function materialRequestFile(v, eventId, slug, { id, kind, what, why, by,
 }
 // Cancel deletes the one request file: only Dinis's own (asked by the name this page has for him), never once delivered.
 export function cancelMaterialFile(v, eventId, slug, id, { by }) {
-  const path = materialPath(eventId, slug, id), r = materialRequests(v, eventId, slug).find((x) => x.id === id);
+  materialPath(eventId, slug, id); // checked ids only
+  const r = materialRequests(v, eventId, slug).find((x) => x.id === id);
   if (!r) throw new Error('There is no such request here.');
+  const path = r.path; // qa Q26: its own path, which may be under the derived event id it was made with
   if (r.delivered || `${path.slice(0, -5)}.delivered.json` in (v.day_files || {})) throw new Error(DELIVERED_STOP);
   if (!String(by || '').trim() || r.by !== String(by)) throw new Error('Only the person who asked can cancel it. Nothing changed.');
   return { path, text: null, watch: [`${path.slice(0, -5)}.delivered.json`] };
