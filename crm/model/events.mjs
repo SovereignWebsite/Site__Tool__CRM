@@ -461,11 +461,19 @@ export function agentDraft(v, m, { second = false } = {}) {
 const isSecond = (d) => /^fu2-/.test(String(d?.id || ''));
 // crm.security R38-4c-1: for this event only. A draft the CRM made carries crm.event; one made elsewhere (no crm.event)
 // counts only when made on or after the day the person was met here.
-const forEvent = (d, eventId, m) => (d.crm?.event ? d.crm.event === eventId : String(d.created_at || '').slice(0, 10) >= m.day);
-export const firstSent = (v, m, eventId) => (m?.person ? outbox(v).filter((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && forEvent(r.draft, eventId, m) && r.state === 'sent' && r.approved?.draft_id === r.draft.id)
+// qa Q25: a draft made while the event had no record carries the derived id; it still counts for this event once a record
+// takes those days (the same walk as Q17: the derived id whose run held the person's first day, no longer an event holding them).
+function derivedIds(v, eventId, m) {
+  const held = new Set(dayData(v).days.map((d) => d.day)), gs = gatherings(v), out = new Set();
+  for (let x = m.day; held.has(x); x = plusDays(x, -1)) for (const id of [`days-${x}`, `_days-${x}`])
+    if (id !== eventId && !gs.some((e) => e.id === id && gatheringPeople(v, id).some((p) => p.slug === m.slug))) out.add(id);
+  return out;
+}
+const forEvent = (d, eventId, m, v) => (d.crm?.event ? d.crm.event === eventId || (!!v && derivedIds(v, eventId, m).has(d.crm.event)) : String(d.created_at || '').slice(0, 10) >= m.day);
+export const firstSent = (v, m, eventId) => (m?.person ? outbox(v).filter((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && forEvent(r.draft, eventId, m, v) && r.state === 'sent' && r.approved?.draft_id === r.draft.id)
   .sort((a, b) => String(b.sent.sent_at || '').localeCompare(String(a.sent.sent_at || '')))[0] || null : null);
 // Only "sent" closes an open second message: the outbox has no withdrawn state, and the CRM does not delete drafts.
-export const openSecond = (v, m, eventId) => (m?.person ? outbox(v).find((r) => r.draft.crm?.person === m.person.id && isSecond(r.draft) && forEvent(r.draft, eventId, m) && r.state !== 'sent') || null : null);
+export const openSecond = (v, m, eventId) => (m?.person ? outbox(v).find((r) => r.draft.crm?.person === m.person.id && isSecond(r.draft) && forEvent(r.draft, eventId, m, v) && r.state !== 'sent') || null : null);
 export const WAIT_SECOND = 'Second message: waiting for the event agent\'s text';
 export function assembleFollowUp(v, eventId, slug, { second = false } = {}) {
   const m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
@@ -595,5 +603,5 @@ export function cancelMaterialFile(v, eventId, slug, id, { by }) {
 }
 // ux gen 5 (R38-5 addition 1): a tick changed after the person's follow-up draft is already in the outbox does not change it.
 export const followUpMade = (v, eventId, slug) => { const m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
-  return !!m?.person && outbox(v).some((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && forEvent(r.draft, eventId, m)); };
+  return !!m?.person && outbox(v).some((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && forEvent(r.draft, eventId, m, v)); };
 export const MADE_NOTE = 'Their follow-up is already made with the earlier ticks; it does not change. Make it again from their page if you want this in it.';

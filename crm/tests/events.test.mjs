@@ -974,3 +974,20 @@ test('ux gen 5 (R38-5 additions): a tick after their follow-up is made says it d
   const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
   assert.match(app, /to skip\. Only this file is written\.\$\{EV\.followUpMade\(V, e, slug\) \? ` \$\{EV\.MADE_NOTE\}` : ''\}/);
 });
+
+test('qa Q25: a first follow-up sent from the derived event still counts once a record takes those days', () => {
+  const bh = { 'crm/gatherings/bh.json': j({ schema: 'crm.gathering/1', id: 'bh', name: 'Made-up Con', starts: '2026-12-08', ends: '2026-12-09', added_by: 'Dinis', added_at: '2026-12-09T18:00:00Z' }) };
+  const files = sec(bh), first = JSON.parse(files['drafts/fu-00000001.json']);
+  files['drafts/fu-00000001.json'] = j({ ...first, crm: { org: 'acme', person: 'ana-a', event: EID } });
+  const v = CRM.readVault(files);
+  assert.ok(!EV.gatherings(v).some((g) => g.id === EID), 'the derived event is gone');
+  assert.ok(EV.firstSent(v, EV.gatheringPeople(v, 'bh').find((m) => m.slug === 'ana-a'), 'bh'), 'the sent first follow-up is found under the record');
+  assert.deepEqual(EV.assembleFollowUp(v, 'bh', 'ana-a', { second: true }).problems, []);
+  // An unsent second message made under the derived id is seen too: no duplicate.
+  const two = { ...files, 'drafts/fu2-00000001.json': j({ v: 1, id: 'fu2-00000001', crm: { org: 'acme', person: 'ana-a', event: EID }, to: ['ana@acme.example'], subject: 's', text: 't', created_at: '2026-12-09T16:00:00Z', created_by: 'Dinis' }) };
+  assert.ok(EV.assembleFollowUp(CRM.readVault(two), 'bh', 'ana-a', { second: true }).problems.includes('A second message for them is already in the outbox. Approve and send it first.'));
+  // A derived id outside the person's run does not count.
+  const far = { ...files, 'drafts/fu-00000001.json': j({ ...first, crm: { org: 'acme', person: 'ana-a', event: 'days-2026-12-01' } }) };
+  assert.ok(EV.assembleFollowUp(CRM.readVault(far), 'bh', 'ana-a', { second: true }).problems.includes('The first follow-up is not sent yet.'));
+  assert.equal(EV.followUpMade(v, 'bh', 'ana-a'), true);
+});
