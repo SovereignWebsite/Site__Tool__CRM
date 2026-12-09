@@ -1371,8 +1371,22 @@ function wireCrud() {
   // R38-3: Dinis's own due date for one person at one event (crm/follow-up/<event-id>/<slug>.json); Clear deletes it.
   const dueAsk = (f, title, make, line) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const el = f.querySelector('.warn'); if (el) el.textContent = e.message; return; } ask(title, () => files, `<p>${esc(line)}</p>`); };
   $('#due-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target, due = $('#due-date').value;
-    const was = EV.dueSet(V, f.dataset.event, f.dataset.slug); // security gen 4 (2): say what it replaces before it does
-    dueAsk(f, 'Set this due date?', () => [EV.dueFile(V, f.dataset.event, f.dataset.slug, { due, by: me(), at: nowIso() })], `Due date ${due}, set by ${me()}.${was ? ` It replaces ${was.due}, set by ${was.by} at ${was.at}.` : ''} Only this file is written.`); });
+    const was = EV.dueSet(V, f.dataset.event, f.dataset.slug), bad = EV.dueBad(V, f.dataset.event, f.dataset.slug); // security gen 4 (2), R38-3-1: say what it replaces
+    dueAsk(f, 'Set this due date?', () => [EV.dueFile(V, f.dataset.event, f.dataset.slug, { due, by: me(), at: nowIso() })], `Due date ${due}, set by ${me()}.${was ? ` It replaces ${was.due}, set by ${was.by} at ${was.at}.` : ''}${bad ? ` It replaces a file there that is not a due date (${bad.why}).` : ''} Only this file is written.`); });
+  // R38-4: ticks (Save these ticks), their order (Move up and down, in the page until saved), the first-or-second answer
+  // and the new follow-up draft; each through the confirm step, the draft shown whole with where each link goes.
+  const pickItemsNow = (form) => [...form.querySelectorAll('fieldset.pick')].map((fs, order) => ({ file: fs.dataset.file, choice: fs.querySelector('input:checked')?.value || '', order })).filter((i) => i.choice);
+  const picksNow = (e, slug) => { const m = EV.gatheringPeople(V, e).find((x) => x.slug === slug); return (m && EV.picksFor(V, m)) || null; };
+  $('#picks-form')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target, e = f.dataset.event, slug = f.dataset.slug, items = pickItemsNow(f);
+    dueAsk(f, 'Save these ticks?', () => [EV.picksFile(V, e, slug, { items, placement: picksNow(e, slug)?.placement || '', by: me(), at: nowIso() })], `${items.filter((i) => i.choice === 'send').length} to send, ${items.filter((i) => i.choice === 'skip').length} to skip. Only this file is written.`); });
+  for (const b of document.querySelectorAll('#picks-form [data-move]')) b.addEventListener('click', () => { const fs = b.closest('fieldset'), up = b.dataset.move === 'up';
+    const sib = up ? fs.previousElementSibling : fs.nextElementSibling; if (sib?.matches('fieldset.pick')) { up ? sib.before(fs) : sib.after(fs); b.focus(); } });
+  for (const b of document.querySelectorAll('.picks-place [data-place]')) b.addEventListener('click', () => { const box = b.closest('.picks-place'), e = box.dataset.event, slug = box.dataset.slug, form = $('#picks-form');
+    dueAsk(box, b.dataset.place === 'first' ? 'Put the links in this follow-up?' : 'Keep the links for a second message?', () => [EV.picksFile(V, e, slug, { items: picksNow(e, slug)?.items || pickItemsNow(form), placement: b.dataset.place, by: me(), at: nowIso() })], 'Kept for this person; you can change it on their page. Only this file is written.'); });
+  $('#fu-make')?.addEventListener('click', () => { const box = $('.picks-place'), e = box.dataset.event, slug = box.dataset.slug, a = EV.assembleFollowUp(V, e, slug);
+    const whole = `<p><strong>${esc(a.subject)}</strong></p><pre tabindex="0">${esc(a.text)}</pre><ul>${a.links.map((l) => `<li>${esc(l.title)}: goes to ${esc(l.host)}</li>`).join('')}</ul><p class="small muted">A new draft for you to read and approve as any other; nothing is sent from here.</p>`;
+    let files; try { if (!me()) return askName(); files = EV.followUpDraftFiles(V, e, slug, { id: newId('fu'), at: nowIso(), by: me() }); } catch (err) { const w = box.querySelector('.warn') || $('#form-error'); if (w) w.textContent = err.message; return; }
+    ask('Make this follow-up draft?', () => files, whole); });
   $('#due-clear')?.addEventListener('click', (ev) => { const f = ev.target.closest('form');
     dueAsk(f, 'Clear this due date?', () => [EV.clearDueFile(V, f.dataset.event, f.dataset.slug)], 'Your due date is removed; the vault keeps it in its history. The follow-up gap applies again, if the vault has one.'); });
   for (const b of document.querySelectorAll('[data-restore]')) b.addEventListener('click', () => prep(b.closest('main') || null, `Restore this ${b.dataset.restore}?`, () => restoreRecordFiles(V, b.dataset.restore, b.dataset.id, w()), 'restore'));

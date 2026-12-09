@@ -3,7 +3,7 @@
 // (L1), the people met at it, and five strands per person (L2), all read only: every state comes from data, never guessed.
 // Kept out of crm.mjs to hold its size; runs the same in Node and the browser (build-site copies it next to crm.mjs).
 // By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { outbox, isoSeconds, registerPageView } from './crm.mjs';
+import { outbox, isoSeconds, registerPageView, outboxDraftFile } from './crm.mjs';
 import { pathSteps } from './path.mjs';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,11 +21,13 @@ const dayMs = (d) => Date.parse(d + 'T00:00:00Z');
 const plusDays = (d, n) => new Date(dayMs(d) + n * 864e5).toISOString().slice(0, 10);
 export function dayData(v) {
   if (READ.has(v)) return READ.get(v);
-  const out = { records: [], unreadable: [], days: [], skipped: [], dues: new Map(), badDues: [] }, days = new Map(), files = v.day_files || {};
+  const out = { records: [], unreadable: [], days: [], skipped: [], dues: new Map(), badDues: [], picks: new Map(), badPicks: [] }, days = new Map(), files = v.day_files || {};
   for (const p of Object.keys(files).sort()) {
     const g = /^crm\/gatherings\/([^/]+)\.json$/.exec(p);
     if (g) { const r = parse(files[p]); r.error ? out.unreadable.push({ path: p, error: r.error }) : out.records.push({ ...(r.record && typeof r.record === 'object' ? r.record : {}), __path: p }); continue; }
-    const fu = /^crm\/follow-up\/([^/]+)\/([^/]+)\.json$/.exec(p);
+    const pk = /^crm\/follow-up\/([^/]+)\/([^/.]+)\.picks\.json$/.exec(p);
+    if (pk) { const r = parse(files[p]); r.error ? out.badPicks.push({ path: p, why: 'it could not be read' }) : out.picks.set(`${pk[1]}/${pk[2]}`, { record: r.record, path: p }); continue; }
+    const fu = /^crm\/follow-up\/([^/]+)\/([^/.]+)\.json$/.exec(p);
     if (fu) { const r = parse(files[p]), why = r.error ? 'it could not be read' : dueProblem(r.record, fu[1], fu[2]);
       if (why) out.badDues.push({ path: p, why }); else out.dues.set(`${fu[1]}/${fu[2]}`, r.record); continue; }
     if (p.startsWith('crm/follow-up/')) { out.skipped.push({ path: p, why: 'A file among the due dates is not a due date' }); continue; }
@@ -64,6 +66,10 @@ export function gatheringWarnings(v) {
     if (why.length) w.push(`An event record ${usable(g) ? 'is incomplete' : 'is not used'} (${why.join('; ')}): ${g.__path}`);
   }
   for (const b of dd.badDues) w.push(`A due date is not used (${b.why}): ${b.path}`);
+  for (const b of dd.badPicks) w.push(`Ticks are not used (${b.why}): ${b.path}`);
+  for (const [k, { record, path }] of dd.picks) { const [e, slug] = k.split('/'), m = gatheringPeople(v, e).find((x) => x.slug === slug);
+    const why = !m ? 'they are for someone not met at an event this vault holds' : picksProblem(record, e, slug, itemFiles(m));
+    if (why) w.push(`Ticks are not used (${why}): ${path}`); }
   // crm.security gen 4 (7): a due date for an event the vault does not hold, or for someone not met at it, is said, not used.
   const gs = gatherings(v);
   for (const k of dd.dues.keys()) { const [e, slug] = k.split('/'), g = gs.find((x) => x.id === e);
@@ -151,8 +157,8 @@ export function strands(v, m) {
     : has('notes.md') ? { state: 'ready', why: 'record and notes in the folder' }
     : m.record ? { state: 'making', why: 'record only, no notes yet' } : { state: 'none', why: 'no record yet' };
   const arts = m.files.filter(isArticle), mats = m.files.filter(isMaterial);
-  const articles = arts.length ? { state: 'waiting', why: `${arts.length} found in the folder, waiting for you`, files: arts } : { state: 'none', why: 'none found yet', files: [] };
-  const materials = mats.length ? { state: 'waiting', why: `${mats.length} found in the folder, waiting for you`, files: mats } : { state: 'none', why: 'none found yet', files: [] };
+  const pk = validPicks(v, m);
+  const articles = tickState(arts, pk), materials = tickState(mats, pk);
   const steps = m.person ? pathSteps(v, m.person.id) : [];
   const step = (id) => steps.find((s) => s.id === id);
   const sentAt = step('sent')?.done ? step('sent').at : null, replyAt = step('reply-received')?.done ? step('reply-received').at : null;
@@ -168,20 +174,26 @@ export function strands(v, m) {
     'follow-up': { ...followUp, source: src },
     materials: { ...materials, source: src },
   };
-  out.status = { ...nextStep(out, { sentAt, replyAt }), source: { by: 'worked out from the four strands', at: '' } };
+  const placement = pk?.placement || '', sendCount = (pk?.items || []).filter((i) => i.choice === 'send').length;
+  const second = placement === 'second' && sendCount > 0 && sentAt && !mine.some((o) => String(o.draft.created_at || '') > String(sentAt));
+  out.status = { ...nextStep(out, { sentAt, replyAt, placement, second }), source: { by: 'worked out from the four strands', at: '' } };
   return out;
 }
 
 // One next step at a time, in ux gen 4's order: a debrief with no draft yet; a draft waiting for Dinis; ticks waiting for
 // him; sent, wait for a reply; then the follow-up. who: 'you' (Dinis), 'agent' or 'them'. Due dates come with R38-3.
-export function nextStep(s, { sentAt = null, replyAt = null } = {}) {
-  const fu = s['follow-up'].state;
+// R38-4, W3 (ux gen 5): with "In this follow-up" the ticks come before Approve; with "In a second message" (or not yet
+// asked) Approve stays first, and once the first is sent, "Make the second message" is the next step.
+export function nextStep(s, { sentAt = null, replyAt = null, placement = '', second = false } = {}) {
+  const fu = s['follow-up'].state, ticks = s.articles.state === 'waiting' || s.materials.state === 'waiting';
   if (s.debrief.state === 'none') return { state: 'making', step: 'Record a debrief', who: 'agent', why: 'nothing collected yet' };
   if (s.debrief.state === 'unreadable' && fu === 'none') return { state: 'making', step: 'Save the record again', who: 'agent', why: 'the record could not be read' };
   if (fu === 'none') return { state: 'making', step: 'Make the follow-up draft', who: 'agent', why: 'a debrief with no draft yet' };
+  if (fu === 'waiting' && placement === 'first' && ticks) return { state: 'waiting', step: 'Tick articles and materials', who: 'you', why: 'Tick the articles and materials first' };
   if (fu === 'waiting') return { state: 'waiting', step: 'Approve the follow-up', who: 'you', why: s['follow-up'].why };
   if (s.articles.state === 'waiting' || s.materials.state === 'waiting') return { state: 'waiting', step: 'Tick articles and materials', who: 'you', why: 'proposals not yet ticked' };
   if (fu === 'ready') return { state: 'waiting', step: 'Send the follow-up', who: 'you', why: 'approved; you send it yourself' };
+  if (second) return { state: 'waiting', step: 'Make the second message', who: 'you', why: 'the ticked links go in a second message' };
   if (replyAt) return { state: 'waiting', step: 'Follow up on their reply', who: 'you', why: `they replied ${isoSeconds(replyAt).slice(0, 10)}` };
   return { state: 'sent', step: 'Wait for a reply', who: 'them', why: `sent ${isoSeconds(sentAt || '').slice(0, 10)}` };
 }
@@ -252,6 +264,8 @@ export const duePath = (eventId, slug) => {
 };
 // The date Dinis set before, if any (the confirm step names it before it is replaced: security gen 4 (2)).
 export const dueSet = (v, eventId, slug) => dayData(v).dues.get(`${eventId}/${slug}`) || null;
+// crm.security gen 4, R38-3-1: a file at that path that is not a due date is named too, before it is replaced.
+export const dueBad = (v, eventId, slug) => dayData(v).badDues.find((b) => b.path === `crm/follow-up/${eventId}/${slug}.json`) || null;
 export function dueFile(v, eventId, slug, { due, by, at }) {
   const path = duePath(eventId, slug), g = gatherings(v).find((x) => x.id === eventId);
   if (!g) throw new Error('There is no such event in this vault.');
@@ -286,4 +300,116 @@ registerPageView('events', eventsView);
 function orgName(v, m) {
   const o = m.person?.org ? (v.orgs || []).find((x) => x.id === m.person.org) : null;
   return String(o?.name || m.record?.org || '');
+}
+
+// R38-4, L5: Dinis's send or skip ticks on what the event agent left in a person's folder, the links they carry, and a
+// new follow-up draft that puts the ticked links after the agent's text (conductor gen 10 and ux gen 5, 9 Dec 15:19 UTC;
+// crm.security gen 4's rules, 15:20 UTC). Nothing is sent here: the draft is approved through the existing sign-off.
+// Ticks: crm/follow-up/<event-id>/<slug>.picks.json, crm.picks/1 { v: 1, event, person, placement?, items, by, at }.
+export const PICKS_SCHEMA = 'crm.picks/1';
+const PICK_KEYS = ['v', 'event', 'person', 'placement', 'items', 'by', 'at'], ITEM_KEYS = ['file', 'choice', 'order'];
+// The files a person's ticks may name: exactly the reader's own list ("<day>/<name>"), never joined from a file's text.
+export const itemFiles = (m) => (m?.files || []).filter((f) => isArticle(f) || isMaterial(f));
+export function picksProblem(r, event, person, allowed) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return 'it is not a ticks file';
+  if (Object.keys(r).some((k) => !PICK_KEYS.includes(k))) return 'it has fields a ticks file does not have';
+  if (r.v !== 1) return 'v must be 1';
+  if (r.event !== event || r.person !== person) return 'its event or person is not the one in its path';
+  if (r.placement != null && !['first', 'second'].includes(r.placement)) return 'placement must be first or second';
+  if (!Array.isArray(r.items) || r.items.length > 50) return 'items must be a list of at most 50';
+  const files = new Set(), orders = new Set();
+  for (const i of r.items) {
+    if (!i || typeof i !== 'object' || Array.isArray(i) || Object.keys(i).some((k) => !ITEM_KEYS.includes(k))) return 'an item is not { file, choice, order }';
+    if (typeof i.file !== 'string' || !allowed.includes(i.file)) return 'an item names a file not found in their folder';
+    if (files.has(i.file)) return 'a file is named twice'; files.add(i.file);
+    if (!['send', 'skip'].includes(i.choice)) return 'a choice must be send or skip';
+    if (!Number.isInteger(i.order) || i.order < 0 || i.order > 999) return 'an order must be a whole number from 0 to 999';
+    if (orders.has(i.order)) return 'two items have the same order'; orders.add(i.order);
+  }
+  if (!String(r.by || '').trim()) return 'it does not say who ticked';
+  if (!ISO.test(r.at || '')) return 'its time is not an ISO time';
+  return '';
+}
+function validPicks(v, m) {
+  const e = gatherings(v).find((g) => gatheringPeople(v, g.id).some((x) => x.slug === m.slug && x.day === m.day))?.id;
+  const k = e && dayData(v).picks.get(`${e}/${m.slug}`);
+  return k && !picksProblem(k.record, e, m.slug, itemFiles(m)) ? k.record : null;
+}
+// The strand words (ux gen 5): "2 of 5 decided (1 to send, 1 to skip); 3 waiting for you"; "Decided: 2 to send, 3 skipped".
+function tickState(files, pk) {
+  if (!files.length) return { state: 'none', why: 'none found yet', files: [] };
+  const got = files.map((f) => (pk?.items || []).find((i) => i.file === f)).filter(Boolean), send = got.filter((i) => i.choice === 'send').length, skip = got.length - send;
+  if (got.length === files.length) return { state: 'ready', why: `Decided: ${send} to send, ${skip} skipped`, files };
+  if (!got.length) return { state: 'waiting', why: `${files.length} found in the folder, waiting for you`, files };
+  return { state: 'waiting', why: `${got.length} of ${files.length} decided (${send} to send, ${skip} to skip); ${files.length - got.length} waiting for you`, files };
+}
+// A link only from the item's own front matter url, and only one Dinis can see the end of (crm.security gen 4, 2):
+// https, no user or password, an ASCII host that is not punycode, no spaces or control characters, 2048 at most.
+const NO_LINK = 'No link yet. Ask the newsroom agent for its link.';
+export function checkLink(raw) {
+  const t = String(raw ?? '');
+  if (!t || t.length > 2048 || /[\s\u0000-\u001f\u007f]/.test(t) || /[^\x21-\x7e]/.test(t)) return { error: 'its link has spaces, other characters or is too long' };
+  let u; try { u = new URL(t); } catch { return { error: 'its link is not a web address' }; }
+  if (u.protocol !== 'https:') return { error: 'its link is not https' };
+  if (u.username || u.password) return { error: 'its link carries a user name or password' };
+  if (!/^[a-z0-9.-]+$/.test(u.hostname) || /(^|\.)xn--/.test(u.hostname)) return { error: 'its link goes to a host that is not plain ASCII' };
+  return { href: u.href, host: u.hostname };
+}
+// m: a person met (gatheringPeople); file: "<day>/<name>" from their own list.
+export function linkFor(v, m, file) {
+  if (!itemFiles(m).includes(file) || !/\.md$/.test(file)) return { error: NO_LINK };
+  const [day, name] = file.split('/'), t = (v.day_files || {})[`days/${day}/people/${m.slug}/${name}`];
+  const r = parse(t || '').record;
+  if (!r || typeof r.url !== 'string') return { error: NO_LINK };
+  const c = checkLink(r.url);
+  return c.error ? { error: `${NO_LINK} (${c.error})` } : c;
+}
+// The items on one person's page: each found file, its tick, its order and its link.
+export function pickItems(v, m) {
+  const pk = validPicks(v, m);
+  return itemFiles(m).map((file) => { const i = (pk?.items || []).find((x) => x.file === file);
+    return { file, title: file.slice(file.indexOf('/') + 1), kind: isArticle(file) ? 'article' : 'material', choice: i?.choice || '', order: i ? i.order : null, link: linkFor(v, m, file) }; })
+    .sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.file.localeCompare(b.file));
+}
+export const picksFor = (v, m) => validPicks(v, m);
+// Dinis's ticks: one sidecar, checked as it is read. items: [{ file, choice, order }]; placement: 'first' | 'second' | ''.
+export function picksFile(v, eventId, slug, { items, placement = '', by, at }) {
+  const path = duePath(eventId, slug).replace(/\.json$/, '.picks.json'), m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
+  if (!m) throw new Error('This person was not met at this event.');
+  const r = { v: 1, event: eventId, person: slug, ...(placement ? { placement } : {}), items, by: String(by || ''), at };
+  const why = picksProblem(r, eventId, slug, itemFiles(m));
+  if (why) throw new Error(`These ticks cannot be saved: ${why}.`);
+  return { path, text: JSON.stringify(r, null, 2) + '\n' };
+}
+// The agent's draft (draft.md, else the first draft-*.md): its "Subject:" first line and the rest as the body.
+export function agentDraft(v, m) {
+  const f = m.files.filter((x) => /\/draft\.md$/.test(x)).concat(m.files.filter((x) => /\/draft-[^/]*\.md$/.test(x)).sort())[0];
+  if (!f) return null;
+  const [day, name] = f.split('/'), t = String((v.day_files || {})[`days/${day}/people/${m.slug}/${name}`] || '');
+  const s = /^Subject:[ \t]*(.*)\r?\n/.exec(t);
+  return { file: f, subject: s ? s[1].trim() : '', body: (s ? t.slice(s[0].length) : t).replace(/^\s*\n/, '') };
+}
+// What "Make the follow-up with N links" would write: the agent's text, then each Send item's title and link, in his
+// order. Problems stop it, in words; nothing is made up (no subject, body or link that is not in the folder).
+export function assembleFollowUp(v, eventId, slug) {
+  const m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
+  if (!m) return { problems: ['This person was not met at this event.'] };
+  const items = pickItems(v, m), send = items.filter((i) => i.choice === 'send'), d = agentDraft(v, m), problems = [];
+  if (!send.length) problems.push('Tick at least one to send, or skip them all.');
+  for (const i of send) if (i.link.error) problems.push(`${i.title}: ${i.link.error}`);
+  if (!d) problems.push('There is no draft from the event agent yet.');
+  else if (!d.subject) problems.push('The agent\'s draft has no "Subject:" line. Ask the event agent to add one.');
+  if (!m.person) problems.push('They have no shared record (people/<slug>.json) with a company and an email address yet.');
+  const links = send.filter((i) => !i.link.error).map((i) => ({ title: i.title, href: i.link.href, host: i.link.host }));
+  const text = d ? `${d.body.replace(/\s+$/, '')}\n\n${links.map((l) => `${l.title}: ${l.href}`).join('\n')}\n` : '';
+  return { problems, links, subject: d?.subject || '', text, person: m.person, placement: picksFor(v, m)?.placement || '' };
+}
+// The new outbox draft (never the agent's draft.md, an existing draft or a signed one): id made by the page, refused if
+// it exists; approved only through the existing sign-off, which binds these bytes.
+export function followUpDraftFiles(v, eventId, slug, { id, at, by }) {
+  const a = assembleFollowUp(v, eventId, slug);
+  if (a.problems.length) throw new Error(a.problems[0]);
+  if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(String(id || ''))) throw new Error('The new draft needs an id made by the page.');
+  if ((v.outbox || []).some((d) => d.id === id) || (v.drafts || []).some((d) => d?.id === id)) throw new Error('A draft with this id is already there; nothing is overwritten.');
+  return outboxDraftFile(v, { id, org: a.person.org, person: a.person.id, subject: a.subject, text: a.text, created_at: at, created_by: by });
 }

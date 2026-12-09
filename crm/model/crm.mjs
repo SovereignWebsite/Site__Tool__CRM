@@ -179,6 +179,19 @@ export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind =
 // Read a vault (paths to text, or to parsed objects) into records.
 // vault_id: the id of the vault these files came from, when the page knows it (the open vault's own id; cl-1.conductor.crm
 // with cl-1.crm.ontologist, 1 Dec 2026). Absent for the demo and for a twin. Used by checks that need to know where they are.
+// R38-4 (crm.security gen 4, 9 Dec 2026): what readVault keeps of a file under days/, crm/gatherings/ or crm/follow-up/.
+// .json whole; the event agent's draft (draft.md, draft-*.md) whole, as it becomes a follow-up Dinis reads in full; an
+// article's or page's front matter url only (the first --- block, 4 KB at most, one url: line), as {"url"} or {"error"};
+// any other file, its name only.
+function dayFileText(p, t) {
+  t = typeof t === 'string' ? t : '';
+  if (p.endsWith('.json')) return t;
+  if (/^days\/[^/]+\/people\/[^/]+\/draft(-[^/]*)?\.md$/.test(p)) return t;
+  if (!/^days\/[^/]+\/people\/[^/]+\/(article|page)-[^/]*\.md$/.test(p)) return '';
+  const head = t.slice(0, 4096), m = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(head);
+  const urls = m ? m[1].split(/\r?\n/).filter((l) => /^url\s*:/.test(l)) : [];
+  return JSON.stringify(urls.length === 1 ? { url: urls[0].replace(/^url\s*:\s*/, '').trim() } : { error: urls.length ? 'it has more than one url: line' : 'it has no url: in its front matter' });
+}
 export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();
   // Deleted tasks and initiatives are tombstones (record 2026-12-04__crm-feature-requests-final, item 2): kept in the vault
@@ -205,7 +218,7 @@ export function readVault(files, { vault_id = null } = {}) {
     // never changes; agreed by cl-2.crm.gmail and outreach gen 2, 8 Dec 2026).
     // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
     // R38: event records and day folders as found (.json text kept, other files by name only), only when a vault has them; crm/model/events.mjs reads them.
-    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up)\//.test(p)).sort().map((p) => [p, p.endsWith('.json') ? files[p] : ''])) } : {}),
+    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}),
     ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),

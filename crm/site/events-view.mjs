@@ -1,7 +1,7 @@
 // R38-2: the event batch view (S1) and one person's Communication block (S2), read only (cl-2.crm.ux gen 4's flows,
 // Site__Agent__UX 8ba86a5, section 2). HTML from the vault as read; nothing here reads the page, the network or writes.
 // app.js routes #/events, #/event/<id> and #/event/<id>/<slug> here. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, STRANDS, STRAND_STATES } from './events.mjs';
+import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, STRANDS, STRAND_STATES } from './events.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -82,6 +82,7 @@ export function eventPersonPage(v, id, slug, { now = Date.now(), canSet = true }
   <p class="lead">${org}${org ? '. ' : ''}Met at <a href="#/event/${enc(id)}">${esc(g.name)}</a>, ${esc(m.days.map(day).join(', '))}.</p>
   <p class="next-step"><strong>Next: ${esc(s.status.step)}</strong> <span class="muted">(waits on ${esc(WHO[s.status.who])})</span></p>
   ${dueBlock(v, g, m, s, { now, canSet })}
+  ${picksBlock(v, g, m, s, { canSet })}
   <section aria-labelledby="comm-h"><h2 id="comm-h">Communication</h2>${STRANDS.map(line).join('')}</section>
   <p class="small muted">Nothing goes out without your tick; the follow-up stays a draft you send yourself.</p>`;
 }
@@ -95,6 +96,29 @@ function dueBlock(v, g, m, s, { now, canSet }) {
     : `<p class="due-line muted" id="due-line">No due date yet. Set one here, or set the follow-up gap for the vault.</p>`;
   if (!canSet) return line;
   return `${line}<form class="due-form" id="due-form" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}"><label for="due-date">Due date</label> <input type="date" id="due-date" name="due" required value="${esc(own ? d.date : '')}"> <button type="submit">Save</button>${own ? ' <button type="button" id="due-clear">Clear</button>' : ''} <span class="warn" id="form-error" role="alert"></span></form>`;
+}
+
+// R38-4 (ux gen 5's words, 9 Dec 15:19 UTC): each article or material the agent left, Send or Skip, its link's host or
+// why there is none; order among the Send items with Move up and Move down; the first-or-second question, asked once per
+// person and kept; "Make the follow-up with N links", disabled with its reason. Writes go through the confirm step.
+export function picksBlock(v, g, m, s, { canSet = true } = {}) {
+  const items = pickItems(v, m);
+  if (!items.length) return '';
+  const pk = picksFor(v, m), placement = pk?.placement || '', a = assembleFollowUp(v, g.id, m.slug);
+  const sends = items.filter((i) => i.choice === 'send'), id = (i) => `pick-${items.indexOf(i)}`;
+  const item = (i) => { const k = sends.indexOf(i), t = esc(i.title);
+    const link = i.link.error ? `<p class="small warn">${esc(i.link.error)}</p>` : `<p class="small muted">goes to: ${esc(i.link.host)}</p>`;
+    const moves = canSet && i.choice === 'send' ? `${k > 0 ? ` <button type="button" class="quiet" data-move="up" aria-label="Move ${t} up">Move up</button>` : ''}${k >= 0 && k < sends.length - 1 ? ` <button type="button" class="quiet" data-move="down" aria-label="Move ${t} down">Move down</button>` : ''}` : '';
+    return `<fieldset class="pick" data-file="${esc(i.file)}" role="radiogroup" aria-label="${t}"><legend>${t}</legend>${['send', 'skip'].map((c) => `<label><input type="radio" name="${id(i)}" value="${c}"${i.choice === c ? ' checked' : ''}${canSet ? '' : ' disabled'}> ${c === 'send' ? 'Send' : 'Skip'}</label>`).join(' ')}${moves}${link}</fieldset>`; };
+  const n = sends.length, ask = `<p>Put these links in this follow-up, or keep them for a second message?</p>
+    <p><button type="button" data-place="first"${placement === 'first' ? ' aria-pressed="true"' : ' aria-pressed="false"'}>In this follow-up</button> <button type="button" data-place="second"${placement === 'second' ? ' aria-pressed="true"' : ' aria-pressed="false"'}>In a second message</button></p>
+    <p class="small muted">Asked once for this person; change it here.</p>`;
+  const why = a.problems?.[0] || '';
+  const make = placement === 'first' ? `<p><button type="button" id="fu-make"${why ? ' disabled aria-describedby="fu-why"' : ''}>Make the follow-up with ${n} ${n === 1 ? 'link' : 'links'}</button>${why ? ` <span class="small warn" id="fu-why">${esc(why)}</span>` : ''}</p>`
+    : placement === 'second' ? '<p class="small muted">The links wait for a second message, made once the follow-up is sent.</p>' : '';
+  return `<section aria-labelledby="picks-h" class="picks"><h2 id="picks-h">Articles and materials</h2>
+  <form id="picks-form" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}">${items.map(item).join('')}${canSet ? '<p><button type="submit">Save these ticks</button> <span class="warn" role="alert"></span></p>' : ''}</form>
+  ${canSet ? `<div class="picks-place" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}">${ask}${make}</div>` : ''}</section>`;
 }
 
 // Today's one line (R38): each event, how many met and how many wait for Dinis; nothing when the vault has no events.

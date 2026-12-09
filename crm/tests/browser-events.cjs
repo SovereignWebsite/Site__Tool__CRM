@@ -19,6 +19,7 @@ const j = (o) => JSON.stringify(o);
 const rec = (slug, day) => j({ schema: 'bh.person/1', id: `person:${slug}`, day, name: `${slug.split('-')[0]} Example`, role: 'not listed', org: 'Example Org', source: { file: 'x' }, status: 'met', added_by: 'made-up-day-agent', added_at: `${day}T12:00:00Z` });
 const DAYS = {
   'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'), 'days/2026-12-09/people/ana-a/notes.md': 'n',
+  'days/2026-12-10/people/dee-d/record.json': rec('dee-d', '2026-12-10'), 'days/2026-12-10/people/dee-d/notes.md': 'n', 'days/2026-12-10/people/dee-d/article-talk.md': '---\nurl: https://news.example.com/talk\n---\nmade up', 'days/2026-12-10/people/dee-d/deck-x.svg': '<svg/>',
   'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09'), 'days/2026-12-09/people/bo-b/notes.md': 'n', 'days/2026-12-09/people/bo-b/draft.md': 'd',
   'crm/follow-up/days-2026-12-08/cy-c.json': j({ v: 1, event: 'days-2026-12-08', person: 'cy-c', due: '2026-11-20', by: 'Made-up Owner', at: '2026-11-19T10:00:00Z' }), // the demo's today is 23 Nov 2026
   'days/2026-12-08/people/cy-c/record.json': rec('cy-c', '2026-12-08'), 'days/2026-12-08/people/cy-c/notes.md': 'n', 'days/2026-12-08/people/cy-c/draft.md': 'd', 'days/2026-12-08/people/cy-c/article-x.md': 'a',
@@ -49,14 +50,14 @@ async function open(browser, width) {
       const tag = `[${width}]`, { ctx, p, writes } = await open(browser, width);
       await p.goto(`${ORIGIN}/#/today`); await p.waitForSelector('#main h1');
       const line = await p.locator('.today-events').textContent().catch(() => '');
-      check(tag, 'Today names the event with its counts', /3 met, 2 waiting for you, 1 overdue/.test(line || ''), line);
+      check(tag, 'Today names the event with its counts', /4 met, 2 waiting for you, 1 overdue/.test(line || ''), line);
       await p.goto(`${ORIGIN}/#/events`); await p.waitForSelector('#main h1');
       check(tag, 'one event opens straight into its batch view', await p.locator('#event-derived').count() === 1);
       const table = await p.locator('.event-table').isVisible(), cards = await p.locator('.event-cards').isVisible();
       check(tag, width <= 640 ? 'cards on a phone' : 'a table from 641 px', width <= 640 ? cards && !table : table && !cards);
       const sel = width <= 640 ? '.event-card > a' : '.event-table tbody td:first-child a';
       const names = await p.locator(sel).allTextContents();
-      check(tag, 'Dinis\'s waits first, then by name', JSON.stringify(names) === JSON.stringify(['bo Example', 'cy Example', 'ana Example']), JSON.stringify(names));
+      check(tag, 'Dinis\'s waits first, then by name', JSON.stringify(names) === JSON.stringify(['bo Example', 'cy Example', 'ana Example', 'dee Example']), JSON.stringify(names));
       check(tag, 'each mark says its strand and state in words', (await p.locator('.strand-mark .sr-only').first().textContent()) === 'Debrief: ready');
       check(tag, 'axe: batch view clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/event/days-2026-12-08?show=waiting`); await p.waitForSelector('#main h1');
@@ -70,7 +71,7 @@ async function open(browser, width) {
       check(tag, 'sort by due puts the dated one first', (await p.locator(sel).first().textContent()) === 'cy Example');
       check(tag, 'axe: sorted view clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/event/days-2026-12-08?show=not-started`); await p.waitForSelector('#main h1');
-      check(tag, 'Not started keeps the one with nothing made', JSON.stringify(await p.locator(sel).allTextContents()) === JSON.stringify(['ana Example']));
+      check(tag, 'Not started keeps the one with nothing made', JSON.stringify(await p.locator(sel).allTextContents()) === JSON.stringify(['ana Example']), JSON.stringify(await p.locator(sel).allTextContents()));
       await p.goto(`${ORIGIN}/#/event/%E0`); await p.waitForSelector('#main h1');
       check(tag, 'a malformed address says No such event (security R38-a)', (await p.locator('#main h1').textContent()) === 'No such event');
       await p.goto(`${ORIGIN}/#/event/days-2026-12-08/%E0`); await p.waitForSelector('#main h1');
@@ -89,6 +90,16 @@ async function open(browser, width) {
       await p.waitForSelector('#pending');
       const pend = await p.locator('#pending').textContent();
       check(tag, 'Save asks first, naming the one file it writes', /crm\/follow-up\/days-2026-12-08\/ana-a\.json/.test(pend) && /"due": "2026-11-30"/.test(pend), pend.slice(0, 200));
+      // R38-4: ticks on what the agent left, named for screen readers; the question; Save goes to the confirm step.
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-08/dee-d`); await p.waitForSelector('#picks-form');
+      check(tag, 'one group per item, named by its title', await p.locator('fieldset.pick[aria-label="article-talk.md"]').count() === 1 && await p.locator('fieldset.pick').count() === 2);
+      check(tag, 'a link shows where it goes; none says why', /goes to: news\.example\.com/.test(await p.locator('fieldset.pick').first().textContent()) && /No link yet\. Ask the newsroom agent for its link\./.test(await p.locator('fieldset.pick').nth(1).textContent()));
+      check(tag, 'the first-or-second question is asked', await p.locator('[data-place="first"]').count() === 1 && /Asked once for this person/.test(await p.locator('.picks-place').textContent()));
+      check(tag, 'axe: ticks clean', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
+      await p.locator('fieldset.pick').first().getByLabel('Send').check(); await p.locator('fieldset.pick').nth(1).getByLabel('Skip').check();
+      await p.click('#picks-form button[type="submit"]'); await p.waitForSelector('#pending');
+      const tk = await p.locator('#pending').textContent();
+      check(tag, 'Save asks first, naming the ticks file', /crm\/follow-up\/days-2026-12-08\/dee-d\.picks\.json/.test(tk) && /1 to send, 1 to skip/.test(tk), tk.slice(0, 200));
       check(tag, 'nothing sent over the network', writes.length === 0, writes.join(', '));
       const sideways = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       check(tag, 'no sideways scroll', !sideways);
