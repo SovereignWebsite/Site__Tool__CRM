@@ -16,6 +16,7 @@ import * as ME from './me.js';
 import * as OBS from './observe.js'; // the observability lane (crm.event/1): on in demo, off for real users (see observe.js)
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
 import { mountAsk } from './ask.js';
+import * as DR from './drawers.mjs'; // Ask and Feedback: one right-hand drawer at a time, pushing the page aside (Dinis, 8 Dec 23:51 UTC)
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
 import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, editCommentFiles, deleteRecordFiles, restoreRecordFiles, claimCommentFiles, goneRecord } from './crm.mjs';
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
@@ -2029,7 +2030,9 @@ function agentPageText() {
 }
 const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () => NOW, getMe: () => me(), getPageText: agentPageText,
   // The person's own menu (shown and under More): open_page offers only these.
-  getPages: () => { try { const m = menuNow(); return [...m.items, ...m.more]; } catch { return null; } } } });
+  getPages: () => { try { const m = menuNow(); return [...m.items, ...m.more]; } catch { return null; } } },
+  onOpen: () => DR.drawerOpened('ask', $('#ask'), () => ASK.close({ focus: true })), onClose: () => DR.drawerClosed('ask') });
+DR.installDrawerKeys();
 
 // One draft, read only: who it is to, the subject and the text, and how it would be sent.
 function draftPage(person) {
@@ -2177,7 +2180,7 @@ async function fbTransport(setup, message) {
   if (!res.ok) throw new Error(res.status === 413 ? 'too big for one message. Remove a picture or use a smaller one' : res.status === 507 ? 'the inbox is full until it is read' : `the inbox answered ${res.status}`);
 }
 const FB = { pictures: [], opener: null };
-addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open>Feedback</button>');
+addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open aria-controls="fb-dialog" aria-expanded="false">Feedback</button>');
 // No floating Feedback button (cl-4.crm.design, 3 Dec 2026): on phones (up to 640 px) Feedback is the Menu's last item.
 const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
 async function fbVersion() { try { const v = (await (await fetch('/version.json', { cache: 'no-store' })).json()).commit; return /^[A-Za-z0-9._-]{1,32}$/.test(v || '') ? v : 'unknown'; } catch { return 'unknown'; } } // the commit, as me.js and observe.js read it
@@ -2197,7 +2200,11 @@ async function openFeedback(opener) {
   $('#fb-dialog')?.remove(); FB.pictures = []; FB.opener = opener || document.activeElement;
   const context = FB_.sentWith({ hash: location.hash, version: 'checking…', width: innerWidth, height: innerHeight, dark: matchMedia('(prefers-color-scheme: dark)').matches || ['night', 'map'].includes(document.documentElement.dataset.theme), profile: profile(), at: new Date().toISOString() });
   addHTML(document.body, 'beforeend', FB_.dialogHtml({ peopleOnly: fbPeopleOnly(), context, draft: FB_.readDraft(sessionStorage) }));
-  const dlg = $('#fb-dialog'); dlg.showModal(); $('#fb-text').focus();
+  const dlg = $('#fb-dialog');
+  // In the drawer slot (not modal): closing removes it, keeps the draft for this tab, and gives focus back to the opener.
+  const closeFb = () => { if (!dlg.isConnected) return; DR.drawerClosed('feedback'); $('#fb-open')?.setAttribute('aria-expanded', 'false'); dlg.dispatchEvent(new Event('close')); };
+  dlg.close = closeFb; DR.drawerOpened('feedback', dlg, closeFb); $('#fb-open')?.setAttribute('aria-expanded', 'true'); $('#fb-text').focus();
+  dlg.addEventListener('submit', (e) => e.preventDefault());
   fbVersion().then((v) => { context.version = v; const w = $('#fb-with'); if (w) w.textContent = FB_.sentWithLine(context); });
   const setupP = fbSetup(); setupP.then((s) => { const t = $('#fb-to'); if (t && s) t.textContent = FB_.recipientsLine(s.recipients); });
   dlg.addEventListener('close', () => { dlg.remove(); FB.pictures = []; const o = FB.opener, seen = (el) => !!el?.getClientRects?.().length; (seen(o) ? o : [$('#menu-toggle')].find(seen))?.focus?.(); }); // from the drawer, which closes: back to the menu button
@@ -2226,7 +2233,7 @@ async function openFeedback(opener) {
     } catch (e) { ev.target.disabled = false; fbLive(`Not sent: ${e.message}. Everything is kept; press Send to try again.`); }
   });
 }
-document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-fb-open]'); if (b) { document.body.classList.remove('menu-open'); openFeedback(b); } });
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-fb-open]'); if (!b) return; document.body.classList.remove('menu-open'); if (DR.openName() === 'feedback') $('#fb-dialog')?.close(); else openFeedback(b); }); // pressing Feedback again closes it
 // More, as a dropdown (org-task0087): the button opens and closes its panel; Esc, a click outside and choosing an item
 // close it, and focus goes back to the button (except when an item was chosen: the page then takes focus).
 function moreOpen(open, { focus = false } = {}) {

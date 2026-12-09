@@ -21,7 +21,7 @@ export function kindsOf(records, max) {
 //   "Say hello" button, or null, onConfirm: async (proposal) => { done, copy } }. Nothing is sent until the person presses a
 //   button: the greeting is a button, not automatic (cl-1.crm.vault-app's condition: show what is sent before the first send). When given, a tickbox runs questions through the
 //   agent: a model with tools on a loop, every step shown as it happens, replayable and exportable (org-task0043, step 4b).
-export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, sources = [], getTeam = null, agent = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
+export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, sources = [], getTeam = null, agent = null, speech = globalThis.speechSynthesis, doc = globalThis.document, onOpen = null, onClose = null }) {
   const { ask, buildContext, ledger, formatCost, narrationText, localVoices } = llm;
   const gateOf = (view) => (llm.confidentialGate ? llm.confidentialGate(view, provider) : { refuse: null, caution: null });
   const panel = doc.getElementById('ask'), toggle = doc.getElementById('ask-toggle');
@@ -104,8 +104,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
 
-  function close() { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); }
-  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); refresh(); q.focus(); loadSources(); }
+  // onOpen and onClose: the page's drawer slot (crm/site/drawers.mjs), when it has one; focus: back to the toggle (Escape).
+  function close({ focus = false } = {}) { if (panel.hidden) return; panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); onClose?.(); if (focus) toggle.focus(); }
+  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); onOpen?.(); refresh(); q.focus(); loadSources(); }
   toggle.addEventListener('click', () => (panel.hidden ? open() : close()));
 
   async function checkProvider() {

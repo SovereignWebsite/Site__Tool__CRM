@@ -454,7 +454,17 @@ h2.d-details { margin-top: 28px; color: var(--muted); }
 .d-opt, .d-opt .d-label, .d-opt .d-then { white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
 /* The Ask panel (site/ask.js, cl-1.crm.llm): beside the page on wide screens, under the bar on a phone. */
 .ask { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line); padding: 12px 16px 24px; box-sizing: border-box; z-index: 20; box-shadow: -4px 0 16px rgba(0,0,0,.08); }
-@media (min-width: 1100px) { body.ask-open main, body.ask-open .bar, body.ask-open .foot, body.ask-open .banner, body.ask-open .vaulthead, body.ask-open .trail { margin-right: 420px; } }
+/* One drawer slot on the right for Ask and Feedback (drawers.mjs; Dinis, 8 Dec 23:51 UTC: "push"; ux gen 4 section 15).
+   From 1100 px the open drawer pushes the page aside by its width (--drawer-w, set by drawers.mjs); 641 to 1099 px it
+   lies over the page; up to 640 px it is a full-width sheet and the page behind it does not scroll. The grip on its
+   left edge sets the width (pointer or keys). */
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: var(--drawer-w, 420px); max-width: 100vw; overflow-y: auto; background: var(--bg); color: var(--fg); border-left: 1px solid var(--line); padding: 12px 16px 24px 20px; box-sizing: border-box; z-index: 20; box-shadow: -4px 0 16px rgba(0,0,0,.08); }
+.drawer-grip { position: absolute; top: 0; bottom: 0; left: 0; width: 10px; cursor: ew-resize; touch-action: none; }
+.drawer-grip::after { content: ""; position: absolute; top: 50%; left: 3px; width: 4px; height: 48px; margin-top: -24px; border-radius: 2px; background: var(--line); }
+.drawer-grip:hover::after, .drawer-grip:focus-visible::after { background: var(--accent); }
+.drawer-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+body.drawer-push main, body.drawer-push .bar, body.drawer-push .foot, body.drawer-push .banner, body.drawer-push .vaulthead, body.drawer-push .trail { margin-right: var(--drawer-w, 420px); }
+@media (max-width: 640px) { .drawer { width: 100vw !important; border-left: 0; padding-left: 16px; } .drawer-grip { display: none; } body.drawer-sheet { overflow: hidden; } }
 .ask-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ask-head h2 { margin: 4px 0; font-size: 18px; }
 .ask-who { background: var(--chip); padding: 6px 8px; border-radius: 6px; }
@@ -672,8 +682,7 @@ code.not-here { overflow-wrap: anywhere; }
   .fb-btn { display: none; }
   body.menu-open .bar nav .fb-nav { display: block; text-align: left; margin-top: 6px; }
 }
-.fb-dialog { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--bg); color: var(--fg); }
-.fb-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.fb-dialog h2 { margin-top: 4px; } /* in the drawer slot, styled by .drawer */
 .fb-dialog textarea { width: 100%; }
 .fb-dialog .fb-note { font-size: 15px; }
 .fb-zone { border: 2px dashed var(--line); border-radius: 8px; padding: 10px 12px; }

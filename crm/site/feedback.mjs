@@ -33,8 +33,8 @@ export function sentWith({ hash, version = 'unknown', width = 0, height = 0, dar
 export const sentWithLine = (c) => `Page ${c.route} · version ${c.version} · screen ${c.screen} · ${c.theme} · ${c.profile || 'visitor'} · ${c.at.replace('T', ' ').slice(0, 16)} UTC`;
 
 export function dialogHtml({ peopleOnly = false, context, draft = '' }) {
-  return `<dialog id="fb-dialog" class="fb-dialog" aria-labelledby="fb-h">
-  <form method="dialog" id="fb-form" class="open" autocomplete="off">
+  return `<aside id="fb-dialog" class="fb-dialog" aria-labelledby="fb-h">
+  <form id="fb-form" class="open" autocomplete="off">
     <h2 id="fb-h">Send feedback</h2>
     <label for="fb-text">What happened, or what would help?</label>
     <textarea id="fb-text" rows="5" required autofocus>${esc(draft)}</textarea>
@@ -50,7 +50,7 @@ export function dialogHtml({ peopleOnly = false, context, draft = '' }) {
     <p class="small muted fb-with"><b>Sent with it:</b> <span id="fb-with">${esc(sentWithLine(context))}</span></p>
     <p id="fb-live" class="small" role="status" aria-live="polite"></p>
     <p class="fb-acts"><button type="button" id="fb-send">Send</button> <button type="button" class="quiet" id="fb-cancel">Cancel</button></p>
-  </form></dialog>`;
+  </form></aside>`;
 }
 export function thumbHtml(p, i) {
   const alt = p.alt || `Screenshot ${i + 1}`;

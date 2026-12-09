@@ -100,9 +100,9 @@ export async function fetchData(def, fetchFn = globalThis.fetch) {
 export const fetchTeam = (url = LLM.TEAM_URL, fetchFn = globalThis.fetch) => fetchData({ ...LLM.dataSource('team'), url }, fetchFn);
 
 // agent: { getVault, getNow, getMe, getPageText } to offer the browser agent (siteAgent above), or null.
-export function mountAsk({ getView, provider = LLM.chromeLocal(), speech, sources = LLM.DATA_SOURCES.map((def) => ({ def, load: () => fetchData(def) })), agent = null }) {
+export function mountAsk({ getView, provider = LLM.chromeLocal(), speech, sources = LLM.DATA_SOURCES.map((def) => ({ def, load: () => fetchData(def) })), agent = null, onOpen = null, onClose = null }) {
   return mountPanel({
-    llm: LLM, provider, getView, speech, sources,
+    llm: LLM, provider, getView, speech, sources, onOpen, onClose,
     agent: agent ? siteAgent({ provider, getView, ...agent }) : null,
     noModelHint: 'On this site, the only model is one built into the browser, on this device (Chrome\'s built-in model). Models through OpenRouter are in the CRM vault app, opened in SG/Vault. Questions about the team, the decisions and the repositories can still be answered by a search of the site\'s public data.',
   });
