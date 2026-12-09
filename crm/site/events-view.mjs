@@ -1,7 +1,7 @@
 // R38-2: the event batch view (S1) and one person's Communication block (S2), read only (cl-2.crm.ux gen 4's flows,
 // Site__Agent__UX 8ba86a5, section 2). HTML from the vault as read; nothing here reads the page, the network or writes.
 // app.js routes #/events, #/event/<id> and #/event/<id>/<slug> here. By cl-2.crm.llm-dev@dinis gen 6, 9 Dec 2026. Apache-2.0.
-import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, STRANDS, STRAND_STATES } from './events.mjs';
+import { gatherings, gatheringPeople, gatheringWarnings, dayData, strands, eventBatch, dueFor, pickItems, picksFor, assembleFollowUp, firstSent, WAIT_SECOND, STRANDS, STRAND_STATES } from './events.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -115,13 +115,21 @@ export function picksBlock(v, g, m, s, { canSet = true } = {}) {
     <p class="small muted">Asked once for this person; change it here.</p>`;
   const why = a.problems?.[0] || '';
   const make = placement === 'first' ? `<p><button type="button" id="fu-make"${why ? ' disabled aria-describedby="fu-why"' : ''}>Make the follow-up with ${n} ${n === 1 ? 'link' : 'links'}</button>${why ? ` <span class="small warn" id="fu-why">${esc(why)}</span>` : ''}</p>`
-    : placement === 'second' ? '<p class="small muted">The links wait for a second message, made once the follow-up is sent.</p>' : '';
+    : placement === 'second' && !firstSent(v, m) ? '<p class="small muted">The links wait for a second message, made once the follow-up is sent.</p>'
+    : placement === 'second' ? secondButton(assembleFollowUp(v, g.id, m.slug, { second: true }), n) : '';
   // crm.security R38-4-1: characters that do not show stop the follow-up; said in full beside the button even when
   // another reason is first.
   const hid = (a.problems || []).find((p) => /you cannot see/.test(p)), hidden = placement === 'first' && hid && hid !== why ? `<p class="warn hidden-chars">${esc(hid)}</p>` : '';
   return `<section aria-labelledby="picks-h" class="picks"><h2 id="picks-h">Articles and materials</h2>
   <form id="picks-form" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}">${items.map(item).join('')}${canSet ? '<p><button type="submit">Save these ticks</button> <span class="warn" role="alert"></span></p>' : ''}</form>
   ${canSet ? `<div class="picks-place" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}">${ask}${make}${hidden}</div>` : ''}</section>`;
+}
+
+// R38-4c: once the first follow-up is sent, "Make the second message with N links", off with its reason (ux gen 5: while
+// the agent's text is missing, "Second message: waiting for the event agent's text").
+function secondButton(a, n) {
+  const why = a.problems?.[0] || '';
+  return `<p><button type="button" id="fu2-make"${why ? ' disabled aria-describedby="fu2-why"' : ''}>Make the second message with ${n} ${n === 1 ? 'link' : 'links'}</button>${why ? ` <span class="small warn" id="fu2-why">${esc(why)}</span>` : ''}</p>`;
 }
 
 // Today's one line (R38): each event, how many met and how many wait for Dinis; nothing when the vault has no events.

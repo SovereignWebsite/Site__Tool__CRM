@@ -452,6 +452,11 @@ function followUpsPage() {
 // The CRM's own gate comes first: no recorded basis for emailing the person, no sign-off (cl-8.decisions, 4 Dec 2026).
 const refusals = (d) => [...draftBasisProblems(V, d), ...gmailProblems(messageOf(gmailMeta(d), d.text), { sentToday: 0 })];
 let BATCH_ID = null;
+// crm.security R38-4a-1: characters that do not show, at sign-off, where the approval happens: how many, on which lines,
+// and shown in the email as [U+202E] marks (the preview only; the draft is never changed).
+const hiddenText = (d) => `Subject: ${d.subject}\n\n${d.text}`;
+const hiddenWords = (d) => { const n = EV.hiddenChars(hiddenText(d)), l = EV.hiddenLines(hiddenText(d)); return n ? `This email has ${n === 1 ? '1 character' : `${n} characters`} you cannot see, which can change how the text reads (${l.length === 1 ? 'line' : 'lines'} ${l.join(', ')}). They show as [U+…] marks under Show the email. Sign off only if you mean them.` : ''; };
+const hiddenNote = (d) => (hiddenWords(d) ? `<tr class="sub"><td colspan="5"><p class="warn small hidden-chars">${esc(hiddenWords(d))}</p></td></tr>` : '');
 function outboxPage() {
   const rows = outbox(V), who = (pid) => V.people.find((p) => p.id === pid)?.name || pid, org = (id) => V.orgs.find((o) => o.id === id)?.name || id;
   const label = { draft: 'Not signed off', approved: 'Signed off', sent: 'Sent' };
@@ -463,7 +468,7 @@ function outboxPage() {
   <tbody>${rows.map((r) => `<tr><td>${esc(who(r.draft.crm?.person))}</td><td><a href="#/company/${esc(r.draft.crm?.org)}">${esc(org(r.draft.crm?.org))}</a></td><td>${esc(r.draft.subject)}</td>
     <td><span class="badge d-${r.state}" data-apcheck="${esc(r.draft.id)}">${label[r.state]}${r.sent?.simulation ? ' (simulated)' : ''}</span>${r.state === 'sent' || !refusals(r.draft).length ? '' : `<p class="warn small" data-refused="${esc(r.draft.id)}">Not ready to sign off: ${esc(refusals(r.draft).join('; '))}.</p>`}</td>
     <td>${r.state === 'sent' || refusals(r.draft).length ? '' : `<button type="button" class="small" data-approve="${esc(r.draft.id)}">${r.state === 'approved' ? 'Sign off again' : 'Sign off'}</button>`}</td></tr>
-    <tr class="sub"><td colspan="5"><details><summary>Show the email</summary><pre>${esc('To: ' + r.draft.to.join(', ') + '\nSubject: ' + r.draft.subject + '\n\n' + r.draft.text)}</pre></details></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No emails yet.</td></tr>'}</tbody></table></div>
+    ${hiddenNote(r.draft)}<tr class="sub"><td colspan="5"><details><summary>Show the email</summary><pre>${esc(EV.markHidden('To: ' + r.draft.to.join(', ') + '\nSubject: ' + r.draft.subject + '\n\n' + r.draft.text))}</pre></details></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No emails yet.</td></tr>'}</tbody></table></div>
   <p id="ob-status" class="muted" role="status"></p>`;
 }
 // The basis for emailing a person (cl-8.decisions, 4 Dec 2026): shown on the People list, recorded or withdrawn here, and
@@ -1383,10 +1388,10 @@ function wireCrud() {
     const sib = up ? fs.previousElementSibling : fs.nextElementSibling; if (sib?.matches('fieldset.pick')) { up ? sib.before(fs) : sib.after(fs); b.focus(); } });
   for (const b of document.querySelectorAll('.picks-place [data-place]')) b.addEventListener('click', () => { const box = b.closest('.picks-place'), e = box.dataset.event, slug = box.dataset.slug, form = $('#picks-form');
     dueAsk(box, b.dataset.place === 'first' ? 'Put the links in this follow-up?' : 'Keep the links for a second message?', () => [EV.picksFile(V, e, slug, { items: picksNow(e, slug)?.items || pickItemsNow(form), placement: b.dataset.place, by: me(), at: nowIso() })], 'Kept for this person; you can change it on their page. Only this file is written.'); });
-  $('#fu-make')?.addEventListener('click', () => { const box = $('.picks-place'), e = box.dataset.event, slug = box.dataset.slug, a = EV.assembleFollowUp(V, e, slug);
+  for (const [sel, second] of [['#fu-make', false], ['#fu2-make', true]]) $(sel)?.addEventListener('click', () => { const box = $('.picks-place'), e = box.dataset.event, slug = box.dataset.slug, a = EV.assembleFollowUp(V, e, slug, { second });
     const whole = `<p><strong>${esc(a.subject)}</strong></p><pre tabindex="0">${esc(a.text)}</pre><ul>${a.links.map((l) => `<li>${esc(l.label || l.title)}: goes to ${esc(l.host)}</li>`).join('')}</ul><p class="small muted">A new draft for you to read and approve as any other; nothing is sent from here.</p>`;
-    let files; try { if (!me()) return askName(); files = EV.followUpDraftFiles(V, e, slug, { id: newId('fu'), at: nowIso(), by: me() }); } catch (err) { const w = box.querySelector('.warn') || $('#form-error'); if (w) w.textContent = err.message; return; }
-    ask('Make this follow-up draft?', () => files, whole); });
+    let files; try { if (!me()) return askName(); files = EV.followUpDraftFiles(V, e, slug, { id: newId(second ? 'fu2' : 'fu'), at: nowIso(), by: me(), second }); } catch (err) { const w = box.querySelector('.warn') || $('#form-error'); if (w) w.textContent = err.message; return; }
+    ask(second ? 'Make this second message?' : 'Make this follow-up draft?', () => files, whole); });
   $('#due-clear')?.addEventListener('click', (ev) => { const f = ev.target.closest('form');
     dueAsk(f, 'Clear this due date?', () => [EV.clearDueFile(V, f.dataset.event, f.dataset.slug)], 'Your due date is removed; the vault keeps it in its history. The follow-up gap applies again, if the vault has one.'); });
   for (const b of document.querySelectorAll('[data-restore]')) b.addEventListener('click', () => prep(b.closest('main') || null, `Restore this ${b.dataset.restore}?`, () => restoreRecordFiles(V, b.dataset.restore, b.dataset.id, w()), 'restore'));
@@ -1724,7 +1729,7 @@ function wireActions() {
   $('#write-email')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); const org = ev.target.dataset.org, person = $('#e-person').value, warn = nudgeWarning(V, { org, person, direction: 'out' });
     ask(warn ? 'Reached before: write this email anyway?' : 'Write this email to the Outbox?', () => { const files = outboxDraftFile(V, { id: newId('d'), org, person, subject: $('#e-subject').value, text: $('#e-text').value, created_at: nowIso(), created_by: me() }); return warn ? { files, note: warn } : files; }); });
   for (const b of document.querySelectorAll('[data-approve]')) b.addEventListener('click', async () => { const st = $('#ob-status'); const d = V.outbox.find((x) => x.id === b.dataset.approve);
-    try { st.className = 'muted'; st.textContent = 'Signing…'; BATCH_ID = BATCH_ID || ME.newBatchId(); const a = await ME.approveDraft(d, BATCH_ID); ask(`Sign off "${d.subject}" for batch ${BATCH_ID}?`, () => ({ files: [approvalFile(a)], note: `Signed by your key ${a.key_fingerprint} over the draft's exact content (sha256 ${a.draft_sha256.slice(0, 16)}…). The Gmail tool sends it only in this batch, and only if your key is pinned there.` })); }
+    try { st.className = 'muted'; st.textContent = 'Signing…'; BATCH_ID = BATCH_ID || ME.newBatchId(); const a = await ME.approveDraft(d, BATCH_ID); ask(`Sign off "${EV.markHidden(d.subject)}" for batch ${BATCH_ID}?`, () => ({ files: [approvalFile(a)], note: `${hiddenWords(d) ? hiddenWords(d) + ' ' : ''}Signed by your key ${a.key_fingerprint} over the draft's exact content (sha256 ${a.draft_sha256.slice(0, 16)}…). The Gmail tool sends it only in this batch, and only if your key is pinned there.` })); }
     catch (e) { st.className = 'warn'; st.textContent = 'Not signed: ' + e.message; } });
   for (const el of document.querySelectorAll('[data-apcheck]')) { const r = outbox(V).find((x) => x.draft.id === el.dataset.apcheck); if (r?.state === 'approved') ME.checkApproval(r.draft, r.approved).then((c) => { if (!c.hashOk) { el.textContent = 'Changed after sign-off'; el.className = 'badge d-approved key-bad'; } else if (c.ok && c.mine) { el.textContent = 'Signed off by you ✓'; el.className = 'badge d-approved key-ok'; } else { el.textContent = 'Signed off (another key)'; el.className = 'badge d-approved key-other'; } }); }
   // Each .grid cell carries its column's heading as data-label: on a phone the table stacks and the label prints first.

@@ -152,7 +152,8 @@ export const STRAND_STATES = [
 const base = (f) => f.slice(f.lastIndexOf('/') + 1);
 const isArticle = (f) => /^article-[^/]*\.md$/.test(base(f));
 const isMaterial = (f) => /\.(svg|png|jpg|jpeg|pdf|pptx|html)$/i.test(base(f)) || /^(deck|page|infographic)-[^/]*\.md$/.test(base(f));
-const isDraft = (f) => /^draft(-[^/]*)?\.md$/.test(base(f));
+// draft-second.md is the event agent's second text (R38-4c): never the first follow-up's draft.
+const isDraft = (f) => /^draft(-[^/]*)?\.md$/.test(base(f)) && base(f) !== 'draft-second.md';
 const stamp = (r) => ({ by: String(r?.added_by || ''), at: String(r?.added_at || '') });
 
 // One person's strands at one event. Read only: nothing here is ticked or written. Until articles and materials are
@@ -412,29 +413,46 @@ export function picksFile(v, eventId, slug, { items, placement = '', by, at }) {
 // stop the follow-up, said with how many and on which lines, until the event agent removes them; never removed here.
 export const HIDDEN = /[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
 export const hiddenChars = (t) => (String(t || '').match(HIDDEN) || []).length;
+export const markHidden = (t) => String(t || '').replace(HIDDEN, (c) => `[U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}]`);
 export const hiddenLines = (t) => String(t || '').split('\n').flatMap((l, i) => (l.match(HIDDEN) ? [i + 1] : []));
 // The agent's draft (draft.md, else the first draft-*.md): its "Subject:" first line and the rest as the body.
-export function agentDraft(v, m) {
-  const f = m.files.filter((x) => /\/draft\.md$/.test(x)).concat(m.files.filter((x) => /\/draft-[^/]*\.md$/.test(x)).sort())[0];
+export function agentDraft(v, m, { second = false } = {}) {
+  const f = second ? m.files.find((x) => base(x) === 'draft-second.md')
+    : m.files.filter((x) => /\/draft\.md$/.test(x)).concat(m.files.filter((x) => isDraft(x) && /\/draft-[^/]*\.md$/.test(x)).sort())[0];
   if (!f) return null;
   const [day, name] = f.split('/'), t = String((v.day_files || {})[`days/${day}/people/${m.slug}/${name}`] || '');
   if (t.startsWith('\u0000')) return { file: f, refused: t.slice(1), subject: '', body: '' };
   const n = hiddenChars(t), lines = hiddenLines(t);
+  // crm.security (second message, 2): the address comes from the person's record, never from the agent's file.
+  const heads = t.split('\n').flatMap((l, i) => (/^\s*(to|cc|bcc|reply-to)\s*:/i.test(l) ? [i + 1] : []));
   const s = /^Subject:[ \t]*(.*)\r?\n/.exec(t);
-  return { file: f, subject: s ? s[1].trim() : '', body: (s ? t.slice(s[0].length) : t).replace(/^\s*\n/, ''), hidden: n, hidden_lines: lines };
+  return { file: f, subject: s ? s[1].trim() : '', body: (s ? t.slice(s[0].length) : t).replace(/^\s*\n/, ''), hidden: n, hidden_lines: lines, address_lines: heads };
 }
-// What "Make the follow-up with N links" would write: the agent's text, then each Send item's title and link, in his
-// order. Problems stop it, in words; nothing is made up (no subject, body or link that is not in the folder).
-export function assembleFollowUp(v, eventId, slug) {
+// R38-4c, the second message (conductor gen 11's word 15:43 UTC; crm.security gen 4's five rules 15:44 UTC 9 Dec). Its
+// gates come from real state only: the first follow-up sent is an approved outbox draft for this person with its sent
+// record (never anything in a day folder); "second" is Dinis's valid crm.picks/1 placement.
+const isSecond = (d) => /^fu2-/.test(String(d?.id || ''));
+export const firstSent = (v, m) => (m?.person ? outbox(v).filter((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && r.state === 'sent' && r.approved?.draft_id === r.draft.id)
+  .sort((a, b) => String(b.sent.sent_at || '').localeCompare(String(a.sent.sent_at || '')))[0] || null : null);
+export const openSecond = (v, m) => (m?.person ? outbox(v).find((r) => r.draft.crm?.person === m.person.id && isSecond(r.draft) && r.state !== 'sent') || null : null);
+export const WAIT_SECOND = 'Second message: waiting for the event agent\'s text';
+export function assembleFollowUp(v, eventId, slug, { second = false } = {}) {
   const m = gatheringPeople(v, eventId).find((x) => x.slug === slug);
   if (!m) return { problems: ['This person was not met at this event.'] };
-  const items = pickItems(v, m), send = items.filter((i) => i.choice === 'send'), d = agentDraft(v, m), problems = [];
+  const items = pickItems(v, m), send = items.filter((i) => i.choice === 'send'), d = agentDraft(v, m, { second }), problems = [];
+  if (second) {
+    if (picksFor(v, m)?.placement !== 'second') problems.push('The links are not kept for a second message.');
+    if (!firstSent(v, m)) problems.push('The first follow-up is not sent yet.');
+    if (openSecond(v, m)) problems.push('A second message for them is already in the outbox. Approve and send it, or remove it, first.');
+    if (!d) problems.push(WAIT_SECOND);
+  }
   if (!send.length) problems.push('Tick at least one to send, or skip them all.');
   for (const i of send) if (i.link.error) problems.push(`${i.title}: ${i.link.error}`);
-  if (!d) problems.push('There is no draft from the event agent yet.');
+  if (!d) { if (!second) problems.push('There is no draft from the event agent yet.'); }
   else if (d.refused === 'too long') problems.push('The event agent\'s draft is not used (it is larger than 64 KB). Ask the event agent for a shorter one.');
   else if (d.refused) problems.push('The event agent\'s draft could not be read. Ask the event agent to save it again.');
   else if (d.hidden) problems.push(`The draft has ${d.hidden === 1 ? '1 character' : `${d.hidden} characters`} you cannot see, which can change how the text reads (${d.hidden_lines.length === 1 ? 'line' : 'lines'} ${d.hidden_lines.join(', ')} of ${d.file.slice(d.file.indexOf('/') + 1)}). Ask the event agent for a clean one.`);
+  else if (d.address_lines.length) problems.push(`The event agent's draft names an address (${d.address_lines.length === 1 ? 'line' : 'lines'} ${d.address_lines.join(', ')} of ${d.file.slice(d.file.indexOf('/') + 1)}); the address comes from their record. Ask the event agent to remove it.`);
   else if (!d.subject) problems.push('The agent\'s draft has no "Subject:" line. Ask the event agent to add one.');
   if (!m.person) problems.push('They have no shared record (people/<slug>.json) with a company and an email address yet.');
   // qa Q21: what the write would refuse, said before the button.
@@ -447,10 +465,10 @@ export function assembleFollowUp(v, eventId, slug) {
 }
 // The new outbox draft (never the agent's draft.md, an existing draft or a signed one): id made by the page, refused if
 // it exists; approved only through the existing sign-off, which binds these bytes.
-export function followUpDraftFiles(v, eventId, slug, { id, at, by }) {
-  const a = assembleFollowUp(v, eventId, slug);
+export function followUpDraftFiles(v, eventId, slug, { id, at, by, second = false }) {
+  const a = assembleFollowUp(v, eventId, slug, { second });
   if (a.problems.length) throw new Error(a.problems[0]);
-  if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(String(id || ''))) throw new Error('The new draft needs an id made by the page.');
+  if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(String(id || '')) || isSecond({ id }) !== second) throw new Error('The new draft needs an id made by the page.');
   if ((v.outbox || []).some((d) => d.id === id) || (v.drafts || []).some((d) => d?.id === id)) throw new Error('A draft with this id is already there; nothing is overwritten.');
   return outboxDraftFile(v, { id, org: a.person.org, person: a.person.id, subject: a.subject, text: a.text, created_at: at, created_by: by });
 }
