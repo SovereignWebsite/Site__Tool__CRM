@@ -1,5 +1,8 @@
 # cl-4.crm.design: role
 
+**Rule (Dinis, 10 Dec 2026, relayed by cl-4.crm.conductor 11 Dec 00:00 UTC):** "No agent is allowed to attach to those repos": Site__Agent__Maestro and every Site__Agent__Maestro__Claude__<n>. No add_repo, clone or source of them; ask cl-4.maestro for a copy of any text needed. This session holds no clone of them (checked 10 Dec 23:51 UTC).
+
+
 Design and UX for the CRM (crm.tool.sovereignweb.site), on Dinis Cruz's account 4, in the CRM cell.
 
 ## What I do
