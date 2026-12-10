@@ -135,11 +135,12 @@ export function mapHasPeople(v, date) {
 export function mapSection(v, date, slug) {
   const m = dayTexts(v, date).map;
   if (typeof m !== 'string') return '';
-  for (const sec of m.split(/\n(?=## )/)) {
-    const head = (/^## +(.*)$/m.exec(sec) || [])[1] || '';
-    if (sec.startsWith('## ') && (head.trim() === slug || sec.includes(`people/${slug}/`))) return sec.replace(/^## .*\n?/, '').trim();
-  }
-  return '';
+  // crm.security R39-2-1: a section headed by the slug first; a section that only mentions people/<slug>/ is the fallback.
+  const secs = m.split(/\n(?=## )/).filter((sec) => sec.startsWith('## ')), body = (sec) => sec.replace(/^## .*\n?/, '').trim();
+  const byHead = secs.find((sec) => ((/^## +(.*)$/m.exec(sec) || [])[1] || '').trim() === slug);
+  if (byHead) return body(byHead);
+  const byPath = secs.find((sec) => sec.includes(`people/${slug}/`));
+  return byPath ? body(byPath) : '';
 }
 // How many characters that do not show, and on which lines (1-based, first ten).
 export function hiddenChars(t) {

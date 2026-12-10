@@ -198,6 +198,7 @@ export function checkLink(raw) {
   return { url: u.href, host: u.hostname };
 }
 export const DRAFT_MAX = 65536, VAULT_READERS = []; // VAULT_READERS: (files) => extra fields, registered by other modules (R39: crm/model/debriefs.mjs)
+const withReaders = (files, v) => { for (const r of VAULT_READERS) for (const [k, x] of Object.entries(r(files) || {})) if (k in v) (v.reader_warnings ||= []).push(`a vault reader's field ${String(k).slice(0, 40)} is already set: dropped`); else v[k] = x; return v; }; // crm.security R39-3-1: a reader never replaces a field
 function dayFileText(p, t) {
   t = typeof t === 'string' ? t : '';
   if (p.endsWith('.json')) return t;
@@ -221,7 +222,7 @@ export function readVault(files, { vault_id = null } = {}) {
   const allTasks = [...under(files, 'crm/tasks/'), ...under(files, 'board/tasks/')], allInits = under(files, 'crm/initiatives/'), allComments = under(files, 'crm/comments/');
   const ppl = readFolders(files, 'people', 'person'), org = readFolders(files, 'orgs', 'org');
   for (const m of [...under(files, 'mail/raw/messages/'), ...under(files, 'mail/clean/messages/')]) if (!messages.has(m.id)) messages.set(m.id, m);
-  return {
+  return withReaders(files, {
     vault_id: typeof vault_id === 'string' && /^[a-z0-9]{4,32}$/.test(vault_id) ? vault_id : null,
     manifest: files['manifest.json'] ? json(files['manifest.json']) : null,
     mailbox: files['mail/mailbox.json'] ? json(files['mail/mailbox.json']) : null,
@@ -240,7 +241,7 @@ export function readVault(files, { vault_id = null } = {}) {
     // never changes; agreed by cl-2.crm.gmail and outreach gen 2, 8 Dec 2026).
     // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
     // R38: event records and day folders as found (.json text kept, other files by name only), only when a vault has them; crm/model/events.mjs reads them.
-    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}), ...Object.assign({}, ...VAULT_READERS.map((r) => r(files))),
+    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}),
     ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),
@@ -263,7 +264,7 @@ export function readVault(files, { vault_id = null } = {}) {
     comments: allComments.filter((r) => !isGone(r)),
     ux: under(files, 'ux/'),
     holders: files['crm/holders.json'] ? json(files['crm/holders.json']) : null,
-  };
+  });
 }
 
 // The menu, driven by the open vault (Dinis, via cl-1.conductor.crm, 1 Dec 2026: the manifest says what the vault holds).

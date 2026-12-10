@@ -247,3 +247,21 @@ test('R39-3 (crm.security 0b-3): the event Ask records and the two event pages c
     for (const m of EV.gatheringPeople(v, g.id)) assert.ok(!EVV.eventPersonPage(v, g.id, m.slug).includes(MARK), m.slug);
   }
 });
+
+// crm.security R39-3-1 and R39-2-1 (notes on R39-3 and R39-2), made-up data only.
+test('R39-3a: a vault reader never replaces a field readVault sets; the map section by heading comes first', () => {
+  const bad = (files) => ({ people: ['replaced'], day_text_extra: 'kept' });
+  CRM.VAULT_READERS.push(bad);
+  try {
+    const v = CRM.readVault(base());
+    assert.ok(Array.isArray(v.people) && v.people.some((p) => p.id === 'ana-a'), 'people stays the core field');
+    assert.equal(v.day_text_extra, 'kept');
+    assert.deepEqual(v.reader_warnings, ["a vault reader's field people is already set: dropped"]);
+  } finally { CRM.VAULT_READERS.splice(CRM.VAULT_READERS.indexOf(bad), 1); }
+  assert.equal(CRM.readVault(base()).reader_warnings, undefined, 'no warnings when no reader clashes');
+  const map = '# Map\n\n## Someone else\n\n- Files: days/2026-12-09/people/ana-a/notes.md\n- WRONG\n\n## ana-a\n\n- RIGHT\n';
+  const v = CRM.readVault({ ...base(), 'days/2026-12-09/map.md': map });
+  assert.match(DB.mapSection(v, '2026-12-09', 'ana-a'), /RIGHT/);
+  const v2 = CRM.readVault({ ...base(), 'days/2026-12-09/map.md': '# Map\n\n## Someone else\n\n- Files: days/2026-12-09/people/ana-a/notes.md\n- FALLBACK\n' });
+  assert.match(DB.mapSection(v2, '2026-12-09', 'ana-a'), /FALLBACK/);
+});
