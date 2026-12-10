@@ -33,6 +33,7 @@ import * as TK from './token.mjs'; // the access token: asked once, then kept se
 import { setHTML, addHTML } from './tt.mjs'; // every HTML write goes through one Trusted Types policy (R2-1)
 import * as CRUD from './crud.mjs'; // create, edit, delete (a tombstone) and restore on task and initiative pages (slice 2)
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs'; // a shared vault's picture at level L when M is too small (create.mjs) // make a vault, then share it: #/create (org-task0081)
+import './debriefs.mjs'; // qa Q38: loaded here by name, before any readVault call, so v.day_text is there (it registers its reader on load)
 import * as DBV from './debriefs-view.mjs'; // R39-1: the mini debriefs, read only (never given to Ask)
 import * as EV from './events.mjs'; import * as EVV from './events-view.mjs'; // R38: events, the batch view and one person's Communication block, read only
 const safeDecode = (s) => { try { return decodeURIComponent(s || ''); } catch { return ''; } }; // a malformed escape reads as no id (security R38-a)

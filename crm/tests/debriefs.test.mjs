@@ -293,3 +293,19 @@ test('R39-0c1: header from the record\'s name as written; list row words; hidden
   // Q36: sources left out are said.
   assert.match(h, /1 source not shown \(not a link this page opens\)\./); assert.match(h, /2 more sources not shown\./);
 });
+
+// R39-3c: qa Q37 and Q38 (Site__Agent__QA 192f228); made-up data only.
+test('R39-3c: another person\'s map section that mentions this folder first is never shown as this person\'s (Q37)', () => {
+  const map = '# Map\n\n## bo-b\n\n- Met through Ana (people/ana-a/) BO-TEXT\n\n## Someone not mapped\n\n- Files: days/2026-12-09/people/cy-c/notes.md CY-TEXT\n';
+  const v = CRM.readVault({ ...base(), 'days/2026-12-09/people/cy-c/notes.md': 'Cy.', 'days/2026-12-09/map.md': map });
+  assert.equal(DB.mapSection(v, '2026-12-09', 'ana-a'), '', 'bo-b\'s section is bo-b\'s');
+  assert.match(DB.mapSection(v, '2026-12-09', 'bo-b'), /BO-TEXT/);
+  assert.match(DB.mapSection(v, '2026-12-09', 'cy-c'), /CY-TEXT/, 'a heading naming no mapped person can still be the fallback');
+  const v2 = CRM.readVault({ ...base(), 'days/2026-12-09/map.md': '# Map\n\n## Bo B (bo-b)\n\n- with people/ana-a/\n' });
+  assert.equal(DB.mapSection(v2, '2026-12-09', 'ana-a'), '', 'a heading naming another mapped slug');
+});
+test('R39-3c: with debriefs.mjs loaded, a vault with a notes.md has day_text; app.js loads it by name (Q38)', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.ok(CRM.readVault(base()).day_text['days/2026-12-09/people/ana-a/notes.md'].includes(MARK));
+  assert.match(readFileSync(new URL('../site/app.js', import.meta.url), 'utf8'), /^import '\.\/debriefs\.mjs';/m);
+});

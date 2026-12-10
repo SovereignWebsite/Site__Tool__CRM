@@ -139,7 +139,11 @@ export function mapSection(v, date, slug) {
   const secs = m.split(/\n(?=## )/).filter((sec) => sec.startsWith('## ')), body = (sec) => sec.replace(/^## .*\n?/, '').trim();
   const byHead = secs.find((sec) => ((/^## +(.*)$/m.exec(sec) || [])[1] || '').trim() === slug);
   if (byHead) return body(byHead);
-  const byPath = secs.find((sec) => sec.includes(`people/${slug}/`));
+  // qa Q37: the fallback only for a section whose heading names no other person mapped that day (a section headed by
+  // another person's slug, or naming it, is theirs even when it mentions this folder first).
+  const others = new Set(Object.keys({ ...(v?.day_files || {}), ...(v?.day_text || {}) }).map((p) => (new RegExp(`^days/${date}/people/([a-z0-9][a-z0-9-]{0,63})/`).exec(p) || [])[1]).filter((x) => x && x !== slug));
+  const theirs = (sec) => { const h = ((/^## +(.*)$/m.exec(sec) || [])[1] || '').toLowerCase(); return [...others].some((o) => new RegExp(`(^|[^a-z0-9-])${o}($|[^a-z0-9-])`).test(h)); };
+  const byPath = secs.find((sec) => sec.includes(`people/${slug}/`) && !theirs(sec));
   return byPath ? body(byPath) : '';
 }
 // How many characters that do not show, and on which lines (1-based, first ten).
