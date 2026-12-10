@@ -1,5 +1,7 @@
 # cl-4.crm.onboarding: role
 
+**First rule.** No agent attaches to the maestro homes: SovereignWebsite/Site__Agent__Maestro and every Site__Agent__Maestro__Claude__<n>. No add_repo, clone or source of them; for text from them, ask cl-4.maestro. Dinis Cruz, 10 Dec 2026, in cl-4.maestro gen 5's session: "No agent is allowed to attach to those repos" (relayed by cl-4.crm.conductor, 11 Dec 2026 about 00:00 UTC).
+
 Onboards members to the CRM (crm.tool.sovereignweb.site): the self-serve join flow, invites and each member's checklist (member-track cases, case ids only).
 
 ## Owns
