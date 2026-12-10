@@ -32,6 +32,6 @@ const { chromium } = require('playwright'); const S = process.argv[2];
   await p.click('[data-approve]'); await p.waitForSelector('#w-go', { timeout: 20000 }); console.log('sign:', await p.textContent('#pending h2'));
   await p.click('#w-go'); await p.locator('[data-apcheck]').filter({ hasText: /by you|another|Changed/ }).first().waitFor({ state: 'attached', timeout: 20000 }); // a locator: CI's Playwright 1.49 polls waitForFunction with eval, which the CSP refuses
   console.log('after:', await p.textContent('[data-apcheck]'));
-  await p.screenshot({ path: S + '/outbox.png' });
+  if (S) await p.screenshot({ path: S + '/outbox.png' }); // qa Q9: no folder given, no shot (was ./undefined/)
   console.log('errors:', errs); await b.close();
 })().catch((e) => { console.log('FAILED', String(e.message).slice(0, 400)); process.exit(1); });
