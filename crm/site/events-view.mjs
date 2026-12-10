@@ -7,6 +7,8 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
 const dates = (g) => (g.starts === g.ends ? day(g.starts) : `${day(g.starts)} to ${day(g.ends)}`);
 const stateLabel = (id) => STRAND_STATES.find((s) => s.id === id)?.label || id;
+// R39-1a (ux gen 1): "day 2, Wed 9 Dec" for the debrief link; the day number only when the event is a record.
+const debriefDay = (g, x) => { const w = new Date(Date.parse(x)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); return g.derived ? w : `day ${Math.round((Date.parse(x) - Date.parse(g.starts)) / 86400000) + 1}, ${w}`; };
 const WHO = { you: 'you', agent: 'an agent', them: 'them' };
 export const FILTERS = [{ id: '', label: 'Everyone' }, { id: 'waiting', label: 'Waiting for me' }, { id: 'overdue', label: 'Overdue' }, { id: 'not-started', label: 'Not started' }];
 export const SORTS = [{ id: '', label: 'Who it waits on' }, { id: 'due', label: 'Due date' }];
@@ -81,7 +83,7 @@ export function eventPersonPage(v, id, slug, { now = Date.now(), canSet = true }
   const org = m.person?.org ? `<a href="#/company/${enc(m.person.org)}">${esc((v.orgs || []).find((o) => o.id === m.person.org)?.name || m.person.org)}</a>` : esc(m.record?.org || '');
   return `<h1>${esc(name)}</h1>
   <p class="lead">${org}${org ? '. ' : ''}Met at <a href="#/event/${enc(id)}">${esc(g.name)}</a>, ${esc(m.days.map(day).join(', '))}.</p>
-  ${m.days.filter((x) => `days/${x}/people/${m.slug}/notes.md` in (v.day_text || {})).map((x) => `<p class="small"><a href="#/debrief/${enc(x)}/person/${enc(m.slug)}">Read the debrief, ${esc(day(x))}</a></p>`).join('')}
+  ${m.days.filter((x) => `days/${x}/people/${m.slug}/notes.md` in (v.day_text || {})).map((x) => `<p class="small"><a href="#/debrief/${enc(x)}/person/${enc(m.slug)}">Read the debrief (${esc(debriefDay(g, x))})</a></p>`).join('')}
   <p class="next-step"><strong>Next: ${esc(s.status.step)}</strong> <span class="muted">(waits on ${esc(WHO[s.status.who])})</span></p>
   ${dueBlock(v, g, m, s, { now, canSet })}
   ${picksBlock(v, g, m, s, { canSet })}

@@ -13,7 +13,7 @@ const base = () => ({
   'manifest.json': j({ schema: 'crm.vault/1', name: 'Made-up Conference week' }),
   'crm/gatherings/made-up-2026.json': j({ schema: 'crm.gathering/1', id: 'made-up-2026', name: 'Made-up Conference 2026', starts: '2026-12-08', ends: '2026-12-10', added_by: 'day-agent', added_at: '2026-12-08T08:00:00Z' }),
   'orgs/acme.json': j({ schema: 'crm.org/1', id: 'acme', name: 'Acme Example', domain: 'acme.example' }),
-  'crm/leads/acme.json': j({ schema: 'crm.lead/1', org: 'acme', stage: 'talking' }),
+  'crm/leads/acme.json': j({ schema: 'crm.lead/1', org: 'acme', stage: 'talking', next_step: 'call back', next_step_due: '2026-12-12' }),
   'people/ana-a.json': j({ schema: 'crm.person/1', id: 'ana-a', name: 'Ana Example', org: 'acme', emails: ['ana@acme.example'], added_at: '2026-12-09T10:00:00Z' }),
   'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'),
   'days/2026-12-09/people/ana-a/notes.md': `# Who\n\nAna runs **platform** work. ${MARK}\n\n- likes [the talk](https://talks.example.com/one)\n- \`code\` here\n`,
@@ -66,12 +66,14 @@ test('the page renders vault text escaped, links only through checkLink, and the
   assert.match(a, /<h1>Debrief: ana-a Example, Acme Example<\/h1>/);
   assert.match(a, /From your memo, Made-up Conference 2026, day 2, 16:40\./);
   assert.match(a, /<h3>Who<\/h3>/); assert.match(a, /<strong>platform<\/strong>/);
-  assert.match(a, /Also on <a href="#\/debrief\/2026-12-08\/person\/ana-a">Made-up Conference 2026, day 1<\/a>/);
+  assert.match(a, /Also met on <a href="#\/debrief\/2026-12-08\/person\/ana-a">day 1<\/a>\./);
+  assert.match(a, /Your memo is not shown here yet\. It is in <code>days\/2026-12-09\/sources\/memo-one\.md<\/code>, lines 4 to 9\./);
+  assert.match(a, /<p class="status-line">Next: call back, due 12 Dec\. Status: met\.<\/p>/);
   assert.match(DBV.debriefPage(v, '2026-12-09', 'bo-b'), /Your memo is here; the debrief is not written yet\./);
   assert.match(DBV.debriefListPage(v, '2026-12-09'), /<h1>Debriefs, Made-up Conference 2026, day 2 \(3\)<\/h1>/);
   assert.match(DBV.debriefListPage(v, '2026-12-10'), /No people mapped for this day yet\./);
   assert.match(DBV.debriefPage(v, '2026-12-09', 'zz-z'), /Not found/);
-  assert.match(DBV.debriefPage(CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/notes.md': 'x'.repeat(CRM.NOTES_MAX + 1) }), '2026-12-09', 'ana-a'), /This file could not be read: .*too long to show here/s);
+  assert.match(DBV.debriefPage(CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/notes.md': 'x'.repeat(CRM.NOTES_MAX + 1) }), '2026-12-09', 'ana-a'), /This debrief is too long to show here\. Open the file: /);
 });
 
 test('a debrief never reaches the agent: read tools and every agent view leave its text out', async () => {
@@ -91,4 +93,21 @@ test('nothing in the debrief modules writes', async () => {
     const src = readFileSync(new URL(p, import.meta.url), 'utf8');
     assert.ok(!/\b(write\w*|commit\w*|fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|postMessage|import\(|sg\.vfs)\b|\.(json|readBack|freshen)\(/.test(src.replace(/^\/\/.*$/gm, '')), `${p} has no write or network call`);
   }
+});
+
+test('R39-1a: open questions as their own block, other files by name, status from state, no memo said', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const f = { ...base(),
+    'days/2026-12-09/people/go-g/record.json': rec('go-g', '2026-12-09', { source: undefined, status: 'free text here', status_state: 'on-hold' }),
+    'days/2026-12-09/people/go-g/notes.md': '## Met\nAt the stand. QQ-BODY\n\n## Open questions for Dinis\n- Which one? QQ-QUESTION\n\n# Later\nafter QQ-AFTER',
+    'days/2026-12-09/people/go-g/linkedin.md': 'not shown QQ-SECRET', 'days/2026-12-09/people/go-g/card.json': j({ a: 1 }), 'days/2026-12-09/people/go-g/carousel/slide-1.png': 'x' };
+  const v = CRM.readVault(f), h = DBV.debriefPage(v, '2026-12-09', 'go-g');
+  const deb = h.split('id="debrief-h"')[1].split('</section>')[0], oq = h.split('id="oq-h"')[1].split('</section>')[0];
+  assert.ok(deb.includes('QQ-BODY') && deb.includes('QQ-AFTER') && !deb.includes('QQ-QUESTION'));
+  assert.ok(oq.includes('QQ-QUESTION') && /Open questions for you/.test(h));
+  assert.ok(!h.includes('QQ-SECRET'), 'other files by name only');
+  assert.match(h, /<h2 id="of-h">Other files<\/h2><ul class="small"><li><code>card\.json<\/code> <span class="muted">\(data\)<\/span><\/li><li><code>carousel\/slide-1\.png<\/code> <span class="muted">\(picture\)<\/span><\/li><li><code>linkedin\.md<\/code> <span class="muted">\(text\)<\/span><\/li><\/ul>/);
+  assert.match(h, /Status: on hold\./); assert.ok(!h.includes('free text here'), 'the state wins over the free text');
+  assert.match(h, /No memo linked to this debrief\./);
+  assert.equal(DB.debrief(CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09', { status_state: 'bogus' }) }), '2026-12-09', 'ana-a').status_state, '', 'an unknown state is not shown');
 });

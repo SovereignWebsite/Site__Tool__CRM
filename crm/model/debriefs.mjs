@@ -11,6 +11,29 @@ const NOTES = /^days\/(\d{4}-\d{2}-\d{2})\/people\/([a-z0-9][a-z0-9-]{0,63})\/no
 export const HIDDEN = /[​-‏‪-‮⁠⁦-⁩﻿]/g;
 const str = (x, n = 300) => (typeof x === 'string' ? x.slice(0, n) : '');
 const READ = new WeakMap();
+// Ontology 0.4.0 (cl-8.crm.ontologist, Site__Agent__Ontologist b1d238a): an optional status_state next to the free-text status.
+export const STATES = ['new', 'captured', 'met', 'drafted', 'approved', 'sent', 'replied', 'agreed', 'on-hold', 'handed-over'];
+// The person's other files that day (linkedin.md, journalist.md, card.json, slides, a carousel...): names and kinds only,
+// never their text (ux gen 1, 15:19 UTC). record.json and notes.md are the debrief itself.
+const KIND = [[/\.md$/, 'text'], [/\.json$/, 'data'], [/\.pdf$/, 'PDF'], [/\.(png|jpe?g|gif|webp|svg)$/i, 'picture']];
+function otherFiles(v, d) {
+  const pre = `days/${d.date}/people/${d.slug}/`;
+  return Object.keys(v.day_files || {}).filter((p) => p.startsWith(pre)).map((p) => p.slice(pre.length)).filter((n) => n !== 'record.json' && n !== 'notes.md').sort()
+    .map((name) => ({ name, kind: (KIND.find(([re]) => re.test(name)) || [null, 'file'])[1] }));
+}
+// notes.md split for the page (ux gen 1, 15:19 UTC): its "Open questions for Dinis" section shows as its own block; the
+// rest is the debrief, whole (ontology 0.3.0: never split into entries).
+export function splitQuestions(t) {
+  const lines = String(t || '').split('\n'), out = [], q = [];
+  let inQ = 0;
+  for (const l of lines) {
+    const h = /^(#{1,6})\s+(.*)$/.exec(l);
+    if (h && /^open questions\b/i.test(h[2].trim())) { inQ = h[1].length; continue; }
+    if (inQ && h && h[1].length <= inQ) inQ = 0;
+    (inQ ? q : out).push(l);
+  }
+  return { debrief: out.join('\n').trim(), questions: q.join('\n').trim() };
+}
 
 // Every debrief in the vault, by day and slug. A record that cannot be read, or one that is not bh.person/1, is kept
 // with its error so the page says so (never dropped); a notes.md without a record is a debrief with no header.
@@ -51,7 +74,9 @@ function row(v, d) {
     name: str(r.name, 200) || str(person?.name, 200) || d.slug, role: str(r.role, 200), org_text: str(r.org, 200),
     status: str(r.status, 300), by: str(r.added_by, 100), at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str(r.added_at, 40)) ? str(r.added_at, 40) : '',
     memo, hold, error: d.error, text: d.text, textError: d.textError,
-    links: { person: person ? { id: person.id, name: str(person.name, 200) || person.id } : null, org: org ? { id: org.id, name: str(org.name, 200) || org.id } : null, lead: lead ? { org: lead.org, stage: str(String(lead.stage ?? ''), 60) } : null },
+    status_state: STATES.includes(r.status_state) ? r.status_state : '',
+    links: { person: person ? { id: person.id, name: str(person.name, 200) || person.id } : null, org: org ? { id: org.id, name: str(org.name, 200) || org.id } : null, lead: lead ? { org: lead.org, stage: str(String(lead.stage ?? ''), 60), next_step: str(lead.next_step, 300), next_step_due: DAY.test(str(lead.next_step_due, 10)) ? str(lead.next_step_due, 10) : '' } : null },
+    other: otherFiles(v, d),
   };
 }
 
