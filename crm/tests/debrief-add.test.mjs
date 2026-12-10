@@ -64,7 +64,7 @@ test('R39-0c: signatures: "You added" only on this browser\'s key with a passing
   assert.equal(new TextDecoder().decode(canonicalBytes(base)).slice(-1), '\n');
   const mine = await signWith(me, { ...base, signer: me.fp });
   assert.equal((await ADD.additionState(mine, ctx())).state, 'mine');
-  assert.equal(ADD.stateWords({ state: 'mine' }).head, 'You added');
+  assert.equal(ADD.stateWords({ state: 'mine' }).head, 'You added this');
   // A changed text, a signer field naming my key over another key's signature, a stranger's key carried in the record.
   assert.equal((await ADD.additionState({ ...mine, text: 'changed' }, ctx())).state, 'bad');
   const forged = await signWith(stranger, { ...base, signer: me.fp });
@@ -112,7 +112,18 @@ test('R39-0c: the form and the confirm step: text shown whole and escaped, hidde
   assert.doesNotMatch(DBV.debriefPage(v, '2026-12-09', 'ana-a'), /Add a detail/, 'no block unless the app gives one');
   const c = ADD.confirmHtml({ text: 'line one\n<script>x</script>‮evil', signer: 'sha256:0123456789abcdef', at: AT });
   assert.match(c, /<pre class="add-text" tabindex="0">line one\n&lt;script&gt;x&lt;\/script&gt;‮evil<\/pre>/);
-  assert.match(c, /1 character that do not show \(line 2\)/); assert.match(c, /sha256:0123456789abcdef at 09:12 UTC on 2026-12-11/);
+  assert.match(c, /1 character that do not show \(line 2\)/); assert.match(c, /^<p>This is added as you wrote it:<\/p>/);
+  assert.match(c, /It is a new file, signed by this browser's key sha256:0123456789abcdef; nothing in the debrief changes, and it cannot be changed or removed afterwards\./);
+  // ux gen 2 A1 to A6 (16:02 UTC).
+  assert.equal(ADD.countLine(''), 'Write something to add.'); assert.equal(ADD.countLine('é'.repeat(1200)), '1,200 of 16,000 characters');
+  assert.equal(ADD.countLine('x'.repeat(16002)), 'Too long by 2 characters. Shorten it to add.');
+  assert.equal(ADD.canAdd('  '), false); assert.equal(ADD.canAdd('x'.repeat(16001)), false); assert.equal(ADD.canAdd('ok'), true);
+  assert.match(form, /<label for="add-text">What to add to this debrief<\/label>/); assert.match(form, /cannot be changed or removed afterwards/);
+  assert.match(ADD.formFor(v, '2026-12-09', 'ana-a', ''), /<button type="submit" disabled>/);
+  const w = ADD.addWords({ at: AT, signer: 'sha256:0123456789abcdef' });
+  assert.deepEqual([w.go, w.back, w.done], ['Add it', 'Go back and edit', 'Added at 09:12 UTC on 2026-12-11, signed by this browser\'s key sha256:0123456789abcdef.']);
+  assert.equal(w.fail('Not saved: the vault service did not answer. Nothing was written.'), 'Could not add this detail: the vault service did not answer. Nothing was written; what you wrote is still in the box.');
+  assert.throws(() => ADD.additionFile(v, { date: '2026-12-09', slug: 'ana-a', text: 'x'.repeat(16001), by: 'O', at: AT, stem: STEM, signer: 'sha256:0123456789abcdef' }), /Too long by 1 character\. Shorten it to add\./);
 });
 
 test('R39-0c: the text stays out of storage, logs, the network, Ask and the agent (A5)', async () => {

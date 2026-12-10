@@ -845,14 +845,14 @@ function pendingPanel() {
   ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
   ${MODE === 'vault' && !blocked && TOKEN ? `<p class="small muted" id="w-using">${esc(TK.usingLine(TOKEN_WHERE))} <button type="button" id="w-forget" class="quiet">Forget it</button></p>` : ''}
   ${MODE === 'vault' && !blocked && !TOKEN ? `<p class="warn" id="w-readonly">${esc(CV_.READ_ONLY_LINE)} If you have an access token, enter it to write.</p><label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>` : ''}
-  <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
+  <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>${esc(PENDING.words?.go || 'Write it')}</button> <button type="button" id="w-cancel" class="quiet">${esc(PENDING.words?.back || 'Cancel')}</button></p>
   <p id="w-status" class="muted" role="status"></p></section>`;
   return `<section class="pending" id="pending"><h2 tabindex="-1">${esc(PENDING.title)}</h2>
   <p>${PENDING.files.length === 1 ? 'This file' : `These ${PENDING.files.length} files`} will be written to ${where}:</p>${files}
   ${blocked ? `<p class="warn">Cannot write: ${esc(blocked)}.</p>` : ''}
   ${MODE === 'vault' && !blocked && TOKEN ? `<p class="small muted" id="w-using">${esc(TK.usingLine(TOKEN_WHERE))} <button type="button" id="w-forget" class="quiet">Forget it</button></p>` : ''}
   ${MODE === 'vault' && !blocked && !TOKEN ? `<p class="warn" id="w-readonly">${esc(CV_.READ_ONLY_LINE)} If you have an access token, enter it to write.</p><label>SG/Send access token, for this write <input id="w-token" type="password" spellcheck="false"></label>` : ''}
-  <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>Write it</button> <button type="button" id="w-cancel" class="quiet">Cancel</button></p>
+  <p><button type="button" id="w-go"${blocked ? ' disabled' : ''}>${esc(PENDING.words?.go || 'Write it')}</button> <button type="button" id="w-cancel" class="quiet">${esc(PENDING.words?.back || 'Cancel')}</button></p>
   <p id="w-status" class="muted" role="status"></p></section>`;
 }
 
@@ -866,8 +866,8 @@ const askLink = (thread, org, person) => ask('Link this thread?', () => [linkFil
 const askUnlink = (thread) => ask('Remove this link?', () => [{ path: `crm/links/${thread}.json`, text: null }]);
 
 async function doPending() {
-  const st = (t, bad) => { $('#w-status').textContent = t; $('#w-status').className = bad ? 'warn' : 'muted'; };
   const p = PENDING;
+  const st = (t, bad) => { $('#w-status').textContent = bad && p?.words?.fail ? p.words.fail(t) : t; $('#w-status').className = bad ? 'warn' : 'muted'; };
   if (p.files.some((f) => f.create && FILES[f.path] != null)) return st(ADD_EXISTS, true); // R39-0c: create only (A2)
   if (MODE === 'vault') {
     const { token, source } = TK.pickToken({ held: TOKEN, saved: TOKEN ? '' : await ME.savedToken().catch(() => ''), typed: $('#w-token')?.value });
@@ -899,6 +899,7 @@ async function doPending() {
     st('Saved. Checking what the vault holds now…');
     const wrong = WR.mismatches(written, await readBack(CRMV, written).catch(() => ({})));
     WRITE_RESULT = { ...WR.writeResult({ ok: true, at: new Date(), wrong }), page: p.from || pagePath() };
+    if (!wrong.length && p.words?.done) WRITE_RESULT.text = p.words.done; // ux A5
     // It went through: a typed token is kept, sealed to this browser's key (never in a file or a vault), and used from now on.
     const id = source === 'typed' ? await existingIdentity().catch(() => null) : null;
     const plan = TK.keepPlan({ source, ok: true, canSeal: !!id });
@@ -1458,6 +1459,7 @@ async function copyPicture(imgEl) {
 // R39-0c: "Add a detail" signs the record (passkey step, C5), then the usual confirm step shows the text whole (A3) and
 // the usual write path writes one new file, created only (A2). Each signed addition shown is checked here (C4, A6).
 const ADD_EXISTS = 'Not written: a file is already at that place. Nothing was written.';
+window.addEventListener('beforeunload', (ev) => { if (String($('#add-text')?.value || '').trim()) { ev.preventDefault(); ev.returnValue = 'Leave without adding? What you wrote is not kept.'; } });
 function wireAdd() {
   $('#add-detail')?.addEventListener('submit', async (ev) => {
     ev.preventDefault(); const f = ev.target, err = $('#add-error'), text = $('#add-text').value;
@@ -1469,8 +1471,11 @@ function wireAdd() {
       err.className = 'muted'; err.textContent = 'Signing with this browser\'s key…';
       const signed = await ME.signRecord(record);
       ask('Add this detail to the debrief?', () => ({ files: [{ path, text: ADD.additionText(signed), create: true }] }), ADD.confirmHtml(signed));
-    } catch (e) { err.className = 'warn'; err.textContent = 'Not added: ' + e.message; }
+      if (PENDING) PENDING.words = ADD.addWords(signed); // ux A4 to A6
+    } catch (e) { err.className = 'warn'; err.textContent = `Could not add this detail: ${String(e.message).replace(/\.$/, '')}. Nothing was written; what you wrote is still in the box.`; }
   });
+  // ux A1, A3: a live count, the button off when empty or too long; A7: leaving the tab with text in the box asks first.
+  $('#add-text')?.addEventListener('input', (ev) => { const t = ev.target.value; ADD_KEEP = { ref: `days/${ev.target.form.dataset.date}/people/${ev.target.form.dataset.slug}`, text: t }; $('#add-count').textContent = ADD.countLine(t); $('#add-detail button[type=submit]').disabled = !ADD.canAdd(t); });
   // R39-0d: "Ask the researcher", the same way (B1, D4): sign, the usual confirm with the question whole, one new file.
   $('#ask-research')?.addEventListener('submit', async (ev) => {
     ev.preventDefault(); const f = ev.target, err = $('#ask-error'), what = $('#ask-what').value;

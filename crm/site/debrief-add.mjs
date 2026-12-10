@@ -20,6 +20,12 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/, SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/, FP = /^sh
 export const STEM = /^\d{8}t\d{6}z-[0-9a-f]{8}$/; // e.g. 20261211t091200z-1a2b3c4d
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const bytes = (t) => new TextEncoder().encode(String(t)).length;
+// ux gen 2 A1 (16:02 UTC): the box counts characters, 16,000 at most; the 16 KB byte cap (A3) still holds underneath.
+export const ADD_CHARS = 16000;
+const over = (n) => `Too long by ${n.toLocaleString('en-GB')} ${n === 1 ? 'character' : 'characters'}. Shorten it to add.`;
+export const chars = (t) => [...String(t || '')].length;
+export function countLine(t) { const n = chars(t); return n > ADD_CHARS ? over(n - ADD_CHARS) : !String(t || '').trim() ? 'Write something to add.' : `${n.toLocaleString('en-GB')} of 16,000 characters`; }
+export const canAdd = (t) => !!String(t || '').trim() && chars(t) <= ADD_CHARS;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // The file stem: the UTC time (to the second) and 8 hex characters from the browser's random source.
@@ -71,6 +77,7 @@ export function additionFile(v, { date, slug, text, by, at, stem, signer }) {
   if (!FP.test(String(signer || ''))) throw new Error('Log in first, on the You page: a detail is signed by this browser\'s key.');
   const t = typeof text === 'string' ? text.replace(/\r\n?/g, '\n') : '';
   if (!t.trim()) throw new Error('Write the detail first.');
+  if (chars(t) > ADD_CHARS) throw new Error(over(chars(t) - ADD_CHARS));
   if (bytes(t) > ADDITION_MAX) throw new Error('This detail is over 16 KB. Make it shorter.');
   const ref = `days/${date}/people/${slug}`, path = `${ref}/added/${stem}.json`;
   if ((v.day_files || {})[path] !== undefined) throw new Error('A detail with this name is already here. Nothing was changed.');
@@ -82,20 +89,24 @@ export const additionText = (signed) => JSON.stringify(signed, null, 2) + '\n';
 // What the confirm step shows above the file: the text whole, hidden characters said, who signs and when (A3).
 export function confirmHtml(record) {
   const h = hiddenChars(record.text);
-  return `<p>This detail is added to the debrief, as you wrote it:</p><pre class="add-text" tabindex="0">${esc(record.text)}</pre>
+  return `<p>This is added as you wrote it:</p><pre class="add-text" tabindex="0">${esc(record.text)}</pre>
   ${h.count ? `<p class="warn small">It has ${h.count} ${h.count === 1 ? 'character' : 'characters'} that do not show (line${h.lines.length > 1 ? 's' : ''} ${h.lines.join(', ')}). Check it before you add it.</p>` : ''}
-  <p class="small muted">Signed by this browser's key ${esc(record.signer)} at ${esc(record.at.slice(11, 16))} UTC on ${esc(record.at.slice(0, 10))}. It is a new file; nothing in the debrief changes.</p>`;
+  <p class="small muted">It is a new file, signed by this browser's key ${esc(record.signer)}; nothing in the debrief changes, and it cannot be changed or removed afterwards.</p>`;
 }
+// ux A4 to A6: the confirm step's buttons, the line after saving, and a failed save in its words.
+export const addWords = (record) => ({ go: 'Add it', back: 'Go back and edit',
+  done: `Added at ${record.at.slice(11, 16)} UTC on ${record.at.slice(0, 10)}, signed by this browser's key ${record.signer}.`,
+  fail: (t) => String(t).replace(/^Not saved: (.*)\. Nothing was written\.$/, 'Could not add this detail: $1. Nothing was written; what you wrote is still in the box.') });
 // The "Add a detail" block (only where the vault can be changed: app.js decides). keep: text kept in memory after a
 // cancel or a failed save, put back in the box.
 export function addForm(d, keep = '') {
   return `<section aria-labelledby="add-h" class="add-detail"><h2 id="add-h">Add a detail</h2>
-  <form id="add-detail" data-date="${esc(d.date)}" data-slug="${esc(d.slug)}"><label for="add-text">What to add to this debrief (16 KB at most)</label>
-  <textarea id="add-text" rows="4" maxlength="16384" spellcheck="true">${esc(keep)}</textarea>
-  <p class="small muted">It is signed by this browser's key and kept as its own file next to the debrief.</p>
-  <p><button type="submit">Add this detail</button></p><p id="add-error" class="warn" role="alert"></p></form></section>`;
+  <form id="add-detail" data-date="${esc(d.date)}" data-slug="${esc(d.slug)}"><label for="add-text">What to add to this debrief</label>
+  <textarea id="add-text" rows="4" spellcheck="true" aria-describedby="add-count add-hint">${esc(keep)}</textarea>
+  <p id="add-count" class="small muted" aria-live="polite">${esc(countLine(keep))}</p>
+  <p id="add-hint" class="small muted">It is signed by this browser's key and kept as its own file next to the debrief. It cannot be changed or removed afterwards.</p>
+  <p><button type="submit"${canAdd(keep) ? '' : ' disabled'}>Add this detail</button></p><p id="add-error" class="warn" role="alert"></p></form></section>`;
 }
-
 // One addition's signature, in words. rec: the record as read; mine: { fp, sign } of this browser or null;
 // keyFor(fp): a trusted { sign, label } or null; verify(rec, signPem): keys.js verifyStatement.
 // state: 'mine' | 'checked' | 'unchecked' | 'bad' | 'unsigned'.
@@ -111,9 +122,9 @@ export async function additionState(rec, { stem, ref, mine = null, keyFor = asyn
 export function stateWords(s, by = '', kind = 'addition') {
   if (kind === 'ask') { const w = stateWords(s, by); return { ...w, head: s.state === 'mine' ? 'You asked' : '' }; }
   switch (s.state) {
-    case 'mine': return { head: 'You added', line: 'Signed by this browser\'s key; the signature checks.' };
+    case 'mine': return { head: 'You added this', line: 'Signed by this browser\'s key; the signature checks.' };
     case 'checked': return { head: `Added by ${by}`, line: `Signed by ${s.label || 'a key you trust'} (${s.fp}); the signature checks.` };
-    case 'unchecked': return { head: `Added by ${by}`, line: `Signed by ${s.fp}; not checked: this browser does not know that key.` };
+    case 'unchecked': return { head: `Added by ${by}`, line: `Says it was signed by ${s.fp}; not checked: this browser does not know that key.` };
     case 'bad': return { head: `Added by ${by}`, line: 'The signature does not check: who added this is not known, and it may have been changed.' };
     default: return { head: `Added by ${by}`, line: 'Not signed: who added this is not checked.' };
   }

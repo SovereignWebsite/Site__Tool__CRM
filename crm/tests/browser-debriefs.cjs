@@ -79,9 +79,13 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'an ask sits in the page, not over it (was class ask, the Ask drawer\'s fixed panel)', (await p.locator('li.research-ask').evaluate((e) => getComputedStyle(e).position)) === 'static');
       check(tag, 'axe, add form', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       const TEXT = 'Met again at the stand.\nLikes <b>tea</b> ZZ-BROWSER-ADD-9917';
-      await p.fill('#add-text', TEXT); await p.click('#add-detail button[type=submit]');
+      check(tag, 'empty box: button off, its line (ux A3)', (await p.locator('#add-detail button[type=submit]').isDisabled()) && (await p.locator('#add-count').textContent()) === 'Write something to add.');
+      await p.fill('#add-text', TEXT);
+      check(tag, 'live count (ux A1)', (await p.locator('#add-count').textContent()) === `${[...TEXT].length} of 16,000 characters` && !(await p.locator('#add-detail button[type=submit]').isDisabled()));
+      await p.click('#add-detail button[type=submit]');
       await p.waitForSelector('#pending pre.add-text');
       check(tag, 'confirm shows the text whole', (await p.locator('#pending pre.add-text').textContent()) === TEXT);
+      check(tag, 'confirm buttons (ux A4)', (await p.locator('#w-go').textContent()) === 'Add it' && (await p.locator('#w-cancel').textContent()) === 'Go back and edit');
       check(tag, 'axe, confirm', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.click('#w-go');
       await p.waitForFunction(() => [...document.querySelectorAll('[data-addhead]')].some((e) => e.textContent.startsWith('You added')), null, { timeout: 10000 }).catch(() => {});
