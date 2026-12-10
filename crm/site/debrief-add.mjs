@@ -130,11 +130,21 @@ export async function additionState(rec, { stem, ref, mine = null, keyFor = asyn
   if (!k?.sign) return { state: 'unchecked', fp: rec.signer };
   return (await check(k.sign)) ? { state: 'checked', fp: rec.signer, label: String(k.label || '').slice(0, 80) } : { state: 'bad' };
 }
-export function stateWords(s, by = '', kind = 'addition') {
-  if (kind === 'ask') { const w = stateWords(s, by); return { ...w, head: s.state === 'mine' ? 'You asked this' : '' }; }
+// The heading and the line under it. Only "mine" and "checked" name who: "mine" from this browser's key, "checked" from
+// the trusted key's label, never the record's own by (crm.security R39-0c-2, R39-0d2-1); every other state says the record
+// claims it. When checked and the record's by is not the label, the line ends "It says: <by>." For asks the head is
+// whole, with when in it; for additions the caller adds ", <when>".
+const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+export function stateWords(s, by = '', kind = 'addition', when = '') {
+  if (kind === 'ask') {
+    const w = stateWords(s, by), who = s.label || 'a key you trust';
+    const head = s.state === 'mine' ? `You asked this, ${when}` : s.state === 'checked' ? `Asked ${when} by ${who}` : `Asked ${when}; says it was asked by ${by}`;
+    return { head, line: w.line.replace('who added this', 'who asked this') };
+  }
+  const who = s.label || 'a key you trust', says = by && !sameName(by, s.label) ? ` It says: ${by}.` : '';
   switch (s.state) {
     case 'mine': return { head: 'You added this', line: 'Signed by this browser\'s key; the signature checks.' };
-    case 'checked': return { head: `Added by ${s.label || 'a key you trust'}`, line: `Signed by ${s.label || 'a key you trust'} (${s.fp}); the signature checks.` };
+    case 'checked': return { head: `Added by ${who}`, line: `Signed by ${who} (${s.fp}); the signature checks.${says}` };
     case 'unchecked': return { head: `Says it was added by ${by}`, line: `Says it was signed by ${s.fp}; not checked: this browser does not know that key.` };
     case 'bad': return { head: `Says it was added by ${by}`, line: 'The signature does not check: who added this is not known, and it may have been changed.' };
     default: return { head: `Says it was added by ${by}`, line: 'Not signed: who added this is not checked.' };

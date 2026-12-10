@@ -1498,10 +1498,10 @@ function wireAdd() {
     for (const a of ADD.shownAdditions(V, els.map((el) => el.dataset.addcheck))) {
       const s = await ADD.additionState(a.rec, { stem: a.stem, ref: a.ref, mine, keyFor: (fp) => ME.signerKey(fp, keys), verify: ME.verifyRecord });
       const head = document.querySelector(`[data-addhead="${CSS.escape(a.path)}"]`), isAsk = head?.dataset.kind === 'ask';
-      const w = ADD.stateWords(s, String(a.rec.by || '').slice(0, 100) || 'someone not named', isAsk ? 'ask' : 'addition');
+      const w = ADD.stateWords(s, String(a.rec.by || '').slice(0, 100) || 'someone not named', isAsk ? 'ask' : 'addition', head?.dataset.when || '');
       const el = els.find((x) => x.dataset.addcheck === a.path);
       if (el) { el.textContent = w.line; el.className = s.state === 'bad' ? 'small warn' : 'small muted'; }
-      if (head && w.head) head.textContent = `${w.head}, ${head.dataset.when}`;
+      if (head && w.head) head.textContent = isAsk ? w.head : `${w.head}, ${head.dataset.when}`;
     }
   })().catch(() => { for (const el of els) { el.textContent = 'The signature could not be checked here.'; el.className = 'small warn'; } });
 }

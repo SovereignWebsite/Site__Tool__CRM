@@ -175,14 +175,38 @@ test('R39-0d: reading asks: signed checks, "You asked" only on this browser\'s k
   assert.deepEqual(d.since.bad.map((b) => b.why).sort(), ['it is signed, but what was signed does not name this debrief, its file and its signer', 'its id is not its file name']);
   const ctx = { stem: STEM, ref, mine: { fp: me.fp, sign: me.sign }, keyFor: async () => null, verify: verifyStatement };
   assert.equal((await ADD.additionState(mine, ctx)).state, 'mine');
-  assert.equal(ADD.stateWords({ state: 'mine' }, 'O', 'ask').head, 'You asked this');
-  assert.equal(ADD.stateWords({ state: 'unchecked', fp: stranger.fp }, 'O', 'ask').head, '', 'others keep "Asked ... by"');
+  assert.equal(ADD.stateWords({ state: 'mine' }, 'O', 'ask', '11 Dec 09:12').head, 'You asked this, 11 Dec 09:12');
+  assert.equal(ADD.stateWords({ state: 'unchecked', fp: stranger.fp }, 'O', 'ask', '11 Dec 09:12').head, 'Asked 11 Dec 09:12; says it was asked by O');
   assert.equal((await ADD.additionState(await signWith(stranger, body), ctx)).state, 'bad', 'naming my key is not enough');
   assert.equal((await ADD.additionState({ ...mine, what: 'changed' }, ctx)).state, 'bad');
   const DBV = await import('../site/debriefs-view.mjs'), h = DBV.debriefPage(read(f), '2026-12-09', 'ana-a');
   assert.match(h, new RegExp(`data-addcheck="${A}${STEM}\\.json"`)); assert.match(h, /data-kind="ask"/);
   assert.match(h, /This text has 1 character that does not show, on line 1\./, 'D1: hidden characters said');
   assert.deepEqual(ADD.shownAdditions(read(f), [`${A}${STEM}.json`]).map((x) => [x.stem, x.ref]), [[STEM, ref]]);
+});
+
+test('R39-0d3: a record signed by a trusted key with by "Dinis Cruz" never heads as his; the label leads, the claim is said (crm.security R39-0c-2, R39-0d2-1)', async () => {
+  const mate = await keyPair(), me = await keyPair();
+  const ref = 'days/2026-12-09/people/ana-a', W = '11 Dec 09:12';
+  const add = await signWith(mate, { schema: 'bh.addition/1', id: STEM, debrief: ref, by: 'Dinis Cruz', at: AT, text: 'Made up.', signer: mate.fp });
+  const ask = await signWith(mate, { schema: 'bh.research-ask/1', id: STEM, debrief: ref, what: 'Made up?', created: AT, by: 'Dinis Cruz', signer: mate.fp });
+  const ctx = { stem: STEM, ref, mine: { fp: me.fp, sign: me.sign }, keyFor: async (fp) => (fp === mate.fp ? { sign: mate.sign, label: 'Made-up Teammate' } : null), verify: verifyStatement };
+  for (const rec of [add, ask]) assert.equal((await ADD.additionState(rec, ctx)).state, 'checked');
+  const s = await ADD.additionState(add, ctx);
+  const a = ADD.stateWords(s, 'Dinis Cruz'), q = ADD.stateWords(await ADD.additionState(ask, ctx), 'Dinis Cruz', 'ask', W);
+  assert.equal(a.head, 'Added by Made-up Teammate'); assert.equal(q.head, `Asked ${W} by Made-up Teammate`);
+  for (const w of [a, q]) { assert.doesNotMatch(w.head, /Dinis Cruz/); assert.match(w.line, /the signature checks\. It says: Dinis Cruz\.$/); }
+  assert.doesNotMatch(ADD.stateWords(s, 'made-up teammate ').line, /It says/, 'no "It says" when by is the label');
+  // Every other state says the record only claims it, for asks too; the line names an ask as asked.
+  for (const st of ['unchecked', 'bad', 'unsigned']) {
+    const w = ADD.stateWords({ state: st, fp: mate.fp }, 'Dinis Cruz', 'ask', W);
+    assert.equal(w.head, `Asked ${W}; says it was asked by Dinis Cruz`); assert.doesNotMatch(w.line, /who added/); assert.doesNotMatch(w.line, /It says/);
+  }
+  // Before the check runs, the page built for the browser says the same, never "Asked ... by Dinis Cruz".
+  const f = { ...files(), [`${ref}/research/asks/${STEM}.json`]: j(ask), [`${ref}/added/${STEM}.json`]: j(add) };
+  const DBV = await import('../site/debriefs-view.mjs'), h = DBV.debriefPage(read(f), '2026-12-09', 'ana-a');
+  assert.match(h, /Asked [^<]*; says it was asked by Dinis Cruz<\/strong>/); assert.doesNotMatch(h, /Asked [^<;]* by Dinis Cruz/);
+  assert.match(h, /Says it was added by Dinis Cruz, /); assert.doesNotMatch(h, />Added by Dinis Cruz/);
 });
 
 test('R39-0d: the form and confirm: only on person pages, question whole and escaped, hidden characters said; no cancel (B6)', async () => {
