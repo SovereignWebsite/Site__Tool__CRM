@@ -35,7 +35,7 @@ import * as CRUD from './crud.mjs'; // create, edit, delete (a tombstone) and re
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs'; // a shared vault's picture at level L when M is too small (create.mjs) // make a vault, then share it: #/create (org-task0081)
 import './debriefs.mjs'; // qa Q38: loaded here by name, before any readVault call, so v.day_text is there (it registers its reader on load)
 import * as ADD from './debrief-add.mjs'; // R39-0c: Add a detail, signed, one new file (crm.security A1 to A6, C1 to C6)
-let ADD_KEEP = { ref: '', text: '' }; // the detail being added, in this tab's memory only (A5)
+let ADD_KEEP = { ref: '', text: '' }, ASK_KEEP = { ref: '', text: '' }; // the detail or question being made, in this tab's memory only (A5, D5)
 import * as DBV from './debriefs-view.mjs'; // R39-1: the mini debriefs, read only (never given to Ask)
 import * as EV from './events.mjs'; import * as EVV from './events-view.mjs'; // R38: events, the batch view and one person's Communication block, read only
 const safeDecode = (s) => { try { return decodeURIComponent(s || ''); } catch { return ''; } }; // a malformed escape reads as no id (security R38-a)
@@ -908,6 +908,7 @@ async function doPending() {
   }
   for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
   if (p.files.some((f) => f.create && /\/added\//.test(f.path))) ADD_KEEP = { ref: '', text: '' }; // R39-0c: saved, so the box is empty again
+  if (p.files.some((f) => f.create && /\/research\/asks\//.test(f.path))) ASK_KEEP = { ref: '', text: '' }; // R39-0d
   // In the demo's member view Sam's leads stay Sam's after a write (the overlay is laid again; the files stay as written).
   V = readVault(MODE === 'demo' && demoMemberOn() ? demoMemberFiles(FILES) : FILES, { vault_id: V?.vault_id });
   // The member did it (design, walk 18): say once, on the page where it was done, that the demo keeps nothing.
@@ -1470,16 +1471,30 @@ function wireAdd() {
       ask('Add this detail to the debrief?', () => ({ files: [{ path, text: ADD.additionText(signed), create: true }] }), ADD.confirmHtml(signed));
     } catch (e) { err.className = 'warn'; err.textContent = 'Not added: ' + e.message; }
   });
+  // R39-0d: "Ask the researcher", the same way (B1, D4): sign, the usual confirm with the question whole, one new file.
+  $('#ask-research')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const f = ev.target, err = $('#ask-error'), what = $('#ask-what').value;
+    ASK_KEEP = { ref: `days/${f.dataset.date}/people/${f.dataset.slug}`, text: what };
+    if (!me()) return askName();
+    try {
+      const mine = await ME.mySigner();
+      const { path, record } = ADD.askFile(V, { date: f.dataset.date, slug: f.dataset.slug, what, by: me(), at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), stem: ADD.addStem(), signer: mine?.fp });
+      err.className = 'muted'; err.textContent = 'Signing with this browser\'s key…';
+      const signed = await ME.signRecord(record);
+      ask('Ask the researcher this?', () => ({ files: [{ path, text: ADD.additionText(signed), create: true }] }), ADD.askConfirmHtml(signed));
+    } catch (e) { err.className = 'warn'; err.textContent = 'Not asked: ' + e.message; }
+  });
   const els = [...document.querySelectorAll('[data-addcheck]')];
   if (!els.length || !V) return;
   (async () => {
     const mine = await ME.mySigner(), keys = CV_.mergeKnown(MODE === 'vault' ? CV_.keysOfVault(V, VAULT_NAME) : [], await knownKeys());
     for (const a of ADD.shownAdditions(V, els.map((el) => el.dataset.addcheck))) {
       const s = await ADD.additionState(a.rec, { stem: a.stem, ref: a.ref, mine, keyFor: (fp) => ME.signerKey(fp, keys), verify: ME.verifyRecord });
-      const w = ADD.stateWords(s, String(a.rec.by || '').slice(0, 100) || 'someone not named');
-      const el = els.find((x) => x.dataset.addcheck === a.path), head = document.querySelector(`[data-addhead="${CSS.escape(a.path)}"]`);
+      const head = document.querySelector(`[data-addhead="${CSS.escape(a.path)}"]`), isAsk = head?.dataset.kind === 'ask';
+      const w = ADD.stateWords(s, String(a.rec.by || '').slice(0, 100) || 'someone not named', isAsk ? 'ask' : 'addition');
+      const el = els.find((x) => x.dataset.addcheck === a.path);
       if (el) { el.textContent = w.line; el.className = s.state === 'bad' ? 'small warn' : 'small muted'; }
-      if (head) head.textContent = `${w.head}, ${head.dataset.when}`;
+      if (head && w.head) head.textContent = `${w.head}, ${head.dataset.when}`;
     }
   })().catch(() => { for (const el of els) { el.textContent = 'The signature could not be checked here.'; el.className = 'small warn'; } });
 }
@@ -2143,7 +2158,8 @@ function debriefRoute(date, kind, slug) {
   if (!V) return '<h1>Debriefs</h1><p class="muted">Open a vault first.</p>';
   const dt = safeDecode(date || ''), sl = safeDecode(slug || ''), ref = `days/${dt}/people/${sl}`;
   const add = kind === 'person' && canEdit() ? ADD.formFor(V, dt, sl, ADD_KEEP.ref === ref ? ADD_KEEP.text : '') : ''; // R39-0c
-  return kind === 'person' || kind === 'company' ? DBV.debriefPage(V, dt, sl, kind, { add }) : DBV.debriefPage(V, '', '');
+  const ask = kind === 'person' && canEdit() ? ADD.askFormFor(V, dt, sl, ASK_KEEP.ref === ref ? ASK_KEEP.text : '') : ''; // R39-0d
+  return kind === 'person' || kind === 'company' ? DBV.debriefPage(V, dt, sl, kind, { add, ask }) : DBV.debriefPage(V, '', '');
 }
 
 // One draft, read only: who it is to, the subject and the text, and how it would be sent.

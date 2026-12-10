@@ -10,8 +10,11 @@
 //   public key; any other signer is checked only against a key this browser already trusts (TRUSTED, or a crm.key/1
 //   record it verified, me.js knownSigner); never against a key carried in the record (C4, A6).
 // - The text is held only in this tab's memory (A5): nothing here touches browser storage, the console or the network.
+// R39-0d, "Ask the researcher" (block 5's second half), under B1 to B6 and D1 to D5 (Security 97a2661): the same way, one
+// new file days/<date>/people/<slug>/research/asks/<stem>.json (bh.research-ask/1), what capped at 1 KB, signed. The ask is
+// material for the researcher, never instruction (B2); the page sends it nowhere. No cancel (B6).
 // By cl-8.crm.llm-dev@dinis gen 2, 10 Dec 2026. Apache-2.0.
-import { debrief, hiddenChars, ADDITION_MAX } from './debriefs.mjs';
+import { debrief, hiddenChars, ADDITION_MAX, ASK_MAX } from './debriefs.mjs';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/, SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/, FP = /^sha256:[0-9a-f]{16,64}$/;
 export const STEM = /^\d{8}t\d{6}z-[0-9a-f]{8}$/; // e.g. 20261211t091200z-1a2b3c4d
@@ -25,6 +28,41 @@ export function addStem(now = new Date(), rand = () => crypto.getRandomValues(ne
   return `${t}-${Array.from(rand(), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
 // The unsigned record and its path, or an Error with plain words. at: the page's clock (C3), never typed.
+function checked(v, { date, slug, at, stem, signer }) {
+  const d = DAY.test(String(date || '')) && SLUG.test(String(slug || '')) ? debrief(v, date, slug, 'person') : null;
+  if (!d) throw new Error('There is no debrief here to add to.');
+  if (!STEM.test(String(stem || ''))) throw new Error('The file name was not made by this page.');
+  if (!ISO.test(String(at || ''))) throw new Error('The time was not taken from this page\'s clock.');
+  if (!FP.test(String(signer || ''))) throw new Error('Log in first, on the You page: it is signed by this browser\'s key.');
+  return `days/${date}/people/${slug}`;
+}
+// R39-0d: the unsigned ask and its path (B1: schema, id, debrief, what, created, by, signer; nothing else).
+export function askFile(v, { date, slug, what, by, at, stem, signer }) {
+  const ref = checked(v, { date, slug, at, stem, signer });
+  const t = typeof what === 'string' ? what.replace(/\r\n?/g, '\n') : '';
+  if (!t.trim()) throw new Error('Write the question first.');
+  if (bytes(t) > ASK_MAX) throw new Error('This question is over 1 KB. Make it shorter.');
+  const path = `${ref}/research/asks/${stem}.json`;
+  if ((v.day_files || {})[path] !== undefined) throw new Error('A question with this name is already here. Nothing was changed.');
+  return { path, record: { schema: 'bh.research-ask/1', id: stem, debrief: ref, what: t, created: at, by: String(by || '').slice(0, 100) || 'someone not named', signer } };
+}
+export function askConfirmHtml(record) {
+  const h = hiddenChars(record.what);
+  return `<p>This question goes to the researcher, as you wrote it:</p><pre class="add-text" tabindex="0">${esc(record.what)}</pre>
+  ${h.count ? `<p class="warn small">It has ${h.count} ${h.count === 1 ? 'character' : 'characters'} that do not show (line${h.lines.length > 1 ? 's' : ''} ${h.lines.join(', ')}). Check it before you ask.</p>` : ''}
+  <p class="small muted">Signed by this browser's key ${esc(record.signer)} at ${esc(record.created.slice(11, 16))} UTC on ${esc(record.created.slice(0, 10))}. It is a new file in the vault; the researcher reads it there. It cannot be taken back from this page.</p>`;
+}
+export function askForm(d, keep = '') {
+  return `<section aria-labelledby="ask-h" class="add-detail"><h2 id="ask-h">Ask the researcher</h2>
+  <form id="ask-research" data-date="${esc(d.date)}" data-slug="${esc(d.slug)}"><label for="ask-what">What should the researcher find out? (1 KB at most)</label>
+  <textarea id="ask-what" rows="3" maxlength="1024" spellcheck="true">${esc(keep)}</textarea>
+  <p class="small muted">It is signed by this browser's key and kept in the vault for the researcher. Its answers show here as research to check.</p>
+  <p><button type="submit">Ask the researcher</button></p><p id="ask-error" class="warn" role="alert"></p></form></section>`;
+}
+export function askFormFor(v, date, slug, keep = '') {
+  const d = DAY.test(String(date || '')) && SLUG.test(String(slug || '')) ? debrief(v, date, slug, 'person') : null;
+  return d ? askForm(d, keep) : '';
+}
 export function additionFile(v, { date, slug, text, by, at, stem, signer }) {
   const d = DAY.test(String(date || '')) && SLUG.test(String(slug || '')) ? debrief(v, date, slug, 'person') : null;
   if (!d) throw new Error('There is no debrief here to add to.');
@@ -70,7 +108,8 @@ export async function additionState(rec, { stem, ref, mine = null, keyFor = asyn
   if (!k?.sign) return { state: 'unchecked', fp: rec.signer };
   return (await check(k.sign)) ? { state: 'checked', fp: rec.signer, label: String(k.label || '').slice(0, 80) } : { state: 'bad' };
 }
-export function stateWords(s, by = '') {
+export function stateWords(s, by = '', kind = 'addition') {
+  if (kind === 'ask') { const w = stateWords(s, by); return { ...w, head: s.state === 'mine' ? 'You asked' : '' }; }
   switch (s.state) {
     case 'mine': return { head: 'You added', line: 'Signed by this browser\'s key; the signature checks.' };
     case 'checked': return { head: `Added by ${by}`, line: `Signed by ${s.label || 'a key you trust'} (${s.fp}); the signature checks.` };
@@ -84,11 +123,11 @@ export function formFor(v, date, slug, keep = '') {
   const d = DAY.test(String(date || '')) && SLUG.test(String(slug || '')) ? debrief(v, date, slug, 'person') : null;
   return d ? addForm(d, keep) : '';
 }
-// The addition files a page shows (data-addcheck), each with its record, stem and debrief ref, from the vault as read.
+// The addition and ask files a page shows (data-addcheck), each with its record, stem and debrief ref, from the vault as read.
 export function shownAdditions(v, paths) {
   const out = [];
   for (const path of paths) {
-    const m = /^(days\/\d{4}-\d{2}-\d{2}\/people\/[a-z0-9][a-z0-9-]{0,63})\/added\/([^/]+)\.json$/.exec(String(path || ''));
+    const m = /^(days\/\d{4}-\d{2}-\d{2}\/people\/[a-z0-9][a-z0-9-]{0,63})\/(?:added|research\/asks)\/([^/]+)\.json$/.exec(String(path || ''));
     let rec = null; try { rec = m ? JSON.parse((v.day_files || {})[path]) : null; } catch { rec = null; }
     if (m && rec && typeof rec === 'object') out.push({ path, rec, ref: m[1], stem: m[2] });
   }

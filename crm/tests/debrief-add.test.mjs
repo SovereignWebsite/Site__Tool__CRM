@@ -130,3 +130,75 @@ test('R39-0c: the text stays out of storage, logs, the network, Ask and the agen
   const EVV = await import('../site/events-view.mjs'), EV = await import('../model/events.mjs');
   for (const g of EV.gatherings(v)) for (const o of [JSON.stringify(EVV.eventAskRecords(v, g.id)), EVV.eventPage(v, g.id, {}), EVV.eventPersonPage(v, g.id, 'ana-a', {})]) assert.ok(!String(o).includes(MARK), g.id);
 });
+
+// R39-0d, "Ask the researcher" (crm.security B1 to B6, D1 to D5, Security 97a2661). Made-up data only.
+test('R39-0d: the ask record and path: from the reader\'s own list, 1 KB, create only, exactly one new path (B1, D4)', () => {
+  const v = read(files());
+  const { path, record } = ADD.askFile(v, { date: '2026-12-09', slug: 'ana-a', what: 'Where does Ana work now?\r\n', by: 'Made-up Owner', at: AT, stem: STEM, signer: 'sha256:0123456789abcdef' });
+  assert.equal(path, `days/2026-12-09/people/ana-a/research/asks/${STEM}.json`);
+  assert.deepEqual(record, { schema: 'bh.research-ask/1', id: STEM, debrief: 'days/2026-12-09/people/ana-a', what: 'Where does Ana work now?\n', created: AT, by: 'Made-up Owner', signer: 'sha256:0123456789abcdef' });
+  const bad = (o, re) => assert.throws(() => ADD.askFile(v, { date: '2026-12-09', slug: 'ana-a', what: 'x', by: 'O', at: AT, stem: STEM, signer: 'sha256:0123456789abcdef', ...o }), re);
+  bad({ slug: '../bo-b' }, /no debrief here/); bad({ stem: '20261211T120000Z' }, /not made by this page/); bad({ at: 'now' }, /clock/);
+  bad({ what: ' ' }, /question first/); bad({ what: 'é'.repeat(513) }, /over 1 KB/); bad({ signer: '' }, /Log in first/);
+  assert.throws(() => ADD.askFile(read({ ...files(), [path]: '{}' }), { date: '2026-12-09', slug: 'ana-a', what: 'x', by: 'O', at: AT, stem: STEM, signer: 'sha256:0123456789abcdef' }), /already here/);
+  const after = Object.keys({ ...files(), [path]: '{}' }).filter((p) => !(p in files()));
+  assert.deepEqual(after, [path]); assert.ok(path.startsWith('days/2026-12-09/people/ana-a/research/asks/'));
+});
+
+test('R39-0d: reading asks: signed checks, "You asked" only on this browser\'s key, answered only by findings present (C2, C4, C6, D2)', async () => {
+  const me = await keyPair(), stranger = await keyPair();
+  const ref = 'days/2026-12-09/people/ana-a', A = `${ref}/research/asks/`;
+  const body = { schema: 'bh.research-ask/1', id: STEM, debrief: ref, what: 'Is ‮this right?', created: AT, by: 'O', signer: me.fp };
+  const mine = await signWith(me, body);
+  const f = { ...files(),
+    [A + STEM + '.json']: j(mine),
+    [A + STEM + '.reply.json']: j({ answer_findings: ['9'] }), // lists a finding that is not there (D2)
+    [A + '20261211t121000z-00000000.json']: j(mine), // a copy under another name
+    [A + '20261211t122000z-00000000.json']: j(await signWith(me, { ...body, id: '20261211t122000z-00000000', debrief: undefined })),
+    [A + '20261211T123000Z.json']: j({ schema: 'bh.research-ask/1', by: 'O', created: '2026-12-11T12:30:00Z', what: 'old form, unsigned' }),
+    [A + '20261211T124000Z.json']: j({ schema: 'bh.research-ask/1', by: 'O', created: '2026-12-11T12:40:00Z', what: 'answered one' }),
+    [`${ref}/research/1.json`]: j({ schema: 'bh.finding/1', claim: 'A made-up claim.', researcher: 'r', written_at: '2026-12-11T13:00:00Z', ask: '20261211T124000Z' }),
+  };
+  const d = DB.debrief(read(f), '2026-12-09', 'ana-a'), asks = d.since.items.filter((i) => i.kind === 'ask');
+  assert.deepEqual(asks.map((i) => [i.what, i.state, i.signed]).sort(), [['Is ‮this right?', 'taken', true], ['answered one', 'answered', false], ['old form, unsigned', 'waiting', false]]);
+  assert.deepEqual(d.since.bad.map((b) => b.why).sort(), ['it is signed, but what was signed does not name this debrief, its file and its signer', 'its id is not its file name']);
+  const ctx = { stem: STEM, ref, mine: { fp: me.fp, sign: me.sign }, keyFor: async () => null, verify: verifyStatement };
+  assert.equal((await ADD.additionState(mine, ctx)).state, 'mine');
+  assert.equal(ADD.stateWords({ state: 'mine' }, 'O', 'ask').head, 'You asked');
+  assert.equal(ADD.stateWords({ state: 'unchecked', fp: stranger.fp }, 'O', 'ask').head, '', 'others keep "Asked ... by"');
+  assert.equal((await ADD.additionState(await signWith(stranger, body), ctx)).state, 'bad', 'naming my key is not enough');
+  assert.equal((await ADD.additionState({ ...mine, what: 'changed' }, ctx)).state, 'bad');
+  const DBV = await import('../site/debriefs-view.mjs'), h = DBV.debriefPage(read(f), '2026-12-09', 'ana-a');
+  assert.match(h, new RegExp(`data-addcheck="${A}${STEM}\\.json"`)); assert.match(h, /data-kind="ask"/);
+  assert.match(h, /This text has 1 character that do not show, on line 1\./, 'D1: hidden characters said');
+  assert.deepEqual(ADD.shownAdditions(read(f), [`${A}${STEM}.json`]).map((x) => [x.stem, x.ref]), [[STEM, ref]]);
+});
+
+test('R39-0d: the form and confirm: only on person pages, question whole and escaped, hidden characters said; no cancel (B6)', async () => {
+  const v = read(files()), DBV = await import('../site/debriefs-view.mjs');
+  const form = ADD.askFormFor(v, '2026-12-09', 'ana-a', '<i>kept</i>');
+  assert.match(form, /<h2 id="ask-h">Ask the researcher<\/h2>/); assert.match(form, /&lt;i&gt;kept&lt;\/i&gt;<\/textarea>/);
+  assert.equal(ADD.askFormFor(v, '2026-12-09', 'zz-z'), '');
+  assert.match(DBV.debriefPage(v, '2026-12-09', 'ana-a', 'person', { ask: form }), /Ask the researcher/);
+  const c = ADD.askConfirmHtml({ what: 'q\n<script>x</script>‮', signer: 'sha256:0123456789abcdef', created: AT });
+  assert.match(c, /<pre class="add-text" tabindex="0">q\n&lt;script&gt;x&lt;\/script&gt;‮<\/pre>/); assert.match(c, /1 character that do not show \(line 2\)/);
+  const src = readFileSync(new URL('../site/debrief-add.mjs', import.meta.url), 'utf8') + readFileSync(new URL('../site/debriefs-view.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src.replace(/^\s*\/\/.*$/gm, ''), /cancel|withdraw/i, 'no cancel in scope (B6)');
+});
+
+test('R39-0d: the question stays out of storage, logs, the network, Ask and the agent (B2, B5, D5)', async () => {
+  const me = await keyPair(), ref = 'days/2026-12-09/people/ana-a';
+  const f = { ...files(),
+    [`${ref}/research/asks/${STEM}.json`]: j(await signWith(me, { schema: 'bh.research-ask/1', id: STEM, debrief: ref, what: `Q-${MARK}`, created: AT, by: 'O', signer: me.fp })),
+    [`${ref}/research/1.json`]: j({ schema: 'bh.finding/1', claim: `C-${MARK}`, researcher: 'r', written_at: '2026-12-11T13:00:00Z', ask: STEM, sources: [{ url: `https://news.example.com/S-${MARK}`, title: `S-${MARK}` }] }),
+  };
+  const v = read(f), now = Date.parse('2026-12-11T12:00:00Z');
+  const tools = makeReadTools({ v, crm: CRM, now, hide: (x) => x, cap: (x) => x });
+  const args = { company: { name_or_id: 'acme' }, find_person: { name: 'ana' }, due: { days: 30 } };
+  for (const t of tools) assert.ok(!String(await t.run(args[t.name] || {})).includes(MARK), t.name);
+  for (const page of CRM.VIEW_PAGES) { let t = ''; try { t = CRM.viewMarkdown(CRM.pageView(v, page, { now })); } catch {} assert.ok(!t.includes(MARK), page); }
+  const EVV = await import('../site/events-view.mjs'), EV = await import('../model/events.mjs');
+  for (const g of EV.gatherings(v)) for (const o of [JSON.stringify(EVV.eventAskRecords(v, g.id)), EVV.eventPage(v, g.id, {}), EVV.eventPersonPage(v, g.id, 'ana-a', {})]) assert.ok(!String(o).includes(MARK), g.id);
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8'), wire = app.slice(app.indexOf('function wireAdd()'), app.indexOf('function wireActions()'));
+  assert.match(wire, /#ask-research/); assert.ok(!/\b(localStorage|sessionStorage|console|fetch)\b/.test(wire));
+});

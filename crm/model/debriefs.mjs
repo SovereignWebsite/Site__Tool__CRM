@@ -163,7 +163,8 @@ export const ADDITION_MAX = 16384, ASK_MAX = 1024, CLAIM_MAX = 4096;
 const ISO_SHAPE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?Z$/;
 // qa Q35: the shape and a real time (2026-99-99T99:99Z is no time): Date.parse must give back the same date, hour and minute.
 const ISO = { test: (x) => { const t = String(x); if (!ISO_SHAPE.test(t)) return false; const d = Date.parse(t.replace(/(\.\d{3})\d+Z$/, '$1Z')); return Number.isFinite(d) && new Date(d).toISOString().slice(0, 16) === t.slice(0, 16); } };
-const UTC = /^\d{8}T\d{6}Z$|^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}(-\d{2})?Z$/;
+// R39-0d: also the page's own lower-case stem (crm.security addendum 3, Q1), e.g. 20261211t120000z-1a2b3c4d.
+const UTC = /^\d{8}T\d{6}Z$|^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}(-\d{2})?Z$|^\d{8}t\d{6}z-[0-9a-f]{8}$/;
 const FP = /^sha256:[0-9a-f]{16,64}$/;
 const bytes = (t) => new TextEncoder().encode(String(t)).length;
 function addedSince(v, d) {
@@ -195,11 +196,16 @@ function addedSince(v, d) {
     } else if (rel !== 'research/summary.md') bad.push({ path: p, why: 'it is not an addition, a finding or an ask' });
   }
   for (const [stem, { r, path }] of asks) {
-    if (r.schema !== 'bh.research-ask/1' || !refOk(r)) { bad.push({ path, why: r.schema !== 'bh.research-ask/1' ? 'it is not bh.research-ask/1' : 'it names another debrief' }); continue; }
+    // R39-0d (C2, C6 as for additions): an id must be the file's own name; a signed ask carries debrief, id and signer.
+    const signed = r.sig !== undefined;
+    const no = r.schema !== 'bh.research-ask/1' ? 'it is not bh.research-ask/1' : !refOk(r) ? 'it names another debrief' : r.id !== undefined && r.id !== stem ? 'its id is not its file name'
+      : signed && (typeof r.sig !== 'string' || r.debrief !== ref || r.id !== stem || !FP.test(String(r.signer || ''))) ? 'it is signed, but what was signed does not name this debrief, its file and its signer' : '';
+    if (no) { bad.push({ path, why: no }); continue; }
     const what = typeof r.what === 'string' ? r.what : '';
     if (!what.trim() || bytes(what) > ASK_MAX) { bad.push({ path, why: !what.trim() ? 'it has no question' : 'its question is over 1 KB' }); continue; }
-    const rep = replies.get(stem)?.r, byAsk = items.filter((i) => i.kind === 'finding' && i.ask === stem).length, listed = Array.isArray(rep?.answer_findings) ? rep.answer_findings.length : 0, answers = Math.max(byAsk, listed), answered = answers > 0;
-    items.push({ kind: 'ask', answers, at: ISO.test(String(r.created || r.at || '')) ? String(r.created || r.at) : '', by: str(r.by, 100), what, state: answered ? 'answered' : rep ? 'taken' : 'waiting', stem, path });
+    // crm.security D2: "answered" counts only findings in this folder that name the ask; a reply alone means "taken".
+    const rep = replies.get(stem)?.r, answers = items.filter((i) => i.kind === 'finding' && i.ask === stem).length, answered = answers > 0;
+    items.push({ kind: 'ask', answers, at: ISO.test(String(r.created || r.at || '')) ? String(r.created || r.at) : '', by: str(r.by, 100), what, state: answered ? 'answered' : rep ? 'taken' : 'waiting', stem, path, signed, signer: FP.test(String(r.signer || '')) ? r.signer : '' });
   }
   for (const [stem, { path }] of replies) if (!asks.has(stem)) bad.push({ path, why: 'there is no ask beside it' });
   items.sort((a, b) => String(b.at).localeCompare(String(a.at)));

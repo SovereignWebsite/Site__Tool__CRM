@@ -92,6 +92,20 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'the box is empty after the save', (await p.locator('#add-text').inputValue()) === '');
       const stored = await p.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
       check(tag, 'the text is in no browser storage', !stored.includes('ZZ-BROWSER-ADD-9917'));
+      // R39-0d: Ask the researcher, the same way: confirm shows the question whole, then "You asked" and waiting.
+      const Q = 'Where does Ana work now? ZZ-BROWSER-ASK-4471';
+      await p.fill('#ask-what', Q); await p.click('#ask-research button[type=submit]');
+      await p.waitForSelector('#pending pre.add-text');
+      check(tag, 'ask: confirm shows the question whole', (await p.locator('#pending pre.add-text').textContent()) === Q);
+      check(tag, 'axe, ask confirm', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
+      await p.click('#w-go');
+      await p.waitForFunction(() => [...document.querySelectorAll('[data-addhead][data-kind="ask"]')].some((e) => e.textContent.startsWith('You asked')), null, { timeout: 10000 }).catch(() => {});
+      const asked = await p.locator('li.research-ask').allTextContents();
+      check(tag, 'ask: You asked, checked, waiting', asked.some((t) => t.startsWith('You asked') && t.includes('ZZ-BROWSER-ASK-4471') && /signature checks/.test(t) && /Waiting for the researcher\./.test(t)), asked.join(' | '));
+      check(tag, 'ask: the box is empty after the save', (await p.locator('#ask-what').inputValue()) === '');
+      const stored2 = await p.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+      check(tag, 'ask: the question is in no browser storage', !stored2.includes('ZZ-BROWSER-ASK-4471'));
+      check(tag, 'ask: nothing leaves the page (demo)', writes.length === 0, writes.join('; '));
       check(tag, 'nothing leaves the page (demo)', writes.length === 0, writes.join('; '));
       await ctx.close();
     }
