@@ -73,7 +73,7 @@ function sinceBlock(d) {
   const { items, bad } = d.since;
   if (!items.length && !bad.length) return '';
   const one = (i) => i.kind === 'addition'
-    ? `<li class="added"><p><strong>Added by ${esc(i.by)}, ${esc(when(i.at))}</strong></p><p class="small muted">${i.signer ? `Says it was signed by ${esc(i.signer)}; not checked.` : 'Not signed: who added this is not checked.'}</p>${hiddenNote(i.text)}<div class="debrief-text">${renderText(i.text)}</div></li>`
+    ? `<li class="added"><p><strong${i.signed ? ` data-addhead="${esc(i.path)}" data-when="${esc(when(i.at))}"` : ''}>Added by ${esc(i.by)}, ${esc(when(i.at))}</strong></p><p class="small muted"${i.signed ? ` data-addcheck="${esc(i.path)}"` : ''}>${i.signed ? `Says it was signed by ${esc(i.signer)}; checking the signature.` : i.signer ? `Says it was signed by ${esc(i.signer)}; not checked.` : 'Not signed: who added this is not checked.'}</p>${hiddenNote(i.text)}<div class="debrief-text">${renderText(i.text)}</div></li>`
     : i.kind === 'finding'
     ? `<li class="finding"><p><strong>Research by ${esc(i.by)}, ${esc(when(i.at))}</strong> <span class="small warn">Not from a known researcher</span></p>${i.field ? `<p class="small muted">${esc(i.field)}${i.confidence ? `, ${esc(i.confidence)}` : ''}</p>` : ''}${hiddenNote(i.claim)}<p>${esc(i.claim)}</p>${sourcesHtml(i.sources, i.sources_over)}</li>`
     : `<li class="research-ask"><p><strong>Asked ${esc(when(i.at))}${i.by ? ` by ${esc(i.by)}` : ''}</strong>: ${esc(i.what)}</p>${hiddenNote(i.what)}<p class="small muted">${i.state === 'answered' ? `Answered by ${i.answers} ${i.answers === 1 ? 'finding' : 'findings'}, shown above.` : i.state === 'taken' ? 'The researcher has taken it.' : 'Waiting for the researcher.'}</p></li>`;
@@ -112,7 +112,8 @@ export function debriefListPage(v, date) {
 }
 
 // #/debrief/<date>/person/<slug>: page MD blocks 1 to 3 and 6 (ux section 7), read only.
-export function debriefPage(v, date, slug, kind = 'person') {
+// R39-0c: opts.add is the "Add a detail" block (crm/site/debrief-add.mjs addForm), given by app.js where the vault can be changed.
+export function debriefPage(v, date, slug, kind = 'person', opts = {}) {
   const d = debrief(v, date, slug, kind);
   if (!d) return `<h1>Not found</h1><p>There is no debrief at this address.</p><p><a href="#/debriefs">All debriefs</a></p>`;
   const org = orgOf(d), when = d.at ? `, ${hhmm(d.at)}` : '';
@@ -144,7 +145,7 @@ export function debriefPage(v, date, slug, kind = 'person') {
   const dt = dayTexts(v, d.date);
   const map = isCo ? '' : d.map ? `<section aria-labelledby="map-h"><h2 id="map-h">From the day's map</h2>${hiddenNote(d.map)}<div class="debrief-text">${renderText(d.map)}</div></section>`
     : `<p class="small muted">${typeof dt.map === 'string' ? 'Not in the day\'s map yet.' : 'This day has no map.md yet, so links are not shown. The analyses are still here to read.'}</p>`;
-  return `${head}<section aria-labelledby="debrief-h"><h2 id="debrief-h">The debrief</h2>${body}</section>${questions}${memo}${sinceBlock(d)}${map}${links}${other}
-  <p class="small muted">Read only. Nothing on this page changes the vault.</p>`;
+  return `${head}<section aria-labelledby="debrief-h"><h2 id="debrief-h">The debrief</h2>${body}</section>${questions}${memo}${sinceBlock(d)}${!isCo && typeof opts.add === 'string' ? opts.add : ''}${map}${links}${other}
+  <p class="small muted">${!isCo && opts.add ? 'Adding a detail makes one new file next to the debrief; nothing else on this page changes the vault.' : 'Read only. Nothing on this page changes the vault.'}</p>`;
 }
 export { allDebriefs };

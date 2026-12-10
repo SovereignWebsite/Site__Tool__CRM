@@ -476,6 +476,27 @@ export async function signKeyRecord(record) {
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, canonicalBytes(record)));
   return { ...record, sig: b64(sig) };
 }
+// R39-0c (crm.security C1, C4, C5): sign any record with this browser's key, in signKeyRecord's pattern: a passkey step each
+// time, refused unless the record names this browser's key as its signer, over keys.js canonicalBytes (trailing newline).
+export async function signRecord(record) {
+  if (!record || typeof record !== 'object' || 'sig' in record) throw new Error('nothing to sign, or it is signed already');
+  await unlock({ step: true });
+  const id = await existingIdentity(); if (!id) throw new Error('log in first, on the You page');
+  if (record.signer !== id.bundle.signing_fingerprint) throw new Error('the record names another signer');
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, canonicalBytes(record)));
+  return { ...record, sig: b64(sig) };
+}
+// This browser's signing key, public half only: { fp, sign } or null (no log-in).
+export async function mySigner() { const id = await existingIdentity().catch(() => null); return id ? { fp: id.bundle.signing_fingerprint, sign: id.bundle.sign } : null; }
+// A key this browser already trusts for this fingerprint, never one carried in a record (C4): TRUSTED, or a crm.key/1
+// record it checked (knownSigner). { sign, label } or null.
+export async function signerKey(fp, knownKeys = []) {
+  const t = TRUSTED.find((x) => x.bundle?.signing_fingerprint === fp);
+  if (t) return { sign: t.bundle.sign, label: String(t.label || t.bundle.label || 'the CRM team').slice(0, 80) };
+  const k = await knownSigner(fp, knownKeys).catch(() => null);
+  return k ? { sign: k.bundle.sign, label: k.label } : null;
+}
+export const verifyRecord = (rec, signPem) => verifyStatement(rec, signPem);
 export async function myVerifier() { const id = await existingIdentity(); return id ? { verifier: publicCode(id), verifier_fp: id.bundle.signing_fingerprint } : null; }
 // Is this record's signature good, and by whom? { ok, mine, trusted, why }. The verifier's key comes from the record
 // itself, so a good signature says the record is whole and who signed it; 'mine' and 'trusted' say whether we know them.

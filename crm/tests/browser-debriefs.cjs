@@ -66,6 +66,35 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'nothing on these pages writes', writes.length === 0, writes.join('; '));
       await ctx.close();
     }
+    // R39-0c, Add a detail (demo: written in this tab's memory only): log in, add, confirm shows the text whole, then
+    // "You added" once the signature checks with this browser's own key. The text never reaches browser storage.
+    for (const width of [390, 1440]) {
+      const tag = `[${width} add]`, ctx = await browser.newContext({ viewport: { width, height: 800 } }), p = await ctx.newPage(), writes = [];
+      p.on('request', (r) => { if (r.method() !== 'GET') writes.push(`${r.method()} ${r.url()}`); });
+      await p.route('**/demo/twin.json', async (route) => { const res = await route.fetch(), b = await res.json(); b.files = { ...b.files, ...DAYS }; await route.fulfill({ response: res, body: JSON.stringify(b), headers: { ...res.headers(), 'content-type': 'application/json' } }); });
+      await p.goto(`${ORIGIN}/#/today`); await p.waitForSelector('#main h1');
+      await p.evaluate(async () => { const ME = await import('./me.js'); await ME.logIn('Made-up Owner'); });
+      await p.goto(`${ORIGIN}/#/debrief/2026-12-09/person/ana-a`); await p.waitForSelector('#add-detail');
+      check(tag, 'the block is on the page', (await p.locator('#add-h').textContent()) === 'Add a detail');
+      check(tag, 'an ask sits in the page, not over it (was class ask, the Ask drawer\'s fixed panel)', (await p.locator('li.research-ask').evaluate((e) => getComputedStyle(e).position)) === 'static');
+      check(tag, 'axe, add form', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
+      const TEXT = 'Met again at the stand.\nLikes <b>tea</b> ZZ-BROWSER-ADD-9917';
+      await p.fill('#add-text', TEXT); await p.click('#add-detail button[type=submit]');
+      await p.waitForSelector('#pending pre.add-text');
+      check(tag, 'confirm shows the text whole', (await p.locator('#pending pre.add-text').textContent()) === TEXT);
+      check(tag, 'axe, confirm', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
+      await p.click('#w-go');
+      await p.waitForFunction(() => [...document.querySelectorAll('[data-addhead]')].some((e) => e.textContent.startsWith('You added')), null, { timeout: 10000 }).catch(() => {});
+      const heads = await p.locator('[data-addhead]').allTextContents(), lines = await p.locator('[data-addcheck]').allTextContents();
+      check(tag, 'You added, checked', heads.some((h) => h.startsWith('You added')) && lines.some((l) => /signature checks/.test(l)), heads.join(' | ') + ' / ' + lines.join(' | '));
+      check(tag, 'the old unsigned addition stays not signed', /Not signed: who added this is not checked\./.test(await p.locator('#main').textContent()));
+      check(tag, 'markup in the detail stays text', (await p.locator('#main .added b').count()) === 0);
+      check(tag, 'the box is empty after the save', (await p.locator('#add-text').inputValue()) === '');
+      const stored = await p.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+      check(tag, 'the text is in no browser storage', !stored.includes('ZZ-BROWSER-ADD-9917'));
+      check(tag, 'nothing leaves the page (demo)', writes.length === 0, writes.join('; '));
+      await ctx.close();
+    }
   } finally { await browser.close(); server.kill(); }
   console.log(bad ? `${bad} FAILED` : 'all passed');
   process.exit(bad ? 1 : 0);

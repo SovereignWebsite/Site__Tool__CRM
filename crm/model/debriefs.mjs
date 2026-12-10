@@ -176,9 +176,12 @@ function addedSince(v, d) {
     const rel = p.slice(pre.length);
     let m;
     if ((m = /^added\/([^/]+)\.json$/.exec(rel))) {
-      const r = read(p), why = !r ? 'it could not be read' : r.schema !== 'bh.addition/1' ? 'it is not bh.addition/1' : !refOk(r) ? 'it names another debrief' : !ISO.test(String(r.at || '')) ? 'its time is not an ISO time' : typeof r.text !== 'string' || !r.text.trim() ? 'it has no text' : bytes(r.text) > ADDITION_MAX ? 'its text is over 16 KB' : '';
+      // R39-0c (crm.security C2, C6): an id in the body must be the file's own name; a signed addition must carry debrief,
+      // id and signer inside what was signed. The signature itself is checked by the page (crm/site/debrief-add.mjs).
+      const r = read(p), signed = !!r && r.sig !== undefined;
+      const why = !r ? 'it could not be read' : r.schema !== 'bh.addition/1' ? 'it is not bh.addition/1' : !refOk(r) ? 'it names another debrief' : r.id !== undefined && r.id !== m[1] ? 'its id is not its file name' : signed && (typeof r.sig !== 'string' || r.debrief !== ref || r.id !== m[1] || !FP.test(String(r.signer || ''))) ? 'it is signed, but what was signed does not name this debrief, its file and its signer' : !ISO.test(String(r.at || '')) ? 'its time is not an ISO time' : typeof r.text !== 'string' || !r.text.trim() ? 'it has no text' : bytes(r.text) > ADDITION_MAX ? 'its text is over 16 KB' : '';
       if (why) { bad.push({ path: p, why }); continue; }
-      items.push({ kind: 'addition', at: r.at, by: str(r.by, 100) || 'someone not named', signer: FP.test(String(r.signer || '')) ? r.signer : '', text: r.text, path: p });
+      items.push({ kind: 'addition', at: r.at, by: str(r.by, 100) || 'someone not named', signer: FP.test(String(r.signer || '')) ? r.signer : '', signed, text: r.text, path: p });
     } else if ((m = /^research\/asks\/([^/]+?)(\.reply)?\.json$/.exec(rel)) && UTC.test(m[1])) {
       const r = read(p);
       if (!r) { bad.push({ path: p, why: 'it could not be read' }); continue; }
