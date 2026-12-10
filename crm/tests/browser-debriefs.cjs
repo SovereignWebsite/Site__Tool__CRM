@@ -19,6 +19,8 @@ const DAYS = {
   'days/2026-12-08/people/ana-a/record.json': rec('ana-a', '2026-12-08'), 'days/2026-12-08/people/ana-a/notes.md': 'Day one.',
   'days/2026-12-09/people/ev-e/record.json': rec('ev-e', '2026-12-09', { name: '<img src=x onerror="window.XSS=1">' }), 'days/2026-12-09/people/ev-e/notes.md': '<script>window.XSS=2</script> plain',
   'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09'),
+  'days/2026-12-09/wrap.md': '# Wrap\n\nA made-up day.', 'days/2026-12-09/ideas.md': '- a made-up idea',
+  'days/2026-12-09/map.md': '# Map\n\n## ana-a\n\n- Mappings: made up\n', 'days/2026-12-09/orgs/acme-x.md': '# Acme X Example\n\nA made-up company.',
   'days/2026-12-09/people/ana-a/added/20261211T091200Z.json': j({ schema: 'bh.addition/1', by: 'Made-up Owner', at: '2026-12-11T09:12:00Z', text: 'Met again <b>x</b>' }),
   'days/2026-12-09/people/ana-a/research/1.json': j({ schema: 'bh.finding/1', claim: 'Leads a made-up team.', sources: [{ url: 'https://news.example.com/a', title: 'A story' }], researcher: 'made-up-researcher', written_at: '2026-12-11T10:30:00Z' }),
   'days/2026-12-09/people/ana-a/research/asks/20261211T120000Z.json': j({ schema: 'bh.research-ask/1', by: 'Made-up Owner', created: '2026-12-11T12:00:00Z', what: 'Still open?' }),
@@ -39,7 +41,8 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, '#/debriefs lists the two days', await p.locator('.debrief-days li').count() === 2, await p.locator('#main').innerText());
       check(tag, 'axe, days', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/debriefs/2026-12-09`); await p.waitForSelector('#main h1');
-      check(tag, 'the day list title', /Debriefs, Made-up Conference 2026, day 2 \(3\)/.test(await p.locator('#main h1').textContent()), await p.locator('#main h1').textContent());
+      check(tag, 'the day list title', /Debriefs, Made-up Conference 2026, day 2 \(4\)/.test(await p.locator('#main h1').textContent()), await p.locator('#main h1').textContent());
+      check(tag, 'day page blocks in order', await p.locator('#wrap-h').count() === 1 && await p.locator('#ppl-h').count() === 1 && await p.locator('#co-h').count() === 1 && await p.locator('#ideas-h').count() === 1);
       check(tag, 'no debrief yet said', /Your memo is here; the debrief is not written yet\./.test(await p.locator('#main').innerText()));
       check(tag, 'axe, list', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/debrief/2026-12-09/person/ana-a`); await p.waitForSelector('#main h1');
@@ -52,6 +55,10 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'also on day 1', await p.locator('a[href="#/debrief/2026-12-08/person/ana-a"]').count() === 1);
       check(tag, 'added since: three items, no "You added"', await p.locator('ul.since > li').count() === 3 && !/You added/.test(t) && /Not from a known researcher/.test(t) && /Waiting for the researcher/.test(t), t.slice(-600));
       check(tag, 'axe, page', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
+      check(tag, 'the map section', await p.locator('#map-h').count() === 1);
+      await p.goto(`${ORIGIN}/#/debrief/2026-12-09/company/acme-x`); await p.waitForSelector('#main h1');
+      check(tag, 'a company debrief', (await p.locator('#main h1').textContent()) === 'Debrief: Acme X Example');
+      check(tag, 'axe, company', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/debrief/2026-12-09/person/ev-e`); await p.waitForSelector('#main h1');
       check(tag, 'vault markup stays text', (await p.evaluate(() => window.XSS)) === undefined && /<img src=x/.test(await p.locator('#main h1').textContent()));
       await p.goto(`${ORIGIN}/#/debrief/2026-12-09/person/..%2Fx`); await p.waitForSelector('#main h1');

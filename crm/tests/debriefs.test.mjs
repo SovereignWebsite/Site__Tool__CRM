@@ -153,3 +153,58 @@ test('R39-0b: additions, findings and asks never reach the agent (crm.security A
   for (const t of tools) { const out = String(await t.run(args[t.name] || {})); for (const k of ['ADD-', 'FIND-', 'ASK-']) assert.ok(!out.includes(k + MARK), `${t.name}: ${k}`); }
   for (const page of CRM.VIEW_PAGES) { let t = ''; try { t = CRM.viewMarkdown(CRM.pageView(v, page, { now: Date.parse('2026-12-11T12:00:00Z') })); } catch {} assert.ok(!t.includes(MARK), page); }
 });
+
+// R39-2: the day page (wrap, people, companies, ideas), a person's section of the day's map, company debriefs
+// (days/<date>/orgs/<slug>.md; crm.security R39-1-2: same regex, cap and test), other-file names capped (R39-1a-1).
+const day2 = () => ({ ...base(),
+  'days/2026-12-09/wrap.md': ['# Wrap', ...Array.from({ length: 20 }, (_, i) => `line ${i + 1}`), `WRAP-${MARK}`].join('\n'),
+  'days/2026-12-09/ideas.md': `- an idea IDEA-${MARK}`,
+  'days/2026-12-09/map.md': `# Map\n\n## ana-a\n\n- Name: Ana Example\n- Mappings: people/ana-a.json MAP-${MARK}\n- Other days: day 1\n\n## Someone else\n\n- Files: days/2026-12-09/people/bo-b/notes.md\n`,
+  'days/2026-12-09/orgs/acme.md': `# Acme Example\n\nA made-up company. ORG-${MARK}`,
+  'days/2026-12-09/orgs/new-co.md': '# New Co Example\n\nNot in the shared orgs.',
+});
+
+test('R39-2: readVault keeps the day texts and company debriefs, capped; nothing else at the day level', () => {
+  const v = CRM.readVault({ ...day2(), 'days/2026-12-09/sessions.md': 'no', 'days/2026-12-09/orgs/x/deep.md': 'no', 'days/2026-12-09/ideas.md': 'x'.repeat(CRM.NOTES_MAX + 1) });
+  assert.ok(v.day_text['days/2026-12-09/wrap.md'].includes('WRAP-')); assert.ok(v.day_text['days/2026-12-09/orgs/acme.md'].includes('ORG-'));
+  assert.equal(v.day_text['days/2026-12-09/ideas.md'], '\u0000too long');
+  assert.equal(v.day_text['days/2026-12-09/sessions.md'], undefined); assert.equal(v.day_text['days/2026-12-09/orgs/x/deep.md'], undefined);
+  assert.deepEqual(DB.dayTexts(v, '2026-12-09').ideas, { error: 'too long' });
+});
+
+test('R39-2: the person page shows their section of the day map, or says why not', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const v = CRM.readVault(day2());
+  assert.match(DB.mapSection(v, '2026-12-09', 'ana-a'), /^- Name: Ana Example/);
+  assert.match(DB.mapSection(v, '2026-12-09', 'bo-b'), /people\/bo-b\//, 'a section naming the folder counts');
+  assert.equal(DB.mapSection(v, '2026-12-09', 'zz-z'), '');
+  const a = DBV.debriefPage(v, '2026-12-09', 'ana-a');
+  assert.match(a, /<h2 id="map-h">From the day's map<\/h2>/); assert.ok(a.includes('MAP-' + MARK));
+  assert.match(DBV.debriefPage(CRM.readVault({ ...day2(), 'days/2026-12-09/people/cy-c/record.json': rec('cy-c', '2026-12-09') }), '2026-12-09', 'cy-c'), /Not in the day's map yet\./);
+  assert.match(DBV.debriefPage(v, '2026-12-08', 'ana-a'), /This day has no map\.md yet, so links are not shown\. The analyses are still here to read\./);
+});
+
+test('R39-2: the day page and company debriefs', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const v = CRM.readVault(day2()), h = DBV.debriefListPage(v, '2026-12-09');
+  assert.match(h, /<h1>Debriefs, Made-up Conference 2026, day 2 \(4\)<\/h1>/);
+  assert.ok(h.indexOf('wrap-h') < h.indexOf('ppl-h') && h.indexOf('ppl-h') < h.indexOf('co-h') && h.indexOf('co-h') < h.indexOf('ideas-h'), 'ux order: wrap, people, companies, ideas');
+  assert.match(h, /<summary>Read the whole wrap<\/summary>/); assert.ok(h.split('<details>')[0].indexOf('WRAP-') === -1, 'folded after 12 lines');
+  assert.match(h, /<a href="#\/debrief\/2026-12-09\/company\/acme"><strong>Acme Example<\/strong><\/a> <span class="small muted">Company<\/span>/);
+  assert.match(h, /<strong>New Co Example<\/strong>/, 'a company not in the shared orgs takes its heading');
+  const c = DBV.debriefPage(v, '2026-12-09', 'acme', 'company');
+  assert.match(c, /<h1>Debrief: Acme Example<\/h1>/); assert.match(c, /Company<\/span>/); assert.ok(!/Your memo|Contact:/.test(c));
+  assert.match(c, /Company: <a href="#\/company\/acme">Acme Example<\/a>/); assert.match(c, /Lead: stage talking/);
+  assert.match(DBV.debriefPage(v, '2026-12-09', 'acme'), /Not found/, 'a person address is not a company');
+  assert.deepEqual(DB.debriefDays(CRM.readVault({ ...base(), 'days/2026-12-11/wrap.md': 'w' })), ['2026-12-08', '2026-12-09', '2026-12-11'], 'a day with only a wrap is listed');
+  const long = 'x'.repeat(300) + '.md', o = DB.debrief(CRM.readVault({ ...base(), [`days/2026-12-09/people/ana-a/${long}`]: 'x' }), '2026-12-09', 'ana-a').other;
+  assert.equal(o[0].name.length, 200, 'other-file names capped (R39-1a-1)');
+});
+
+test('R39-2: day texts and company debriefs never reach the agent', async () => {
+  const v = CRM.readVault(day2());
+  const tools = makeReadTools({ v, crm: CRM, now: Date.parse('2026-12-11T12:00:00Z'), hide: (x) => x, cap: (x) => x });
+  const args = { company: { name_or_id: 'acme' }, find_person: { name: 'ana' }, due: { days: 30 } };
+  for (const t of tools) { const out = String(await t.run(args[t.name] || {})); assert.ok(!out.includes(MARK), t.name); }
+  for (const page of CRM.VIEW_PAGES) { let t = ''; try { t = CRM.viewMarkdown(CRM.pageView(v, page, { now: Date.parse('2026-12-11T12:00:00Z') })); } catch {} assert.ok(!t.includes(MARK), page); }
+});

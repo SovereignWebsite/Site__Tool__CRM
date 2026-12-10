@@ -2,7 +2,7 @@
 // as written). app.js routes #/debriefs, #/debriefs/<date> and #/debrief/<date>/person/<slug> here. Vault text goes into
 // the page only escaped (esc), the same as every R38 view; links only through checkLink (https, plain public host, shown).
 // Nothing here writes, reads the page or the network; nothing here is given to Ask. By cl-8.crm.llm-dev@dinis gen 1. Apache-2.0.
-import { allDebriefs, debriefDays, debriefsOn, debrief, otherDays, hiddenChars, splitQuestions } from './debriefs.mjs';
+import { allDebriefs, debriefDays, debriefsOn, debrief, otherDays, hiddenChars, splitQuestions, dayTexts } from './debriefs.mjs';
 import { gatherings } from './events.mjs';
 import { checkLink } from './crm.mjs';
 
@@ -78,7 +78,7 @@ function sinceBlock(d) {
   return `<section aria-labelledby="since-h"><h2 id="since-h">Added since</h2>${items.length ? `<ul class="since">${items.map(one).join('')}</ul>` : ''}
   ${bad.length ? `<p class="small warn">Could not use ${bad.length} ${bad.length === 1 ? 'file' : 'files'} here:</p><ul class="small">${bad.map((b) => `<li><code>${esc(b.path)}</code>: ${esc(b.why)}</li>`).join('')}</ul>` : ''}</section>`;
 }
-const pagePath = (d) => `#/debrief/${enc(d.date)}/person/${enc(d.slug)}`;
+const pagePath = (d) => `#/debrief/${enc(d.date)}/${d.kind === 'company' ? 'company' : 'person'}/${enc(d.slug)}`;
 const orgOf = (d) => d.links.org?.name || d.org_text;
 
 // #/debriefs: the days that hold debriefs.
@@ -89,27 +89,36 @@ export function debriefDaysPage(v) {
   <ul class="debrief-days">${ds.map((x) => { const n = debriefsOn(v, x).length; return `<li><a href="#/debriefs/${enc(x)}">${esc(dayName(v, x))} (${esc(day(x))})</a>: ${n} ${n === 1 ? 'debrief' : 'debriefs'}</li>`; }).join('')}</ul>`;
 }
 
-// #/debriefs/<date>: "Debriefs, day 2 (N)", one row per memo, newest memo first.
+// #/debriefs/<date>, the day page (ux page D, R39-2): the day in short (wrap.md, folded after 12 lines), its people and
+// companies (one row per memo, newest first), then ideas from the day (ideas.md). Read only.
+const rowHtml = (d) => `<li class="debrief-row"><a href="${pagePath(d)}"><strong>${esc(d.name)}</strong>${d.kind === 'person' && orgOf(d) ? `, ${esc(orgOf(d))}` : ''}</a> <span class="small muted">${d.kind === 'company' ? 'Company' : 'Person'}</span>
+    <p class="small">${d.error ? esc('This file could not be read.') : d.textError ? esc(d.textError) : d.text === null ? 'Your memo is here; the debrief is not written yet.' : esc(firstLine(d.kind === 'company' ? String(d.text).replace(/^#\s+.*\n?/, '') : d.text))}</p></li>`;
+function dayTextBlock(id, title, t, { fold = 0 } = {}) {
+  if (t === null) return '';
+  if (typeof t !== 'string') return `<section aria-labelledby="${id}"><h2 id="${id}">${title}</h2><p class="warn">${t.error === 'too long' ? 'This file is too long to show here.' : 'This file could not be read.'}</p></section>`;
+  const lines = t.split('\n'), long = fold && lines.length > fold;
+  return `<section aria-labelledby="${id}"><h2 id="${id}">${title}</h2>${hiddenNote(t)}<div class="debrief-text">${renderText(long ? lines.slice(0, fold).join('\n') : t)}</div>${long ? `<details><summary>Read the whole ${title === 'The day in short' ? 'wrap' : 'text'}</summary><div class="debrief-text">${renderText(t)}</div></details>` : ''}</section>`;
+}
 export function debriefListPage(v, date) {
-  const rows = debriefsOn(v, date);
-  const title = `Debriefs, ${esc(dayName(v, date))} (${rows.length})`;
-  if (!rows.length) return `<h1>${title}</h1><p class="muted">No people mapped for this day yet.</p><p><a href="#/debriefs">All days</a></p>`;
-  const row = (d) => `<li class="debrief-row"><a href="${pagePath(d)}"><strong>${esc(d.name)}</strong>${orgOf(d) ? `, ${esc(orgOf(d))}` : ''}</a> <span class="small muted">Person</span>
-    <p class="small">${d.error ? esc('This file could not be read.') : d.textError ? esc(d.textError) : d.text === null ? 'Your memo is here; the debrief is not written yet.' : esc(firstLine(d.text))}</p></li>`;
-  return `<h1>${title}</h1><ul class="debrief-list">${rows.map(row).join('')}</ul><p><a href="#/debriefs">All days</a></p>`;
+  const rows = debriefsOn(v, date), cos = debriefsOn(v, date, 'company'), dt = dayTexts(v, date);
+  const title = `Debriefs, ${esc(dayName(v, date))} (${rows.length + cos.length})`;
+  const people = `<section aria-labelledby="ppl-h"><h2 id="ppl-h">People (${rows.length})</h2>${rows.length ? `<ul class="debrief-list">${rows.map(rowHtml).join('')}</ul>` : '<p class="muted">No people mapped for this day yet.</p>'}</section>`;
+  const companies = cos.length ? `<section aria-labelledby="co-h"><h2 id="co-h">Companies (${cos.length})</h2><ul class="debrief-list">${cos.map(rowHtml).join('')}</ul></section>` : '';
+  return `<h1>${title}</h1>${dayTextBlock('wrap-h', 'The day in short', dt.wrap, { fold: 12 })}${people}${companies}${dayTextBlock('ideas-h', 'Ideas from the day', dt.ideas)}<p><a href="#/debriefs">All days</a></p>`;
 }
 
 // #/debrief/<date>/person/<slug>: page MD blocks 1 to 3 and 6 (ux section 7), read only.
-export function debriefPage(v, date, slug) {
-  const d = debrief(v, date, slug);
+export function debriefPage(v, date, slug, kind = 'person') {
+  const d = debrief(v, date, slug, kind);
   if (!d) return `<h1>Not found</h1><p>There is no debrief at this address.</p><p><a href="#/debriefs">All debriefs</a></p>`;
   const org = orgOf(d), when = d.at ? `, ${hhmm(d.at)}` : '';
-  const recPath = `days/${d.date}/people/${d.slug}/record.json`, notesPath = `days/${d.date}/people/${d.slug}/notes.md`;
+  const recPath = `days/${d.date}/people/${d.slug}/record.json`, notesPath = d.kind === 'company' ? `days/${d.date}/orgs/${d.slug}.md` : `days/${d.date}/people/${d.slug}/notes.md`;
   const also = otherDays(v, d);
-  const head = `<h1>Debrief: ${esc(d.name)}${org ? `, ${esc(org)}` : ''}</h1>
+  const isCo = d.kind === 'company';
+  const head = `<h1>Debrief: ${esc(d.name)}${!isCo && org ? `, ${esc(org)}` : ''}</h1>
   ${d.hold.length ? `<p class="warn"><strong>Not to be published yet</strong></p>${d.hold.map((h) => `<p class="small">${esc(h)}</p>`).join('')}` : ''}
-  <p class="lead">${d.role ? `${esc(d.role)}. ` : ''}From your memo, ${esc(dayName(v, d.date))}${esc(when)}. <span class="small muted">Person</span></p>
-  ${also.length ? `<p class="small">Also met on ${also.map((x) => `<a href="#/debrief/${enc(x)}/person/${enc(d.slug)}">${esc(dayShort(v, x))}</a>`).join(', ')}.</p>` : ''}
+  <p class="lead">${d.role ? `${esc(d.role)}. ` : ''}${isCo ? '' : 'From your memo, '}${esc(dayName(v, d.date))}${esc(when)}. <span class="small muted">${isCo ? 'Company' : 'Person'}</span></p>
+  ${also.length ? `<p class="small">Also met on ${also.map((x) => `<a href="#/debrief/${enc(x)}/${isCo ? 'company' : 'person'}/${enc(d.slug)}">${esc(dayShort(v, x))}</a>`).join(', ')}.</p>` : ''}
   ${statusLine(d)}
   ${d.error ? `<p class="warn">This file could not be read: <span class="small"><code>${esc(recPath)}</code></span>.</p>` : ''}`;
   const sp = d.text === null ? { debrief: '', questions: '' } : splitQuestions(d.text);
@@ -118,16 +127,19 @@ export function debriefPage(v, date, slug) {
     : `${hiddenNote(d.text)}<div class="debrief-text">${renderText(sp.debrief)}</div>${d.by ? `<p class="small muted">Written by ${esc(d.by)} from your memo${d.at ? ` at ${esc(hhmm(d.at))} on ${esc(dayLong(d.at))}` : ''}.</p>` : ''}`;
   const questions = sp.questions ? `<section aria-labelledby="oq-h"><h2 id="oq-h">Open questions for you</h2><div class="debrief-text">${renderText(sp.questions)}</div></section>` : '';
   const lines = d.memo?.lines.length ? `, line${d.memo.lines.length > 1 ? 's' : ''} ${d.memo.lines.join(' to ')}` : '';
-  const memo = d.memo ? `<details class="memo"><summary>Your memo</summary><p class="small">Your memo is not shown here yet. It is in <code>${esc(d.memo.file)}</code>${esc(lines)}.</p></details>` : `<p class="small muted">No memo linked to this debrief.</p>`;
+  const memo = isCo ? '' : d.memo ? `<details class="memo"><summary>Your memo</summary><p class="small">Your memo is not shown here yet. It is in <code>${esc(d.memo.file)}</code>${esc(lines)}.</p></details>` : `<p class="small muted">No memo linked to this debrief.</p>`;
   const other = d.other.length ? `<section aria-labelledby="of-h"><h2 id="of-h">Other files</h2><ul class="small">${d.other.map((f) => `<li><code>${esc(f.name)}</code> <span class="muted">(${esc(f.kind)})</span></li>`).join('')}</ul></section>` : '';
   const link = (label, x) => `<li>${label}: ${x || '<span class="muted">Not linked yet</span>'}</li>`;
   const links = `<section aria-labelledby="links-h"><h2 id="links-h">Links</h2><ul>
-    ${link('Contact', d.links.person ? `<a href="#/people">${esc(d.links.person.name)}</a>` : '')}
+    ${isCo ? '' : link('Contact', d.links.person ? `<a href="#/people">${esc(d.links.person.name)}</a>` : '')}
     ${link('Company', d.links.org ? `<a href="#/company/${enc(d.links.org.id)}">${esc(d.links.org.name)}</a>` : '')}
     ${link('Lead', d.links.lead ? `stage ${esc(d.links.lead.stage)}` : '')}
     ${link('Day', `<a href="#/debriefs/${enc(d.date)}">${esc(dayName(v, d.date))}</a>`)}
   </ul></section>`;
-  return `${head}<section aria-labelledby="debrief-h"><h2 id="debrief-h">The debrief</h2>${body}</section>${questions}${memo}${sinceBlock(d)}${links}${other}
+  const dt = dayTexts(v, d.date);
+  const map = isCo ? '' : d.map ? `<section aria-labelledby="map-h"><h2 id="map-h">From the day's map</h2>${hiddenNote(d.map)}<div class="debrief-text">${renderText(d.map)}</div></section>`
+    : `<p class="small muted">${typeof dt.map === 'string' ? 'Not in the day\'s map yet.' : 'This day has no map.md yet, so links are not shown. The analyses are still here to read.'}</p>`;
+  return `${head}<section aria-labelledby="debrief-h"><h2 id="debrief-h">The debrief</h2>${body}</section>${questions}${memo}${sinceBlock(d)}${map}${links}${other}
   <p class="small muted">Read only. Nothing on this page changes the vault.</p>`;
 }
 export { allDebriefs };

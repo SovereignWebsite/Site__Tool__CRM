@@ -201,7 +201,9 @@ export const DRAFT_MAX = 65536;
 // R39-1 (cl-8.crm.llm-dev, 10 Dec 2026): the mini debrief an event agent wrote from Dinis's memo about a person,
 // days/<date>/people/<slug>/notes.md, kept as its text (256 KB at most, no NUL; else "\u0000" and why) in v.day_text,
 // apart from day_files so no R38 rule changes. Read only: nothing writes it. Never given to Ask, the agent or the build.
-export const NOTES_RE = /^days\/\d{4}-\d{2}-\d{2}\/people\/[a-z0-9][a-z0-9-]{0,63}\/notes\.md$/;
+// R39-2: also the day's own map.md, wrap.md and ideas.md, and a company's debrief days/<date>/orgs/<slug>.md, under the
+// same cap and rules (crm.security R39-1-2).
+export const NOTES_RE = /^days\/\d{4}-\d{2}-\d{2}\/(people\/[a-z0-9][a-z0-9-]{0,63}\/notes|map|wrap|ideas|orgs\/[a-z0-9][a-z0-9-]{0,63})\.md$/;
 export const NOTES_MAX = 262144;
 function notesText(t) {
   t = typeof t === 'string' ? t : '';

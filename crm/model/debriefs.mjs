@@ -7,6 +7,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/; // also the shared people/<slug>.json id
 const REC = /^days\/(\d{4}-\d{2}-\d{2})\/people\/([a-z0-9][a-z0-9-]{0,63})\/record\.json$/;
 const NOTES = /^days\/(\d{4}-\d{2}-\d{2})\/people\/([a-z0-9][a-z0-9-]{0,63})\/notes\.md$/;
+const ORG = /^days\/(\d{4}-\d{2}-\d{2})\/orgs\/([a-z0-9][a-z0-9-]{0,63})\.md$/;
 // Characters that do not show (as R38-4b): said, never hidden.
 export const HIDDEN = /[​-‏‪-‮⁠⁦-⁩﻿]/g;
 const str = (x, n = 300) => (typeof x === 'string' ? x.slice(0, n) : '');
@@ -19,7 +20,7 @@ const KIND = [[/\.md$/, 'text'], [/\.json$/, 'data'], [/\.pdf$/, 'PDF'], [/\.(pn
 function otherFiles(v, d) {
   const pre = `days/${d.date}/people/${d.slug}/`;
   return Object.keys(v.day_files || {}).filter((p) => p.startsWith(pre)).map((p) => p.slice(pre.length)).filter((n) => n !== 'record.json' && n !== 'notes.md' && !/^(added|research)\//.test(n)).sort()
-    .map((name) => ({ name, kind: (KIND.find(([re]) => re.test(name)) || [null, 'file'])[1] }));
+    .map((name) => ({ name: name.slice(0, 200), kind: (KIND.find(([re]) => re.test(name)) || [null, 'file'])[1] }));
 }
 // notes.md split for the page (ux gen 1, 15:19 UTC): its "Open questions for Dinis" section shows as its own block; the
 // rest is the debrief, whole (ontology 0.3.0: never split into entries).
@@ -41,7 +42,7 @@ export function allDebriefs(v) {
   if (!v || typeof v !== 'object') return [];
   if (READ.has(v)) return READ.get(v);
   const by = new Map(), files = v.day_files || {}, text = v.day_text || {};
-  const at = (date, slug) => { const k = `${date}/${slug}`; if (!by.has(k)) by.set(k, { date, slug, record: null, error: '', text: null, textError: '' }); return by.get(k); };
+  const at = (date, slug, kind = 'person') => { const k = `${kind}/${date}/${slug}`; if (!by.has(k)) by.set(k, { date, slug, kind, record: null, error: '', text: null, textError: '' }); return by.get(k); };
   for (const p of Object.keys(files)) {
     const m = REC.exec(p); if (!m) continue;
     const d = at(m[1], m[2]);
@@ -51,8 +52,8 @@ export function allDebriefs(v) {
     else d.record = r;
   }
   for (const [p, t] of Object.entries(text)) {
-    const m = NOTES.exec(p); if (!m) continue;
-    const d = at(m[1], m[2]);
+    const m = NOTES.exec(p) || ORG.exec(p); if (!m) continue;
+    const d = at(m[1], m[2], NOTES.test(p) ? 'person' : 'company');
     if (typeof t === 'string' && t.startsWith('\u0000')) d.textError = t === '\u0000too long' ? 'It is too long to show here (over 256 KB).' : 'It could not be read.';
     else d.text = String(t ?? '');
   }
@@ -66,11 +67,12 @@ function row(v, d) {
   const lines = Array.isArray(src.lines) ? src.lines.filter((n) => Number.isInteger(n) && n > 0).slice(0, 2) : [];
   const memo = typeof src.file === 'string' && /^days\/\d{4}-\d{2}-\d{2}\/sources\/[^/]{1,200}$/.test(src.file) ? { file: src.file, lines } : null;
   const hold = ['publish', 'confidential'].filter((k) => typeof r[k] === 'string' && r[k].trim()).map((k) => str(r[k], 500));
+  if (d.kind === 'company') return companyRow(v, d);
   const person = (v.people || []).find((p) => p.id === d.slug) || null;
   const orgId = person?.org || '', org = orgId ? (v.orgs || []).find((o) => o.id === orgId) || null : null;
   const lead = orgId ? (v.leads || []).find((l) => l.org === orgId) || null : null;
   return {
-    date: d.date, slug: d.slug, kind: 'person',
+    date: d.date, slug: d.slug, kind: 'person', map: mapSection(v, d.date, d.slug),
     name: str(r.name, 200) || str(person?.name, 200) || d.slug, role: str(r.role, 200), org_text: str(r.org, 200),
     status: str(r.status, 300), by: str(r.added_by, 100), at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str(r.added_at, 40)) ? str(r.added_at, 40) : '',
     memo, hold, error: d.error, text: d.text, textError: d.textError,
@@ -82,18 +84,42 @@ function row(v, d) {
 }
 
 // The days that hold debriefs, oldest first.
-export const debriefDays = (v) => [...new Set(allDebriefs(v).map((d) => d.date))].sort();
+export const debriefDays = (v) => [...new Set([...allDebriefs(v).map((d) => d.date), ...Object.keys(v?.day_text || {}).map((p) => (/^days\/(\d{4}-\d{2}-\d{2})\/(wrap|ideas|map)\.md$/.exec(p) || [])[1]).filter(Boolean)])].sort();
 // One day's debriefs, newest memo first (by the record's added_at), then by name (ux section 7: no "New" mark yet).
-export function debriefsOn(v, date) {
+export function debriefsOn(v, date, kind = 'person') {
   if (!DAY.test(String(date || ''))) return [];
-  return allDebriefs(v).filter((d) => d.date === date).sort((a, b) => (b.at || '').localeCompare(a.at || '') || a.name.localeCompare(b.name));
+  return allDebriefs(v).filter((d) => d.date === date && d.kind === kind).sort((a, b) => (b.at || '').localeCompare(a.at || '') || a.name.localeCompare(b.name));
 }
-export function debrief(v, date, slug) {
+export function debrief(v, date, slug, kind = 'person') {
   if (!DAY.test(String(date || '')) || !SLUG.test(String(slug || ''))) return null;
-  return allDebriefs(v).find((d) => d.date === date && d.slug === slug) || null;
+  return allDebriefs(v).find((d) => d.date === date && d.slug === slug && d.kind === kind) || null;
 }
-// The other days this person has a debrief on (same slug), for "Also on".
-export const otherDays = (v, d) => allDebriefs(v).filter((x) => x.slug === d.slug && x.date !== d.date).map((x) => x.date).sort();
+// The other days this person (or company) has a debrief on (same slug and kind), for "Also met on".
+export const otherDays = (v, d) => allDebriefs(v).filter((x) => x.slug === d.slug && x.kind === d.kind && x.date !== d.date).map((x) => x.date).sort();
+// R39-2: a company's debrief, days/<date>/orgs/<slug>.md (no record file): the company by slug when the vault has it.
+function companyRow(v, d) {
+  const org = (v.orgs || []).find((o) => o.id === d.slug) || null, lead = org ? (v.leads || []).find((l) => l.org === org.id) || null : null;
+  const h = /^#\s+(.+)$/m.exec(d.text || '');
+  return { date: d.date, slug: d.slug, kind: 'company', name: str(org?.name, 200) || str(h?.[1], 200) || d.slug, role: '', org_text: '', status: '', by: '', at: '', memo: null, hold: [], error: '', text: d.text, textError: d.textError, status_state: '', map: '',
+    links: { person: null, org: org ? { id: org.id, name: str(org.name, 200) || org.id } : null, lead: lead ? { org: lead.org, stage: str(String(lead.stage ?? ''), 60), next_step: str(lead.next_step, 300), next_step_due: DAY.test(str(lead.next_step_due, 10)) ? str(lead.next_step_due, 10) : '' } : null },
+    other: [], since: { items: [], bad: [] } };
+}
+// R39-2: the day's own texts (wrap.md, ideas.md, map.md), each as kept by readVault: text, or null, or { error }.
+export function dayTexts(v, date) {
+  const t = v?.day_text || {}, one = (n) => { const x = t[`days/${date}/${n}.md`]; return x === undefined ? null : String(x).startsWith('\u0000') ? { error: x === '\u0000too long' ? 'too long' : 'unreadable' } : String(x); };
+  return DAY.test(String(date || '')) ? { wrap: one('wrap'), ideas: one('ideas'), map: one('map') } : { wrap: null, ideas: null, map: null };
+}
+// R39-2: this person's own section of the day's map.md (ux gen 1, 15:19 UTC): the "## " section whose heading is their
+// slug, or names their folder (people/<slug>/); '' when the day has no map or no section for them.
+export function mapSection(v, date, slug) {
+  const m = dayTexts(v, date).map;
+  if (typeof m !== 'string') return '';
+  for (const sec of m.split(/\n(?=## )/)) {
+    const head = (/^## +(.*)$/m.exec(sec) || [])[1] || '';
+    if (sec.startsWith('## ') && (head.trim() === slug || sec.includes(`people/${slug}/`))) return sec.replace(/^## .*\n?/, '').trim();
+  }
+  return '';
+}
 // How many characters that do not show, and on which lines (1-based, first ten).
 export function hiddenChars(t) {
   const lines = String(t || '').split('\n'), at = [];

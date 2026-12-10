@@ -2098,14 +2098,15 @@ function eventRoute(id, slug, query) {
   return slug ? EVV.eventPersonPage(V, id, safeDecode(slug), { now: NOW, canSet: canEdit() }) : EVV.eventPage(V, id, { filter: q.get('show') || '', sort: q.get('sort') || '', now: NOW });
 }
 
-// R39-1: #/debriefs (the days), #/debriefs/<date> (one day's list) and #/debrief/<date>/person/<slug> (one debrief), read only.
+// R39-1: #/debriefs (the days), #/debriefs/<date> (the day page) and #/debrief/<date>/person/<slug> (one debrief), read only;
+// R39-2: #/debrief/<date>/company/<slug> (a company's debrief, days/<date>/orgs/<slug>.md).
 function debriefsRoute(date) {
   if (!V) return '<h1>Debriefs</h1><p class="muted">Open a vault first.</p>';
   return date ? DBV.debriefListPage(V, safeDecode(date)) : DBV.debriefDaysPage(V);
 }
 function debriefRoute(date, kind, slug) {
   if (!V) return '<h1>Debriefs</h1><p class="muted">Open a vault first.</p>';
-  return kind === 'person' ? DBV.debriefPage(V, safeDecode(date || ''), safeDecode(slug || '')) : DBV.debriefPage(V, '', '');
+  return kind === 'person' || kind === 'company' ? DBV.debriefPage(V, safeDecode(date || ''), safeDecode(slug || ''), kind) : DBV.debriefPage(V, '', '');
 }
 
 // One draft, read only: who it is to, the subject and the text, and how it would be sent.
