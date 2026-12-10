@@ -265,12 +265,19 @@ export function dueState(date, now = Date.now()) {
 // event's own id wins.
 function carried(v, g, m, map) {
   if (!g || !m) return null;
-  const held = new Set(dayData(v).days.map((d) => d.day)), gs = gatherings(v);
-  for (let x = m.day; held.has(x); x = plusDays(x, -1)) for (const id of [`days-${x}`, `_days-${x}`]) {
-    const r = id !== g.id && map.get(`${id}/${m.slug}`);
-    if (r && !gs.some((e) => e.id === id && gatheringPeople(v, id).some((p) => p.slug === m.slug))) return { key: `${id}/${m.slug}`, from_event: id, record: r };
-  }
+  for (const id of runIds(v, g.id, m)) { const r = map.get(`${id}/${m.slug}`); if (r) return { key: `${id}/${m.slug}`, from_event: id, record: r }; }
   return null;
+}
+// qa Q27 (cl-8.crm.qa gen 1, 10 Dec 2026, the Q17 class): a person can gain an earlier day after work was made under the
+// later derived id (day 1's folder arriving after days-<day 2>). So the derived ids to read are those of every held day in
+// the person's run, nearest first: back from their first day while a day folder is held, then forward from it while held,
+// up to their last day here. Never the event's own id, never an id whose event holds the person.
+function runIds(v, eventId, m) {
+  const held = new Set(dayData(v).days.map((d) => d.day)), gs = gatherings(v), out = [], last = [...(m.days || [m.day])].sort().at(-1);
+  const add = (x) => { for (const id of [`days-${x}`, `_days-${x}`]) if (id !== eventId && !out.includes(id) && !gs.some((e) => e.id === id && gatheringPeople(v, id).some((p) => p.slug === m.slug))) out.push(id); };
+  for (let x = m.day; held.has(x); x = plusDays(x, -1)) add(x);
+  for (let x = plusDays(m.day, 1); x <= last && held.has(x); x = plusDays(x, 1)) add(x);
+  return out;
 }
 export const carriedDue = (v, g, m) => carried(v, g, m, dayData(v).dues);
 export function dueFor(v, g, m, s, now = Date.now()) {
@@ -463,12 +470,7 @@ const isSecond = (d) => /^fu2-/.test(String(d?.id || ''));
 // counts only when made on or after the day the person was met here.
 // qa Q25: a draft made while the event had no record carries the derived id; it still counts for this event once a record
 // takes those days (the same walk as Q17: the derived id whose run held the person's first day, no longer an event holding them).
-function derivedIds(v, eventId, m) {
-  const held = new Set(dayData(v).days.map((d) => d.day)), gs = gatherings(v), out = new Set();
-  for (let x = m.day; held.has(x); x = plusDays(x, -1)) for (const id of [`days-${x}`, `_days-${x}`])
-    if (id !== eventId && !gs.some((e) => e.id === id && gatheringPeople(v, id).some((p) => p.slug === m.slug))) out.add(id);
-  return out;
-}
+const derivedIds = (v, eventId, m) => new Set(runIds(v, eventId, m)); // qa Q27: the person's whole held run
 const forEvent = (d, eventId, m, v) => (d.crm?.event ? d.crm.event === eventId || (!!v && derivedIds(v, eventId, m).has(d.crm.event)) : String(d.created_at || '').slice(0, 10) >= m.day);
 export const firstSent = (v, m, eventId) => (m?.person ? outbox(v).filter((r) => r.draft.crm?.person === m.person.id && !isSecond(r.draft) && forEvent(r.draft, eventId, m, v) && r.state === 'sent' && r.approved?.draft_id === r.draft.id)
   .sort((a, b) => String(b.sent.sent_at || '').localeCompare(String(a.sent.sent_at || '')))[0] || null : null);
@@ -594,6 +596,8 @@ export function materialRequestFile(v, eventId, slug, { id, kind, what, why, by,
   if (!gatheringPeople(v, eventId).some((m) => m.slug === slug)) throw new Error('This person was not met at this event.');
   const files = v.day_files || {};
   if (path in files || path.replace(/\.json$/, '.delivered.json') in files) throw new Error('A request with this id is already there; nothing is overwritten.');
+  // qa Q28: an id already read for this person here (from a derived event's path) is refused too, so one id is one item.
+  if (materialRequests(v, eventId, slug).some((x) => x.id === id)) throw new Error('A request with this id is already there; nothing is overwritten.');
   const r = { v: 1, id, event: eventId, person: slug, kind, what: String(what ?? '').trim(), why: String(why ?? '').trim(), spend: SPEND, by: String(by || ''), at };
   const p = requestProblem(r, eventId, slug, id);
   if (p) throw new Error(`This request cannot be saved: ${p}.`);

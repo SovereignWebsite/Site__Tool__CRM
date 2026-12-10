@@ -1029,3 +1029,49 @@ test('qa Q26: a materials request made under the derived event stays used once a
   assert.deepEqual(EV.materialRequests(far, 'bh', 'ana-a'), []);
   assert.ok(EV.gatheringWarnings(far).some((x) => x.includes('someone not met') && x.endsWith(farP)));
 });
+
+// qa Q27 (cl-8.crm.qa gen 1, Site__Agent__QA 9db8afb; the Q17 class): a person gains an earlier day after work was made
+// under the later derived id. Every reader keeps it, with and without an event record. cl-8.crm.llm-dev gen 1, 10 Dec 2026.
+test('qa Q27: a person who gains an earlier day keeps due date, ticks, first sent and materials made under the later id', () => {
+  const only9 = () => { const b = base(); for (const k of Object.keys(b)) if (k.startsWith('days/2026-12-08/')) delete b[k]; return b; };
+  const L9 = 'days-2026-12-09', MR9 = 'mr-0000009a', MR9P = `crm/materials/${L9}/ana-a/${MR9}.json`;
+  const work = {
+    [`crm/follow-up/${L9}/ana-a.json`]: j({ v: 1, event: L9, person: 'ana-a', due: '2026-12-12', by: 'Dinis', at: '2026-12-09T15:00:00Z' }),
+    [`crm/follow-up/${L9}/ana-a.picks.json`]: j({ v: 1, event: L9, person: 'ana-a', items: [{ file: '2026-12-09/article-one.md', choice: 'send', order: 0 }], by: 'Dinis', at: '2026-12-09T15:30:00Z' }),
+    'days/2026-12-09/people/ana-a/article-one.md': L('https://news.example.com/one'),
+    'drafts/fu-00000009.json': j({ v: 1, id: 'fu-00000009', crm: { org: 'acme', person: 'ana-a', event: L9 }, to: ['ana@acme.example'], subject: 's', text: 't', created_at: '2026-12-09T15:40:00Z', created_by: 'Dinis' }),
+    'drafts/fu-00000009.approved.json': j({ draft_id: 'fu-00000009', signed_at: '2026-12-09T15:45:00Z', draft_sha256: 'a'.repeat(64) }),
+    'sent/fu-00000009.json': j({ draft_id: 'fu-00000009', sent_at: '2026-12-09T16:00:00Z' }),
+    [MR9P]: j({ v: 1, id: MR9, event: L9, person: 'ana-a', kind: 'infographic', what: 'One page', why: 'Asked for it', spend: EV.SPEND, by: 'Dinis', at: '2026-12-09T16:10:00Z' }),
+  };
+  const before = CRM.readVault({ ...only9(), ...work });
+  assert.deepEqual(EV.gatherings(before).map((g) => g.id), [L9]);
+  const early = { 'days/2026-12-08/people/ana-a/record.json': rec('ana-a', '2026-12-08') };
+  const rec8 = { 'crm/gatherings/bh-eu.json': j({ schema: 'crm.gathering/1', id: 'bh-eu', name: 'Made-up Con', starts: '2026-12-08', ends: '2026-12-10', added_by: 'Dinis', added_at: '2026-12-10T09:00:00Z' }) };
+  for (const [tag, more, gid] of [['no record', {}, 'days-2026-12-08'], ['with a record', rec8, 'bh-eu']]) {
+    const v = CRM.readVault({ ...only9(), ...work, ...early, ...more });
+    const g = EV.gatherings(v).find((x) => x.id === gid), m = EV.gatheringPeople(v, gid).find((x) => x.slug === 'ana-a');
+    assert.ok(g && m && m.day === '2026-12-08', `${tag}: her first day is now the 8th`);
+    assert.ok(!EV.gatherings(v).some((x) => x.id === L9), `${tag}: the later derived id is gone`);
+    const d = EV.dueFor(v, g, m, null, NOW);
+    assert.deepEqual([d?.date, d?.carried_from], ['2026-12-12', L9], `${tag}: due date kept`);
+    assert.equal(EV.picksFor(v, m)?.items?.[0]?.choice, 'send', `${tag}: ticks kept`);
+    assert.ok(EV.firstSent(v, m, gid), `${tag}: first follow-up sent still counts`);
+    assert.deepEqual(EV.materialRequests(v, gid, 'ana-a').map((r) => [r.id, r.path]), [[MR9, MR9P]], `${tag}: materials request kept, own path`);
+    const w = EV.gatheringWarnings(v).filter((x) => x.includes(L9));
+    assert.deepEqual(w, [], `${tag}: nothing called orphaned`);
+  }
+  // A derived id past the person's last day here is not read.
+  const late = CRM.readVault({ ...only9(), ...early, 'days/2026-12-10/people/zz-z/record.json': rec('zz-z', '2026-12-10'),
+    'crm/follow-up/days-2026-12-10/ana-a.json': j({ v: 1, event: 'days-2026-12-10', person: 'ana-a', due: '2026-12-20', by: 'Dinis', at: '2026-12-10T15:00:00Z' }) });
+  const lg = EV.gatherings(late).find((x) => x.id === 'days-2026-12-08'), lm = EV.gatheringPeople(late, 'days-2026-12-08').find((x) => x.slug === 'ana-a');
+  assert.equal(EV.dueFor(late, lg, lm, null, NOW)?.carried_from, undefined, 'not from a day after her last');
+});
+
+test('qa Q28: a request id already read for this person (from the derived path) is refused, so one id is one item', () => {
+  const bh = { 'crm/gatherings/bh.json': j({ schema: 'crm.gathering/1', id: 'bh', name: 'Made-up Con', starts: '2026-12-08', ends: '2026-12-09', added_by: 'Dinis', added_at: '2026-12-09T18:00:00Z' }) };
+  const v = CRM.readVault(l4({ [MRP]: j(ask6()), ...bh }));
+  assert.deepEqual(EV.materialRequests(v, 'bh', 'ana-a').map((r) => r.id), [MR]);
+  assert.throws(() => EV.materialRequestFile(v, 'bh', 'ana-a', { id: MR, kind: 'infographic', what: 'x', why: 'y', by: 'Dinis', at: '2026-12-10T10:00:00Z' }), /already there; nothing is overwritten/);
+  assert.equal(EV.materialRequestFile(v, 'bh', 'ana-a', { id: 'mr-0000000b', kind: 'infographic', what: 'x', why: 'y', by: 'Dinis', at: '2026-12-10T10:00:00Z' }).path, 'crm/materials/bh/ana-a/mr-0000000b.json', 'a new id is still fine');
+});
