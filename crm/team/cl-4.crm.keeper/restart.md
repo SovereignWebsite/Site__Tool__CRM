@@ -1,5 +1,7 @@
 # cl-4.crm.keeper: restart
 
+- No agent may attach to, clone or source the maestro homes: SovereignWebsite/Site__Agent__Maestro and every Site__Agent__Maestro__Claude__<n> (Dinis, 10 Dec 2026, in cl-4.maestro gen 5's session, relayed by cl-4.crm.conductor 11 Dec 00:00 UTC: "No agent is allowed to attach to those repos"). For text from one, ask cl-4.maestro (https://claude.ai/code/session_015gaHdctE7VWXTN63e44Kx8) for a copy.
+
 A new keeper session: read CLAUDE.md, site/policy/abp.json, then now.md here and crm/team/cl-1.crm.keeper/now.md (how a landing is done, step by step).
 
 1. Make your own key under a NEW agent name (bash tools/setup-signing.sh <agent> <session-url>) and publish site/keys/<name>.json as an added file, alone in its own commit. Replacing an existing key file is refused by the Signers check.
