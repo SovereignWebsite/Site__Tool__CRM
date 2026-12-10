@@ -1,0 +1,100 @@
+// R39-1: the mini debriefs, read only (cl-8.crm.ux gen 1's page MD and list, Site__Agent__UX aaac47a, section 7; its words
+// as written). app.js routes #/debriefs, #/debriefs/<date> and #/debrief/<date>/person/<slug> here. Vault text goes into
+// the page only escaped (esc), the same as every R38 view; links only through checkLink (https, plain public host, shown).
+// Nothing here writes, reads the page or the network; nothing here is given to Ask. By cl-8.crm.llm-dev@dinis gen 1. Apache-2.0.
+import { allDebriefs, debriefDays, debriefsOn, debrief, otherDays, hiddenChars } from './debriefs.mjs';
+import { gatherings } from './events.mjs';
+import { checkLink } from './crm.mjs';
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const enc = encodeURIComponent;
+const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''; };
+const hhmm = (iso) => (/T(\d{2}:\d{2})/.exec(iso || '') || [])[1] || '';
+const dayLong = (iso) => { const t = Date.parse(iso || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''; };
+
+// "Black Hat Europe 2026, day 2" when an event record covers the date, else the date alone.
+export function dayName(v, date) {
+  const g = gatherings(v).find((x) => !x.derived && date >= x.starts && date <= x.ends);
+  if (!g) return day(date);
+  const n = Math.round((Date.parse(date) - Date.parse(g.starts)) / 86400000) + 1;
+  return `${g.name}, day ${n}`;
+}
+
+// The debrief as reading text: headings, lists, paragraphs, **bold**, `code` and [text](https link); everything else as
+// text. Built from escaped pieces only; a link that fails checkLink stays text.
+export function renderText(t) {
+  const out = [], para = [], list = [];
+  const inline = (s) => {
+    let h = '', i = 0;
+    const re = /\[([^\]\n]{1,300})\]\(([^)\s]{1,2048})\)|\*\*([^*\n]{1,500})\*\*|`([^`\n]{1,500})`/g;
+    for (let m; (m = re.exec(s));) {
+      h += esc(s.slice(i, m.index)); i = re.lastIndex;
+      if (m[1] !== undefined) { const c = checkLink(m[2]); h += c.error ? esc(m[0]) : `<a href="${esc(c.url)}" rel="noopener noreferrer" target="_blank">${esc(m[1])}</a> <span class="small muted">(${esc(c.host)})</span>`; }
+      else if (m[3] !== undefined) h += `<strong>${esc(m[3])}</strong>`;
+      else h += `<code>${esc(m[4])}</code>`;
+    }
+    return h + esc(s.slice(i));
+  };
+  const flushP = () => { if (para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`); para.length = 0; };
+  const flushL = () => { if (list.length) out.push(`<ul>${list.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`); list.length = 0; };
+  for (const raw of String(t || '').replace(/\r\n?/g, '\n').split('\n')) {
+    const l = raw.trimEnd(), h = /^(#{1,6})\s+(.*)$/.exec(l), li = /^\s*(?:[-*]|\d{1,3}[.)])\s+(.*)$/.exec(l);
+    if (!l.trim()) { flushP(); flushL(); continue; }
+    if (h) { flushP(); flushL(); out.push(`<h${Math.min(h[1].length + 2, 6)}>${inline(h[2])}</h${Math.min(h[1].length + 2, 6)}>`); continue; }
+    if (li) { flushP(); list.push(li[1]); continue; }
+    flushL(); para.push(l);
+  }
+  flushP(); flushL();
+  return out.join('\n');
+}
+
+const hiddenNote = (t) => { const h = hiddenChars(t); return h.count ? `<p class="warn">This text has ${h.count} ${h.count === 1 ? 'character' : 'characters'} that do not show, on line ${h.lines.join(', ')}. Read it with care.</p>` : ''; };
+const firstLine = (t) => (String(t || '').split('\n').map((l) => l.replace(/^#+\s*|^\s*[-*]\s+/, '').trim()).find((l) => l) || '').slice(0, 160);
+const pagePath = (d) => `#/debrief/${enc(d.date)}/person/${enc(d.slug)}`;
+const orgOf = (d) => d.links.org?.name || d.org_text;
+
+// #/debriefs: the days that hold debriefs.
+export function debriefDaysPage(v) {
+  const ds = debriefDays(v);
+  if (!ds.length) return `<h1>Debriefs</h1><p class="muted">No debriefs in this vault yet. An event agent's day folders (days/&lt;date&gt;/people/&lt;slug&gt;/notes.md) show here.</p>`;
+  return `<h1>Debriefs</h1>
+  <ul class="debrief-days">${ds.map((x) => { const n = debriefsOn(v, x).length; return `<li><a href="#/debriefs/${enc(x)}">${esc(dayName(v, x))} (${esc(day(x))})</a>: ${n} ${n === 1 ? 'debrief' : 'debriefs'}</li>`; }).join('')}</ul>`;
+}
+
+// #/debriefs/<date>: "Debriefs, day 2 (N)", one row per memo, newest memo first.
+export function debriefListPage(v, date) {
+  const rows = debriefsOn(v, date);
+  const title = `Debriefs, ${esc(dayName(v, date))} (${rows.length})`;
+  if (!rows.length) return `<h1>${title}</h1><p class="muted">No people mapped for this day yet.</p><p><a href="#/debriefs">All days</a></p>`;
+  const row = (d) => `<li class="debrief-row"><a href="${pagePath(d)}"><strong>${esc(d.name)}</strong>${orgOf(d) ? `, ${esc(orgOf(d))}` : ''}</a> <span class="small muted">Person</span>
+    <p class="small">${d.error ? esc('This file could not be read.') : d.textError ? esc(d.textError) : d.text === null ? 'Your memo is here; the debrief is not written yet.' : esc(firstLine(d.text))}</p></li>`;
+  return `<h1>${title}</h1><ul class="debrief-list">${rows.map(row).join('')}</ul><p><a href="#/debriefs">All days</a></p>`;
+}
+
+// #/debrief/<date>/person/<slug>: page MD blocks 1 to 3 and 6 (ux section 7), read only.
+export function debriefPage(v, date, slug) {
+  const d = debrief(v, date, slug);
+  if (!d) return `<h1>Not found</h1><p>There is no debrief at this address.</p><p><a href="#/debriefs">All debriefs</a></p>`;
+  const org = orgOf(d), when = d.at ? `, ${hhmm(d.at)}` : '';
+  const recPath = `days/${d.date}/people/${d.slug}/record.json`, notesPath = `days/${d.date}/people/${d.slug}/notes.md`;
+  const also = otherDays(v, d);
+  const head = `<h1>Debrief: ${esc(d.name)}${org ? `, ${esc(org)}` : ''}</h1>
+  ${d.hold.length ? `<p class="warn"><strong>Not to be published yet</strong></p>${d.hold.map((h) => `<p class="small">${esc(h)}</p>`).join('')}` : ''}
+  <p class="lead">${d.role ? `${esc(d.role)}. ` : ''}From your memo, ${esc(dayName(v, d.date))}${esc(when)}. <span class="small muted">Person</span></p>
+  ${also.length ? `<p class="small">Also on ${also.map((x) => `<a href="#/debrief/${enc(x)}/person/${enc(d.slug)}">${esc(dayName(v, x))}</a>`).join(', ')}.</p>` : ''}
+  ${d.error ? `<p class="warn">This file could not be read: <span class="small"><code>${esc(recPath)}</code></span>.</p>` : ''}`;
+  const body = d.textError ? `<p class="warn">This file could not be read: <span class="small"><code>${esc(notesPath)}</code></span>. ${esc(d.textError)}</p>`
+    : d.text === null ? `<p class="muted">Your memo is here; the debrief is not written yet.</p>`
+    : `${hiddenNote(d.text)}<div class="debrief-text">${renderText(d.text)}</div>${d.by ? `<p class="small muted">Written by ${esc(d.by)} from your memo${d.at ? ` at ${esc(hhmm(d.at))} on ${esc(dayLong(d.at))}` : ''}.</p>` : ''}`;
+  const memo = d.memo ? `<details class="memo"><summary>Your memo</summary><p class="small">From <code>${esc(d.memo.file)}</code>${d.memo.lines.length ? `, line${d.memo.lines.length > 1 ? 's' : ''} ${d.memo.lines.join(' to ')}` : ''}. Not shown here yet.</p></details>` : '';
+  const link = (label, x) => `<li>${label}: ${x || '<span class="muted">Not linked yet</span>'}</li>`;
+  const links = `<section aria-labelledby="links-h"><h2 id="links-h">Links</h2><ul>
+    ${link('Contact', d.links.person ? `<a href="#/people">${esc(d.links.person.name)}</a>` : '')}
+    ${link('Company', d.links.org ? `<a href="#/company/${enc(d.links.org.id)}">${esc(d.links.org.name)}</a>` : '')}
+    ${link('Lead', d.links.lead ? `stage ${esc(d.links.lead.stage)}` : '')}
+    ${link('Day', `<a href="#/debriefs/${enc(d.date)}">${esc(dayName(v, d.date))}</a>`)}
+  </ul></section>`;
+  return `${head}<section aria-labelledby="debrief-h"><h2 id="debrief-h">The debrief</h2>${body}</section>${memo}${links}
+  <p class="small muted">Read only. Nothing on this page changes the vault.</p>`;
+}
+export { allDebriefs };

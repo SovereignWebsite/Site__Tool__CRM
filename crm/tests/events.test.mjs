@@ -40,7 +40,11 @@ test('day folders are read by date and slug, file names only, never the notes te
   const cy = dd.days.find((d) => d.slug === 'cy-c');
   assert.deepEqual(cy.files.sort(), ['article-topic.md', 'draft.md', 'notes.md', 'record.json']);
   assert.equal(cy.record.schema, 'bh.person/1');
-  assert.ok(!JSON.stringify(v).includes('# raw'), 'notes text is not kept');
+  // R39-1 (cl-8.crm.llm-dev gen 1): the debrief text is now kept, but only in v.day_text, read by the debrief pages alone;
+  // R38's own fields (day_files, dayData) still hold its name only.
+  assert.ok(!JSON.stringify({ ...v, day_text: undefined }).includes('# raw'), 'notes text is not kept outside day_text');
+  assert.ok(!JSON.stringify(dd).includes('# raw'), 'nor in the events data');
+  assert.equal(v.day_text['days/2026-12-09/people/ana-a/notes.md'], '# raw\n');
 });
 
 test('with no event record, one event is read from the folders and says so', () => {

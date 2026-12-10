@@ -1,0 +1,94 @@
+// R39-1: the mini debriefs, read only (cl-8.crm.ux gen 1's page MD, Site__Agent__UX aaac47a, section 7).
+// Made-up people at example domains only. By cl-8.crm.llm-dev@dinis gen 1, 10 Dec 2026. Apache-2.0.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as CRM from '../model/crm.mjs';
+import * as DB from '../model/debriefs.mjs';
+import { makeReadTools } from '../llm/tools.mjs';
+
+const j = (o) => JSON.stringify(o);
+const MARK = 'ZZ-DEBRIEF-MARKER-7731';
+const rec = (slug, day, extra = {}) => j({ schema: 'bh.person/1', id: `person:${slug}`, day, name: `${slug} Example`, role: 'Engineer', org: 'Acme Example', source: { file: `days/${day}/sources/memo-one.md`, lines: [4, 9] }, status: 'met', added_by: 'day-agent', added_at: `${day}T16:40:00Z`, ...extra });
+const base = () => ({
+  'manifest.json': j({ schema: 'crm.vault/1', name: 'Made-up Conference week' }),
+  'crm/gatherings/made-up-2026.json': j({ schema: 'crm.gathering/1', id: 'made-up-2026', name: 'Made-up Conference 2026', starts: '2026-12-08', ends: '2026-12-10', added_by: 'day-agent', added_at: '2026-12-08T08:00:00Z' }),
+  'orgs/acme.json': j({ schema: 'crm.org/1', id: 'acme', name: 'Acme Example', domain: 'acme.example' }),
+  'crm/leads/acme.json': j({ schema: 'crm.lead/1', org: 'acme', stage: 'talking' }),
+  'people/ana-a.json': j({ schema: 'crm.person/1', id: 'ana-a', name: 'Ana Example', org: 'acme', emails: ['ana@acme.example'], added_at: '2026-12-09T10:00:00Z' }),
+  'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'),
+  'days/2026-12-09/people/ana-a/notes.md': `# Who\n\nAna runs **platform** work. ${MARK}\n\n- likes [the talk](https://talks.example.com/one)\n- \`code\` here\n`,
+  'days/2026-12-08/people/ana-a/record.json': rec('ana-a', '2026-12-08', { added_at: '2026-12-08T09:00:00Z' }),
+  'days/2026-12-08/people/ana-a/notes.md': 'Day one note.',
+  'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09', { added_at: '2026-12-09T18:00:00Z' }),
+});
+
+test('readVault keeps notes.md text in day_text only, capped, and leaves R38 day_files as they were', () => {
+  const f = { ...base(), 'days/2026-12-09/people/cy-c/notes.md': 'x'.repeat(CRM.NOTES_MAX + 1), 'days/2026-12-09/people/dee-d/notes.md': 'a\u0000b', 'days/2026-12-09/people/ana-a/other.md': 'not kept', 'days/2026-12-09/notes.md': 'not a person' };
+  const v = CRM.readVault(f);
+  assert.match(v.day_text['days/2026-12-09/people/ana-a/notes.md'], new RegExp(MARK));
+  assert.equal(v.day_text['days/2026-12-09/people/cy-c/notes.md'], '\u0000too long');
+  assert.equal(v.day_text['days/2026-12-09/people/dee-d/notes.md'], '\u0000unreadable');
+  assert.deepEqual(Object.keys(v.day_text).sort(), ['days/2026-12-08/people/ana-a/notes.md', 'days/2026-12-09/people/ana-a/notes.md', 'days/2026-12-09/people/cy-c/notes.md', 'days/2026-12-09/people/dee-d/notes.md']);
+  assert.equal(v.day_files['days/2026-12-09/people/ana-a/notes.md'], '', 'R38 keeps the name only, as before');
+  assert.equal(CRM.readVault({ 'manifest.json': j({ schema: 'crm.vault/1', name: 'T' }) }).day_text, undefined, 'a vault without debriefs reads as before');
+});
+
+test('debriefs: one per person per day, newest memo first, links from the shared records, errors said', () => {
+  const f = { ...base(), 'days/2026-12-09/people/cy-c/record.json': '{ not json', 'days/2026-12-09/people/ed-e/record.json': j({ schema: 'other/1' }), 'days/2026-12-09/people/fa-f/notes.md': 'text, no record' };
+  const v = CRM.readVault(f);
+  assert.deepEqual(DB.debriefDays(v), ['2026-12-08', '2026-12-09']);
+  const day = DB.debriefsOn(v, '2026-12-09');
+  assert.deepEqual(day.map((d) => d.slug), ['bo-b', 'ana-a', 'cy-c', 'ed-e', 'fa-f']);
+  const a = DB.debrief(v, '2026-12-09', 'ana-a');
+  assert.equal(a.name, 'ana-a Example'); assert.equal(a.links.person.id, 'ana-a'); assert.equal(a.links.org.id, 'acme'); assert.equal(a.links.lead.stage, 'talking');
+  assert.deepEqual(a.memo, { file: 'days/2026-12-09/sources/memo-one.md', lines: [4, 9] });
+  assert.equal(DB.debrief(v, '2026-12-09', 'bo-b').text, null, 'a record without notes.md has no debrief yet');
+  assert.match(DB.debrief(v, '2026-12-09', 'cy-c').error, /not valid JSON/);
+  assert.match(DB.debrief(v, '2026-12-09', 'ed-e').error, /not bh.person\/1/);
+  assert.equal(DB.debrief(v, '2026-12-09', 'fa-f').text, 'text, no record');
+  assert.equal(DB.debrief(v, '2026-12-09', '../x'), null); assert.equal(DB.debrief(v, 'bad', 'ana-a'), null);
+  assert.deepEqual(DB.otherDays(v, a), ['2026-12-08']);
+  assert.equal(DB.debrief(CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09', { source: { file: '../../etc/x' } }) }), '2026-12-09', 'ana-a').memo, null, 'a memo path outside the day sources is not shown');
+});
+
+test('the page renders vault text escaped, links only through checkLink, and the ux words', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const f = { ...base(), 'days/2026-12-09/people/ev-e/record.json': rec('ev-e', '2026-12-09', { name: '<img src=x onerror=alert(1)>', org: '"Quoted" & Co', publish: 'not to be published yet' }),
+    'days/2026-12-09/people/ev-e/notes.md': '<script>alert(1)</script>\n[bad](javascript:alert(1)) [http](http://plain.example.com/) [ok](https://good.example.com/a)\nhidden​char' };
+  const v = CRM.readVault(f);
+  const h = DBV.debriefPage(v, '2026-12-09', 'ev-e');
+  assert.ok(!/<script>|<img src=x/.test(h), 'no vault markup reaches the page');
+  assert.match(h, /&lt;script&gt;/); assert.match(h, /&lt;img src=x onerror=alert\(1\)&gt;/); assert.match(h, /&quot;Quoted&quot; &amp; Co/);
+  assert.ok(!/href="javascript|href="http:/.test(h), 'only https links become links');
+  assert.match(h, /<a href="https:\/\/good.example.com\/a" rel="noopener noreferrer" target="_blank">ok<\/a> <span class="small muted">\(good.example.com\)<\/span>/);
+  assert.match(h, /Not to be published yet/); assert.match(h, /1 character that do not show|1 character/);
+  const a = DBV.debriefPage(v, '2026-12-09', 'ana-a');
+  assert.match(a, /<h1>Debrief: ana-a Example, Acme Example<\/h1>/);
+  assert.match(a, /From your memo, Made-up Conference 2026, day 2, 16:40\./);
+  assert.match(a, /<h3>Who<\/h3>/); assert.match(a, /<strong>platform<\/strong>/);
+  assert.match(a, /Also on <a href="#\/debrief\/2026-12-08\/person\/ana-a">Made-up Conference 2026, day 1<\/a>/);
+  assert.match(DBV.debriefPage(v, '2026-12-09', 'bo-b'), /Your memo is here; the debrief is not written yet\./);
+  assert.match(DBV.debriefListPage(v, '2026-12-09'), /<h1>Debriefs, Made-up Conference 2026, day 2 \(3\)<\/h1>/);
+  assert.match(DBV.debriefListPage(v, '2026-12-10'), /No people mapped for this day yet\./);
+  assert.match(DBV.debriefPage(v, '2026-12-09', 'zz-z'), /Not found/);
+  assert.match(DBV.debriefPage(CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/notes.md': 'x'.repeat(CRM.NOTES_MAX + 1) }), '2026-12-09', 'ana-a'), /This file could not be read: .*too long to show here/s);
+});
+
+test('a debrief never reaches the agent: read tools and every agent view leave its text out', async () => {
+  const v = CRM.readVault(base());
+  const tools = makeReadTools({ v, crm: CRM, now: Date.parse('2026-12-10T12:00:00Z'), hide: (x) => x, cap: (x) => x });
+  const args = { crm_summary: {}, board: {}, company: { name_or_id: 'acme' }, decisions: {}, decision: { id: 'x' }, find_person: { name: 'ana' }, due: { days: 30 } };
+  for (const t of tools) assert.ok(!String(await t.run(args[t.name] || {})).includes(MARK), `${t.name} leaves the debrief out`);
+  await import('../model/events.mjs'); // registers the events agent view
+  for (const page of CRM.VIEW_PAGES) { let t = ''; try { t = CRM.viewMarkdown(CRM.pageView(v, page, { now: Date.parse('2026-12-10T12:00:00Z') })); } catch {} assert.ok(!t.includes(MARK), `the ${page} view leaves the debrief out`); }
+  const EVV = await import('../site/events-view.mjs');
+  for (const g of (await import('../model/events.mjs')).gatherings(v)) assert.ok(!JSON.stringify(EVV.eventAskRecords(v, g.id)).includes(MARK));
+});
+
+test('nothing in the debrief modules writes', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const p of ['../model/debriefs.mjs', '../site/debriefs-view.mjs']) {
+    const src = readFileSync(new URL(p, import.meta.url), 'utf8');
+    assert.ok(!/\b(write\w*|commit\w*|fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|postMessage|import\(|sg\.vfs)\b|\.(json|readBack|freshen)\(/.test(src.replace(/^\/\/.*$/gm, '')), `${p} has no write or network call`);
+  }
+});

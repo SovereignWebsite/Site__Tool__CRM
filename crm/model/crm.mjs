@@ -198,6 +198,15 @@ export function checkLink(raw) {
   return { url: u.href, host: u.hostname };
 }
 export const DRAFT_MAX = 65536;
+// R39-1 (cl-8.crm.llm-dev, 10 Dec 2026): the mini debrief an event agent wrote from Dinis's memo about a person,
+// days/<date>/people/<slug>/notes.md, kept as its text (256 KB at most, no NUL; else "\u0000" and why) in v.day_text,
+// apart from day_files so no R38 rule changes. Read only: nothing writes it. Never given to Ask, the agent or the build.
+export const NOTES_RE = /^days\/\d{4}-\d{2}-\d{2}\/people\/[a-z0-9][a-z0-9-]{0,63}\/notes\.md$/;
+export const NOTES_MAX = 262144;
+function notesText(t) {
+  t = typeof t === 'string' ? t : '';
+  return new TextEncoder().encode(t).length > NOTES_MAX ? '\u0000too long' : t.includes('\u0000') ? '\u0000unreadable' : t;
+}
 function dayFileText(p, t) {
   t = typeof t === 'string' ? t : '';
   if (p.endsWith('.json')) return t;
@@ -241,6 +250,7 @@ export function readVault(files, { vault_id = null } = {}) {
     // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
     // R38: event records and day folders as found (.json text kept, other files by name only), only when a vault has them; crm/model/events.mjs reads them.
     ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}),
+    ...(Object.keys(files).some((p) => NOTES_RE.test(p)) ? { day_text: Object.fromEntries(Object.keys(files).filter((p) => NOTES_RE.test(p)).sort().map((p) => [p, notesText(files[p])])) } : {}),
     ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),

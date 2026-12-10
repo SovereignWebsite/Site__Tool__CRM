@@ -81,6 +81,7 @@ export function eventPersonPage(v, id, slug, { now = Date.now(), canSet = true }
   const org = m.person?.org ? `<a href="#/company/${enc(m.person.org)}">${esc((v.orgs || []).find((o) => o.id === m.person.org)?.name || m.person.org)}</a>` : esc(m.record?.org || '');
   return `<h1>${esc(name)}</h1>
   <p class="lead">${org}${org ? '. ' : ''}Met at <a href="#/event/${enc(id)}">${esc(g.name)}</a>, ${esc(m.days.map(day).join(', '))}.</p>
+  ${m.days.filter((x) => `days/${x}/people/${m.slug}/notes.md` in (v.day_text || {})).map((x) => `<p class="small"><a href="#/debrief/${enc(x)}/person/${enc(m.slug)}">Read the debrief, ${esc(day(x))}</a></p>`).join('')}
   <p class="next-step"><strong>Next: ${esc(s.status.step)}</strong> <span class="muted">(waits on ${esc(WHO[s.status.who])})</span></p>
   ${dueBlock(v, g, m, s, { now, canSet })}
   ${picksBlock(v, g, m, s, { canSet })}
