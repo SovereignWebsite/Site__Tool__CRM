@@ -36,6 +36,9 @@ export function dayData(v) {
     if (p.startsWith('crm/follow-up/')) { out.skipped.push({ path: p, why: 'A file among the due dates is not a due date' }); continue; }
     if (p.startsWith('crm/gatherings/')) { out.skipped.push({ path: p, why: 'A file among the event records is not an event record' }); continue; }
     const m = /^days\/([^/]+)\/people\/([^/]+)\/([^/]+)$/.exec(p);
+    // R39-0b: a person's added/ and research/ folders are read by the debrief page (crm/model/debriefs.mjs), which says
+    // what it could not use; they are not called nested here.
+    if (!m && /^days\/[^/]+\/people\/[^/]+\/(added|research)\//.test(p)) continue;
     if (!m) { if (/^days\/[^/]+\/people\//.test(p)) out.skipped.push({ path: p, why: 'A file is nested deeper than a person\'s folder' }); continue; }
     if (!realDay(m[1])) { out.skipped.push({ path: p, folder: `days/${m[1]}/`, why: 'A folder is not a date' }); continue; }
     if (!SLUG.test(m[2])) { out.skipped.push({ path: p, folder: `days/${m[1]}/people/${m[2]}/`, why: 'A folder is not named like a person (lower case letters, digits and -)' }); continue; }

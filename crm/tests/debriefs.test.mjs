@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as CRM from '../model/crm.mjs';
 import * as DB from '../model/debriefs.mjs';
+import * as EV from '../model/events.mjs';
 import { makeReadTools } from '../llm/tools.mjs';
 
 const j = (o) => JSON.stringify(o);
@@ -110,4 +111,45 @@ test('R39-1a: open questions as their own block, other files by name, status fro
   assert.match(h, /Status: on hold\./); assert.ok(!h.includes('free text here'), 'the state wins over the free text');
   assert.match(h, /No memo linked to this debrief\./);
   assert.equal(DB.debrief(CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09', { status_state: 'bogus' }) }), '2026-12-09', 'ana-a').status_state, '', 'an unknown state is not shown');
+});
+
+// R39-0b: block 4 "Added since", read only (ux section 7; crm.security A4 to A6, B3 to B5; ontology 0.4.4).
+const P = 'days/2026-12-09/people/ana-a/';
+const since = () => ({ ...base(),
+  [`${P}added/20261211T091200Z.json`]: j({ schema: 'bh.addition/1', by: 'Dinis', at: '2026-12-11T09:12:00Z', text: `Met again. ADD-${MARK}`, signer: 'sha256:0123456789abcdef' }),
+  [`${P}added/20261211T080000Z.json`]: j({ schema: 'bh.addition/1', by: 'Dinis', at: '2026-12-11T08:00:00Z', text: 'unsigned one' }),
+  [`${P}research/1.json`]: j({ schema: 'bh.finding/1', subject: 'ana-a', field: 'role', claim: `Leads the platform team. FIND-${MARK}`, sources: [{ url: 'https://news.example.com/a', title: 'A story', read_at: '2026-12-11T10:00:00Z' }, { url: 'javascript:alert(1)', title: 'bad' }], confidence: 'single-source', researcher: 'made-up-researcher', written_at: '2026-12-11T10:30:00Z', ask: '20261211T091500Z' }),
+  [`${P}research/asks/20261211T091500Z.json`]: j({ schema: 'bh.research-ask/1', by: 'Dinis', created: '2026-12-11T09:15:00Z', what: `What does she lead? ASK-${MARK}` }),
+  [`${P}research/asks/20261211T120000Z.json`]: j({ schema: 'bh.research-ask/1', by: 'Dinis', created: '2026-12-11T12:00:00Z', what: 'Still open?' }),
+  [`${P}research/summary.md`]: 'summary',
+});
+
+test('R39-0b: additions, findings and asks read newest first; never "You added", never a known researcher; bad files said', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const f = { ...since(), [`${P}added/x.json`]: '{ nope', [`${P}added/y.json`]: j({ schema: 'bh.addition/1', by: 'Dinis', at: '2026-12-11T09:00:00Z', text: 'x'.repeat(DB.ADDITION_MAX + 1) }),
+    [`${P}added/z.json`]: j({ schema: 'bh.addition/1', by: 'Dinis', at: '2026-12-11T09:00:00Z', text: 't', debrief: 'days/2026-12-08/people/ana-a' }),
+    [`${P}research/asks/20261211T130000Z.reply.json`]: j({ answer_findings: [] }), [`${P}research/other.txt`]: 'x' };
+  const v = CRM.readVault(f), d = DB.debrief(v, '2026-12-09', 'ana-a');
+  assert.deepEqual(d.since.items.map((i) => [i.kind, i.at]), [['ask', '2026-12-11T12:00:00Z'], ['finding', '2026-12-11T10:30:00Z'], ['ask', '2026-12-11T09:15:00Z'], ['addition', '2026-12-11T09:12:00Z'], ['addition', '2026-12-11T08:00:00Z']]);
+  assert.equal(d.since.items.find((i) => i.stem === '20261211T091500Z').state, 'answered', 'a finding naming the ask answers it');
+  assert.equal(d.since.items.find((i) => i.stem === '20261211T120000Z').state, 'waiting');
+  assert.deepEqual(d.since.bad.map((b) => b.why).sort(), ['it could not be read', 'it is not an addition, a finding or an ask', 'it names another debrief', 'its text is over 16 KB', 'there is no ask beside it'].sort());
+  assert.ok(!d.other.some((o) => /^(added|research)\//.test(o.name)), 'not listed under Other files');
+  const h = DBV.debriefPage(v, '2026-12-09', 'ana-a');
+  assert.ok(!/You added/.test(h), 'no signature is checked yet');
+  assert.match(h, /Added by Dinis, 11 Dec 09:12<\/strong> <span class="small muted">\(signed by sha256:0123456789abcdef\)<\/span>/);
+  assert.match(h, /\(not signed\)/);
+  assert.match(h, /Research by made-up-researcher, 11 Dec 10:30<\/strong> <span class="small warn">Not from a known researcher<\/span>/);
+  assert.match(h, /<a href="https:\/\/news.example.com\/a" rel="noopener noreferrer" target="_blank">A story<\/a>/); assert.ok(!/javascript:/.test(h));
+  assert.match(h, /Waiting for the researcher\./); assert.match(h, /Answered: see the research here\./);
+  assert.match(h, /Could not use 5 files here:/);
+  assert.deepEqual(EV.gatheringWarnings(v).filter((w) => /\/(added|research)\//.test(w)), [], 'R38 does not call them nested');
+});
+
+test('R39-0b: additions, findings and asks never reach the agent (crm.security A5, B5)', async () => {
+  const v = CRM.readVault(since());
+  const tools = makeReadTools({ v, crm: CRM, now: Date.parse('2026-12-11T12:00:00Z'), hide: (x) => x, cap: (x) => x });
+  const args = { company: { name_or_id: 'acme' }, find_person: { name: 'ana' }, due: { days: 30 } };
+  for (const t of tools) { const out = String(await t.run(args[t.name] || {})); for (const k of ['ADD-', 'FIND-', 'ASK-']) assert.ok(!out.includes(k + MARK), `${t.name}: ${k}`); }
+  for (const page of CRM.VIEW_PAGES) { let t = ''; try { t = CRM.viewMarkdown(CRM.pageView(v, page, { now: Date.parse('2026-12-11T12:00:00Z') })); } catch {} assert.ok(!t.includes(MARK), page); }
 });

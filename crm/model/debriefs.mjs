@@ -18,7 +18,7 @@ export const STATES = ['new', 'captured', 'met', 'drafted', 'approved', 'sent', 
 const KIND = [[/\.md$/, 'text'], [/\.json$/, 'data'], [/\.pdf$/, 'PDF'], [/\.(png|jpe?g|gif|webp|svg)$/i, 'picture']];
 function otherFiles(v, d) {
   const pre = `days/${d.date}/people/${d.slug}/`;
-  return Object.keys(v.day_files || {}).filter((p) => p.startsWith(pre)).map((p) => p.slice(pre.length)).filter((n) => n !== 'record.json' && n !== 'notes.md').sort()
+  return Object.keys(v.day_files || {}).filter((p) => p.startsWith(pre)).map((p) => p.slice(pre.length)).filter((n) => n !== 'record.json' && n !== 'notes.md' && !/^(added|research)\//.test(n)).sort()
     .map((name) => ({ name, kind: (KIND.find(([re]) => re.test(name)) || [null, 'file'])[1] }));
 }
 // notes.md split for the page (ux gen 1, 15:19 UTC): its "Open questions for Dinis" section shows as its own block; the
@@ -77,6 +77,7 @@ function row(v, d) {
     status_state: STATES.includes(r.status_state) ? r.status_state : '',
     links: { person: person ? { id: person.id, name: str(person.name, 200) || person.id } : null, org: org ? { id: org.id, name: str(org.name, 200) || org.id } : null, lead: lead ? { org: lead.org, stage: str(String(lead.stage ?? ''), 60), next_step: str(lead.next_step, 300), next_step_due: DAY.test(str(lead.next_step_due, 10)) ? str(lead.next_step_due, 10) : '' } : null },
     other: otherFiles(v, d),
+    since: addedSince(v, d),
   };
 }
 
@@ -98,4 +99,52 @@ export function hiddenChars(t) {
   const lines = String(t || '').split('\n'), at = [];
   let n = 0; lines.forEach((l, i) => { const k = (l.match(HIDDEN) || []).length; if (k) { n += k; if (at.length < 10) at.push(i + 1); } });
   return { count: n, lines: at };
+}
+
+// R39-0b (read only): block 4, "Added since" (ux section 7; crm.security A4 to A6, B3 to B5; ontology 0.4.4). Paths:
+// additions days/<date>/people/<slug>/added/<UTC>.json (bh.addition/1: by, at, text; cl-8.crm.conductor, 15:26 UTC 10 Dec),
+// findings research/<n>.json (bh.finding/1), asks research/asks/<UTC>.json (bh.research-ask/1) with <UTC>.reply.json.
+// Nothing here checks a signature yet, so nothing is shown as "You added" or as from a known researcher (crm.security A6,
+// B3): an addition shows who it says added it and its signer fingerprint, or "not signed"; every finding says "Not from a
+// known researcher". Anything that cannot be used is said under the block, never dropped.
+export const ADDITION_MAX = 16384, ASK_MAX = 1024, CLAIM_MAX = 4096;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?Z$/;
+const UTC = /^\d{8}T\d{6}Z$|^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}(-\d{2})?Z$/;
+const FP = /^sha256:[0-9a-f]{16,64}$/;
+const bytes = (t) => new TextEncoder().encode(String(t)).length;
+function addedSince(v, d) {
+  const pre = `days/${d.date}/people/${d.slug}/`, ref = `days/${d.date}/people/${d.slug}`, files = v.day_files || {}, items = [], bad = [];
+  const read = (p) => { try { const r = JSON.parse(files[p]); return r && typeof r === 'object' && !Array.isArray(r) ? r : null; } catch { return null; } };
+  const refOk = (r) => r.debrief === undefined || r.debrief === ref; // crm.security addendum 1: a ref in the body must match the folder
+  const paths = Object.keys(files).filter((p) => p.startsWith(pre + 'added/') || p.startsWith(pre + 'research/')).sort();
+  const asks = new Map(), replies = new Map();
+  for (const p of paths) {
+    const rel = p.slice(pre.length);
+    let m;
+    if ((m = /^added\/([^/]+)\.json$/.exec(rel))) {
+      const r = read(p), why = !r ? 'it could not be read' : r.schema !== 'bh.addition/1' ? 'it is not bh.addition/1' : !refOk(r) ? 'it names another debrief' : !ISO.test(String(r.at || '')) ? 'its time is not an ISO time' : typeof r.text !== 'string' || !r.text.trim() ? 'it has no text' : bytes(r.text) > ADDITION_MAX ? 'its text is over 16 KB' : '';
+      if (why) { bad.push({ path: p, why }); continue; }
+      items.push({ kind: 'addition', at: r.at, by: str(r.by, 100) || 'someone not named', signer: FP.test(String(r.signer || '')) ? r.signer : '', text: r.text, path: p });
+    } else if ((m = /^research\/asks\/([^/]+?)(\.reply)?\.json$/.exec(rel)) && UTC.test(m[1])) {
+      const r = read(p);
+      if (!r) { bad.push({ path: p, why: 'it could not be read' }); continue; }
+      (m[2] ? replies : asks).set(m[1], { r, path: p });
+    } else if ((m = /^research\/([^/]+)\.json$/.exec(rel))) {
+      const r = read(p), srcs = Array.isArray(r?.sources) ? r.sources.slice(0, 20) : [];
+      const why = !r ? 'it could not be read' : r.schema !== 'bh.finding/1' ? 'it is not bh.finding/1' : !refOk(r) ? 'it names another debrief' : typeof r.claim !== 'string' || !r.claim.trim() ? 'it has no claim' : bytes(r.claim) > CLAIM_MAX ? 'its claim is over 4 KB' : !ISO.test(String(r.written_at || '')) ? 'its time is not an ISO time' : '';
+      if (why) { bad.push({ path: p, why }); continue; }
+      items.push({ kind: 'finding', at: r.written_at, by: str(r.researcher, 100) || 'a researcher not named', field: str(r.field, 100), claim: r.claim, confidence: ['confirmed', 'single-source'].includes(r.confidence) ? r.confidence : '',
+        sources: srcs.map((x) => ({ url: str(x?.url, 2048), title: str(x?.title, 200) })), ask: typeof r.ask === 'string' ? r.ask.slice(0, 40) : '', known: false, path: p });
+    } else if (rel !== 'research/summary.md') bad.push({ path: p, why: 'it is not an addition, a finding or an ask' });
+  }
+  for (const [stem, { r, path }] of asks) {
+    if (r.schema !== 'bh.research-ask/1' || !refOk(r)) { bad.push({ path, why: r.schema !== 'bh.research-ask/1' ? 'it is not bh.research-ask/1' : 'it names another debrief' }); continue; }
+    const what = typeof r.what === 'string' ? r.what : '';
+    if (!what.trim() || bytes(what) > ASK_MAX) { bad.push({ path, why: !what.trim() ? 'it has no question' : 'its question is over 1 KB' }); continue; }
+    const rep = replies.get(stem)?.r, answered = items.some((i) => i.kind === 'finding' && i.ask === stem) || (Array.isArray(rep?.answer_findings) && rep.answer_findings.length > 0);
+    items.push({ kind: 'ask', at: ISO.test(String(r.created || r.at || '')) ? String(r.created || r.at) : '', by: str(r.by, 100), what, state: answered ? 'answered' : rep ? 'taken' : 'waiting', stem, path });
+  }
+  for (const [stem, { path }] of replies) if (!asks.has(stem)) bad.push({ path, why: 'there is no ask beside it' });
+  items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  return { items, bad };
 }

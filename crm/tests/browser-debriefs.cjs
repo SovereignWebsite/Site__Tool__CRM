@@ -19,6 +19,9 @@ const DAYS = {
   'days/2026-12-08/people/ana-a/record.json': rec('ana-a', '2026-12-08'), 'days/2026-12-08/people/ana-a/notes.md': 'Day one.',
   'days/2026-12-09/people/ev-e/record.json': rec('ev-e', '2026-12-09', { name: '<img src=x onerror="window.XSS=1">' }), 'days/2026-12-09/people/ev-e/notes.md': '<script>window.XSS=2</script> plain',
   'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09'),
+  'days/2026-12-09/people/ana-a/added/20261211T091200Z.json': j({ schema: 'bh.addition/1', by: 'Made-up Owner', at: '2026-12-11T09:12:00Z', text: 'Met again <b>x</b>' }),
+  'days/2026-12-09/people/ana-a/research/1.json': j({ schema: 'bh.finding/1', claim: 'Leads a made-up team.', sources: [{ url: 'https://news.example.com/a', title: 'A story' }], researcher: 'made-up-researcher', written_at: '2026-12-11T10:30:00Z' }),
+  'days/2026-12-09/people/ana-a/research/asks/20261211T120000Z.json': j({ schema: 'bh.research-ask/1', by: 'Made-up Owner', created: '2026-12-11T12:00:00Z', what: 'Still open?' }),
 };
 let bad = 0;
 const check = (tag, what, ok, more = '') => { console.log(tag, what, ok ? 'ok' : `FAIL ${more}`); if (!ok) bad++; };
@@ -47,6 +50,7 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'the link is https with its host', (await p.locator('.debrief-text a').getAttribute('href')) === 'https://talks.example.com/one' && /talks\.example\.com/.test(t));
       check(tag, 'memo folded', await p.locator('details.memo').count() === 1 && !(await p.locator('details.memo').getAttribute('open')));
       check(tag, 'also on day 1', await p.locator('a[href="#/debrief/2026-12-08/person/ana-a"]').count() === 1);
+      check(tag, 'added since: three items, no "You added"', await p.locator('ul.since > li').count() === 3 && !/You added/.test(t) && /Not from a known researcher/.test(t) && /Waiting for the researcher/.test(t), t.slice(-600));
       check(tag, 'axe, page', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/debrief/2026-12-09/person/ev-e`); await p.waitForSelector('#main h1');
       check(tag, 'vault markup stays text', (await p.evaluate(() => window.XSS)) === undefined && /<img src=x/.test(await p.locator('#main h1').textContent()));

@@ -60,6 +60,24 @@ function statusLine(d) {
   const st = d.status_state ? `Status: ${esc(STATE_WORDS[d.status_state])}.` : d.status ? `Status: ${esc(d.status)}.` : '';
   return next || st ? `<p class="status-line">${[next, st].filter(Boolean).join(' ')}</p>` : '';
 }
+// R39-0b, block 4 "Added since" (ux section 7; P3 words): additions, findings and asks together, newest first, read only.
+// No signature is checked yet, so never "You added" and never a known researcher (crm.security A6, B3).
+const when = (iso) => (iso ? `${dayLong(iso)} ${hhmm(iso)}` : 'time not given');
+function sourcesHtml(list) {
+  const ok = list.map((x) => ({ c: checkLink(x.url), t: x.title })).filter((x) => !x.c.error);
+  return ok.length ? `<ul class="small">${ok.map((x) => `<li><a href="${esc(x.c.url)}" rel="noopener noreferrer" target="_blank">${esc(x.t || x.c.host)}</a> <span class="muted">(${esc(x.c.host)})</span></li>`).join('')}</ul>` : '';
+}
+function sinceBlock(d) {
+  const { items, bad } = d.since;
+  if (!items.length && !bad.length) return '';
+  const one = (i) => i.kind === 'addition'
+    ? `<li class="added"><p><strong>Added by ${esc(i.by)}, ${esc(when(i.at))}</strong> <span class="small muted">(${i.signer ? `signed by ${esc(i.signer)}` : 'not signed'})</span></p>${hiddenNote(i.text)}<div class="debrief-text">${renderText(i.text)}</div></li>`
+    : i.kind === 'finding'
+    ? `<li class="finding"><p><strong>Research by ${esc(i.by)}, ${esc(when(i.at))}</strong> <span class="small warn">Not from a known researcher</span></p>${i.field ? `<p class="small muted">${esc(i.field)}${i.confidence ? `, ${esc(i.confidence)}` : ''}</p>` : ''}${hiddenNote(i.claim)}<p>${esc(i.claim)}</p>${sourcesHtml(i.sources)}</li>`
+    : `<li class="ask"><p><strong>Asked ${esc(when(i.at))}${i.by ? ` by ${esc(i.by)}` : ''}</strong>: ${esc(i.what)}</p><p class="small muted">${i.state === 'answered' ? 'Answered: see the research here.' : i.state === 'taken' ? 'The researcher has taken it.' : 'Waiting for the researcher.'}</p></li>`;
+  return `<section aria-labelledby="since-h"><h2 id="since-h">Added since</h2>${items.length ? `<ul class="since">${items.map(one).join('')}</ul>` : ''}
+  ${bad.length ? `<p class="small warn">Could not use ${bad.length} ${bad.length === 1 ? 'file' : 'files'} here:</p><ul class="small">${bad.map((b) => `<li><code>${esc(b.path)}</code>: ${esc(b.why)}</li>`).join('')}</ul>` : ''}</section>`;
+}
 const pagePath = (d) => `#/debrief/${enc(d.date)}/person/${enc(d.slug)}`;
 const orgOf = (d) => d.links.org?.name || d.org_text;
 
@@ -109,7 +127,7 @@ export function debriefPage(v, date, slug) {
     ${link('Lead', d.links.lead ? `stage ${esc(d.links.lead.stage)}` : '')}
     ${link('Day', `<a href="#/debriefs/${enc(d.date)}">${esc(dayName(v, d.date))}</a>`)}
   </ul></section>`;
-  return `${head}<section aria-labelledby="debrief-h"><h2 id="debrief-h">The debrief</h2>${body}</section>${questions}${memo}${links}${other}
+  return `${head}<section aria-labelledby="debrief-h"><h2 id="debrief-h">The debrief</h2>${body}</section>${questions}${memo}${sinceBlock(d)}${links}${other}
   <p class="small muted">Read only. Nothing on this page changes the vault.</p>`;
 }
 export { allDebriefs };
