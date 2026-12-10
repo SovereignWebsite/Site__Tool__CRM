@@ -12,7 +12,7 @@ const BUILD = 'crm/_build/site', PORT = 8772, ORIGIN = `http://localhost:${PORT}
 if (!fs.existsSync(path.join(BUILD, 'debriefs-view.mjs'))) { console.log(`NOT RUN: no built site with debriefs-view.mjs at ${BUILD}`); process.exit(2); }
 const server = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: BUILD, stdio: 'ignore' });
 const j = (o) => JSON.stringify(o);
-const rec = (slug, day, extra = {}) => j({ schema: 'bh.person/1', id: `person:${slug}`, day, name: `${slug.split('-')[0]} Example`, role: 'Engineer', org: 'Example Org', source: { file: `days/${day}/sources/memo.md`, lines: [3, 7] }, status: 'met', added_by: 'made-up-day-agent', added_at: `${day}T16:40:00Z`, ...extra });
+const rec = (slug, day, extra = {}) => j({ schema: 'bh.person/1', id: `person:${slug}`, day, name: `${slug[0].toUpperCase()}${slug.split('-')[0].slice(1)} Example`, role: 'Engineer', org: 'Example Org', source: { file: `days/${day}/sources/memo.md`, lines: [3, 7] }, status: 'met', added_by: 'made-up-day-agent', added_at: `${day}T16:40:00Z`, ...extra });
 const DAYS = {
   'crm/gatherings/made-up-2026.json': j({ schema: 'crm.gathering/1', id: 'made-up-2026', name: 'Made-up Conference 2026', starts: '2026-12-08', ends: '2026-12-10', added_by: 'made-up-day-agent', added_at: '2026-12-08T08:00:00Z' }),
   'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'), 'days/2026-12-09/people/ana-a/notes.md': '# Who\n\nAna runs **platform** work.\n\n- likes [the talk](https://talks.example.com/one)\n',
@@ -47,7 +47,7 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'axe, list', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.goto(`${ORIGIN}/#/debrief/2026-12-09/person/ana-a`); await p.waitForSelector('#main h1');
       const t = await p.locator('#main').innerText();
-      check(tag, 'header', (await p.locator('#main h1').textContent()) === 'Debrief: ana Example, Example Org');
+      check(tag, 'header', (await p.locator('#main h1').textContent()) === 'Debrief: Ana Example, Example Org');
       check(tag, 'from your memo', /From your memo, Made-up Conference 2026, day 2, 16:40\./.test(t), t.slice(0, 300));
       check(tag, 'the text as reading text', await p.locator('.debrief-text h3').count() === 1 && await p.locator('.debrief-text strong').count() === 1);
       check(tag, 'the link is https with its host', (await p.locator('.debrief-text a').getAttribute('href')) === 'https://talks.example.com/one' && /talks\.example\.com/.test(t));

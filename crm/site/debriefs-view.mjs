@@ -63,9 +63,11 @@ function statusLine(d) {
 // R39-0b, block 4 "Added since" (ux section 7; P3 words): additions, findings and asks together, newest first, read only.
 // No signature is checked yet, so never "You added" and never a known researcher (crm.security A6, B3).
 const when = (iso) => (iso ? `${dayLong(iso)} ${hhmm(iso)}` : 'time not given');
-function sourcesHtml(list) {
-  const ok = list.map((x) => ({ c: checkLink(x.url), t: x.title })).filter((x) => !x.c.error);
-  return ok.length ? `<ul class="small">${ok.map((x) => `<li><a href="${esc(x.c.url)}" rel="noopener noreferrer" target="_blank">${esc(x.t || x.c.host)}</a> <span class="muted">(${esc(x.c.host)})</span></li>`).join('')}</ul>` : '';
+// qa Q36: sources left out are said: past the first 20, and those that are not a link this page opens.
+function sourcesHtml(list, over = 0) {
+  const all = list.map((x) => ({ c: checkLink(x.url), t: x.title })), ok = all.filter((x) => !x.c.error), no = all.length - ok.length;
+  const said = [no ? `${no} ${no === 1 ? 'source' : 'sources'} not shown (not a link this page opens).` : '', over ? `${over} more ${over === 1 ? 'source' : 'sources'} not shown.` : ''].filter(Boolean).map((t) => `<p class="small muted">${t}</p>`).join('');
+  return (ok.length ? `<ul class="small">${ok.map((x) => `<li><a href="${esc(x.c.url)}" rel="noopener noreferrer" target="_blank">${esc(x.t || x.c.host)}</a> <span class="muted">(${esc(x.c.host)})</span></li>`).join('')}</ul>` : '') + said;
 }
 function sinceBlock(d) {
   const { items, bad } = d.since;
@@ -73,8 +75,8 @@ function sinceBlock(d) {
   const one = (i) => i.kind === 'addition'
     ? `<li class="added"><p><strong>Added by ${esc(i.by)}, ${esc(when(i.at))}</strong></p><p class="small muted">${i.signer ? `Says it was signed by ${esc(i.signer)}; not checked.` : 'Not signed: who added this is not checked.'}</p>${hiddenNote(i.text)}<div class="debrief-text">${renderText(i.text)}</div></li>`
     : i.kind === 'finding'
-    ? `<li class="finding"><p><strong>Research by ${esc(i.by)}, ${esc(when(i.at))}</strong> <span class="small warn">Not from a known researcher</span></p>${i.field ? `<p class="small muted">${esc(i.field)}${i.confidence ? `, ${esc(i.confidence)}` : ''}</p>` : ''}${hiddenNote(i.claim)}<p>${esc(i.claim)}</p>${sourcesHtml(i.sources)}</li>`
-    : `<li class="ask"><p><strong>Asked ${esc(when(i.at))}${i.by ? ` by ${esc(i.by)}` : ''}</strong>: ${esc(i.what)}</p><p class="small muted">${i.state === 'answered' ? `Answered by ${i.answers} ${i.answers === 1 ? 'finding' : 'findings'}, shown above.` : i.state === 'taken' ? 'The researcher has taken it.' : 'Waiting for the researcher.'}</p></li>`;
+    ? `<li class="finding"><p><strong>Research by ${esc(i.by)}, ${esc(when(i.at))}</strong> <span class="small warn">Not from a known researcher</span></p>${i.field ? `<p class="small muted">${esc(i.field)}${i.confidence ? `, ${esc(i.confidence)}` : ''}</p>` : ''}${hiddenNote(i.claim)}<p>${esc(i.claim)}</p>${sourcesHtml(i.sources, i.sources_over)}</li>`
+    : `<li class="research-ask"><p><strong>Asked ${esc(when(i.at))}${i.by ? ` by ${esc(i.by)}` : ''}</strong>: ${esc(i.what)}</p>${hiddenNote(i.what)}<p class="small muted">${i.state === 'answered' ? `Answered by ${i.answers} ${i.answers === 1 ? 'finding' : 'findings'}, shown above.` : i.state === 'taken' ? 'The researcher has taken it.' : 'Waiting for the researcher.'}</p></li>`;
   return `<section aria-labelledby="since-h"><h2 id="since-h">Added since</h2>${items.length ? `<ul class="since">${items.map(one).join('')}</ul>` : ''}
   ${bad.length ? `<p class="small warn">Could not show ${bad.length} ${bad.length === 1 ? 'file' : 'files'}:</p><ul class="small">${bad.map((b) => `<li><code>${esc(b.path)}</code>: ${esc(b.why)}</li>`).join('')}</ul>` : ''}</section>`;
 }
@@ -92,7 +94,7 @@ export function debriefDaysPage(v) {
 // #/debriefs/<date>, the day page (ux page D, R39-2): the day in short (wrap.md, folded after 12 lines), its people and
 // companies (one row per memo, newest first), then ideas from the day (ideas.md). Read only.
 const rowHtml = (d) => `<li class="debrief-row"><a href="${pagePath(d)}"><strong>${esc(d.name)}</strong>${d.kind === 'person' && orgOf(d) ? `, ${esc(orgOf(d))}` : ''}</a> <span class="small muted">${d.kind === 'company' ? 'Company' : 'Person'}</span>
-    <p class="small">${d.error ? esc(`This file could not be used: ${d.error}.`) : d.textError ? esc(d.textError) : d.text === null ? 'Your memo is here; the debrief is not written yet.' : !String(d.text).trim() ? 'The debrief is empty.' : esc(firstLine(d.kind === 'company' ? String(d.text).replace(/^#\s+.*\n?/, '') : d.text))}</p></li>`;
+    <p class="small">${d.error ? esc(`This file could not be used: ${d.error}.`) : d.textError ? (d.textError.startsWith('It is too long') ? 'Too long to show here. Open the debrief to see why.' : 'Could not be read. Open the debrief to see why.') : d.text === null ? 'Your memo is here; the debrief is not written yet.' : !String(d.text).trim() ? 'The debrief is empty.' : esc(firstLine(d.kind === 'company' ? String(d.text).replace(/^#\s+.*\n?/, '') : d.text))}</p></li>`;
 function dayTextBlock(id, title, t, { fold = 0 } = {}) {
   if (t === null) return '';
   if (typeof t !== 'string') return `<section aria-labelledby="${id}"><h2 id="${id}">${title}</h2><p class="warn">${t.error === 'too long' ? 'This file is too long to show here.' : 'This file could not be read.'}</p></section>`;

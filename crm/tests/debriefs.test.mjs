@@ -265,3 +265,31 @@ test('R39-3a: a vault reader never replaces a field readVault sets; the map sect
   const v2 = CRM.readVault({ ...base(), 'days/2026-12-09/map.md': '# Map\n\n## Someone else\n\n- Files: days/2026-12-09/people/ana-a/notes.md\n- FALLBACK\n' });
   assert.match(DB.mapSection(v2, '2026-12-09', 'ana-a'), /FALLBACK/);
 });
+
+// R39-0c1: ux W1, W2 (Site__Agent__UX 52aa111) and qa Q33, Q35, Q36 (Site__Agent__QA d33b605); made-up data only.
+test('R39-0c1: header from the record\'s name as written; list row words; hidden characters in an ask; real times; sources said', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const P = 'days/2026-12-09/people/ana-a/';
+  const f = { ...base(),
+    [P + 'record.json']: j({ schema: 'bh.person/1', id: 'person:ana-a', day: '2026-12-09', name: 'Ana van Example', added_at: '2026-12-09T10:00:00Z' }),
+    'days/2026-12-09/people/cy-c/notes.md': 'x'.repeat(DB.NOTES_MAX + 1), 'days/2026-12-09/people/dee-d/notes.md': 'a\u0000b',
+    [P + 'research/asks/20261211T120000Z.json']: j({ schema: 'bh.research-ask/1', by: 'O', created: '2026-12-11T12:00:00Z', what: 'Is ‮this right?' }),
+    [P + 'added/20261211t091200z-00000000.json']: j({ schema: 'bh.addition/1', by: 'O', at: '2026-99-99T99:99Z', text: 'unreal time' }),
+    [P + 'research/1.json']: j({ schema: 'bh.finding/1', claim: 'A made-up claim.', researcher: 'r', written_at: '2026-12-11T10:30:00Z',
+      sources: [{ url: 'javascript:alert(1)', title: 'bad' }, ...Array.from({ length: 21 }, (_, i) => ({ url: `https://news.example.com/${i}`, title: `s${i}` }))] }),
+  };
+  const v = CRM.readVault(f);
+  // W1: the record's name as written, never the slug.
+  assert.match(DBV.debriefPage(v, '2026-12-09', 'ana-a'), /<h1>Debrief: Ana van Example/);
+  // W2: the list row's words.
+  const list = DBV.debriefListPage(v, '2026-12-09');
+  assert.match(list, /Too long to show here\. Open the debrief to see why\./); assert.match(list, /Could not be read\. Open the debrief to see why\./);
+  assert.doesNotMatch(list, /over 256 KB/);
+  const h = DBV.debriefPage(v, '2026-12-09', 'ana-a'), d = DB.debrief(v, '2026-12-09', 'ana-a');
+  // Q33: the ask's question gets the hidden-character note.
+  assert.match(h.slice(h.indexOf('research-ask')), /This text has 1 character that do not show, on line 1\. Read it with care\./);
+  // Q35: an unreal time is refused and said.
+  assert.ok(d.since.bad.some((b) => b.path.endsWith('20261211t091200z-00000000.json') && b.why === 'its time is not an ISO time'));
+  // Q36: sources left out are said.
+  assert.match(h, /1 source not shown \(not a link this page opens\)\./); assert.match(h, /2 more sources not shown\./);
+});

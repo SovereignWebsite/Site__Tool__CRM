@@ -156,7 +156,9 @@ export function hiddenChars(t) {
 // B3): an addition shows who it says added it and its signer fingerprint, or "not signed"; every finding says "Not from a
 // known researcher". Anything that cannot be used is said under the block, never dropped.
 export const ADDITION_MAX = 16384, ASK_MAX = 1024, CLAIM_MAX = 4096;
-const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?Z$/;
+const ISO_SHAPE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?Z$/;
+// qa Q35: the shape and a real time (2026-99-99T99:99Z is no time): Date.parse must give back the same date, hour and minute.
+const ISO = { test: (x) => { const t = String(x); if (!ISO_SHAPE.test(t)) return false; const d = Date.parse(t.replace(/(\.\d{3})\d+Z$/, '$1Z')); return Number.isFinite(d) && new Date(d).toISOString().slice(0, 16) === t.slice(0, 16); } };
 const UTC = /^\d{8}T\d{6}Z$|^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}(-\d{2})?Z$/;
 const FP = /^sha256:[0-9a-f]{16,64}$/;
 const bytes = (t) => new TextEncoder().encode(String(t)).length;
@@ -178,11 +180,11 @@ function addedSince(v, d) {
       if (!r) { bad.push({ path: p, why: 'it could not be read' }); continue; }
       (m[2] ? replies : asks).set(m[1], { r, path: p });
     } else if ((m = /^research\/([^/]+)\.json$/.exec(rel))) {
-      const r = read(p), srcs = Array.isArray(r?.sources) ? r.sources.slice(0, 20) : [];
+      const r = read(p), all = Array.isArray(r?.sources) ? r.sources : [], srcs = all.slice(0, 20);
       const why = !r ? 'it could not be read' : r.schema !== 'bh.finding/1' ? 'it is not bh.finding/1' : !refOk(r) ? 'it names another debrief' : typeof r.claim !== 'string' || !r.claim.trim() ? 'it has no claim' : bytes(r.claim) > CLAIM_MAX ? 'its claim is over 4 KB' : !ISO.test(String(r.written_at || '')) ? 'its time is not an ISO time' : '';
       if (why) { bad.push({ path: p, why }); continue; }
       items.push({ kind: 'finding', at: r.written_at, by: str(r.researcher, 100) || 'a researcher not named', field: str(r.field, 100), claim: r.claim, confidence: ['confirmed', 'single-source'].includes(r.confidence) ? r.confidence : '',
-        sources: srcs.map((x) => ({ url: str(x?.url, 2048), title: str(x?.title, 200) })), ask: typeof r.ask === 'string' ? r.ask.slice(0, 40) : '', known: false, path: p });
+        sources: srcs.map((x) => ({ url: str(x?.url, 2048), title: str(x?.title, 200) })), sources_over: Math.max(0, all.length - 20), ask: typeof r.ask === 'string' ? r.ask.slice(0, 40) : '', known: false, path: p });
     } else if (rel !== 'research/summary.md') bad.push({ path: p, why: 'it is not an addition, a finding or an ask' });
   }
   for (const [stem, { r, path }] of asks) {
