@@ -197,8 +197,7 @@ export function checkLink(raw) {
   if (/^[0-9.]+$/.test(u.hostname) || !/[a-z0-9-]\.[a-z]{2,}\.?$/.test(u.hostname)) return { error: 'its link goes to a host that is not a public name' };
   return { url: u.href, host: u.hostname };
 }
-export const DRAFT_MAX = 65536, VAULT_READERS = []; // VAULT_READERS: (files) => extra fields, registered by other modules (R39: crm/model/debriefs.mjs)
-const withReaders = (files, v) => { for (const r of VAULT_READERS) for (const [k, x] of Object.entries(r(files) || {})) if (k in v) (v.reader_warnings ||= []).push(`a vault reader's field ${String(k).slice(0, 40)} is already set: dropped`); else v[k] = x; return v; }; // crm.security R39-3-1: a reader never replaces a field
+export const DRAFT_MAX = 65536, VAULT_READERS = []; const withReaders = (files, v) => { for (const r of VAULT_READERS) for (const [k, x] of Object.entries(r(files) || {})) if (k in v) (v.reader_warnings ||= []).push(`a vault reader's field ${String(k).slice(0, 40)} is already set: dropped`); else v[k] = x; return v; }; // VAULT_READERS: (files) => extra fields, registered by other modules (R39: crm/model/debriefs.mjs); withReaders: a reader never replaces a field (crm.security R39-3-1)
 function dayFileText(p, t) {
   t = typeof t === 'string' ? t : '';
   if (p.endsWith('.json')) return t;

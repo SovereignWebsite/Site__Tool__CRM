@@ -112,7 +112,7 @@ test('R39-0c: the form and the confirm step: text shown whole and escaped, hidde
   assert.doesNotMatch(DBV.debriefPage(v, '2026-12-09', 'ana-a'), /Add a detail/, 'no block unless the app gives one');
   const c = ADD.confirmHtml({ text: 'line one\n<script>x</script>‮evil', signer: 'sha256:0123456789abcdef', at: AT });
   assert.match(c, /<pre class="add-text" tabindex="0">line one\n&lt;script&gt;x&lt;\/script&gt;‮evil<\/pre>/);
-  assert.match(c, /1 character that do not show \(line 2\)/); assert.match(c, /^<p>This is added as you wrote it:<\/p>/);
+  assert.match(c, /1 character that does not show \(line 2\)/); assert.match(c, /^<p>This is added as you wrote it:<\/p>/);
   assert.match(c, /It is a new file, signed by this browser's key sha256:0123456789abcdef; nothing in the debrief changes, and it cannot be changed or removed afterwards\./);
   // ux gen 2 A1 to A6 (16:02 UTC).
   assert.equal(ADD.countLine(''), 'Write something to add.'); assert.equal(ADD.countLine('é'.repeat(1200)), '1,200 of 16,000 characters');
@@ -175,13 +175,13 @@ test('R39-0d: reading asks: signed checks, "You asked" only on this browser\'s k
   assert.deepEqual(d.since.bad.map((b) => b.why).sort(), ['it is signed, but what was signed does not name this debrief, its file and its signer', 'its id is not its file name']);
   const ctx = { stem: STEM, ref, mine: { fp: me.fp, sign: me.sign }, keyFor: async () => null, verify: verifyStatement };
   assert.equal((await ADD.additionState(mine, ctx)).state, 'mine');
-  assert.equal(ADD.stateWords({ state: 'mine' }, 'O', 'ask').head, 'You asked');
+  assert.equal(ADD.stateWords({ state: 'mine' }, 'O', 'ask').head, 'You asked this');
   assert.equal(ADD.stateWords({ state: 'unchecked', fp: stranger.fp }, 'O', 'ask').head, '', 'others keep "Asked ... by"');
   assert.equal((await ADD.additionState(await signWith(stranger, body), ctx)).state, 'bad', 'naming my key is not enough');
   assert.equal((await ADD.additionState({ ...mine, what: 'changed' }, ctx)).state, 'bad');
   const DBV = await import('../site/debriefs-view.mjs'), h = DBV.debriefPage(read(f), '2026-12-09', 'ana-a');
   assert.match(h, new RegExp(`data-addcheck="${A}${STEM}\\.json"`)); assert.match(h, /data-kind="ask"/);
-  assert.match(h, /This text has 1 character that do not show, on line 1\./, 'D1: hidden characters said');
+  assert.match(h, /This text has 1 character that does not show, on line 1\./, 'D1: hidden characters said');
   assert.deepEqual(ADD.shownAdditions(read(f), [`${A}${STEM}.json`]).map((x) => [x.stem, x.ref]), [[STEM, ref]]);
 });
 
@@ -192,7 +192,7 @@ test('R39-0d: the form and confirm: only on person pages, question whole and esc
   assert.equal(ADD.askFormFor(v, '2026-12-09', 'zz-z'), '');
   assert.match(DBV.debriefPage(v, '2026-12-09', 'ana-a', 'person', { ask: form }), /Ask the researcher/);
   const c = ADD.askConfirmHtml({ what: 'q\n<script>x</script>‮', signer: 'sha256:0123456789abcdef', created: AT });
-  assert.match(c, /<pre class="add-text" tabindex="0">q\n&lt;script&gt;x&lt;\/script&gt;‮<\/pre>/); assert.match(c, /1 character that do not show \(line 2\)/);
+  assert.match(c, /<pre class="add-text" tabindex="0">q\n&lt;script&gt;x&lt;\/script&gt;‮<\/pre>/); assert.match(c, /1 character that does not show \(line 2\)/);
   const src = readFileSync(new URL('../site/debrief-add.mjs', import.meta.url), 'utf8') + readFileSync(new URL('../site/debriefs-view.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(src.replace(/^\s*\/\/.*$/gm, ''), /cancel|withdraw/i, 'no cancel in scope (B6)');
 });
@@ -212,4 +212,36 @@ test('R39-0d: the question stays out of storage, logs, the network, Ask and the 
   for (const g of EV.gatherings(v)) for (const o of [JSON.stringify(EVV.eventAskRecords(v, g.id)), EVV.eventPage(v, g.id, {}), EVV.eventPersonPage(v, g.id, 'ana-a', {})]) assert.ok(!String(o).includes(MARK), g.id);
   const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8'), wire = app.slice(app.indexOf('function wireAdd()'), app.indexOf('function wireActions()'));
   assert.match(wire, /#ask-research/); assert.ok(!/\b(localStorage|sessionStorage|console|fetch)\b/.test(wire));
+});
+
+// R39-0d2: ux gen 2 Q1 to Q7 (16:08 UTC), crm.security R39-0d-1, qa Q39 to Q41 (QA 0cdc4e6). Made-up data only.
+test('R39-0d2: ask words, an unsigned ask said, heads never from an unchecked by, NUL refused', async () => {
+  const v = read(files()), DBV = await import('../site/debriefs-view.mjs');
+  assert.equal(ADD.askCountLine(''), 'Write a question to ask.'); assert.equal(ADD.askCountLine('x'.repeat(12)), '12 of 1,000 characters');
+  assert.equal(ADD.askCountLine('x'.repeat(1001)), 'Too long by 1 character. Shorten it to ask.'); assert.equal(ADD.canAsk('x'.repeat(1001)), false);
+  const form = ADD.askFormFor(v, '2026-12-09', 'ana-a', '');
+  assert.match(form, /<label for="ask-what">What should the researcher find out\?<\/label>/); assert.match(form, /may search the public web for it/); assert.match(form, /<button type="submit" disabled>/);
+  const w = ADD.askWords(); assert.deepEqual([w.go, w.back], ['Ask it', 'Go back and edit']);
+  assert.equal(w.fail('Not saved: x. Nothing was written.'), 'Could not send this question: x. Nothing was written; your question is still in the box.');
+  const base = { date: '2026-12-09', slug: 'ana-a', by: 'O', at: AT, stem: STEM, signer: 'sha256:0123456789abcdef' };
+  assert.throws(() => ADD.askFile(v, { ...base, what: 'x'.repeat(1001) }), /Too long by 1 character\. Shorten it to ask\./);
+  assert.throws(() => ADD.askFile(v, { ...base, what: 'a\u0000b' }), /NUL/); assert.throws(() => ADD.additionFile(v, { ...base, text: 'a\u0000b' }), /NUL/);
+  // Q39: the heading never takes the record's own "by" as fact.
+  assert.equal(ADD.stateWords({ state: 'checked', fp: 'sha256:0123456789abcdef', label: 'Made-up Teammate' }, 'Dinis Cruz').head, 'Added by Made-up Teammate');
+  for (const st of ['unchecked', 'bad', 'unsigned']) assert.equal(ADD.stateWords({ state: st, fp: 'sha256:0123456789abcdef' }, 'Dinis Cruz').head, 'Says it was added by Dinis Cruz');
+  const ref = 'days/2026-12-09/people/ana-a';
+  const f = { ...files(),
+    [`${ref}/added/20261211t091500z-00000000.json`]: j({ schema: 'bh.addition/1', at: AT, by: 'Dinis Cruz', text: 'unsigned' }),
+    [`${ref}/added/20261211t091600z-00000000.json`]: j({ schema: 'bh.addition/1', at: AT, by: 'O', text: 'a\u0000b' }),
+    [`${ref}/research/asks/20261211T120000Z.json`]: j({ schema: 'bh.research-ask/1', by: 'O', created: '2026-12-11T12:00:00Z', what: 'unsigned ask' }),
+    [`${ref}/research/asks/20261211T121000Z.json`]: j({ schema: 'bh.research-ask/1', by: 'O', created: '2026-12-11T12:10:00Z', what: 'a\u0000b' }),
+    [`${ref}/research/1.json`]: j({ schema: 'bh.finding/1', claim: 'c1', researcher: 'r', written_at: '2026-12-11T13:00:00Z', ask: '20261211T120000Z' }),
+    [`${ref}/research/2.json`]: j({ schema: 'bh.finding/1', claim: 'c2', researcher: 'r', written_at: '2026-12-11T14:30:00Z', ask: '20261211T120000Z' }),
+  };
+  const h = DBV.debriefPage(read(f), '2026-12-09', 'ana-a'), d = DB.debrief(read(f), '2026-12-09', 'ana-a');
+  assert.match(h, /Says it was added by Dinis Cruz, /); assert.doesNotMatch(h, />Added by Dinis Cruz/);
+  assert.match(h, /unsigned ask<\/p><p class="small muted">Not signed: who asked this is not checked\.<\/p>/);
+  assert.match(h, /Answered 2 times; the latest at 11 Dec 14:30\./);
+  assert.deepEqual(d.since.bad.map((b) => b.why).filter((x) => /NUL/.test(x)), ['it has a NUL character', 'it has a NUL character']);
+  assert.match(ADD.confirmHtml({ text: '\u202E', signer: 'sha256:0123456789abcdef', at: AT }), /1 character that does not show/);
 });

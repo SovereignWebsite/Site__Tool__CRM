@@ -62,7 +62,7 @@ test('the page renders vault text escaped, links only through checkLink, and the
   assert.match(h, /&lt;script&gt;/); assert.match(h, /&lt;img src=x onerror=alert\(1\)&gt;/); assert.match(h, /&quot;Quoted&quot; &amp; Co/);
   assert.ok(!/href="javascript|href="http:/.test(h), 'only https links become links');
   assert.match(h, /<a href="https:\/\/good.example.com\/a" rel="noopener noreferrer" target="_blank">ok<\/a> <span class="small muted">\(good.example.com\)<\/span>/);
-  assert.match(h, /Not to be published yet/); assert.match(h, /1 character that do not show|1 character/);
+  assert.match(h, /Not to be published yet/); assert.match(h, /1 character that does not show|1 character/);
   const a = DBV.debriefPage(v, '2026-12-09', 'ana-a');
   assert.match(a, /<h1>Debrief: ana-a Example, Acme Example<\/h1>/);
   assert.match(a, /From your memo, Made-up Conference 2026, day 2, 16:40\./);
@@ -137,12 +137,12 @@ test('R39-0b: additions, findings and asks read newest first; never "You added",
   assert.ok(!d.other.some((o) => /^(added|research)\//.test(o.name)), 'not listed under Other files');
   const h = DBV.debriefPage(v, '2026-12-09', 'ana-a');
   assert.ok(!/You added/.test(h), 'no signature is checked yet');
-  assert.match(h, /Added by Dinis, 11 Dec 09:12<\/strong><\/p><p class="small muted">Says it was signed by sha256:0123456789abcdef; not checked\.<\/p>/);
+  assert.match(h, /Says it was added by Dinis, 11 Dec 09:12<\/strong><\/p><p class="small muted">Says it was signed by sha256:0123456789abcdef; not checked\.<\/p>/);
   assert.ok(!/signed by sha256:0123456789abcdef\)/.test(h), 'an unchecked signer never reads as signed (crm.security R39-0b-1)');
   assert.match(h, /Not signed: who added this is not checked\./);
   assert.match(h, /Research by made-up-researcher, 11 Dec 10:30<\/strong> <span class="small warn">Not from a known researcher<\/span>/);
   assert.match(h, /<a href="https:\/\/news.example.com\/a" rel="noopener noreferrer" target="_blank">A story<\/a>/); assert.ok(!/javascript:/.test(h));
-  assert.match(h, /Waiting for the researcher\./); assert.match(h, /Answered by 1 finding, shown above\./);
+  assert.match(h, /Waiting for the researcher\./); assert.match(h, /Answered once; the latest at /);
   assert.match(h, /Could not show 5 files:/);
   assert.deepEqual(EV.gatheringWarnings(v).filter((w) => /\/(added|research)\//.test(w)), [], 'R38 does not call them nested');
 });
@@ -287,7 +287,7 @@ test('R39-0c1: header from the record\'s name as written; list row words; hidden
   assert.doesNotMatch(list, /over 256 KB/);
   const h = DBV.debriefPage(v, '2026-12-09', 'ana-a'), d = DB.debrief(v, '2026-12-09', 'ana-a');
   // Q33: the ask's question gets the hidden-character note.
-  assert.match(h.slice(h.indexOf('research-ask')), /This text has 1 character that do not show, on line 1\. Read it with care\./);
+  assert.match(h.slice(h.indexOf('research-ask')), /This text has 1 character that does not show, on line 1\. Read it with care\./);
   // Q35: an unreal time is refused and said.
   assert.ok(d.since.bad.some((b) => b.path.endsWith('20261211t091200z-00000000.json') && b.why === 'its time is not an ISO time'));
   // Q36: sources left out are said.

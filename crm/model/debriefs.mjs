@@ -180,7 +180,7 @@ function addedSince(v, d) {
       // R39-0c (crm.security C2, C6): an id in the body must be the file's own name; a signed addition must carry debrief,
       // id and signer inside what was signed. The signature itself is checked by the page (crm/site/debrief-add.mjs).
       const r = read(p), signed = !!r && r.sig !== undefined;
-      const why = !r ? 'it could not be read' : r.schema !== 'bh.addition/1' ? 'it is not bh.addition/1' : !refOk(r) ? 'it names another debrief' : r.id !== undefined && r.id !== m[1] ? 'its id is not its file name' : signed && (typeof r.sig !== 'string' || r.debrief !== ref || r.id !== m[1] || !FP.test(String(r.signer || ''))) ? 'it is signed, but what was signed does not name this debrief, its file and its signer' : !ISO.test(String(r.at || '')) ? 'its time is not an ISO time' : typeof r.text !== 'string' || !r.text.trim() ? 'it has no text' : bytes(r.text) > ADDITION_MAX ? 'its text is over 16 KB' : '';
+      const why = !r ? 'it could not be read' : r.schema !== 'bh.addition/1' ? 'it is not bh.addition/1' : !refOk(r) ? 'it names another debrief' : r.id !== undefined && r.id !== m[1] ? 'its id is not its file name' : signed && (typeof r.sig !== 'string' || r.debrief !== ref || r.id !== m[1] || !FP.test(String(r.signer || ''))) ? 'it is signed, but what was signed does not name this debrief, its file and its signer' : !ISO.test(String(r.at || '')) ? 'its time is not an ISO time' : typeof r.text !== 'string' || !r.text.trim() ? 'it has no text' : r.text.includes('\u0000') ? 'it has a NUL character' : bytes(r.text) > ADDITION_MAX ? 'its text is over 16 KB' : '';
       if (why) { bad.push({ path: p, why }); continue; }
       items.push({ kind: 'addition', at: r.at, by: str(r.by, 100) || 'someone not named', signer: FP.test(String(r.signer || '')) ? r.signer : '', signed, text: r.text, path: p });
     } else if ((m = /^research\/asks\/([^/]+?)(\.reply)?\.json$/.exec(rel)) && UTC.test(m[1])) {
@@ -202,10 +202,10 @@ function addedSince(v, d) {
       : signed && (typeof r.sig !== 'string' || r.debrief !== ref || r.id !== stem || !FP.test(String(r.signer || ''))) ? 'it is signed, but what was signed does not name this debrief, its file and its signer' : '';
     if (no) { bad.push({ path, why: no }); continue; }
     const what = typeof r.what === 'string' ? r.what : '';
-    if (!what.trim() || bytes(what) > ASK_MAX) { bad.push({ path, why: !what.trim() ? 'it has no question' : 'its question is over 1 KB' }); continue; }
+    if (!what.trim() || bytes(what) > ASK_MAX || what.includes('\u0000')) { bad.push({ path, why: !what.trim() ? 'it has no question' : what.includes('\u0000') ? 'it has a NUL character' : 'its question is over 1 KB' }); continue; } // qa Q40
     // crm.security D2: "answered" counts only findings in this folder that name the ask; a reply alone means "taken".
-    const rep = replies.get(stem)?.r, answers = items.filter((i) => i.kind === 'finding' && i.ask === stem).length, answered = answers > 0;
-    items.push({ kind: 'ask', answers, at: ISO.test(String(r.created || r.at || '')) ? String(r.created || r.at) : '', by: str(r.by, 100), what, state: answered ? 'answered' : rep ? 'taken' : 'waiting', stem, path, signed, signer: FP.test(String(r.signer || '')) ? r.signer : '' });
+    const rep = replies.get(stem)?.r, mine = items.filter((i) => i.kind === 'finding' && i.ask === stem), answers = mine.length, answered = answers > 0, latest = mine.map((i) => String(i.at || '')).sort().pop() || '';
+    items.push({ kind: 'ask', answers, latest, at: ISO.test(String(r.created || r.at || '')) ? String(r.created || r.at) : '', by: str(r.by, 100), what, state: answered ? 'answered' : rep ? 'taken' : 'waiting', stem, path, signed, signer: FP.test(String(r.signer || '')) ? r.signer : '' });
   }
   for (const [stem, { path }] of replies) if (!asks.has(stem)) bad.push({ path, why: 'there is no ask beside it' });
   items.sort((a, b) => String(b.at).localeCompare(String(a.at)));

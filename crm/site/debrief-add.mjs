@@ -25,6 +25,13 @@ export const ADD_CHARS = 16000;
 const over = (n) => `Too long by ${n.toLocaleString('en-GB')} ${n === 1 ? 'character' : 'characters'}. Shorten it to add.`;
 export const chars = (t) => [...String(t || '')].length;
 export function countLine(t) { const n = chars(t); return n > ADD_CHARS ? over(n - ADD_CHARS) : !String(t || '').trim() ? 'Write something to add.' : `${n.toLocaleString('en-GB')} of 16,000 characters`; }
+// ux gen 2 Q1, Q3 (16:08 UTC): the ask box counts characters, 1,000 at most; the 1 KB byte cap (B1) still holds.
+export const ASK_CHARS = 1000;
+const overAsk = (n) => `Too long by ${n.toLocaleString('en-GB')} ${n === 1 ? 'character' : 'characters'}. Shorten it to ask.`;
+export function askCountLine(t) { const n = chars(t); return n > ASK_CHARS ? overAsk(n - ASK_CHARS) : !String(t || '').trim() ? 'Write a question to ask.' : `${n.toLocaleString('en-GB')} of 1,000 characters`; }
+export const canAsk = (t) => !!String(t || '').trim() && chars(t) <= ASK_CHARS;
+export const askWords = () => ({ go: 'Ask it', back: 'Go back and edit',
+  fail: (t) => String(t).replace(/^Not saved: (.*)\. Nothing was written\.$/, 'Could not send this question: $1. Nothing was written; your question is still in the box.') });
 export const canAdd = (t) => !!String(t || '').trim() && chars(t) <= ADD_CHARS;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -47,6 +54,8 @@ export function askFile(v, { date, slug, what, by, at, stem, signer }) {
   const ref = checked(v, { date, slug, at, stem, signer });
   const t = typeof what === 'string' ? what.replace(/\r\n?/g, '\n') : '';
   if (!t.trim()) throw new Error('Write the question first.');
+  if (t.includes('\u0000')) throw new Error('It has a NUL character, which cannot be kept.'); // qa Q40
+  if (chars(t) > ASK_CHARS) throw new Error(overAsk(chars(t) - ASK_CHARS));
   if (bytes(t) > ASK_MAX) throw new Error('This question is over 1 KB. Make it shorter.');
   const path = `${ref}/research/asks/${stem}.json`;
   if ((v.day_files || {})[path] !== undefined) throw new Error('A question with this name is already here. Nothing was changed.');
@@ -55,15 +64,16 @@ export function askFile(v, { date, slug, what, by, at, stem, signer }) {
 export function askConfirmHtml(record) {
   const h = hiddenChars(record.what);
   return `<p>This question goes to the researcher, as you wrote it:</p><pre class="add-text" tabindex="0">${esc(record.what)}</pre>
-  ${h.count ? `<p class="warn small">It has ${h.count} ${h.count === 1 ? 'character' : 'characters'} that do not show (line${h.lines.length > 1 ? 's' : ''} ${h.lines.join(', ')}). Check it before you ask.</p>` : ''}
+  ${h.count ? `<p class="warn small">It has ${h.count} ${h.count === 1 ? 'character that does' : 'characters that do'} not show (line${h.lines.length > 1 ? 's' : ''} ${h.lines.join(', ')}). Check it before you ask.</p>` : ''}
   <p class="small muted">Signed by this browser's key ${esc(record.signer)} at ${esc(record.created.slice(11, 16))} UTC on ${esc(record.created.slice(0, 10))}. It is a new file in the vault; the researcher reads it there. It cannot be taken back from this page.</p>`;
 }
 export function askForm(d, keep = '') {
   return `<section aria-labelledby="ask-h" class="add-detail"><h2 id="ask-h">Ask the researcher</h2>
-  <form id="ask-research" data-date="${esc(d.date)}" data-slug="${esc(d.slug)}"><label for="ask-what">What should the researcher find out? (1 KB at most)</label>
-  <textarea id="ask-what" rows="3" maxlength="1024" spellcheck="true">${esc(keep)}</textarea>
-  <p class="small muted">It is signed by this browser's key and kept in the vault for the researcher. Its answers show here as research to check.</p>
-  <p><button type="submit">Ask the researcher</button></p><p id="ask-error" class="warn" role="alert"></p></form></section>`;
+  <form id="ask-research" data-date="${esc(d.date)}" data-slug="${esc(d.slug)}"><label for="ask-what">What should the researcher find out?</label>
+  <textarea id="ask-what" rows="3" spellcheck="true" aria-describedby="ask-count ask-hint">${esc(keep)}</textarea>
+  <p id="ask-count" class="small muted" aria-live="polite">${esc(askCountLine(keep))}</p>
+  <p id="ask-hint" class="small muted">It is signed by this browser's key and kept in the vault for the researcher. The researcher may search the public web for it, so leave out anything that should not be searched. Answers show here, marked to check.</p>
+  <p><button type="submit"${canAsk(keep) ? '' : ' disabled'}>Ask the researcher</button></p><p id="ask-error" class="warn" role="alert"></p></form></section>`;
 }
 export function askFormFor(v, date, slug, keep = '') {
   const d = DAY.test(String(date || '')) && SLUG.test(String(slug || '')) ? debrief(v, date, slug, 'person') : null;
@@ -77,6 +87,7 @@ export function additionFile(v, { date, slug, text, by, at, stem, signer }) {
   if (!FP.test(String(signer || ''))) throw new Error('Log in first, on the You page: a detail is signed by this browser\'s key.');
   const t = typeof text === 'string' ? text.replace(/\r\n?/g, '\n') : '';
   if (!t.trim()) throw new Error('Write the detail first.');
+  if (t.includes('\u0000')) throw new Error('It has a NUL character, which cannot be kept.'); // qa Q40
   if (chars(t) > ADD_CHARS) throw new Error(over(chars(t) - ADD_CHARS));
   if (bytes(t) > ADDITION_MAX) throw new Error('This detail is over 16 KB. Make it shorter.');
   const ref = `days/${date}/people/${slug}`, path = `${ref}/added/${stem}.json`;
@@ -90,7 +101,7 @@ export const additionText = (signed) => JSON.stringify(signed, null, 2) + '\n';
 export function confirmHtml(record) {
   const h = hiddenChars(record.text);
   return `<p>This is added as you wrote it:</p><pre class="add-text" tabindex="0">${esc(record.text)}</pre>
-  ${h.count ? `<p class="warn small">It has ${h.count} ${h.count === 1 ? 'character' : 'characters'} that do not show (line${h.lines.length > 1 ? 's' : ''} ${h.lines.join(', ')}). Check it before you add it.</p>` : ''}
+  ${h.count ? `<p class="warn small">It has ${h.count} ${h.count === 1 ? 'character that does' : 'characters that do'} not show (line${h.lines.length > 1 ? 's' : ''} ${h.lines.join(', ')}). Check it before you add it.</p>` : ''}
   <p class="small muted">It is a new file, signed by this browser's key ${esc(record.signer)}; nothing in the debrief changes, and it cannot be changed or removed afterwards.</p>`;
 }
 // ux A4 to A6: the confirm step's buttons, the line after saving, and a failed save in its words.
@@ -120,13 +131,13 @@ export async function additionState(rec, { stem, ref, mine = null, keyFor = asyn
   return (await check(k.sign)) ? { state: 'checked', fp: rec.signer, label: String(k.label || '').slice(0, 80) } : { state: 'bad' };
 }
 export function stateWords(s, by = '', kind = 'addition') {
-  if (kind === 'ask') { const w = stateWords(s, by); return { ...w, head: s.state === 'mine' ? 'You asked' : '' }; }
+  if (kind === 'ask') { const w = stateWords(s, by); return { ...w, head: s.state === 'mine' ? 'You asked this' : '' }; }
   switch (s.state) {
     case 'mine': return { head: 'You added this', line: 'Signed by this browser\'s key; the signature checks.' };
-    case 'checked': return { head: `Added by ${by}`, line: `Signed by ${s.label || 'a key you trust'} (${s.fp}); the signature checks.` };
-    case 'unchecked': return { head: `Added by ${by}`, line: `Says it was signed by ${s.fp}; not checked: this browser does not know that key.` };
-    case 'bad': return { head: `Added by ${by}`, line: 'The signature does not check: who added this is not known, and it may have been changed.' };
-    default: return { head: `Added by ${by}`, line: 'Not signed: who added this is not checked.' };
+    case 'checked': return { head: `Added by ${s.label || 'a key you trust'}`, line: `Signed by ${s.label || 'a key you trust'} (${s.fp}); the signature checks.` };
+    case 'unchecked': return { head: `Says it was added by ${by}`, line: `Says it was signed by ${s.fp}; not checked: this browser does not know that key.` };
+    case 'bad': return { head: `Says it was added by ${by}`, line: 'The signature does not check: who added this is not known, and it may have been changed.' };
+    default: return { head: `Says it was added by ${by}`, line: 'Not signed: who added this is not checked.' };
   }
 }
 // The block for one person's debrief, or '' when there is none at this address.

@@ -1459,7 +1459,7 @@ async function copyPicture(imgEl) {
 // R39-0c: "Add a detail" signs the record (passkey step, C5), then the usual confirm step shows the text whole (A3) and
 // the usual write path writes one new file, created only (A2). Each signed addition shown is checked here (C4, A6).
 const ADD_EXISTS = 'Not written: a file is already at that place. Nothing was written.';
-window.addEventListener('beforeunload', (ev) => { if (String($('#add-text')?.value || '').trim()) { ev.preventDefault(); ev.returnValue = 'Leave without adding? What you wrote is not kept.'; } });
+window.addEventListener('beforeunload', (ev) => { const a = String($('#add-text')?.value || '').trim(), q = String($('#ask-what')?.value || '').trim(); if (a || q) { ev.preventDefault(); ev.returnValue = a ? 'Leave without adding? What you wrote is not kept.' : 'Leave without asking? What you wrote is not kept.'; } });
 function wireAdd() {
   $('#add-detail')?.addEventListener('submit', async (ev) => {
     ev.preventDefault(); const f = ev.target, err = $('#add-error'), text = $('#add-text').value;
@@ -1487,8 +1487,10 @@ function wireAdd() {
       err.className = 'muted'; err.textContent = 'Signing with this browser\'s key…';
       const signed = await ME.signRecord(record);
       ask('Ask the researcher this?', () => ({ files: [{ path, text: ADD.additionText(signed), create: true }] }), ADD.askConfirmHtml(signed));
-    } catch (e) { err.className = 'warn'; err.textContent = 'Not asked: ' + e.message; }
+      if (PENDING) PENDING.words = ADD.askWords(); // ux Q4, Q6
+    } catch (e) { err.className = 'warn'; err.textContent = `Could not send this question: ${String(e.message).replace(/\.$/, '')}. Nothing was written; your question is still in the box.`; }
   });
+  $('#ask-what')?.addEventListener('input', (ev) => { const t = ev.target.value; ASK_KEEP = { ref: `days/${ev.target.form.dataset.date}/people/${ev.target.form.dataset.slug}`, text: t }; $('#ask-count').textContent = ADD.askCountLine(t); $('#ask-research button[type=submit]').disabled = !ADD.canAsk(t); });
   const els = [...document.querySelectorAll('[data-addcheck]')];
   if (!els.length || !V) return;
   (async () => {
