@@ -195,12 +195,13 @@ test('R39-0d3: a record signed by a trusted key with by "Dinis Cruz" never heads
   const s = await ADD.additionState(add, ctx);
   const a = ADD.stateWords(s, 'Dinis Cruz'), q = ADD.stateWords(await ADD.additionState(ask, ctx), 'Dinis Cruz', 'ask', W);
   assert.equal(a.head, 'Added by Made-up Teammate'); assert.equal(q.head, `Asked ${W} by Made-up Teammate`);
-  for (const w of [a, q]) { assert.doesNotMatch(w.head, /Dinis Cruz/); assert.match(w.line, /the signature checks\. It says: Dinis Cruz\.$/); }
-  assert.doesNotMatch(ADD.stateWords(s, 'made-up teammate ').line, /It says/, 'no "It says" when by is the label');
+  for (const w of [a, q]) assert.doesNotMatch(w.head, /Dinis Cruz/);
+  assert.match(a.line, /the signature checks\. The file says it was added by Dinis Cruz\.$/); assert.match(q.line, /the signature checks\. The file says it was asked by Dinis Cruz\.$/);
+  assert.doesNotMatch(ADD.stateWords(s, 'made-up teammate ').line, /The file says/, 'not said when by is the label');
   // Every other state says the record only claims it, for asks too; the line names an ask as asked.
   for (const st of ['unchecked', 'bad', 'unsigned']) {
     const w = ADD.stateWords({ state: st, fp: mate.fp }, 'Dinis Cruz', 'ask', W);
-    assert.equal(w.head, `Asked ${W}; says it was asked by Dinis Cruz`); assert.doesNotMatch(w.line, /who added/); assert.doesNotMatch(w.line, /It says/);
+    assert.equal(w.head, `Asked ${W}; says it was asked by Dinis Cruz`); assert.doesNotMatch(w.line, /who added/); assert.doesNotMatch(w.line, /The file says/);
   }
   // Before the check runs, the page built for the browser says the same, never "Asked ... by Dinis Cruz".
   const f = { ...files(), [`${ref}/research/asks/${STEM}.json`]: j(ask), [`${ref}/added/${STEM}.json`]: j(add) };

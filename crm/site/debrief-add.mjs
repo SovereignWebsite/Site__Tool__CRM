@@ -132,16 +132,16 @@ export async function additionState(rec, { stem, ref, mine = null, keyFor = asyn
 }
 // The heading and the line under it. Only "mine" and "checked" name who: "mine" from this browser's key, "checked" from
 // the trusted key's label, never the record's own by (crm.security R39-0c-2, R39-0d2-1); every other state says the record
-// claims it. When checked and the record's by is not the label, the line ends "It says: <by>." For asks the head is
+// claims it. When checked and the record's by is not the label, the line ends "The file says it was added by <by>." (asked, for asks; ux gen 2) For asks the head is
 // whole, with when in it; for additions the caller adds ", <when>".
 const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 export function stateWords(s, by = '', kind = 'addition', when = '') {
   if (kind === 'ask') {
     const w = stateWords(s, by), who = s.label || 'a key you trust';
     const head = s.state === 'mine' ? `You asked this, ${when}` : s.state === 'checked' ? `Asked ${when} by ${who}` : `Asked ${when}; says it was asked by ${by}`;
-    return { head, line: w.line.replace('who added this', 'who asked this') };
+    return { head, line: w.line.replace('who added this', 'who asked this').replace('The file says it was added by', 'The file says it was asked by') };
   }
-  const who = s.label || 'a key you trust', says = by && !sameName(by, s.label) ? ` It says: ${by}.` : '';
+  const who = s.label || 'a key you trust', says = by && !sameName(by, s.label) ? ` The file says it was added by ${by}.` : '';
   switch (s.state) {
     case 'mine': return { head: 'You added this', line: 'Signed by this browser\'s key; the signature checks.' };
     case 'checked': return { head: `Added by ${who}`, line: `Signed by ${who} (${s.fp}); the signature checks.${says}` };
