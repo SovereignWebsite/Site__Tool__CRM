@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as CRM from '../model/crm.mjs';
 import * as EV from '../model/events.mjs';
+import '../model/debriefs.mjs'; // R39: registers the notes reader with readVault (VAULT_READERS)
 
 const j = (o) => JSON.stringify(o);
 const rec = (slug, day, extra = {}) => j({ schema: 'bh.person/1', id: `person:${slug}`, day, name: `${slug} Example`, role: 'not listed', org: 'Example Org', source: { file: 'x' }, status: 'met', added_by: 'day-agent', added_at: `${day}T12:00:00Z`, ...extra });

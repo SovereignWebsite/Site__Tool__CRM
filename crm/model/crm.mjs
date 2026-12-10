@@ -197,18 +197,7 @@ export function checkLink(raw) {
   if (/^[0-9.]+$/.test(u.hostname) || !/[a-z0-9-]\.[a-z]{2,}\.?$/.test(u.hostname)) return { error: 'its link goes to a host that is not a public name' };
   return { url: u.href, host: u.hostname };
 }
-export const DRAFT_MAX = 65536;
-// R39-1 (cl-8.crm.llm-dev, 10 Dec 2026): the mini debrief an event agent wrote from Dinis's memo about a person,
-// days/<date>/people/<slug>/notes.md, kept as its text (256 KB at most, no NUL; else "\u0000" and why) in v.day_text,
-// apart from day_files so no R38 rule changes. Read only: nothing writes it. Never given to Ask, the agent or the build.
-// R39-2: also the day's own map.md, wrap.md and ideas.md, and a company's debrief days/<date>/orgs/<slug>.md, under the
-// same cap and rules (crm.security R39-1-2).
-export const NOTES_RE = /^days\/\d{4}-\d{2}-\d{2}\/(people\/[a-z0-9][a-z0-9-]{0,63}\/notes|map|wrap|ideas|orgs\/[a-z0-9][a-z0-9-]{0,63})\.md$/;
-export const NOTES_MAX = 262144;
-function notesText(t) {
-  t = typeof t === 'string' ? t : '';
-  return new TextEncoder().encode(t).length > NOTES_MAX ? '\u0000too long' : t.includes('\u0000') ? '\u0000unreadable' : t;
-}
+export const DRAFT_MAX = 65536, VAULT_READERS = []; // VAULT_READERS: (files) => extra fields, registered by other modules (R39: crm/model/debriefs.mjs)
 function dayFileText(p, t) {
   t = typeof t === 'string' ? t : '';
   if (p.endsWith('.json')) return t;
@@ -251,8 +240,7 @@ export function readVault(files, { vault_id = null } = {}) {
     // never changes; agreed by cl-2.crm.gmail and outreach gen 2, 8 Dec 2026).
     // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
     // R38: event records and day folders as found (.json text kept, other files by name only), only when a vault has them; crm/model/events.mjs reads them.
-    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}),
-    ...(Object.keys(files).some((p) => NOTES_RE.test(p)) ? { day_text: Object.fromEntries(Object.keys(files).filter((p) => NOTES_RE.test(p)).sort().map((p) => [p, notesText(files[p])])) } : {}),
+    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}), ...Object.assign({}, ...VAULT_READERS.map((r) => r(files))),
     ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),

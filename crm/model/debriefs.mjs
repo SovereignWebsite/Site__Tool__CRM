@@ -3,7 +3,22 @@
 // One debrief per person per day: the event agent's days/<date>/people/<slug>/record.json (bh.person/1) for the header and
 // its notes.md (readVault's v.day_text) for the text. Read only: nothing here writes, reads the page or the network.
 // Runs the same in Node and the browser (build-site copies it next to crm.mjs). By cl-8.crm.llm-dev@dinis gen 1. Apache-2.0.
+import { VAULT_READERS } from './crm.mjs';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// qa Q29: a date that is real (not 2026-13-45, not 2026-02-30), as R38's Q14.
+export const realDay = (x) => { if (!DAY.test(String(x || ''))) return false; const t = Date.parse(`${x}T00:00:00Z`); return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === x; };
+// R39-1, moved here from crm.mjs (cl-8.crm.conductor, 15:36 UTC: the notes reader lives with the debriefs, iOS reuses it;
+// crm.mjs keeps its line baseline). readVault keeps, as text in v.day_text, the person's notes.md, the day's map.md,
+// wrap.md and ideas.md and a company's days/<date>/orgs/<slug>.md: 256 KB at most, no NUL (else "\u0000" and why).
+// Registered on load through crm.mjs VAULT_READERS, so a vault read before this module loads has no day_text.
+export const NOTES_RE = /^days\/\d{4}-\d{2}-\d{2}\/(people\/[a-z0-9][a-z0-9-]{0,63}\/notes|map|wrap|ideas|orgs\/[a-z0-9][a-z0-9-]{0,63})\.md$/;
+export const NOTES_MAX = 262144;
+const notesText = (t) => { t = typeof t === 'string' ? t : ''; return new TextEncoder().encode(t).length > NOTES_MAX ? '\u0000too long' : t.includes('\u0000') ? '\u0000unreadable' : t; };
+export function readNotes(files) {
+  const ps = Object.keys(files || {}).filter((p) => NOTES_RE.test(p)).sort();
+  return ps.length ? { day_text: Object.fromEntries(ps.map((p) => [p, notesText(files[p])])) } : {};
+}
+if (!VAULT_READERS.includes(readNotes)) VAULT_READERS.push(readNotes);
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/; // also the shared people/<slug>.json id
 const REC = /^days\/(\d{4}-\d{2}-\d{2})\/people\/([a-z0-9][a-z0-9-]{0,63})\/record\.json$/;
 const NOTES = /^days\/(\d{4}-\d{2}-\d{2})\/people\/([a-z0-9][a-z0-9-]{0,63})\/notes\.md$/;
@@ -44,7 +59,7 @@ export function allDebriefs(v) {
   const by = new Map(), files = v.day_files || {}, text = v.day_text || {};
   const at = (date, slug, kind = 'person') => { const k = `${kind}/${date}/${slug}`; if (!by.has(k)) by.set(k, { date, slug, kind, record: null, error: '', text: null, textError: '' }); return by.get(k); };
   for (const p of Object.keys(files)) {
-    const m = REC.exec(p); if (!m) continue;
+    const m = REC.exec(p); if (!m || !realDay(m[1])) continue;
     const d = at(m[1], m[2]);
     let r = null; try { r = JSON.parse(files[p]); } catch { d.error = 'it is not valid JSON'; continue; }
     if (!r || typeof r !== 'object' || Array.isArray(r)) d.error = 'it is not a record';
@@ -52,7 +67,7 @@ export function allDebriefs(v) {
     else d.record = r;
   }
   for (const [p, t] of Object.entries(text)) {
-    const m = NOTES.exec(p) || ORG.exec(p); if (!m) continue;
+    const m = NOTES.exec(p) || ORG.exec(p); if (!m || !realDay(m[1])) continue;
     const d = at(m[1], m[2], NOTES.test(p) ? 'person' : 'company');
     if (typeof t === 'string' && t.startsWith('\u0000')) d.textError = t === '\u0000too long' ? 'It is too long to show here (over 256 KB).' : 'It could not be read.';
     else d.text = String(t ?? '');
@@ -84,14 +99,14 @@ function row(v, d) {
 }
 
 // The days that hold debriefs, oldest first.
-export const debriefDays = (v) => [...new Set([...allDebriefs(v).map((d) => d.date), ...Object.keys(v?.day_text || {}).map((p) => (/^days\/(\d{4}-\d{2}-\d{2})\/(wrap|ideas|map)\.md$/.exec(p) || [])[1]).filter(Boolean)])].sort();
+export const debriefDays = (v) => [...new Set([...allDebriefs(v).map((d) => d.date), ...Object.keys(v?.day_text || {}).map((p) => (/^days\/(\d{4}-\d{2}-\d{2})\/(wrap|ideas|map)\.md$/.exec(p) || [])[1]).filter(realDay)])].sort();
 // One day's debriefs, newest memo first (by the record's added_at), then by name (ux section 7: no "New" mark yet).
 export function debriefsOn(v, date, kind = 'person') {
-  if (!DAY.test(String(date || ''))) return [];
+  if (!realDay(date)) return [];
   return allDebriefs(v).filter((d) => d.date === date && d.kind === kind).sort((a, b) => (b.at || '').localeCompare(a.at || '') || a.name.localeCompare(b.name));
 }
 export function debrief(v, date, slug, kind = 'person') {
-  if (!DAY.test(String(date || '')) || !SLUG.test(String(slug || ''))) return null;
+  if (!realDay(date) || !SLUG.test(String(slug || ''))) return null;
   return allDebriefs(v).find((d) => d.date === date && d.slug === slug && d.kind === kind) || null;
 }
 // The other days this person (or company) has a debrief on (same slug and kind), for "Also met on".
@@ -107,10 +122,16 @@ function companyRow(v, d) {
 // R39-2: the day's own texts (wrap.md, ideas.md, map.md), each as kept by readVault: text, or null, or { error }.
 export function dayTexts(v, date) {
   const t = v?.day_text || {}, one = (n) => { const x = t[`days/${date}/${n}.md`]; return x === undefined ? null : String(x).startsWith('\u0000') ? { error: x === '\u0000too long' ? 'too long' : 'unreadable' } : String(x); };
-  return DAY.test(String(date || '')) ? { wrap: one('wrap'), ideas: one('ideas'), map: one('map') } : { wrap: null, ideas: null, map: null };
+  return realDay(date) ? { wrap: one('wrap'), ideas: one('ideas'), map: one('map') } : { wrap: null, ideas: null, map: null };
 }
 // R39-2: this person's own section of the day's map.md (ux gen 1, 15:19 UTC): the "## " section whose heading is their
 // slug, or names their folder (people/<slug>/); '' when the day has no map or no section for them.
+// ux gen 1 (15:38 UTC): whether the day's map has any per-person section (a "## " heading that is a slug of that day, or
+// a section naming a person folder), so page D can say once that it has none.
+export function mapHasPeople(v, date) {
+  const m = dayTexts(v, date).map;
+  return typeof m === 'string' && allDebriefs(v).some((d) => d.kind === 'person' && d.date === date && mapSection(v, date, d.slug));
+}
 export function mapSection(v, date, slug) {
   const m = dayTexts(v, date).map;
   if (typeof m !== 'string') return '';
@@ -167,8 +188,8 @@ function addedSince(v, d) {
     if (r.schema !== 'bh.research-ask/1' || !refOk(r)) { bad.push({ path, why: r.schema !== 'bh.research-ask/1' ? 'it is not bh.research-ask/1' : 'it names another debrief' }); continue; }
     const what = typeof r.what === 'string' ? r.what : '';
     if (!what.trim() || bytes(what) > ASK_MAX) { bad.push({ path, why: !what.trim() ? 'it has no question' : 'its question is over 1 KB' }); continue; }
-    const rep = replies.get(stem)?.r, answered = items.some((i) => i.kind === 'finding' && i.ask === stem) || (Array.isArray(rep?.answer_findings) && rep.answer_findings.length > 0);
-    items.push({ kind: 'ask', at: ISO.test(String(r.created || r.at || '')) ? String(r.created || r.at) : '', by: str(r.by, 100), what, state: answered ? 'answered' : rep ? 'taken' : 'waiting', stem, path });
+    const rep = replies.get(stem)?.r, byAsk = items.filter((i) => i.kind === 'finding' && i.ask === stem).length, listed = Array.isArray(rep?.answer_findings) ? rep.answer_findings.length : 0, answers = Math.max(byAsk, listed), answered = answers > 0;
+    items.push({ kind: 'ask', answers, at: ISO.test(String(r.created || r.at || '')) ? String(r.created || r.at) : '', by: str(r.by, 100), what, state: answered ? 'answered' : rep ? 'taken' : 'waiting', stem, path });
   }
   for (const [stem, { path }] of replies) if (!asks.has(stem)) bad.push({ path, why: 'there is no ask beside it' });
   items.sort((a, b) => String(b.at).localeCompare(String(a.at)));

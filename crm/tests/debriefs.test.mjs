@@ -24,7 +24,7 @@ const base = () => ({
 });
 
 test('readVault keeps notes.md text in day_text only, capped, and leaves R38 day_files as they were', () => {
-  const f = { ...base(), 'days/2026-12-09/people/cy-c/notes.md': 'x'.repeat(CRM.NOTES_MAX + 1), 'days/2026-12-09/people/dee-d/notes.md': 'a\u0000b', 'days/2026-12-09/people/ana-a/other.md': 'not kept', 'days/2026-12-09/notes.md': 'not a person' };
+  const f = { ...base(), 'days/2026-12-09/people/cy-c/notes.md': 'x'.repeat(DB.NOTES_MAX + 1), 'days/2026-12-09/people/dee-d/notes.md': 'a\u0000b', 'days/2026-12-09/people/ana-a/other.md': 'not kept', 'days/2026-12-09/notes.md': 'not a person' };
   const v = CRM.readVault(f);
   assert.match(v.day_text['days/2026-12-09/people/ana-a/notes.md'], new RegExp(MARK));
   assert.equal(v.day_text['days/2026-12-09/people/cy-c/notes.md'], '\u0000too long');
@@ -74,7 +74,7 @@ test('the page renders vault text escaped, links only through checkLink, and the
   assert.match(DBV.debriefListPage(v, '2026-12-09'), /<h1>Debriefs, Made-up Conference 2026, day 2 \(3\)<\/h1>/);
   assert.match(DBV.debriefListPage(v, '2026-12-10'), /No people mapped for this day yet\./);
   assert.match(DBV.debriefPage(v, '2026-12-09', 'zz-z'), /Not found/);
-  assert.match(DBV.debriefPage(CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/notes.md': 'x'.repeat(CRM.NOTES_MAX + 1) }), '2026-12-09', 'ana-a'), /This debrief is too long to show here\. Open the file: /);
+  assert.match(DBV.debriefPage(CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/notes.md': 'x'.repeat(DB.NOTES_MAX + 1) }), '2026-12-09', 'ana-a'), /This debrief is too long to show here\. Open the file: /);
 });
 
 test('a debrief never reaches the agent: read tools and every agent view leave its text out', async () => {
@@ -137,12 +137,13 @@ test('R39-0b: additions, findings and asks read newest first; never "You added",
   assert.ok(!d.other.some((o) => /^(added|research)\//.test(o.name)), 'not listed under Other files');
   const h = DBV.debriefPage(v, '2026-12-09', 'ana-a');
   assert.ok(!/You added/.test(h), 'no signature is checked yet');
-  assert.match(h, /Added by Dinis, 11 Dec 09:12<\/strong> <span class="small muted">\(signed by sha256:0123456789abcdef\)<\/span>/);
-  assert.match(h, /\(not signed\)/);
+  assert.match(h, /Added by Dinis, 11 Dec 09:12<\/strong><\/p><p class="small muted">Says it was signed by sha256:0123456789abcdef; not checked\.<\/p>/);
+  assert.ok(!/signed by sha256:0123456789abcdef\)/.test(h), 'an unchecked signer never reads as signed (crm.security R39-0b-1)');
+  assert.match(h, /Not signed: who added this is not checked\./);
   assert.match(h, /Research by made-up-researcher, 11 Dec 10:30<\/strong> <span class="small warn">Not from a known researcher<\/span>/);
   assert.match(h, /<a href="https:\/\/news.example.com\/a" rel="noopener noreferrer" target="_blank">A story<\/a>/); assert.ok(!/javascript:/.test(h));
-  assert.match(h, /Waiting for the researcher\./); assert.match(h, /Answered: see the research here\./);
-  assert.match(h, /Could not use 5 files here:/);
+  assert.match(h, /Waiting for the researcher\./); assert.match(h, /Answered by 1 finding, shown above\./);
+  assert.match(h, /Could not show 5 files:/);
   assert.deepEqual(EV.gatheringWarnings(v).filter((w) => /\/(added|research)\//.test(w)), [], 'R38 does not call them nested');
 });
 
@@ -165,7 +166,7 @@ const day2 = () => ({ ...base(),
 });
 
 test('R39-2: readVault keeps the day texts and company debriefs, capped; nothing else at the day level', () => {
-  const v = CRM.readVault({ ...day2(), 'days/2026-12-09/sessions.md': 'no', 'days/2026-12-09/orgs/x/deep.md': 'no', 'days/2026-12-09/ideas.md': 'x'.repeat(CRM.NOTES_MAX + 1) });
+  const v = CRM.readVault({ ...day2(), 'days/2026-12-09/sessions.md': 'no', 'days/2026-12-09/orgs/x/deep.md': 'no', 'days/2026-12-09/ideas.md': 'x'.repeat(DB.NOTES_MAX + 1) });
   assert.ok(v.day_text['days/2026-12-09/wrap.md'].includes('WRAP-')); assert.ok(v.day_text['days/2026-12-09/orgs/acme.md'].includes('ORG-'));
   assert.equal(v.day_text['days/2026-12-09/ideas.md'], '\u0000too long');
   assert.equal(v.day_text['days/2026-12-09/sessions.md'], undefined); assert.equal(v.day_text['days/2026-12-09/orgs/x/deep.md'], undefined);
@@ -207,4 +208,42 @@ test('R39-2: day texts and company debriefs never reach the agent', async () => 
   const args = { company: { name_or_id: 'acme' }, find_person: { name: 'ana' }, due: { days: 30 } };
   for (const t of tools) { const out = String(await t.run(args[t.name] || {})); assert.ok(!out.includes(MARK), t.name); }
   for (const page of CRM.VIEW_PAGES) { let t = ''; try { t = CRM.viewMarkdown(CRM.pageView(v, page, { now: Date.parse('2026-12-11T12:00:00Z') })); } catch {} assert.ok(!t.includes(MARK), page); }
+});
+
+// R39-3: qa Q29 to Q32 (Site__Agent__QA f6b2dd4), the reader out of crm.mjs (cl-8.crm.conductor), ux gen 1's page D note,
+// crm.security 0b-3 (the event Ask records and the two event pages in the leak test).
+test('R39-3: qa Q29 to Q32', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const f = { ...base(), 'days/2026-13-45/people/odd-o/record.json': rec('odd-o', '2026-13-45'), 'days/2026-02-30/people/odd-p/notes.md': 'x',
+    'days/2026-12-09/people/ed-e/record.json': j({ schema: 'other/1' }), 'days/2026-12-09/people/em-e/record.json': rec('em-e', '2026-12-09'), 'days/2026-12-09/people/em-e/notes.md': '  \n' };
+  const v = CRM.readVault(f);
+  assert.deepEqual(DB.debriefDays(v), ['2026-12-08', '2026-12-09'], 'Q29: dates that are not real are not listed');
+  assert.match(DBV.debriefListPage(v, 'garbage'), /Not found/); assert.match(DBV.debriefListPage(v, '2026-02-30'), /Not found/);
+  assert.match(DBV.debriefPage(v, '2026-12-09', 'ed-e'), /could not be used \(its schema is other\/1, not bh.person\/1\)/, 'Q30');
+  assert.match(DBV.debriefListPage(v, '2026-12-09'), /This file could not be used: its schema is other\/1, not bh.person\/1\./);
+  const u = CRM.readVault({ ...base(), 'days/2026-12-11/people/zz-z/record.json': rec('zz-z', '2026-12-11') });
+  const days = DBV.debriefDaysPage(u); assert.ok(/Fri 11 Dec<\/a>/.test(days) && !/Fri 11 Dec \(Fri 11 Dec\)/.test(days), 'Q31: the date once');
+  assert.match(DBV.debriefPage(v, '2026-12-09', 'em-e'), /The debrief is empty\./, 'Q32'); assert.match(DBV.debriefListPage(v, '2026-12-09'), /The debrief is empty\./);
+});
+
+test('R39-3: crm.mjs holds no notes reader; it registers from debriefs.mjs; page D says once when its map has no person sections', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../model/crm.mjs', import.meta.url), 'utf8');
+  assert.ok(!/NOTES_RE|notesText|day_text/.test(src), 'the reader lives in debriefs.mjs');
+  assert.ok(CRM.VAULT_READERS.includes(DB.readNotes));
+  const DBV = await import('../site/debriefs-view.mjs');
+  const v = CRM.readVault({ ...base(), 'days/2026-12-09/map.md': '# Map\n\n## The day\n\n- people met: two\n' });
+  assert.match(DBV.debriefListPage(v, '2026-12-09'), /This day's map has no section per person yet, so the links are not shown\./);
+  assert.ok(!/no section per person/.test(DBV.debriefListPage(CRM.readVault({ ...base(), 'days/2026-12-09/map.md': '## ana-a\n- x' }), '2026-12-09')));
+});
+
+test('R39-3 (crm.security 0b-3): the event Ask records and the two event pages carry no debrief text', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  const f = { ...base(), [`${P}added/20261211T091200Z.json`]: j({ schema: 'bh.addition/1', by: 'Dinis', at: '2026-12-11T09:12:00Z', text: `ADD-${MARK}` }) };
+  const v = CRM.readVault(f);
+  for (const g of EV.gatherings(v)) {
+    assert.ok(!JSON.stringify(EVV.eventAskRecords(v, g.id)).includes(MARK));
+    assert.ok(!EVV.eventPage(v, g.id).includes(MARK));
+    for (const m of EV.gatheringPeople(v, g.id)) assert.ok(!EVV.eventPersonPage(v, g.id, m.slug).includes(MARK), m.slug);
+  }
 });

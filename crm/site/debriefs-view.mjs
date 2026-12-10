@@ -2,7 +2,7 @@
 // as written). app.js routes #/debriefs, #/debriefs/<date> and #/debrief/<date>/person/<slug> here. Vault text goes into
 // the page only escaped (esc), the same as every R38 view; links only through checkLink (https, plain public host, shown).
 // Nothing here writes, reads the page or the network; nothing here is given to Ask. By cl-8.crm.llm-dev@dinis gen 1. Apache-2.0.
-import { allDebriefs, debriefDays, debriefsOn, debrief, otherDays, hiddenChars, splitQuestions, dayTexts } from './debriefs.mjs';
+import { allDebriefs, debriefDays, debriefsOn, debrief, otherDays, hiddenChars, splitQuestions, dayTexts, mapHasPeople, realDay } from './debriefs.mjs';
 import { gatherings } from './events.mjs';
 import { checkLink } from './crm.mjs';
 
@@ -71,12 +71,12 @@ function sinceBlock(d) {
   const { items, bad } = d.since;
   if (!items.length && !bad.length) return '';
   const one = (i) => i.kind === 'addition'
-    ? `<li class="added"><p><strong>Added by ${esc(i.by)}, ${esc(when(i.at))}</strong> <span class="small muted">(${i.signer ? `signed by ${esc(i.signer)}` : 'not signed'})</span></p>${hiddenNote(i.text)}<div class="debrief-text">${renderText(i.text)}</div></li>`
+    ? `<li class="added"><p><strong>Added by ${esc(i.by)}, ${esc(when(i.at))}</strong></p><p class="small muted">${i.signer ? `Says it was signed by ${esc(i.signer)}; not checked.` : 'Not signed: who added this is not checked.'}</p>${hiddenNote(i.text)}<div class="debrief-text">${renderText(i.text)}</div></li>`
     : i.kind === 'finding'
     ? `<li class="finding"><p><strong>Research by ${esc(i.by)}, ${esc(when(i.at))}</strong> <span class="small warn">Not from a known researcher</span></p>${i.field ? `<p class="small muted">${esc(i.field)}${i.confidence ? `, ${esc(i.confidence)}` : ''}</p>` : ''}${hiddenNote(i.claim)}<p>${esc(i.claim)}</p>${sourcesHtml(i.sources)}</li>`
-    : `<li class="ask"><p><strong>Asked ${esc(when(i.at))}${i.by ? ` by ${esc(i.by)}` : ''}</strong>: ${esc(i.what)}</p><p class="small muted">${i.state === 'answered' ? 'Answered: see the research here.' : i.state === 'taken' ? 'The researcher has taken it.' : 'Waiting for the researcher.'}</p></li>`;
+    : `<li class="ask"><p><strong>Asked ${esc(when(i.at))}${i.by ? ` by ${esc(i.by)}` : ''}</strong>: ${esc(i.what)}</p><p class="small muted">${i.state === 'answered' ? `Answered by ${i.answers} ${i.answers === 1 ? 'finding' : 'findings'}, shown above.` : i.state === 'taken' ? 'The researcher has taken it.' : 'Waiting for the researcher.'}</p></li>`;
   return `<section aria-labelledby="since-h"><h2 id="since-h">Added since</h2>${items.length ? `<ul class="since">${items.map(one).join('')}</ul>` : ''}
-  ${bad.length ? `<p class="small warn">Could not use ${bad.length} ${bad.length === 1 ? 'file' : 'files'} here:</p><ul class="small">${bad.map((b) => `<li><code>${esc(b.path)}</code>: ${esc(b.why)}</li>`).join('')}</ul>` : ''}</section>`;
+  ${bad.length ? `<p class="small warn">Could not show ${bad.length} ${bad.length === 1 ? 'file' : 'files'}:</p><ul class="small">${bad.map((b) => `<li><code>${esc(b.path)}</code>: ${esc(b.why)}</li>`).join('')}</ul>` : ''}</section>`;
 }
 const pagePath = (d) => `#/debrief/${enc(d.date)}/${d.kind === 'company' ? 'company' : 'person'}/${enc(d.slug)}`;
 const orgOf = (d) => d.links.org?.name || d.org_text;
@@ -86,13 +86,13 @@ export function debriefDaysPage(v) {
   const ds = debriefDays(v);
   if (!ds.length) return `<h1>Debriefs</h1><p class="muted">No debriefs in this vault yet. An event agent's day folders (days/&lt;date&gt;/people/&lt;slug&gt;/notes.md) show here.</p>`;
   return `<h1>Debriefs</h1>
-  <ul class="debrief-days">${ds.map((x) => { const n = debriefsOn(v, x).length; return `<li><a href="#/debriefs/${enc(x)}">${esc(dayName(v, x))} (${esc(day(x))})</a>: ${n} ${n === 1 ? 'debrief' : 'debriefs'}</li>`; }).join('')}</ul>`;
+  <ul class="debrief-days">${ds.map((x) => { const n = debriefsOn(v, x).length; const nm = dayName(v, x); return `<li><a href="#/debriefs/${enc(x)}">${esc(nm)}${nm === day(x) ? '' : ` (${esc(day(x))})`}</a>: ${n} ${n === 1 ? 'debrief' : 'debriefs'}</li>`; }).join('')}</ul>`;
 }
 
 // #/debriefs/<date>, the day page (ux page D, R39-2): the day in short (wrap.md, folded after 12 lines), its people and
 // companies (one row per memo, newest first), then ideas from the day (ideas.md). Read only.
 const rowHtml = (d) => `<li class="debrief-row"><a href="${pagePath(d)}"><strong>${esc(d.name)}</strong>${d.kind === 'person' && orgOf(d) ? `, ${esc(orgOf(d))}` : ''}</a> <span class="small muted">${d.kind === 'company' ? 'Company' : 'Person'}</span>
-    <p class="small">${d.error ? esc('This file could not be read.') : d.textError ? esc(d.textError) : d.text === null ? 'Your memo is here; the debrief is not written yet.' : esc(firstLine(d.kind === 'company' ? String(d.text).replace(/^#\s+.*\n?/, '') : d.text))}</p></li>`;
+    <p class="small">${d.error ? esc(`This file could not be used: ${d.error}.`) : d.textError ? esc(d.textError) : d.text === null ? 'Your memo is here; the debrief is not written yet.' : !String(d.text).trim() ? 'The debrief is empty.' : esc(firstLine(d.kind === 'company' ? String(d.text).replace(/^#\s+.*\n?/, '') : d.text))}</p></li>`;
 function dayTextBlock(id, title, t, { fold = 0 } = {}) {
   if (t === null) return '';
   if (typeof t !== 'string') return `<section aria-labelledby="${id}"><h2 id="${id}">${title}</h2><p class="warn">${t.error === 'too long' ? 'This file is too long to show here.' : 'This file could not be read.'}</p></section>`;
@@ -100,11 +100,13 @@ function dayTextBlock(id, title, t, { fold = 0 } = {}) {
   return `<section aria-labelledby="${id}"><h2 id="${id}">${title}</h2>${hiddenNote(t)}<div class="debrief-text">${renderText(long ? lines.slice(0, fold).join('\n') : t)}</div>${long ? `<details><summary>Read the whole ${title === 'The day in short' ? 'wrap' : 'text'}</summary><div class="debrief-text">${renderText(t)}</div></details>` : ''}</section>`;
 }
 export function debriefListPage(v, date) {
+  if (!realDay(date)) return `<h1>Not found</h1><p>There is no day at this address.</p><p><a href="#/debriefs">All days</a></p>`;
   const rows = debriefsOn(v, date), cos = debriefsOn(v, date, 'company'), dt = dayTexts(v, date);
   const title = `Debriefs, ${esc(dayName(v, date))} (${rows.length + cos.length})`;
   const people = `<section aria-labelledby="ppl-h"><h2 id="ppl-h">People (${rows.length})</h2>${rows.length ? `<ul class="debrief-list">${rows.map(rowHtml).join('')}</ul>` : '<p class="muted">No people mapped for this day yet.</p>'}</section>`;
   const companies = cos.length ? `<section aria-labelledby="co-h"><h2 id="co-h">Companies (${cos.length})</h2><ul class="debrief-list">${cos.map(rowHtml).join('')}</ul></section>` : '';
-  return `<h1>${title}</h1>${dayTextBlock('wrap-h', 'The day in short', dt.wrap, { fold: 12 })}${people}${companies}${dayTextBlock('ideas-h', 'Ideas from the day', dt.ideas)}<p><a href="#/debriefs">All days</a></p>`;
+  const mapNote = typeof dt.map === 'string' && !mapHasPeople(v, date) ? '<p class="small muted">This day\'s map has no section per person yet, so the links are not shown.</p>' : '';
+  return `<h1>${title}</h1>${mapNote}${dayTextBlock('wrap-h', 'The day in short', dt.wrap, { fold: 12 })}${people}${companies}${dayTextBlock('ideas-h', 'Ideas from the day', dt.ideas)}<p><a href="#/debriefs">All days</a></p>`;
 }
 
 // #/debrief/<date>/person/<slug>: page MD blocks 1 to 3 and 6 (ux section 7), read only.
@@ -120,10 +122,11 @@ export function debriefPage(v, date, slug, kind = 'person') {
   <p class="lead">${d.role ? `${esc(d.role)}. ` : ''}${isCo ? '' : 'From your memo, '}${esc(dayName(v, d.date))}${esc(when)}. <span class="small muted">${isCo ? 'Company' : 'Person'}</span></p>
   ${also.length ? `<p class="small">Also met on ${also.map((x) => `<a href="#/debrief/${enc(x)}/${isCo ? 'company' : 'person'}/${enc(d.slug)}">${esc(dayShort(v, x))}</a>`).join(', ')}.</p>` : ''}
   ${statusLine(d)}
-  ${d.error ? `<p class="warn">This file could not be read: <span class="small"><code>${esc(recPath)}</code></span>.</p>` : ''}`;
+  ${d.error ? `<p class="warn">This file could not be used (${esc(d.error)}): <span class="small"><code>${esc(recPath)}</code></span>.</p>` : ''}`;
   const sp = d.text === null ? { debrief: '', questions: '' } : splitQuestions(d.text);
   const body = d.textError ? (d.textError.startsWith('It is too long') ? `<p class="warn">This debrief is too long to show here. Open the file: <span class="small"><code>${esc(notesPath)}</code></span>.</p>` : `<p class="warn">This file could not be read: <span class="small"><code>${esc(notesPath)}</code></span>.</p>`)
     : d.text === null ? `<p class="muted">Your memo is here; the debrief is not written yet.</p>`
+    : !String(d.text).trim() ? `<p class="muted">The debrief is empty.</p>`
     : `${hiddenNote(d.text)}<div class="debrief-text">${renderText(sp.debrief)}</div>${d.by ? `<p class="small muted">Written by ${esc(d.by)} from your memo${d.at ? ` at ${esc(hhmm(d.at))} on ${esc(dayLong(d.at))}` : ''}.</p>` : ''}`;
   const questions = sp.questions ? `<section aria-labelledby="oq-h"><h2 id="oq-h">Open questions for you</h2><div class="debrief-text">${renderText(sp.questions)}</div></section>` : '';
   const lines = d.memo?.lines.length ? `, line${d.memo.lines.length > 1 ? 's' : ''} ${d.memo.lines.join(' to ')}` : '';
