@@ -3,10 +3,11 @@
 // node .github/ci/build.mjs   (env: SITE_VERSION, GITHUB_SHA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID)
 // The version is made by this pipeline from the git tags, never typed by hand. The chip's CSS is a file
 // (/assets/sws-version.css), not inline, so a strict style-src 'self' policy needs no exception (security.b, review 001). Seeded by SovereignWebsite__IaC.
-import { cpSync, rmSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { cpSync, rmSync, readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 const e = process.env;
 // The site's base path. On its own domain a site is served at /; on GitHub's address it is served under /<repository>/,
 // where root-absolute links (/assets/..., /start/) would point at the organisation's root and 404 (cl-1.google.conductor,
@@ -80,4 +81,9 @@ const walk = (d) => { for (const x of readdirSync(d, { withFileTypes: true })) {
   writeFileSync(p, s); n++;
 } } };
 walk('_site');
-console.log(`built _site: ${version} · ${commit} · ${date}, chip and top bar on ${n} pages, ${changes.length} changes`);
+// Every same-origin script, module import and data file carries ?v=<deploy id>, so a new page never runs with a module
+// cached from the last deploy (GitHub Pages: max-age=600 per file). tools/stamp-assets.mjs is seeded with this file;
+// a site without it builds as before. cl-1.google.conductor, Site__Template__Health-Check 32e5b42, 13 Dec 2026.
+const stamper = resolve('tools/stamp-assets.mjs');
+const stamped = existsSync(stamper) ? (await import(pathToFileURL(stamper).href)).stampAssets('_site') : null;
+console.log(`built _site: ${version} · ${commit} · ${date}, chip and top bar on ${n} pages, ${changes.length} changes${stamped ? `, assets ?v=${stamped.id}` : ''}`);
