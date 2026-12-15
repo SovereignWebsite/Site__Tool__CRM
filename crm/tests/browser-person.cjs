@@ -79,6 +79,10 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       const first = p.locator('#main table tbody tr td:first-child a').first(), href = await first.getAttribute('href'), name = await first.textContent();
       await first.click(); const opened = await p.waitForFunction((n) => document.querySelector('#main h1')?.textContent === n && /^#\/person\//.test(location.hash), name, { timeout: 5000 }).then(() => true, () => false);
       check(tag, 'a Contacts name opens their page', /^#\/person\//.test(href) && opened, href);
+      await p.goto(`${ORIGIN}/#/contacts`); await p.waitForSelector('#main table');
+      const co = await p.locator('#main table tbody tr td:nth-child(2) a').first().getAttribute('href');
+      await p.goto(`${ORIGIN}/${co}`); await p.waitForSelector('#main h1');
+      check(tag, 'a company page links its people to their pages (P3)', await p.locator('#main a[href^="#/person/"]').count() > 0, co);
       await p.goto(`${ORIGIN}/#/person/nobody-here`); await p.waitForSelector('#main h1');
       check(tag, 'an unknown id says Not found', (await p.locator('#main h1').textContent()) === 'Not found');
       check(tag, 'nothing writes', !writes.length, writes.join(', '));

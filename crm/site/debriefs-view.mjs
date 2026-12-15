@@ -137,7 +137,7 @@ export function debriefPage(v, date, slug, kind = 'person', opts = {}) {
   const other = d.other.length ? `<section aria-labelledby="of-h"><h2 id="of-h">Other files</h2><ul class="small">${d.other.map((f) => `<li><code>${esc(f.name)}</code> <span class="muted">(${esc(f.kind)})</span></li>`).join('')}</ul></section>` : '';
   const link = (label, x) => `<li>${label}: ${x || '<span class="muted">Not linked yet</span>'}</li>`;
   const links = `<section aria-labelledby="links-h"><h2 id="links-h">Links</h2><ul>
-    ${isCo ? '' : link('Contact', d.links.person ? `<a href="#/people">${esc(d.links.person.name)}</a>` : '')}
+    ${isCo ? '' : link('Contact', d.links.person ? `<a href="#/person/${enc(d.links.person.id)}">${esc(d.links.person.name)}</a>` : '')}
     ${link('Company', d.links.org ? `<a href="#/company/${enc(d.links.org.id)}">${esc(d.links.org.name)}</a>` : '')}
     ${link('Lead', d.links.lead ? `stage ${esc(d.links.lead.stage)}` : '')}
     ${link('Day', `<a href="#/debriefs/${enc(d.date)}">${esc(dayName(v, d.date))}</a>`)}

@@ -114,14 +114,11 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     nfy = await deepText(p, '.next-for-you');
     check(!/Read the four rules/.test(nfy), `${width} Next for you: still shows the task marked done`);
 
-    // People with no team, agents or synthetic users (org-task0068): one line and a full-size button to Contacts.
+    // People with no team, agents or synthetic users: Contacts, straight away (F4, Dinis 15 Dec 2026; was org-task0068's button).
     await go(p, BASE + '#/people');
-    const pe = ((await p.textContent('main').catch(() => '')) || '').replace(/\s+/g, ' ');
-    check(/Your \d+ contacts are on Contacts\./.test(pe) && !/None yet\./.test(pe) && !/Email Cell/.test(pe), `${width} People: "${pe.slice(0, 160)}"`);
-    const bh = await p.$eval('.people-empty a.button', (a) => a.getBoundingClientRect().height).catch(() => 0);
-    check(bh >= 44, `${width} People: Open Contacts is ${bh} px tall`);
-    await p.click('.people-empty a.button'); await p.waitForFunction(() => document.querySelector('main h1')?.textContent.trim() === 'Contacts', null, { timeout: 10000 }).catch(() => {});
-    check(p.url().endsWith('#/contacts') && (await p.textContent('main h1')).trim() === 'Contacts', `${width} People: Open Contacts went to ${p.url()}`);
+    await p.waitForFunction(() => document.querySelector('main h1')?.textContent.trim() === 'Contacts', null, { timeout: 10000 }).catch(() => {});
+    check((await p.textContent('main h1')).trim() === 'Contacts' && !/None yet\./.test(await p.textContent('main')), `${width} People: did not show Contacts straight away`);
+    await go(p, BASE + '#/contacts');
     // What Contacts is, beside People, in one line (cl-1.crm.design, 21:45 UTC).
     check(/^Everyone in this vault, with their company, email threads and when we were last in touch\. People shows the team, our agents and synthetic users\.$/.test(((await p.textContent('main h1 + p.muted').catch(() => '')) || '').trim()), `${width} Contacts: no line on what it is`);
 

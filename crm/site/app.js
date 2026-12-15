@@ -317,7 +317,7 @@ function companyPage(id) {
   <h2>Activity</h2>${logActionForm(c)}
   <ul class="list timeline">${timeline(V, c.org).map((e) => `<li><span class="when">${day(e.at)}</span> <span class="badge">${esc(e.kind)}</span> ${e.direction === 'out' ? 'we reached out' : e.direction === 'in' ? '<strong>they replied</strong>' : 'note'}${e.person ? ' · ' + esc(who(e.person)) : ''} · ${esc(e.summary)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="muted small">(${esc(e.by)})</span>` : ''}</li>`).join('') || '<li class="muted">Nothing logged yet.</li>'}</ul>
   <h2>People</h2>${addPersonForm(c.org)}
-  <ul class="list">${c.contacts.map((p) => `<li>${esc(p.name)} <span class="muted">${esc(p.role || '')} · ${esc((p.emails || [])[0] || '')}${p.met ? ` · met: ${esc(p.met)}` : ''}</span> ${keyMark(p)} ${basisMark(p)}</li>`).join('') || '<li class="muted">None yet</li>'}</ul>${basisForm(c)}
+  <ul class="list">${c.contacts.map((p) => `<li><a href="${esc(PD.personHref(p.id))}">${esc(p.name)}</a> <span class="muted">${esc(p.role || '')} · ${esc((p.emails || [])[0] || '')}${p.met ? ` · met: ${esc(p.met)}` : ''}</span> ${keyMark(p)} ${basisMark(p)}</li>`).join('') || '<li class="muted">None yet</li>'}</ul>${basisForm(c)}
   <h2>Mail threads</h2>
   <ul class="list">${c.threads.map((t) => `<li id="t-${esc(t.id)}"><strong>${esc(t.subject)}</strong> <span class="muted">${day(t.last_date)} · ${t.direction === 'outbound' ? 'we wrote last' : 'they wrote last'} · ${esc(who(t.person))} · ${t.linked ? 'linked' : 'matched by address'}</span> ${linkButton(t.id, t.linked ? null : c.org, t.person)}</li>`).join('') || '<li class="muted">None</li>'}</ul>
   <h2>Drafts</h2>${writeEmailForm(c)}${outbox(V, c.org).length ? `<p><a href="#/outbox">${outbox(V, c.org).length} in the Outbox →</a></p>` : ''}
@@ -537,15 +537,14 @@ async function forYouNote() {
 function peoplePage() {
   const g = peopleByType(V), last = (p) => p.last ? `${esc(String(p.last.at).slice(0, 10))}: ${esc(p.last.summary.slice(0, 60))}${p.last.simulated ? ' <span class="badge">simulated</span>' : ''}` : '<span class="muted small">none</span>';
   const table = (rows, sim) => rows.length ? `<div class="scroll"><table class="grid people"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Twin inbox</th><th>Last action</th><th></th></tr></thead><tbody>
-    ${rows.map((p) => `<tr><td>${esc(p.name)}</td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name || '')}</a></td><td>${esc(p.role || '')}</td><td>${p.email ? esc(p.email) : '<span class="muted small">to add</span>'}</td><td>${p.twin ? `<code>${esc(p.twin)}</code>` : '<span class="muted small">none yet</span>'}</td><td>${last(p)}</td>
+    ${rows.map((p) => `<tr><td><a href="${esc(PD.personHref(p.id))}">${esc(p.name)}</a></td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name || '')}</a></td><td>${esc(p.role || '')}</td><td>${p.email ? esc(p.email) : '<span class="muted small">to add</span>'}</td><td>${p.twin ? `<code>${esc(p.twin)}</code>` : '<span class="muted small">none yet</span>'}</td><td>${last(p)}</td>
     <td><a class="button small quiet" href="#/company/${esc(p.org)}">Open</a>${sim && canEdit() ? ` <button type="button" class="small" data-simreply="${esc(p.id)}">Reply as them</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">None yet.</p>';
   // org-task0068 (cl-1.crm.design, the sherpa's walk 05): with no team, agents or synthetic users, the first screen sends
   // the reader to the contacts, with a full-size button, instead of three empty sections.
   const empty = !g.team.length && !g.agent.length && !g.synthetic.length, n = g.contacts;
   const toContacts = `<p><a class="button you-primary" href="#/contacts">Open Contacts</a></p>`;
-  if (empty) return `<h1>People</h1>
-  <section class="people-empty" aria-label="Where your contacts are"><p>${n ? `Your ${n} ${n === 1 ? 'contact is' : 'contacts are'} on Contacts.` : 'No people here yet. Contacts lists everyone you are in touch with.'}</p>${toContacts}</section>
-  <p id="form-error" class="warn"></p>`;
+  // F4 (Dinis, 15 Dec 2026, and before): with no team, agents or synthetic users, People is Contacts, straight away.
+  if (empty) return contactsPage();
   return `<h1>People</h1>
   <p class="muted">The team, our agents and synthetic users, to try the workflows before real emails go out. Twin inboxes are not wired to the CRM yet.</p>
   ${n ? `<p>${n} other ${n === 1 ? 'contact is' : 'contacts are'} on Contacts.</p>${toContacts}` : ''}
@@ -2076,7 +2075,7 @@ function dashboardPanel() {
   <div class="dash-cols">
     <div><h2>By stage</h2><ul class="bars">${d.stages.map((st) => `<li><a href="#/board?stage=${esc(st.id)}"><span class="bar-label">${esc(st.name)}</span><span class="bar-track"><span class="bar-fill w${Math.round((st.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${st.count}</strong></a></li>`).join('')}</ul>
       ${d.owners.length ? `<h2>By owner</h2><ul class="bars">${d.owners.map((o) => `<li><a href="#/board?owner=${esc(encodeURIComponent(o.owner))}"><span class="bar-label">${esc(o.owner)}</span><span class="bar-track"><span class="bar-fill w${Math.round((o.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${o.count}</strong></a></li>`).join('')}</ul>` : ''}
-      <p class="small muted">People: ${['team', 'agent', 'synthetic', 'contact'].filter((k) => s.types[k]).map((k) => `<a href="#/people">${s.types[k]} ${k === 'contact' ? (s.types[k] === 1 ? 'contact' : 'contacts') : k === 'synthetic' ? 'synthetic' : k + (s.types[k] === 1 ? '' : 's')}</a>`).join(' · ') || 'none yet'}</p></div>
+      <p class="small muted">People: ${['team', 'agent', 'synthetic', 'contact'].filter((k) => s.types[k]).map((k) => `<a href="${k === 'contact' ? '#/contacts' : '#/people'}">${s.types[k]} ${k === 'contact' ? (s.types[k] === 1 ? 'contact' : 'contacts') : k === 'synthetic' ? 'synthetic' : k + (s.types[k] === 1 ? '' : 's')}</a>`).join(' · ') || 'none yet'}</p></div>
     <div><h2>What changed</h2>${d.recent.length ? `<ol class="recent">${d.recent.map((e) => `<li><span class="small muted">${esc(when(e.at))}</span> <a href="#/company/${esc(e.org)}">${esc(e.name)}</a>: ${esc(e.what === 'added' ? 'added' : e.what === 'lead' ? e.text : `${e.what}${e.text ? ', ' + e.text : ''}`)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="small muted">by ${esc(e.by)}</span>` : ''}</li>`).join('')}</ol>` : '<p class="muted">Nothing yet.</p>'}
       ${d.stale.length ? `<h2>Gone quiet</h2><ul class="recent">${d.stale.slice(0, 6).map((r) => `<li><a href="#/company/${esc(r.org)}">${esc(r.name)}</a> <span class="small muted">untouched ${r.days} days · ${esc(stageName(r.stage))}</span></li>`).join('')}</ul>` : ''}</div>
   </div>

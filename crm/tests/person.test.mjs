@@ -94,3 +94,9 @@ test('F5: the event person page links to the person page', async () => {
   assert.match(EVV.eventPersonPage(CRM.readVault(base()), 'days-2026-12-09', 'ana-a'), /href="#\/person\/ana-a">Everything we captured about them/);
   assert.equal(PD.personHref('ana-a'), '#/person/ana-a');
 });
+
+test('P3: a debrief\'s Contact line opens the person page, not People', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const h = DBV.debriefPage(CRM.readVault(base()), '2026-12-10', 'ana-a');
+  assert.match(h, /Contact: <a href="#\/person\/ana-a">Ana Example<\/a>/);
+});
