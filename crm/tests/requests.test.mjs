@@ -13,7 +13,7 @@ Some words before the table.
 | # | Asked (UTC, 8 Dec) | Request | With | State |
 |---|---|---|---|---|
 | R1 | ~00:48 | In-page model: a proper chat | llm-dev | plan; patch not yet sent |
-| R2 | ~02:07 | Keep the token | llm-dev | patch A sent to the keeper, see https://claude.ai/code/session_01AbcdefghijklmnOPQ |
+| R2 | ~02:07 | Keep the token | llm-dev | patch A sent to the keeper, see https://claude.ai/code/session_TEST |
 | R3 | ~02:11 | Contacts click through | ux | routed |
 | R4 | ~02:20 | Dark mode | designer | done, live |
 | note | not a request | x | y | z |

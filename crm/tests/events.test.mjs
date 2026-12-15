@@ -226,7 +226,7 @@ test('a real event with a derived event\'s id does not hide the uncovered days',
 test('security R38-2a-1: Ask payloads and the read tools never carry day files or their text', async () => {
   const EVV = await import('../site/events-view.mjs');
   const { makeReadTools } = await import('../llm/tools.mjs');
-  const SECRET = 'MADE-UP-NOTE-TEXT-7f3a';
+  const SECRET = 'DAY_FILE_TEXT_MARKER_NOT_A_SECRET';
   const f = { ...base(), 'days/2026-12-09/people/ana-a/notes.md': SECRET, 'days/2026-12-09/people/ana-a/draft.md': SECRET,
     'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09', { met: SECRET, questions: [SECRET] }),
     'crm/gatherings/conf.json': j({ schema: 'crm.gathering/1', id: 'conf', name: 'Made-up Conference', starts: '2026-12-08', ends: '2026-12-09', added_by: 'owner', added_at: '2026-12-08T09:00:00Z', where: 'x', notes: SECRET }) };
@@ -423,7 +423,7 @@ test('security 5: no built-in gap; absent or invalid means no due date yet', () 
 });
 
 test('security 6: the events agent view and the due sidecar carry no day file text and no day_files', () => {
-  const SECRET = 'MADE-UP-NOTE-TEXT-9c1d';
+  const SECRET = 'DAY_FILE_TEXT_MARKER_NOT_A_SECRET';
   const v = CRM.readVault({ ...base(), 'days/2026-12-09/people/ana-a/notes.md': SECRET, 'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09', { met: SECRET }),
     [`crm/follow-up/${EID}/bo-b.json`]: dueRec(EID, 'bo-b', '2026-12-10'), [`crm/follow-up/${EID}/cy-c.json`]: dueRec(EID, 'cy-c', '2026-12-10', { note: SECRET }) });
   const view = CRM.pageView(v, 'events', { now: NOW });
