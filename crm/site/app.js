@@ -2147,7 +2147,7 @@ function askView() {
   if (page === 'event' && id) return { title: 'Event', vault, confidential, records: EVV.eventAskRecords(V, safeDecode(id), { now: NOW }) };
   // R39-1: a debrief's text is never given to Ask or the agent (cl-8.crm.security's R38 rule kept): these pages give no records.
   if (page === 'debriefs' || page === 'debrief') return { title: 'Debriefs', vault, confidential, records: [] };
-  if (page === 'thread' && id) { const t = PD.threadDossier(V, safeDecode(id)); return { title: 'Thread', vault, confidential, records: t ? [rec('thread', { subject: t.subject, messages: t.messages.length, last_date: t.last_date })] : [] }; } // headers only, never mail text
+  if (page === 'thread' && id) { const r = PD.threadAskRecord(V, safeDecode(id)); return { title: 'Thread', vault, confidential, records: r ? [rec('thread', r)] : [] }; } // headers only, never mail text
   if (page === 'person' && id) { const r = PD.personAskRecord(V, safeDecode(id)); return { title: 'Person', vault, confidential, records: r ? [rec('person', r)] : [] }; } // counts only, never a day file's text
   if (page === 'board') return { title: 'Lead board', vault, confidential, records: filterBoard(leadBoard(CV(), NOW), boardQuery(), NOW).map((r) => rec('lead', { ...r, stage: stageName(r.stage) })) };
   return { title: page || 'page', vault, confidential, records: [] };

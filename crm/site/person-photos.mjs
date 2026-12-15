@@ -42,7 +42,9 @@ export async function readPicture(vault, path) {
     await loadDown(vault, folder);
     const e = (vault.listFolder(folder) || []).find((x) => x.name === name && x.type === 'file');
     if (!e) return { path, problem: 'It is not in the vault' };
-    if ((e.size || 0) > PICTURE_MAX) return { path, problem: 'It is larger than 5 MB, so it is not shown' };
+    // crm.security C2: a listing with no size (or not a number) is never read, so the cap holds before any bytes are fetched.
+    if (!Number.isFinite(e.size) || e.size < 0) return { path, problem: 'Its size is not known, so it is not shown' };
+    if (e.size > PICTURE_MAX) return { path, problem: 'It is larger than 5 MB, so it is not shown' };
     let b = await vault.getFile(folder, name);
     if (typeof b === 'string') return { path, problem: 'It is not a picture' };
     b = b instanceof Uint8Array ? b : new Uint8Array(b);

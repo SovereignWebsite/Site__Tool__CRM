@@ -26,9 +26,12 @@ export function recordFields(r) {
 
 // The photo a day record names (source.photo, relative to the day folder: photos/09-badge-<slug>.jpg), as a vault path, or
 // null. Only a plain relative path inside that day folder counts.
-export function recordPhoto(day, r) {
+// crm.security P2-1: only from the day's shared photos/ folder (where the badge photos are) or this person's own folder, never
+// another person's.
+export function recordPhoto(day, r, slug = '') {
   const p = r && typeof r === 'object' && r.source && typeof r.source === 'object' ? r.source.photo : null;
   if (typeof p !== 'string' || !IMAGE.test(p) || p.startsWith('/') || p.split('/').some((s) => !s || s === '.' || s === '..') || /[\u0000-\u001f\\]/.test(p)) return null;
+  if (!p.startsWith('photos/') && !(slug && p.startsWith(`people/${slug}/`))) return null;
   return `days/${day}/${p}`;
 }
 
@@ -45,7 +48,7 @@ export function personDossier(v, id) {
     const f = folders.get(day) || null, d = debriefs.get(day) || null, sp = d && typeof d.text === 'string' ? splitQuestions(d.text) : null;
     return {
       day, path: `days/${day}/people/${id}/`, debrief: !!d,
-      error: d?.error || f?.error || '', fields: recordFields(f?.record), photo: recordPhoto(day, f?.record),
+      error: d?.error || f?.error || '', fields: recordFields(f?.record), photo: recordPhoto(day, f?.record, id),
       text: sp ? sp.debrief : null, questions: sp ? sp.questions : '', textError: d?.textError || '',
       other: d ? d.other : (f?.files || []).filter((n) => n !== 'record.json' && n !== 'notes.md').map((name) => ({ name, kind: 'file' })),
       added: d?.since?.items?.length || 0,
@@ -76,6 +79,15 @@ export function personAskRecord(v, id) {
   const d = personDossier(v, id);
   if (!d) return null;
   return { name: d.name, company: d.org_name || '', days_captured: d.days.length, debriefs: d.days.filter((x) => x.debrief && x.text !== null).length, events: d.events.length, emails: d.emails.length, threads: d.threads.length };
+}
+
+// crm.security E2-1: a thread's subject is written by whoever sent the mail, so Ask gets it cut to 200 characters with
+// characters that do not show marked, and named as the sender's words; with the count and the date, nothing else.
+const HIDDEN_RE = /[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+export function threadAskRecord(v, id) {
+  const t = threadDossier(v, id);
+  if (!t) return null;
+  return { subject_as_the_sender_wrote_it: t.subject.replace(HIDDEN_RE, (c) => `[U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}]`).slice(0, 200), messages: t.messages.length, last_date: t.last_date };
 }
 
 export const personHref = (id) => `#/person/${encodeURIComponent(id)}`;

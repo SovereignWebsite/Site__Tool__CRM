@@ -7,13 +7,13 @@ import * as PP from '../site/person-photos.mjs';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2, 3]);
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1]);
 // A fake vault with the library's shape: listFolder(folder) entries { name, type, size }, getFile(folder, name) bytes.
-function fakeVault(files, { sizes = {} } = {}) {
+function fakeVault(files, { sizes = {}, noSize = [] } = {}) {
   const reads = [];
   return { reads,
     needsLoading: () => false,
     listFolder(folder) {
       const pre = folder === '/' ? '' : folder.slice(1) + '/', seen = new Map();
-      for (const p of Object.keys(files)) if (p.startsWith(pre)) { const rest = p.slice(pre.length), [head, ...tail] = rest.split('/'); seen.set(head, tail.length ? { name: head, type: 'folder' } : { name: head, type: 'file', size: sizes[p] ?? files[p].length }); }
+      for (const p of Object.keys(files)) if (p.startsWith(pre)) { const rest = p.slice(pre.length), [head, ...tail] = rest.split('/'); seen.set(head, tail.length ? { name: head, type: 'folder' } : noSize.includes(p) ? { name: head, type: 'file' } : { name: head, type: 'file', size: sizes[p] ?? files[p].length }); }
       return seen.size ? [...seen.values()] : null;
     },
     async getFile(folder, name) { const p = (folder === '/' ? '' : folder.slice(1) + '/') + name; reads.push(p); if (!(p in files)) throw new Error('missing'); return files[p]; },
@@ -57,4 +57,12 @@ test('P2: at most 20 a page, the rest said as a count', async () => {
   const many = {}; for (let i = 0; i < 25; i++) many[`days/2026-12-10/people/ana-a/p${String(i).padStart(2, '0')}.png`] = PNG;
   const { list, more } = await PP.picturePaths(fakeVault(many), { days: [{ day: '2026-12-10', path: 'days/2026-12-10/people/ana-a/', photo: null }] });
   assert.equal(list.length, 20); assert.equal(more, 5);
+});
+
+test('P2 C2 (crm.security): a listing with no size, or a size that is not a number, is never read', async () => {
+  const p = 'days/2026-12-09/people/ana-a/carousel/slide-1.png';
+  const v = fakeVault(FILES, { noSize: [p] });
+  assert.match((await PP.readPicture(v, p)).problem, /size is not known/); assert.ok(!v.reads.includes(p), 'not read');
+  const w = fakeVault(FILES, { sizes: { [p]: 'big' } });
+  assert.match((await PP.readPicture(w, p)).problem, /size is not known/); assert.ok(!w.reads.includes(p));
 });
