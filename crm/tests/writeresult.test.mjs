@@ -33,3 +33,25 @@ test('the line is escaped and announced', () => {
   assert.ok(!h.includes('<b>'));
   assert.equal(WR.resultHtml(null, esc), '');
 });
+
+// PR #4 review (crm.workflow, 15 Dec 2026): a read that fails is unknown, never "removed".
+test('a read-back that could not read a path is unknown, never a removal; a whole read-back that threw leaves every path unknown', () => {
+  const files = [{ path: 'crm/a.json', text: '{"a":1}' }, { path: 'crm/b.json', text: null }];
+  assert.deepEqual(WR.sortBack(files, { 'crm/a.json': '{"a":1}', 'crm/b.json': WR.UNREAD }), { confirmed: ['crm/a.json'], unknown: ['crm/b.json'], differs: [] });
+  assert.deepEqual(WR.sortBack(files, {}), { confirmed: [], unknown: ['crm/a.json', 'crm/b.json'], differs: [] }, 'readBack(...).catch(() => ({})): nothing passes');
+  assert.deepEqual(WR.sortBack(files, { 'crm/a.json': '{"a":2}', 'crm/b.json': null }), { confirmed: ['crm/b.json'], unknown: [], differs: ['crm/a.json'] });
+  assert.deepEqual(WR.mismatches(files, {}), ['crm/a.json', 'crm/b.json'], 'the old helper says the same');
+  assert.deepEqual(WR.mismatches(files, { 'crm/b.json': undefined, 'crm/a.json': '{"a":1}' }), ['crm/b.json'], 'undefined is unknown too');
+  const r = WR.writeResult({ ok: true, at: '2026-12-15T16:00:00Z', unknown: ['crm/b.json'] });
+  assert.equal(r.ok, false); assert.match(r.text, /^Written at 16:00 UTC, but one file could not be read back to confirm \(crm\/b\.json\): it is marked unconfirmed\. Check again\.$/);
+});
+
+test('vault.js readBack marks a path it could not read as unknown, and freshen stops on it', async () => {
+  const { readBack, freshen } = await import('../site/vault.js');
+  const vault = { writable: true, needsLoading: () => false, listFolder: (f) => (f === '/crm' ? [{ name: 'a.json', type: 'file' }, { name: 'b.json', type: 'file' }] : []),
+    getFile: async (folder, name) => { if (name === 'b.json') throw new Error('network'); return new TextEncoder().encode('{"a":1}'); },
+    getBehindCount: async () => 1, pull: async () => {} };
+  const back = await readBack(vault, [{ path: 'crm/a.json' }, { path: 'crm/b.json' }, { path: 'crm/c.json' }]);
+  assert.equal(back['crm/a.json'], '{"a":1}'); assert.equal(back['crm/b.json'], WR.UNREAD); assert.equal(back['crm/c.json'], null, 'not listed: truly not there');
+  await assert.rejects(freshen(vault, ['crm/a.json', 'crm/b.json']), /could not be read back for crm\/b\.json/);
+});

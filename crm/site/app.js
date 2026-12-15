@@ -863,6 +863,14 @@ function wireDoneNote() {
 }
 function pendingPanel() {
   if (!PENDING) return '';
+  if (PENDING.unconfirmed) { // PR #4 review: written, but the read-back could not confirm every file
+    const row = (f) => `<p><code>${esc(f.path)}</code> ${PENDING.unconfirmed.includes(f.path) ? '<span class="warn">unconfirmed: the vault could not be read back for it</span>' : (PENDING.differs || []).includes(f.path) ? '<span class="warn">the vault holds another version</span>' : '<span class="muted">confirmed</span>'}</p>`;
+    return `<section class="pending" id="pending"><h2 tabindex="-1">${esc(WR.writeResult({ ok: true, at: new Date(PENDING.wroteAt), unknown: PENDING.unconfirmed }).text)}</h2>
+  ${PENDING.files.map(row).join('')}
+  <p class="small muted">An unconfirmed file is not shown as changed on the page until the vault confirms it.</p>
+  <p><button type="button" id="w-check">Check again</button> <button type="button" id="w-cancel" class="quiet">Close</button></p>
+  <p id="w-status" class="muted" role="status"></p></section>`;
+  }
   if (PENDING.from && PENDING.from !== pagePath()) return ''; // elsewhere: pendingAway(), under the page's title
   const where = MODE === 'demo' ? 'the demo, in this tab only: nothing is written anywhere' : `your CRM vault ${esc(OPENED.split(' + ')[0])}`;
   const blocked = MODE === 'vault' ? whyNotWritable(CRMV, CRM_MANIFEST) : null;
@@ -897,6 +905,28 @@ function ask(title, make, summary = null) {
 const askLink = (thread, org, person) => ask('Link this thread?', () => [linkFile(V, { thread, org, person: person || null, by: me(), at: nowIso() })]);
 const askUnlink = (thread) => ask('Remove this link?', () => [{ path: `crm/links/${thread}.json`, text: null }]);
 
+// After a write's read-back: a confirmed path takes what was written, a path that reads differently takes what the vault
+// holds, an unknown one keeps what the page had (never the unconfirmed value). Then the vault read is made again.
+function applyBack(written, back, sorted) {
+  for (const f of written) {
+    const v = sorted.confirmed.includes(f.path) ? f.text : sorted.differs.includes(f.path) ? back[f.path] : FILES[f.path];
+    if (v == null) delete FILES[f.path]; else FILES[f.path] = v;
+  }
+  V = readVault(FILES, { vault_id: V?.vault_id });
+}
+// "Check again" on the unconfirmed rows: read only those back; settle each one that now reads.
+async function checkAgain() {
+  const p = PENDING; if (!p?.unconfirmed?.length) return;
+  const st = (t, bad) => { $('#w-status').textContent = t; $('#w-status').className = bad ? 'warn' : 'muted'; };
+  st('Checking the vault again…');
+  const files = p.files.filter((f) => p.unconfirmed.includes(f.path)).map(({ path, text }) => ({ path, text }));
+  const back = await readBack(CRMV, files).catch(() => ({})), sorted = WR.sortBack(files, back);
+  applyBack(files, back, sorted);
+  const differs = [...(p.differs || []), ...sorted.differs];
+  if (sorted.unknown.length) { PENDING = { ...p, unconfirmed: sorted.unknown, differs }; route(); st(`Still unconfirmed: ${sorted.unknown.join(', ')}. Check again in a moment.`, true); return; }
+  WRITE_RESULT = { ...WR.writeResult({ ok: true, at: new Date(p.wroteAt), wrong: differs }), page: p.from || pagePath() };
+  PENDING = null; route();
+}
 async function doPending() {
   const p = PENDING;
   const st = (t, bad) => { $('#w-status').textContent = bad && p?.words?.fail ? p.words.fail(t) : t; $('#w-status').className = bad ? 'warn' : 'muted'; };
@@ -929,9 +959,13 @@ async function doPending() {
     const written = p.files.map(({ path, text }) => ({ path, text }));
     try { await writeFiles(CRMV, token, written); } catch (e) { $('#w-go').disabled = false; return st(WR.writeResult({ ok: false, error: e }).text, true); }
     st('Saved. Checking what the vault holds now…');
-    const wrong = WR.mismatches(written, await readBack(CRMV, written).catch(() => ({})));
-    WRITE_RESULT = { ...WR.writeResult({ ok: true, at: new Date(), wrong }), page: p.from || pagePath() };
-    if (!wrong.length && p.words?.done) WRITE_RESULT.text = p.words.done; // ux A5
+    // PR #4 review (crm.workflow): a path that could not be read back is unknown, never "removed" (a whole read-back that
+    // throws leaves every path unknown); only what the vault confirms, or shows it holds, goes into the page.
+    const back = await readBack(CRMV, written).catch(() => ({})), sorted = WR.sortBack(written, back), at = new Date();
+    applyBack(written, back, sorted);
+    if (sorted.unknown.length) { PENDING = { ...p, unconfirmed: sorted.unknown, wroteAt: at.toISOString(), differs: sorted.differs, focus: true }; route(); return; }
+    WRITE_RESULT = { ...WR.writeResult({ ok: true, at, wrong: sorted.differs }), page: p.from || pagePath() };
+    if (!sorted.differs.length && p.words?.done) WRITE_RESULT.text = p.words.done; // ux A5
     // It went through: a typed token is kept, sealed to this browser's key (never in a file or a vault), and used from now on.
     const id = source === 'typed' ? await existingIdentity().catch(() => null) : null;
     const plan = TK.keepPlan({ source, ok: true, canSeal: !!id });
@@ -939,7 +973,7 @@ async function doPending() {
     if (plan !== 'none') TOKEN_WHERE = plan;
     TOKEN = token; TOKEN_NOTE = TK.KEPT_NOTE[plan] || '';
   }
-  for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; }
+  if (MODE !== 'vault') for (const f of p.files) { if (f.text == null) delete FILES[f.path]; else FILES[f.path] = f.text; } // in the vault, applyBack did it
   if (p.files.some((f) => f.create && /\/added\//.test(f.path))) ADD_KEEP = { ref: '', text: '' }; // R39-0c: saved, so the box is empty again
   if (p.files.some((f) => f.create && /\/research\/asks\//.test(f.path))) ASK_KEEP = { ref: '', text: '' }; // R39-0d
   // In the demo's member view Sam's leads stay Sam's after a write (the overlay is laid again; the files stay as written).
@@ -1865,7 +1899,8 @@ function wireActions() {
   });
   for (const b of document.querySelectorAll('[data-unlink]')) b.addEventListener('click', () => askUnlink(b.dataset.unlink));
   $('#w-go')?.addEventListener('click', doPending);
-  $('#w-cancel')?.addEventListener('click', () => { PENDING = null; route(); });
+  $('#w-check')?.addEventListener('click', checkAgain);
+  $('#w-cancel')?.addEventListener('click', () => { if (PENDING?.unconfirmed) WRITE_RESULT = { ...WR.writeResult({ ok: true, at: new Date(PENDING.wroteAt), unknown: PENDING.unconfirmed }), page: PENDING.from || pagePath() }; PENDING = null; route(); }); // closing unconfirmed rows leaves the line saying so
   // R2-2: forget the token this write would use, here and in this tab; the panel then asks for one (the vault keys stay).
   $('#w-forget')?.addEventListener('click', async () => { await forget(TK.TOKEN_SLOT).catch(() => {}); TOKEN = ''; TOKEN_WHERE = 'browser'; PENDING.focus = true; route(); });
 }

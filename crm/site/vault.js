@@ -5,6 +5,7 @@
 // to remember them, and then only sealed to this browser's own key (pki.js keep/recall).
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import { WRITABLE_SCHEMAS } from './crm.mjs';
+import { UNREAD } from './writeresult.mjs'; // PR #4 review: a read that fails is unknown, never "not there"
 
 export const ENDPOINT = 'https://dev.send.sgraph.ai';
 const lib = () => {
@@ -193,11 +194,15 @@ export async function freshen(vault, paths, token = '') {
   if (!behind) return { behind: 0, now: null };
   if (vault._sgSend) vault._sgSend.token = token || '';
   try { await vault.pull(); } finally { if (vault._sgSend) vault._sgSend.token = ''; }
-  return { behind, now: await readBack(vault, paths.map((path) => ({ path }))) };
+  const now = await readBack(vault, paths.map((path) => ({ path })));
+  // A file the check could not read stops the write (R32: a failed check is never read as "nothing changed").
+  const unread = Object.keys(now).filter((p) => now[p] === UNREAD);
+  if (unread.length) throw new Error(`the vault could not be read back for ${unread.join(', ')}`);
+  return { behind, now };
 }
 
-// After a write: read the written paths back from the vault, { path: text | null } (null: not there), so the page can
-// say whether it went through (writeresult.mjs). Reads only; a path that cannot be read counts as not there.
+// After a write: read the written paths back from the vault, { path: text | null | UNREAD } (null: not there; UNREAD: it
+// could not be read, never taken as not there), so the page can say whether it went through (writeresult.mjs). Reads only.
 export async function readBack(vault, files) {
   const dec = new TextDecoder(), out = {};
   for (const f of files) {
@@ -210,7 +215,7 @@ export async function readBack(vault, files) {
       if (!there) { out[f.path] = null; continue; }
       const bytes = await vault.getFile(folder, name);
       out[f.path] = typeof bytes === 'string' ? bytes : dec.decode(bytes);
-    } catch { out[f.path] = null; }
+    } catch { out[f.path] = UNREAD; }
   }
   return out;
 }
