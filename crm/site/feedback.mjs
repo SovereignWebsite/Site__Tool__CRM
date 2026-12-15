@@ -23,7 +23,10 @@ export const LIST_KEY = 'crm.feedback.sent';
 export function safeRoute(hash) {
   const [path, query = ''] = String(hash || '#/today').split('?');
   const keep = new URLSearchParams(query).get('demo');
-  const clean = path.replace(/[^#/A-Za-z0-9._-]/g, '').slice(0, 80) || '#/today';
+  // F5-4 (crm.security's notes, 16:05 and 16:13 UTC 15 Dec 2026): an id that names someone is never sent, only the page:
+  // the segment after person, company, thread, search or draft (a draft's id is a person's), and an event page's person.
+  const segs = path.replace(/[^#/A-Za-z0-9._-]/g, '').split('/');
+  const clean = segs.map((x, i) => (i > 0 && (/^(person|company|thread|search|draft)$/.test(segs[i - 1]) || (segs[1] === 'event' && i === 3)) ? '<id>' : x)).join('/').slice(0, 80) || '#/today';
   return keep && /^(member|owner)$/.test(keep) ? `${clean}?demo=${keep}` : clean;
 }
 // What goes with the message, shown read-only before sending: never vault content, keys, tokens or contact ids.

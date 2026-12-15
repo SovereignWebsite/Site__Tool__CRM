@@ -7,7 +7,7 @@ import * as FB from '../site/feedback.mjs';
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
 test('the route sent with it keeps the path and demo= only', () => {
-  assert.equal(FB.safeRoute('#/company/o06?log=1'), '#/company/o06');
+  assert.equal(FB.safeRoute('#/company/o06?log=1'), '#/company/<id>', 'F5-4: a company id is not sent either');
   assert.equal(FB.safeRoute('#/today?demo=member&who=mine'), '#/today?demo=member');
   assert.equal(FB.safeRoute('#/me?open=sgit_private_vault_abc:def'), '#/me');
   assert.equal(FB.safeRoute('#/x<script>'), '#/xscript');
@@ -59,4 +59,16 @@ test('who it goes to, and the signed request (vault-app limits, envelope v3)', a
   assert.equal(r.type, 'crm.feedback/v1'); assert.equal(r.signed.sig, 'SIG'); assert.equal(r.signed.key, 'sha256:aa');
   assert.deepEqual(JSON.parse(r.items_json), message); assert.equal(r.signed.bundle.secret, undefined);
   assert.equal(FB.b64(new TextEncoder().encode('hi')), 'aGk=');
+});
+
+test('F5, E2: Feedback names the person or thread page, never whose it is', () => {
+  assert.equal(FB.safeRoute('#/person/ana-example'), '#/person/<id>');
+  assert.equal(FB.safeRoute('#/thread/t-001'), '#/thread/<id>');
+  assert.equal(FB.safeRoute('#/search?q=ana'), '#/search');
+  assert.equal(FB.safeRoute('#/debrief/2026-12-09/person/ana-a'), '#/debrief/2026-12-09/person/<id>', 'F5-4-1');
+  assert.equal(FB.safeRoute('#/debrief/2026-12-09/company/acme'), '#/debrief/2026-12-09/company/<id>');
+  assert.equal(FB.safeRoute('#/event/days-2026-12-09/ana-a'), '#/event/days-2026-12-09/<id>');
+  assert.equal(FB.safeRoute('#/draft/ana-a'), '#/draft/<id>');
+  assert.equal(FB.safeRoute('#/debriefs/2026-12-09'), '#/debriefs/2026-12-09', 'a day is not a person');
+  assert.equal(FB.safeRoute('#/today'), '#/today');
 });
