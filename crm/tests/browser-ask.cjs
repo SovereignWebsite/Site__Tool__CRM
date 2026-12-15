@@ -9,7 +9,9 @@ const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the
 // The site's public data, made up (crm/tests/fixtures/team.json, decisions.json, repos.json), served where the live site
 // serves /data/*.json.
 const FX = (n) => require('path').join(__dirname, 'fixtures', `${n}.json`);
-const withTeam = async (p) => { for (const n of ['team', 'decisions', 'repos']) await p.route(`**/data/${n}.json`, (r) => r.fulfill({ path: FX(n), contentType: 'application/json' })); };
+const withTeam = async (p) => { for (const n of ['team', 'decisions', 'repos']) await p.route(`**/data/${n}.json`, (r) => r.fulfill({ path: FX(n), contentType: 'application/json' }));
+  // R9 (963969a) added /data/requests.json as a fourth source; an empty list here, so the page asks for it and gets no 404.
+  await p.route('**/data/requests.json', (r) => r.fulfill({ body: JSON.stringify({ schema: 'crm.admin.requests/1', requests: [] }), contentType: 'application/json' })); };
 const STAND_IN = () => {
   window.__prompts = [];
   window.LanguageModel = {
@@ -33,8 +35,11 @@ const VOICES = () => {
     p.on('pageerror', (e) => errs.push(e.message));
     await go(p, 'http://localhost:8765/#/today');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
-    await p.locator('#ask-status').filter({ hasText: /No model is available here/ }).first().waitFor({ state: 'attached' });
-    check('none', 'says plainly that no model is available, and Ask is off', await p.$eval('#ask-go', (x) => x.disabled));
+    await p.locator('#ask-status').filter({ hasText: /this browser has no built-in model|until you download the browser's model/ }).first().waitFor({ state: 'attached' });
+    // S12 to S14 (a140a7c): with no model, Ask answers by searching the site's data, so the button stays on.
+    check('none', 'says plainly that no model is available, and Ask still answers by search', !(await p.$eval('#ask-go', (x) => x.disabled)));
+    await p.fill('#ask-q', 'What is on today?'); await p.click('#ask-go'); await p.waitForSelector('.ask-search');
+    check('none', 'the answer is labelled as a search, not a model', /^Not a model:/.test(await p.textContent('.ask-search .ask-label')));
     check('none', 'names who sees what is sent', /Who sees what you send: Nobody else/.test(await p.textContent('.ask-who')));
     await p.close();
   }
@@ -50,7 +55,7 @@ const VOICES = () => {
     await go(p, 'http://localhost:8765/' + href);
     const name = await p.textContent('main h1');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
-    await p.locator('#ask-status').filter({ hasText: /Ready/ }).first().waitFor({ state: 'attached' });
+    await p.locator('#ask-status').filter({ hasText: /Answers with the model built into this browser, on this device/ }).first().waitFor({ state: 'attached' });
     check(tag, 'says what is sent and from where', /records? \(.*company.*\).*the demo \(made-up records\)/.test(await p.textContent('#ask-sent')));
     const ctx = await p.textContent('#ask-context');
     check(tag, 'the context is this company only', ctx.includes(`Page: ${name}`) && /\[company\]/.test(ctx));
@@ -88,7 +93,7 @@ const VOICES = () => {
     check('team, no model', 'a question about who does what ticks the team by itself', await p.$eval('#ask-team', (x) => x.checked));
     check('team, no model', 'without a model the button searches the team', (await p.textContent('#ask-go')) === 'Search the team' && !(await p.$eval('#ask-go', (x) => x.disabled)));
     await p.click('#ask-go'); await p.waitForSelector('.ask-search');
-    check('team, no model', 'the design agent comes first', /^x\.design@Example\.test: Design rounds/.test(await p.textContent('.ask-search .ask-text')));
+    check('team, no model', 'the design agent comes first', /^From the site's team records, read [^\n]*:\nx\.design@Example\.test: Design rounds/.test(await p.textContent('.ask-search .ask-text')));
     check('team, no model', 'labelled as a search, not a model', /^Not a model: a search of the team's roles/.test(await p.textContent('.ask-search .ask-label')));
     check('team, no model', 'no request left the site', outside.length === 0);
     if (S) await p.screenshot({ path: `${S}/ask-team-search.png` });
@@ -101,7 +106,7 @@ const VOICES = () => {
     await p.addInitScript(STAND_IN); await p.addInitScript(VOICES);
     await go(p, 'http://localhost:8765/#/people');
     await p.click('#ask-toggle'); await p.waitForSelector('.ask-team:not([hidden])');
-    await p.locator('#ask-status').filter({ hasText: /Ready/ }).first().waitFor({ state: 'attached' });
+    await p.locator('#ask-status').filter({ hasText: /Answers with the model built into this browser, on this device/ }).first().waitFor({ state: 'attached' });
     await p.fill('#ask-q', 'Which agent looks after UX?');
     check('team, model', 'what is sent names the team data', /4 records \(4 team member.*public team data/.test(await p.textContent('#ask-sent')));
     await p.click('#ask-go');
@@ -130,13 +135,13 @@ const VOICES = () => {
     check('data, no model', 'the button names what it searches', (await p.textContent('#ask-go')) === 'Search the decisions');
     await p.click('#ask-go'); await p.waitForSelector('.ask-search');
     const t = await p.textContent('.ask-search .ask-text');
-    check('data, no model', 'lists the open decisions, not the closed one', /^a relay for the example site: Owner A decides/.test(t) && t.includes('the example mail vault') && !t.includes('an old question'));
+    check('data, no model', 'lists the open decisions, not the closed one', /^From the site's decisions, read [^\n]*:\na relay for the example site: Owner A decides/.test(t) && t.includes('the example mail vault') && !t.includes('an old question'));
     check('data, no model', 'labelled as a search of the decisions', /^Not a model: a search of the decisions in \/data\/decisions\.json/.test(await p.textContent('.ask-search .ask-label')));
     await p.fill('#ask-q', 'Who is working on the vault app?');
     check('data, no model', 'a who-is-working question ticks the team and the repositories', await p.$eval('#ask-team', (x) => x.checked) && await p.$eval('#ask-repos', (x) => x.checked));
     await p.click('#ask-go'); await p.locator('.ask-search').nth(1).waitFor({ state: 'attached' }); if (await p.locator('.ask-search').count() !== 2) throw new Error('expected 2 .ask-search, got ' + await p.locator('.ask-search').count());
     const t2 = await p.$$eval('.ask-search .ask-text', (x) => x[1].textContent);
-    check('data, no model', 'answers from both, each under its heading', /Repositories:\nExample\/Site__Example__CRM \(dev\)/.test(t2) && /The team:/.test(t2));
+    check('data, no model', 'answers from both, each under its heading', /From the site's repositories, read [^\n]*:\nExample\/Site__Example__CRM \(dev\)/.test(t2) && /From the site's team records, read /.test(t2));
     check('data, no model', 'no request left the site', outside.length === 0);
     if (S) await p.screenshot({ path: `${S}/ask-data-search.png` });
     await p.close();
@@ -148,7 +153,7 @@ const VOICES = () => {
     await p.addInitScript(STAND_IN); await p.addInitScript(VOICES);
     await go(p, 'http://localhost:8765/#/people');
     await p.click('#ask-toggle'); await p.waitForSelector('.ask-src:has(#ask-repos):not([hidden])');
-    await p.locator('#ask-status').filter({ hasText: /Ready/ }).first().waitFor({ state: 'attached' });
+    await p.locator('#ask-status').filter({ hasText: /Answers with the model built into this browser, on this device/ }).first().waitFor({ state: 'attached' });
     await p.fill('#ask-q', 'What decisions are waiting on me?');
     check('data, model', 'what is sent names the decisions data', /decision.*public .*decisions data/.test(await p.textContent('#ask-sent')));
     await p.click('#ask-go');
