@@ -103,6 +103,10 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       const pend = (await p.locator('#pending').textContent().catch(() => '')) || '';
       check(tag, 'E1: Write to them reaches the confirm step with one new Outbox draft', /(Write this email to the Outbox|Reached before: write this email anyway)\?/.test(pend) && /This file will be written/.test(pend), pend.slice(0, 200));
       const ax = await axeIds(p); check(tag, 'E1: axe on the open form and confirm step', !ax.length, ax.join(', '));
+      // S3: the day's list links each person to their page.
+      await p.goto(`${ORIGIN}/#/debriefs/2026-12-10`); await p.waitForSelector('#main h1');
+      await p.click('a[href="#/person/ana-a"]'); await p.waitForFunction(() => location.hash === '#/person/ana-a' && document.querySelector('#main h1')?.textContent === 'Ana Example', null, { timeout: 5000 }).catch(() => {});
+      check(tag, 'S3: the day\'s list opens a person\'s page', (await p.evaluate(() => location.hash)) === '#/person/ana-a');
       await p.goto(`${ORIGIN}/#/person/nobody-here`); await p.waitForSelector('#main h1');
       check(tag, 'an unknown id says Not found', (await p.locator('#main h1').textContent()) === 'Not found');
       check(tag, 'nothing writes', !writes.length, writes.join(', '));

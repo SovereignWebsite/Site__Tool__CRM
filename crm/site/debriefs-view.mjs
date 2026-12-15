@@ -93,7 +93,10 @@ export function debriefDaysPage(v) {
 
 // #/debriefs/<date>, the day page (ux page D, R39-2): the day in short (wrap.md, folded after 12 lines), its people and
 // companies (one row per memo, newest first), then ideas from the day (ideas.md). Read only.
-const rowHtml = (d) => `<li class="debrief-row"><a href="${pagePath(d)}"><strong>${esc(d.name)}</strong>${d.kind === 'person' && orgOf(d) ? `, ${esc(orgOf(d))}` : ''}</a> <span class="small muted">${d.kind === 'company' ? 'Company' : 'Person'}</span>
+// S3 (F11, Dinis 15 Dec 2026: "a view of each day with the people met"): on the day's list each person also links to their
+// page (everything captured, every day) and their company, with their status from the day record.
+const personLinks = (d) => ` <span class="small">· <a href="#/person/${enc(d.slug)}">Everything about them</a>${d.links?.org ? ` · <a href="#/company/${enc(d.links.org.id)}">${esc(d.links.org.name)}</a>` : ''}</span>${d.status ? `<br><span class="small muted">${esc(d.status)}</span>` : ''}`;
+const rowHtml = (d) => `<li class="debrief-row"><a href="${pagePath(d)}"><strong>${esc(d.name)}</strong>${d.kind === 'person' && orgOf(d) ? `, ${esc(orgOf(d))}` : ''}</a> <span class="small muted">${d.kind === 'company' ? 'Company' : 'Person'}</span>${d.kind === 'person' ? personLinks(d) : ''}
     <p class="small">${d.error ? esc(`This file could not be used: ${d.error}.`) : d.textError ? (d.textError.startsWith('It is too long') ? 'Too long to show here. Open the debrief to see why.' : 'Could not be read. Open the debrief to see why.') : d.text === null ? 'Your memo is here; the debrief is not written yet.' : !String(d.text).trim() ? 'The debrief is empty.' : esc(firstLine(d.kind === 'company' ? String(d.text).replace(/^#\s+.*\n?/, '') : d.text))}</p></li>`;
 function dayTextBlock(id, title, t, { fold = 0 } = {}) {
   if (t === null) return '';

@@ -163,3 +163,11 @@ test('E2-1 (crm.security): Ask gets the thread subject as the sender\'s words, c
   assert.equal(r.subject_as_the_sender_wrote_it.length, 200); assert.match(r.subject_as_the_sender_wrote_it, /\[U\+202E\]/);
   assert.equal(PD.threadAskRecord(CRM.readVault(f), 'nope'), null);
 });
+
+test('S3: the day\'s list links each person to their page and company, with their status', async () => {
+  const DBV = await import('../site/debriefs-view.mjs');
+  const f = base(); f['days/2026-12-10/people/ana-a/record.json'] = rec('ana-a', '2026-12-10', { status: 'Met <b>twice</b>' });
+  const h = DBV.debriefListPage(CRM.readVault(f), '2026-12-10');
+  assert.match(h, /href="#\/person\/ana-a">Everything about them<\/a> · <a href="#\/company\/acme">Acme Example<\/a>/);
+  assert.match(h, /Met &lt;b&gt;twice&lt;\/b&gt;/);
+});
