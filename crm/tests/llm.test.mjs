@@ -217,7 +217,10 @@ test('D1b: site data says where it is from and when it was read', () => {
 test('D1b, D1c: the panel searches the page first, ticks site data by words only on pages without records, and Enter sends (reads the code)', async () => {
   const { readFile } = await import('node:fs/promises');
   const src = await readFile(new URL('../llm/panel.mjs', import.meta.url), 'utf8');
-  assert.match(src, /if \(pageRecords\(\)\.length\) return;\n\s*for \(const s of loaded\(\)\)/);
+  assert.match(src, /function untickAuto\(\) \{\n\s*if \(!pageRecords\(\)\.length\) return false;\n\s*let changed = false;\n\s*for \(const s of loaded\(\)\) if \(!s\.touched && s\.box\.checked\) \{ s\.box\.checked = false; changed = true; \}/);
+  assert.match(src, /if \(pageRecords\(\)\.length\) \{ if \(untickAuto\(\)\) refresh\(\); return; \}\n\s*for \(const s of loaded\(\)\) \{ if \(s\.touched\) continue;/, 'on typing');
+  assert.match(src, /if \(key !== viewKey\) \{ viewKey = key; history = \[\]; untickAuto\(\);/, 'on a new page');
+  assert.match(src, /if \(!question \|\| blocked\) return;\n\s*if \(untickAuto\(\)\) refresh\(\);\n\s*if \(canSearch\(\)\)/, 'on Ask, before anything is built');
   assert.match(src, /parts\.unshift\(`On this page/);
   assert.match(src, /e\.key === 'Enter' && !e\.shiftKey && !e\.isComposing/);
   assert.match(src, /el\('div', \{ class: 'ask-row' \}, q, el\('div', \{ class: 'ask-buttons' \}, go, stop\)\)/);

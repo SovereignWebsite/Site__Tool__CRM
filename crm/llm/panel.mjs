@@ -73,6 +73,15 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const loaded = () => srcs.filter((s) => s.data);
   const ticked = () => srcs.filter((s) => s.data && s.box.checked);
   const pageRecords = () => (getView() || {}).records || [];
+  // D1b: on a page with records, site data goes only when the person ticks it. A tick made by the words of a question on
+  // another page is not the person's tick, so it is undone here: on typing, on a new page and on Ask (cl-2.crm.conductor gen 12,
+  // 15 Dec 2026). Returns whether anything changed.
+  function untickAuto() {
+    if (!pageRecords().length) return false;
+    let changed = false;
+    for (const s of loaded()) if (!s.touched && s.box.checked) { s.box.checked = false; changed = true; }
+    return changed;
+  }
   // No model: the page's own records are searched first (D1b), and any ticked site data after, each part labelled.
   const canSearch = () => !state?.ok && (pageRecords().length > 0 || ticked().length > 0);
   async function loadSources() {
@@ -90,7 +99,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     let changed = false;
     // D1b: site data is ticked by the words of the question only on a page with no records of its own (Admin, guides);
     // on a page with records (the demo, a vault) it goes only when the person ticks it.
-    if (pageRecords().length) return;
+    if (pageRecords().length) { if (untickAuto()) refresh(); return; }
     for (const s of loaded()) { if (s.touched) continue; const on = s.def.words.test(q.value); if (on !== s.box.checked) { s.box.checked = on; changed = true; } }
     if (changed) refresh();
   });
@@ -130,7 +139,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const page = getView() || { title: 'nothing open', records: [] };
     const key = `${page.title}|${page.vault}|${page.view || ''}`;
     // A new page starts a new plain conversation; the agent's turns stay, since its session spans pages (open_page).
-    if (key !== viewKey) { viewKey = key; history = []; for (const li of [...answers.children]) if (!li.classList.contains('ask-agent-turn')) li.remove(); }
+    if (key !== viewKey) { viewKey = key; history = []; untickAuto(); for (const li of [...answers.children]) if (!li.classList.contains('ask-agent-turn')) li.remove(); }
     // The site's data goes after the page's own records, so the page is never crowded out by it.
     const on = ticked();
     const view = on.length ? { ...page, records: [...(page.records || []), ...on.flatMap((s) => s.def.records(s.data))] } : page;
@@ -179,6 +188,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   async function run(asked, { greeting = false } = {}) {
     const question = (typeof asked === 'string' ? asked : q.value).trim();
     if (!question || blocked) return;
+    if (untickAuto()) refresh();
     if (canSearch()) {
       // No model: a plain search of the ticked data, labelled as such. Nothing is sent anywhere.
       const on = ticked(), page = getView() || {};

@@ -115,6 +115,11 @@ const VOICES = () => {
     check('team, model', 'the model got the team\'s roles, without keys or commits', sent.includes('[team member]') && sent.includes('x.design@Example.test') && sent.includes('Design rounds') && !sent.includes('sha256:') && !sent.includes('"commits"'));
     // A question about the page itself does not carry the team, unless the person ticks it.
     await p.goto('http://localhost:8765/#/board'); await p.waitForSelector('tbody tr');
+    check('team, model', 'a new page with records drops the team ticked by the last page\'s words, before any typing', !(await p.$eval('#ask-team', (x) => x.checked)) && !/team member/.test(await p.textContent('#ask-sent')));
+    // The question left in the box from the last page, sent with no typing (no input event): Ask still sends no automatic tick.
+    await p.$eval('#ask-q', (x) => { x.value = 'Which agent looks after UX?'; });
+    await p.click('#ask-go'); await p.locator('.ask-label').filter({ hasText: /Written by a model/ }).first().waitFor({ state: 'attached' });
+    check('team, model', 'Ask pressed without typing on the new page sends no automatic tick', !(await p.evaluate(() => window.__prompts.at(-1).init[1].content)).includes('[team member]'));
     await p.fill('#ask-q', 'Summarise the board');
     check('team, model', 'a page question leaves the team out', !(await p.$eval('#ask-team', (x) => x.checked)) && !/team member/.test(await p.textContent('#ask-sent')));
     await p.check('#ask-team'); await p.fill('#ask-q', 'Summarise the board again');
