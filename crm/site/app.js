@@ -38,6 +38,8 @@ import * as ADD from './debrief-add.mjs'; // R39-0c: Add a detail, signed, one n
 let ADD_KEEP = { ref: '', text: '' }, ASK_KEEP = { ref: '', text: '' }; // the detail or question being made, in this tab's memory only (A5, D5)
 import * as DBV from './debriefs-view.mjs'; // R39-1: the mini debriefs, read only (never given to Ask)
 import * as PD from './person.mjs'; import * as PV from './person-view.mjs'; import * as PP from './person-photos.mjs'; // F5: one person's page, everything captured, read only; P2 its pictures, on opening it only
+import * as SV from './search-view.mjs'; // S1: the header search, live, and #/search
+let BQ_LIVE = null, BQ_TIMER = null; // F13 (Dinis 15 Dec 2026: the Lead board's search "needs to be in real time"): the caret to put back after the board redraws
 let PICTURE_URLS = []; // blob: URLs of the person page's pictures, revoked on every route (P2)
 import * as EV from './events.mjs'; import * as EVV from './events-view.mjs'; // R38: events, the batch view and one person's Communication block, read only
 const safeDecode = (s) => { try { return decodeURIComponent(s || ''); } catch { return ''; } }; // a malformed escape reads as no id (security R38-a)
@@ -2245,7 +2247,7 @@ async function agentView(page, query, kind) {
 const agentViewLinks = (page) => ((VIEW_PAGES.includes(page) || AGENT_ONLY(page)) && !NO_HUMAN_PAGE.includes(page) ? `<p class="agent-view-links muted small">For agents: this page as <a href="#/${page}?view=agent">JSON</a> or <a href="#/${page}?view=md">Markdown</a>.</p>` : '');
 
 // The pages a route can name; anything else is "That page is not here", never a silent Lead board.
-const KNOWN_PAGES = ['', 'today', 'open', 'welcome', 'decisions', 'company', 'decision', 'task', 'create', 'initiatives', 'initiative', 'draft', 'threads', 'import', 'me', 'follow-ups', 'contacts', 'people', 'hot', 'outbox', 'for', 'board', 'events', 'event', 'debriefs', 'debrief', 'person', 'thread'];
+const KNOWN_PAGES = ['', 'today', 'open', 'welcome', 'decisions', 'company', 'decision', 'task', 'create', 'initiatives', 'initiative', 'draft', 'threads', 'import', 'me', 'follow-ups', 'contacts', 'people', 'hot', 'outbox', 'for', 'board', 'events', 'event', 'debriefs', 'debrief', 'person', 'thread', 'search'];
 const knownPage = (page) => KNOWN_PAGES.includes(page || '') || AV.AGENT_PAGES.includes(page) || NO_HUMAN_PAGE.includes(page);
 const notHerePage = (path) => { const shown = path.length > 40 ? path.slice(0, 39) + '…' : path;
   return `<h1>That page is not here</h1>
@@ -2278,7 +2280,7 @@ async function route() {
   if (page && demoMemberOn()) { const st = dmStore(); if (st && page !== 'me') FV.noteSeen(st, DM_SEEN, 'visited', '#' + path); }
   else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'thread' ? (V ? PV.threadPage(V, safeDecode(id || '')) : '<h1>Thread</h1><p class="muted">Open a vault first.</p>') : page === 'person' ? (V ? PV.personPage(V, safeDecode(id || ''), { write: personWriteBox(safeDecode(id || '')), gmail: GMAIL_TOOL }) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
+  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'search' ? (V ? SV.searchPage(V, new URLSearchParams(query || '').get('q') || '', { dayName: (d) => DBV.dayName(V, d) }) : '<h1>Search</h1><p class="muted">Open a vault first.</p>') : page === 'thread' ? (V ? PV.threadPage(V, safeDecode(id || '')) : '<h1>Thread</h1><p class="muted">Open a vault first.</p>') : page === 'person' ? (V ? PV.personPage(V, safeDecode(id || ''), { write: personWriteBox(safeDecode(id || '')), gmail: GMAIL_TOOL }) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
   setHTML($('#main'), newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : ''));
   if (PENDING && !$('#pending')) ($('#main h1') ? addHTML($('#main h1'), 'afterend', pendingAway()) : addHTML($('#main'), 'afterbegin', pendingAway()));
   // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).
@@ -2313,6 +2315,7 @@ async function route() {
   else if (page === 'contacts' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-one'); if (d) { d.open = true; d.scrollIntoView(); $('#ap-name')?.focus(); } }
   else if (page === 'board' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-org')?.closest('details'); if (d) { d.open = true; d.scrollIntoView(); $('#o-name')?.focus(); } }
   else if (moved) { window.scrollTo(0, 0); const h = $('#main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+  if (BQ_LIVE !== null && page === 'board' && $('#bq')) { const i = $('#bq'); i.focus(); i.setSelectionRange(BQ_LIVE, BQ_LIVE); } BQ_LIVE = null; // F13: typing goes on where it was
   document.body.classList.remove('menu-open');
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);
   ASK?.refresh();
@@ -2321,7 +2324,8 @@ async function route() {
 $('#me')?.addEventListener('click', askName); showName();
 applyTheme(savedTheme());
 document.addEventListener('change', (e) => { if (e.target.id !== 'theme') return; const t = THEMES.includes(e.target.value) ? e.target.value : 'auto'; try { localStorage.setItem(THEME_KEY, t); } catch {} applyTheme(t); });
-document.addEventListener('submit', (e) => { if (e.target.id !== 'board-search') return; e.preventDefault(); location.hash = boardHref({ ...boardQuery(), q: e.target.q.value.trim() }); });
+document.addEventListener('input', (e) => { if (e.target.id !== 'bq') return; clearTimeout(BQ_TIMER); const t = e.target; BQ_TIMER = setTimeout(() => { const href = boardHref({ ...boardQuery(), q: t.value.trim() }); if (location.hash === href) return; BQ_LIVE = t.selectionStart ?? t.value.length; location.hash = href; }, 300); });
+document.addEventListener('submit', (e) => { if (e.target.id === 'page-search') { e.preventDefault(); location.hash = `#/search?q=${encodeURIComponent(e.target.q.value.trim())}`; return; } if (e.target.id !== 'board-search') return; e.preventDefault(); location.hash = boardHref({ ...boardQuery(), q: e.target.q.value.trim() }); });
 // Next for you (org-task0064, 0076): its button acts on the queue's first item; a press on any button with an id counts
 // for done_when clicked. A decision card's option goes through the usual confirm.
 document.addEventListener('click', (e) => {
@@ -2353,6 +2357,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.nav-more-btn[aria-expanded="true"]')) moreOpen(false, { focus: true }); });
 $('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
+SV.wireTopSearch($('#top-search'), { getV: () => V, dayName: (v, d) => DBV.dayName(v, d) });
 loadDemo().then(async () => {
   addEventListener('hashchange', route);
   // Reopen the vault this browser last had open: at once if the session is unlocked, else on an Unlock press; the demo stays one press away.

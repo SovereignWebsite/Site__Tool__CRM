@@ -21,6 +21,7 @@ export function buildSite(out = join(ROOT, 'crm/_build/site')) {
   cpSync(join(ROOT, 'crm/site'), out, { recursive: true });
   cpSync(join(ROOT, 'crm/model/crm.mjs'), join(out, 'crm.mjs'));
   cpSync(join(ROOT, 'crm/model/path.mjs'), join(out, 'path.mjs')); // priority and the eight-step path (imports ./crm.mjs)
+  cpSync(join(ROOT, 'crm/model/search.mjs'), join(out, 'search.mjs')); // S1: the header search (imports ./debriefs.mjs)
   cpSync(join(ROOT, 'crm/model/person.mjs'), join(out, 'person.mjs')); // F5: one person's page (imports ./crm.mjs, ./events.mjs, ./debriefs.mjs)
   cpSync(join(ROOT, 'crm/model/events.mjs'), join(out, 'events.mjs')); // R38 events, day folders and strands (imports ./crm.mjs, ./path.mjs)
   cpSync(join(ROOT, 'crm/model/debriefs.mjs'), join(out, 'debriefs.mjs')); // R39-1 the mini debriefs, read only (no imports)
