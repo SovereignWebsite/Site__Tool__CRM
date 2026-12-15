@@ -3,6 +3,9 @@
 // experiment's piece, named at build time on <html data-experiment>, never from the address. A piece exports
 // render(main, { design, theme, mode }) and draws made-up data only, as text, never the address's words as HTML.
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
+// The deploy's build adds the same "Version and source" bar to the workshop page and to this frame inside it, and axe reads both
+// as one page (landmark-unique failed on decisions, the-board, welcome-next, 15 Dec 2026): the frame's copy gets its own name.
+document.querySelector('nav.sws-top')?.setAttribute('aria-label', 'Version and source, inside the live experiment');
 const LISTS = { design: ['day', 'board'], theme: ['auto', 'day', 'board', 'ledger', 'map', 'night'], mode: ['light', 'dark'] };
 const q = new URLSearchParams(location.search);
 const pick = (k) => (LISTS[k].includes(q.get(k)) ? q.get(k) : LISTS[k][0]);
