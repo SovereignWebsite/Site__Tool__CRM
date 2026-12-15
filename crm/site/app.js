@@ -471,7 +471,7 @@ function outboxPage() {
   <p>Emails written here wait for your sign-off. You sign each one with this browser's key, for one batch; the <a href="${GMAIL_TOOL}">Gmail tool</a>'s page checks every signature again and sends the batch on one press, from your own Gmail. Write a new email from a company's page.</p>
   <p class="muted small">${MODE === 'demo' ? 'Demo: nothing is written anywhere and nothing is sent.' : 'Sending from the Gmail tool waits for Dinis\'s decision (C9); until then the outbox only holds drafts and sign-offs.'}${BATCH_ID ? ` This batch: <code>${esc(BATCH_ID)}</code>.` : ''} Sent today: ${sentToday} of the Gmail tool's ${MAX_PER_DAY} a day.</p>
   <div class="scroll"><table class="grid"><thead><tr><th>To</th><th>Company</th><th>Subject</th><th>State</th><th></th></tr></thead>
-  <tbody>${rows.map((r) => `<tr><td>${esc(who(r.draft.crm?.person))}</td><td><a href="#/company/${esc(r.draft.crm?.org)}">${esc(org(r.draft.crm?.org))}</a></td><td>${esc(r.draft.subject)}</td>
+  <tbody>${rows.map((r) => `<tr id="ob-${esc(r.draft.id)}-head"><td>${esc(who(r.draft.crm?.person))}</td><td><a href="#/company/${esc(r.draft.crm?.org)}">${esc(org(r.draft.crm?.org))}</a></td><td>${esc(r.draft.subject)}</td>
     <td><span class="badge d-${r.state}" data-apcheck="${esc(r.draft.id)}">${label[r.state]}${r.sent?.simulation ? ' (simulated)' : ''}</span>${r.state === 'sent' || !refusals(r.draft).length ? '' : `<p class="warn small" data-refused="${esc(r.draft.id)}">Not ready to sign off: ${esc(refusals(r.draft).join('; '))}.</p>`}</td>
     <td>${r.state === 'sent' || refusals(r.draft).length ? '' : `<button type="button" class="small" data-approve="${esc(r.draft.id)}">${r.state === 'approved' ? 'Sign off again' : 'Sign off'}</button>`}</td></tr>
     ${hiddenNote(r.draft)}<tr class="sub"><td colspan="5"><details><summary>Show the email</summary><pre>${esc(EV.markHidden('To: ' + r.draft.to.join(', ') + '\nSubject: ' + r.draft.subject + '\n\n' + r.draft.text))}</pre></details></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No emails yet.</td></tr>'}</tbody></table></div>
@@ -487,6 +487,22 @@ function basisForm(c) {
     <label>Basis, in a line <input id="b-text" maxlength="${BASIS_MAX}"></label>
     <button type="submit">Show what will be written</button>
     <p class="muted small">Why we may email this person (for example, they asked us to). Which bases count is Dinis's decision, with counsel: this only records it, with your name and the time. Leave it empty to withdraw one. No email can be written to a person without one.</p></form></details>`;
+}
+// E1: write to one person from their page. The company page's form and handler (#write-email), for this person only: a new
+// Outbox draft through the confirm step, then the same sign-off and Gmail tool; nothing is sent from here.
+function personWriteBox(id) {
+  if (!canEdit()) return '';
+  const p = (V.people || []).find((x) => x.id === id);
+  if (!p) return '<p class="small muted">To write to them, add them to Contacts first, with their company and email.</p>';
+  if (!p.org || !(V.orgs || []).some((o) => o.id === p.org)) return '<p class="small muted">To write to them, give them a company first.</p>';
+  if (!(p.emails || [])[0]) return `<p class="small muted">There is no email address for them yet. Add it on <a href="#/company/${esc(p.org)}">their company's page</a>.</p>`;
+  if (!emailBasis(p)) return `<p class="small muted" id="write-email-none">No basis for email is recorded for them yet: record one under People on <a href="#/company/${esc(p.org)}">their company's page</a> before writing.</p>`;
+  return `<details class="add"><summary>Write to them</summary><form id="write-email" data-org="${esc(p.org)}" class="open" autocomplete="off">
+    <input type="hidden" id="e-person" value="${esc(p.id)}"><p class="small">To ${esc(p.name)} (${esc(p.emails[0])})</p>
+    <label>Subject <input id="e-subject" required></label>
+    <label>Text <textarea id="e-text" rows="6" required></textarea></label>
+    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span>
+    <p class="muted small">It goes to the Outbox, to be signed off and added to your Gmail drafts with the Gmail tool; you send it from Gmail. Nothing is sent from here.</p></form></details>`;
 }
 function writeEmailForm(c) {
   if (!canEdit() || !c.contacts.length) return '';
@@ -2249,7 +2265,7 @@ async function route() {
   if (page && demoMemberOn()) { const st = dmStore(); if (st && page !== 'me') FV.noteSeen(st, DM_SEEN, 'visited', '#' + path); }
   else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'person' ? (V ? PV.personPage(V, safeDecode(id || '')) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
+  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'person' ? (V ? PV.personPage(V, safeDecode(id || ''), { write: personWriteBox(safeDecode(id || '')), gmail: GMAIL_TOOL }) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
   setHTML($('#main'), newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : ''));
   if (PENDING && !$('#pending')) ($('#main h1') ? addHTML($('#main h1'), 'afterend', pendingAway()) : addHTML($('#main'), 'afterbegin', pendingAway()));
   // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).

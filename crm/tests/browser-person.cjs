@@ -39,7 +39,7 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       p.on('pageerror', (e) => errors.push(e.message));
       await p.route('**/demo/twin.json', async (route) => {
         const res = await route.fetch(), b = await res.json();
-        b.files = { ...b.files, ...DAYS };
+        b.files = { ...b.files, ...DAYS, 'people/p01.json': JSON.stringify({ ...JSON.parse(b.files['people/p01.json']), email_basis: { text: 'Made-up: asked us to write', by: 'Made-up Owner', at: '2026-11-20T10:00:00Z' } }) };
         await route.fulfill({ response: res, body: JSON.stringify(b), headers: { ...res.headers(), 'content-type': 'application/json' } });
       });
       await p.goto(`${ORIGIN}/#/person/ana-a`); await p.waitForSelector('#main h1');
@@ -83,6 +83,15 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       const co = await p.locator('#main table tbody tr td:nth-child(2) a').first().getAttribute('href');
       await p.goto(`${ORIGIN}/${co}`); await p.waitForSelector('#main h1');
       check(tag, 'a company page links its people to their pages (P3)', await p.locator('#main a[href^="#/person/"]').count() > 0, co);
+      // E1: write to them from their page, up to the confirm step (the demo writes nothing).
+      await p.goto(`${ORIGIN}/#/person/p02`); await p.waitForSelector('#main h1');
+      check(tag, 'E1: no basis, no form, and it says where to record one', await p.locator('#write-email').count() === 0 && /No basis for email is recorded for them yet/.test(await p.locator('#main').textContent()));
+      await p.goto(`${ORIGIN}/#/person/p01`); await p.waitForSelector('#main h1');
+      await p.click('text=Write to them'); await p.fill('#e-subject', 'Made-up subject'); await p.fill('#e-text', 'Made-up text.');
+      await p.click('#write-email button[type=submit]'); await p.waitForSelector('#pending', { timeout: 5000 }).catch(() => {});
+      const pend = (await p.locator('#pending').textContent().catch(() => '')) || '';
+      check(tag, 'E1: Write to them reaches the confirm step with one new Outbox draft', /(Write this email to the Outbox|Reached before: write this email anyway)\?/.test(pend) && /This file will be written/.test(pend), pend.slice(0, 200));
+      const ax = await axeIds(p); check(tag, 'E1: axe on the open form and confirm step', !ax.length, ax.join(', '));
       await p.goto(`${ORIGIN}/#/person/nobody-here`); await p.waitForSelector('#main h1');
       check(tag, 'an unknown id says Not found', (await p.locator('#main h1').textContent()) === 'Not found');
       check(tag, 'nothing writes', !writes.length, writes.join(', '));

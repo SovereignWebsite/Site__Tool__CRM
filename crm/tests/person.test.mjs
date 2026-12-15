@@ -83,7 +83,7 @@ test('F5: the page escapes everything, says hidden characters and links to each 
   const h = PV.personPage(v, 'ana-a');
   assert.ok(!h.includes('<script>') && !h.includes('<img'), 'nothing from the vault becomes markup');
   assert.match(h, /&lt;script&gt;/); assert.match(h, /\[U\+202E\]/); assert.match(h, /1 character that does not show/);
-  assert.ok(h.indexOf('What we captured') < h.indexOf('Emails made for them'), 'captured first');
+  assert.ok(h.indexOf('What we captured') < h.indexOf('Emails to them'), 'captured first');
   assert.match(h, /href="#\/debrief\/2026-12-10\/person\/ana-a">Open the whole debrief/);
   assert.match(h, /href="#\/event\/days-2026-12-09\/ana-a"/);
   assert.match(PV.personPage(v, 'nobody'), /Not found/);
@@ -99,4 +99,26 @@ test('P3: a debrief\'s Contact line opens the person page, not People', async ()
   const DBV = await import('../site/debriefs-view.mjs');
   const h = DBV.debriefPage(CRM.readVault(base()), '2026-12-10', 'ana-a');
   assert.match(h, /Contact: <a href="#\/person\/ana-a">Ana Example<\/a>/);
+});
+
+test('E1: each email says its state and links its next step; a Gmail placement counts only for the text signed off', async () => {
+  const PV = await import('../site/person-view.mjs');
+  const sha = 'a'.repeat(64), f = base();
+  f['drafts/d2.json'] = j({ v: 1, id: 'd2', crm: { org: 'acme', person: 'ana-a' }, to: ['ana@acme.example'], subject: 'Signed', text: 't', created_at: '2026-12-11T10:00:00Z', created_by: 'agent' });
+  f['drafts/d2.approved.json'] = j({ draft_id: 'd2', signed_at: '2026-12-11T11:00:00Z', draft_sha256: sha });
+  f['drafts/d3.json'] = j({ v: 1, id: 'd3', crm: { org: 'acme', person: 'ana-a' }, to: ['ana@acme.example'], subject: 'Placed', text: 't', created_at: '2026-12-11T12:00:00Z', created_by: 'agent' });
+  f['drafts/d3.approved.json'] = j({ draft_id: 'd3', signed_at: '2026-12-11T13:00:00Z', draft_sha256: sha });
+  f['drafts/d3.placed.json'] = j({ v: 1, draft_id: 'd3', where: 'gmail', at: '2026-12-12T09:00:00Z', by: 'Made-up Owner', draft_sha256: sha });
+  f['drafts/d2.placed.json'] = j({ v: 1, draft_id: 'd2', where: 'gmail', at: '2026-12-12T09:00:00Z', by: 'Made-up Owner', draft_sha256: 'b'.repeat(64) });
+  f['drafts/d4.json'] = j({ v: 1, id: 'd4', crm: { org: 'acme', person: 'ana-a' }, to: ['ana@acme.example'], subject: 'Gone', text: 't', created_at: '2026-12-10T12:00:00Z', created_by: 'agent' });
+  f['drafts/d4.approved.json'] = j({ draft_id: 'd4', signed_at: '2026-12-10T13:00:00Z', draft_sha256: sha });
+  f['sent/d4.json'] = j({ draft_id: 'd4', sent_at: '2026-12-10T14:00:00Z' });
+  const v = CRM.readVault(f), e = Object.fromEntries(PD.personDossier(v, 'ana-a').emails.map((x) => [x.id, x]));
+  assert.equal(e.d2.placed_at, '', 'a placement for other text does not count'); assert.equal(e.d3.placed_at, '2026-12-12T09:00:00Z'); assert.equal(e.d4.sent_at, '2026-12-10T14:00:00Z');
+  const h = PV.personPage(v, 'ana-a', { gmail: 'https://gmail.google.tool.sovereignweb.site/', write: '<p id="w">box</p>' });
+  assert.match(h, /href="#\/outbox#ob-d1">Sign it off in the Outbox/);
+  assert.match(h, /href="https:\/\/gmail\.google\.tool\.sovereignweb\.site\/" rel="noopener noreferrer" target="_blank">Add it to Gmail/);
+  assert.match(h, /In your Gmail drafts since 12 Dec 2026: <a href="https:\/\/mail\.google\.com\/mail\/u\/0\/#drafts"/);
+  assert.match(h, /Sent 10 Dec 2026\./);
+  assert.match(h, /<p id="w">box<\/p>/, 'the write box from the app sits under the emails');
 });

@@ -55,7 +55,9 @@ export function personDossier(v, id) {
   const first = [...debriefs.values()].sort((a, b) => b.date.localeCompare(a.date))[0] || {};
   const c = person ? contacts(v).find((x) => x.id === id) : null;
   const events = gatherings(v).filter((g) => gatheringPeople(v, g.id).some((m) => m.slug === id)).map((g) => ({ id: g.id, name: g.name, starts: g.starts, ends: g.ends, derived: g.derived }));
-  const emails = outbox(v).filter((r) => r.draft.crm?.person === id).map((r) => ({ id: r.draft.id, subject: r.draft.subject || '', state: r.state, created_at: r.draft.created_at || '' }));
+  // E1: each email's state and where it is now. A placement counts only when it names the text signed off (V, path.mjs).
+  const placedAt = (r) => (v.placements || []).filter((x) => x?.draft_id === r.draft.id && x.where === 'gmail' && /^[0-9a-f]{64}$/.test(x.draft_sha256 || '') && x.draft_sha256 === r.approved?.draft_sha256).map((x) => String(x.at || '')).sort()[0] || '';
+  const emails = outbox(v).filter((r) => r.draft.crm?.person === id).map((r) => ({ id: r.draft.id, subject: r.draft.subject || '', state: r.state, created_at: r.draft.created_at || '', placed_at: r.state === 'approved' ? placedAt(r) : '', sent_at: r.sent?.sent_at || '' }));
   const threads = (v.threads || []).filter((t) => t.person === id || (person && (t.participants || []).some((a) => (person.emails || []).includes(a))))
     .map((t) => ({ id: t.id, subject: t.subject || '', last_date: t.last_date || '' })).sort((a, b) => String(b.last_date).localeCompare(String(a.last_date)));
   return {
