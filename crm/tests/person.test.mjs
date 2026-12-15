@@ -69,7 +69,7 @@ test('F5: only a plain relative photo path inside the day folder counts', () => 
 });
 
 test('F5: Ask gets counts only, never a day file\'s text', () => {
-  const SECRET = 'MADE-UP-NOTE-TEXT-5e2b';
+  const SECRET = 'PERSON_FILE_TEXT_MARKER_NOT_A_SECRET';
   const v = CRM.readVault({ ...base(), 'days/2026-12-10/people/ana-a/notes.md': SECRET, 'days/2026-12-10/people/ana-a/record.json': rec('ana-a', '2026-12-10', { met: SECRET }) });
   const r = PD.personAskRecord(v, 'ana-a');
   assert.ok(!JSON.stringify(r).includes(SECRET)); assert.ok(!JSON.stringify(r).includes('day_text'));
@@ -125,7 +125,7 @@ test('E1: each email says its state and links its next step; a Gmail placement c
 
 test('E2: a thread page holds headers only, oldest first, never the text, and links to the person', async () => {
   const PV = await import('../site/person-view.mjs');
-  const SECRET = 'MADE-UP-MAIL-TEXT-77aa', f = base();
+  const SECRET = 'PERSON_FILE_TEXT_MARKER_NOT_A_SECRET', f = base();
   f['mail/threads/t1.json'] = j({ id: 't1', subject: 'Made-up <b>thread</b>', messages: ['m2', 'm1', 'm9'], participants: ['ana@acme.example'], last_date: '2026-12-11T10:00:00Z' });
   f['mail/clean/messages/2026/12/m1.json'] = j({ schema: 'twin.clean/1', id: 'm1', thread: 't1', from: { name: 'Ana Example', address: 'ana@acme.example' }, subject: 'First', date: '2026-12-10T09:00:00Z', verdict: 'clean', text: SECRET });
   f['mail/clean/messages/2026/12/m2.json'] = j({ schema: 'twin.clean/1', id: 'm2', thread: 't1', from: { name: 'Made-up Owner', address: 'owner@example.org' }, subject: 'Re: First', date: '2026-12-11T10:00:00Z', verdict: 'quarantined', text: SECRET });

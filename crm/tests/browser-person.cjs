@@ -62,7 +62,7 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       // P2 with a made-up in-memory vault: a real 1x1 png, a file named .png that is not one, and a badge photo that is missing.
       const got = await p.evaluate(async () => {
         const PP = await import('./person-photos.mjs');
-        const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+        const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 218, 99, 252, 207, 192, 80, 15, 0, 4, 133, 1, 128, 132, 169, 140, 33, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]) /* the same 1x1 png, as bytes */;
         const files = { 'days/2026-12-10/people/ana-a/shot.png': png, 'days/2026-12-10/people/ana-a/carousel/fake.png': new TextEncoder().encode('<html><body>not a picture</body></html>') };
         const vault = { needsLoading: () => false, getFile: async (f, n) => files[(f.slice(1) + '/' + n)],
           listFolder: (folder) => { const pre = folder.slice(1) + '/', m = new Map(); for (const k of Object.keys(files)) if (k.startsWith(pre)) { const [h, ...t] = k.slice(pre.length).split('/'); m.set(h, t.length ? { name: h, type: 'folder' } : { name: h, type: 'file', size: files[k].length }); } return m.size ? [...m.values()] : null; } };
