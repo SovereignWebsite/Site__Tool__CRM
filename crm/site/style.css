@@ -120,6 +120,7 @@ h1, h2 { font-family: var(--serif); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* 2. The header: the mark before "CRM", the vault switcher as a pill. */
+.home-mark { color: inherit; text-decoration: none; display: inline-flex; } .home-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .bar strong:first-child { display: inline-flex; align-items: center; gap: 8px; font-family: var(--serif); font-size: 21px; min-height: 44px; }
 .bar strong:first-child::before { content: ""; width: 32px; height: 32px; background: url(brand/mark.svg) center / contain no-repeat; }
 .bar nav a { min-height: 40px; display: inline-flex; align-items: center; color: var(--fg); font-weight: 600; }
@@ -755,3 +756,10 @@ details.strand summary { cursor: pointer; }
 .tq-list .tq-all { border-top: 1px solid var(--line); margin-top: 4px; }
 @media (max-width: 640px) { .bar .top-search { display: none; order: 7; flex: 1 1 100%; margin: 0; } body.menu-open .bar .top-search { display: block; } } /* S1: on a phone the search sits in the open Menu, above the links */
 .top-search + #me { margin-left: 0; }
+
+/* S2: #/home (cl-2.crm.llm-dev gen 11). */
+.home-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.home-tile { display: block; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; }
+.home-tile b { display: block; font-size: 28px; } .home-tile span { color: var(--muted); }
+.home-days { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; padding: 0; }
+.home-search input { min-width: min(320px, 60vw); }

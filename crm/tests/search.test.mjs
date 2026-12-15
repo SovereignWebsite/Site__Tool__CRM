@@ -50,3 +50,13 @@ test('S1: the results page escapes what it shows and says what is not searched',
   assert.ok(!h.includes('<img'), 'escaped'); assert.match(h, /&lt;img/);
   assert.match(SV.searchPage(CRM.readVault(f), 'nothing-here'), /notes and emails are not/);
 });
+
+test('S2: home counts people (day folders too), companies, days, debriefs, events and emails, and escapes the vault name', async () => {
+  const HV = await import('../site/home-view.mjs');
+  const f = files();
+  f['drafts/d1.json'] = j({ v: 1, id: 'd1', crm: { org: 'acme', person: 'tom-q' }, to: ['tq@acme.example'], subject: 's', text: 't', created_at: '2026-12-11T09:00:00Z', created_by: 'x' });
+  const v = CRM.readVault(f), c = HV.homeCounts(v);
+  assert.deepEqual(c, { people: 3, companies: 2, days: 1, events: 1, debriefs: 1, emails: { draft: 1, approved: 0, sent: 0 } });
+  const h = HV.homePage(v, { name: '<b>Made-up</b>' });
+  assert.ok(!h.includes('<b>Made-up'), 'escaped'); assert.match(h, /href="#\/debriefs\/2026-12-09"/); assert.match(h, /<b>3<\/b> <span>people<\/span>/);
+});

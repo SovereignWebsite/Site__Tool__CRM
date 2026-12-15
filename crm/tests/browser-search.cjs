@@ -45,6 +45,16 @@ const axeIds = async (page, sel) => (await new AxeBuilder({ page }).include(sel)
       check(tag, 'Enter with no pick opens the results page', /^#\/search\?q=example$/.test(await p.evaluate(() => location.hash)) && (await p.locator('#main h1').textContent()) === 'Search');
       const a2 = await axeIds(p, '#main'); check(tag, 'axe: nothing on the results page', !a2.length, a2.join(', '));
       check(tag, 'no page scrolls sideways', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+      // S2: the CRM mark goes home; home shows the vault's numbers, links and the search.
+      await p.goto(`${ORIGIN}/#/today`); await p.waitForSelector('#main h1');
+      await p.click('header .home-mark'); await p.waitForFunction(() => location.hash === '#/home' && document.querySelector('#main .home-tiles'), null, { timeout: 5000 }).catch(() => {});
+      check(tag, 'S2: the CRM mark opens home', (await p.evaluate(() => location.hash)) === '#/home' && await p.locator('#main .home-tile').count() === 6);
+      check(tag, 'S2: home links to Contacts and the Outbox', await p.locator('#main a.home-tile[href="#/contacts"]').count() === 1 && await p.locator('#main a.home-tile[href="#/outbox"]').count() === 1);
+      const a3 = await axeIds(p, '#main'); check(tag, 'S2: axe on home', !a3.length, a3.join(', '));
+      check(tag, 'S2: home does not scroll sideways', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+      await p.fill('#sq', 'tom'); await p.click('#page-search button[type=submit]');
+      await p.waitForFunction(() => location.hash === '#/search?q=tom', null, { timeout: 5000 }).catch(() => {});
+      check(tag, 'S2: home\'s search opens the results', (await p.evaluate(() => location.hash)) === '#/search?q=tom');
       // F13: the Lead board's search as you type.
       await p.goto(`${ORIGIN}/#/board`); await p.waitForSelector('#bq');
       await p.click('#bq'); await p.keyboard.type('acm', { delay: 30 });
