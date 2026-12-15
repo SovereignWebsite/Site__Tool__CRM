@@ -1,0 +1,49 @@
+// F5 (Dinis, 15 Dec 2026): one person's page, #/person/<id>: everything the vault captured about them, first. Each day's
+// debrief text is drawn by R39-1's renderText (the same as the debrief page: escaped, links checked), with characters that do
+// not show said; other files by name only (R39-1's rule); a link to each day's full debrief. Nothing here reads the network
+// or writes. By cl-2.crm.llm-dev@dinis gen 11, 15 Dec 2026. Apache-2.0.
+import { personDossier } from './person.mjs';
+import { hiddenChars } from './debriefs.mjs';
+import { renderText, dayName } from './debriefs-view.mjs';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const enc = encodeURIComponent;
+const day = (d) => { const t = Date.parse(d || ''); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
+const dates = (g) => (g.starts === g.ends ? day(g.starts) : `${day(g.starts)} to ${day(g.ends)}`);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const STATE = { draft: 'draft, not signed off', approved: 'signed off, not sent', sent: 'sent' };
+const HIDDEN = /[​-‏‪-‮⁠⁦-⁩﻿]/g;
+const mark = (t) => String(t ?? '').replace(HIDDEN, (c) => `[U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}]`);
+const hiddenNote = (t) => { const h = hiddenChars(t); return h.count ? `<p class="warn small">This text has ${h.count} ${h.count === 1 ? 'character that does' : 'characters that do'} not show, on line ${h.lines.join(', ')}. Read it with care.</p>` : ''; };
+
+function dayHtml(v, p, d) {
+  const link = d.debrief ? `<p class="small"><a href="#/debrief/${enc(d.day)}/person/${enc(p.id)}">Open the whole debrief for ${esc(dayName(v, d.day))}</a>${d.added ? ` <span class="muted">(${plural(d.added, 'addition', 'additions')} since)</span>` : ''}</p>` : '';
+  const text = d.textError ? `<p class="warn">${esc(d.textError)}</p>`
+    : d.text === null ? `<p class="muted">${d.debrief ? 'The debrief is not written yet.' : 'No debrief for this day.'}</p>`
+    : !d.text.trim() ? '<p class="muted">The debrief is empty.</p>'
+    : `${hiddenNote(d.text)}<div class="debrief-text">${renderText(d.text)}</div>`;
+  const qs = d.questions ? `<details><summary>Open questions for you</summary><div class="debrief-text">${renderText(d.questions)}</div></details>` : '';
+  const fields = d.fields.length ? `<details><summary>Their record for this day</summary><dl class="facts">${d.fields.map((x) => `<dt>${esc(mark(x.key))}</dt><dd><span class="pre-line">${esc(mark(x.value))}</span></dd>`).join('')}</dl></details>` : '';
+  const err = d.error ? `<p class="warn">Their record for this day could not be used (${esc(d.error)}). Ask the event agent to save it again.</p>` : '';
+  const other = d.other.length ? `<p class="small muted">Other files: ${d.other.map((f) => `<code>${esc(f.name)}</code>`).join(', ')}</p>` : '';
+  return `<section class="captured-day" aria-labelledby="day-${esc(d.day)}"><h3 id="day-${esc(d.day)}">${esc(dayName(v, d.day))}</h3>
+  ${err}${text}${qs}${fields}${other}${link}</section>`;
+}
+
+export function personPage(v, id) {
+  const p = personDossier(v, id);
+  if (!p) return `<h1>Not found</h1><p>No one with this id is in this vault.</p><p><a href="#/contacts">Back to Contacts</a></p>`;
+  const org = p.org ? `<a href="#/company/${enc(p.org)}">${esc(p.org_name || p.org)}</a>` : esc(p.org_name || '');
+  const lead = [p.role ? esc(p.role) : '', org].filter(Boolean).join(', ');
+  const ev = p.events.length ? `Met at ${p.events.map((g) => `<a href="#/event/${enc(g.id)}/${enc(p.id)}">${esc(g.name)}</a> (${esc(dates(g))})`).join('; ')}.` : '';
+  const emails = p.emails.length ? `<ul class="list">${p.emails.map((e) => `<li>${esc(mark(e.subject) || '(no subject)')} <span class="small muted">(${esc(STATE[e.state] || e.state)}${e.created_at ? `, made ${esc(day(e.created_at))}` : ''})</span></li>`).join('')}</ul><p class="small"><a href="#/outbox">Open the Outbox</a></p>` : '<p class="muted">No emails made for them yet.</p>';
+  const threads = p.threads.length ? `<ul class="list">${p.threads.map((t) => `<li>${esc(t.subject || '(no subject)')}${t.last_date ? ` <span class="small muted">(${esc(day(t.last_date))})</span>` : ''}</li>`).join('')}</ul>` : '<p class="muted">No mail threads with them in this vault.</p>';
+  return `<h1>${esc(p.name)}</h1>
+  ${lead ? `<p class="lead">${lead}${p.email ? ` <span class="muted">${esc(p.email)}</span>` : ''}</p>` : p.email ? `<p class="lead muted">${esc(p.email)}</p>` : ''}
+  ${ev ? `<p>${ev}</p>` : ''}
+  <section aria-labelledby="cap-h"><h2 id="cap-h">What we captured</h2>
+  ${p.days.length ? `<p class="small muted">${plural(p.days.length, 'day', 'days')}, newest first. Shown as written; nothing here changes the vault.</p>
+  <section id="person-pictures" aria-labelledby="pic-h"><h3 id="pic-h">Pictures</h3><p class="pictures-status small muted" role="status"></p><ul class="pictures"></ul></section>${p.days.map((d) => dayHtml(v, p, d)).join('')}` : '<p class="muted">Nothing captured for them in the day folders yet.</p>'}</section>
+  <section aria-labelledby="em-h"><h2 id="em-h">Emails made for them</h2>${emails}</section>
+  <section aria-labelledby="th-h"><h2 id="th-h">Mail threads</h2>${threads}</section>`;
+}

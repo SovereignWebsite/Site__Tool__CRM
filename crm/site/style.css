@@ -734,3 +734,12 @@ input[type=search] { background: var(--bg); color: var(--fg); border: 1px solid 
 details.strand { border-bottom: 1px solid rgba(127, 127, 127, .35); padding: .35em 0; }
 details.strand summary { cursor: pointer; }
 .strand-name { font-weight: 600; }
+
+/* F5: one person's page, everything captured (cl-2.crm.llm-dev gen 11). */
+.captured-day { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 12px; }
+.captured-day .facts dd { margin: 0; overflow-wrap: anywhere; }
+.pre-line { white-space: pre-line; }
+.captured-files pre.draft-text { max-height: 480px; overflow: auto; }
+#person-pictures .pictures { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+#person-pictures figure { margin: 0; } #person-pictures img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; display: block; }
+#person-pictures figcaption { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }

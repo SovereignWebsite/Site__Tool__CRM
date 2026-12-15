@@ -1,0 +1,91 @@
+// Browser check of F5 (crm/site/person-view.mjs): one person's page, everything captured. Serves crm/_build/site on 8774 and
+// adds made-up day folders to the demo bundle as it loads. At 390, 900 and 1440: #/person/<id> shows the name, "What we
+// captured" first, notes open and other files folded, text escaped with hidden characters marked; the event person page links
+// to it; Contacts names link to it; an unknown id says Not found; nothing on these pages writes; axe finds nothing in #main.
+//   node crm/scripts/build-site.mjs && NODE_PATH=<folder with @axe-core/playwright@4.10.1>/node_modules:<playwright's node_modules> node crm/tests/browser-person.cjs
+// Made-up people only. By cl-2.crm.llm-dev@dinis gen 11, 15 Dec 2026. Apache-2.0.
+const { chromium } = require('playwright');
+let AxeBuilder; try { ({ AxeBuilder } = require('@axe-core/playwright')); } catch { console.log('NOT RUN: @axe-core/playwright@4.10.1 is not on NODE_PATH'); process.exit(2); }
+const fs = require('fs'), path = require('path');
+const { spawn } = require('child_process');
+
+const BUILD = 'crm/_build/site', PORT = 8774, ORIGIN = `http://localhost:${PORT}`;
+if (!fs.existsSync(path.join(BUILD, 'person-view.mjs'))) { console.log(`NOT RUN: no built site with person-view.mjs at ${BUILD} (run node crm/scripts/build-site.mjs first)`); process.exit(2); }
+const server = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: BUILD, stdio: 'ignore' });
+
+const j = (o) => JSON.stringify(o);
+const rec = (slug, day, extra = {}) => j({ schema: 'bh.person/1', id: `person:${slug}`, day, name: 'Ana Example', role: 'Made-up role', org: 'Example Org', met: 'At the made-up stand', questions: ['First?', 'Second?'], source: { file: 'x' }, ...extra });
+const DAYS = {
+  'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'),
+  'days/2026-12-09/people/ana-a/notes.md': 'Day one notes, made up.\n<script>window.PWNED=1</script>\n',
+  'days/2026-12-10/people/ana-a/record.json': rec('ana-a', '2026-12-10', { met: 'Again, at the made-up talk' }),
+  'days/2026-12-10/people/ana-a/notes.md': 'Day two notes, made up ‮ here.\n',
+  'days/2026-12-10/people/ana-a/draft.md': 'Subject: Hello\n\nHello Ana\n',
+  'days/2026-12-10/people/ana-a/analysis-company.md': 'A made-up analysis.\n',
+  'days/2026-12-10/people/ana-a/carousel/slide-1.md': 'Slide words\n',
+};
+
+let bad = 0;
+const check = (tag, what, ok, more = '') => { console.log(tag, what, ok ? 'ok' : `FAIL ${more}`); if (!ok) bad++; };
+const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').analyze()).violations.map((v) => `${v.id} (${v.nodes.length})`);
+
+(async () => {
+  await new Promise((r) => setTimeout(r, 600));
+  const browser = await chromium.launch();
+  try {
+    for (const width of [390, 900, 1440]) {
+      const tag = `[${width}]`, ctx = await browser.newContext({ viewport: { width, height: 800 } }), p = await ctx.newPage(), writes = [], errors = [];
+      p.on('request', (r) => { if (r.method() !== 'GET') writes.push(`${r.method()} ${r.url()}`); });
+      p.on('pageerror', (e) => errors.push(e.message));
+      await p.route('**/demo/twin.json', async (route) => {
+        const res = await route.fetch(), b = await res.json();
+        b.files = { ...b.files, ...DAYS };
+        await route.fulfill({ response: res, body: JSON.stringify(b), headers: { ...res.headers(), 'content-type': 'application/json' } });
+      });
+      await p.goto(`${ORIGIN}/#/person/ana-a`); await p.waitForSelector('#main h1');
+      check(tag, 'the page names them', (await p.locator('#main h1').textContent()) === 'Ana Example');
+      const h2s = await p.locator('#main h2').allTextContents();
+      check(tag, 'What we captured comes first', h2s[0] === 'What we captured', JSON.stringify(h2s));
+      const days = await p.locator('.captured-day h3').allTextContents();
+      check(tag, 'days newest first', days.length === 2 && /10 Dec/.test(days[0]) && /9 Dec/.test(days[1]), JSON.stringify(days));
+      check(tag, 'each day shows its debrief and links to it', await p.locator('.captured-day .debrief-text').count() === 2 && await p.locator('.captured-day a[href^="#/debrief/"]').count() === 2);
+      check(tag, 'other files by name only', /Other files: analysis-company\.md, carousel\/slide-1\.md, draft\.md/.test(await p.locator('.captured-day').first().textContent()) && !/A made-up analysis/.test(await p.locator('#main').textContent()));
+      const main = await p.locator('#main').innerHTML();
+      check(tag, 'notes are text, never markup', main.includes('&lt;script&gt;') && await p.evaluate(() => window.PWNED) === undefined);
+      check(tag, 'a hidden character is said, as on the debrief page', /1 character that does not show/.test(await p.locator('#main').textContent()));
+      check(tag, 'record fields kept, folded', /Again, at the made-up talk/.test(await p.locator('.captured-day').first().textContent()));
+      check(tag, 'no page scrolls sideways', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+      check(tag, 'in the demo, pictures say where they show', /Pictures show when you open the vault itself/.test(await p.locator('#person-pictures .pictures-status').textContent()));
+      // P2 with a made-up in-memory vault: a real 1x1 png, a file named .png that is not one, and a badge photo that is missing.
+      const got = await p.evaluate(async () => {
+        const PP = await import('./person-photos.mjs');
+        const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+        const files = { 'days/2026-12-10/people/ana-a/shot.png': png, 'days/2026-12-10/people/ana-a/carousel/fake.png': new TextEncoder().encode('<html><body>not a picture</body></html>') };
+        const vault = { needsLoading: () => false, getFile: async (f, n) => files[(f.slice(1) + '/' + n)],
+          listFolder: (folder) => { const pre = folder.slice(1) + '/', m = new Map(); for (const k of Object.keys(files)) if (k.startsWith(pre)) { const [h, ...t] = k.slice(pre.length).split('/'); m.set(h, t.length ? { name: h, type: 'folder' } : { name: h, type: 'file', size: files[k].length }); } return m.size ? [...m.values()] : null; } };
+        const box = document.querySelector('#person-pictures'); box.querySelector('.pictures').replaceChildren();
+        const urls = await PP.fillPictures(document.querySelector('#main'), vault, { days: [{ day: '2026-12-10', path: 'days/2026-12-10/people/ana-a/', photo: 'days/2026-12-10/photos/09-badge-ana-a.jpg' }] });
+        const img = box.querySelector('img'); await img.decode().catch(() => {});
+        return { urls, srcs: [...box.querySelectorAll('img')].map((i) => i.src), alt: img.alt, w: img.naturalWidth, status: box.querySelector('.pictures-status').textContent, caps: [...box.querySelectorAll('figcaption')].map((c) => c.textContent), notes: [...box.querySelectorAll('figure p')].map((x) => x.textContent) };
+      });
+      check(tag, 'one picture shown from a blob: URL and decoded', got.srcs.length === 1 && got.srcs[0].startsWith('blob:') && got.w === 1 && got.alt === 'Picture from 2026-12-10', JSON.stringify(got));
+      check(tag, 'the missing badge photo and the false picture are said plainly', JSON.stringify(got.notes) === JSON.stringify(['It is not in the vault.', 'It is not a picture we show (png, jpeg, webp or gif).']), JSON.stringify(got.notes));
+      check(tag, 'the count is said', got.status.startsWith('1 of 3 pictures shown'), got.status);
+      const a = await axeIds(p); check(tag, 'axe: nothing in #main', !a.length, a.join(', '));
+      await p.goto(`${ORIGIN}/#/event/days-2026-12-09/ana-a`); await p.waitForSelector('#main h1');
+      await p.click('text=Everything we captured about them'); await p.waitForFunction(() => location.hash === '#/person/ana-a');
+      check(tag, 'the event person page links to it', (await p.locator('#main h1').textContent()) === 'Ana Example');
+      await p.goto(`${ORIGIN}/#/contacts`); await p.waitForSelector('#main table');
+      const first = p.locator('#main table tbody tr td:first-child a').first(), href = await first.getAttribute('href'), name = await first.textContent();
+      await first.click(); const opened = await p.waitForFunction((n) => document.querySelector('#main h1')?.textContent === n && /^#\/person\//.test(location.hash), name, { timeout: 5000 }).then(() => true, () => false);
+      check(tag, 'a Contacts name opens their page', /^#\/person\//.test(href) && opened, href);
+      await p.goto(`${ORIGIN}/#/person/nobody-here`); await p.waitForSelector('#main h1');
+      check(tag, 'an unknown id says Not found', (await p.locator('#main h1').textContent()) === 'Not found');
+      check(tag, 'nothing writes', !writes.length, writes.join(', '));
+      check(tag, 'no page errors', !errors.length, errors.join(' | '));
+      await ctx.close();
+    }
+  } finally { await browser.close(); server.kill(); }
+  console.log(bad ? `${bad} FAILED` : 'all passed');
+  process.exit(bad ? 1 : 0);
+})();

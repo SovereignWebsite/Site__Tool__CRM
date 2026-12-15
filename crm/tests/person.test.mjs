@@ -1,0 +1,96 @@
+// F5 (Dinis, 15 Dec 2026): one person's page, everything captured, read only, over R39-1's debriefs. Made-up people at example
+// domains only. By cl-2.crm.llm-dev@dinis gen 11, 15 Dec 2026. Apache-2.0.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as PD from '../model/person.mjs'; // loads debriefs.mjs first, so readVault keeps v.day_text
+import * as CRM from '../model/crm.mjs';
+
+const j = (o) => JSON.stringify(o);
+const rec = (slug, day, extra = {}) => j({ schema: 'bh.person/1', id: `person:${slug}`, day, name: 'Ana Example', role: 'Made-up role', org: 'Example Org', met: 'At the made-up stand', questions: ['First question?', 'Second question?'], source: { file: 'x', photo: `photos/09-badge-${slug}.jpg` }, added_by: 'made-up-agent', added_at: `${day}T12:00:00Z`, ...extra });
+const base = () => ({
+  'manifest.json': j({ schema: 'crm.vault/1', name: 'Made-up Conference week' }),
+  'orgs/acme.json': j({ schema: 'crm.org/1', id: 'acme', name: 'Acme Example', domain: 'acme.example' }),
+  'people/ana-a.json': j({ schema: 'crm.person/1', id: 'ana-a', name: 'Ana Example', role: 'Made-up lead', org: 'acme', emails: ['ana@acme.example'], day_record: 'days/2026-12-10/people/ana-a/' }),
+  'people/p-b8370a6d.json': j({ schema: 'crm.person/1', id: 'p-b8370a6d', name: 'Older Example', org: 'acme', emails: ['older@acme.example'] }),
+  'days/2026-12-09/people/ana-a/record.json': rec('ana-a', '2026-12-09'),
+  'days/2026-12-09/people/ana-a/notes.md': 'Day one debrief\n\n## Open questions for Dinis\n\nWhat next?\n',
+  'days/2026-12-10/people/ana-a/record.json': rec('ana-a', '2026-12-10', { met: 'Again, at the made-up talk' }),
+  'days/2026-12-10/people/ana-a/notes.md': 'Day two debrief\n',
+  'days/2026-12-10/people/ana-a/draft.md': 'Subject: Hello\n\nHello Ana\n',
+  'days/2026-12-10/people/ana-a/linkedin.md': 'An analysis\n',
+  'days/2026-12-09/people/bo-b/record.json': rec('bo-b', '2026-12-09', { name: 'Bo Example' }),
+  'mail/threads/t1.json': j({ id: 't1', subject: 'Made-up thread', participants: ['ana@acme.example'], last_date: '2026-12-11T10:00:00Z' }),
+  'drafts/d1.json': j({ v: 1, id: 'd1', crm: { org: 'acme', person: 'ana-a' }, to: ['ana@acme.example'], subject: 'Good to meet you', text: 't', created_at: '2026-12-11T09:00:00Z', created_by: 'agent' }),
+});
+
+test('F5: a person\'s days come newest first, each with its debrief, open questions apart, record fields and other files by name', () => {
+  const d = PD.personDossier(CRM.readVault(base()), 'ana-a');
+  assert.equal(d.name, 'Ana Example'); assert.equal(d.role, 'Made-up lead'); assert.equal(d.org_name, 'Acme Example'); assert.equal(d.email, 'ana@acme.example');
+  assert.deepEqual(d.days.map((x) => x.day), ['2026-12-10', '2026-12-09']);
+  const [two, one] = d.days;
+  assert.equal(two.text, 'Day two debrief'); assert.equal(two.debrief, true);
+  assert.equal(one.text, 'Day one debrief'); assert.match(one.questions, /What next\?/);
+  assert.deepEqual(two.other.map((f) => f.name), ['draft.md', 'linkedin.md'], 'other files by name only (R39-1)');
+  assert.ok(!JSON.stringify(two.other).includes('An analysis'), 'never their text');
+  assert.equal(two.fields.find((f) => f.key === 'met').value, 'Again, at the made-up talk');
+  assert.equal(two.fields.find((f) => f.key === 'questions').value, 'First question?\nSecond question?');
+  assert.ok(!two.fields.some((f) => ['id', 'schema', 'name', 'source'].includes(f.key)), 'what the debrief already shows is left out');
+  assert.equal(two.photo, 'days/2026-12-10/photos/09-badge-ana-a.jpg');
+});
+
+test('F5: no new reader: notes text only in R39-1\'s day_text, never in day_files', () => {
+  const v = CRM.readVault(base());
+  assert.equal(v.day_text['days/2026-12-10/people/ana-a/notes.md'], 'Day two debrief\n');
+  assert.ok(!JSON.stringify(v.day_files).includes('Day two debrief'));
+  assert.ok(!JSON.stringify(v.day_files).includes('An analysis'));
+});
+
+test('F5: events met at, emails made for them and mail threads are joined by their id', () => {
+  const d = PD.personDossier(CRM.readVault(base()), 'ana-a');
+  assert.deepEqual(d.events.map((g) => g.id), ['days-2026-12-09']);
+  assert.deepEqual(d.emails.map((e) => [e.id, e.state]), [['d1', 'draft']]);
+  assert.deepEqual(d.threads.map((t) => t.id), ['t1']);
+});
+
+test('F5: someone only the day folders know, or only a top-level record, still has a page; anyone else does not', () => {
+  const v = CRM.readVault(base());
+  const bo = PD.personDossier(v, 'bo-b');
+  assert.equal(bo.name, 'Bo Example'); assert.equal(bo.person, null); assert.equal(bo.org_name, 'Example Org'); assert.equal(bo.days[0].text, null);
+  const older = PD.personDossier(v, 'p-b8370a6d');
+  assert.equal(older.name, 'Older Example'); assert.deepEqual(older.days, []);
+  for (const id of ['nobody', '', '../people/ana-a', 'a/b', null]) assert.equal(PD.personDossier(v, id), null, String(id));
+});
+
+test('F5: only a plain relative photo path inside the day folder counts', () => {
+  const p = (photo) => PD.recordPhoto('2026-12-09', { source: { photo } });
+  assert.equal(p('photos/a.jpg'), 'days/2026-12-09/photos/a.jpg');
+  for (const bad of ['../2026-12-10/photos/a.jpg', '/etc/a.jpg', 'photos/a.exe', 'photos//a.jpg', 'photos/./a.jpg', 'photos\\a.jpg', 3, null]) assert.equal(p(bad), null, String(bad));
+  assert.equal(PD.recordPhoto('2026-12-09', null), null);
+});
+
+test('F5: Ask gets counts only, never a day file\'s text', () => {
+  const SECRET = 'MADE-UP-NOTE-TEXT-5e2b';
+  const v = CRM.readVault({ ...base(), 'days/2026-12-10/people/ana-a/notes.md': SECRET, 'days/2026-12-10/people/ana-a/record.json': rec('ana-a', '2026-12-10', { met: SECRET }) });
+  const r = PD.personAskRecord(v, 'ana-a');
+  assert.ok(!JSON.stringify(r).includes(SECRET)); assert.ok(!JSON.stringify(r).includes('day_text'));
+  assert.deepEqual(r, { name: 'Ana Example', company: 'Acme Example', days_captured: 2, debriefs: 2, events: 1, emails: 1, threads: 1 });
+  assert.equal(PD.personAskRecord(v, 'nobody'), null);
+});
+
+test('F5: the page escapes everything, says hidden characters and links to each debrief and their events', async () => {
+  const PV = await import('../site/person-view.mjs');
+  const v = CRM.readVault({ ...base(), 'days/2026-12-10/people/ana-a/notes.md': '<script>alert(1)</script>‮\n', 'days/2026-12-10/people/ana-a/record.json': rec('ana-a', '2026-12-10', { met: '<img src=x onerror=alert(1)>‮' }) });
+  const h = PV.personPage(v, 'ana-a');
+  assert.ok(!h.includes('<script>') && !h.includes('<img'), 'nothing from the vault becomes markup');
+  assert.match(h, /&lt;script&gt;/); assert.match(h, /\[U\+202E\]/); assert.match(h, /1 character that does not show/);
+  assert.ok(h.indexOf('What we captured') < h.indexOf('Emails made for them'), 'captured first');
+  assert.match(h, /href="#\/debrief\/2026-12-10\/person\/ana-a">Open the whole debrief/);
+  assert.match(h, /href="#\/event\/days-2026-12-09\/ana-a"/);
+  assert.match(PV.personPage(v, 'nobody'), /Not found/);
+});
+
+test('F5: the event person page links to the person page', async () => {
+  const EVV = await import('../site/events-view.mjs');
+  assert.match(EVV.eventPersonPage(CRM.readVault(base()), 'days-2026-12-09', 'ana-a'), /href="#\/person\/ana-a">Everything we captured about them/);
+  assert.equal(PD.personHref('ana-a'), '#/person/ana-a');
+});
