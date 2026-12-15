@@ -1582,7 +1582,7 @@ export function dashboard(v, now, { me = '', soon = 7, staleDays = 14, recentMax
   const week = (t) => t && now - t >= 0 && now - t < 7 * DAY;
   const name = (org) => v.orgs.find((o) => o.id === org)?.name || org;
   const events = [
-    ...(v.actions || []).map((a) => ({ t: actionTime(a), org: a.org, what: `${a.kind}${a.direction === 'out' ? ' out' : a.direction === 'in' ? ' in' : ''}`, text: a.summary || '', by: a.by || '', simulated: !!a.simulated })),
+    ...(v.actions || []).map((a) => ({ t: actionTime(a), org: a.org, what: `${a.kind}${a.direction === 'out' ? ' out' : a.direction === 'in' ? ' in' : ''}`, text: a.summary || '', by: a.by || '', simulated: !!a.simulated, ...(typeof a.person === 'string' && a.person ? { person: a.person } : {}) })), // E2: the person, for the line's link
     ...v.leads.filter((l) => l.updated_at).map((l) => ({ t: Date.parse(l.updated_at), org: l.org, what: 'lead', text: `${stageName(l.stage)}${l.next_step ? ': ' + l.next_step : ''}`, by: l.owner || '' })),
     ...v.orgs.filter((o) => o.added_at).map((o) => ({ t: Date.parse(o.added_at), org: o.id, what: 'added', text: `${o.name} added`, by: o.added_by || '' })),
   ].filter((e) => e.t && e.t <= now + DAY).sort((a, b) => b.t - a.t);

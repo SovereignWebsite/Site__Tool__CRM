@@ -2,7 +2,7 @@
 // debrief text is drawn by R39-1's renderText (the same as the debrief page: escaped, links checked), with characters that do
 // not show said; other files by name only (R39-1's rule); a link to each day's full debrief. Nothing here reads the network
 // or writes. By cl-2.crm.llm-dev@dinis gen 11, 15 Dec 2026. Apache-2.0.
-import { personDossier } from './person.mjs';
+import { personDossier, threadDossier } from './person.mjs';
 import { hiddenChars } from './debriefs.mjs';
 import { renderText, dayName } from './debriefs-view.mjs';
 
@@ -46,7 +46,7 @@ export function personPage(v, id, { write = '', gmail = '' } = {}) {
   const lead = [p.role ? esc(p.role) : '', org].filter(Boolean).join(', ');
   const ev = p.events.length ? `Met at ${p.events.map((g) => `<a href="#/event/${enc(g.id)}/${enc(p.id)}">${esc(g.name)}</a> (${esc(dates(g))})`).join('; ')}.` : '';
   const emails = (p.emails.length ? `<ul class="list person-emails">${p.emails.map((e) => `<li>${esc(mark(e.subject) || '(no subject)')} <span class="small muted">(${esc(STATE[e.state] || e.state)}${e.created_at ? `, written ${esc(day(e.created_at))}` : ''})</span><br><span class="small">Next: ${nextStep(e, gmail)}</span></li>`).join('')}</ul>` : '<p class="muted">No emails written to them yet.</p>') + (typeof write === 'string' ? write : '');
-  const threads = p.threads.length ? `<ul class="list">${p.threads.map((t) => `<li>${esc(t.subject || '(no subject)')}${t.last_date ? ` <span class="small muted">(${esc(day(t.last_date))})</span>` : ''}</li>`).join('')}</ul>` : '<p class="muted">No mail threads with them in this vault.</p>';
+  const threads = p.threads.length ? `<ul class="list">${p.threads.map((t) => `<li><a href="#/thread/${enc(t.id)}">${esc(t.subject || '(no subject)')}</a>${t.last_date ? ` <span class="small muted">(${esc(day(t.last_date))})</span>` : ''}</li>`).join('')}</ul>` : '<p class="muted">No mail threads with them in this vault.</p>';
   return `<h1>${esc(p.name)}</h1>
   ${lead ? `<p class="lead">${lead}${p.email ? ` <span class="muted">${esc(p.email)}</span>` : ''}</p>` : p.email ? `<p class="lead muted">${esc(p.email)}</p>` : ''}
   ${ev ? `<p>${ev}</p>` : ''}
@@ -55,4 +55,17 @@ export function personPage(v, id, { write = '', gmail = '' } = {}) {
   <section id="person-pictures" aria-labelledby="pic-h"><h3 id="pic-h">Pictures</h3><p class="pictures-status small muted" role="status"></p><ul class="pictures"></ul></section>${p.days.map((d) => dayHtml(v, p, d)).join('')}` : '<p class="muted">Nothing captured for them in the day folders yet.</p>'}</section>
   <section aria-labelledby="em-h"><h2 id="em-h">Emails to them</h2>${emails}</section>
   <section aria-labelledby="th-h"><h2 id="th-h">Mail threads</h2>${threads}</section>`;
+}
+
+// E2 (F10): one mail thread, #/thread/<id>, headers only (no message text; see threadDossier). Read only.
+export function threadPage(v, id) {
+  const t = threadDossier(v, id);
+  if (!t) return `<h1>Not found</h1><p>No mail thread with this id is in this vault.</p><p><a href="#/contacts">Back to Contacts</a></p>`;
+  const who = t.person ? `With <a href="#/person/${enc(t.person.id)}">${esc(t.person.name)}</a>${t.person.org ? `, <a href="#/company/${enc(t.person.org)}">their company</a>` : ''}.` : `With ${esc(t.participants.join(', '))}.`;
+  const rows = t.messages.map((m) => m.missing ? `<li class="muted">A message this vault does not hold (<code>${esc(m.id)}</code>).</li>`
+    : `<li><strong>${esc(mark(m.from || m.address || 'Someone'))}</strong>${m.from && m.address ? ` <span class="small muted">${esc(m.address)}</span>` : ''}, ${esc(day(m.date))}: ${esc(mark(m.subject) || '(no subject)')}${m.verdict && m.verdict !== 'clean' ? ` <span class="badge">${esc(m.verdict)}</span>` : ''}</li>`).join('');
+  return `<h1>${esc(mark(t.subject) || '(no subject)')}</h1>
+  <p class="lead">${who}</p>
+  <section aria-labelledby="msg-h"><h2 id="msg-h">${plural(t.messages.length, 'message', 'messages')}, oldest first</h2><ol class="list">${rows}</ol></section>
+  <p class="small muted">Who wrote and when, from the mail twin. The text of each email is not shown here yet. Read only: nothing here changes the vault.</p>`;
 }

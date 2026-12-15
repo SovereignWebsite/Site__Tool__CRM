@@ -79,3 +79,21 @@ export function personAskRecord(v, id) {
 }
 
 export const personHref = (id) => `#/person/${encodeURIComponent(id)}`;
+
+// E2 (F10): one mail thread, headers only: subject, who took part, and per message who it was from, when, its subject and the
+// mail cell's verdict. No message text: no page of the CRM web shows mail text yet, and that waits on crm.security's rules.
+const THREAD_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+export function threadDossier(v, id) {
+  if (!v || typeof id !== 'string' || !THREAD_ID.test(id)) return null;
+  const t = (v.threads || []).find((x) => x.id === id);
+  if (!t) return null;
+  const s = (x, n = 300) => (typeof x === 'string' ? x.slice(0, n) : '');
+  const msgs = (Array.isArray(t.messages) ? t.messages : []).map((mid) => {
+    const m = v.messages instanceof Map ? v.messages.get(mid) : null;
+    if (!m) return { id: s(mid, 128), missing: true };
+    return { id: m.id, from: s(m.from?.name, 200), address: s(m.from?.address, 320), date: s(m.date, 40), subject: s(m.subject), verdict: s(m.verdict, 40) };
+  }).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  const byMail = (v.people || []).find((p) => (t.participants || []).some((a) => (p.emails || []).includes(a)));
+  const person = (v.people || []).find((p) => p.id === t.person) || byMail || null;
+  return { id: t.id, subject: s(t.subject), participants: (t.participants || []).filter((x) => typeof x === 'string').map((x) => x.slice(0, 320)), last_date: s(t.last_date, 40), person: person ? { id: person.id, name: s(person.name, 200) || person.id, org: person.org || null } : null, messages: msgs };
+}

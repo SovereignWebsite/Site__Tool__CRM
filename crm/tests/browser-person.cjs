@@ -23,6 +23,9 @@ const DAYS = {
   'days/2026-12-10/people/ana-a/draft.md': 'Subject: Hello\n\nHello Ana\n',
   'days/2026-12-10/people/ana-a/analysis-company.md': 'A made-up analysis.\n',
   'days/2026-12-10/people/ana-a/carousel/slide-1.md': 'Slide words\n',
+  // E2: a made-up open email for company o01 and a logged action naming p01, so What changed has something to link.
+  'drafts/d-made-up1.json': j({ v: 1, id: 'd-made-up1', crm: { org: 'o01', person: 'p01' }, to: ['tomas.quinn@analytics.example.com'], subject: 'Made-up', text: 'Made-up.', created_at: '2026-11-22T09:00:00Z', created_by: 'Made-up Owner' }),
+  'crm/actions/a-made-up1.json': j({ schema: 'crm.action/1', id: 'a-made-up1', org: 'o01', person: 'p01', kind: 'call', direction: 'out', at: '2026-11-22T10:00:00Z', by: 'Made-up Owner', summary: 'Made-up call', logged_at: '2026-11-22T10:00:00Z' }),
 };
 
 let bad = 0;
@@ -83,6 +86,14 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       const co = await p.locator('#main table tbody tr td:nth-child(2) a').first().getAttribute('href');
       await p.goto(`${ORIGIN}/${co}`); await p.waitForSelector('#main h1');
       check(tag, 'a company page links its people to their pages (P3)', await p.locator('#main a[href^="#/person/"]').count() > 0, co);
+      // E2: What changed links its words; a thread page shows who and when, never the text.
+      await p.goto(`${ORIGIN}/#/today`); await p.waitForSelector('#main h1');
+      const recentLinks = await p.locator('ol.recent li a[href^="#/person/"], ol.recent li a[href^="#/outbox#"]').count();
+      check(tag, 'E2: What changed lines link to the person or the open email', recentLinks > 0, String(recentLinks));
+      await p.goto(`${ORIGIN}/#/thread/t-001`); await p.waitForSelector('#main h1');
+      const th = await p.locator('#main').textContent();
+      check(tag, 'E2: a thread page names it, links the person, shows no mail text', (await p.locator('#main h1').textContent()) === 'Slides for Monday' && await p.locator('#main a[href="#/person/p01"]').count() === 1 && !/Best wishes/.test(th), th.slice(0, 160));
+      const ax2 = await axeIds(p); check(tag, 'E2: axe on the thread page', !ax2.length, ax2.join(', '));
       // E1: write to them from their page, up to the confirm step (the demo writes nothing).
       await p.goto(`${ORIGIN}/#/person/p02`); await p.waitForSelector('#main h1');
       check(tag, 'E1: no basis, no form, and it says where to record one', await p.locator('#write-email').count() === 0 && /No basis for email is recorded for them yet/.test(await p.locator('#main').textContent()));

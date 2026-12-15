@@ -122,3 +122,27 @@ test('E1: each email says its state and links its next step; a Gmail placement c
   assert.match(h, /Sent 10 Dec 2026\./);
   assert.match(h, /<p id="w">box<\/p>/, 'the write box from the app sits under the emails');
 });
+
+test('E2: a thread page holds headers only, oldest first, never the text, and links to the person', async () => {
+  const PV = await import('../site/person-view.mjs');
+  const SECRET = 'MADE-UP-MAIL-TEXT-77aa', f = base();
+  f['mail/threads/t1.json'] = j({ id: 't1', subject: 'Made-up <b>thread</b>', messages: ['m2', 'm1', 'm9'], participants: ['ana@acme.example'], last_date: '2026-12-11T10:00:00Z' });
+  f['mail/clean/messages/2026/12/m1.json'] = j({ schema: 'twin.clean/1', id: 'm1', thread: 't1', from: { name: 'Ana Example', address: 'ana@acme.example' }, subject: 'First', date: '2026-12-10T09:00:00Z', verdict: 'clean', text: SECRET });
+  f['mail/clean/messages/2026/12/m2.json'] = j({ schema: 'twin.clean/1', id: 'm2', thread: 't1', from: { name: 'Made-up Owner', address: 'owner@example.org' }, subject: 'Re: First', date: '2026-12-11T10:00:00Z', verdict: 'quarantined', text: SECRET });
+  const v = CRM.readVault(f), t = PD.threadDossier(v, 't1');
+  assert.deepEqual(t.messages.map((m) => m.id), ['m9', 'm1', 'm2'], 'oldest first (one the vault does not hold has no date, so it leads); it is kept and said');
+  assert.equal(t.person.id, 'ana-a');
+  assert.ok(!JSON.stringify(t).includes(SECRET), 'no mail text in the model');
+  const h = PV.threadPage(v, 't1');
+  assert.ok(!h.includes(SECRET) && !h.includes('<b>'), 'no mail text and nothing as markup');
+  assert.match(h, /href="#\/person\/ana-a">Ana Example/); assert.match(h, /quarantined/); assert.match(h, /does not hold/);
+  for (const bad of ['nope', '../x', '', null]) assert.equal(PD.threadDossier(v, bad), null, String(bad));
+  assert.match(PV.personPage(v, 'ana-a'), /href="#\/thread\/t1"/);
+});
+
+test('E2: What changed carries the person a logged action names, for its link', () => {
+  const f = base();
+  f['crm/actions/a1.json'] = j({ schema: 'crm.action/1', id: 'a1', org: 'acme', person: 'ana-a', kind: 'email', direction: 'out', at: '2026-12-11T09:00:00Z', by: 'Made-up Owner', summary: 'Wrote', logged_at: '2026-12-11T09:00:00Z' });
+  const d = CRM.dashboard(CRM.readVault(f), Date.parse('2026-12-12T00:00:00Z'));
+  assert.equal(d.recent.find((e) => e.what === 'email out').person, 'ana-a');
+});
