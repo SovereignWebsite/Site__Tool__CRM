@@ -103,7 +103,7 @@ const box = (p) => p.evaluate(() => { const m = document.querySelector('main') |
       const before = B.reqs.length;
       await B.p.click('#ask-toggle');
       await B.p.waitForSelector('#ask:not([hidden]) #ask-status');
-      await B.p.waitForFunction(() => /model/i.test(document.querySelector('#ask-status')?.textContent || ''));
+      await B.p.locator('#ask-status').filter({ hasText: /model/i }).first().waitFor({ state: 'attached' }); // a locator: no eval under the page's CSP (Playwright 1.49, CI)
       const after = B.reqs.slice(before);
       check(tag, 'the press loads the panel\'s stylesheet, code and the page\'s index.json, from this site only', after.includes(ORIGIN + '/app/ask-public.css') && after.includes(ORIGIN + '/app/ask.js') && after.includes(ORIGIN + url + 'index.json') && after.every((u) => u.startsWith(ORIGIN)), JSON.stringify(after.filter((u) => !u.startsWith(ORIGIN))));
       check(tag, 'with no model, the panel says so', /no model|not a model|built into/i.test(await B.p.textContent('#ask')));
@@ -115,7 +115,7 @@ const box = (p) => p.evaluate(() => { const m = document.querySelector('main') |
       // With a stand-in for Chrome's built-in model: a question sends the page's own text.
       const C = await load(ctx, url, true, STAND_IN);
       await C.p.click('#ask-toggle');
-      await C.p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status')?.textContent || '')); // S12's head line (was "Ready.")
+      await C.p.locator('#ask-status').filter({ hasText: /Nothing is sent until you press Ask/ }).first().waitFor({ state: 'attached' }); // S12's head line (was "Ready."); a locator: no eval under the CSP
       await C.p.fill('#ask-q', 'What is this page about?'); await C.p.click('#ask-go');
       await C.p.waitForSelector('.ask-answers li .ask-label');
       const sent = JSON.stringify(await C.p.evaluate(() => window.__prompts));
