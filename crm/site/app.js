@@ -30,6 +30,7 @@ import { mountAsk } from './ask.js';
 import * as DR from './drawers.mjs'; // Ask and Feedback: one right-hand drawer at a time, pushing the page aside (Dinis, 8 Dec 23:51 UTC)
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
 import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, editCommentFiles, deleteRecordFiles, restoreRecordFiles, claimCommentFiles, goneRecord } from './crm.mjs';
+import * as AB from './about-page.mjs'; // P2a: About this page, and Admin's Pages, from /data/pages.json
 import * as RO from './reach-out.mjs'; // F9: one reach-out decision per lead, on the Lead board and Today
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
@@ -2098,6 +2099,30 @@ function boardItemsSections() {
   <ul class="list">${dec.slice(0, 3).map((x) => `<li><a href="${esc(decisionHref(x.id))}">${esc(dTitle(x.d))}</a></li>`).join('')}</ul>
   <p><a class="button quiet" href="#/decisions">${dec.length > 3 ? `All ${dec.length} on Decisions` : 'Open Decisions'}</a></p></section>` : ''}`;
 }
+// P2a: /data/pages.json (built from crm/pages/, known fields only), read once; null when this build has none.
+let PAGES;
+async function pagesData() {
+  if (PAGES !== undefined) return PAGES;
+  try { const r = await fetch('data/pages.json', { cache: 'no-cache' }); PAGES = r.ok ? await r.json() : null; } catch { PAGES = null; }
+  return PAGES;
+}
+const pageHref = (p) => (/^#\/[a-z-]+$/.test(p.route) ? p.route : /^\/[a-z/-]+\/$/.test(p.route) ? p.route : null);
+// "About this page": a drawer in the one drawer slot, beside Ask and Feedback, for the page now open.
+async function drawAbout() {
+  const el = $('#about'); if (!el || el.hidden) return;
+  const page = (location.hash.slice(1).split('?')[0].split('#')[0].split('/')[1]) || 'today', data = await pagesData();
+  const p = AB.byId(data, AB.pageIdFor(page, (data?.pages || []).map((x) => x.id)));
+  setHTML(el, `<div class="ask-head"><h2 id="about-h" tabindex="-1">About this page${p ? `: ${esc(p.title)}` : ''}</h2><button type="button" class="quiet small" id="about-close">Close</button></div>
+    ${data ? AB.aboutHtml(p, { esc }) : '<p class="muted">The pages list is not in this build.</p>'}`);
+  $('#about-close')?.addEventListener('click', closeAbout);
+}
+function closeAbout() { const el = $('#about'); if (!el || el.hidden) return; el.hidden = true; DR.drawerClosed('about'); $('#about-toggle')?.setAttribute('aria-expanded', 'false'); $('#about-toggle')?.focus(); }
+async function openAbout() {
+  let el = $('#about');
+  if (!el) { el = document.createElement('aside'); el.id = 'about'; el.className = 'ask about'; el.setAttribute('aria-labelledby', 'about-h'); el.hidden = true; document.body.append(el); }
+  el.hidden = false; DR.drawerOpened('about', el, closeAbout); $('#about-toggle')?.setAttribute('aria-expanded', 'true');
+  await drawAbout(); $('#about-h')?.focus();
+}
 // F9: the reach-out decisions first, on both board designs; #/board?decide=1 shows them all.
 const reachOutQueue = () => RO.reachOutQueue(V, leadBoard(CV(), NOW), NOW);
 const decideAll = () => /(^|&)decide=1(&|$)/.test(location.hash.split('?')[1] || '');
@@ -2129,10 +2154,10 @@ const taskEvidenceFolder = (id) => { try { return TE.evidenceFolder(taskPath_(V,
 // F1(a): the Admin page (#/admin, admin-view.mjs): the vaults this browser keeps, the open vault's links, where its files live,
 // and its days. Read only; never a key.
 async function adminDetailsPage() {
-  if (!V) return '<h1>Admin</h1><p class="muted">Open a vault first.</p>';
+  if (!V) return '<h1>Admin</h1><p class="muted">Open a vault first.</p>' + AB.pagesSection(await pagesData(), { esc, hrefOf: pageHref });
   const demo = MODE === 'demo', list = demo ? [] : await ME.vaults().catch(() => []);
   const deb = allDebriefs_(V), days = debriefDays_(V).map((day) => ({ day, people: [...new Set(deb.filter((d) => d.date === day && d.kind === 'person').map((d) => d.slug))] }));
-  return AD.adminPage({ esc, demo, vaultName: VAULT_NAME, vaultId: VAULT_ID || '', manifest: CRM_MANIFEST, holders: V.holders, browserVaults: list.map((b) => ({ id: b.id, name: b.name, role: b.role })), paths: Object.keys(FILES || {}), days, events: EV.gatherings(V) });
+  return AD.adminPage({ esc, demo, vaultName: VAULT_NAME, vaultId: VAULT_ID || '', manifest: CRM_MANIFEST, holders: V.holders, browserVaults: list.map((b) => ({ id: b.id, name: b.name, role: b.role })), paths: Object.keys(FILES || {}), days, events: EV.gatherings(V) }) + AB.pagesSection(await pagesData(), { esc, hrefOf: pageHref });
 }
 // F15: the Vault page (#/vault, vault-view.mjs): the open vault's details, read only; never a key.
 function vaultDetailsPage() {
@@ -2586,6 +2611,7 @@ async function route() {
   document.body.classList.remove('menu-open');
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);
   ASK?.refresh();
+  drawAbout(); // P2a: the open About drawer follows the page
 }
 
 $('#me')?.addEventListener('click', askName); showName();
@@ -2605,6 +2631,8 @@ $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggl
 // A Feedback button in the header on every page (on phones: the Menu's last item), opening Feedback in the drawer slot.
 // The form and its sending live in feedback-drawer.js, shared with the Admin pages (patch Z).
 addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open aria-controls="fb-dialog" aria-expanded="false">' + FV.icon('feedback') + '<span class="lbl">Feedback</span></button>'); // R5: icon, name as text (cl-2.crm.designer's patch C)
+addHTML($('#fb-open'), 'afterend', ' <button type="button" id="about-toggle" class="quiet small ask-btn about-btn" aria-controls="about" aria-expanded="false">' + FV.icon('about') + '<span class="lbl">About this page</span></button>'); // P2a
+$('#about-toggle')?.addEventListener('click', () => ($('#about') && !$('#about').hidden ? closeAbout() : openAbout()));
 // No floating Feedback button (cl-4.crm.design, 3 Dec 2026): on phones (up to 640 px) Feedback is the Menu's last item.
 const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
 const openFeedback = (opener, page = null) => FBD.openFeedback(opener, { profile: profile(), peopleOnly: fbPeopleOnly(), from: me(), page, fallback: () => $('#menu-toggle') });

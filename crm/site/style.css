@@ -881,3 +881,10 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
   .bar #me { font-size: 12px; padding-inline: 8px; white-space: nowrap; }
   .bar #mode { font-size: 14px; padding-inline: 10px; white-space: nowrap; min-height: 40px; }
 }
+/* P2a: About this page, and Admin's Pages (cl-2.crm.dev gen 2, 16 Dec 2026) */
+.ab-list { list-style: none; padding: 0; margin: 6px 0; }
+.ab-item { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.ab-item p { margin: 4px 0; }
+.ab-words { margin: 4px 0; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--muted); }
+.ab-page { border-top: 1px solid var(--line); padding: 6px 0; }
+.ab-page > summary { cursor: pointer; }
