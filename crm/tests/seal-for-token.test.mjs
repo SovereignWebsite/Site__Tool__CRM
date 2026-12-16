@@ -33,7 +33,7 @@ async function seal(withToken) {
   const out = execFileSync('node', args, { cwd: ROOT, encoding: 'utf8' }).trim();
   const q = M.parseQrText(out), c = M.parseCode(q.code);
   const msg = JSON.parse((await K.unseal(person.encPkcs8, c.enc)).text);
-  return { out, msg, token, dir, args };
+  return { out, msg, token, dir, args, person };
 }
 test('seal-for --token-file seals the access token into the hand-over as a grant, never printed', async () => {
   const r = await seal(true);
@@ -46,4 +46,19 @@ test('seal-for without --token-file carries no grant; a token file with more tha
   assert.equal(r.msg.grant, undefined);
   writeFileSync(join(r.dir, 'token'), 'two tokens\n');
   assert.throws(() => execFileSync('node', [...r.args, '--token-file', join(r.dir, 'token')], { cwd: ROOT, stdio: 'pipe' }), /no single token|Command failed/);
+});
+
+// cl-2.crm.workflow (15 Dec 2026): the You page refused codes from this tool sent by a sender it does not know, because they
+// did not carry the key that sealed them (me.js carriedSigner). By default the message now carries it as an s1. line whose
+// fingerprint is the sender's signing fingerprint; --no-signer leaves it out. By cl-2.crm.llm-dev@dinis gen 11.
+test('seal-for carries the sender\'s signing key as an s1. line by default, matching its fingerprint; --no-signer leaves it out', async () => {
+  const r = await seal(false);
+  const m = /\bs1\.([A-Za-z0-9_-]{60,200})\b/.exec(r.msg.text);
+  assert.ok(m, 'an s1. line in the sealed text');
+  const der = Buffer.from(m[1], 'base64url');
+  const agent = JSON.parse((await import('node:fs')).readFileSync(join(r.dir, 'agent.json'), 'utf8'));
+  assert.equal(await K.fingerprint(K.pem(new Uint8Array(der), 'PUBLIC KEY')), agent.signing_fingerprint, 'the carried key is the one that signed');
+  const out = execFileSync('node', [...r.args, '--no-signer'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const plain = JSON.parse((await K.unseal(r.person.encPkcs8, M.parseCode(M.parseQrText(out).code).enc)).text);
+  assert.ok(!/\bs1\./.test(plain.text), '--no-signer: no s1. line');
 });

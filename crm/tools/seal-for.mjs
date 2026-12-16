@@ -3,7 +3,7 @@
 // site's "You" page opens. Run by the agent that holds the vault key; the key goes only inside the sealed message.
 //   node crm/tools/seal-for.mjs --to <file with the person's key QR text or k1 code> --vault-key-file <file>
 //        --sign-key <file: this agent's ECDSA P-256 signing key, PKCS8 DER> --from-bundle crm/team/keys/<agent>.json
-//        --for "<who it is for>" --vault-name "<name>" [--token-file <file>] [--out <file>] [--qr <file.png>]
+//        --for "<who it is for>" --vault-name "<name>" [--token-file <file>] [--out <file>] [--qr <file.png>] [--no-signer]
 // --token-file: the vault's SG/Send access token, sealed in the same message as a pki.sgit.ai grant, so the person's
 // browser keeps it with the vault and no page asks them for a token (Dinis Cruz, about 16:57 UTC 1 Dec 2026: "you should
 // had received already from the other QR code, so this is a bug"; org-dec00045/46). Never printed.
@@ -27,7 +27,12 @@ const key = readFileSync(need('vault-key-file'), 'utf8').trim();
 const b = JSON.parse(readFileSync(need('from-bundle'), 'utf8'));
 const from = { bundle: { v: b.v, encrypt: b.encrypt, sign: b.sign, label: b.label, fingerprint: b.fingerprint, signing_fingerprint: b.signing_fingerprint }, private: { sign: new Uint8Array(readFileSync(need('sign-key'))) } };
 const at = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-const text = `For ${need('for')}: the vault "${need('vault-name')}". This browser key (${toBundle.signing_fingerprint}, "${toBundle.label}") is recognised as ${opt('for')}'s by ${b.agent || b.label}, ${at}.\n${key}\n`;
+// The sender's signing key as an s1. line (me.js signerCode's form), by default: the You page opens a code from a sender it
+// does not know only when the code carries the key that sealed it, and the person confirms who sent it (me.js carriedSigner;
+// cl-2.crm.workflow found codes from this tool refused without it, 15 Dec 2026). --no-signer leaves it out.
+const signerLine = (signPem) => 's1.' + Buffer.from(String(signPem).replace(/-----[^-]+-----|\s/g, ''), 'base64').toString('base64url');
+const signer = args.includes('--no-signer') ? '' : `Sealed by this agent's signing key: ${signerLine(b.sign)}\n`;
+const text = `For ${need('for')}: the vault "${need('vault-name')}". This browser key (${toBundle.signing_fingerprint}, "${toBundle.label}") is recognised as ${opt('for')}'s by ${b.agent || b.label}, ${at}.\n${key}\n${signer}`;
 const tokenFile = opt('token-file');
 const token = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : '';
 if (tokenFile && (!token || /\s/.test(token) || token.length > 512)) { console.error('seal-for: --token-file holds no single token'); process.exit(1); }
