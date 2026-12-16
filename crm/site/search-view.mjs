@@ -58,7 +58,11 @@ export function wireTopSearch(form, { getV, dayName, go = (h) => { location.hash
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (list.hidden) draw(); if (!items.length) return; e.preventDefault(); mark(e.key === 'ArrowDown' ? (active + 1) % items.length : (active <= 0 ? items.length : active) - 1); }
-    else if (e.key === 'Escape') { if (!list.hidden) { e.preventDefault(); close(); } }
+    else if (e.key === 'Escape') {
+      // A queued redraw must not reopen dismissed results. Leave Escape to the menu if already closed.
+      clearTimeout(timer);
+      if (!list.hidden) { e.preventDefault(); close(); }
+    }
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault(); clearTimeout(timer);
