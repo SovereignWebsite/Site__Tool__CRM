@@ -2485,7 +2485,7 @@ async function route() {
   else if (page === 'board' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-org')?.closest('details'); if (d) { d.open = true; d.scrollIntoView(); $('#o-name')?.focus(); } }
   else if (moved) { window.scrollTo(0, 0); const h = $('#main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
   if (BQ_LIVE !== null && page === 'board' && $('#bq')) { const i = $('#bq'); i.focus(); i.setSelectionRange(BQ_LIVE, BQ_LIVE); } BQ_LIVE = null; // F13: typing goes on where it was
-  document.body.classList.remove('menu-open');
+  setPhoneMenu(false);
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);
   ASK?.refresh();
 }
@@ -2502,7 +2502,21 @@ document.addEventListener('click', (e) => {
   const ans = e.target.closest?.('[data-answer-dec]'); if (ans) { askAnswer(ans.dataset.answerDec, ans.dataset.option, ''); return; }
   const b = e.target.closest?.('button[id]'); if (b && !document.querySelector('.demo-member')) FV.noteSeen(store(), VAULT_ID, 'clicked', b.id);
 });
-$('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggle('menu-open'));
+function setPhoneMenu(open) {
+  document.body.classList.toggle('menu-open', open);
+  const toggle = $('#menu-toggle');
+  if (!toggle) return;
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.textContent = open ? 'Close menu' : 'Menu';
+}
+$('#menu-toggle')?.addEventListener('click', () => setPhoneMenu(!document.body.classList.contains('menu-open')));
+$('.bar')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || !document.body.classList.contains('menu-open')) return;
+  if ($('.nav-more-btn[aria-expanded="true"]') || !$('#menu-toggle')?.getClientRects().length) return;
+  e.preventDefault();
+  setPhoneMenu(false);
+  $('#menu-toggle').focus();
+});
 // ===== Feedback with pasted screenshots (org-task0089; cl-1.crm.design's spec; Dinis Cruz, 2 Dec 2026) =====
 // A Feedback button in the header on every page (on phones: the Menu's last item), opening Feedback in the drawer slot.
 // The form and its sending live in feedback-drawer.js, shared with the Admin pages (patch Z).
@@ -2510,7 +2524,7 @@ addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class
 // No floating Feedback button (cl-4.crm.design, 3 Dec 2026): on phones (up to 640 px) Feedback is the Menu's last item.
 const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
 const openFeedback = (opener, page = null) => FBD.openFeedback(opener, { profile: profile(), peopleOnly: fbPeopleOnly(), from: me(), page, fallback: () => $('#menu-toggle') });
-document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-fb-open]'); if (!b) return; document.body.classList.remove('menu-open'); if (FBD.isOpen()) FBD.close(); else openFeedback(b); }); // pressing Feedback again closes it
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-fb-open]'); if (!b) return; setPhoneMenu(false); if (FBD.isOpen()) FBD.close(); else openFeedback(b); }); // pressing Feedback again closes it
 // More, as a dropdown (org-task0087): the button opens and closes its panel; Esc, a click outside and choosing an item
 // close it, and focus goes back to the button (except when an item was chosen: the page then takes focus).
 function moreOpen(open, { focus = false } = {}) {
