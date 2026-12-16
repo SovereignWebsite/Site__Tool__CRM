@@ -63,7 +63,7 @@ export function siteAgent({ provider, getVault, getNow, getMe = () => '', getPag
   const build = () => {
     const v = getVault();
     if (!v) return [];
-    const hide = LLM.unsecret, cap = (t) => AGENT.capText(t), owner = getMe() || '';
+    const hide = (t) => LLM.markHidden(LLM.unsecret(t)), cap = (t) => AGENT.capText(t), owner = getMe() || ''; // F8-2: hidden characters shown in every tool's text
     return [
       ...TOOLS.makeReadTools({ v, crm: CRM, now: getNow(), hide, cap }),
       ...TOOLS.makeBrowserTools({ getPageText, hide, cap }),
