@@ -763,3 +763,20 @@ details.strand summary { cursor: pointer; }
 .home-tile b { display: block; font-size: 28px; } .home-tile span { color: var(--muted); }
 .home-days { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; padding: 0; }
 .home-search input { min-width: min(320px, 60vw); }
+/* F16: the Tasks board (tasks-board.mjs). Columns side by side from 900 px; a row that scrolls sideways between 600 and
+   900 px; stacked under 600 px, so the page itself never scrolls sideways. */
+.kb { display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr)); gap: 12px; align-items: start; }
+.kb-col { background: var(--chip); border-radius: 8px; padding: 10px; min-width: 0; }
+.kb-col.kb-over { outline: 2px dashed var(--accent); }
+.kb-col h2 { font-size: 15px; margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
+.kb-count { color: var(--muted); font-weight: 400; }
+.kb-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.kb-card { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.kb-card[draggable="true"] { cursor: grab; }
+.kb-title { font-weight: 600; }
+.kb-meta, .kb-wait { color: var(--muted); }
+.kb-overdue { color: var(--warn); font-weight: 600; }
+.kb-move { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.kb-move select { max-width: 100%; }
+@media (max-width: 900px) { .kb { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(200px, 70%); overflow-x: auto; padding-bottom: 6px; } }
+@media (max-width: 600px) { .kb { grid-auto-flow: row; grid-auto-columns: auto; overflow-x: visible; } }

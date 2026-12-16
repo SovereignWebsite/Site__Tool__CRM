@@ -275,7 +275,7 @@ export const SECTIONS = [
   { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' },
   { id: 'outbox', title: 'Outbox' }, { id: 'import', title: 'Import' }, { id: 'threads', title: 'Unlinked threads' },
   { id: 'inbox', title: 'Inbox' }, { id: 'calendar', title: 'Calendar' }, { id: 'drive', title: 'Drive' }, { id: 'files', title: 'Files' },
-  { id: 'decisions', title: 'Decisions' }, { id: 'events', title: 'Events' },
+  { id: 'decisions', title: 'Decisions' }, { id: 'events', title: 'Events' }, { id: 'tasks', title: 'Tasks board' }, // F16: #/tasks
 ];
 export const DEFAULT_SECTIONS = ['today', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads'];
 const SECTION_TITLE = new Map(SECTIONS.map((x) => [x.id, x.title]));

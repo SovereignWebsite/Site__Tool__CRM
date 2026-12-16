@@ -87,7 +87,8 @@
               "drive",
               "files",
               "decisions",
-              "events"
+              "events",
+              "tasks"
             ]
           },
           "title": {
