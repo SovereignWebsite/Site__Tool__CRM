@@ -120,19 +120,26 @@ async function loadDemo() {
 
 // Open the person's vaults with their keys. The keys live only in this call's memory, and are kept
 // only if `remember` is set, sealed to this browser's own key.
-async function loadVault(crmKey, twinKey, remember, status, token = '', where = null) { // where: 'browser' when the caller passes the saved token (R2-2 line)
+async function loadVault(crmKey, twinKey, remember, status, token = '', where = null, { fresh = false } = {}) { // where: 'browser' when the caller passes the saved token (R2-2 line)
   status('Opening the CRM vault…');
-  // C1: a vault this browser remembers (ticked now, or the one it keeps) is read through its sealed copy; any other in full.
-  const store = copyStore(), keepCrm = !!store && (remember || await rememberedHere('vault:crm', crmKey));
+  // C1: a vault this browser remembers (ticked now, kept as the open page's vault, or one of You's vaults) is read through its
+  // sealed copy, after the same unlock that gives its key (crm.security C1 rule 1); any other in full. fresh: a full read.
+  if (remember) await identity('crm tool page, ' + location.host); // the keys are sealed to it below; made first so the copy is bound to it
+  const store = CACHE.isOff(globalThis.localStorage) ? null : copyStore(), idTag = store ? await identityTag() : null;
+  const keepCrm = !!idTag && (remember || await rememberedHere('vault:crm', crmKey));
+  const crmTags = { keyTag: await CACHE.tagOf(crmKey), idTag };
+  LAST_OPEN = { crmKey, twinKey, token, where }; // for "Read again from the vault": the keys are in this page's memory already (the open vault holds them)
   const crmVault = await openVault(crmKey);
-  const crmRead = await readWithCopy(crmVault, idOf(crmKey), { store: keepCrm ? store : null, onProgress: (n) => status(`Reading the CRM vault: ${n} files…`) });
+  const crmRead = await readWithCopy(crmVault, idOf(crmKey), { store: keepCrm ? store : null, fresh, tags: crmTags, onProgress: (n) => status(`Reading the CRM vault: ${n} files…`) });
+  crmRead.tags = crmTags;
   const crmFiles = crmRead.files;
   let twinFiles = null, twinRead = null;
   if (twinKey) {
     status('Opening the mail twin…');
-    const keepTwin = !!store && (remember || await rememberedHere('vault:twin', twinKey));
-    twinRead = await readWithCopy(await openVault(twinKey), idOf(twinKey), { store: keepTwin ? store : null, onProgress: (n) => status(`Reading the mail twin: ${n} files…`) });
-    twinRead.keep = keepTwin; twinFiles = twinRead.files;
+    const keepTwin = !!idTag && (remember || await rememberedHere('vault:twin', twinKey));
+    const twinTags = { keyTag: await CACHE.tagOf(twinKey), idTag };
+    twinRead = await readWithCopy(await openVault(twinKey), idOf(twinKey), { store: keepTwin ? store : null, fresh, tags: twinTags, onProgress: (n) => status(`Reading the mail twin: ${n} files…`) });
+    twinRead.keep = keepTwin; twinRead.tags = twinTags; twinFiles = twinRead.files;
   }
   const m = merge(crmFiles, twinFiles);
   const want = m.crmManifest?.twin?.vault;
@@ -153,6 +160,7 @@ async function loadVault(crmKey, twinKey, remember, status, token = '', where = 
   keepCopies(m.crmManifest, [[idOf(crmKey), crmRead, keepCrm], ...(twinRead ? [[idOf(twinKey), twinRead, twinRead.keep]] : [])], store); // not awaited
   const hows = [crmRead, twinRead].filter(Boolean).map((r) => r.how); // any full read: no line; else a copy, with or without changes
   READ_LINE = hows.includes('full') ? '' : CACHE.readLine(hows.includes('changes') ? 'changes' : 'copy', new Date());
+  COPY_KEPT = !!store && (keepCrm || !!twinRead?.keep) && !CACHE.whyNoCopy({ remembered: true, manifest: m.crmManifest });
   // No token given: the one kept sealed to this browser, if any, so a write does not ask again (token.mjs).
   TOKEN_WHERE = where || (token && !remember ? 'tab' : 'browser'); // typed now and not kept: this tab only (R2-2's line says which; J-1)
   if (!token) token = await ME.savedToken().catch(() => '');
@@ -166,18 +174,45 @@ async function loadVault(crmKey, twinKey, remember, status, token = '', where = 
   OWNS = await ME.ownsVault(m.crmManifest, VAULT_ID).catch(() => null); // who reads as the owner (vault-app's rule)
   if (!synthetic) rememberKeys(v, VAULT_NAME); // not awaited: the vault opens at once
   setMode('vault', 'Your vault' + (synthetic ? ' (synthetic)' : ''), synthetic);
-  const foot = $('#foot-vault'); if (foot && READ_LINE) foot.textContent += ' ' + READ_LINE; // C1: never a silent copy
+  drawCopyLine(); // C1: never a silent copy
   OBS.record('vault-opened', { page: 'today' }); // off for real users until Dinis answers org-dec00044 (observe.js)
 }
 // C1: the copies (vault-cache.mjs). Kept only for a remembered vault, never a confidential one; the demo never comes here.
-let READ_LINE = '';
+let READ_LINE = '', COPY_KEPT = false, LAST_OPEN = null;
 const copyStore = () => { try { return typeof indexedDB === 'undefined' ? null : CACHE.idbStore(); } catch { return null; } };
-async function rememberedHere(name, key) { try { const id = await existingIdentity(); return !!id && (await recall(id, name)) === key; } catch { return false; } }
+async function identityTag() { try { const id = await existingIdentity(); return id ? await CACHE.tagOf(id.bundle.signing_fingerprint) : null; } catch { return null; } }
+// Remembered: the open page's kept vault, or one of You's vaults, holding this very key. Both go through the unlock first.
+async function rememberedHere(name, key) {
+  try {
+    const id = await existingIdentity(); if (!id) return false;
+    await ME.unlock();
+    if ((await recall(id, name)) === key) return true;
+    return name === 'vault:crm' && (await ME.vaultKey(idOf(key)).catch(() => null)) === key;
+  } catch { return false; }
+}
+// The footer's line for an open vault: how it was read, how the copy is protected, and the two actions (conductor 00:11 UTC
+// 16 Dec: a way to force a full read; crm.security C1 rule 4: a switch to keep no copy).
+function drawCopyLine() {
+  const foot = $('#foot-vault'); if (!foot || MODE !== 'vault') return;
+  const parts = [READ_LINE, COPY_KEPT ? CACHE.PROFILE_LINE : ''].filter(Boolean);
+  if (!parts.length && !COPY_KEPT) return;
+  const extra = document.createElement('span'); extra.className = 'copy-line';
+  extra.append(' ' + parts.join(' ') + ' ');
+  const btn = (id, text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'linkish small'; b.textContent = text; b.addEventListener('click', fn); extra.append(b, ' '); };
+  if (LAST_OPEN) btn('copy-reread', 'Read again from the vault', () => rereadVault());
+  if (COPY_KEPT) btn('copy-off', 'Do not keep a copy on this browser', async () => { CACHE.setOff(globalThis.localStorage, true); const s = copyStore(); if (s) await CACHE.clear(s).catch(() => {}); COPY_KEPT = false; extra.replaceChildren(' No copy is kept on this browser from now on; the next open reads the vault in full.'); });
+  foot.append(extra);
+}
+async function rereadVault() {
+  const o = LAST_OPEN; if (!o) return;
+  const st = (t) => { const el = $('#foot-vault'); if (el) el.textContent = t; };
+  try { await loadVault(o.crmKey, o.twinKey, false, st, o.token, o.where, { fresh: true }); route(); } catch (e) { st('Could not read the vault again: ' + e.message); }
+}
 function keepCopies(manifest, reads, store) {
   if (!store) return;
   for (const [vaultId, r, remembered] of reads) {
-    const why = CACHE.whyNoCopy({ remembered, demo: false, manifest });
-    const done = why ? CACHE.clear(store, vaultId) : r.how === 'copy' ? null : CACHE.save(store, { vaultId, head: r.head, files: r.files, blobs: r.blobs });
+    const why = CACHE.whyNoCopy({ remembered, demo: false, manifest, off: CACHE.isOff(globalThis.localStorage) });
+    const done = why ? CACHE.clear(store, vaultId) : r.how === 'copy' || !r.tags?.idTag ? null : CACHE.save(store, { vaultId, head: r.head, files: r.files, blobs: r.blobs, ...r.tags });
     done?.catch?.(() => {}); // a copy that cannot be kept only means the next open reads the vault in full
   }
 }
@@ -212,6 +247,7 @@ async function openPage() {
     <label class="check"><input id="remember" type="checkbox"> Remember on this device, sealed to this browser's own key</label>
     <button type="submit">Open</button>
   </form>
+  ${CACHE.isOff(globalThis.localStorage) ? '<p class="small muted" id="copy-off-line">This browser keeps no copy of your vaults, so each open reads the whole vault. <button type="button" id="copy-on" class="linkish small">Keep a copy again</button></p>' : '<p class="small muted">A remembered vault keeps a sealed copy here, so a reload reads only what changed.</p>'}
   <p id="status" class="muted" role="status"></p>
   <h2 id="create-head">Start a new CRM vault</h2>
   <p><a class="button" href="#/create">Make a vault and share it</a> <span class="muted small">the simple way, in three steps</span></p>
@@ -254,6 +290,7 @@ function wireOpen() {
       go(await recall(id, 'vault:crm'), await recall(id, 'vault:twin'), false, (await recall(id, 'token:sg-send')) || '', 'browser');
     } catch (e) { status('Could not open: ' + e.message, true); }
   });
+  $('#copy-on')?.addEventListener('click', () => { CACHE.setOff(globalThis.localStorage, false); route(); }); // C1a: undo "Do not keep a copy"
   $('#forget')?.addEventListener('click', async () => { await forget('vault:crm'); await forget('vault:twin'); await forget('token:sg-send'); const s = copyStore(); if (s) await CACHE.clear(s).catch(() => {}); route(); }); // C1: and every vault copy
   $('#create')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -1770,7 +1807,7 @@ function wireActions() {
   for (const b of document.querySelectorAll('[data-simreply]')) b.addEventListener('click', () => { if (!me()) return askName(); const p = V.people.find((x) => x.id === b.dataset.simreply); if (!p) return;
     const text = prompt(`What does ${p.name} (synthetic) reply? One line, it is logged as a simulated reply.`, 'Thanks, interested: can we talk next week?'); if (!text) return;
     ask(`Log a simulated reply from ${p.name}?`, () => actionFile(V, { id: newId('a'), org: p.org, person: p.id, kind: 'email', direction: 'in', at: nowIso().slice(0, 10), by: me(), summary: 'Simulated reply: ' + text, logged_at: nowIso(), simulated: true })); });
-  for (const b of document.querySelectorAll('[data-forgetv]')) b.addEventListener('click', async () => { if (confirm('Forget this vault in this browser? The vault itself is not touched.' + (ME.personalVault() ? ' It is also taken out of your personal vault, so your other browsers forget it on their next Bring my vaults.' : ''))) { await ME.forgetVault(b.dataset.forgetv); const pv = await syncPersonal({ remove: [b.dataset.forgetv] }); await route(); const st = $('#v-status'); if (st && pv) st.textContent = pv; } });
+  for (const b of document.querySelectorAll('[data-forgetv]')) b.addEventListener('click', async () => { if (confirm('Forget this vault in this browser? The vault itself is not touched.' + (ME.personalVault() ? ' It is also taken out of your personal vault, so your other browsers forget it on their next Bring my vaults.' : ''))) { await ME.forgetVault(b.dataset.forgetv); { const s = copyStore(); if (s) await CACHE.clear(s, b.dataset.forgetv).catch(() => {}); } const pv = await syncPersonal({ remove: [b.dataset.forgetv] }); await route(); const st = $('#v-status'); if (st && pv) st.textContent = pv; } });
   $('#pv-setup')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const st = (t, bad) => { const el = $('#pv-status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
@@ -1863,7 +1900,7 @@ function wireActions() {
   $('#pv-done')?.addEventListener('click', () => route());
   // The escape valve on You (Dinis Cruz, 2 Dec 2026; case-906d6e): turn the passkey lock off in this browser.
   $('#passkey-off')?.addEventListener('click', () => { if (confirm('Turn off the passkey in this browser? Your key and your vaults stay here; only the passkey lock is removed.')) { ME.forgetPasskey(); route(); } });
-  $('#logout')?.addEventListener('click', async () => { if (confirm('Log out of this browser? The vault keys kept here are removed.')) { await ME.logOut(); JN.clearStep(store()); await loadDemo(); location.hash = '#/me'; route(); } });
+  $('#logout')?.addEventListener('click', async () => { if (confirm('Log out of this browser? The vault keys kept here are removed.')) { await ME.logOut(); { const s = copyStore(); if (s) await CACHE.clear(s).catch(() => {}); } JN.clearStep(store()); await loadDemo(); location.hash = '#/me'; route(); } });
   $('#i-file')?.addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (f) $('#i-text').value = await f.text(); });
   $('#import')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); ask('Import these?', () => {
     const { files, report } = importFiles(V, $('#i-text').value, { by: me(), at: nowIso() });

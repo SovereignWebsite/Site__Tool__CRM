@@ -109,9 +109,10 @@ export async function readAll(vault, { limit = 20000, onProgress, pool = 12, bat
 // C1: read a vault through this browser's copy (vault-cache.mjs). The head was read live by openVault; the copy is used
 // whole only when it was made at that same head, else only the changed files are read. `store` null: a full read, as before.
 // Returns { files, blobs, head, how: 'copy' | 'changes' | 'full' }; the caller decides whether to keep a new copy.
-export async function readWithCopy(vault, vaultId, { store = null, onProgress, load = CACHE.load } = {}) {
+// `fresh`: read the vault in full whatever the copy holds ("Read again from the vault"); `tags`: { keyTag, idTag } (vault-cache.mjs).
+export async function readWithCopy(vault, vaultId, { store = null, onProgress, load = CACHE.load, tags = {}, fresh = false } = {}) {
   const head = typeof vault?._headCommitId === 'string' ? vault._headCommitId : null;
-  const copy = store && head ? await load(store, vaultId).catch(() => null) : null;
+  const copy = store && head && !fresh ? await load(store, vaultId, tags).catch(() => null) : null;
   if (copy && copy.head === head) return { files: copy.files, blobs: copy.blobs, head, how: 'copy' };
   const blobs = {};
   const files = await readAll(vault, { onProgress, reuse: copy, blobsOut: blobs });
