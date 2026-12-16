@@ -10,7 +10,9 @@ button{cursor:pointer;font:600 16px system-ui;color:#00594f;background:transpare
 :focus-visible{outline:3px solid #ba5100;outline-offset:4px}main:focus{outline:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,344px),1fr));gap:18px;margin-top:20px}
 article+article{margin-top:16px}article{background:white;border:1px solid #cfdbd6;border-radius:14px;padding:clamp(18px,3vw,32px)}
-small,footer{font-size:14px;color:#455e60}b{font-size:14px;color:#005c53}i{font-style:normal;font-size:14px;font-weight:650;background:#f8e9bf;border-radius:24px;padding:5px 12px}
+small,footer{font-size:14px;color:#455e60}b{font-size:14px;color:#005c53}i{font-style:normal;font-size:14px;font-weight:650;background:#edf0ef;border-radius:24px;padding:5px 12px}
+i.unread {background:#e1f3ed; color:#00594f}
+i.unread::before {content:''; display:inline-block; width:8px; height:8px; margin-right:6px; background:currentColor; border-radius:50%}
 footer{padding:18px 0;border-top:1px solid #a4b6af;margin-top:24px}p{margin:10px 0 16px}.paper{background:#f6f5ef;padding:18px;border-left:4px solid #007568}main{margin-top:18px}
 
 select {font:inherit; color:inherit; background:white; border:1px solid #748e89; padding:8px; border-radius:8px; min-height:44px; max-width:100%}
@@ -24,8 +26,9 @@ select {font:inherit; color:inherit; background:white; border:1px solid #748e89;
 <select>
 <option>Orchard · original</option>
 <option>Harbour · same IDs</option>
-<option>Orchard · revised agenda</option>
+<option>Orchard · revised agenda (r5)</option>
 <option>Offline</option>
+<option>Orchard · edited agenda (still r4)</option>
 </select></label>
 <nav aria-label="Views"></nav><div role="status" id="notice"></div><main tabindex="-1"></main>
 <footer>Synthetic preview · Read marks reset on reload. No remote save or send. Independent verification unavailable.</footer>
@@ -82,7 +85,7 @@ function reopen(snapshot, selected) {
 }
 
 
-const main=document.querySelector('main'),nav=document.querySelector('nav'),read=new Set()
+const main=document.querySelector('main'),nav=document.querySelector('nav'),read=new Map()
 const el=(tag,...parts)=>{const x=document.createElement(tag);x.append(...parts);return x}
 function btn(label,run,cls=''){const x=el('button',label);x.className=cls;x.onclick=run;return x}
 function box(css,...items){const x=el('div',...items);x.className=css;return x}
@@ -91,7 +94,11 @@ let view='Today',data
 
 function lookup(t){return taskSource(data,{dataset:data.dataset,id:t.id})}
 function resolve(t){return lookup(t)?.link}
-function mark(t,l){return !l?'Unresolved':read.has(lookup(t).readKey)?'Read':'Unread'}
+// Compare the exact text in memory. A parent can reuse a revision after an edit.
+function isRead(source) {
+  return read.get(source.readKey) === source.body
+}
+function mark(t,l){return !l?'Unresolved':isRead(lookup(t))?'Read':'Unread'}
 function openPanel(draw){
  const previous=[...main.childNodes],trigger=document.activeElement,y=scrollY
  main.replaceChildren(btn('← Back',()=>{
@@ -122,6 +129,9 @@ async function snapshot() {
       copy.files[agenda.draft] = 'Can we reserve twenty minutes instead?'
       break
     case 3: throw new Error('Offline')
+    case 4:
+      copy.files[agenda.draft] = 'Can we move the review to Friday?'
+      break
   }
   return copy
 }
@@ -146,6 +156,9 @@ async function check(button, selected, resume, returnTo) {
       fresh.dataset !== selected.dataset ? 'The active dataset changed.' :
       Array.isArray(fresh.links) && fresh.links.find(link => link?.task === selected.task.id)?.revision !== selected.link.revision ?
         'The draft revision changed or is missing.' :
+      typeof fresh.files?.[selected.link.draft] === 'string' &&
+        fresh.files[selected.link.draft] !== selected.body ?
+        'The draft text changed. Check the latest version before marking it.' :
       'The task or draft changed, or its link is unclear.'
     recover(selected, reason, returnTo)
     return
@@ -169,8 +182,15 @@ function recover(selected, reason, returnTo) {
         throw new Error('Missing source')
       render(fresh)
       const target = document.getElementById('open-' + task.id)
-      notice.textContent = fresh.dataset + (target ?
-        ' · Check the task and select it again.' : ' · The task is no longer listed.')
+      const latest = taskSource(fresh, {dataset, id:task.id})
+      const edited = latest && latest.readKey === selected.readKey && latest.body !== selected.body
+      if (target && edited) {
+        notice.textContent = task.id + ' · Text changed under ' + link.revision + '. ' +
+          (isRead(latest) ? 'Previously read on this page.' : 'Unread. Open the task to review it.')
+      } else {
+        notice.textContent = fresh.dataset + (target ?
+          ' · Check the task and select it again.' : ' · The task is no longer listed.')
+      }
       if (target) {
         scrollTo(0, returnTo)
         target.focus({preventScroll:true})
@@ -203,12 +223,12 @@ function detail(t,l) {
     const inspect = btn('Inspect draft', () => check(inspect, selected, current => openPanel(() => {
       const id = current.readKey
       const toggle = btn('', () => check(toggle, selected, () => {
-        if (read.has(id)) read.delete(id)
-        else read.add(id)
+        if (isRead(current)) read.delete(id)
+        else read.set(id, current.body)
         update()
-        notice.textContent = (read.has(id) ? 'Read' : 'Unread') + ' on this page only. Task still open.'
+        notice.textContent = (isRead(current) ? 'Read' : 'Unread') + ' on this page only. Task still open.'
       }, returnTo), 'primary')
-      const update = () => toggle.textContent = read.has(id) ? 'Mark as unread' : 'Mark as read'
+      const update = () => toggle.textContent = isRead(current) ? 'Mark as unread' : 'Mark as read'
       update()
       main.append(el('h1',t.title), el('b',t.id+' · Draft only'), box('paper',current.body),
         el('p',el('small',l.draft+' · '+l.revision)), toggle)
@@ -232,7 +252,11 @@ function show(v){
  const groups=new Map()
  for(const t of tasks){
  const l=resolve(t),status=el('i')
- status.refresh=()=>status.textContent=mark(t,l)
+ status.id='status-'+t.id
+ status.refresh=()=>{
+   status.textContent=mark(t,l)
+   status.className=status.textContent==='Unread'?'unread':''
+ }
  status.refresh()
  let target=grid
  if(v==='Board'||v==='Organisation'){
@@ -246,6 +270,7 @@ function show(v){
  }
  const launch=btn('Open '+t.id,()=>detail(t,l),'primary')
  launch.id='open-'+t.id
+ launch.setAttribute('aria-describedby',status.id)
  target.append(el('article',box('line',el('b',t.id+' · '+t.stage),status),el('h2',t.title),el('small',l?(v==='Organisation'?l.org:l.person):'Source unresolved'),el('p','Owner · '+t.owner),el('p',l?'Next · '+l.actor:'Check the link'),launch))
  }
  }
