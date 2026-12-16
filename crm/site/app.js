@@ -651,7 +651,7 @@ async function forYouNote() {
 function peoplePage() {
   const g = peopleByType(V), last = (p) => p.last ? `${esc(String(p.last.at).slice(0, 10))}: ${esc(p.last.summary.slice(0, 60))}${p.last.simulated ? ' <span class="badge">simulated</span>' : ''}` : '<span class="muted small">none</span>';
   const table = (rows, sim) => rows.length ? `<div class="scroll"><table class="grid people"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Twin inbox</th><th>Last action</th><th></th></tr></thead><tbody>
-    ${rows.map((p) => `<tr><td><a href="${esc(PD.personHref(p.id))}">${esc(p.name)}</a></td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name || '')}</a></td><td>${esc(p.role || '')}</td><td>${p.email ? esc(p.email) : '<span class="muted small">to add</span>'}</td><td>${p.twin ? `<code>${esc(p.twin)}</code>` : '<span class="muted small">none yet</span>'}</td><td>${last(p)}</td>
+    ${rows.map((p) => `<tr><td><a href="${esc(PD.personHref(p.id))}">${esc(p.name)}</a></td><td>${p.org ? `<a href="#/company/${esc(p.org)}">${esc(p.org_name || p.org)}</a>` : '<span class="muted small">unknown</span>'}</td><td>${esc(p.role || '')}</td><td>${p.email ? esc(p.email) : '<span class="muted small">to add</span>'}</td><td>${p.twin ? `<code>${esc(p.twin)}</code>` : '<span class="muted small">none yet</span>'}</td><td>${last(p)}</td>
     <td><a class="button small quiet" href="#/company/${esc(p.org)}">Open</a>${sim && canEdit() ? ` <button type="button" class="small" data-simreply="${esc(p.id)}">Reply as them</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">None yet.</p>';
   // org-task0068 (cl-1.crm.design, the sherpa's walk 05): with no team, agents or synthetic users, the first screen sends
   // the reader to the contacts, with a full-size button, instead of three empty sections.
@@ -674,7 +674,7 @@ function contactsPage() {
   return `<h1>Contacts</h1>
   <p class="muted">Everyone in this vault, with their company, email threads and when we were last in touch. People shows the team, our agents and synthetic users.</p>
   ${canEdit() ? CV_.personForm(CV().orgs.map((o) => o.name).sort((a, b) => a.localeCompare(b))) : ''}<div class="scroll"><table class="grid"><thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th><th>Key</th><th>Threads</th><th>Last contact</th></tr></thead>
-  <tbody>${contacts(V).map((p) => `<tr><td><a href="${esc(PD.personHref(p.id))}">${esc(p.name)}</a></td><td><a href="#/company/${esc(p.org)}">${esc(p.org_name)}</a></td><td>${esc(p.role || '')}</td><td>${esc(p.email)}</td><td>${p.key_fp ? `<span class="badge key" data-keycheck="${esc(p.id)}" title="${esc(p.key_fp)}">Key ${esc(short(p.key_fp))}: checking…</span>` : '<span class="muted small">none</span>'}</td><td class="num">${p.threads}</td><td>${day(p.last_contact)}</td></tr>`).join('')}</tbody></table></div>`;
+  <tbody>${contacts(V).map((p) => `<tr><td><a href="${esc(PD.personHref(p.id))}">${esc(p.name)}</a></td><td>${p.org ? `<a href="#/company/${esc(p.org)}">${esc(p.org_name || p.org)}</a>` : '<span class="muted small">unknown</span>'}</td><td>${esc(p.role || '')}</td><td>${esc(p.email)}</td><td>${p.key_fp ? `<span class="badge key" data-keycheck="${esc(p.id)}" title="${esc(p.key_fp)}">Key ${esc(short(p.key_fp))}: checking…</span>` : '<span class="muted small">none</span>'}</td><td class="num">${p.threads}</td><td>${day(p.last_contact)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 // Hand-made links. A press shows exactly what will be written; only a second press writes it, one
@@ -2280,7 +2280,7 @@ function drawVaultHead(page = null, query = '') {
   // F6 (Dinis, 15 Dec 2026: "I don't see a link to open the vault in a new window ... I want to open the vault directly"): the
   // You page's "Open in the vault app" for the open vault, beside its name. The same way: the key goes after '#' (a browser
   // never sends it to a server), in a new tab without an opener; only for a vault this browser keeps (ME.vaultKey).
-  const appBtn = MODE === 'vault' && VAULT_ID ? ` <button type="button" class="small quiet vh-app" id="vh-app" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <span id="vh-app-st" class="small" role="status"></span>` : '';
+  const appBtn = MODE === 'vault' && VAULT_ID ? ` <button type="button" class="small quiet vh-app" id="vh-app" title="Open this vault in the SG/Send vault app, in a new tab. To share from there, enter your access token in its access key banner.">Open in the vault app ↗</button> <span id="vh-app-st" class="small" role="status"></span>` : '';
   setHTML(el, `<p class="vh-name vhead-name">${esc(name)}${appBtn}</p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`);
   document.title = `${name} · CRM`;
 }

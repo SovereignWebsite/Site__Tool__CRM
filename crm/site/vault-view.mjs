@@ -29,7 +29,7 @@ export function vaultPage({ esc, shortDay = (d) => d, demo = false, name = '', v
     ${row('From here', canWrite ? 'You can write to it from this browser' : 'Read only from this browser')}
     ${row('Record format', `<span class="mono">${esc(m.schema || '–')}</span>`)}
   </dl>
-  ${appButton ? '<p><button type="button" class="quiet" id="vp-app">Open in the vault app ↗</button> <span class="small muted">a new tab; the key goes only after # and never to a server</span></p>' : ''}</section>
+  ${appButton ? '<p><button type="button" class="quiet" id="vp-app">Open in the vault app ↗</button> <span class="small muted">a new tab; the key goes only after # and never to a server</span></p><p class="small muted" id="vp-share">To share from the vault app, enter your SG/Send access token in its access key banner there: with the vault key alone it opens the vault but cannot make a share token (F6).</p>' : ''}</section>
   <section aria-labelledby="vp-shared"><h2 id="vp-shared">Shared with</h2>
   ${hs == null ? '<p class="muted">This vault keeps no list of who it was shared with.</p>' : hs.length ? `<ul class="list">${hs.map((h) => `<li>${esc(h.name)} <span class="small muted">${h.kind === 'agent' ? 'agent' : 'person'}${h.added_at ? ', since ' + esc(shortDay(h.added_at)) : ''}</span></li>`).join('')}</ul><p class="small muted">The owner is not listed. This records who it was shared with; anyone holding the key could pass it on.</p>` : '<p class="muted">Nobody yet besides the owner.</p>'}</section>
   <section aria-labelledby="vp-in"><h2 id="vp-in">What is in it</h2>${countsHtml(counts, files, esc)}</section>

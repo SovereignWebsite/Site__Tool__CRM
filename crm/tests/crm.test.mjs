@@ -984,3 +984,19 @@ test('a personal vault keeps each browser\'s public keys (crm.browsers/1 sign, e
   const bad = { ...m, 'me/browsers.json': m['me/browsers.json'].replace(JSON.stringify(pem('QUFB')).slice(1, -1), 'not a key') };
   assert.ok(checkPersonal(bad).some((e) => /sign is not a public key/.test(e)), checkPersonal(bad).join('; '));
 });
+
+test('crmWarnings: a person with a blank company is not known yet, not a wrong company (conductor, 16 Dec 2026)', async () => {
+  const crm = await import('../model/crm.mjs');
+  const j = (x) => JSON.stringify(x);
+  const files = {
+    'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A' }),
+    'orgs/o1.json': j({ schema: 'crm.org/1', id: 'o1', name: 'Example (made up)', kind: 'customer' }),
+    'people/p1.json': j({ schema: 'crm.person/1', id: 'p1', name: 'Pat Example', org: 'o1' }),
+    'people/p2.json': j({ schema: 'crm.person/1', id: 'p2', name: 'Sam Example', org: '' }),
+    'people/p3.json': j({ schema: 'crm.person/1', id: 'p3', name: 'Kim Example' }),
+    'people/p4.json': j({ schema: 'crm.person/1', id: 'p4', name: 'Lee Example', org: 'o9' }),
+  };
+  const w = crm.crmWarnings(crm.readVault(files));
+  assert.ok(!w.some((x) => /person p[23]:/.test(x)), w.join('; '));
+  assert.ok(w.includes('person p4: no such company o9; they show on no company page'), w.join('; '));
+});

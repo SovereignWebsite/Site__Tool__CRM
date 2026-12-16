@@ -53,6 +53,7 @@ function setup() {
     const wide = await P.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(wide <= 0, `${width}: the page does not scroll sideways (${wide} px over)`);
 
+    check(/enter your SG\/Send access token in its access key banner/.test((await P.textContent('#vp-share').catch(() => '')) || ''), 'F6: the Vault page says how to share from the vault app');
     await P.click('#vp-app'); await P.waitForFunction(() => window.__opened.length > 0, null, { timeout: 10000 }).catch(() => {});
     const o = (await P.evaluate(() => window.__opened))[0] || {};
     const u = (() => { try { return new URL(o.url); } catch { return null; } })();

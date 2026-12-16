@@ -454,7 +454,8 @@ function recordWarnings(v) {
     if (p?.schema != null && !['crm.person/1', 'demo.person/1'].includes(p.schema)) w.push(`${who}: schema is not crm.person/1`);
     if (!PLAIN_ID.test(p?.id || '')) w.push(`${who}: id is not a plain id`);
     if (blank(p?.name) && p?.type !== 'member') w.push(`${who}: no name`);
-    if (!orgs.has(p?.org)) w.push(`${who}: no such company ${p?.org}; they show on no company page`);
+    // A blank company is not known yet (met at an event, company to find), not a wrong one: no warning (conductor, 16 Dec).
+    if (!blank(p?.org) && !orgs.has(p?.org)) w.push(`${who}: no such company ${p?.org}; they show on no company page`);
     if (p?.type != null && !PERSON_TYPES.includes(p.type)) w.push(`${who}: type is not ${PERSON_TYPES.join(', ')}`);
   }
   for (const a of v.actions || []) {
