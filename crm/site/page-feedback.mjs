@@ -50,14 +50,14 @@ export function feedbackFile({ page, known = [], text, at, id, signer, version }
 }
 export const fileText = (signed) => JSON.stringify(signed, null, 2) + '\n';
 
-// Whether the box is offered, from what the page found: held (this browser keeps the feedback vault's key), owns
+// Whether the box is offered (P2b-1, crm.security 652834c: owner or root only, not 'created'), from what the page found: held (this browser keeps the feedback vault's key), owns
 // (ownsVault's answer on that vault's manifest), writable (the key kept is a write key), token (an access token to write
 // with), signer (logged in). { ok: true } or { ok: false, why }.
 export function offer({ held = false, owns = null, writable = false, token = false, signer = false } = {}) {
   if (!held) return { ok: false, why: 'This browser does not keep the feedback vault\'s key.' };
   if (!signer) return { ok: false, why: 'Log in first, on the You page: words sent from here are signed by this browser\'s key.' };
   if (!writable) return { ok: false, why: 'This browser keeps only a read key for the feedback vault.' };
-  if (!['owner', 'root', 'created'].includes(owns)) return { ok: false, why: 'This browser is not the feedback vault\'s owner, so it does not write there.' };
+  if (!['owner', 'root'].includes(owns)) return { ok: false, why: 'This browser is not the feedback vault\'s owner, so it does not write there.' };
   if (!token) return { ok: false, why: 'This browser has no access token to write with.' };
   return { ok: true };
 }

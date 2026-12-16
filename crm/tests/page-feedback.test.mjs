@@ -61,11 +61,11 @@ test('B-3: plain text, capped at 2,000 characters, line breaks kept, NUL refused
 test('B-5: offered only with the key, a log-in, a write key, ownership and a token; each lack says why', () => {
   const all = { held: true, signer: true, writable: true, owns: 'owner', token: true };
   assert.deepEqual(PF.offer(all), { ok: true });
-  for (const owns of ['root', 'created']) assert.equal(PF.offer({ ...all, owns }).ok, true);
+  assert.equal(PF.offer({ ...all, owns: 'root' }).ok, true);
   assert.match(PF.offer({ ...all, held: false }).why, /does not keep the feedback vault's key/);
   assert.match(PF.offer({ ...all, signer: false }).why, /Log in first/);
   assert.match(PF.offer({ ...all, writable: false }).why, /only a read key/);
-  for (const owns of [null, '', 'member', undefined]) assert.match(PF.offer({ ...all, owns }).why, /not the feedback vault's owner/);
+  for (const owns of [null, '', 'member', undefined, 'created']) assert.match(PF.offer({ ...all, owns }).why, /not the feedback vault's owner/);
   assert.match(PF.offer({ ...all, token: false }).why, /no access token/);
   assert.equal(PF.offer().ok, false);
 });
