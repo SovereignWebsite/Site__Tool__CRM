@@ -1738,6 +1738,9 @@ function wireActions() {
       // The first open of this vault in this browser goes to its welcome; later opens go home (crm-ux-030).
       const first = FV.firstOpen(store(), vid); FV.markOpened(store(), vid);
       location.hash = FV.landingFor(first, homeRoute()); route(); } catch (e) { st('Could not open: ' + e.message, true); } });
+  $('#vh-app')?.addEventListener('click', async () => { const s = $('#vh-app-st'); // F6: the vault header's button
+    try { const key = await ME.vaultKey(VAULT_ID); if (!key) throw new Error('no key'); window.open(`https://dev.vault.sgraph.ai/en-gb/#${String(key).replace(/^sgit_private_vault_/, '')}`, '_blank', 'noopener'); if (s) s.textContent = ''; }
+    catch { if (s) { s.className = 'small warn'; s.textContent = 'This browser does not keep this vault\'s key, so it cannot open it there: open the vault app and enter your key.'; } } });
   for (const b of document.querySelectorAll('[data-vaultapp]')) b.addEventListener('click', async () => {
     // The vault app takes the key after '#', which a browser never sends to a server. Opened in a new tab, without an opener.
     try { const key = await ME.vaultKey(b.dataset.vaultapp); const bare = String(key).replace(/^sgit_private_vault_/, ''); window.open(`https://dev.vault.sgraph.ai/en-gb/#${bare}`, '_blank', 'noopener'); }
@@ -2104,7 +2107,11 @@ function drawVaultHead(page = null, query = '') {
   el.hidden = false;
   // The vault's name only (org-task0064, crm-ux-033): its id and owner are under Show the record on the welcome.
   el.classList.add('vhead');
-  setHTML(el, `<p class="vh-name vhead-name">${esc(name)}</p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`);
+  // F6 (Dinis, 15 Dec 2026: "I don't see a link to open the vault in a new window ... I want to open the vault directly"): the
+  // You page's "Open in the vault app" for the open vault, beside its name. The same way: the key goes after '#' (a browser
+  // never sends it to a server), in a new tab without an opener; only for a vault this browser keeps (ME.vaultKey).
+  const appBtn = MODE === 'vault' && VAULT_ID ? ` <button type="button" class="small quiet vh-app" id="vh-app" title="Open this vault in the SG/Send vault app, in a new tab">Open in the vault app ↗</button> <span id="vh-app-st" class="small" role="status"></span>` : '';
+  setHTML(el, `<p class="vh-name vhead-name">${esc(name)}${appBtn}</p>${warns.length ? `<details class="vh-warn"><summary>${warns.length} ${warns.length === 1 ? 'thing' : 'things'} to tidy in this vault</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}`);
   document.title = `${name} · CRM`;
 }
 
