@@ -6,6 +6,7 @@
 const { chromium } = require('playwright');
 const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const fs = require('fs');
+if (!process.argv[2] || !require('fs').existsSync(process.argv[2])) { console.log('NOT RUN (local only): needs a folder with test vault keys'); process.exit(2); }
 const S = process.argv[2];
 const crmKey = fs.readFileSync(S + '/.crm-read', 'utf8').trim(), twinKey = fs.readFileSync(S + '/.twin-read', 'utf8').trim();
 (async () => {

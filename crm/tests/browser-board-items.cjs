@@ -79,7 +79,7 @@ async function read(b, layout) {
   check(a.decisionLinks.includes('#/decision/org-dec00001'), `Decisions: no link to the decision's page: ${a.decisionLinks.join(', ')}`);
   check(a.decisionH1 === 'keep contacts in the browser (demo)' && a.decisionForm, `decision page: "${a.decisionH1}", form ${a.decisionForm}`);
   check(/^draw the welcome page \(demo\) ?Stage ?Working ?Owner ?Owner A ?Next ?Owner A looks at it/.test(a.task), `task page: "${a.task.slice(0, 160)}"`);
-  check(/^Tasks 1 open Working 1 draw the welcome page \(demo\) Owner A · next: Owner A looks at it/.test(a.boardTasks), `board: tasks "${a.boardTasks}"`);
+  check(/^Tasks 1 open (See them on the Tasks board )?Working 1 draw the welcome page \(demo\) Owner A · next: Owner A looks at it/.test(a.boardTasks), `board: tasks "${a.boardTasks}"`);
   check(/^Decisions waiting \d+ .*keep contacts in the browser \(demo\)/.test(a.boardDecisions), `board: decisions "${a.boardDecisions}"`);
   check(/^Also open: 1 task and \d+ decisions? waiting\.$/.test(a.todayItems), `Today: "${a.todayItems}"`);
   check(a.companyDec === '#/decision/org-dec00001' && a.companyTask === '#/task/org-task0001', `company links: ${a.companyDec}, ${a.companyTask}`);

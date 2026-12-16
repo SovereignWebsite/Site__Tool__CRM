@@ -3,6 +3,7 @@
 //   node crm/tests/browser-zip.cjs <folder with .testcrm-vault, .crm-vault and .sign.pkcs8>   (built site at :8765)
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-25. Apache-2.0.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const { execFileSync } = require('child_process');
+if (!process.argv[2] || !require('fs').existsSync(process.argv[2])) { console.log('NOT RUN (local only): needs a folder with test vault keys'); process.exit(2); }
 const S = process.argv[2], T = 'http://localhost:8765/', TMP = fs.mkdtempSync(path.join(S, 'zip-'));
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 } });

@@ -64,8 +64,16 @@ jobs:
             echo "== browser-$t"
             node "crm/tests/browser-$t.cjs" crm/_build/vault-app/index.html "$RUNNER_TEMP/shots/$t"
           done
+          # These take no shots folder: their first argument is the built site or a key folder (foryou makes its own throwaway key).
+          for t in app-path keys workshop foryou; do
+            echo "== browser-$t"
+            node "crm/tests/browser-$t.cjs"
+          done
+          echo "== browser-vault-app-vov"
+          node crm/vault-app/build.mjs vov
+          node crm/tests/browser-vault-app-vov.cjs
           # Added 16 Dec 2026 (cl-2.crm.dev): the pages built on 15 and 16 Dec, and the walks the Today "Loading..." bug broke.
-          for t in recent-words routes ux firstvisit tasks-board vault-page task-evidence person-more vault-app-link gmail-inbox vault-menu changes-page person search vault-cache ask-agent ask-public ask-notes; do
+          for t in recent-words routes ux firstvisit tasks-board vault-page task-evidence person-more vault-app-link gmail-inbox vault-menu changes-page person search vault-cache ask-agent ask-public ask-notes board-items agent-view design-fixes admin-drawers send; do
             echo "== browser-$t"
             node "crm/tests/browser-$t.cjs" "$RUNNER_TEMP/shots/$t"
           done

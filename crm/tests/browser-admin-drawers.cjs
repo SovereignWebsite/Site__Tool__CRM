@@ -11,6 +11,7 @@
 //   node crm/scripts/build-site.mjs && NODE_PATH=<folder with @axe-core/playwright@4.10.1>/node_modules:<playwright's node_modules> node crm/tests/browser-admin-drawers.cjs
 // By cl-2.crm.llm-dev@dinis, 9 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { waitFor } = require('./lib/go.cjs'); /* CSP-safe wait: Playwright 1.49's waitForFunction evals in the page */
 let AxeBuilder; try { ({ AxeBuilder } = require('@axe-core/playwright')); } catch { console.log('NOT RUN: @axe-core/playwright@4.10.1 is not on NODE_PATH'); process.exit(2); }
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync, spawn } = require('child_process');
@@ -96,7 +97,7 @@ const mode = (p) => p.evaluate(() => (document.body.classList.contains('drawer-s
       check('[1440]', 'a kept 800 px width leaves the page under 680 px: over the page, not pushed', await mode(p) === 'overlay', await mode(p));
       await ctx.close(); }
     { const { ctx, p } = await load(browser, 1440, { block: '/app/feedback-drawer.js' });
-      await p.click('#fb-open'); await p.waitForFunction(() => /could not load/.test(document.getElementById('admin-drawers-live')?.textContent || ''));
+      await p.click('#fb-open'); await waitFor(p, () => /could not load/.test(document.getElementById('admin-drawers-live')?.textContent || ''));
       const t = await p.textContent('#admin-drawers-live');
       const href = await p.getAttribute('#admin-drawers-live a', 'href');
       check('[1440]', 'Feedback that cannot load says so and links to the app', t === 'Feedback could not load here. Open it in the app; it will say you came from Admin, Requests.' && href.startsWith('/app/#/today?feedback=open&from='), t);

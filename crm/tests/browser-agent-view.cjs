@@ -31,7 +31,8 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(v.filters.owner === 'Owner A' && Array.isArray(v.data) && v.data.every((r) => r.owner === 'Owner A'), `${width} board: the owner filter is not applied`);
     await p.goto(BASE + '#/board?view=md'); await p.waitForSelector('pre.agent-view');
     check(/^# /.test(await pre()) && /\| /.test(await pre()), `${width} board: Markdown has no heading or table`);
-    for (const page of ['waiting', 'flows', 'tasks']) {
+    // tasks: F16 made #/tasks the Tasks board for people; its Markdown stays at ?view=md.
+    for (const page of ['waiting', 'flows', 'tasks?view=md']) {
       await p.goto(BASE + `#/${page}`); await p.waitForSelector('pre.agent-view');
       check(/^# /.test(await pre()), `${width} ${page}: does not open as Markdown`);
     }

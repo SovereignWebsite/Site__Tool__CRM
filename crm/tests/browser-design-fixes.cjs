@@ -19,10 +19,10 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     await p.goto(BASE + '#/today'); await p.waitForSelector('#vaulthead .vh-name');
     // Share it's step 2 with seven made-up people (a search box past six), drawn by the page's own shareScreen.
     await p.evaluate(async () => {
-      const CV = await import('./create.mjs');
+      const CV = await import('./create.mjs'), TT = await import('./tt.mjs'); // the page's own Trusted Types policy (K): a bare innerHTML is refused
       const code = (n) => `k1.${'A'.repeat(100 + n)}.${'B'.repeat(60)}.${'C'.repeat(4)}`, fp = (n) => `sha256:${String(n).repeat(16).slice(0, 16)}`;
       const known = CV.offerList(CV.mergeKnown(Array.from({ length: 7 }, (_, i) => ({ fp: fp(i + 1), code: code(i), name: `Person ${i + 1} (made up)`, kind: 'person', from: ['in a made-up vault'] }))), { peopleOnly: true });
-      document.querySelector('main').innerHTML = CV.shareScreen({ vault: { id: 'v', name: 'Made-up vault', created: true }, known, shareFrom: true });
+      TT.setHTML(document.querySelector('main'), CV.shareScreen({ vault: { id: 'v', name: 'Made-up vault', created: true }, known, shareFrom: true }));
     });
     const at = `${scheme} ${width}`;
     const bg = await p.$eval('#cv-search', (e) => getComputedStyle(e).backgroundColor);
