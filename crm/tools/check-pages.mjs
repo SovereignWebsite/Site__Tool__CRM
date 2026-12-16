@@ -20,7 +20,8 @@ const PAGE_ID = /^[a-z][a-z0-9-]{1,30}$/;
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z$/;
 // Who may be named: Dinis Cruz, and agents by their names (role@dinis, a.role@SovereignWebsite.dinis).
 const AGENT = /^[a-z0-9][a-z0-9.-]*@(?:SovereignWebsite\.)?dinis$/;
-const AGENT_IN_TEXT = /\b[a-z0-9][a-z0-9.-]*@(?:SovereignWebsite\.)?dinis\b/g;
+// P1-2 (crm.security): an agent name ends there, so jo@dinis.example.org is not stripped to ".example.org".
+const AGENT_IN_TEXT = /\b[a-z0-9][a-z0-9.-]*@(?:SovereignWebsite\.)?dinis(?![\w-]|\.[A-Za-z])/g;
 const who = (s) => s === 'Dinis Cruz' || AGENT.test(String(s || ''));
 
 // Public-safe: the folders are in a public repository, so words about the CRM only. Machine checks for what a machine can
@@ -34,11 +35,20 @@ export const REFUSE = [
   [/[<>]|javascript:/i, 'markup (plain text only)'],
 ];
 const safe = (v) => { const s = String(v ?? '').replace(AGENT_IN_TEXT, ''); for (const [re, what] of REFUSE) if (re.test(s)) return what; return null; };
+// P1-1 (crm.security): only the schema's keys, at every level; anything else is refused, and only these are published.
+export const KEYS = {
+  page: ['schema', 'id', 'title', 'route', 'purpose', 'reads', 'owner', 'workflow'],
+  item: ['schema', 'id', 'page', 'kind', 'title', 'text', 'scope', 'status', 'source', 'links', 'updated_at', 'history'],
+  source: ['by', 'at', 'where', 'words'], link: ['kind', 'ref', 'url'], history: ['status', 'at', 'by'],
+};
+const extra = (o, keys) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).filter((k) => !keys.includes(k)) : []);
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o?.[k] !== undefined).map((k) => [k, o[k]]));
 const len = (v, n) => typeof v === 'string' && v.trim() && v.length <= n;
 
 export function checkPage(dir, id, page, { root } = {}) {
   const e = [], at = `crm/pages/${id}/page.json`;
   if (!page || page.schema !== 'crm.page/1') return [`${at}: schema is not crm.page/1`];
+  for (const k of extra(page, KEYS.page)) e.push(`${at}: ${k} is not a crm.page/1 field`);
   if (page.id !== id) e.push(`${at}: id ${page.id} is not its folder ${id}`);
   if (!len(page.title, 80)) e.push(`${at}: title missing or longer than 80`);
   if (!len(page.route, 80)) e.push(`${at}: route missing`);
@@ -54,6 +64,11 @@ export function checkPage(dir, id, page, { root } = {}) {
 export function checkItem(id, file, it) {
   const e = [], at = `crm/pages/${id}/items/${file}`;
   if (!it || it.schema !== 'crm.page-item/1') return [`${at}: schema is not crm.page-item/1`];
+  for (const k of extra(it, KEYS.item)) e.push(`${at}: ${k} is not a crm.page-item/1 field`);
+  if (it.source != null && (typeof it.source !== 'object' || Array.isArray(it.source))) e.push(`${at}: source is not an object`);
+  for (const k of extra(it.source, KEYS.source)) e.push(`${at}: source.${k} is not a field`);
+  for (const [i, l] of (Array.isArray(it.links) ? it.links : []).entries()) for (const k of extra(l, KEYS.link)) e.push(`${at}: links[${i}].${k} is not a field`);
+  for (const [i, h] of (Array.isArray(it.history) ? it.history : []).entries()) for (const k of extra(h, KEYS.history)) e.push(`${at}: history[${i}].${k} is not a field`);
   if (!new RegExp(`^${id}-\\d{4}$`).test(it.id || '')) e.push(`${at}: id ${it.id} is not ${id}-NNNN`);
   if (`${it.id}.json` !== file) e.push(`${at}: the file name is not its id`);
   if (it.page !== id) e.push(`${at}: page ${it.page} is not its folder ${id}`);
@@ -122,7 +137,8 @@ export function checkPages(root, { ids = [], write = false } = {}) {
 // The built-in data: each page with its items and counts by kind and status, for Admin's Pages view and the side panel.
 export function pagesJson(pages) {
   const count = (items, key) => Object.fromEntries([...new Set(items.map((x) => x[key]))].sort().map((k) => [k, items.filter((x) => x[key] === k).length]));
-  return { schema: 'crm.pages/1', pages: pages.map(({ page, items }) => ({ ...page, counts: { kind: count(items, 'kind'), status: count(items, 'status') }, items })) };
+  const item = (x) => ({ ...pick(x, KEYS.item), source: pick(x.source, KEYS.source), links: (x.links || []).map((l) => pick(l, KEYS.link)), ...(x.history ? { history: x.history.map((h) => pick(h, KEYS.history)) } : {}) });
+  return { schema: 'crm.pages/1', pages: pages.map(({ page, items }) => ({ ...pick(page, KEYS.page), counts: { kind: count(items, 'kind'), status: count(items, 'status') }, items: items.map(item) })) };
 }
 
 // The router's pages (app.js KNOWN_PAGES, less '' and the agent views' 'for') and the pages outside it (P1's table).

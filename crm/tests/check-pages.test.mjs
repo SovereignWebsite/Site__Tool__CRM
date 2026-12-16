@@ -85,3 +85,21 @@ test('the real crm/pages/: every page the router has (and those outside it) has 
   assert.deepEqual(r.errors, []);
   assert.equal(r.pages.length, ids.length);
 });
+
+test('P1-1: a field the schema does not have is refused at every level, and only known fields are published', () => {
+  const refused = (x, re, p = page('board')) => assert.match(run(tree([['board', p, [item('board', '0001', x)]]]), { ids: ['board'] }).errors.join('\n'), re);
+  const leak = 'call +44 20 7946 0958, jane@example.com';
+  refused({ extra: leak }, /extra is not a crm\.page-item\/1 field/);
+  refused({ source: { by: 'Dinis Cruz', at: '2026-12-15T14:57Z', where: 'x', note: leak } }, /source\.note is not a field/);
+  refused({ links: [{ kind: 'task', ref: 'F9', note: leak }] }, /links\[0\]\.note is not a field/);
+  refused({ history: [{ status: 'asked', at: '2026-12-15T14:57Z', by: 'cl-2.crm.workflow@dinis', note: leak }] }, /history\[0\]\.note is not a field/);
+  refused({}, /notes is not a crm\.page\/1 field/, page('board', { notes: leak }));
+  const j = JSON.stringify(CP.pagesJson([{ page: { ...page('board'), notes: leak }, items: [{ ...item('board', '0001'), extra: leak, source: { ...item('board', '0001').source, note: leak } }] }]));
+  assert.ok(!j.includes('jane@example.com') && !j.includes('7946'), 'pagesJson publishes only known fields');
+});
+
+test('P1-2: an address that starts like an agent name is still an address', () => {
+  const r = run(tree([['board', page('board'), [item('board', '0001', { text: 'write to jo@dinis.example.org please' })]]]), { ids: ['board'] });
+  assert.match(r.errors.join(), /text holds an email address/);
+  assert.deepEqual(run(tree([['board', page('board'), [item('board', '0001', { text: 'cl-2.crm.dev@dinis. Then a.crm.dev@SovereignWebsite.dinis, and so on.' })]]]), { ids: ['board'] }).errors, []);
+});
