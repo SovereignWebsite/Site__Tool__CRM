@@ -2089,17 +2089,22 @@ function wireVaultPage() {
 function tasksBoardPage(query) {
   if (!V) return '<h1>Tasks board</h1><p class="muted">Open a vault first.</p>';
   const own = new Set((V.tasks || []).map((t) => t.id)), writable = canEdit();
-  const all = new URLSearchParams(query || '').get('all') === '1';
-  return KB.boardPage(allTasks(), TASK_STAGES, { esc, shortDay, today: today(), all, writable, canMove: (t) => writable && own.has(t.id), title: sectionsFor(MODE === 'demo' ? null : CRM_MANIFEST).find((x) => x.id === 'tasks')?.title || 'Tasks board' });
+  const q = new URLSearchParams(query || ''), all = q.get('all') === '1';
+  const title = sectionsFor(MODE === 'demo' ? null : CRM_MANIFEST).find((x) => x.id === 'tasks')?.title || 'Tasks board';
+  // F17: the List view (issues-style rows, filters and a search) beside the Board.
+  if (q.get('show') === 'list') return KB.listPage(allTasks(), TASK_STAGES, { esc, shortDay, title, writable, filters: { stage: q.get('stage') || 'open', owner: q.get('owner') || '', q: q.get('q') || '' } });
+  return KB.boardPage(allTasks(), TASK_STAGES, { esc, shortDay, today: today(), all, writable, canMove: (t) => writable && own.has(t.id), title });
 }
 // Move a card: only its stage, through editTaskFiles and the confirm step (then Write it: freshen, write, read-back).
 function askMoveTask(id, stage) {
-  const t = allTasks().find((x) => x.id === id); if (!t || t.stage === stage) return;
+  const t = allTasks().find((x) => x.id === id); if (!t || t.stage === stage || !TASK_STAGES.some((s) => s.id === stage)) return; // F16-1: a known stage only
   const name = TASK_STAGES.find((s) => s.id === stage)?.name || stage;
   if (!me()) return askName();
   ask(`Move this task to ${name}?`, () => editTaskFiles(V, id, { stage }, { by: me(), by_id: myPersonId() || '', at: nowIso() }), `<p>${esc(t.title || id)}: ${esc(taskStage(t.stage))} to ${esc(name)}. Nothing else on the task changes.</p>`);
 }
 function wireTasksBoard() {
+  $('#kb-filter')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target; location.hash = KB.listHref({ stage: f.stage.value, owner: f.owner.value, q: f.q.value }); });
+  for (const s of document.querySelectorAll('#kb-filter select')) s.addEventListener('change', () => $('#kb-filter').requestSubmit());
   for (const f of document.querySelectorAll('form.kb-move')) f.addEventListener('submit', (ev) => { ev.preventDefault(); askMoveTask(f.dataset.kbTask, f.querySelector('select').value); });
   let dragged = null;
   for (const c of document.querySelectorAll('[data-kb-drag]')) {
@@ -2109,7 +2114,7 @@ function wireTasksBoard() {
   for (const col of document.querySelectorAll('.kb-col[data-kb-stage]')) {
     col.addEventListener('dragover', (ev) => { if (dragged) { ev.preventDefault(); col.classList.add('kb-over'); } });
     col.addEventListener('dragleave', () => col.classList.remove('kb-over'));
-    col.addEventListener('drop', (ev) => { ev.preventDefault(); col.classList.remove('kb-over'); const id = dragged || ev.dataTransfer?.getData('text/plain'); dragged = null; if (id) askMoveTask(id, col.dataset.kbStage); });
+    col.addEventListener('drop', (ev) => { ev.preventDefault(); col.classList.remove('kb-over'); const id = dragged; dragged = null; if (id) askMoveTask(id, col.dataset.kbStage); }); // F16-1: only a card dragged from this board
   }
 }
 

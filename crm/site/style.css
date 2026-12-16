@@ -783,3 +783,12 @@ details.strand summary { cursor: pointer; }
 /* F15: the Vault page's facts (vault-view.mjs): no browser margin on dd, long values wrap; one column on a phone. */
 .vp-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .vp-facts { grid-template-columns: 1fr; gap: 2px; } .vp-facts dd { margin-bottom: 6px; } }
+/* F17: Board and List tabs, and the List's filters (tasks-board.mjs). */
+.kb-tabs { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid var(--line); }
+.kb-tab { padding: 6px 12px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; text-decoration: none; }
+.kb-tab.here { border-color: var(--line); background: var(--bg); font-weight: 600; margin-bottom: -1px; }
+.kb-filter { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; margin: 8px 0; }
+.kb-filter label { display: grid; gap: 2px; font-size: 13px; }
+.kb-filter input[type=search] { min-width: 0; width: 16em; max-width: 100%; }
+.kb-list td { overflow-wrap: anywhere; }
+@media (max-width: 600px) { .kb-list thead { display: none; } .kb-list tr { display: grid; grid-template-columns: 1fr; padding: 6px 0; border-bottom: 1px solid var(--line); } .kb-list td { border: 0; padding: 2px 0; } }

@@ -67,6 +67,23 @@ function setup() {
     const ax = (await new AxeBuilder({ page: P }).include('#main').analyze()).violations.map((v) => `${v.id} (${v.nodes.length})`);
     check(!ax.length, `${width}: axe finds nothing in #main (${ax.join(', ')})`);
 
+    // F17: the List view
+    await P.click('a.kb-tab:has-text("List")'); await settle(P, '#kb-filter');
+    check(/#\/tasks\?show=list$/.test(await P.evaluate(() => location.hash)), `${width}: the List tab opens ?show=list`);
+    check(await P.locator('.kb-list tbody tr').count() === 4 && /Showing 4 of 5/.test(await P.textContent('#main')), `${width}: the list shows the 4 open tasks of 5`);
+    await P.fill('#kb-filter input[name=q]', 'agenda'); await P.click('#kb-filter button[type=submit]');
+    await P.waitForFunction(() => /q=agenda/.test(location.hash), null, { timeout: 5000 }).catch(() => {}); await settle(P, '#kb-filter');
+    check(await P.locator('.kb-list tbody tr').count() === 1 && await P.locator('.kb-list a[href="#/task/task0002"]').count() === 1, `${width}: a search finds the one task`);
+    await go(P, BASE + '#/tasks?show=list'); await settle(P, '#kb-filter');
+    await P.selectOption('#kb-filter select[name=stage]', 'done');
+    await P.waitForFunction(() => /stage=done/.test(location.hash), null, { timeout: 5000 }).catch(() => {}); await settle(P, '#kb-filter');
+    check(await P.locator('.kb-list tbody tr').count() === 1 && await P.locator('.kb-list a[href="#/task/task0004"]').count() === 1, `${width}: choosing a stage filters at once`);
+    const wideL = await P.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(wideL <= 0, `${width}: the list does not scroll sideways (${wideL} px over)`);
+    const axL = (await new AxeBuilder({ page: P }).include('#main').analyze()).violations.map((v) => `${v.id} (${v.nodes.length})`);
+    check(!axL.length, `${width}: axe finds nothing in the list (${axL.join(', ')})`);
+    await go(P, BASE + '#/tasks'); await settle(P, '.kb');
+
     if (width === 1440) {
       // Move to: Asked -> Working, through the confirm step, written and read back
       await P.selectOption('form[data-kb-task="task0001"] select', 'working');
@@ -86,6 +103,6 @@ function setup() {
     await ctx.close();
   }
   await b.close();
-  console.log(errors.length ? `FAIL: ${errors.join(' | ')}` : 'PASS: browser-tasks-board (menu entry, six columns with counts, cards link and say waits and overdue, Lead board link, no sideways scroll, axe clean at 390, 900, 1440; Move to and drag ask first, the move is written with only the stage changed)');
+  console.log(errors.length ? `FAIL: ${errors.join(' | ')}` : 'PASS: browser-tasks-board (menu entry, six columns with counts, cards link and say waits and overdue, Lead board link, no sideways scroll, axe clean at 390, 900, 1440; Move to and drag ask first, the move is written with only the stage changed; F17 List: tab, open rows, search, stage filter, axe, no sideways scroll)');
   process.exit(errors.length ? 1 : 0);
 })().catch((e) => { console.log('FAILED', e.message); process.exit(1); });

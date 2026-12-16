@@ -41,3 +41,24 @@ test('the page: read-only says so; an empty vault says so; no Move without canMo
   assert.match(rw, /2 tasks, 1 open/);
   assert.equal((rw.match(/class="kb-move"/g) || []).length, 1);
 });
+
+test('F17 list: open first, newest change first; filters by stage, owner and words; escaped; the route keeps only what is set', () => {
+  const tasks = [T('a', 'working', { d: 1, owner: 'Ada (made up)', next_step: 'Call the printer' }), T('b', 'asked', { d: 3, owner: 'Bo (made up)' }), T('c', 'done', { d: 5 }), T('e', 'waiting', { d: 2, title: 'Fix <i>it</i>', waiting_on: 'Venue' })];
+  assert.deepEqual(KB.sortTasks(tasks).map((t) => t.id), ['b', 'e', 'a', 'c']);
+  assert.deepEqual(KB.filterTasks(tasks, { stage: 'open' }).map((t) => t.id).sort(), ['a', 'b', 'e']);
+  assert.deepEqual(KB.filterTasks(tasks, { stage: 'closed' }).map((t) => t.id), ['c']);
+  assert.equal(KB.filterTasks(tasks, { stage: 'all' }).length, 4);
+  assert.deepEqual(KB.filterTasks(tasks, { owner: 'Bo (made up)' }).map((t) => t.id), ['b']);
+  assert.deepEqual(KB.filterTasks(tasks, { q: 'printer CALL' }).map((t) => t.id), ['a']);
+  assert.deepEqual(KB.filterTasks(tasks, { q: 'venue' }).map((t) => t.id), ['e']);
+  const h = KB.listPage(tasks, TASK_STAGES, { esc, filters: {} });
+  assert.match(h, /4 tasks: 3 open, 1 closed/);
+  assert.match(h, /Showing 3 of 4/);
+  assert.match(h, /Fix &lt;i&gt;it&lt;\/i&gt;/);
+  assert.match(h, /aria-current="page" class="kb-tab here">List/);
+  assert.doesNotMatch(h, /href="#\/task\/c"/, 'done is not in the open list');
+  assert.match(KB.listPage(tasks, TASK_STAGES, { esc, filters: { q: 'nothing like it' } }), /No task matches/);
+  assert.equal(KB.listHref({}), '#/tasks?show=list');
+  assert.equal(KB.listHref({ stage: 'done', owner: 'Bo (made up)', q: ' x ' }), '#/tasks?show=list&stage=done&owner=Bo+%28made+up%29&q=x');
+  assert.match(KB.boardPage(tasks, TASK_STAGES, { esc }), /class="kb-tab here">Board/);
+});
