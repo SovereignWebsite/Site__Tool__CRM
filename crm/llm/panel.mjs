@@ -124,7 +124,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     download.hidden = !state.canDownload;
     refresh();
     status.className = 'small ' + (state.ok ? 'ok' : 'warn');
-    status.textContent = llm.headLine ? llm.headLine(state) : state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
+    status.textContent = llm.headLine ? llm.headLine(state, provider) : state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
     why.hidden = !llm.headLine || state.ok; who.hidden = !!llm.headLine && !state.ok; // no model: no "who sees it" line to puzzle over
   }
 

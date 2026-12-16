@@ -115,7 +115,7 @@ const box = (p) => p.evaluate(() => { const m = document.querySelector('main') |
       // With a stand-in for Chrome's built-in model: a question sends the page's own text.
       const C = await load(ctx, url, true, STAND_IN);
       await C.p.click('#ask-toggle');
-      await C.p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status')?.textContent || ''));
+      await C.p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status')?.textContent || '')); // S12's head line (was "Ready.")
       await C.p.fill('#ask-q', 'What is this page about?'); await C.p.click('#ask-go');
       await C.p.waitForSelector('.ask-answers li .ask-label');
       const sent = JSON.stringify(await C.p.evaluate(() => window.__prompts));

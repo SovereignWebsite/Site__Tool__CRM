@@ -69,8 +69,9 @@ function mockVault(llmMode) {
     await p.click('main >> text=Ana Costa');
     await p.waitForFunction(() => window.__crmView && window.__crmView.view === 'person');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
-    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent));
     check(tag, 'says the question goes through the host\'s own LLM', /SG\/Vault host's own LLM/.test(await p.textContent('#ask-who')));
+    check(tag, 'the head line names the host\'s model and says the question leaves this device, never "built into this browser"', /Answers with OpenRouter through the SG\/Vault host: your question and this page's records leave this device/.test(await p.textContent('#ask-status')) && !/built into this browser|on this device\./.test(await p.textContent('#ask-status')));
     const sent = await p.textContent('#ask-sent');
     check(tag, 'shows the count and kinds before the first send', /What is sent with your first question on this page: \d+ records? \(.*person.*\)/.test(sent));
     check(tag, 'nothing sent before Ask', (await p.evaluate(() => window.__llm.calls.length)) === 0);
@@ -99,12 +100,12 @@ function mockVault(llmMode) {
   {
     const p = await open(1200, 'nokey');
     await p.click('#ask-toggle'); await p.waitForFunction(() => /No model is available here/.test(document.querySelector('#ask-status').textContent));
-    check('nokey', 'says no key is set, in plain words, and Ask is off', /No model key is set for this vault/.test(await p.textContent('#ask-status')) && await p.$eval('#ask-go', (x) => x.disabled));
+    check('nokey', 'says no key is set, in plain words; Ask still answers from the page (S12 to S14)', /No model key is set for this vault/.test(await p.textContent('#ask-status')) && /Ask answers by searching this page's records/.test(await p.textContent('#ask-status')) && !/built into this browser/.test(await p.textContent('#ask-status')));
     await p.close();
   }
   {
     const p = await open(1200, 'decline');
-    await p.click('#ask-toggle'); await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.click('#ask-toggle'); await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent));
     await p.fill('#ask-q', 'Summarise'); await p.click('#ask-go');
     await p.waitForFunction(() => /declined/.test(document.querySelector('.ask-text')?.textContent || ''));
     check('decline', 'a declined consent prompt is said plainly', /Not sent: you declined the host's consent prompt/.test(await p.textContent('.ask-text')));
@@ -113,7 +114,7 @@ function mockVault(llmMode) {
   // Confidential vaults (cl-1.crm.vault-app's request, 1 Dec 2026): refused and nothing sent; a vault that does not say is cautioned.
   {
     const p = await open(1200, 'confidential');
-    await p.click('#ask-toggle'); await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.click('#ask-toggle'); await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent));
     check('confidential', 'the view carries confidential: true', await p.evaluate(() => window.__crmView.confidential === true));
     check('confidential', 'Ask is off, and says why', (await p.textContent('#ask-gate')) === 'This vault is marked confidential, so Ask is off. Dinis can change that.' && await p.$eval('#ask-go', (x) => x.disabled) && await p.$eval('#ask-q', (x) => x.disabled));
     await p.evaluate(() => { const q = document.querySelector('#ask-q'); q.disabled = false; q.value = 'Summarise'; document.querySelector('.ask-form').requestSubmit(); });
@@ -123,20 +124,20 @@ function mockVault(llmMode) {
   }
   {
     const p = await open(1200, 'unsaid');
-    await p.click('#ask-toggle'); await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.click('#ask-toggle'); await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent));
     check('unsaid', 'a one-line caution, and Ask still on', /does not say whether it is confidential/.test(await p.textContent('#ask-gate')) && !(await p.$eval('#ask-go', (x) => x.disabled)));
     await p.close();
   }
   {
     const p = await open(1200, 'ok');
-    await p.click('#ask-toggle'); await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.click('#ask-toggle'); await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent));
     check('ok', 'no caution when the vault says confidential: false', await p.$eval('#ask-gate', (x) => x.hidden));
     await p.close();
   }
   {
     const p = await open(1200, 'demo');
-    await p.click('#ask-toggle'); await p.waitForFunction(() => /No model is available here/.test(document.querySelector('#ask-status').textContent));
-    check('demo', 'outside a vault, says only a browser\'s own model can be used', /Open this vault in SG\/Vault/.test(await p.textContent('#ask-status')));
+    await p.click('#ask-toggle'); await p.waitForFunction(() => /Answers by searching|No model is available here/.test(document.querySelector('#ask-status').textContent));
+    check('demo', 'outside a vault, says only a browser\'s own model can be used (under "Why no model here?", since S12 the head line says what answers)', /Open this vault in SG\/Vault/.test(await p.textContent('.ask-why')) && !(await p.$eval('.ask-why', (x) => x.hidden)));
     await p.close();
   }
   console.log('errors:', errs); await b.close(); process.exit(bad || errs.length ? 1 : 0);

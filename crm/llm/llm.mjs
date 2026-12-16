@@ -362,8 +362,12 @@ export function searchLabel(sources) {
 // ---------- Ask without a model, page first (cl-2.crm.sherpa walk 02, S12 and S13; flows D1a and D1b by cl-2.crm.ux gen 3,
 // Site__Agent__UX 117f773 section 11). By cl-2.crm.llm-dev@dinis, 8 Dec 2026. ----------
 // D1a: the one line at the head of Ask that says what answers here. state: the provider's available() result.
-export function headLine(state) {
+// provider: the panel's provider. An off-device one (the vault app's SG/Vault host) is named, never called "built into this
+// browser" (cl-2.crm.llm-dev gen 12, 16 Dec 2026: the vault app's Ask said "on this device" while it sends to OpenRouter).
+export function headLine(state, provider = null) {
+  if (state?.ok && provider?.offDevice) return `Answers with ${provider.label}: your question and this page's records leave this device. Nothing is sent until you press Ask.`;
   if (state?.ok) return 'Answers with the model built into this browser, on this device. Nothing is sent until you press Ask.';
+  if (provider?.offDevice) return `No model is available here: ${state?.reason || 'the host did not say why'} Until then, Ask answers by searching this page's records.`; // the host's own reason (no key, no consent), not the browser's
   if (state?.canDownload) return 'Answers by searching the site\'s data until you download the browser\'s model (below).';
   return 'Answers by searching the site\'s data: this browser has no built-in model.';
 }

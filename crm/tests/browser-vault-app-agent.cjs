@@ -60,7 +60,7 @@ function mockVault(opts) {
   for (const [width, tag] of [[1200, 'wide'], [390, 'phone']]) {
     const p = await open(width, { confidential: false, script: ['{"tool":"crm_summary","args":{},"why":"to see what is here"}', '{"tool":"board","args":{"stage":""}}', '{"answer":"Hello, Owner A. One lead is open: Example Analytics, the deck is due on 3 December."}', '{"tool":"find_person","args":{"name":"ana"}}', '{"answer":"Ana Costa is the CTO at Example Analytics."}', '{"tool":"draft_board_item","args":{"title":"Chase Example Analytics","about":"analytics"},"why":"asked"}', '{"answer":"Proposed: confirm it to get the text to add."}'] });
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
-    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent)); // S12's head line (was "Ready.")
     check(tag, 'the agent is offered, not ticked', await p.$eval('.ask-agent', (x) => !x.hidden) && !(await p.$eval('#ask-agent', (x) => x.checked)));
     check(tag, '"Say hello" is offered, and nothing is sent before it is pressed', await p.$eval('#ask-hello', (x) => !x.hidden) && (await p.evaluate(() => window.__llm.calls.length)) === 0);
     await p.click('#ask-hello');
@@ -104,7 +104,7 @@ function mockVault(opts) {
   {
     const p = await open(1200, { confidential: true, script: ['{"answer":"never"}'] });
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
-    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent)); // S12's head line (was "Ready.")
     check('confidential', 'no "Say hello", Ask off, nothing sent', await p.$eval('#ask-hello', (x) => x.hidden) && await p.$eval('#ask-go', (x) => x.disabled) && (await p.evaluate(() => window.__llm.calls.length)) === 0);
     await p.close();
   }

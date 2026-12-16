@@ -194,6 +194,10 @@ test('D1a: one line says what answers here', () => {
   assert.match(LLM.headLine({ ok: true }), /^Answers with the model built into this browser/);
   assert.match(LLM.headLine({ ok: false, canDownload: true }), /^Answers by searching the site's data until you download/);
   assert.equal(LLM.headLine({ ok: false }), "Answers by searching the site's data: this browser has no built-in model.");
+  // An off-device provider (the vault app's SG/Vault host) is named and never called the browser's own (gen 12, 16 Dec 2026).
+  assert.match(LLM.headLine({ ok: true }, { offDevice: true, label: 'OpenRouter through the SG/Vault host' }), /^Answers with OpenRouter through the SG\/Vault host: your question and this page's records leave this device\. Nothing is sent until you press Ask\.$/);
+  assert.match(LLM.headLine({ ok: true }, { offDevice: false, label: 'this device (Chrome built-in model)' }), /^Answers with the model built into this browser/);
+  assert.equal(LLM.headLine({ ok: false, reason: 'No model key is set for this vault.' }, { offDevice: true, label: 'x' }), 'No model is available here: No model key is set for this vault. Until then, Ask answers by searching this page\'s records.');
 });
 
 test('D1b: the page\'s own records are searched first, decisions by kind', () => {

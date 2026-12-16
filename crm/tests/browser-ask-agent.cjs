@@ -50,9 +50,11 @@ const SCRIPT = [
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await p.addInitScript(STAND_IN, SCRIPT);
     for (const n of ['team', 'decisions', 'repos']) await p.route(`**/data/${n}.json`, (r) => r.fulfill({ path: path.join(__dirname, 'fixtures', `${n}.json`), contentType: 'application/json' }));
+    // R9 (963969a) added /data/requests.json as a fourth source: an empty list, as browser-ask serves it, so no 404.
+    await p.route('**/data/requests.json', (r) => r.fulfill({ body: JSON.stringify({ schema: 'crm.admin.requests/1', requests: [] }), contentType: 'application/json' }));
     await p.goto(BASE + '#/board'); await p.waitForSelector('tbody tr');
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
-    await p.waitForFunction(() => /Ready/.test(document.querySelector('#ask-status').textContent));
+    await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent)); // S12's head line (was "Ready.")
     check(tag, 'the agent is offered, not ticked, and nothing is sent', !(await p.$eval('.ask-agent', (x) => x.hidden)) && !(await p.$eval('#ask-agent', (x) => x.checked)) && !(await p.$eval('#ask-hello', (x) => x.hidden)) && (await p.evaluate(() => window.__prompts.length)) === 0);
     await p.click('#ask-hello');
     await p.waitForFunction(() => /Written by a model with tools/.test(document.querySelector('.ask-agent-turn .ask-label')?.textContent || ''));
