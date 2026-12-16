@@ -1,0 +1,126 @@
+"""Run beside review.html with Python Playwright. Pass replay.html to reproduce the baseline."""
+from pathlib import Path
+import json, os, sys
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parent
+baseline = len(sys.argv) > 1
+page = root / (sys.argv[1] if baseline else "review.html")
+fixture = json.loads(page.read_text().split('id="example">')[1].split('</script>')[0])
+agenda = fixture['files'][fixture['links'][1]['draft']]
+
+
+def go(label):
+    for _ in range(22):
+        if p.evaluate('document.activeElement.innerText') == label:
+            break
+        p.keyboard.press('Tab')
+    else:
+        raise AssertionError((label, p.inner_text('main')))
+    y = p.evaluate('scrollY')
+    p.keyboard.press('Enter')
+    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    return y
+
+
+def returned(label, y):
+    go('← Back')
+    assert p.evaluate('[document.activeElement.innerText,scrollY]') == [label, y]
+
+
+def run(change, action, view='Today'):
+    p.add_init_script('window.record = ' + json.dumps(fixture) + '''
+    window.calls = 0
+    window.syntheticParent = {snapshot: async () => {
+        calls++
+        if (window.offline) throw Error('unavailable')
+        if (window.delay) await new Promise(resolve => window.release = resolve)
+        return structuredClone(record)
+    }}''')
+    p.goto(page.as_uri())
+    p.wait_for_selector('article')
+    go(view)
+    y = go('Open t-0043')
+    assert 'Next · Review lead' in p.inner_text('main')
+    if action == 'mark':
+        z = go('Inspect draft')
+        assert p.inner_text('.paper') == agenda
+    p.evaluate({
+        'dataset': """record.dataset='Harbour'; record.files[record.links[1].draft]='Harbour agenda'""",
+        'revision': """record.links[1].revision='r5'; record.files[record.links[1].draft]='New agenda'""",
+        'offline': 'window.offline=true',
+        'delay': 'window.delay=true',
+        'stable': 'void 0'
+    }[change])
+    go('Inspect draft' if action == 'inspect' else 'Mark as read')
+    calls = p.evaluate('calls')
+    if baseline:
+        assert calls == 1 and p.inner_text('.paper') == agenda
+        if action == 'inspect':
+            go('Mark as read')
+        assert 'Mark as unread' in p.inner_text('main')
+        go('← Back')
+        returned('Open t-0043', y)
+        assert p.locator('i').all_inner_texts() == ['Unread', 'Read']
+        print(width, change, action, 'STALE original marked, only one snapshot')
+        return
+    assert calls == (2 if action == 'inspect' else 3)
+    if change == 'delay':
+        assert not p.is_visible('.paper')
+        go('← Back')
+        p.evaluate('release()')
+        assert not p.is_visible('.paper') and p.evaluate('read.size') == 0
+    elif change == 'stable':
+        assert 'Mark as unread' in p.inner_text('main')
+        returned('Inspect draft', z)
+        returned('Open t-0043', y)
+        assert p.locator('i').all_inner_texts() == ['Unread', 'Read']
+        assert '2 open tasks' in p.inner_text('main')
+    else:
+        assert 'Draft hidden' in p.inner_text('main')
+        assert not p.locator('.paper').count() and p.evaluate('read.size') == 0
+        if change == 'revision' and action == 'mark':
+            p.screenshot(path=f'blocked-{width}.png', full_page=True)
+        if change == 'offline':
+            go('Refresh tasks')
+            assert 'unavailable' in p.inner_text('#notice')
+            p.evaluate('window.offline=false')
+        go('Refresh tasks')
+        assert p.evaluate('document.activeElement.id') == 'open-t-0043'
+        assert p.locator('i').all_inner_texts() == ['Unread', 'Unread']
+        assert '2 open tasks' in p.inner_text('main')
+        go('Open t-0043')
+        go('Inspect draft')
+        assert p.inner_text('.paper') == p.evaluate('record.files[record.links[1].draft]')
+    print(width, view, change, action, 'PASS')
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+    print('Chromium', browser.version)
+    for width in [390, 1366]:
+        cases = [(c, a, 'Today') for c in ['dataset', 'revision', 'offline']
+                 for a in ['inspect', 'mark']]
+        if not baseline:
+            cases += [('stable', 'mark', v) for v in ['Today', 'Board', 'Organisation']]
+            cases += [('delay', a, 'Today') for a in ['inspect', 'mark']]
+        for case in cases:
+            p = browser.new_page(viewport=dict(width=width, height=844 if width == 390 else 900))
+            p.set_default_timeout(1800)
+            run(*case)
+            p.close()
+    if not baseline:
+        for width in (320, 390, 1366):
+            p = browser.new_page(viewport=dict(width=width, height=844))
+            p.goto(page.as_uri())
+            go('Open t-0043')
+            p.locator('select').focus()
+            p.keyboard.press('ArrowDown')
+            go('Inspect draft')
+            assert 'Draft hidden' in p.inner_text('main')
+            go('Refresh tasks')
+            go('Open t-0043')
+            go('Inspect draft')
+            assert 'harbour schedule' in p.inner_text('.paper')
+            print(width, 'standalone dataset switch PASS')
+            p.close()
