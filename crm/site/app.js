@@ -12,6 +12,8 @@ import { keyKind, openVault, readAll, readWithCopy, merge, whyNotWritable, write
 import * as STALE from './stale.mjs'; // no silent overwrite: the vault is checked before each write (R17 S4)
 import * as WR from './writeresult.mjs'; // whether a write went through, said where it was pressed (Dinis, 8 Dec)
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
+import * as AD from './admin-view.mjs'; // F1(a): the Admin page, the vault mappings
+import { allDebriefs as allDebriefs_, debriefDays as debriefDays_ } from './debriefs.mjs';
 import * as VP from './vault-view.mjs'; // F15: the Vault page
 import * as KB from './tasks-board.mjs'; // F16: the Tasks board
 import * as CACHE from './vault-cache.mjs'; // C1: this browser's sealed copy of a remembered vault, so a reload does not read it all again
@@ -1976,7 +1978,7 @@ function wireActions() {
 // Where you have been (Dinis Cruz, 1 Dec 2026: "breadcrumbs or even where I was, like trail ... I arrive here from the
 // contacts ... but the only link back is to the lead board"). Kept for this tab only (sessionStorage), never sent.
 const TRAIL_KEY = 'crm.trail', TRAIL_MAX = 8;
-const PAGE_TITLES = { decisions: 'Decisions', welcome: 'Welcome', for: 'For you', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', tasks: 'Tasks board', vault: 'Vault', initiatives: 'Initiatives', me: 'You', open: 'Open with a vault key', draft: 'Draft', create: 'Make a vault' };
+const PAGE_TITLES = { decisions: 'Decisions', welcome: 'Welcome', for: 'For you', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', tasks: 'Tasks board', vault: 'Vault', admin: 'Admin', initiatives: 'Initiatives', me: 'You', open: 'Open with a vault key', draft: 'Draft', create: 'Make a vault' };
 function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
 function pageTitle(page, id, query) {
   if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
@@ -2073,6 +2075,14 @@ function boardItemsSections() {
   <p><a class="button quiet" href="#/decisions">${dec.length > 3 ? `All ${dec.length} on Decisions` : 'Open Decisions'}</a></p></section>` : ''}`;
 }
 function board() { return (design() === 'board' ? boardColumns() : boardTable()) + boardItemsSections(); }
+// F1(a): the Admin page (#/admin, admin-view.mjs): the vaults this browser keeps, the open vault's links, where its files live,
+// and its days. Read only; never a key.
+async function adminDetailsPage() {
+  if (!V) return '<h1>Admin</h1><p class="muted">Open a vault first.</p>';
+  const demo = MODE === 'demo', list = demo ? [] : await ME.vaults().catch(() => []);
+  const deb = allDebriefs_(V), days = debriefDays_(V).map((day) => ({ day, people: [...new Set(deb.filter((d) => d.date === day && d.kind === 'person').map((d) => d.slug))] }));
+  return AD.adminPage({ esc, demo, vaultName: VAULT_NAME, vaultId: VAULT_ID || '', manifest: CRM_MANIFEST, holders: V.holders, browserVaults: list.map((b) => ({ id: b.id, name: b.name, role: b.role })), paths: Object.keys(FILES || {}), days, events: EV.gatherings(V) });
+}
 // F15: the Vault page (#/vault, vault-view.mjs): the open vault's details, read only; never a key.
 function vaultDetailsPage() {
   if (!V) return '<h1>Vault</h1><p class="muted">Open a vault first.</p>';
@@ -2400,7 +2410,7 @@ async function agentView(page, query, kind) {
 const agentViewLinks = (page) => ((VIEW_PAGES.includes(page) || AGENT_ONLY(page)) && !NO_HUMAN_PAGE.includes(page) ? `<p class="agent-view-links muted small">For agents: this page as <a href="#/${page}?view=agent">JSON</a> or <a href="#/${page}?view=md">Markdown</a>.</p>` : '');
 
 // The pages a route can name; anything else is "That page is not here", never a silent Lead board.
-const KNOWN_PAGES = ['', 'today', 'open', 'welcome', 'decisions', 'company', 'decision', 'task', 'create', 'initiatives', 'initiative', 'draft', 'threads', 'import', 'me', 'follow-ups', 'contacts', 'people', 'hot', 'outbox', 'for', 'board', 'events', 'event', 'debriefs', 'debrief', 'person', 'thread', 'search', 'home', 'tasks', 'vault'];
+const KNOWN_PAGES = ['', 'today', 'open', 'welcome', 'decisions', 'company', 'decision', 'task', 'create', 'initiatives', 'initiative', 'draft', 'threads', 'import', 'me', 'follow-ups', 'contacts', 'people', 'hot', 'outbox', 'for', 'board', 'events', 'event', 'debriefs', 'debrief', 'person', 'thread', 'search', 'home', 'tasks', 'vault', 'admin'];
 const knownPage = (page) => KNOWN_PAGES.includes(page || '') || AV.AGENT_PAGES.includes(page) || NO_HUMAN_PAGE.includes(page);
 const notHerePage = (path) => { const shown = path.length > 40 ? path.slice(0, 39) + '…' : path;
   return `<h1>That page is not here</h1>
@@ -2433,7 +2443,7 @@ async function route() {
   if (page && demoMemberOn()) { const st = dmStore(); if (st && page !== 'me') FV.noteSeen(st, DM_SEEN, 'visited', '#' + path); }
   else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'tasks' ? tasksBoardPage(query) : page === 'vault' ? vaultDetailsPage() : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'home' ? (V ? HV.homePage(V, { name: VAULT_NAME, recent: (() => { const r = dashboard(CV(), NOW, { me: me() }).recent.slice(0, 5); return r.length ? recentList(r) : ''; })() }) : '<h1>Home</h1><p class="muted">Open a vault first.</p>') : page === 'search' ? (V ? SV.searchPage(V, new URLSearchParams(query || '').get('q') || '', { dayName: (d) => DBV.dayName(V, d) }) : '<h1>Search</h1><p class="muted">Open a vault first.</p>') : page === 'thread' ? (V ? PV.threadPage(V, safeDecode(id || '')) : '<h1>Thread</h1><p class="muted">Open a vault first.</p>') : page === 'person' ? (V ? PV.personPage(V, safeDecode(id || ''), { write: personWriteBox(safeDecode(id || '')), gmail: GMAIL_TOOL }) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
+  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'tasks' ? tasksBoardPage(query) : page === 'vault' ? vaultDetailsPage() : page === 'admin' ? await adminDetailsPage() : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'home' ? (V ? HV.homePage(V, { name: VAULT_NAME, recent: (() => { const r = dashboard(CV(), NOW, { me: me() }).recent.slice(0, 5); return r.length ? recentList(r) : ''; })() }) : '<h1>Home</h1><p class="muted">Open a vault first.</p>') : page === 'search' ? (V ? SV.searchPage(V, new URLSearchParams(query || '').get('q') || '', { dayName: (d) => DBV.dayName(V, d) }) : '<h1>Search</h1><p class="muted">Open a vault first.</p>') : page === 'thread' ? (V ? PV.threadPage(V, safeDecode(id || '')) : '<h1>Thread</h1><p class="muted">Open a vault first.</p>') : page === 'person' ? (V ? PV.personPage(V, safeDecode(id || ''), { write: personWriteBox(safeDecode(id || '')), gmail: GMAIL_TOOL }) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
   setHTML($('#main'), newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : ''));
   if (PENDING && !$('#pending')) ($('#main h1') ? addHTML($('#main h1'), 'afterend', pendingAway()) : addHTML($('#main'), 'afterbegin', pendingAway()));
   // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).

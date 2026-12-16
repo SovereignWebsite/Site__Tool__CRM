@@ -61,9 +61,19 @@ function setup() {
     await P.click('#vp-reread');
     await P.waitForFunction(() => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
     check(/Vault: Vault page \(made up\)/.test(await P.textContent('main h1')), `${width}: Read again stays on the Vault page`);
+    // F1(a): the Admin page, from More
+    check(menu.some(([tx, h]) => tx === 'Admin' && h === '#/admin'), `${width}: More has Admin`);
+    await go(P, BASE + '#/admin'); await settle(P, '#ad-where');
+    const adm = await P.textContent('#main');
+    check(/Vault page \(made up\)\s*/.test(adm) && /open now/.test(adm) && /manifest\.json|\(top\)/.test(adm) && /the vault manifest/.test(adm), `${width}: Admin lists this browser's vaults (open one marked) and where files live`);
+    check(!(await P.content()).includes(made.secret), `${width}: no vault key on the Admin page`);
+    const axA = (await new AxeBuilder({ page: P }).include('#main').analyze()).violations.map((v) => `${v.id} (${v.nodes.length})`);
+    check(!axA.length, `${width}: axe finds nothing on Admin (${axA.join(', ')})`);
+    const wideA = await P.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(wideA <= 0, `${width}: Admin does not scroll sideways (${wideA} px over)`);
     await ctx.close();
   }
   await b.close();
-  console.log(errors.length ? `FAIL: ${errors.join(' | ')}` : 'PASS: browser-vault-page (demo says made up; More has Vault; name, id, owner, access, counts; no key in the page; Open in the vault app the F6 way; Read again; axe, no sideways scroll; 390 and 1440)');
+  console.log(errors.length ? `FAIL: ${errors.join(' | ')}` : 'PASS: browser-vault-page (demo says made up; More has Vault; name, id, owner, access, counts; no key in the page; Open in the vault app the F6 way; Read again; axe, no sideways scroll; F1(a) Admin: vaults, open one marked, where files live, no key, axe; 390 and 1440)');
   process.exit(errors.length ? 1 : 0);
 })().catch((e) => { console.log('FAILED', e.message.replace(/sgit_\w+_[0-9a-z]{16,}/g, '[MASKED]')); process.exit(1); });

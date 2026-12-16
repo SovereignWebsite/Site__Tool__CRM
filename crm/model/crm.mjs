@@ -275,7 +275,7 @@ export const SECTIONS = [
   { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' },
   { id: 'outbox', title: 'Outbox' }, { id: 'import', title: 'Import' }, { id: 'threads', title: 'Unlinked threads' },
   { id: 'inbox', title: 'Inbox' }, { id: 'calendar', title: 'Calendar' }, { id: 'drive', title: 'Drive' }, { id: 'files', title: 'Files' },
-  { id: 'decisions', title: 'Decisions' }, { id: 'events', title: 'Events' }, { id: 'tasks', title: 'Tasks board' }, { id: 'vault', title: 'Vault' }, // F16: #/tasks; F15: #/vault
+  { id: 'decisions', title: 'Decisions' }, { id: 'events', title: 'Events' }, { id: 'tasks', title: 'Tasks board' }, { id: 'vault', title: 'Vault' }, { id: 'admin', title: 'Admin' }, // F16: #/tasks; F15: #/vault; F1(a): #/admin
 ];
 export const DEFAULT_SECTIONS = ['today', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads'];
 const SECTION_TITLE = new Map(SECTIONS.map((x) => [x.id, x.title]));
@@ -2802,7 +2802,7 @@ export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-
 const VIEWS_ELSEWHERE = {};
 export function registerPageView(page, fn) { VIEWS_ELSEWHERE[page] = fn; }
 // Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
-export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', vault: "the open vault's own details: an agent reads manifest.json and crm/holders.json", inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
+export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', vault: "the open vault's own details: an agent reads manifest.json and crm/holders.json", admin: "where the vault's files live and how its days map: an agent reads the vault's own paths", inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
 // The agent view leads with what the human page says in one line, and lists what can be done there (cl-1.crm.sherpa's
 // agent-view walk, via cl-1.conductor.crm, 1 Dec 2026). summary: { line, counts, next: { label, id } | null }, worked out
 // from the view's own data, so it cannot say anything the page does not. actions: [{ id, label, who, writes, via }]:

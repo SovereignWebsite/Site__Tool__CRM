@@ -89,7 +89,8 @@
               "decisions",
               "events",
               "tasks",
-              "vault"
+              "vault",
+              "admin"
             ]
           },
           "title": {
