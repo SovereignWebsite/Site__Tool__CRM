@@ -42,7 +42,9 @@ export function compare(built, app) {
 export function sync(built, app) {
   mkdirSync(app, { recursive: true });
   const { changed, missing, extra } = compare(built, app);
-  for (const p of [...missing, ...changed, 'version.json', 'pki.js'].filter((p, i, a) => a.indexOf(p) === i && existsSync(join(built, p)))) { mkdirSync(dirname(join(app, p)), { recursive: true }); writeFileSync(join(app, p), readFileSync(join(built, p))); }
+  // Only what differs: a file whose only change is the commit stamp is left as it is, so two rows synced on different
+  // commits do not clash over version.json and pki.js (Pages writes the real stamp at deploy).
+  for (const p of [...missing, ...changed]) { mkdirSync(dirname(join(app, p)), { recursive: true }); writeFileSync(join(app, p), readFileSync(join(built, p))); }
   for (const p of extra) unlinkSync(join(app, p));
   const prune = (d) => { for (const x of readdirSync(d, { withFileTypes: true })) if (x.isDirectory()) { prune(join(d, x.name)); if (!readdirSync(join(d, x.name)).length) rmdirSync(join(d, x.name)); } };
   prune(app);
