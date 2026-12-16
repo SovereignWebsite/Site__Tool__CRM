@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..'), SCHEMAS = join(ROOT, 'crm', 'model', 'schemas');
 const schemas = Object.fromEntries(readdirSync(SCHEMAS).filter((n) => n.endsWith('.json')).map((n) => { const s = JSON.parse(readFileSync(join(SCHEMAS, n), 'utf8')); return [s.title, s]; }));
 // Schema names used in the project but outside the ontology so far: agent files, admin pages, the twin, the vault app's demo.
-const KNOWN_OUTSIDE = ['crm.agent/1', 'crm.admin.team/1', 'crm.vault-app.demo/1', 'crm.proposal/1', 'demo.twin/1', 'crm.experiments/1'];  // crm.experiments/1: the site's own list of experiments (crm/site/experiments.json, R13), not a vault record
+const KNOWN_OUTSIDE = ['crm.agent/1', 'crm.admin.team/1', 'crm.vault-app.demo/1', 'crm.proposal/1', 'demo.twin/1', 'crm.experiments/1', 'crm.page-feedback/1'];  // crm.experiments/1: the site's own list of experiments (crm/site/experiments.json, R13), not a vault record; crm.page-feedback/1: P2b's words about a page, written only to the feedback vault (crm/site/page-feedback.mjs), never to a CRM vault
 const known = new Set([...Object.keys(schemas), ...Object.values(schemas).flatMap((s) => s['x-crm'].read_as_same), ...KNOWN_OUTSIDE]);
 
 // Every time a record says something happened (fields named at or *_at), with its field path, two levels deep. A deadline

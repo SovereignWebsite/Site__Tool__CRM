@@ -31,6 +31,8 @@ import * as DR from './drawers.mjs'; // Ask and Feedback: one right-hand drawer 
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
 import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, editCommentFiles, deleteRecordFiles, restoreRecordFiles, claimCommentFiles, goneRecord } from './crm.mjs';
 import * as AB from './about-page.mjs'; // P2a: About this page, and Admin's Pages, from /data/pages.json
+import * as PF from './page-feedback.mjs'; // P2b: the feedback box in About this page (crm.security 47423cf)
+import { FEEDBACK_VAULT_ID } from './feedback-vault.mjs'; // P2b Q1: the one vault it writes to, a constant here
 import * as RO from './reach-out.mjs'; // F9: one reach-out decision per lead, on the Lead board and Today
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
@@ -2113,8 +2115,63 @@ async function drawAbout() {
   const page = (location.hash.slice(1).split('?')[0].split('#')[0].split('/')[1]) || 'today', data = await pagesData();
   const p = AB.byId(data, AB.pageIdFor(page, (data?.pages || []).map((x) => x.id)));
   setHTML(el, `<div class="ask-head"><h2 id="about-h" tabindex="-1">About this page${p ? `: ${esc(p.title)}` : ''}</h2><button type="button" class="quiet small" id="about-close">Close</button></div>
-    ${data ? AB.aboutHtml(p, { esc }) : '<p class="muted">The pages list is not in this build.</p>'}`);
+    ${data ? AB.aboutHtml(p, { esc }) : '<p class="muted">The pages list is not in this build.</p>'}<div id="pf-slot"></div>`);
   $('#about-close')?.addEventListener('click', closeAbout);
+  if (p) { if (PF_.page !== p.id) PF_ = { page: p.id, title: p.title, state: 'start', why: '', keep: '' }; drawPf(); }
+}
+// P2b: the feedback box (page-feedback.mjs). Nothing is opened until "Write about this page" is pressed; then the box is
+// offered only where this browser keeps the feedback vault's key and is its owner (ownsVault on that vault's manifest).
+// It opens its own handle on FEEDBACK_VAULT_ID and writes there only: never CRMV, the vault open on the page (B-2).
+let PF_ = { page: null, title: '', state: 'start', why: '', keep: '' }, PF_W = null, PF_BUSY = false;
+function drawPf() {
+  const slot = $('#pf-slot'); if (!slot) return;
+  setHTML(slot, PF.sectionHtml({ esc, state: PF_.state, why: PF_.why, keep: PF_.keep, pageTitle: PF_.title }));
+  $('#pf-check')?.addEventListener('click', async (ev) => {
+    ev.target.disabled = true; const st = $('#pf-status'); if (st) st.textContent = 'Checking whether this browser writes to the feedback vault…';
+    let o; try { o = await pfOffer(); } catch (e) { o = { ok: false, why: `The feedback vault could not be read: ${String(e.message || e).slice(0, 160)}` }; }
+    PF_.state = o.ok ? 'box' : 'no'; PF_.why = o.why || ''; drawPf(); $(o.ok ? '#pf-text' : '#pf-why')?.focus?.();
+  });
+  $('#pf-text')?.addEventListener('input', (ev) => { PF_.keep = ev.target.value; $('#pf-count').textContent = PF.countLine(PF_.keep); $('#pf-form button[type=submit]').disabled = !PF.canSend(PF_.keep); });
+  $('#pf-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const st = $('#pf-status'); PF_.keep = $('#pf-text').value;
+    try {
+      const known = ((await pagesData())?.pages || []).map((x) => x.id), mine = await ME.mySigner();
+      let version = 'unknown'; try { version = (await (await fetch('version.json', { cache: 'no-cache' })).json()).commit; } catch {}
+      const { path, record } = PF.feedbackFile({ page: PF_.page, known, text: PF_.keep, at: nowIso(), id: PF.feedbackId(), signer: mine?.fp, version });
+      st.className = 'muted small'; st.textContent = 'Signing with this browser\'s key…';
+      const signed = await ME.signRecord(record);
+      setHTML($('#pf-slot'), PF.confirmHtml(signed, path, { esc })); $('#pf-confirm pre')?.focus();
+      $('#pf-back').addEventListener('click', () => { PF_.state = 'box'; drawPf(); $('#pf-text')?.focus(); });
+      $('#pf-send').addEventListener('click', (e2) => pfSend(e2.target, signed, path));
+    } catch (e) { st.className = 'warn'; st.textContent = PF.failLine(e.message); }
+  });
+}
+async function pfOffer() {
+  const held = (await ME.vaults()).some((v) => v.id === FEEDBACK_VAULT_ID), mine = await ME.mySigner();
+  if (!held || !mine) return PF.offer({ held, signer: !!mine });
+  const key = await ME.vaultKey(FEEDBACK_VAULT_ID);
+  if (!key || String(key).trim().split(':').pop() !== FEEDBACK_VAULT_ID) return PF.offer({ held: false });
+  const vault = await openVault(key), m = (await readBack(vault, [{ path: 'manifest.json' }]))['manifest.json'];
+  let manifest = null; try { manifest = typeof m === 'string' ? JSON.parse(m) : null; } catch { manifest = null; }
+  const owns = await ME.ownsVault(manifest, FEEDBACK_VAULT_ID).catch(() => null), token = TOKEN || await ME.savedToken().catch(() => '');
+  const o = PF.offer({ held, signer: true, writable: !!vault.writable, owns, token: !!token });
+  PF_W = o.ok ? { vault, token } : null;
+  return o;
+}
+// One write per press: freshen, refuse if a file is there, write the one new file, read it back.
+async function pfSend(btn, signed, path) {
+  if (PF_BUSY || !PF_W) return; PF_BUSY = true; btn.disabled = true;
+  const st = $('#pf-status'), text = PF.fileText(signed), { vault, token } = PF_W;
+  try {
+    st.textContent = 'Sending…';
+    await freshen(vault, [path], token);
+    if ((await readBack(vault, [{ path }]))[path] !== null) throw new Error('a file is already at that place');
+    await writeFiles(vault, token, [{ path, text }]);
+    if ((await readBack(vault, [{ path }]))[path] !== text) throw new Error('it did not read back the same from the feedback vault');
+    PF_ = { ...PF_, state: 'box', keep: '' }; drawPf();
+    const s2 = $('#pf-status'); s2.className = 'small muted'; s2.textContent = PF.doneLine(signed);
+  } catch (e) { PF_.state = 'box'; drawPf(); const s2 = $('#pf-status'); s2.className = 'warn'; s2.textContent = PF.failLine(e.message); }
+  finally { PF_BUSY = false; }
 }
 function closeAbout() { const el = $('#about'); if (!el || el.hidden) return; el.hidden = true; DR.drawerClosed('about'); $('#about-toggle')?.setAttribute('aria-expanded', 'false'); $('#about-toggle')?.focus(); }
 async function openAbout() {
