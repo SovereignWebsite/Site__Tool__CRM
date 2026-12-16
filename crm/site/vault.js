@@ -5,6 +5,7 @@
 // to remember them, and then only sealed to this browser's own key (pki.js keep/recall).
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import { WRITABLE_SCHEMAS } from './crm.mjs';
+import * as CACHE from './vault-cache.mjs'; // C1: this browser's sealed copy of a vault
 import { UNREAD } from './writeresult.mjs'; // PR #4 review: a read that fails is unknown, never "not there"
 
 export const ENDPOINT = 'https://dev.send.sgraph.ai';
@@ -52,7 +53,9 @@ async function inPool(items, pool, fn) {
 // the same reads go one object a request, pooled. The map's order is the depth-first walk's, as before.
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026.
 const BATCH = 50; // the vault service's batch size, as the library chunks it
-export async function readAll(vault, { limit = 20000, onProgress, pool = 12, batches = 4 } = {}) {
+// C1 (vault-cache.mjs): `reuse` is this browser's copy, { files, blobs }: a file whose blob id is unchanged is taken from it, not
+// read; `blobsOut` receives each file's blob id, for the next copy.
+export async function readAll(vault, { limit = 20000, onProgress, pool = 12, batches = 4, reuse = null, blobsOut = null } = {}) {
   const dec = new TextDecoder();
   const store = vault._objectStore && typeof vault._objectStore.batchLoad === 'function' ? vault._objectStore : null;
   const node = (path) => { try { return typeof vault._findNode === 'function' ? vault._findNode(path) : null; } catch { return null; } };
@@ -82,14 +85,18 @@ export async function readAll(vault, { limit = 20000, onProgress, pool = 12, bat
       if (e.type === 'folder') { walk(child); continue; }
       if (!TEXT.test(e.name)) continue;
       if (want.length >= limit) throw new Error(`more than ${limit} files: open a smaller vault`);
-      want.push({ folder: path, name: e.name, key: child.slice(1) });
+      const key = child.slice(1), blob = node(path)?.children?.[e.name]?.blob_id || null;
+      if (blobsOut && blob) blobsOut[key] = blob;
+      const kept = blob && reuse?.blobs?.[key] === blob && typeof reuse.files?.[key] === 'string' ? reuse.files[key] : null;
+      want.push({ folder: path, name: e.name, key, kept });
     }
   })('/');
   // 3. their blobs (large ones are left to getFile's own path), then the reads
-  await prefetch(want.map((w) => node(w.folder)?.children?.[w.name]).filter((f) => f && f.blob_id && (f.size || 0) <= 4 * 1024 * 1024).map((f) => f.blob_id));
+  await prefetch(want.filter((w) => w.kept == null).map((w) => node(w.folder)?.children?.[w.name]).filter((f) => f && f.blob_id && (f.size || 0) <= 4 * 1024 * 1024).map((f) => f.blob_id));
   const texts = new Array(want.length);
   let done = 0;
   await inPool(want, pool, async (w, i) => {
+    if (w.kept != null) { texts[i] = w.kept; return; }
     const bytes = await vault.getFile(w.folder, w.name);
     texts[i] = typeof bytes === 'string' ? bytes : dec.decode(bytes);
     if (onProgress && ++done % 25 === 0) onProgress(done);
@@ -97,6 +104,18 @@ export async function readAll(vault, { limit = 20000, onProgress, pool = 12, bat
   const out = {};
   want.forEach((w, i) => { out[w.key] = texts[i]; });
   return out;
+}
+
+// C1: read a vault through this browser's copy (vault-cache.mjs). The head was read live by openVault; the copy is used
+// whole only when it was made at that same head, else only the changed files are read. `store` null: a full read, as before.
+// Returns { files, blobs, head, how: 'copy' | 'changes' | 'full' }; the caller decides whether to keep a new copy.
+export async function readWithCopy(vault, vaultId, { store = null, onProgress, load = CACHE.load } = {}) {
+  const head = typeof vault?._headCommitId === 'string' ? vault._headCommitId : null;
+  const copy = store && head ? await load(store, vaultId).catch(() => null) : null;
+  if (copy && copy.head === head) return { files: copy.files, blobs: copy.blobs, head, how: 'copy' };
+  const blobs = {};
+  const files = await readAll(vault, { onProgress, reuse: copy, blobsOut: blobs });
+  return { files, blobs, head, how: copy ? 'changes' : 'full' };
 }
 
 // A CRM vault and, if its records point at a separate mail twin, that twin: merged into one map

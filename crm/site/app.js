@@ -8,10 +8,11 @@ import { nextForYou, challengedDecisions, decisionFor, answerFiles, decisionGrap
 import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
 import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, gmailMeta, sentOnDay, emailBasis, basisFile, draftBasisProblems, BASIS_MAX, DAY } from './crm.mjs';
 import { messageOf, problems as gmailProblems, MAX_PER_DAY } from './gmail-send.js'; // the Gmail tool's sending rules, unedited (crm/vendor/gmail-send/)
-import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, readBack, freshen, createCrmVault } from './vault.js';
+import { keyKind, openVault, readAll, readWithCopy, merge, whyNotWritable, writeFiles, readBack, freshen, createCrmVault } from './vault.js';
 import * as STALE from './stale.mjs'; // no silent overwrite: the vault is checked before each write (R17 S4)
 import * as WR from './writeresult.mjs'; // whether a write went through, said where it was pressed (Dinis, 8 Dec)
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
+import * as CACHE from './vault-cache.mjs'; // C1: this browser's sealed copy of a remembered vault, so a reload does not read it all again
 import * as ME from './me.js';
 import * as OBS from './observe.js'; // the observability lane (crm.event/1): on in demo, off for real users (see observe.js)
 import { isZip, unzip, safeName, MAX_FILE } from './unzip.mjs';
@@ -121,12 +122,17 @@ async function loadDemo() {
 // only if `remember` is set, sealed to this browser's own key.
 async function loadVault(crmKey, twinKey, remember, status, token = '', where = null) { // where: 'browser' when the caller passes the saved token (R2-2 line)
   status('Opening the CRM vault…');
+  // C1: a vault this browser remembers (ticked now, or the one it keeps) is read through its sealed copy; any other in full.
+  const store = copyStore(), keepCrm = !!store && (remember || await rememberedHere('vault:crm', crmKey));
   const crmVault = await openVault(crmKey);
-  const crmFiles = await readAll(crmVault, { onProgress: (n) => status(`Reading the CRM vault: ${n} files…`) });
-  let twinFiles = null;
+  const crmRead = await readWithCopy(crmVault, idOf(crmKey), { store: keepCrm ? store : null, onProgress: (n) => status(`Reading the CRM vault: ${n} files…`) });
+  const crmFiles = crmRead.files;
+  let twinFiles = null, twinRead = null;
   if (twinKey) {
     status('Opening the mail twin…');
-    twinFiles = await readAll(await openVault(twinKey), { onProgress: (n) => status(`Reading the mail twin: ${n} files…`) });
+    const keepTwin = !!store && (remember || await rememberedHere('vault:twin', twinKey));
+    twinRead = await readWithCopy(await openVault(twinKey), idOf(twinKey), { store: keepTwin ? store : null, onProgress: (n) => status(`Reading the mail twin: ${n} files…`) });
+    twinRead.keep = keepTwin; twinFiles = twinRead.files;
   }
   const m = merge(crmFiles, twinFiles);
   const want = m.crmManifest?.twin?.vault;
@@ -144,6 +150,9 @@ async function loadVault(crmKey, twinKey, remember, status, token = '', where = 
   }
   // A vault marked confidential asks for the passkey every time (org-task0035); others were unlocked once for the session.
   if (m.crmManifest?.confidential === true) await ME.unlock({ step: true });
+  keepCopies(m.crmManifest, [[idOf(crmKey), crmRead, keepCrm], ...(twinRead ? [[idOf(twinKey), twinRead, twinRead.keep]] : [])], store); // not awaited
+  const hows = [crmRead, twinRead].filter(Boolean).map((r) => r.how); // any full read: no line; else a copy, with or without changes
+  READ_LINE = hows.includes('full') ? '' : CACHE.readLine(hows.includes('changes') ? 'changes' : 'copy', new Date());
   // No token given: the one kept sealed to this browser, if any, so a write does not ask again (token.mjs).
   TOKEN_WHERE = where || (token && !remember ? 'tab' : 'browser'); // typed now and not kept: this tab only (R2-2's line says which; J-1)
   if (!token) token = await ME.savedToken().catch(() => '');
@@ -157,7 +166,20 @@ async function loadVault(crmKey, twinKey, remember, status, token = '', where = 
   OWNS = await ME.ownsVault(m.crmManifest, VAULT_ID).catch(() => null); // who reads as the owner (vault-app's rule)
   if (!synthetic) rememberKeys(v, VAULT_NAME); // not awaited: the vault opens at once
   setMode('vault', 'Your vault' + (synthetic ? ' (synthetic)' : ''), synthetic);
+  const foot = $('#foot-vault'); if (foot && READ_LINE) foot.textContent += ' ' + READ_LINE; // C1: never a silent copy
   OBS.record('vault-opened', { page: 'today' }); // off for real users until Dinis answers org-dec00044 (observe.js)
+}
+// C1: the copies (vault-cache.mjs). Kept only for a remembered vault, never a confidential one; the demo never comes here.
+let READ_LINE = '';
+const copyStore = () => { try { return typeof indexedDB === 'undefined' ? null : CACHE.idbStore(); } catch { return null; } };
+async function rememberedHere(name, key) { try { const id = await existingIdentity(); return !!id && (await recall(id, name)) === key; } catch { return false; } }
+function keepCopies(manifest, reads, store) {
+  if (!store) return;
+  for (const [vaultId, r, remembered] of reads) {
+    const why = CACHE.whyNoCopy({ remembered, demo: false, manifest });
+    const done = why ? CACHE.clear(store, vaultId) : r.how === 'copy' ? null : CACHE.save(store, { vaultId, head: r.head, files: r.files, blobs: r.blobs });
+    done?.catch?.(() => {}); // a copy that cannot be kept only means the next open reads the vault in full
+  }
 }
 // Keys this browser has seen (Dinis, about 15:35 UTC 2 Dec 2026; design's 15:45 spec): each vault opened here adds its
 // verified keys (public keys, names, which vault) to one list kept locked to this browser's key, so Share it can offer
@@ -232,7 +254,7 @@ function wireOpen() {
       go(await recall(id, 'vault:crm'), await recall(id, 'vault:twin'), false, (await recall(id, 'token:sg-send')) || '', 'browser');
     } catch (e) { status('Could not open: ' + e.message, true); }
   });
-  $('#forget')?.addEventListener('click', async () => { await forget('vault:crm'); await forget('vault:twin'); await forget('token:sg-send'); route(); });
+  $('#forget')?.addEventListener('click', async () => { await forget('vault:crm'); await forget('vault:twin'); await forget('token:sg-send'); const s = copyStore(); if (s) await CACHE.clear(s).catch(() => {}); route(); }); // C1: and every vault copy
   $('#create')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const st = (t, bad) => { $('#c-status').textContent = t; $('#c-status').className = bad ? 'warn' : 'muted'; };
