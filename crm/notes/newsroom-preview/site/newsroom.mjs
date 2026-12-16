@@ -1,4 +1,4 @@
-import { stories, queue, revision } from './newsroom-model.mjs'
+import { stories, queue, revision, contacts, personId, resolveTask } from './newsroom-model.mjs'
 
 const $ = selector => document.querySelector(selector)
 const main = $('main')
@@ -38,7 +38,7 @@ const state = s => completed.has(s.id) ? 'Completed' : s.due ? 'Due ' + s.due : 
 const latest = s => s.messages.at(-1)
 const row = (s, route = 'thread/' + s.id) => link(el('div', 'row', badge(s),
   el('span', '', el('strong', '', s.name), el('br',''), s.company),
-  el('span', '', s.title), el('b', completed.has(s.id) || !s.due ? 'tag' : 'due', state(s))), route, "rowlink")
+  el('span', '', s.title, el('br',''), el('small','',read.has(revision(s)) ? 'Read' : 'Unread')), el('b', completed.has(s.id) || !s.due ? 'tag' : 'due', state(s))), route, "rowlink")
 function readButton(s) {
   const key = revision(s)
   return button(read.has(key) ? 'Mark as unread' : 'Mark as read', event => {
@@ -53,6 +53,7 @@ function briefing() {
   main.append(el('div', 'tag', 'Wednesday 16 December 2026 · 09:10 London'),
     el('h1', '', 'Good morning, Dinis.'),
     el('p', 'intro', count ? count + (count === 1 ? ' reply' : ' replies') + ' due today. Next by ' + lead.due + '.' : 'All replies complete for today.'))
+  main.append(link(contacts(open()).length + (contacts(open()).length === 1 ? ' person' : ' people') + ' with replies due', 'people/mine'))
   const centre = el('section','')
   if (lead) {
     centre.append(el('div', 'due', '● REPLY BY ' + lead.due + ' · Earliest deadline'),
@@ -73,15 +74,15 @@ function briefing() {
 }
 function people(group, id) {
   if (!Object.hasOwn(filters, group)) group = 'mine'
-  const list = key => key === 'mine' ? open() : stories.filter(s => key === 'all' || s.group === key)
+  const list = key => contacts(key === 'mine' ? open() : stories.filter(s => key === 'all' || s.group === key))
   const items = list(group)
-  const selected = items.find(s => s.id === id) || items[0]
+  const selected = items.find(s => personId(s) === id) || items[0]
   main.append(el('h1', '', 'People'), actions(...Object.keys(filters).map(key =>
     link(filters[key] + ' · ' + list(key).length, 'people/' + key, group === key ? 'primary' : 'tab'))))
   const left = el('section',''), side = el('aside','')
   if (!selected) left.append(p('No outstanding replies.'))
   for (const s of items) {
-    const a = row(s, 'people/' + group + '/' + s.id)
+    const a = row(s, 'people/' + group + '/' + personId(s))
     left.append(a)
     if (s !== selected) continue
     a.firstChild.classList.add('selected')
@@ -101,14 +102,24 @@ function evidence(s) {
 }
 function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
-  main.append(link('← People', 'people/' + back + '/' + s.id),
+  main.append(link('← People', 'people/' + back + '/' + personId(s)),
     el('div','line',badge(s),el('h1','',s.name)), el('p','intro',s.role + ' · ' + s.company),
     el('div','note line',el('b','',state(s)),s.title,link('Review thread →','thread/' + s.id)),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
       heading('Recent activity'), ...evidence(s)),
-    el('aside','', heading('How you met'),p(s.met || 'No introduction on record.'),
-      ...(s.id === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
+    el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
+      ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
+      heading('Other tasks'),
+      ...stories.filter(t => personId(t) === personId(s) && t.id !== s.id).map(t => row(t)),
       heading('Sources'), link('Email thread · ' + latest(s)[0], 'thread/' + s.id))))
+}
+function inspectDraft(s) {
+  const draft = el('textarea','')
+  draft.rows = 6
+  draft.value = drafts.get(s.id) ?? s.draft ?? ''
+  draft.oninput = () => drafts.set(s.id, draft.value)
+  main.append(backLink('thread/' + s.id), el('h1','',s.title),
+    p(s.name + ' · ' + state(s)), el('label','note','Draft reply · demo only',draft), readButton(s))
 }
 function thread(s) {
   const side = el('aside','',heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
@@ -119,22 +130,20 @@ function thread(s) {
     announce(completed.has(s.id) ? 'Completed in demo. No email sent.' : 'Reopened')
   }))
   side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
-  const draft = el('textarea','')
-  draft.rows = 3
-  draft.value = drafts.get(s.id) || ''
-  draft.oninput = () => drafts.set(s.id, draft.value)
-  main.append(link('← Briefing','briefing'),el('h1','',s.title),
+  main.append(backLink('briefing'),el('h1','',s.title),
     actions(el('b','due',state(s)), readButton(s)),
     el('div','grid',el('section','',heading('The conversation'),...evidence(s),
-      el('label','note','Draft reply · demo only',draft)),side))
+      actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
 }
 function render() {
   let [page, id, group] = location.hash.slice(1).split('/')
-  const s = stories.find(item => item.id === id)
+  const s = resolveTask(stories, id)
   main.replaceChildren()
   if (page === 'people') people(id, group)
   else if (page === 'contact' && s) contact(s, group)
   else if (page === 'thread' && s) thread(s)
+  else if (page === 'draft' && s) inspectDraft(s)
+  else if (['draft','thread','contact'].includes(page)) main.append(el('h1','','Record unavailable'), link('Briefing','briefing'))
   else if (page === 'threads') main.append(el('h1','','Threads'), ...stories.map(item => row(item)))
   else if (page === 'activity') {
     main.append(el('h1','','Activity'))
@@ -145,14 +154,19 @@ function render() {
       main.append(el('article','',link(e.item.name, 'thread/' + e.item.id), ' · ' + e.time, p(e.who + ' wrote “' + e.message + '”')))
     }
   } else { page = 'briefing'; briefing() }
-  const section = ({contact:'people', thread:'threads'})[page] || page
+  const section = ({contact:'people', thread:'threads', draft:'threads'})[page] || page
   for (const a of document.querySelectorAll('nav a')) {
     if (a.hash === '#' + section) a.setAttribute('aria-current','page')
     else a.removeAttribute('aria-current')
   }
   document.title = $('h1').textContent + ' | SGit CRM demo'
   const selected = main.querySelector('.rowlink[aria-current]')
-  if (selected) selected.focus()
+  const saved = history.state
+  const origin = saved && main.querySelectorAll('a')[saved.index]
+  if (origin && origin.hash === saved.hash) {
+    origin.focus({preventScroll:true})
+    scrollTo(0, saved.y)
+  } else if (selected) selected.focus()
   else main.focus()
 }
 const panel = $('dialog')
@@ -176,5 +190,22 @@ panel.onclose = () => {
   feedback.set(context, [note, ...(feedback.get(context) || [])])
   announce('Feedback kept until reload')
 }
-window.onhashchange = () => { if (panel.open) panel.close(); render() }
+// Store the exact queue link, including when several links target the same task.
+history.scrollRestoration = 'manual'
+let navigating = false
+main.addEventListener('click', event => {
+  const a = event.target.closest('a')
+  if (!a || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.hash === location.hash) return
+  history.replaceState({ ...history.state, index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
+  navigating = true
+})
+function backLink(fallback) {
+  return history.state?.internal ? button('← Back', () => history.back()) : link('← Back',fallback)
+}
+window.onhashchange = () => {
+  if (navigating) history.replaceState({ internal:true }, '')
+  navigating = false
+  if (panel.open) panel.close()
+  render()
+}
 render()

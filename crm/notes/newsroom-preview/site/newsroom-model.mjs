@@ -1,7 +1,7 @@
-// One synthetic thread per person. Times are on the same London demo day.
+// One synthetic dataset. Each task has its own thread. Times are on the same London demo day.
 export const stories = [
   {
-    id: 'maya', name: 'Maya Chen', company: 'Northstar Labs', role: 'COO',
+    id: 'maya', draft: 'Would Tuesday or Thursday suit the pilot?', name: 'Maya Chen', company: 'Northstar Labs', role: 'COO',
     title: 'Offer two pilot dates', due: '12:00', group: 'mine',
     why: 'You promised two options yesterday. Her board pack closes at noon.',
     met: 'Leo Ortiz introduced you at Web Summit in November.',
@@ -19,6 +19,13 @@ export const stories = [
     title: 'Confirm the speakers', due: '17:00', group: 'mine',
     why: 'The programme goes to print this evening.',
     messages: [['08:20', 'Nina', 'We go to print tonight.'], ['08:23', 'You', 'I’ll confirm the speakers by 17:00.']]
+  },
+  {
+    id: 'maya-agenda', person: 'maya', name: 'Maya Chen', company: 'Northstar Labs', role: 'COO',
+    title: 'Share the workshop agenda', due: '16:00', group: 'mine',
+    why: 'Maya needs the outline before the workshop.',
+    draft: 'The workshop opens with a short introduction.',
+    messages: [['08:50', 'Maya', 'Can you share the workshop agenda by four?']]
   },
   {
     id: 'sam', name: 'Sam Reed', company: 'River', role: 'Director',
@@ -39,3 +46,16 @@ export function queue(records, completed) {
 }
 
 export const revision = item => JSON.stringify([item.id, item.messages])
+
+export const personId = item => item.person || item.id
+export function contacts(items) {
+  const seen = new Map()
+  for (const item of items) {
+    if (!seen.has(personId(item))) seen.set(personId(item), item)
+  }
+  return [...seen.values()]
+}
+export function resolveTask(items, id) {
+  const matches = items.filter(item => item.id === id)
+  return matches.length === 1 ? matches[0] : undefined
+}

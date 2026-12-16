@@ -2,26 +2,33 @@
 
 [Design proposal #7](https://github.com/SovereignWebsite/Site__Tool__CRM/pull/7)
 
-Run from the root of this branch with Node and Python 3.
+The preview lives entirely under the review notes, outside both site directories. Run from the repository root with Node and Python 3.
 
 ```sh
-node --test crm/tests/newsroom.test.mjs
-python3 -m http.server 8000 --bind 127.0.0.1 --directory crm/site
+cd crm/notes/newsroom-preview
+node --test tests/newsroom.test.mjs
+python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-[Open the local briefing](http://127.0.0.1:8000/newsroom.html). The web build copies the preview alongside the existing app. No change to the default route or live vault. Use made-up text only. All changes live in this document until reload.
+[Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
 ## Review path
 
-1. Mark Maya's lead as read. Three replies remain. Open the thread and check that Mark as unread is available.
-2. Type a draft. Follow Maya to her contact, then People. Try Waiting on them and Check first. Return to Maya's thread and check the draft.
-3. Mark complete. The briefing should now lead with Leo and show two replies. Reopen Maya via Threads. Check the original messages and reopen the commitment.
-4. Enter feedback against the lead. Reopen the same drawer to see the exact words. Escape should return focus. The page-level drawer has its own history.
-5. Reload to reset. Repeat at phone width.
+1. Four replies are due from you to three people. Open the people count. Check that Maya appears once and her contact links to the other task.
+2. Return to Briefing. Open the workshop agenda with Enter. Inspect the draft and mark it read. Go Back twice. The queue should retain its scroll position and keyboard focus. All four replies remain due.
+3. Review the lead. Maya’s pilot dates should still be unread. Inspect the draft, type two dates and go Back. Return to the draft to check your edit.
+4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open. Reopen the pilot via Threads.
+5. Enter feedback on the lead and reopen the same drawer. Escape returns focus. No feedback leaves the demo.
 
 ## Scope
 
-The model assumes one thread per person and same-day London deadlines. It uses synthetic email excerpts and initials. No mailbox, calendar, sign-off, sending, persistence, assignment or real feedback routing is connected. Activity displays source messages. Completion is a reversible demonstration. Before live integration, derive commitments from verified records with stable IDs, handle partial data and revisions, and use the existing vault permissions and write verification. Keep the preview separate until those checks pass.
+One synthetic dataset, one thread per task and same-day London deadlines. Read marks apply to a thread revision. Completion applies to a task. People groups tasks by contact. Missing or ambiguous task links show an unavailable record. A live client would also need dataset identity, verified source records and permission checks. There is no live binding, sending, calendar, assignment or persistence.
+
+The separate vault briefing currently has one task and a text count with a Browse people button. Its existing walkthrough passes at the same widths. It cannot yet demonstrate two tasks for one contact.
+
+## Original layout references
+
+These images show the earlier three-reply fixture.
 
 ![Desktop briefing](desktop.webp)
 
