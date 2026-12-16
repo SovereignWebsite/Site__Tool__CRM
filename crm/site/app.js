@@ -12,6 +12,8 @@ import { keyKind, openVault, readAll, readWithCopy, merge, whyNotWritable, write
 import * as STALE from './stale.mjs'; // no silent overwrite: the vault is checked before each write (R17 S4)
 import * as WR from './writeresult.mjs'; // whether a write went through, said where it was pressed (Dinis, 8 Dec)
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
+import * as TE from './task-evidence.mjs'; // F17a: a task's screenshots, notes and mail
+import { taskPath as taskPath_ } from './crm.mjs';
 import * as AD from './admin-view.mjs'; // F1(a): the Admin page, the vault mappings
 import { allDebriefs as allDebriefs_, debriefDays as debriefDays_ } from './debriefs.mjs';
 import * as VP from './vault-view.mjs'; // F15: the Vault page
@@ -456,6 +458,7 @@ function taskPage(id) {
   ${own ? FU.claimPanel(V, t, myPersonId(), { canEdit: canEdit() }) : ''}
   ${d ? `<p><a class="button" href="#/decision/${esc(id)}">${d.answer ? 'See the decision' : 'Answer its decision'}</a></p>` : ''}
   ${CRUD.linksSection(t)}
+  ${TE.evidenceSection(taskEvidenceFolder(id), FILES, t.refs, { esc })}
   ${own && canEdit() ? CRUD.taskEditSection(V, t) : ''}
   ${own ? FU.commentsSection(V, 'task', id, { canEdit: canEdit(), who: readerWho() }) : ''}
   ${own ? CRUD.historySection(t) : ''}
@@ -2075,6 +2078,8 @@ function boardItemsSections() {
   <p><a class="button quiet" href="#/decisions">${dec.length > 3 ? `All ${dec.length} on Decisions` : 'Open Decisions'}</a></p></section>` : ''}`;
 }
 function board() { return (design() === 'board' ? boardColumns() : boardTable()) + boardItemsSections(); }
+// F17a: where a task's evidence lives (beside its own file), or null.
+const taskEvidenceFolder = (id) => { try { return TE.evidenceFolder(taskPath_(V, id), id); } catch { return null; } };
 // F1(a): the Admin page (#/admin, admin-view.mjs): the vaults this browser keeps, the open vault's links, where its files live,
 // and its days. Read only; never a key.
 async function adminDetailsPage() {
@@ -2469,6 +2474,7 @@ async function route() {
   if (page === 'open') wireOpen();
   wireActions();
   for (const u of PICTURE_URLS.splice(0)) URL.revokeObjectURL(u);
+  if (page === 'task' && V && $('#task-evidence')) { const at = location.hash, folder = taskEvidenceFolder(id); TE.fillEvidence($('#main'), MODE === 'vault' ? CRMV : null, folder, TE.captionsFrom(FILES[folder + 'README.md']), { stillHere: () => location.hash === at }).then((u) => { if (location.hash === at) PICTURE_URLS.push(...u); else u.forEach((x) => URL.revokeObjectURL(x)); }, () => {}); }
   if (page === 'person' && V && $('#person-pictures')) { const at = location.hash; PP.fillPictures($('#main'), MODE === 'vault' ? CRMV : null, PD.personDossier(V, safeDecode(id || '')), { stillHere: () => location.hash === at }).then((u) => { if (location.hash === at) PICTURE_URLS.push(...u); else u.forEach((x) => URL.revokeObjectURL(x)); }, () => {}); }
   const moved = LAST_PATH !== null && LAST_PATH !== path; LAST_PATH = path;
   // After "Show what will be written", focus goes to the panel's heading, once (sherpa, walk 19: it stayed on the body).

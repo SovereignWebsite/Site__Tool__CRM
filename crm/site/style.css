@@ -792,3 +792,8 @@ details.strand summary { cursor: pointer; }
 .kb-filter input[type=search] { min-width: 0; width: 16em; max-width: 100%; }
 .kb-list td { overflow-wrap: anywhere; }
 @media (max-width: 600px) { .kb-list thead { display: none; } .kb-list tr { display: grid; grid-template-columns: 1fr; padding: 6px 0; border-bottom: 1px solid var(--line); } .kb-list td { border: 0; padding: 2px 0; } }
+/* F17a: a task's evidence (task-evidence.mjs): screenshots larger than the person page's pictures. */
+#task-evidence .pictures { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+#task-evidence figure { margin: 0; } #task-evidence img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; display: block; }
+#task-evidence figcaption { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+#task-evidence .ev-text { white-space: pre-wrap; overflow-wrap: anywhere; }
