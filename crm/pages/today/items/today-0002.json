@@ -1,0 +1,35 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "today-0002",
+  "page": "today",
+  "kind": "bug",
+  "title": "Today's count goes to a stub",
+  "text": "If I press a count on Today, then it should open the matching list, not a stub page.",
+  "scope": "all",
+  "status": "in-review",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-08T21:24Z",
+    "where": "R18-S3"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R18-S3",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-08T21:24Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "in-review",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

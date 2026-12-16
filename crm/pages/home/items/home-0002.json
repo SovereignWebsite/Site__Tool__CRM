@@ -1,0 +1,35 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "home-0002",
+  "page": "home",
+  "kind": "feature",
+  "title": "Icon navigation and more on the main view",
+  "text": "As the owner I should be able to reach the main pages from icons at the top, with more of the CRM visible on the main view.",
+  "scope": "all",
+  "status": "in-review",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-08T02:07Z",
+    "where": "R5"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R5",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-08T02:07Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "in-review",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

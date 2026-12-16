@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "company-0003",
+  "page": "company",
+  "kind": "story",
+  "title": "The company shows its own work, not a catalogue",
+  "text": "As the owner I should see a company's stage, priority, owner, next step, inbox and associated people, with only the relevant evidence; the full catalogue stays separate.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "cl-2.crm.workflow@dinis",
+    "at": "2026-12-16T18:10Z",
+    "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+  },
+  "links": [
+    {
+      "kind": "pr",
+      "ref": "PR #9",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+    }
+  ],
+  "updated_at": "2026-12-16T18:10Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T18:10Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

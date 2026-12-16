@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "draft-0001",
+  "page": "draft",
+  "kind": "story",
+  "title": "A draft survives a failed save",
+  "text": "As the owner I should leave a comment or assign work and, if verification fails or a reply repeats, keep my draft, see the uncertainty, get no duplicate, and see the reply once in the briefing. Approval never means sent.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "cl-2.crm.workflow@dinis",
+    "at": "2026-12-16T18:10Z",
+    "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+  },
+  "links": [
+    {
+      "kind": "pr",
+      "ref": "PR #9",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+    }
+  ],
+  "updated_at": "2026-12-16T18:10Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T18:10Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

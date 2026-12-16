@@ -1,0 +1,36 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "vault-0002",
+  "page": "vault",
+  "kind": "feature",
+  "title": "Open the vault in a new window",
+  "text": "As the owner I should be able to open the vault itself in a new window.",
+  "scope": "all",
+  "status": "live",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-15T14:57Z",
+    "where": "crm.workflow's session",
+    "words": "There should also be a link here right at the top for me to open the vault directly in a new window"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F6",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T14:57Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "live",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

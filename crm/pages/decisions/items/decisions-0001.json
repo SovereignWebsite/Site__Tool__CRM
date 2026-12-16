@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "decisions-0001",
+  "page": "decisions",
+  "kind": "feature",
+  "title": "Every decision has an Other answer",
+  "text": "As the owner I should be able to answer any decision in my own words.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-08T02:07Z",
+    "where": "R4"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R4",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-08T02:07Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "vault-0001",
+  "page": "vault",
+  "kind": "feature",
+  "title": "The vault's details",
+  "text": "As the owner I should be able to open the vault's details from More.",
+  "scope": "all",
+  "status": "live",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-15T23:59Z",
+    "where": "crm.workflow's session",
+    "words": "on picture 1, can you add a vault option there? Because I want to see the details of the vault"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F15",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T23:59Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "live",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

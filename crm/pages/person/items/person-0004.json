@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "person-0004",
+  "page": "person",
+  "kind": "feature",
+  "title": "Follow-up at scale",
+  "text": "As the owner I should have the CRM run the whole follow-up per contact: debrief, relevant material, a specific next step.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-10T00:00Z",
+    "where": "R38"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R38",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-10T00:00Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

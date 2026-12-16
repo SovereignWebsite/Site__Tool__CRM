@@ -1,0 +1,35 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "home-0003",
+  "page": "home",
+  "kind": "feature",
+  "title": "A denser layout",
+  "text": "As the owner I should see more on each screen: smaller buttons, less empty space.",
+  "scope": "all",
+  "status": "in-review",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-08T02:07Z",
+    "where": "R6"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R6",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-08T02:07Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "in-review",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

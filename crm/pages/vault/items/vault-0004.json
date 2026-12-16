@@ -1,0 +1,34 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "vault-0004",
+  "page": "vault",
+  "kind": "risk",
+  "title": "The vault app link leaves the key in history",
+  "text": "If I use Open in the vault app, then the vault key stays in browser history until the vault app clears it on load.",
+  "scope": "all",
+  "status": "accepted",
+  "source": {
+    "by": "cl-2.crm.workflow@dinis",
+    "at": "2026-12-16T00:04Z",
+    "where": "crm.security F6 review"
+  },
+  "links": [
+    {
+      "kind": "review",
+      "ref": "crm.security F6 review"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T00:04Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "accepted",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

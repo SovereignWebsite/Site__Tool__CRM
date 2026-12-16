@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "gmail-0002",
+  "page": "gmail",
+  "kind": "story",
+  "title": "Test sending and receiving email",
+  "text": "As the owner I should be able to test sending and receiving email from three CRM pages (Send, Received, Inbox) that embed the existing Gmail tool's versioned code.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-16T17:02Z",
+    "where": "conductor 17:02 16 Dec",
+    "words": "you should not be adding new code here"
+  },
+  "links": [
+    {
+      "kind": "review",
+      "ref": "conductor 17:02 16 Dec"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T17:02Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

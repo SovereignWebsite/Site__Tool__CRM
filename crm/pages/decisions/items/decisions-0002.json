@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "decisions-0002",
+  "page": "decisions",
+  "kind": "feature",
+  "title": "The same consequences wherever I decide",
+  "text": "As the owner I should see what each answer leads to, on Decisions as on the company page.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "cl-2.crm.workflow@dinis",
+    "at": "2026-12-15T23:00Z",
+    "where": "PR #3 item 3 (ChatGPT team review, relayed)"
+  },
+  "links": [
+    {
+      "kind": "pr",
+      "ref": "PR #3 item 3",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/3"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T23:00Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

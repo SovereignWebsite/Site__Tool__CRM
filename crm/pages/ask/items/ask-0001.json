@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "ask-0001",
+  "page": "ask",
+  "kind": "feature",
+  "title": "Ask and Feedback as proper side panels",
+  "text": "As the owner I should have a proper chat with the in-page agent, with model details and the team's context, in resizable side panels.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-08T00:48Z",
+    "where": "R1"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R1",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-08T00:48Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

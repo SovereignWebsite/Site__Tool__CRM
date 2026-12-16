@@ -1,0 +1,35 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "admin-0005",
+  "page": "admin",
+  "kind": "feature",
+  "title": "A folder per page, visible in Admin and beside every page",
+  "text": "As the owner I should see each page's stories, features, bugs and risks, and add feedback from the page itself, so nothing I say gets lost.",
+  "scope": "all",
+  "status": "accepted",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-16T16:45Z",
+    "where": "page folders plan",
+    "words": "a lot of the messaging that I provide ... doesn't get lost ... a feedback lane ... super, super critical"
+  },
+  "links": [
+    {
+      "kind": "review",
+      "ref": "page folders plan"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T16:45Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "accepted",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

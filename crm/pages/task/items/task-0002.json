@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "task-0002",
+  "page": "task",
+  "kind": "feature",
+  "title": "Every task has a stable short reference",
+  "text": "As the owner I should be able to discuss, search and reopen a task by a short reference (for example T-0042) that survives title changes; every route (Today, board, search, person, company, agent update) opens the same record.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "cl-2.crm.workflow@dinis",
+    "at": "2026-12-16T18:10Z",
+    "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+  },
+  "links": [
+    {
+      "kind": "pr",
+      "ref": "PR #9",
+      "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+    }
+  ],
+  "updated_at": "2026-12-16T18:10Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T18:10Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

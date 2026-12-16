@@ -1,0 +1,35 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "contacts-0002",
+  "page": "contacts",
+  "kind": "feature",
+  "title": "Each name opens the person",
+  "text": "As the owner I should be able to click a person's name on Contacts to open their page.",
+  "scope": "all",
+  "status": "live",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-08T02:11Z",
+    "where": "R8"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R8",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-08T02:11Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "live",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

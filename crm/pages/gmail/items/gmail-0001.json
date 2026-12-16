@@ -1,0 +1,36 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "gmail-0001",
+  "page": "gmail",
+  "kind": "feature",
+  "title": "My inbox in the CRM, read only",
+  "text": "As the owner I should be able to see my Gmail inbox in the CRM, read only; I send every email myself.",
+  "scope": "all",
+  "status": "in-review",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-15T14:57Z",
+    "where": "crm.workflow's session",
+    "words": "I want to have my inbox. That's why the Gmail is so important"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F7",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T14:57Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "in-review",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

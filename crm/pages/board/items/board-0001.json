@@ -1,0 +1,36 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "board-0001",
+  "page": "board",
+  "kind": "feature",
+  "title": "The Lead board search is live",
+  "text": "As the owner I should see Lead board results as I type, without pressing Search.",
+  "scope": "all",
+  "status": "live",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-15T15:05Z",
+    "where": "crm.workflow's session",
+    "words": "ok so this leaderboard has a search but it needs to be in real time"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F13",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T15:05Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "live",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

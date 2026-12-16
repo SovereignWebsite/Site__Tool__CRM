@@ -1,0 +1,31 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "company-0001",
+  "page": "company",
+  "kind": "bug",
+  "title": "The company page shows nothing useful",
+  "text": "If I open a company I met at an event, then I should see what we captured, not only empty Stage, Owner and Next step fields.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-15T14:57Z",
+    "where": "crm.workflow's session",
+    "words": "So this page here is completely not usable"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F5",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T14:57Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

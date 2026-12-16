@@ -1,0 +1,35 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "me-0001",
+  "page": "me",
+  "kind": "feature",
+  "title": "Keep the access token in this browser",
+  "text": "As the owner I should not be asked for the token on every write; it stays sealed to my browser.",
+  "scope": "all",
+  "status": "live",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-08T02:07Z",
+    "where": "R2"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R2",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-08T02:07Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "live",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

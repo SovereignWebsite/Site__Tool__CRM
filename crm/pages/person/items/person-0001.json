@@ -1,0 +1,36 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "person-0001",
+  "page": "person",
+  "kind": "feature",
+  "title": "Everything captured about a person",
+  "text": "As the owner I should see everything we captured about a person on their page: notes, screenshots, analyses.",
+  "scope": "all",
+  "status": "live",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-15T14:57Z",
+    "where": "crm.workflow's session",
+    "words": "I want to click on the name ... and I want to find everything that we capture from her ... first thing I should see here is everything that we captured, all my notes, all the screenshots, everything"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F5",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T14:57Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "live",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

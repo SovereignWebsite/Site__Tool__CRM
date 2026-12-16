@@ -1,0 +1,36 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "tasks-0003",
+  "page": "tasks",
+  "kind": "feature",
+  "title": "An issues view with screenshots and email",
+  "text": "As the owner I should work the tasks like GitHub or GitLab issues, with screenshots and emails on each.",
+  "scope": "all",
+  "status": "live",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-16T00:15Z",
+    "where": "crm.workflow's session",
+    "words": "this UI here should kind of look like, an issues management system, right? Like GitHub issues or GitLab ... including screenshots and emailing and all that jazz"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F17",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T00:15Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "live",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

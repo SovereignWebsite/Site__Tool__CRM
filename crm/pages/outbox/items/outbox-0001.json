@@ -1,0 +1,36 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "outbox-0001",
+  "page": "outbox",
+  "kind": "bug",
+  "title": "Approve the follow-up, but where is it?",
+  "text": "If What changed says to approve and send a follow-up, then the line should link to that draft.",
+  "scope": "all",
+  "status": "live",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-15T14:57Z",
+    "where": "crm.workflow's session",
+    "words": "it says [Dinis] to approve the send follow-up, but where is it? ... that should be a link to something"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F10",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T14:57Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "live",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

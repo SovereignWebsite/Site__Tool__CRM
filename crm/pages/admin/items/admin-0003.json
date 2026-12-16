@@ -1,0 +1,35 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "admin-0003",
+  "page": "admin",
+  "kind": "bug",
+  "title": "Admin's counts and long pages",
+  "text": "If Admin shows 36 waits beside 7 decisions, then it should explain the overlap; long pages (Repositories) should be grouped and Vaults reachable.",
+  "scope": "all",
+  "status": "in-review",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-16T01:20Z",
+    "where": "crm.workflow's session"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F19",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T01:20Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "in-review",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

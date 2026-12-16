@@ -1,0 +1,36 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "board-0002",
+  "page": "board",
+  "kind": "story",
+  "title": "Decide who to reach out to",
+  "text": "As the owner I should be able to decide, lead by lead, whether to reach out now, later or not now.",
+  "scope": "all",
+  "status": "in-review",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-15T14:57Z",
+    "where": "crm.workflow's session",
+    "words": "that leaderboard flow here, it's weird, right? Because this should be, kind of like everything is to decide to reach out"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F9",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-15T14:57Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "in-review",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "contacts-0003",
+  "page": "contacts",
+  "kind": "feature",
+  "title": "Filter contacts by priority",
+  "text": "As the owner I should be able to mark and filter contacts by priority.",
+  "scope": "all",
+  "status": "asked",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-08T21:30Z",
+    "where": "R31"
+  },
+  "links": [
+    {
+      "kind": "request",
+      "ref": "R31",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-08T21:30Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}

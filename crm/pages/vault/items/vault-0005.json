@@ -1,0 +1,35 @@
+{
+  "schema": "crm.page-item/1",
+  "id": "vault-0005",
+  "page": "vault",
+  "kind": "feature",
+  "title": "A vault menu in the header",
+  "text": "As the owner I should switch and see vaults from the header.",
+  "scope": "all",
+  "status": "in-review",
+  "source": {
+    "by": "Dinis Cruz",
+    "at": "2026-12-16T03:35Z",
+    "where": "crm.workflow's session"
+  },
+  "links": [
+    {
+      "kind": "task",
+      "ref": "F20",
+      "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+    }
+  ],
+  "updated_at": "2026-12-16T17:38Z",
+  "history": [
+    {
+      "status": "asked",
+      "at": "2026-12-16T03:35Z",
+      "by": "cl-2.crm.workflow@dinis"
+    },
+    {
+      "status": "in-review",
+      "at": "2026-12-16T17:38Z",
+      "by": "cl-2.crm.workflow@dinis"
+    }
+  ]
+}
