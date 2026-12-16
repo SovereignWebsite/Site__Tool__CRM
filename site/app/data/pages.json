@@ -13,10 +13,192 @@
    "owner": "cl-2.crm.dev@dinis",
    "workflow": "crm/admin/page-workflows/admin.json",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "bug": 1,
+     "feature": 3,
+     "risk": 1
+    },
+    "status": {
+     "accepted": 1,
+     "asked": 1,
+     "building": 1,
+     "in-review": 1,
+     "live": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "admin-0001",
+     "page": "admin",
+     "kind": "feature",
+     "title": "Admin with vault mappings and an agent observatory",
+     "text": "As the owner I should see in Admin how the vaults map and what every agent is doing, without asking in chat.",
+     "scope": "all",
+     "status": "building",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:40Z",
+      "where": "crm.workflow's session",
+      "words": "can we add an admin section where we put all sorts of details including specific mappings that will exist in side the vault (or vaults) we are using ... so that I don't need to ask"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F1",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:40Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "building",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "admin-0002",
+     "page": "admin",
+     "kind": "feature",
+     "title": "The CRM of the CRM",
+     "text": "As the owner I should follow up every issue and request I reported, from Admin.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T02:11Z",
+      "where": "R9"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R9",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T02:11Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "admin-0003",
+     "page": "admin",
+     "kind": "bug",
+     "title": "Admin's counts and long pages",
+     "text": "If Admin shows 36 waits beside 7 decisions, then it should explain the overlap; long pages (Repositories) should be grouped and Vaults reachable.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-16T01:20Z",
+      "where": "crm.workflow's session"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F19",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T01:20Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "admin-0004",
+     "page": "admin",
+     "kind": "risk",
+     "title": "Admin pages carry no content security policy",
+     "text": "If Admin pages load code that signs with the browser key, then they need the same content security policy as the app.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-09T00:00Z",
+      "where": "R37"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R37",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-09T00:00Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "admin-0005",
+     "page": "admin",
+     "kind": "feature",
+     "title": "A folder per page, visible in Admin and beside every page",
+     "text": "As the owner I should see each page's stories, features, bugs and risks, and add feedback from the page itself, so nothing I say gets lost.",
+     "scope": "all",
+     "status": "accepted",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-16T16:45Z",
+      "where": "page folders plan",
+      "words": "a lot of the messaging that I provide ... doesn't get lost ... a feedback lane ... super, super critical"
+     },
+     "links": [
+      {
+       "kind": "review",
+       "ref": "page folders plan"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T16:45Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "accepted",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -42,10 +224,45 @@
    "reads": [],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 1
+    },
+    "status": {
+     "asked": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "ask-0001",
+     "page": "ask",
+     "kind": "feature",
+     "title": "Ask and Feedback as proper side panels",
+     "text": "As the owner I should have a proper chat with the in-page agent, with model details and the team's context, in resizable side panels.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T00:48Z",
+      "where": "R1"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R1",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T00:48Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -61,10 +278,151 @@
    "owner": "cl-2.crm.dev@dinis",
    "workflow": "crm/admin/page-workflows/board.json",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "bug": 1,
+     "feature": 1,
+     "story": 2
+    },
+    "status": {
+     "asked": 2,
+     "in-review": 1,
+     "live": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "board-0001",
+     "page": "board",
+     "kind": "feature",
+     "title": "The Lead board search is live",
+     "text": "As the owner I should see Lead board results as I type, without pressing Search.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T15:05Z",
+      "where": "crm.workflow's session",
+      "words": "ok so this leaderboard has a search but it needs to be in real time"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F13",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T15:05Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "board-0002",
+     "page": "board",
+     "kind": "story",
+     "title": "Decide who to reach out to",
+     "text": "As the owner I should be able to decide, lead by lead, whether to reach out now, later or not now.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "that leaderboard flow here, it's weird, right? Because this should be, kind of like everything is to decide to reach out"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F9",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "board-0003",
+     "page": "board",
+     "kind": "bug",
+     "title": "Overdue counts overlap the stage counts",
+     "text": "If Overdue sits beside the stages as one more counter, then summing the counters double-counts leads; Overdue should be its own filter with a visible filtered total.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-15T23:00Z",
+      "where": "PR #3 item 4 (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #3 item 4",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/3"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T23:00Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "board-0004",
+     "page": "board",
+     "kind": "story",
+     "title": "Focus a column and keep the same task everywhere",
+     "text": "As the owner I should focus In progress, open a deliverable, then visit its person and company, and see the same task id, status and owner in each view, with unrelated work absent.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -75,10 +433,112 @@
    "reads": [],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 3
+    },
+    "status": {
+     "asked": 2,
+     "in-review": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "changes-0001",
+     "page": "changes",
+     "kind": "feature",
+     "title": "Version at the top, linking to its release",
+     "text": "As the owner I should see the version at the top and open what changed in it.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T02:11Z",
+      "where": "R11"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R11",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T02:11Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "changes-0002",
+     "page": "changes",
+     "kind": "feature",
+     "title": "A readable change log",
+     "text": "As the owner I should see what changed in a consumable way.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-16T03:35Z",
+      "where": "crm.workflow's session",
+      "words": "a page to see this in a consumable way"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F21",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T03:35Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "changes-0003",
+     "page": "changes",
+     "kind": "feature",
+     "title": "What's new per release",
+     "text": "As the owner I should read a short article per major release.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T02:11Z",
+      "where": "R10"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R10",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T02:11Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -94,10 +554,107 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "bug": 2,
+     "story": 1
+    },
+    "status": {
+     "asked": 3
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "company-0001",
+     "page": "company",
+     "kind": "bug",
+     "title": "The company page shows nothing useful",
+     "text": "If I open a company I met at an event, then I should see what we captured, not only empty Stage, Owner and Next step fields.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "So this page here is completely not usable"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F5",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "company-0002",
+     "page": "company",
+     "kind": "bug",
+     "title": "One lead tells two stories",
+     "text": "If the board, Today, the company page and Decisions disagree on a lead's next step, then I cannot tell whether to research, decide or send (demo fixture).",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-15T23:00Z",
+      "where": "PR #3 item 1 (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #3 item 1",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/3"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T23:00Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "company-0003",
+     "page": "company",
+     "kind": "story",
+     "title": "The company shows its own work, not a catalogue",
+     "text": "As the owner I should see a company's stage, priority, owner, next step, inbox and associated people, with only the relevant evidence; the full catalogue stays separate.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -111,10 +668,117 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 3
+    },
+    "status": {
+     "asked": 1,
+     "live": 2
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "contacts-0001",
+     "page": "contacts",
+     "kind": "feature",
+     "title": "People goes straight to Contacts",
+     "text": "As the owner I should land on Contacts when I press People.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "I click on people, and then I get to a page ... I should go straight to contacts"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F4",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "contacts-0002",
+     "page": "contacts",
+     "kind": "feature",
+     "title": "Each name opens the person",
+     "text": "As the owner I should be able to click a person's name on Contacts to open their page.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T02:11Z",
+      "where": "R8"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R8",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T02:11Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "contacts-0003",
+     "page": "contacts",
+     "kind": "feature",
+     "title": "Filter contacts by priority",
+     "text": "As the owner I should be able to mark and filter contacts by priority.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T21:30Z",
+      "where": "R31"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R31",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T21:30Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -190,10 +854,112 @@
    "owner": "cl-2.crm.dev@dinis",
    "workflow": "crm/admin/page-workflows/decisions.json",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "bug": 1,
+     "feature": 2
+    },
+    "status": {
+     "asked": 2,
+     "in-review": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "decisions-0001",
+     "page": "decisions",
+     "kind": "feature",
+     "title": "Every decision has an Other answer",
+     "text": "As the owner I should be able to answer any decision in my own words.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T02:07Z",
+      "where": "R4"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R4",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T02:07Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "decisions-0002",
+     "page": "decisions",
+     "kind": "feature",
+     "title": "The same consequences wherever I decide",
+     "text": "As the owner I should see what each answer leads to, on Decisions as on the company page.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-15T23:00Z",
+      "where": "PR #3 item 3 (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #3 item 3",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/3"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T23:00Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "decisions-0003",
+     "page": "decisions",
+     "kind": "bug",
+     "title": "A decision card does not open the question",
+     "text": "If Admin lists a decision, then I should be able to open it and answer from its card.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-16T01:20Z",
+      "where": "crm.workflow's session"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F19",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T01:20Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -206,10 +972,45 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "story": 1
+    },
+    "status": {
+     "asked": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "draft-0001",
+     "page": "draft",
+     "kind": "story",
+     "title": "A draft survives a failed save",
+     "text": "As the owner I should leave a comment or assign work and, if verification fails or a reply repeats, keep my draft, see the uncertainty, get no duplicate, and see the reply once in the briefing. Approval never means sent.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -223,10 +1024,83 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 1,
+     "story": 1
+    },
+    "status": {
+     "asked": 1,
+     "live": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "event-0001",
+     "page": "event",
+     "kind": "feature",
+     "title": "A view of each day with the people met",
+     "text": "As the owner I should see each day of an event with the people I met, each linked to their page.",
+     "scope": "vault",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "the other thing we should have here is a view of the day ... and it should have a view of the people I met"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F11",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "event-0002",
+     "page": "event",
+     "kind": "story",
+     "title": "The timeline stays beside what I read",
+     "text": "As the owner I should follow a timeline item by keyboard or touch with the selected entry still available; Back restores focus without leaving the app.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -271,10 +1145,45 @@
    "owner": "cl-2.crm.dev@dinis",
    "workflow": "crm/admin/page-workflows/follow-ups.json",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 1
+    },
+    "status": {
+     "asked": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "follow-ups-0001",
+     "page": "follow-ups",
+     "kind": "feature",
+     "title": "Follow-up days per vault and They replied",
+     "text": "As the owner I should set follow-up days per vault and mark that someone replied.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T21:25Z",
+      "where": "R21"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R21",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T21:25Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -285,10 +1194,83 @@
    "reads": [],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 1,
+     "story": 1
+    },
+    "status": {
+     "asked": 1,
+     "in-review": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "gmail-0001",
+     "page": "gmail",
+     "kind": "feature",
+     "title": "My inbox in the CRM, read only",
+     "text": "As the owner I should be able to see my Gmail inbox in the CRM, read only; I send every email myself.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "I want to have my inbox. That's why the Gmail is so important"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F7",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "gmail-0002",
+     "page": "gmail",
+     "kind": "story",
+     "title": "Test sending and receiving email",
+     "text": "As the owner I should be able to test sending and receiving email from three CRM pages (Send, Received, Inbox) that embed the existing Gmail tool's versioned code.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-16T17:02Z",
+      "where": "conductor 17:02 16 Dec",
+      "words": "you should not be adding new code here"
+     },
+     "links": [
+      {
+       "kind": "review",
+       "ref": "conductor 17:02 16 Dec"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T17:02Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -304,10 +1286,122 @@
    "owner": "cl-2.crm.dev@dinis",
    "workflow": "crm/admin/page-workflows/home.json",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 3
+    },
+    "status": {
+     "in-review": 2,
+     "live": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "home-0001",
+     "page": "home",
+     "kind": "feature",
+     "title": "The CRM mark goes to a home page with the whole vault",
+     "text": "As the owner I should be able to press the CRM mark and see the whole vault at a glance.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "first of all, the top icon should go to the home page, right? Which should be, I think, the page that contains the whole view for [the vault]"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F2",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "home-0002",
+     "page": "home",
+     "kind": "feature",
+     "title": "Icon navigation and more on the main view",
+     "text": "As the owner I should be able to reach the main pages from icons at the top, with more of the CRM visible on the main view.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T02:07Z",
+      "where": "R5"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R5",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T02:07Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "home-0003",
+     "page": "home",
+     "kind": "feature",
+     "title": "A denser layout",
+     "text": "As the owner I should see more on each screen: smaller buttons, less empty space.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T02:07Z",
+      "where": "R6"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R6",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T02:07Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -383,10 +1477,50 @@
    "owner": "cl-2.crm.dev@dinis",
    "workflow": "crm/admin/page-workflows/me.json",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 1
+    },
+    "status": {
+     "live": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "me-0001",
+     "page": "me",
+     "kind": "feature",
+     "title": "Keep the access token in this browser",
+     "text": "As the owner I should not be asked for the token on every write; it stays sealed to my browser.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T02:07Z",
+      "where": "R2"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R2",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T02:07Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -413,10 +1547,83 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "bug": 1,
+     "feature": 1
+    },
+    "status": {
+     "asked": 1,
+     "live": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "outbox-0001",
+     "page": "outbox",
+     "kind": "bug",
+     "title": "Approve the follow-up, but where is it?",
+     "text": "If What changed says to approve and send a follow-up, then the line should link to that draft.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "it says [Dinis] to approve the send follow-up, but where is it? ... that should be a link to something"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F10",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "outbox-0002",
+     "page": "outbox",
+     "kind": "feature",
+     "title": "Mark as sent",
+     "text": "As the owner I should be able to mark a signed-off draft as sent after I send it from Gmail.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T21:28Z",
+      "where": "R23"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R23",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T21:28Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -446,10 +1653,216 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 4,
+     "story": 2
+    },
+    "status": {
+     "asked": 3,
+     "in-review": 1,
+     "live": 2
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "person-0001",
+     "page": "person",
+     "kind": "feature",
+     "title": "Everything captured about a person",
+     "text": "As the owner I should see everything we captured about a person on their page: notes, screenshots, analyses.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "I want to click on the name ... and I want to find everything that we capture from her ... first thing I should see here is everything that we captured, all my notes, all the screenshots, everything"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F5",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "person-0002",
+     "page": "person",
+     "kind": "feature",
+     "title": "Add details and research to a person",
+     "text": "As the owner I should be able to add details and research to a person and connect the dots, with agents improving each record.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "from a person point of view, I should be able to add details about it. We should be able to add research for them. We should be able to connect the dots"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F8",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "person-0003",
+     "page": "person",
+     "kind": "feature",
+     "title": "Write to them from their page",
+     "text": "As the owner I should be able to start an email to a person from their page; it becomes a Gmail draft that I send myself.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "from each person I should be able to then send an email directly to them from that CRM page"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F7",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "person-0004",
+     "page": "person",
+     "kind": "feature",
+     "title": "Follow-up at scale",
+     "text": "As the owner I should have the CRM run the whole follow-up per contact: debrief, relevant material, a specific next step.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-10T00:00Z",
+      "where": "R38"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R38",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-10T00:00Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "person-0005",
+     "page": "person",
+     "kind": "story",
+     "title": "Each relationship has its own inbox",
+     "text": "As the owner I should see on a person who they are, how we met, what is owed each way and what to do next; open actions, draft reviews, messages and agent replies together, with filters; missing work looks different from done work.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "person-0006",
+     "page": "person",
+     "kind": "story",
+     "title": "Repeated evidence shown once with its sources",
+     "text": "As the owner I should see a statement repeated in three notes once, with three traceable sources and any conflicting claim visible, and no unrelated roster.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -478,10 +1891,51 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 1
+    },
+    "status": {
+     "live": 1
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "search-0001",
+     "page": "search",
+     "kind": "feature",
+     "title": "One search in the header, live as you type",
+     "text": "As the owner I should be able to type a name or a company anywhere and find it.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "One of the things that's already missing here is the top level search ... I want to find somebody, a name. I should go to just type it in, find the name. I want to find a company"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F3",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -494,10 +1948,76 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 1,
+     "story": 1
+    },
+    "status": {
+     "asked": 2
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "task-0001",
+     "page": "task",
+     "kind": "story",
+     "title": "Open one task and go back twice",
+     "text": "As the owner I should open a task that blocks a draft, inspect its source and go back twice, landing at the same queue position, with no hunt through a day's file. Pass: one task, one draft, the same original queue position.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "task-0002",
+     "page": "task",
+     "kind": "feature",
+     "title": "Every task has a stable short reference",
+     "text": "As the owner I should be able to discuss, search and reopen a task by a short reference (for example T-0042) that survives title changes; every route (Today, board, search, person, company, agent update) opens the same record.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -510,10 +2030,123 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "feature": 3
+    },
+    "status": {
+     "live": 3
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "tasks-0001",
+     "page": "tasks",
+     "kind": "feature",
+     "title": "Use the CRM to manage the CRM",
+     "text": "As the owner I should see every question, action, bug and issue I raised, with its answer, in the CRM.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T15:28Z",
+      "where": "crm.workflow's session",
+      "words": "so can we use the CRM to manage this CRM? ... you capture all question , actions, bugs and issues that I have put here, and you capture the answers ( should then be able to see these on the site)"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F14",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T15:28Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "tasks-0002",
+     "page": "tasks",
+     "kind": "feature",
+     "title": "A Kanban board",
+     "text": "As the owner I should see the tasks as a board by stage.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T23:59Z",
+      "where": "crm.workflow's session",
+      "words": "Now we need a nice Kanban board with this, and we need a nice way to visualize all of this stuff"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F16",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T23:59Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "tasks-0003",
+     "page": "tasks",
+     "kind": "feature",
+     "title": "An issues view with screenshots and email",
+     "text": "As the owner I should work the tasks like GitHub or GitLab issues, with screenshots and emails on each.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-16T00:15Z",
+      "where": "crm.workflow's session",
+      "words": "this UI here should kind of look like, an issues management system, right? Like GitHub issues or GitLab ... including screenshots and emailing and all that jazz"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F17",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T00:15Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -564,10 +2197,150 @@
    "owner": "cl-2.crm.dev@dinis",
    "workflow": "crm/admin/page-workflows/today.json",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "bug": 1,
+     "feature": 1,
+     "risk": 1,
+     "story": 1
+    },
+    "status": {
+     "asked": 2,
+     "in-review": 2
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "today-0001",
+     "page": "today",
+     "kind": "feature",
+     "title": "Today, well presented",
+     "text": "As the owner I should see on Today what needs me now, presented clearly.",
+     "scope": "vault",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "that view of today of the black hat is a little bit better ... So this is not a bad view. This should be quite presented"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F12",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "today-0002",
+     "page": "today",
+     "kind": "bug",
+     "title": "Today's count goes to a stub",
+     "text": "If I press a count on Today, then it should open the matching list, not a stub page.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-08T21:24Z",
+      "where": "R18-S3"
+     },
+     "links": [
+      {
+       "kind": "request",
+       "ref": "R18-S3",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/requests.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-08T21:24Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "today-0003",
+     "page": "today",
+     "kind": "risk",
+     "title": "Two queues read as one total",
+     "text": "If Needs you and Next for you list different work without saying so, then a newcomer reads the two numbers as one total.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-15T23:00Z",
+      "where": "PR #3 item 2 (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #3 item 2",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/3"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T23:00Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "today-0004",
+     "page": "today",
+     "kind": "story",
+     "title": "A short ranked briefing",
+     "text": "As the owner I should see up to five ranked items, each with its reason, a verb and a direct link to the exact item, with honest counts (open, in progress, waiting for me, waiting for others, parked, done, unknown) and the last refresh time; a failed read never shows zero.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T18:10Z",
+      "where": "PR #9 acceptance checks (ChatGPT team review, relayed)"
+     },
+     "links": [
+      {
+       "kind": "pr",
+       "ref": "PR #9",
+       "url": "https://github.com/SovereignWebsite/Site__Tool__CRM/pull/9"
+      }
+     ],
+     "updated_at": "2026-12-16T18:10Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T18:10Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
@@ -580,10 +2353,192 @@
    ],
    "owner": "cl-2.crm.dev@dinis",
    "counts": {
-    "kind": {},
-    "status": {}
+    "kind": {
+     "bug": 1,
+     "feature": 3,
+     "risk": 1
+    },
+    "status": {
+     "accepted": 1,
+     "asked": 1,
+     "in-review": 1,
+     "live": 2
+    }
    },
-   "items": []
+   "items": [
+    {
+     "schema": "crm.page-item/1",
+     "id": "vault-0001",
+     "page": "vault",
+     "kind": "feature",
+     "title": "The vault's details",
+     "text": "As the owner I should be able to open the vault's details from More.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T23:59Z",
+      "where": "crm.workflow's session",
+      "words": "on picture 1, can you add a vault option there? Because I want to see the details of the vault"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F15",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T23:59Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "vault-0002",
+     "page": "vault",
+     "kind": "feature",
+     "title": "Open the vault in a new window",
+     "text": "As the owner I should be able to open the vault itself in a new window.",
+     "scope": "all",
+     "status": "live",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "There should also be a link here right at the top for me to open the vault directly in a new window"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F6",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "live",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "vault-0003",
+     "page": "vault",
+     "kind": "bug",
+     "title": "Share shows no share token",
+     "text": "If I press Share, then it should say what will be shared and how, not show no share token.",
+     "scope": "all",
+     "status": "asked",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-15T14:57Z",
+      "where": "crm.workflow's session",
+      "words": "I have the share button. This is weird, but no share token. This is weird"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F6",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-15T14:57Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "vault-0004",
+     "page": "vault",
+     "kind": "risk",
+     "title": "The vault app link leaves the key in history",
+     "text": "If I use Open in the vault app, then the vault key stays in browser history until the vault app clears it on load.",
+     "scope": "all",
+     "status": "accepted",
+     "source": {
+      "by": "cl-2.crm.workflow@dinis",
+      "at": "2026-12-16T00:04Z",
+      "where": "crm.security F6 review"
+     },
+     "links": [
+      {
+       "kind": "review",
+       "ref": "crm.security F6 review"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T00:04Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "accepted",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    },
+    {
+     "schema": "crm.page-item/1",
+     "id": "vault-0005",
+     "page": "vault",
+     "kind": "feature",
+     "title": "A vault menu in the header",
+     "text": "As the owner I should switch and see vaults from the header.",
+     "scope": "all",
+     "status": "in-review",
+     "source": {
+      "by": "Dinis Cruz",
+      "at": "2026-12-16T03:35Z",
+      "where": "crm.workflow's session"
+     },
+     "links": [
+      {
+       "kind": "task",
+       "ref": "F20",
+       "url": "https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/crm/2026-12-15__dinis-feedback.md"
+      }
+     ],
+     "updated_at": "2026-12-16T17:38Z",
+     "history": [
+      {
+       "status": "asked",
+       "at": "2026-12-16T03:35Z",
+       "by": "cl-2.crm.workflow@dinis"
+      },
+      {
+       "status": "in-review",
+       "at": "2026-12-16T17:38Z",
+       "by": "cl-2.crm.workflow@dinis"
+      }
+     ]
+    }
+   ]
   },
   {
    "schema": "crm.page/1",
