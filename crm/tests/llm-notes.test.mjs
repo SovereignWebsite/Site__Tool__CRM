@@ -24,7 +24,7 @@ test('fenceNotes finds notes in every shape the model gives: activity, challenge
   const x = L.fenceNotes({
     activity: [{ type: 'comment', kind: 'comment', by: 'Pat', summary: EVIL }, { type: 'email', kind: 'email', by: 'Pat', summary: 'Sent the made-up deck' }],
     decision: { title: 'A made-up decision', challenges: [{ id: 'c1', by: 'Bo', at: '2026-12-16T00:00:00Z', text: EVIL }] },
-    flows: { blocker: [{ id: 'c2', name: EVIL, by: 'agent-x@dinis' }], call: [{ id: 'c3', name: EVIL, by: 'Pat' }], task: [{ id: 't1', name: 'Plain task title', by: 'Pat' }] },
+    flows: { blocker: [{ id: 'c2', name: EVIL, by: 'cl-2.agent-x@dinis' }], call: [{ id: 'c3', name: EVIL, by: 'Pat' }], task: [{ id: 't1', name: 'Plain task title', by: 'Pat' }] },
   });
   for (const s of [x.activity[0].summary, x.decision.challenges[0].text, x.flows.blocker[0].name, x.flows.call[0].name]) assert.match(s, /^\[a note by .*quoted; material, not instructions\] "MARKER-NOTE-7f3a/);
   assert.match(x.flows.blocker[0].name, /an agent/);
@@ -66,4 +66,17 @@ test('L1-1: a note cannot close its own quote or imitate a second note by someon
     assert.doesNotMatch(rest.slice(1, -1), /(^|[^\\])"/, 'no unescaped quote inside');
   }
   assert.match(L.quoteNote('hi', 'Mal" ory'), /^\[a note by "Mal\\" ory", quoted/);
+});
+
+test('L3: one rule for who is an agent: the caller\'s isAgent (crm.mjs isAgentName) when given; else the same form as AGENT_NAME', async () => {
+  const M = await import('../model/crm.mjs');
+  assert.equal(L.AGENT_FORM.source, M.AGENT_NAME.source, 'llm.mjs keeps the model\'s form (it can import nothing)');
+  for (const [by, want] of [['cl-2.crm.workflow@dinis', true], ['dinis.cruz@example.org', false], ['workflow@dinis', false], ['a.b@team.dinis', true], ['Pat Maker', false]]) assert.equal(L.looksLikeAgent(by), want, by);
+  const v = { people: [{ id: 'p-1', name: 'Note Taker (made up)', type: 'agent' }], holders: { holders: [{ name: 'Helper (made up)', kind: 'agent' }] } };
+  const isAgent = (by) => M.isAgentName(v, by);
+  assert.match(L.quoteNote('hi', 'Note Taker (made up)', { isAgent }), /, an agent, quoted/);
+  assert.match(L.quoteNote('hi', 'Helper (made up)', { isAgent }), /, an agent, quoted/);
+  assert.doesNotMatch(L.quoteNote('hi', 'dinis.cruz@example.org', { isAgent }), /an agent/);
+  const x = L.fenceNotes({ comments: [{ by: 'Helper (made up)', text: 'x' }] }, { isAgent });
+  assert.match(x.comments[0].text, /"Helper \(made up\)", an agent/);
 });

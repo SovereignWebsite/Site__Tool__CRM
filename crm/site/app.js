@@ -13,6 +13,7 @@ import * as STALE from './stale.mjs'; // no silent overwrite: the vault is check
 import * as WR from './writeresult.mjs'; // whether a write went through, said where it was pressed (Dinis, 8 Dec)
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
 import * as LLMQ from './llm.mjs'; // F8-2: fenceNotes, quoting notes for Ask and the agent
+import { isAgentName as isAgentName_ } from './crm.mjs'; // L3: who counts as an agent, the page's rule
 import * as PM from './person-more.mjs'; // F8: notes and research on a person, and who they are connected to
 import { taskFile as taskFile_ } from './crm.mjs';
 import * as TE from './task-evidence.mjs'; // F17a: a task's screenshots, notes and mail
@@ -2307,7 +2308,8 @@ ${quiet ? `<p class="dash-quiet small">${[[s.open, s.open === 1 ? 'open lead' : 
 // nothing else (cl-1.crm.llm, 1 Dec 2026). Only fields the page itself shows; secrets are hidden again in llm.mjs.
 // F8-2: notes and comments reach Ask quoted from a named author (llm.mjs fenceNotes), with the vault's agents named.
 const agentNames = () => (V?.people || []).filter((p) => p.type === 'agent').map((p) => p.name).filter(Boolean);
-function askView() { const view = askViewPage(); return { ...view, agents: agentNames() }; }
+function askView() { const view = askViewPage(); return { ...view, agents: agentNames(), isAgent: isAgentBy }; }
+const isAgentBy = (by) => !!V && isAgentName_(V, by); // L3: one rule with the page (crm.mjs isAgentName, crm.dev A1)
 function askViewPage() {
   const [path, query] = (location.hash.slice(1) || '/today').split('?');
   const [, page, id] = path.split('/');
@@ -2356,10 +2358,10 @@ function agentPageText() {
   const [path] = (location.hash.slice(1) || '/today').split('?');
   const page = path.split('/')[1] || 'today';
   if (VIEW_PAGES.includes(page)) {
-    try { return viewMarkdown(LLMQ.fenceNotes(pageView(V, page, { now: NOW, filters: page === 'board' ? boardQuery() : {}, me: me() }), { agents: agentNames() })); } catch {} // F8-2
+    try { return viewMarkdown(LLMQ.fenceNotes(pageView(V, page, { now: NOW, filters: page === 'board' ? boardQuery() : {}, me: me() }), { agents: agentNames(), isAgent: isAgentBy })); } catch {} // F8-2
   }
   // One field per line, so the agent's cap (capText, by rows and characters) trims rows, never the whole page.
-  return JSON.stringify(LLMQ.fenceNotes(askView(), { agents: agentNames() }), null, 1); // F8-2
+  return JSON.stringify(LLMQ.fenceNotes(askView(), { agents: agentNames(), isAgent: isAgentBy }), null, 1); // F8-2
 }
 const ASK = mountAsk({ getView: askView, agent: { getVault: () => V, getNow: () => NOW, getMe: () => me(), getPageText: agentPageText,
   // The person's own menu (shown and under More): open_page offers only these.
