@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { configFor, HOME } from '../gmail/config.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SRC = ['config.mjs', 'oauth.mjs', 'api.mjs', 'add.mjs', 'gmail.js', 'gmail.css'];
+const SRC = ['config.mjs', 'oauth.mjs', 'api.mjs', 'add.mjs', 'inbox.mjs', 'gmail.js', 'gmail.css'];
 
 export function buildGmail(out = join(ROOT, 'crm/_build/gmail'), home = HOME) {
   const cfg = configFor(home);
@@ -22,6 +22,8 @@ export function buildGmail(out = join(ROOT, 'crm/_build/gmail'), home = HOME) {
   writeFileSync(join(out, 'index.html'), readFileSync(join(ROOT, 'crm/gmail/index.html'), 'utf8').replaceAll('__URL__', cfg.redirect_uri));
   cpSync(join(ROOT, 'crm/model/crm.mjs'), join(out, 'crm.mjs'));
   cpSync(join(ROOT, 'crm/site/vault.js'), join(out, 'vault.js'));
+  // vault.js's own imports (RB1, C1): without them the page's module graph fails and the page stays blank (found by I1).
+  for (const f of ['writeresult.mjs', 'vault-cache.mjs']) cpSync(join(ROOT, 'crm/site', f), join(out, f));
   cpSync(join(ROOT, 'crm/vendor/gmail-signoff/e31d4c2/signoff.mjs'), join(out, 'signoff.mjs'));
   cpSync(join(ROOT, 'crm/vendor/gmail-send/e31d4c2/send.js'), join(out, 'gmail-send.js'));
   cpSync(join(ROOT, 'crm/vendor/sg-vault'), join(out, 'vendor/sg-vault'), { recursive: true });

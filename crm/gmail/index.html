@@ -29,6 +29,22 @@
   <h1>Add to Gmail</h1>
   <p class="note">An experiment, off by default. This page puts a signed-off Outbox draft into your own Gmail drafts. It never sends: you send from Gmail yourself. Your Gmail access stays in this tab's memory and is gone when you close it.</p>
 
+  <section aria-labelledby="h-inbox">
+    <h2 id="h-inbox">Your inbox (read only)</h2>
+    <p class="note">Reads your Gmail in this tab, with its own read-only access: nothing is changed, moved or sent, and nothing is kept once you close the tab. Mail is shown as plain text; pictures and links in it are not loaded.</p>
+    <p id="i-status" class="muted">Not connected.</p>
+    <button type="button" id="i-connect">Read my inbox</button>
+    <button type="button" id="i-disconnect" hidden>Disconnect</button>
+    <div id="i-box" hidden>
+      <label for="i-q">Search your mail (Gmail's own search words)</label>
+      <input id="i-q" type="search" autocomplete="off" spellcheck="false">
+      <button type="button" id="i-search">Search</button>
+      <ul id="i-list" class="threads"></ul>
+      <button type="button" id="i-more" hidden>Older</button>
+      <div id="i-thread"></div>
+    </div>
+  </section>
+
   <section aria-labelledby="h-connect">
     <h2 id="h-connect">1. Gmail</h2>
     <p id="g-status" class="muted">Not connected.</p>

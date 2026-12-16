@@ -1,8 +1,9 @@
-// The Add to Gmail page (G0 Connect, G1 Add to Gmail). Wiring only: the checks are in oauth.mjs, api.mjs and add.mjs.
+// The Add to Gmail page (G0 Connect, G1 Add to Gmail) and the inbox, read only (I1, cl-2.crm.dev, 16 Dec 2026). Wiring only: the checks are in oauth.mjs, api.mjs and add.mjs.
 // The Gmail token, the vault key and the write token live in this module's variables only: never in storage, never in
 // the URL after the first line below runs. By cl-2.crm.gmail@dinis gen 2, 9 Dec 2026. Apache-2.0.
 import { CONFIG } from './config.mjs';
-import { authUrl, newState, keepState, takeState, parseFragment, tokenInfoProblems, accountProblems } from './oauth.mjs';
+import { authUrl, newState, keepState, takeState, keepWant, takeWant, parseFragment, tokenInfoProblems, accountProblems } from './oauth.mjs';
+import { threadRow, messageView, addressOf, crmSearch } from './inbox.mjs';
 import * as API from './api.mjs';
 import { pinnedKeys, addCheck, placedFile, unplacedFile, placedFor, readGmailVault as readVault } from './add.mjs';
 import { openVault, readAll, writeFiles } from './vault.js';
@@ -17,26 +18,37 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
 const say = (sel, text, cls = 'muted') => { const e = $(sel); e.textContent = text; e.className = cls; };
 const WANT = 'crm.gmail.draft';
-let TOKEN = '', VAULT = null, V = null, PINNED = [];
+let TOKEN = '', READ = '', NEXT = '', VAULT = null, V = null, PINNED = [];
 
 function nowIso() { return new Date().toISOString().replace(/\.\d+Z$/, 'Z'); }
 
 async function connect() {
   if (!CONFIG.client_id) return say('#g-status', 'Not set up yet: this page has no Google sign-in client. Nothing was sent to Google.', 'bad');
   const state = newState(crypto.getRandomValues(new Uint8Array(16)));
-  keepState(sessionStorage, state);
+  keepState(sessionStorage, state); keepWant(sessionStorage, 'compose');
   const id = $('#d-id').value.trim(); if (id) sessionStorage.setItem(WANT, id);
   location.assign(authUrl(CONFIG, state, 'compose'));
 }
 
+// I1: the inbox, read only, its own token on its own press.
+function connectRead() {
+  if (!CONFIG.client_id) return say('#i-status', 'Not set up yet: this page has no Google sign-in client. Nothing was sent to Google.', 'bad');
+  const state = newState(crypto.getRandomValues(new Uint8Array(16)));
+  keepState(sessionStorage, state); keepWant(sessionStorage, 'inbox');
+  location.assign(authUrl(CONFIG, state, 'inbox'));
+}
+
 async function arrive() {
-  const a = parseFragment(HASH, takeState(sessionStorage), 'compose');
+  const want = takeWant(sessionStorage);
+  const at = want === 'inbox' ? '#i-status' : '#g-status';
+  const a = parseFragment(HASH, takeState(sessionStorage), want);
   if (a.none) return;
-  if (a.error) return say('#g-status', a.error, 'bad');
-  say('#g-status', 'Checking the token with Google…');
-  const bad = tokenInfoProblems(await API.tokenInfo(fetch, a.token), CONFIG, 'compose');
+  if (a.error) return say(at, a.error, 'bad');
+  say(at, 'Checking the token with Google…');
+  const bad = tokenInfoProblems(await API.tokenInfo(fetch, a.token), CONFIG, want);
   if (!bad.length) { try { bad.push(...accountProblems(await API.profile(fetch, a.token), CONFIG)); } catch (e) { bad.push(e.message); } }
-  if (bad.length) { await API.revoke(fetch, a.token).catch(() => {}); return say('#g-status', 'Not used, and revoked: ' + bad.join('; '), 'bad'); }
+  if (bad.length) { await API.revoke(fetch, a.token).catch(() => {}); return say(at, 'Not used, and revoked: ' + bad.join('; '), 'bad'); }
+  if (want === 'inbox') { READ = a.token; say('#i-status', 'Connected: read only, for this tab. Disconnect when you are done.', 'ok'); $('#i-connect').hidden = true; $('#i-disconnect').hidden = false; $('#i-box').hidden = false; return listInbox(); }
   TOKEN = a.token;
   say('#g-status', 'Connected: drafts only, for this tab. Disconnect when you are done.', 'ok');
   $('#g-connect').hidden = true; $('#g-disconnect').hidden = false;
@@ -47,6 +59,59 @@ async function disconnect() {
   $('#g-connect').hidden = false; $('#g-disconnect').hidden = true;
   const r = t ? await API.revoke(fetch, t).catch(() => ({ ok: false })) : { ok: true };
   say('#g-status', r.ok ? 'Disconnected, and revoked at Google.' : 'Forgotten here; Google did not confirm the revoke: remove access at myaccount.google.com.', r.ok ? 'muted' : 'bad');
+}
+
+async function disconnectRead() {
+  const t = READ; READ = ''; NEXT = '';
+  $('#i-connect').hidden = false; $('#i-disconnect').hidden = true; $('#i-box').hidden = true;
+  $('#i-list').replaceChildren(); $('#i-thread').replaceChildren();
+  const r = t ? await API.revoke(fetch, t).catch(() => ({ ok: false })) : { ok: true };
+  say('#i-status', r.ok ? 'Disconnected, and revoked at Google.' : 'Forgotten here; Google did not confirm the revoke: remove access at myaccount.google.com.', r.ok ? 'muted' : 'bad');
+}
+
+async function listInbox(more = false) {
+  if (!READ) return;
+  if (!more) { NEXT = ''; $('#i-list').replaceChildren(); $('#i-thread').replaceChildren(); }
+  say('#i-status', 'Reading your inbox…');
+  let page;
+  try { page = await API.listThreads(fetch, READ, { q: $('#i-q').value.trim(), pageToken: more ? NEXT : '' }); }
+  catch (e) { return say('#i-status', 'Not read: ' + e.message, 'bad'); }
+  const ids = (page.threads || []).map((t) => t.id);
+  const rows = await Promise.all(ids.map((id) => API.threadHeads(fetch, READ, id).then(threadRow, () => null)));
+  for (const r of rows.filter(Boolean)) {
+    const li = el('li', { class: r.unread ? 'unread' : '' });
+    const b = el('button', { type: 'button', class: 'thread', 'data-id': r.id }, el('strong', {}, r.subject), el('span', { class: 'small muted' }, ` ${r.from} · ${r.date}${r.count > 1 ? ` · ${r.count} messages` : ''}`));
+    b.addEventListener('click', () => openThread(r.id));
+    li.append(b, el('p', { class: 'small muted snippet' }, r.snippet));
+    $('#i-list').append(li);
+  }
+  NEXT = page.nextPageToken || '';
+  $('#i-more').hidden = !NEXT;
+  const n = $('#i-list').children.length;
+  say('#i-status', `Connected: read only. ${n} conversation${n === 1 ? '' : 's'} shown${NEXT ? '; press Older for more' : ''}.`, 'ok');
+}
+
+async function openThread(id) {
+  const out = $('#i-thread'); out.replaceChildren(el('p', { class: 'muted' }, 'Opening…'));
+  let t; try { t = await API.getThread(fetch, READ, id); } catch (e) { return out.replaceChildren(el('p', { class: 'bad' }, 'Not opened: ' + e.message)); }
+  const msgs = (t.messages || []).map(messageView);
+  const art = el('article', { 'aria-labelledby': 'i-subject' });
+  art.append(el('h3', { id: 'i-subject' }, msgs[0]?.subject || '(no subject)'));
+  for (const m of msgs) {
+    const sec = el('section', { class: 'message' });
+    sec.append(el('p', { class: 'small' }, `From: ${m.from}`), el('p', { class: 'small muted' }, `To: ${m.to}${m.cc ? `; Cc: ${m.cc}` : ''} · ${m.date}`));
+    if (m.hidden) sec.append(el('p', { class: 'bad' }, 'This message holds hidden or direction-changing characters: read it with care.'));
+    if (m.fromHtml) sec.append(el('p', { class: 'small muted' }, 'Shown as text from the HTML version; pictures and links are not loaded.'));
+    sec.append(el('pre', { class: 'mail' }, m.text));
+    if (m.cut) sec.append(el('p', { class: 'small muted' }, 'Cut at 64 KB here; open it in Gmail for the rest.'));
+    if (m.attachments.length) sec.append(el('p', { class: 'small muted' }, 'Attachments (not opened here): ' + m.attachments.map((a) => `${a.name} (${Math.ceil(a.size / 1024)} KB)`).join(', ')));
+    const addr = addressOf(m.from);
+    if (addr) sec.append(el('a', { href: crmSearch(CONFIG.crm, addr), target: '_blank', rel: 'noopener noreferrer' }, `Find ${addr} in the CRM`));
+    art.append(sec);
+  }
+  art.append(el('p', {}, el('a', { href: API.openThreadInGmail(id), target: '_blank', rel: 'noopener noreferrer' }, 'Open in Gmail')));
+  out.replaceChildren(art);
+  art.querySelector('h3').setAttribute('tabindex', '-1'); art.querySelector('h3').focus();
 }
 
 async function openIt() {
@@ -126,9 +191,14 @@ if (!FRAMED) {
   sessionStorage.removeItem(WANT);
   if (/^[A-Za-z0-9._-]{1,80}$/.test(want)) $('#d-id').value = want;
   $('#g-connect').addEventListener('click', connect);
+  $('#i-connect').addEventListener('click', connectRead);
+  $('#i-disconnect').addEventListener('click', disconnectRead);
+  $('#i-search').addEventListener('click', () => listInbox());
+  $('#i-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') listInbox(); });
+  $('#i-more').addEventListener('click', () => listInbox(true));
   $('#g-disconnect').addEventListener('click', disconnect);
   $('#v-open').addEventListener('click', openIt);
   $('#d-check').addEventListener('click', check);
-  addEventListener('pagehide', () => { TOKEN = ''; VAULT = null; V = null; });
+  addEventListener('pagehide', () => { TOKEN = ''; READ = ''; VAULT = null; V = null; });
   arrive();
 }

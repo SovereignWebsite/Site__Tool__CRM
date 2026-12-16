@@ -35,7 +35,7 @@ test('gmail page: the main CRM page CSP is unchanged', () => {
 });
 
 test('gmail page: no send call anywhere in its own code, and only the agreed hosts', () => {
-  for (const f of ['oauth.mjs', 'api.mjs', 'add.mjs', 'gmail.js', 'config.mjs']) {
+  for (const f of ['oauth.mjs', 'api.mjs', 'add.mjs', 'inbox.mjs', 'gmail.js', 'config.mjs']) {
     const src = readFileSync(join(OUT, f), 'utf8');
     assert.ok(!/messages\/send|messages\.send|drafts\/send|drafts\.send|\/send['"`?]/.test(src), `${f} sends nothing`);
     assert.ok(!/refresh_token['"]?\s*:|access_type=offline|localStorage\.setItem/.test(src) || f === 'oauth.mjs', `${f} keeps nothing at rest`);

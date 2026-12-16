@@ -11,9 +11,12 @@ export const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 export const TOKENINFO = 'https://oauth2.googleapis.com/tokeninfo';
 export const REVOKE = 'https://oauth2.googleapis.com/revoke';
 export const COMPOSE_SCOPE = 'https://www.googleapis.com/auth/gmail.compose';
-// The scopes this page may ever ask for, by POC. Only G1's is here: G2 to G8 add theirs only on the page's own origin.
-export const SCOPES = { compose: COMPOSE_SCOPE };
+// I1 (Dinis 16 Dec 2026, "the ability to access the inbox"; cl-2.crm.dev): read only, its own token on its own press.
+export const READ_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+// The scopes this page may ever ask for, by POC, each as a separate token: G1's compose and I1's inbox read.
+export const SCOPES = { compose: COMPOSE_SCOPE, inbox: READ_SCOPE };
 export const STATE_KEY = 'crm.gmail.state';
+export const WANT_KEY = 'crm.gmail.want';
 
 export const newState = (randomBytes) => Array.from(randomBytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -30,6 +33,10 @@ export function authUrl(cfg, state, want = 'compose') {
 // reading it removes it, so a replayed or second answer finds none.
 export function keepState(store, state) { store.setItem(STATE_KEY, state); }
 export function takeState(store) { const s = store.getItem(STATE_KEY); store.removeItem(STATE_KEY); return s || ''; }
+// Which scope the attempt asked for (compose or inbox), kept beside the state and used once the same way; anything else
+// reads as compose, so an unknown value never widens what the answer is checked against.
+export function keepWant(store, want) { store.setItem(WANT_KEY, want); }
+export function takeWant(store) { const w = store.getItem(WANT_KEY); store.removeItem(WANT_KEY); return w === 'inbox' ? 'inbox' : 'compose'; }
 
 // Google's answer from the fragment: { none } | { error } | { token, expiresIn, scope }. want: the scope asked for.
 export function parseFragment(hash, expectedState, want = 'compose') {

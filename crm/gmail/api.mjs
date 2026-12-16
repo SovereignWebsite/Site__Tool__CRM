@@ -1,5 +1,5 @@
 // The only calls the Gmail page makes to Google, with fetch passed in, so tests run them against a stand-in. Endpoints:
-// oauth2.googleapis.com (tokeninfo, revoke) and gmail.googleapis.com (users.getProfile, users.drafts create, get, delete).
+// oauth2.googleapis.com (tokeninfo, revoke) and gmail.googleapis.com (users.getProfile, users.drafts create, get, delete; I1: users.threads list and get, read only).
 // There is no sending here: neither Gmail's message send nor its draft send (tests/gmail.test.mjs reads this file to keep it so). The token is passed in
 // for each call and never kept by this module. By cl-2.crm.gmail@dinis gen 2, 9 Dec 2026. Apache-2.0.
 import { TOKENINFO, REVOKE } from './oauth.mjs';
@@ -37,6 +37,19 @@ export function createDraft(fetchFn, token, { raw, threadId = '' }) {
 const draftId = (id) => { if (!/^[A-Za-z0-9_-]{1,200}$/.test(id || '')) throw new Error('not a Gmail draft id'); return id; };
 export const getDraft = (fetchFn, token, id) => call(fetchFn, `${GMAIL}/drafts/${draftId(id)}?format=metadata`, token);
 export const deleteDraft = (fetchFn, token, id) => call(fetchFn, `${GMAIL}/drafts/${draftId(id)}`, token, { method: 'DELETE' });
+
+// I1, the inbox, read only (gmail.readonly): threads.list and threads.get. Nothing here changes, labels, moves or
+// deletes mail. q is Gmail's own search words, sent as a query parameter to Gmail only.
+const threadId = (id) => { if (!/^[0-9a-f]{1,32}$/.test(id || '')) throw new Error('not a Gmail thread id'); return id; };
+export function listThreads(fetchFn, token, { q = '', pageToken = '', max = 25 } = {}) {
+  const u = new URLSearchParams({ maxResults: String(Math.min(Math.max(1, max | 0), 50)) });
+  if (q) u.set('q', String(q).slice(0, 500));
+  if (pageToken) { if (!/^[A-Za-z0-9_-]{1,200}$/.test(pageToken)) throw new Error('not a Gmail page token'); u.set('pageToken', pageToken); }
+  return call(fetchFn, `${GMAIL}/threads?${u}`, token);
+}
+export const threadHeads = (fetchFn, token, id) => call(fetchFn, `${GMAIL}/threads/${threadId(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, token);
+export const getThread = (fetchFn, token, id) => call(fetchFn, `${GMAIL}/threads/${threadId(id)}?format=full`, token);
+export const openThreadInGmail = (id) => `https://mail.google.com/mail/u/0/#all/${threadId(id)}`;
 
 // Open in Gmail: the draft's own compose window (by its message id), in the signed-in account.
 export const openInGmail = (messageId) => `https://mail.google.com/mail/u/0/#drafts?compose=${encodeURIComponent(messageId)}`;
