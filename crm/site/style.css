@@ -797,3 +797,10 @@ details.strand summary { cursor: pointer; }
 #task-evidence figure { margin: 0; } #task-evidence img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; display: block; }
 #task-evidence figcaption { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 #task-evidence .ev-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* V1: the header's vault menu (cl-2.crm.dev, 16 Dec 2026). */
+.bar { position: relative; }
+.vault-menu { position: absolute; right: 8px; top: 100%; z-index: 20; min-width: 16rem; max-width: calc(100vw - 32px); background: var(--bg); color: var(--fg); border: 2px solid var(--accent); border-radius: 8px; padding: 8px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+.vault-menu .vault-list { list-style: none; margin: 4px 0; padding: 0; }
+.vault-menu .vault-list li { margin: 2px 0; }
+.vault-menu .vault-list button { min-height: 44px; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.vault-menu .current { display: block; min-height: 44px; padding: 10px 0; font-weight: 600; overflow-wrap: anywhere; }

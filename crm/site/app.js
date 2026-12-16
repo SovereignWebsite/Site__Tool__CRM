@@ -1804,11 +1804,7 @@ function wireActions() {
     if (f.length) { e.preventDefault(); fromFiles(f); return; }
     if (e.target.closest && e.target.closest('textarea, input')) return; const t = e.clipboardData?.getData('text'); if (t && /pki\.sgit\.ai|m1\./.test(t)) { e.preventDefault(); openCode(t); } }); }
   for (const b of document.querySelectorAll('[data-openv]')) b.addEventListener('click', async () => { const st = (t, bad) => { const el = $('#v-status') || $('#cv-status') || (() => { const p = document.createElement('p'); p.id = 'v-status'; p.setAttribute('role', 'status'); b.insertAdjacentElement('afterend', p); return p; })(); el.textContent = t; el.className = bad ? 'warn' : 'muted'; };
-    try { const vid = b.dataset.openv, key = await ME.vaultKey(vid); await loadVault(key, null, false, st, await ME.savedToken(), 'browser'); ME.setLastVault(vid);
-      VAULT_ROLE = (await ME.vaults()).find((x) => x.id === vid)?.role || '';
-      // The first open of this vault in this browser goes to its welcome; later opens go home (crm-ux-030).
-      const first = FV.firstOpen(store(), vid); FV.markOpened(store(), vid);
-      location.hash = FV.landingFor(first, homeRoute()); route(); } catch (e) { st('Could not open: ' + e.message, true); } });
+    try { await openKept(b.dataset.openv, st); } catch (e) { st('Could not open: ' + e.message, true); } });
   $('#vh-app')?.addEventListener('click', async () => { const s = $('#vh-app-st'); // F6: the vault header's button
     try { const key = await ME.vaultKey(VAULT_ID); if (!key) throw new Error('no key'); window.open(`https://dev.vault.sgraph.ai/en-gb/#${String(key).replace(/^sgit_private_vault_/, '')}`, '_blank', 'noopener'); if (s) s.textContent = ''; }
     catch { if (s) { s.className = 'small warn'; s.textContent = 'This browser does not keep this vault\'s key, so it cannot open it there: open the vault app and enter your key.'; } } });
@@ -2449,6 +2445,42 @@ const notHerePage = (path) => { const shown = path.length > 40 ? path.slice(0, 3
 // Each move to another page starts at its top, with the focus on its heading (for a screen reader); a redraw of the same
 // page (after Write it, a filter) keeps where you were.
 let LAST_PATH = null;
+// Open a vault this browser keeps, by its id: the key comes from this browser's sealed store (ME.vaultKey), never typed.
+async function openKept(vid, st) {
+  const key = await ME.vaultKey(vid); if (!key) throw new Error('this browser does not hold that vault');
+  await loadVault(key, null, false, st, await ME.savedToken(), 'browser'); ME.setLastVault(vid);
+  VAULT_ROLE = (await ME.vaults()).find((x) => x.id === vid)?.role || '';
+  // The first open of this vault in this browser goes to its welcome; later opens go home (crm-ux-030).
+  const first = FV.firstOpen(store(), vid); FV.markOpened(store(), vid);
+  location.hash = FV.landingFor(first, homeRoute()); route();
+}
+
+function closeVaultMenu() { $('#vault-menu')?.remove(); $('#mode')?.setAttribute('aria-expanded', 'false'); }
+
+async function vaultMenu() {
+  if ($('#vault-menu')) return closeVaultMenu();
+  const mk = (tag, attrs = {}, text = '') => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text) e.textContent = text; return e; };
+  const menu = mk('div', { id: 'vault-menu', class: 'vault-menu', role: 'region', 'aria-label': 'Your vaults' });
+  const status = mk('p', { class: 'small muted', role: 'status' });
+  menu.append(mk('p', { class: 'small muted' }, 'The vaults this browser keeps:'), status);
+  $('#mode').insertAdjacentElement('afterend', menu); $('#mode').setAttribute('aria-expanded', 'true');
+  let list = [];
+  try { list = MODE === 'demo' && demoMemberOn() ? [] : await ME.vaults(); } catch (e) { status.textContent = 'Could not read them: ' + e.message; status.className = 'small warn'; }
+  const ul = mk('ul', { class: 'vault-list' });
+  for (const v of list) {
+    const li = mk('li');
+    if (MODE === 'vault' && v.id === VAULT_ID) li.append(mk('span', { class: 'current' }, `${v.name || 'Unnamed vault'} (open now)`));
+    else { const b = mk('button', { type: 'button', class: 'quiet', 'data-menuv': v.id }, `Open ${v.name || 'Unnamed vault'}`); li.append(b);
+      b.addEventListener('click', async () => { const st = (t, bad) => { status.textContent = t; status.className = bad ? 'small warn' : 'small muted'; };
+        b.disabled = true; try { await openKept(v.id, st); closeVaultMenu(); } catch (e) { b.disabled = false; st('Could not open: ' + e.message, true); } }); }
+    ul.append(li);
+  }
+  if (list.length) menu.append(ul); else if (!status.textContent) status.textContent = 'None yet: add one on You.';
+  const you = mk('a', { href: '#/me' }, 'Add or manage vaults on You'); you.addEventListener('click', () => closeVaultMenu());
+  menu.append(mk('p', { class: 'small' })); menu.lastChild.append(you);
+  (menu.querySelector('button') || you).focus();
+}
+
 async function route() {
   // A second # in the route names a part of the page (#/open#create): the page is what comes before it.
   const [path0, query] = (location.hash.slice(1) || '/today').split('?');
@@ -2550,7 +2582,13 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest?.('.nav-more')) moreOpen(false);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.nav-more-btn[aria-expanded="true"]')) moreOpen(false, { focus: true }); });
-$('#mode')?.addEventListener('click', () => { location.hash = '#/me'; });
+// V1 (Dinis, 16 Dec 2026: "the ability to ... open the vault in the UI. I want to see the Black Hat vault"): the header's
+// vault button opens a menu of the vaults this browser keeps; one press opens one (the You page's own path, openKept).
+// Names only: no key, id or fingerprint is shown. The demo keeps the old jump to You.
+$('#mode')?.setAttribute('aria-haspopup', 'true'); $('#mode')?.setAttribute('aria-expanded', 'false');
+$('#mode')?.addEventListener('click', () => vaultMenu());
+document.addEventListener('click', (e) => { const m = $('#vault-menu'); if (m && !m.contains(e.target) && e.target !== $('#mode')) closeVaultMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#vault-menu')) { closeVaultMenu(); $('#mode')?.focus(); } });
 SV.wireTopSearch($('#top-search'), { getV: () => V, dayName: (v, d) => DBV.dayName(v, d) });
 loadDemo().then(async () => {
   addEventListener('hashchange', route);
