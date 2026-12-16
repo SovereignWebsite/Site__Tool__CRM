@@ -2103,7 +2103,7 @@ function boardItemsSections() {
 let PAGES;
 async function pagesData() {
   if (PAGES !== undefined) return PAGES;
-  try { const r = await fetch('data/pages.json', { cache: 'no-cache' }); PAGES = r.ok ? await r.json() : null; } catch { PAGES = null; }
+  try { const r = await fetch('data/pages.json', { cache: 'no-cache' }); PAGES = r.ok ? AB.sane(await r.json()) : null; } catch { PAGES = null; } // A-4
   return PAGES;
 }
 const pageHref = (p) => (/^#\/[a-z-]+$/.test(p.route) ? p.route : /^\/[a-z/-]+\/$/.test(p.route) ? p.route : null);
@@ -2611,7 +2611,7 @@ async function route() {
   document.body.classList.remove('menu-open');
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page || 'today'}`);
   ASK?.refresh();
-  drawAbout(); // P2a: the open About drawer follows the page
+  drawAbout().catch(() => {}); // P2a: the open About drawer follows the page (A-4: never throws into route)
 }
 
 $('#me')?.addEventListener('click', askName); showName();

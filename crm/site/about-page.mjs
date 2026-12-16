@@ -8,6 +8,16 @@ const KIND = { story: 'Story', feature: 'Feature', bug: 'Bug', risk: 'Risk' };
 const STATUS = { asked: 'asked', accepted: 'accepted', building: 'building', 'in-review': 'in review', live: 'live', parked: 'parked' };
 export const SRC = 'https://github.com/SovereignWebsite/Site__Tool__CRM/tree/dev/crm/pages/';
 const notLive = (x) => !['live', 'parked'].includes(x.status);
+// A-3 (crm.security): a link is drawn only when its url is https on a host the checker allows, checked again here.
+export const LINK_HOSTS = ['github.com', 'crm.tool.sovereignweb.site', 'gmail.google.tool.sovereignweb.site'];
+export const okUrl = (u) => { try { const x = new URL(String(u)); return x.protocol === 'https:' && LINK_HOSTS.includes(x.hostname); } catch { return false; } };
+// A-4: anything that is not the built-in shape reads as no data, so a bad file never throws into the page.
+export function sane(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.pages)) return null;
+  const pages = d.pages.filter((p) => p && typeof p === 'object' && typeof p.id === 'string' && typeof p.title === 'string')
+    .map((p) => ({ ...p, purpose: String(p.purpose ?? ''), route: String(p.route ?? ''), items: Array.isArray(p.items) ? p.items.filter((x) => x && typeof x === 'object' && typeof x.title === 'string') : [] }));
+  return { schema: d.schema, pages };
+}
 
 // The page id for a route: its first segment (#/person/p1 is person), '' is today; the drawers and pages outside the
 // router keep their own ids. Unknown: null.
@@ -20,7 +30,7 @@ export const byId = (data, id) => (data?.pages || []).find((p) => p.id === id) |
 function itemHtml(x, esc) {
   const words = x.source?.words ? `<blockquote class="ab-words">${esc(x.source.words)}</blockquote>` : '';
   const from = `<span class="small muted">${esc(x.source?.by || '')}${x.source?.at ? `, ${esc(String(x.source.at).slice(0, 10))}` : ''}${x.source?.where ? `, ${esc(x.source.where)}` : ''}</span>`;
-  const links = (x.links || []).map((l) => (l.url && /^https:\/\//.test(l.url) ? `<a href="${esc(l.url)}" rel="noopener noreferrer" target="_blank">${esc(l.ref)}</a>` : esc(l.ref))).join(', ');
+  const links = (x.links || []).map((l) => (l.url && okUrl(l.url) ? `<a href="${esc(l.url)}" rel="noopener noreferrer" target="_blank">${esc(l.ref)}</a>` : esc(l.ref))).join(', ');
   return `<li class="ab-item ab-${esc(x.kind)}"><span class="badge">${esc(KIND[x.kind] || x.kind)}</span> <span class="badge ab-st">${esc(STATUS[x.status] || x.status)}</span> <strong>${esc(x.title)}</strong>
     <p>${esc(x.text)}</p>${words}<p>${from}${links ? ` <span class="small">· ${links}</span>` : ''}</p></li>`;
 }

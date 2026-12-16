@@ -37,3 +37,12 @@ test('Admin Pages: busy pages first with counts, quiet ones named, links only to
   assert.match(h, /Nothing recorded yet: A person\./);
   assert.match(AB.pagesSection(null, { esc }), /not in this build/);
 });
+
+test('A-3 and A-4: links only https on the checker\'s hosts; a bad pages.json reads as no data', () => {
+  const p = { id: 'board', title: 'B', purpose: 'x', items: [it('board-0009', { links: [{ kind: 'pr', ref: 'elsewhere', url: 'https://example.com/x' }, { kind: 'pr', ref: 'ours', url: 'https://github.com/a/b' }] })] };
+  const h = AB.aboutHtml(p, { esc });
+  assert.ok(!h.includes('href="https://example.com/x"') && h.includes('elsewhere') && h.includes('href="https://github.com/a/b"'));
+  for (const bad of [null, 'x', {}, { pages: 'x' }, { pages: [null, 5, { id: 1 }] }]) { const d = AB.sane(bad); assert.ok(d === null || d.pages.length === 0); assert.doesNotThrow(() => AB.pagesSection(d, { esc })); }
+  const d = AB.sane({ pages: [{ id: 'board', title: 'B', items: [null, { title: 'ok' }, 3] }] });
+  assert.equal(d.pages[0].items.length, 1);
+});
