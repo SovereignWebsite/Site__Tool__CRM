@@ -68,3 +68,11 @@ test('F8-2: an agent\'s note says on the page that it is its own words, not chec
   assert.match(agent, /^ by-agent"/); assert.match(agent, /an agent's note: its own words, not checked/);
   assert.doesNotMatch(person, /agent's note/);
 });
+
+test('isAgentName: one rule for the page and Ask: holders and vault agents by name, else the agent-name form; never an email', async () => {
+  const { isAgentName } = await import('../model/crm.mjs');
+  const v = { holders: { holders: [{ kind: 'agent', name: 'research-bot' }, { kind: 'person', name: 'Pat' }] }, people: [{ id: 'p-9', name: 'Made-up Helper', type: 'agent' }, { id: 'p-1', name: 'Pat', type: 'contact' }] };
+  for (const yes of ['cl-2.crm.workflow@dinis', 'a.crm.dev@SovereignWebsite.dinis', 'research-bot', 'Made-up Helper', 'p-9']) assert.ok(isAgentName(v, yes), yes);
+  for (const no of ['Pat', 'Dinis Cruz', 'dinis.cruz@example.org', 'workflow@dinis', 'pat@example.com', '', null]) assert.ok(!isAgentName(v, no), String(no));
+  assert.ok(isAgentName(null, 'cl-2.crm.dev@dinis'), 'no vault: the form alone');
+});

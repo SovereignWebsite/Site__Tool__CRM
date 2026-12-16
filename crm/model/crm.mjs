@@ -2433,6 +2433,17 @@ export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved', 'challen
 // Screen words (cl-1.crm.design): the button "Challenge this" under the answer, never beside the options; the form asks
 // "What is wrong with this decision?" and offers "Post challenge"; the queue heading "Challenged since you answered".
 export const CHALLENGE_TARGETS = ['decision', 'task', 'page'];
+// Whether a name ("by" on a note or comment) is an agent's, one rule for the page and Ask (crm.security's F8b nit, agreed
+// with cl-2.crm.llm-dev 16 Dec 2026): an agent in crm/holders.json, or a vault person of type agent (by name or id); else
+// the agent-name form <role parts>@<owner>, a dotted role and an owner that is a plain word or ends in .dinis, so a
+// person's email address (dinis.cruz@example.org) is never read as an agent.
+export const AGENT_NAME = /^[a-z0-9-]+(\.[a-z0-9-]+)+@(?:[a-z0-9-]+|(?:[a-z0-9-]+\.)+dinis)$/i;
+export function isAgentName(v, by) {
+  const n = String(by || '').trim(); if (!n) return false;
+  if ((v?.holders?.holders || []).some((h) => h?.kind === 'agent' && h.name === n)) return true;
+  if ((v?.people || []).some((p) => p?.type === 'agent' && (p.name === n || p.id === n))) return true;
+  return AGENT_NAME.test(n);
+}
 export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page', 'person']; // person: F8, notes and research on a person
 export const INITIATIVE_STAGES = [{ id: 'open', name: 'Open' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' }];
 const targetExists = (v, on) => on?.type === 'lead' ? v.orgs.some((o) => o.id === on.id)
