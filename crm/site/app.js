@@ -283,7 +283,15 @@ function newKeyPanel() {
 
 function wireOpen() {
   const status = (t, bad) => { const el = $('#status'); if (el) { el.textContent = t; el.className = bad ? 'warn' : 'muted'; } };
-  const go = (crm, twin, remember, token, where = null) => loadVault(crm, twin, remember, status, token, where).then(() => { location.hash = '#/today'; route(); }).catch((e) => status('Could not open: ' + e.message, true));
+  // VK (Dinis, 16 Dec 2026: "I was able to add the vault via the vault key, but ... the vault is not added to the list of
+  // vaults"): a vault opened here with Remember ticked joins this browser's kept vaults (You, the header's vault menu) and
+  // is the one a later visit opens, as a made vault already did. Not ticked: nothing is kept, as before.
+  // Role 'opened': not made here, so You says it is also with whoever gave the key; an entry already in the list (a vault
+  // this browser made) is left as it is.
+  const keepIt = async (crm) => { if (!crm || !VAULT_ID) return; try { const have = (await ME.vaults()).some((x) => x.id === VAULT_ID); if (have || await ME.addVault(crm, VAULT_NAME, 'opened')) ME.setLastVault(VAULT_ID); } catch { /* the vault is open; only the list missed it */ } };
+  // VK: Forget it also drops the list entry an open by key added (role 'opened'), and the last vault if it was that one.
+  const forgetOpened = async () => { try { const id = await existingIdentity(); const vid = id ? idOf((await recall(id, 'vault:crm')) || '') : ''; if (!vid || vid === '?') return; if ((await ME.vaults()).some((x) => x.id === vid && x.role === 'opened')) await ME.forgetVault(vid); if (ME.lastVault() === vid) ME.setLastVault(null); } catch { /* nothing more to forget */ } };
+  const go = (crm, twin, remember, token, where = null) => loadVault(crm, twin, remember, status, token, where).then(async () => { if (remember) await keepIt(crm); location.hash = '#/today'; route(); }).catch((e) => status('Could not open: ' + e.message, true));
   $('#open')?.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const crm = $('#k-crm').value.trim(), twin = $('#k-twin').value.trim();
@@ -302,7 +310,7 @@ function wireOpen() {
     } catch (e) { status('Could not open: ' + e.message, true); }
   });
   $('#copy-on')?.addEventListener('click', () => { CACHE.setOff(globalThis.localStorage, false); route(); }); // C1a: undo "Do not keep a copy"
-  $('#forget')?.addEventListener('click', async () => { await forget('vault:crm'); await forget('vault:twin'); await forget('token:sg-send'); const s = copyStore(); if (s) await CACHE.clear(s).catch(() => {}); route(); }); // C1: and every vault copy
+  $('#forget')?.addEventListener('click', async () => { await forgetOpened(); await forget('vault:crm'); await forget('vault:twin'); await forget('token:sg-send'); const s = copyStore(); if (s) await CACHE.clear(s).catch(() => {}); route(); }); // C1: and every vault copy
   $('#create')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const st = (t, bad) => { $('#c-status').textContent = t; $('#c-status').className = bad ? 'warn' : 'muted'; };
@@ -2505,7 +2513,11 @@ async function vaultMenu() {
   (menu.querySelector('button') || you).focus();
 }
 
+// VK-1: route() awaits before it draws, so two calls can overlap (a hash change while a vault read's route() is still
+// waiting); only the latest one draws, else an older page (Today) could land over a newer one (#/open).
+let ROUTE_SEQ = 0;
 async function route() {
+  const seq = ++ROUTE_SEQ, stale = () => seq !== ROUTE_SEQ;
   // A second # in the route names a part of the page (#/open#create): the page is what comes before it.
   const [path0, query] = (location.hash.slice(1) || '/today').split('?');
   const [path, part] = path0.split('#');
@@ -2518,7 +2530,8 @@ async function route() {
   // unknown page, by address too.
   const barred = profile() === 'member' && FV.MEMBER_NEVER.includes(page);
   if (V && !barred && ['agent', 'md'].includes(viewKind) && (VIEW_PAGES.includes(page) || AGENT_ONLY(page))) {
-    setHTML($('#main'), await agentView(page, query, viewKind)); $('#main').classList.remove('has-nfy');
+    const av = await agentView(page, query, viewKind); if (stale()) return;
+    setHTML($('#main'), av); $('#main').classList.remove('has-nfy');
     drawMenu(page); drawVaultHead(page, query); const trail = stepTrail(page, id, query); drawTrail(FV.isTopPage(page) ? [] : trail); wireActions();
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === `#/${page}`);
     return;
@@ -2530,6 +2543,7 @@ async function route() {
   else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
   const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'tasks' ? tasksBoardPage(query) : page === 'vault' ? vaultDetailsPage() : page === 'admin' ? await adminDetailsPage() : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'home' ? (V ? HV.homePage(V, { name: VAULT_NAME, recent: (() => { const r = dashboard(CV(), NOW, { me: me() }).recent.slice(0, 5); return r.length ? recentList(r) : ''; })() }) : '<h1>Home</h1><p class="muted">Open a vault first.</p>') : page === 'search' ? (V ? SV.searchPage(V, new URLSearchParams(query || '').get('q') || '', { dayName: (d) => DBV.dayName(V, d) }) : '<h1>Search</h1><p class="muted">Open a vault first.</p>') : page === 'thread' ? (V ? PV.threadPage(V, safeDecode(id || '')) : '<h1>Thread</h1><p class="muted">Open a vault first.</p>') : page === 'person' ? (V ? (PV.personPage(V, safeDecode(id || ''), { write: personWriteBox(safeDecode(id || '')), gmail: GMAIL_TOOL }) + personMore(safeDecode(id || ''))) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
+  if (stale()) return;
   setHTML($('#main'), newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : ''));
   if (PENDING && !$('#pending')) ($('#main h1') ? addHTML($('#main h1'), 'afterend', pendingAway()) : addHTML($('#main'), 'afterbegin', pendingAway()));
   // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).

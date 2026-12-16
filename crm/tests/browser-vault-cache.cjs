@@ -83,9 +83,12 @@ async function recallOpen(P) {
     const V = await import('./vault.js'); const v = await V.openVault(key);
     await V.writeFiles(v, token, [{ path: 'crm/notes/cache-check.md', text: '# made up note' }]);
   }, { key: made.key, token: TOKEN });
+  // VK (16 Dec): a vault opened with Remember is now this browser's last vault, so the reload itself reopens it and reads
+  // the changes then; the open after it finds the copy current. Either open may be the one that read the changes.
   await P.reload(); await settle(P, 'main h1');
+  const auto3 = await waitFor(P, () => (document.querySelector('#foot-vault')?.textContent || '').match(/Opened from this browser's copy[^.]*\./)?.[0] || '', null, { timeout: 30000 }).catch(() => '');
   const foot3 = await recallOpen(P);
-  check(/Opened from this browser's copy and the changes since/.test(foot3), `after a write elsewhere the open read the changes (${foot3})`);
+  check(/Opened from this browser's copy and the changes since/.test(auto3 + ' ' + foot3), `after a write elsewhere the open read the changes (${auto3} / ${foot3})`);
   for (let i = 0; i < 40 && !((await copyOf(P, made.vid, made.key))?.paths || []).includes('crm/notes/cache-check.md'); i++) await P.waitForTimeout(250);
   const c3 = await copyOf(P, made.vid, made.key);
   check(!!c3 && c3.paths.includes('crm/notes/cache-check.md') && c3.head !== c1?.head, 'the copy holds the new file at the new head');
