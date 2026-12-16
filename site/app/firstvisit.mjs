@@ -66,7 +66,10 @@ export const plainTitle = (d) => String(d?.title || '').trim() || stripIds(d?.qu
 // Invitee: no menu until a vault is open. Ask is a button and the theme lives on You, for every profile.
 // navFor -> { items: [{ id, title }], more: [{ id, title }] }
 // "Lead board", the page's own name, in the menu too (cl-1.crm.design, org-task0076: one name in both places).
-export const OWNER_NAV = [{ id: 'decisions', title: 'Decisions' }, { id: 'today', title: 'Today' }, { id: 'board', title: 'Lead board' }, { id: 'people', title: 'People' }];
+// Density (Dinis Cruz, ~02:07 UTC 8 Dec 2026, on his picture 5 of More: "you should show all the ones that are relevant
+// here ... some of those should be on the main thing"; cl-2.crm.ux with cl-2.crm.designer's icons): the owner's bar also
+// carries Hot list, Follow-ups, Contacts and Outbox; More keeps the rare ones (Import, Unlinked threads).
+export const OWNER_NAV = [{ id: 'decisions', title: 'Decisions' }, { id: 'today', title: 'Today' }, { id: 'board', title: 'Lead board' }, { id: 'hot', title: 'Hot list' }, { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' }, { id: 'outbox', title: 'Outbox' }];
 export const MORE_IDS = ['import', 'threads'];
 export const MEMBER_NEVER = ['hot'];
 export const TEAM_TITLE = 'The team';
@@ -117,7 +120,8 @@ export function menuFor(profile, ux, usable, { team = false } = {}) {
 // (the site owner's pipeline, design after walk 16); People for a member only as "The team" when there is a team to show
 // (otherwise it only points to Contacts). The first row holds at most FIRST_ROW pages plus You; the rest go under More,
 // after what is already there, in the vault's order.
-export const FIRST_ROW = 4;
+// With icons the bar holds eight pages plus You in one row from 641 px (cl-2.crm.designer's patch C); was 4.
+export const FIRST_ROW = 8;
 export function mayUse(profile, usable, { team = false } = {}) {
   if (profile === 'invitee') return [];
   const ids = (usable || []).map((x) => x?.id).filter((id) => typeof id === 'string' && MENU_HREFS[id] && id !== 'me');
@@ -140,8 +144,8 @@ export function keepAll(profile, menu, usable, opts = {}) {
 }
 // The pages this site has, by menu id (the app's menu and the agent views share it).
 // The pages' own names, for a page the vault's menu does not list (sectionsFor gives the rest).
-export const MENU_TITLES = { decisions: 'Decisions', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads' };
-export const MENU_HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads' };
+export const MENU_TITLES = { decisions: 'Decisions', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', tasks: 'Tasks board', vault: 'Vault', admin: 'Admin' };
+export const MENU_HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads', tasks: '#/tasks', vault: '#/vault', admin: '#/admin' }; // tasks: F16's board; vault: F15's Vault page; admin: F1(a)
 // The menu a person sees, from the model's uxFor (or null) and the vault's sections (the model's sectionsFor).
 export const myMenu = (profile, ux, sections, opts = {}) => menuFor(profile, ux, (sections || []).filter((x) => MENU_HREFS[x?.id]), opts);
 // The same menu for the agent views (org-task0044: /app/agent/ shows the menu the person sees).
@@ -156,11 +160,21 @@ export function homeFor(ux, items, fallback) {
 // pushing the layout (wired in app.js: Esc, a click outside and choosing an item close it, focus back to the button). In
 // the phone drawer the panel is always listed, after the first row, under a "More" label. The button is marked when the
 // current page is under it, and that link carries aria-current; absent when more is empty.
-export function menuHtml(menu, { hrefs, esc, current = null }) {
-  const link = (x) => `<a href="${esc(hrefs[x.id])}"${x.id === current ? ' aria-current="page"' : ''}>${esc(x.title)}</a>`;
+// The icons the sprite in index.html draws, one per menu id (MENU_HREFS), plus more and dot; icon() is the markup for one.
+export const NAV_ICONS = new Set(['today', 'decisions', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads', 'me', 'tasks', 'vault', 'admin']);
+export const icon = (id) => `<svg class="i" aria-hidden="true" focusable="false"><use href="#i-${id}"></use></svg>`;
+// E (Dinis Cruz, 16 Dec 2026: "use the existing Gmail tool site for the email pages"): Email, Sovereign Mail's own site, in
+// a new tab, never an iframe or script of it here; in More, after the pages. A fixed address, nothing from a vault.
+export const EMAIL_SITE = 'https://gmail.google.tool.sovereignweb.site';
+export const emailLink = () => `<a href="${EMAIL_SITE}/app/mailbox/" target="_blank" rel="noopener noreferrer" class="nav-out">${icon('outbox')}<span class="lbl">Email (Inbox, Drafts, Received) ↗</span></a>`;
+export function menuHtml(menu, { hrefs, esc, current = null, email = false }) {
+  // Icon navigation (cl-2.crm.designer, Dinis Cruz ~02:07 UTC 8 Dec 2026: "start using the little icons ... so you have more
+  // space"): each link carries its icon from the sprite in index.html and its title as text in span.lbl, so the name is
+  // always in the page (shown, or as a tip on hover and focus); an id with no icon of its own gets the dot.
+  const link = (x) => `<a href="${esc(hrefs[x.id])}"${x.id === current ? ' aria-current="page"' : ''}>${icon(NAV_ICONS.has(x.id) ? x.id : 'dot')}<span class="lbl">${esc(x.title)}</span></a>`;
   const ok = (x) => typeof hrefs[x.id] === 'string';
   const items = menu.items.filter(ok), more = menu.more.filter(ok), here = more.some((x) => x.id === current);
-  return items.map(link).join('\n') + (more.length ? `\n<div class="nav-more${here ? ' here' : ''}"><button type="button" class="nav-more-btn" aria-expanded="false" aria-controls="nav-more-panel">More</button><div class="nav-more-panel" id="nav-more-panel" hidden><p class="nav-more-h">More</p>${more.map(link).join('')}</div></div>` : '');
+  return items.map(link).join('\n') + (more.length ? `\n<div class="nav-more${here ? ' here' : ''}"><button type="button" class="nav-more-btn" aria-expanded="false" aria-controls="nav-more-panel">${icon('more')}<span class="lbl">More</span></button><div class="nav-more-panel" id="nav-more-panel" hidden><p class="nav-more-h">More</p>${more.map(link).join('')}${email ? emailLink() : ''}</div></div>` : '');
 }
 // The design and theme a UX asks for, each only if it is on the model's list (designs, themes); null means the browser's
 // own choice, so an unknown value never breaks the page.

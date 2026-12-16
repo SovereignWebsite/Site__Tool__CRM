@@ -17,6 +17,10 @@
 .ask-context { background: var(--a-chip); padding: 8px; border-radius: 6px; font-size: 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask-form textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--a-line); border-radius: 6px; background: var(--a-bg); color: var(--a-fg); }
 .ask-buttons { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.ask-row { display: flex; gap: 8px; align-items: flex-end; } /* D1c: Send beside the box, on the drawer's first screen */
+.ask-row textarea { flex: 1 1 auto; min-width: 0; }
+.ask-row .ask-buttons { margin-top: 0; flex-direction: column; }
+.ask-why summary { cursor: pointer; }
 .ask-answers { list-style: none; padding: 0; }
 .ask-answers li { border-top: 1px solid var(--a-line); padding: 8px 0; }
 .ask-q { font-weight: 600; margin: 0 0 4px; }

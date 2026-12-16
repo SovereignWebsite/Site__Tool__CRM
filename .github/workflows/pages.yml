@@ -70,6 +70,8 @@ jobs:
           git clone -q -b dev https://github.com/SovereignWebsite/Site__Agent__CRM.git "$w/agents-crm"
           node crm/scripts/build-admin.mjs --gh --out "$w/out" --conductor "$w/conductor" --agents-crm "$w/agents-crm"
           cp -r "$w/out/." site/
+      - name: The CRM app (/app/ built from crm/ of this commit; crm/scripts/publish-app.mjs keeps the data agents write there)
+        run: node crm/scripts/publish-app.mjs
       - name: Build (version.json and the version chip)
         run: node .github/ci/build.mjs
         env:

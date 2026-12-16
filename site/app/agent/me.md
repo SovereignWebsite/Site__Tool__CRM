@@ -6,7 +6,7 @@ Question this page answers: How do I get into the team's CRM from this device, s
 
 Page: #/me
 
-Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me), More: Hot list (#/hot), Follow-ups (#/follow-ups), Contacts (#/contacts), Outbox (#/outbox), Import (#/import), Unlinked threads (#/threads)
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), Hot list (#/hot), Follow-ups (#/follow-ups), Contacts (#/contacts), People (#/people), Outbox (#/outbox), You (#/me), More: Import (#/import), Unlinked threads (#/threads), Tasks board (#/tasks), Vault (#/vault), Admin (#/admin)
 
 ## Next
 

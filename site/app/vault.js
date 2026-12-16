@@ -5,6 +5,8 @@
 // to remember them, and then only sealed to this browser's own key (pki.js keep/recall).
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 import { WRITABLE_SCHEMAS } from './crm.mjs';
+import * as CACHE from './vault-cache.mjs'; // C1: this browser's sealed copy of a vault
+import { UNREAD } from './writeresult.mjs'; // PR #4 review: a read that fails is unknown, never "not there"
 
 export const ENDPOINT = 'https://dev.send.sgraph.ai';
 const lib = () => {
@@ -51,7 +53,9 @@ async function inPool(items, pool, fn) {
 // the same reads go one object a request, pooled. The map's order is the depth-first walk's, as before.
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 1 Dec 2026.
 const BATCH = 50; // the vault service's batch size, as the library chunks it
-export async function readAll(vault, { limit = 20000, onProgress, pool = 12, batches = 4 } = {}) {
+// C1 (vault-cache.mjs): `reuse` is this browser's copy, { files, blobs }: a file whose blob id is unchanged is taken from it, not
+// read; `blobsOut` receives each file's blob id, for the next copy.
+export async function readAll(vault, { limit = 20000, onProgress, pool = 12, batches = 4, reuse = null, blobsOut = null } = {}) {
   const dec = new TextDecoder();
   const store = vault._objectStore && typeof vault._objectStore.batchLoad === 'function' ? vault._objectStore : null;
   const node = (path) => { try { return typeof vault._findNode === 'function' ? vault._findNode(path) : null; } catch { return null; } };
@@ -81,14 +85,18 @@ export async function readAll(vault, { limit = 20000, onProgress, pool = 12, bat
       if (e.type === 'folder') { walk(child); continue; }
       if (!TEXT.test(e.name)) continue;
       if (want.length >= limit) throw new Error(`more than ${limit} files: open a smaller vault`);
-      want.push({ folder: path, name: e.name, key: child.slice(1) });
+      const key = child.slice(1), blob = node(path)?.children?.[e.name]?.blob_id || null;
+      if (blobsOut && blob) blobsOut[key] = blob;
+      const kept = blob && reuse?.blobs?.[key] === blob && typeof reuse.files?.[key] === 'string' ? reuse.files[key] : null;
+      want.push({ folder: path, name: e.name, key, kept });
     }
   })('/');
   // 3. their blobs (large ones are left to getFile's own path), then the reads
-  await prefetch(want.map((w) => node(w.folder)?.children?.[w.name]).filter((f) => f && f.blob_id && (f.size || 0) <= 4 * 1024 * 1024).map((f) => f.blob_id));
+  await prefetch(want.filter((w) => w.kept == null).map((w) => node(w.folder)?.children?.[w.name]).filter((f) => f && f.blob_id && (f.size || 0) <= 4 * 1024 * 1024).map((f) => f.blob_id));
   const texts = new Array(want.length);
   let done = 0;
   await inPool(want, pool, async (w, i) => {
+    if (w.kept != null) { texts[i] = w.kept; return; }
     const bytes = await vault.getFile(w.folder, w.name);
     texts[i] = typeof bytes === 'string' ? bytes : dec.decode(bytes);
     if (onProgress && ++done % 25 === 0) onProgress(done);
@@ -96,6 +104,19 @@ export async function readAll(vault, { limit = 20000, onProgress, pool = 12, bat
   const out = {};
   want.forEach((w, i) => { out[w.key] = texts[i]; });
   return out;
+}
+
+// C1: read a vault through this browser's copy (vault-cache.mjs). The head was read live by openVault; the copy is used
+// whole only when it was made at that same head, else only the changed files are read. `store` null: a full read, as before.
+// Returns { files, blobs, head, how: 'copy' | 'changes' | 'full' }; the caller decides whether to keep a new copy.
+// `fresh`: read the vault in full whatever the copy holds ("Read again from the vault"); `tags`: { keyTag, idTag } (vault-cache.mjs).
+export async function readWithCopy(vault, vaultId, { store = null, onProgress, load = CACHE.load, tags = {}, fresh = false } = {}) {
+  const head = typeof vault?._headCommitId === 'string' ? vault._headCommitId : null;
+  const copy = store && head && !fresh ? await load(store, vaultId, tags).catch(() => null) : null;
+  if (copy && copy.head === head) return { files: copy.files, blobs: copy.blobs, head, how: 'copy' };
+  const blobs = {};
+  const files = await readAll(vault, { onProgress, reuse: copy, blobsOut: blobs });
+  return { files, blobs, head, how: copy ? 'changes' : 'full' };
 }
 
 // A CRM vault and, if its records point at a separate mail twin, that twin: merged into one map
@@ -179,6 +200,44 @@ export async function writeFiles(vault, token, files) {
     }
     await publish(vault);
   } finally { vault._sgSend.token = ''; }
+}
+
+// Before a write (R17 S4, no silent overwrite): has anyone published to the vault since this page opened it? If so,
+// fast-forward to the newest version (this page has no unpublished commits of its own at this point) and read the
+// given paths, { behind, now: { path: text | null } }, so the page can compare them with what it showed. Behind 0:
+// { behind: 0, now: null } and nothing is read.
+// pull() moves this browser's clone ref on the server, so it needs the access token (R32, cl-2.crm.qa: without it the
+// service answers 401). Any failure throws: the caller stops the write (it never reads a failure as "nothing changed").
+export async function freshen(vault, paths, token = '') {
+  if (!vault?.writable || typeof vault.getBehindCount !== 'function') return { behind: 0, now: null };
+  const behind = await vault.getBehindCount();
+  if (!behind) return { behind: 0, now: null };
+  if (vault._sgSend) vault._sgSend.token = token || '';
+  try { await vault.pull(); } finally { if (vault._sgSend) vault._sgSend.token = ''; }
+  const now = await readBack(vault, paths.map((path) => ({ path })));
+  // A file the check could not read stops the write (R32: a failed check is never read as "nothing changed").
+  const unread = Object.keys(now).filter((p) => now[p] === UNREAD);
+  if (unread.length) throw new Error(`the vault could not be read back for ${unread.join(', ')}`);
+  return { behind, now };
+}
+
+// After a write: read the written paths back from the vault, { path: text | null | UNREAD } (null: not there; UNREAD: it
+// could not be read, never taken as not there), so the page can say whether it went through (writeresult.mjs). Reads only.
+export async function readBack(vault, files) {
+  const dec = new TextDecoder(), out = {};
+  for (const f of files) {
+    const parts = f.path.split('/'), name = parts.pop(), folder = '/' + parts.join('/');
+    try {
+      // Each folder on the way down may be unloaded (always so right after a pull): load them in order (R32).
+      let at = '';
+      for (const part of ['', ...folder.split('/').filter(Boolean)]) { at = part ? `${at}/${part}` : '/'; if (vault.needsLoading?.(at)) await vault.loadSubTreeOnDemand(at); }
+      const there = (vault.listFolder(folder) || []).some((e) => e.name === name && e.type === 'file');
+      if (!there) { out[f.path] = null; continue; }
+      const bytes = await vault.getFile(folder, name);
+      out[f.path] = typeof bytes === 'string' ? bytes : dec.decode(bytes);
+    } catch { out[f.path] = UNREAD; }
+  }
+  return out;
 }
 
 // One file: kept for callers that write a single link.

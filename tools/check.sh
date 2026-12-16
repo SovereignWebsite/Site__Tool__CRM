@@ -16,6 +16,7 @@ step() { printf '\n== %s\n' "$1"; }
 # generated is committed and check.sh checks what deploys.
 g=$(mktemp -d); t=''; trap 'rm -rf "$g" ${t:+"$t"}' EXIT
 step "generated pages"; cp -r site "$g/site"; node crm/scripts/build-admin.mjs --offline --out "$g/out" >/dev/null; cp -r "$g/out/." "$g/site/"
+step "the CRM app";     node crm/scripts/publish-app.mjs --app "$g/site/app"   # /app/ is built from crm/, as Pages does
 step build;            (cd "$g" && node "$OLDPWD/.github/ci/build.mjs") && rm -rf _site && mv "$g/_site" _site
 step "link previews";  node .github/ci/share-check.mjs _site
 step quality;          node .github/ci/quality.mjs _site

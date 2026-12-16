@@ -23,18 +23,39 @@ export const LIST_KEY = 'crm.feedback.sent';
 export function safeRoute(hash) {
   const [path, query = ''] = String(hash || '#/today').split('?');
   const keep = new URLSearchParams(query).get('demo');
-  const clean = path.replace(/[^#/A-Za-z0-9._-]/g, '').slice(0, 80) || '#/today';
+  // F5-4 (crm.security's notes, 16:05 and 16:13 UTC 15 Dec 2026): an id that names someone is never sent, only the page:
+  // the segment after person, company, thread, search or draft (a draft's id is a person's), and an event page's person.
+  const segs = path.replace(/[^#/A-Za-z0-9._-]/g, '').split('/');
+  const clean = segs.map((x, i) => (i > 0 && (/^(person|company|thread|search|draft)$/.test(segs[i - 1]) || (segs[1] === 'event' && i === 3)) ? '<id>' : x)).join('/').slice(0, 80) || '#/today';
   return keep && /^(member|owner)$/.test(keep) ? `${clean}?demo=${keep}` : clean;
 }
 // What goes with the message, shown read-only before sending: never vault content, keys, tokens or contact ids.
-export function sentWith({ hash, version = 'unknown', width = 0, height = 0, dark = false, profile = '', at = new Date().toISOString() }) {
-  return { route: safeRoute(hash), version: String(version).slice(0, 60), screen: `${Math.round(width)}x${Math.round(height)}`, theme: dark ? 'dark' : 'light', profile: String(profile).replace(/[^a-z]/g, '').slice(0, 20), at: String(at).replace(/\.\d+Z$/, 'Z') };
+// A static page (an Admin page, patch Z) names itself instead of a route: "Admin, Requests (/admin/requests/)".
+export function pageName(page) {
+  const name = String(page?.name || '').replace(/[^A-Za-z0-9 ,.'&-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const path = String(page?.path || '').replace(/[^/A-Za-z0-9._-]/g, '').slice(0, 80);
+  return name && path ? `${name} (${path})` : path || name || null;
+}
+// An Admin page named by its own path (from= on the app's ?feedback=open): only a path under /admin/ or /workshop/, and
+// only when the page is on this site and names itself (<meta name="crm-page">); otherwise null. Read with a regular
+// expression, not parsed as HTML (Trusted Types).
+export const ADMIN_PATH = /^\/(admin|workshop)\/(?:[A-Za-z0-9][A-Za-z0-9._-]*\/){0,4}$/; // no ".." segment
+export async function adminPage(path, get = (u) => fetch(u, { credentials: 'omit', cache: 'no-cache' })) {
+  if (!ADMIN_PATH.test(String(path || ''))) return null;
+  try {
+    const r = await get(new URL(path, globalThis.location?.origin || 'http://localhost')); if (!r.ok) return null;
+    const m = /<meta name="crm-page" content="([^"<>]{1,60})">/.exec(await r.text());
+    return m ? { name: m[1].replace(/&amp;/g, '&').replace(/&#39;/g, "'"), path } : null;
+  } catch { return null; }
+}
+export function sentWith({ hash, page = null, version = 'unknown', width = 0, height = 0, dark = false, profile = '', at = new Date().toISOString() }) {
+  return { route: (page && pageName(page)) || safeRoute(hash), version: String(version).slice(0, 60), screen: `${Math.round(width)}x${Math.round(height)}`, theme: dark ? 'dark' : 'light', profile: String(profile).replace(/[^a-z]/g, '').slice(0, 20), at: String(at).replace(/\.\d+Z$/, 'Z') };
 }
 export const sentWithLine = (c) => `Page ${c.route} · version ${c.version} · screen ${c.screen} · ${c.theme} · ${c.profile || 'visitor'} · ${c.at.replace('T', ' ').slice(0, 16)} UTC`;
 
 export function dialogHtml({ peopleOnly = false, context, draft = '' }) {
-  return `<dialog id="fb-dialog" class="fb-dialog" aria-labelledby="fb-h">
-  <form method="dialog" id="fb-form" class="open" autocomplete="off">
+  return `<aside id="fb-dialog" class="fb-dialog" aria-labelledby="fb-h">
+  <form id="fb-form" class="open" autocomplete="off">
     <h2 id="fb-h">Send feedback</h2>
     <label for="fb-text">What happened, or what would help?</label>
     <textarea id="fb-text" rows="5" required autofocus>${esc(draft)}</textarea>
@@ -50,7 +71,7 @@ export function dialogHtml({ peopleOnly = false, context, draft = '' }) {
     <p class="small muted fb-with"><b>Sent with it:</b> <span id="fb-with">${esc(sentWithLine(context))}</span></p>
     <p id="fb-live" class="small" role="status" aria-live="polite"></p>
     <p class="fb-acts"><button type="button" id="fb-send">Send</button> <button type="button" class="quiet" id="fb-cancel">Cancel</button></p>
-  </form></dialog>`;
+  </form></aside>`;
 }
 export function thumbHtml(p, i) {
   const alt = p.alt || `Screenshot ${i + 1}`;

@@ -1,0 +1,604 @@
+{
+ "schema": "crm.pages/1",
+ "pages": [
+  {
+   "schema": "crm.page/1",
+   "id": "admin",
+   "title": "Admin",
+   "route": "#/admin",
+   "purpose": "How the vaults map, what needs the team now, and the pages.",
+   "reads": [
+    "manifest.json"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/admin.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "admin-team",
+   "title": "Admin: the team",
+   "route": "/admin/team/",
+   "purpose": "The agents and people working on the CRM, and what each waits on.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/admin-team.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "ask",
+   "title": "Ask",
+   "route": "(drawer on every page)",
+   "purpose": "Ask a model about the page you are on; the vault's notes are quoted, never followed.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "board",
+   "title": "Lead board",
+   "route": "#/board",
+   "purpose": "Every company as a lead by stage, with the decisions on who to reach out to first; filters and a live search.",
+   "reads": [
+    "crm/leads/",
+    "orgs/",
+    "crm/actions/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/board.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "changes",
+   "title": "What changed",
+   "route": "/changes/",
+   "purpose": "Every change to the CRM by version, area and date.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "company",
+   "title": "A company",
+   "route": "#/company/:id",
+   "purpose": "One company: its lead, people, threads, drafts, activity and the forms to change them.",
+   "reads": [
+    "orgs/",
+    "crm/leads/",
+    "people/",
+    "crm/actions/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "contacts",
+   "title": "Contacts",
+   "route": "#/contacts",
+   "purpose": "Everyone in the open vault, with their company, email threads and last contact.",
+   "reads": [
+    "people/",
+    "orgs/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "create",
+   "title": "Make a vault and share it",
+   "route": "#/create",
+   "purpose": "Make a vault and share it with the people who should hold it, in three steps.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "debrief",
+   "title": "One debrief",
+   "route": "#/debrief/:id",
+   "purpose": "One debrief and the people it names.",
+   "reads": [
+    "debriefs/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "debriefs",
+   "title": "Debriefs",
+   "route": "#/debriefs",
+   "purpose": "The debriefs recorded after meetings and events.",
+   "reads": [
+    "debriefs/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "decision",
+   "title": "One decision",
+   "route": "#/decision/:id",
+   "purpose": "One question: its context, the options and their consequences, the recommendation and how to answer.",
+   "reads": [
+    "crm/decisions/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "decisions",
+   "title": "Decisions",
+   "route": "#/decisions",
+   "purpose": "The questions waiting for an answer, each with its context, options and what each option does.",
+   "reads": [
+    "crm/decisions/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/decisions.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "draft",
+   "title": "One draft",
+   "route": "#/draft/:id",
+   "purpose": "One draft and its sign-off.",
+   "reads": [
+    "crm/outbox/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "event",
+   "title": "One event",
+   "route": "#/event/:id",
+   "purpose": "One event day by day: the people met, their state and the follow-ups.",
+   "reads": [
+    "events/",
+    "people/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "events",
+   "title": "Events",
+   "route": "#/events",
+   "purpose": "The events in the open vault, with who was met and what waits.",
+   "reads": [
+    "events/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "feedback",
+   "title": "Feedback",
+   "route": "(drawer on every page)",
+   "purpose": "The Feedback drawer: say what is wrong or missing on the page you are on.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "follow-ups",
+   "title": "Follow-ups",
+   "route": "#/follow-ups",
+   "purpose": "Threads waiting on a reply for five days or more, oldest first.",
+   "reads": [
+    "crm/threads/",
+    "crm/links/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/follow-ups.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "gmail",
+   "title": "Add to Gmail",
+   "route": "/gmail/",
+   "purpose": "Put a signed-off Outbox draft into your Gmail drafts, and read the inbox, from this browser.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "home",
+   "title": "Home",
+   "route": "#/home",
+   "purpose": "The whole open vault at a glance: its people, companies, events and records, from the top icon.",
+   "reads": [
+    "manifest.json",
+    "orgs/",
+    "people/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/home.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "hot",
+   "title": "Hot list",
+   "route": "#/hot",
+   "purpose": "The leads that need the most attention now.",
+   "reads": [
+    "crm/leads/",
+    "crm/actions/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "import",
+   "title": "Import",
+   "route": "#/import",
+   "purpose": "Bring people and companies in from a spreadsheet.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "initiative",
+   "title": "One initiative",
+   "route": "#/initiative/:id",
+   "purpose": "One initiative, its stage and its tasks.",
+   "reads": [
+    "crm/initiatives/",
+    "crm/tasks/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "initiatives",
+   "title": "Initiatives",
+   "route": "#/initiatives",
+   "purpose": "The initiatives and the tasks under each.",
+   "reads": [
+    "crm/initiatives/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "me",
+   "title": "You",
+   "route": "#/me",
+   "purpose": "This browser's key, the vaults it keeps and its devices.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/me.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "open",
+   "title": "Open with a vault key",
+   "route": "#/open",
+   "purpose": "Open a vault with its key, remember it in this browser, or make a new one.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "outbox",
+   "title": "Outbox",
+   "route": "#/outbox",
+   "purpose": "Drafts waiting for sign-off before they go to Gmail drafts; nothing is sent from here.",
+   "reads": [
+    "crm/outbox/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "people",
+   "title": "People",
+   "route": "#/people",
+   "purpose": "Contacts first, then the team, agents and synthetic users.",
+   "reads": [
+    "people/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/people.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "person",
+   "title": "A person",
+   "route": "#/person/:id",
+   "purpose": "Everything the vault captured about one person: notes, pictures, research, who they are connected to, and Write to them.",
+   "reads": [
+    "people/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "requests",
+   "title": "Requests",
+   "route": "/send/",
+   "purpose": "Requests sent to the team.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "search",
+   "title": "Search",
+   "route": "#/search",
+   "purpose": "One search across people, companies, leads and days in the open vault; typing a name finds it.",
+   "reads": [
+    "people/",
+    "orgs/",
+    "crm/leads/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "task",
+   "title": "One task",
+   "route": "#/task/:id",
+   "purpose": "One task: its stage, owner, next step and its evidence (screenshots, notes, mail).",
+   "reads": [
+    "crm/tasks/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "tasks",
+   "title": "Tasks",
+   "route": "#/tasks",
+   "purpose": "The tasks as a board by stage, or as a list.",
+   "reads": [
+    "crm/tasks/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "thread",
+   "title": "One thread",
+   "route": "#/thread/:id",
+   "purpose": "One mail thread, read only: who it is with and its dates.",
+   "reads": [
+    "crm/threads/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "threads",
+   "title": "Unlinked threads",
+   "route": "#/threads",
+   "purpose": "Mail threads not yet linked to a company or person.",
+   "reads": [
+    "crm/threads/",
+    "crm/links/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "today",
+   "title": "Today",
+   "route": "#/today",
+   "purpose": "What needs you now: Next for you, then the open vault's events, the decisions on who to reach out to, the counts and what changed.",
+   "reads": [
+    "crm/leads/",
+    "crm/decisions/",
+    "crm/actions/",
+    "orgs/",
+    "people/"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/today.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "vault",
+   "title": "Vault",
+   "route": "#/vault",
+   "purpose": "The open vault's details: name, id, owner, access and counts, and Open in the vault app.",
+   "reads": [
+    "manifest.json"
+   ],
+   "owner": "cl-2.crm.dev@dinis",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  },
+  {
+   "schema": "crm.page/1",
+   "id": "welcome",
+   "title": "Welcome",
+   "route": "#/welcome",
+   "purpose": "The first screen for someone new: what the CRM is, the demo, and the first step for their profile.",
+   "reads": [],
+   "owner": "cl-2.crm.dev@dinis",
+   "workflow": "crm/admin/page-workflows/welcome.json",
+   "counts": {
+    "kind": {},
+    "status": {}
+   },
+   "items": []
+  }
+ ]
+}

@@ -179,6 +179,41 @@ export function sendFiles(v, { from, to, subject, text, in_reply_to = '', kind =
 // Read a vault (paths to text, or to parsed objects) into records.
 // vault_id: the id of the vault these files came from, when the page knows it (the open vault's own id; cl-1.conductor.crm
 // with cl-1.crm.ontologist, 1 Dec 2026). Absent for the demo and for a twin. Used by checks that need to know where they are.
+// R38-4 (crm.security gen 4, 9 Dec 2026): what readVault keeps of a file under days/, crm/gatherings/, crm/follow-up/ or crm/materials/.
+// .json whole; the event agent's draft (draft.md, draft-*.md) whole up to 64 KB with no NUL, as it becomes a follow-up
+// Dinis reads in full (else "\u0000" and why, which no kept draft can start with); an article's or page's front matter url
+// only (the first --- block, 4 KB at most, one url: line), checked here (R38-4a) and kept as {"url","host"} (url.href,
+// never the raw line) or {"error"}; any other file, its name only.
+// A link Dinis can see the end of (crm.security gen 4, 2): https, no user or password, an ASCII host that is not punycode,
+// no spaces or control characters, 2048 at most; re-serialised by URL.
+export function checkLink(raw) {
+  const t = String(raw ?? '');
+  if (!t || t.length > 2048 || /[^\x21-\x7e]/.test(t)) return { error: 'its link has spaces, other characters or is too long' };
+  let u; try { u = new URL(t); } catch { return { error: 'its link is not a web address' }; }
+  if (u.protocol !== 'https:') return { error: 'its link is not https' };
+  if (u.username || u.password) return { error: 'its link carries a user name or password' };
+  if (!/^[a-z0-9.-]+$/.test(u.hostname) || /(^|\.)xn--/.test(u.hostname)) return { error: 'its link goes to a host that is not plain ASCII' };
+  // qa Q22: a public name, not a number or a one-word name only this network knows (10.0.0.1, localhost).
+  if (/^[0-9.]+$/.test(u.hostname) || !/[a-z0-9-]\.[a-z]{2,}\.?$/.test(u.hostname)) return { error: 'its link goes to a host that is not a public name' };
+  return { url: u.href, host: u.hostname };
+}
+export const DRAFT_MAX = 65536, VAULT_READERS = []; const withReaders = (files, v) => { for (const r of VAULT_READERS) for (const [k, x] of Object.entries(r(files) || {})) if (k in v) (v.reader_warnings ||= []).push(`a vault reader's field ${String(k).slice(0, 40)} is already set: dropped`); else v[k] = x; return v; }; // VAULT_READERS: (files) => extra fields, registered by other modules (R39: crm/model/debriefs.mjs); withReaders: a reader never replaces a field (crm.security R39-3-1)
+function dayFileText(p, t) {
+  t = typeof t === 'string' ? t : '';
+  if (p.endsWith('.json')) return t;
+  if (/^days\/[^/]+\/people\/[^/]+\/draft(-[^/]*)?\.md$/.test(p)) return new TextEncoder().encode(t).length > DRAFT_MAX ? '\u0000too long' : t.includes('\u0000') ? '\u0000unreadable' : t;
+  if (!/^days\/[^/]+\/people\/[^/]+\/(article|page)-[^/]*\.md$/.test(p)) return '';
+  const head = t.slice(0, 4096), m = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(head);
+  // qa Q19: one pair of matching quotes around a value is YAML's, not the value's.
+  const lines = m ? m[1].split(/\r?\n/) : [], val = (k) => lines.filter((l) => new RegExp(`^${k}\\s*:`).test(l)).map((l) => l.replace(/^[a-z]+\s*:\s*/, '').trim().replace(/^(["'])(.*)\1$/, '$2'));
+  const urls = val('url'), titles = val('title'), whys = val('why'), c = urls.length === 1 ? checkLink(urls[0]) : { error: urls.length ? 'it has more than one url: line' : 'it has no url: in its front matter' };
+  // qa Q18: the article's own title labels its link in the email; kept only when plain (one line, 200 at most, nothing
+  // that does not show), else the link goes alone. Never the file name.
+  // R38-5: why: (the one-line reason this article is for this person), under exactly title:'s rules (crm.security gen 4).
+  const plain = (a) => (a.length === 1 && a[0].length <= 200 && !/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/.test(a[0]) ? a[0] : '');
+  const title = plain(titles), why = plain(whys);
+  return JSON.stringify(c.error ? c : { ...c, ...(title ? { title } : {}), ...(why ? { why } : {}) });
+}
 export function readVault(files, { vault_id = null } = {}) {
   const messages = new Map();
   // Deleted tasks and initiatives are tombstones (record 2026-12-04__crm-feature-requests-final, item 2): kept in the vault
@@ -186,7 +221,7 @@ export function readVault(files, { vault_id = null } = {}) {
   const allTasks = [...under(files, 'crm/tasks/'), ...under(files, 'board/tasks/')], allInits = under(files, 'crm/initiatives/'), allComments = under(files, 'crm/comments/');
   const ppl = readFolders(files, 'people', 'person'), org = readFolders(files, 'orgs', 'org');
   for (const m of [...under(files, 'mail/raw/messages/'), ...under(files, 'mail/clean/messages/')]) if (!messages.has(m.id)) messages.set(m.id, m);
-  return {
+  return withReaders(files, {
     vault_id: typeof vault_id === 'string' && /^[a-z0-9]{4,32}$/.test(vault_id) ? vault_id : null,
     manifest: files['manifest.json'] ? json(files['manifest.json']) : null,
     mailbox: files['mail/mailbox.json'] ? json(files['mail/mailbox.json']) : null,
@@ -198,9 +233,15 @@ export function readVault(files, { vault_id = null } = {}) {
     people_in_both: ppl.both,
     // drafts/: the twin's own drafts (any shape but v:1), the outbox drafts (v:1, the signed-batch format agreed with
     // mail.dev.a and a.mail.conductor, 24 Nov 2026) and their sign-offs (drafts/<id>.approved.json); sent/: what the cell sent.
-    drafts: Object.keys(files).filter((p) => p.startsWith('drafts/') && p.endsWith('.json') && !p.endsWith('.approved.json')).sort().map((p) => json(files[p])).filter((d) => d.v !== 1),
-    outbox: Object.keys(files).filter((p) => /^drafts\/[^/]+\.json$/.test(p) && !p.endsWith('.approved.json')).sort().map((p) => json(files[p])).filter((d) => d.v === 1),
+    drafts: Object.keys(files).filter((p) => p.startsWith('drafts/') && p.endsWith('.json') && !p.endsWith('.approved.json') && !p.endsWith('.placed.json')).sort().map((p) => json(files[p])).filter((d) => d.v !== 1),
+    outbox: Object.keys(files).filter((p) => /^drafts\/[^/]+\.json$/.test(p) && !p.endsWith('.approved.json') && !p.endsWith('.placed.json')).sort().map((p) => json(files[p])).filter((d) => d.v === 1),
     approvals: Object.keys(files).filter((p) => /^drafts\/[^/]+\.approved\.json$/.test(p)).sort().map((p) => json(files[p])),
+    // Where an approved draft was placed to be sent (drafts/<id>.placed.json, a sidecar like the sign-off, so the signed draft
+    // never changes; agreed by cl-2.crm.gmail and outreach gen 2, 8 Dec 2026).
+    // Only when there are any, so /api/v1's frozen readVault answers stay the same for vaults without them.
+    // R38: event records and day folders as found (.json text kept, other files by name only), only when a vault has them; crm/model/events.mjs reads them.
+    ...(Object.keys(files).some((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)) ? { day_files: Object.fromEntries(Object.keys(files).filter((p) => /^(days|crm\/gatherings|crm\/follow-up|crm\/materials)\//.test(p)).sort().map((p) => [p, dayFileText(p, files[p])])) } : {}),
+    ...(Object.keys(files).some((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)) ? { placements: Object.keys(files).filter((p) => /^drafts\/[^/]+\.placed\.json$/.test(p)).sort().map((p) => json(files[p])) } : {}),
     sent: under(files, 'sent/'),
     threads: under(files, 'mail/threads/'),
     messages,
@@ -222,7 +263,7 @@ export function readVault(files, { vault_id = null } = {}) {
     comments: allComments.filter((r) => !isGone(r)),
     ux: under(files, 'ux/'),
     holders: files['crm/holders.json'] ? json(files['crm/holders.json']) : null,
-  };
+  });
 }
 
 // The menu, driven by the open vault (Dinis, via cl-1.conductor.crm, 1 Dec 2026: the manifest says what the vault holds).
@@ -234,7 +275,7 @@ export const SECTIONS = [
   { id: 'follow-ups', title: 'Follow-ups' }, { id: 'contacts', title: 'Contacts' }, { id: 'people', title: 'People' },
   { id: 'outbox', title: 'Outbox' }, { id: 'import', title: 'Import' }, { id: 'threads', title: 'Unlinked threads' },
   { id: 'inbox', title: 'Inbox' }, { id: 'calendar', title: 'Calendar' }, { id: 'drive', title: 'Drive' }, { id: 'files', title: 'Files' },
-  { id: 'decisions', title: 'Decisions' },
+  { id: 'decisions', title: 'Decisions' }, { id: 'events', title: 'Events' }, { id: 'tasks', title: 'Tasks board' }, { id: 'vault', title: 'Vault' }, { id: 'admin', title: 'Admin' }, // F16: #/tasks; F15: #/vault; F1(a): #/admin
 ];
 export const DEFAULT_SECTIONS = ['today', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads'];
 const SECTION_TITLE = new Map(SECTIONS.map((x) => [x.id, x.title]));
@@ -300,7 +341,8 @@ export const UX_AGENT_FIELDS = ['design', 'theme', 'home', 'sections', 'features
 const UX_FIELDS = ['schema', 'person', 'profile', ...UX_AGENT_FIELDS, 'updated_at', 'updated_by', 'proposed_by'];
 // Built-in profiles, used with no file. They say what the app's menus say today (crm-ux-035, crm/site/firstvisit.mjs
 // navFor), so reading crm.ux/1 with no file changes nobody's menu (a test holds uxFor and navFor together):
-//   owner: decisions, today, board, people (fixed, as navFor's OWNER_NAV), nothing under More;
+//   owner: decisions, today, board, hot, follow-ups, contacts, people, outbox (fixed, as navFor's OWNER_NAV; the four
+//   after board added for density, Dinis Cruz 8 Dec 2026, cl-2.crm.ux), nothing under More;
 //   member: the vault's menu, with import and threads under More; never the hot list; People only under More, as "The
 //   team", when the vault has a team member or agent to show (cl-1.crm.design after the sherpa's walk 16, via
 //   cl-1.crm.admin-dev (6), 1 Dec 2026, 22:05 UTC);
@@ -309,7 +351,7 @@ const UX_FIELDS = ['schema', 'person', 'profile', ...UX_AGENT_FIELDS, 'updated_a
 export const UX_BUILT_IN = {
   invitee: { sections: [], more: [], off: ['ask', 'board_filters', 'add_company', 'import', 'requests', 'open_with_key', 'personal_vault'] },
   member: { sections: null, more: ['import', 'threads'], off: ['import'] },
-  owner: { sections: ['decisions', 'today', 'board', 'people'], more: [], off: [] },
+  owner: { sections: ['decisions', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox'], more: [], off: [] },
   power: { sections: null, more: [], off: [] },
 };
 export function checkUx(v, u) {
@@ -412,7 +454,8 @@ function recordWarnings(v) {
     if (p?.schema != null && !['crm.person/1', 'demo.person/1'].includes(p.schema)) w.push(`${who}: schema is not crm.person/1`);
     if (!PLAIN_ID.test(p?.id || '')) w.push(`${who}: id is not a plain id`);
     if (blank(p?.name) && p?.type !== 'member') w.push(`${who}: no name`);
-    if (!orgs.has(p?.org)) w.push(`${who}: no such company ${p?.org}; they show on no company page`);
+    // A blank company is not known yet (met at an event, company to find), not a wrong one: no warning (conductor, 16 Dec).
+    if (!blank(p?.org) && !orgs.has(p?.org)) w.push(`${who}: no such company ${p?.org}; they show on no company page`);
     if (p?.type != null && !PERSON_TYPES.includes(p.type)) w.push(`${who}: type is not ${PERSON_TYPES.join(', ')}`);
   }
   for (const a of v.actions || []) {
@@ -1238,7 +1281,7 @@ export function outbox(v, org = null) {
 }
 
 // A new outbox draft for one person: drafts/<id>.json, v:1. One To address, no Cc, no Bcc; attachments come later.
-export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to = '', send_after = '', created_at, created_by }) {
+export function outboxDraftFile(v, { id, org, person, event = '', subject, text, in_reply_to = '', send_after = '', created_at, created_by }) {
   subject = String(subject || '').trim(); text = String(text || '');
   const p = v.people.find((x) => x.id === person);
   if (!v.orgs.some((o) => o.id === org)) throw new Error(`no such company ${org}`);
@@ -1251,7 +1294,7 @@ export function outboxDraftFile(v, { id, org, person, subject, text, in_reply_to
   if (send_after && !(send_after = wIso(send_after))) throw new Error('send after must be an ISO time');
   if (!(created_at = wIso(created_at))) throw new Error('needs the time, as an ISO time');
   if (!created_by) throw new Error('set your name first (top right)');
-  const d = { v: 1, id, crm: { org, person }, to: [to], subject, text: text.endsWith('\n') ? text : text + '\n', attachments: [], ...(in_reply_to ? { in_reply_to } : {}), ...(send_after ? { send_after } : {}), created_at, created_by };
+  const d = { v: 1, id, crm: { org, person, ...(event ? { event: String(event) } : {}) }, to: [to], subject, text: text.endsWith('\n') ? text : text + '\n', attachments: [], ...(in_reply_to ? { in_reply_to } : {}), ...(send_after ? { send_after } : {}), created_at, created_by };
   return [{ path: `drafts/${id}.json`, record: d, text: JSON.stringify(d, null, 2) + '\n' }];
 }
 export const approvalFile = (a) => ({ path: `drafts/${a.draft_id}.approved.json`, record: a, text: JSON.stringify(a, null, 2) + '\n' });
@@ -1541,7 +1584,7 @@ export function dashboard(v, now, { me = '', soon = 7, staleDays = 14, recentMax
   const week = (t) => t && now - t >= 0 && now - t < 7 * DAY;
   const name = (org) => v.orgs.find((o) => o.id === org)?.name || org;
   const events = [
-    ...(v.actions || []).map((a) => ({ t: actionTime(a), org: a.org, what: `${a.kind}${a.direction === 'out' ? ' out' : a.direction === 'in' ? ' in' : ''}`, text: a.summary || '', by: a.by || '', simulated: !!a.simulated })),
+    ...(v.actions || []).map((a) => ({ t: actionTime(a), org: a.org, what: `${a.kind}${a.direction === 'out' ? ' out' : a.direction === 'in' ? ' in' : ''}`, text: a.summary || '', by: a.by || '', simulated: !!a.simulated, ...(typeof a.person === 'string' && a.person ? { person: a.person } : {}) })), // E2: the person, for the line's link
     ...v.leads.filter((l) => l.updated_at).map((l) => ({ t: Date.parse(l.updated_at), org: l.org, what: 'lead', text: `${stageName(l.stage)}${l.next_step ? ': ' + l.next_step : ''}`, by: l.owner || '' })),
     ...v.orgs.filter((o) => o.added_at).map((o) => ({ t: Date.parse(o.added_at), org: o.id, what: 'added', text: `${o.name} added`, by: o.added_by || '' })),
   ].filter((e) => e.t && e.t <= now + DAY).sort((a, b) => b.t - a.t);
@@ -2244,6 +2287,7 @@ export const EDGES = [
 export const EDGE_EXEMPT = {
   'initiative.about': 'plain text about the initiative, not an id',
   'org.crm': 'opens another vault (crmOf), outside this graph',
+  'person.priority.on': 'a yes or no (a priority contact), not a reference',
 };
 const EDGE_RECORDS = {
   org: (v) => v.orgs.map((x) => [x.id, x]), person: (v) => v.people.map((x) => [x.id, x]), lead: (v) => v.leads.map((x) => [x.org, x]),
@@ -2391,13 +2435,26 @@ export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved', 'challen
 // Screen words (cl-1.crm.design): the button "Challenge this" under the answer, never beside the options; the form asks
 // "What is wrong with this decision?" and offers "Post challenge"; the queue heading "Challenged since you answered".
 export const CHALLENGE_TARGETS = ['decision', 'task', 'page'];
-export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page'];
+// Whether a name ("by" on a note or comment) is an agent's, one rule for the page and Ask (crm.security's F8b nit, agreed
+// with cl-2.crm.llm-dev 16 Dec 2026): an agent in crm/holders.json, or a vault person of type agent (by name or id); else
+// the agent-name form <role parts>@<owner>, a dotted role and an owner that is a plain word or ends in .dinis, so a
+// person's email address (dinis.cruz@example.org) is never read as an agent.
+export const AGENT_NAME = /^[a-z0-9-]+(\.[a-z0-9-]+)+@(?:[a-z0-9-]+|(?:[a-z0-9-]+\.)+dinis)$/i;
+export function isAgentName(v, by) {
+  const n = String(by || '').trim(); if (!n) return false;
+  if ((v?.holders?.holders || []).some((h) => h?.kind === 'agent' && h.name === n)) return true;
+  if ((v?.people || []).some((p) => p?.type === 'agent' && (p.name === n || p.id === n))) return true;
+  return AGENT_NAME.test(n);
+}
+export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page', 'person']; // person: F8, notes and research on a person
 export const INITIATIVE_STAGES = [{ id: 'open', name: 'Open' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' }];
 const targetExists = (v, on) => on?.type === 'lead' ? v.orgs.some((o) => o.id === on.id)
   : on?.type === 'task' ? known(v, 'task', on.id)
   : on?.type === 'initiative' ? known(v, 'initiative', on.id)
   : on?.type === 'decision' ? !!decisionFor(v, on.id)
-  : on?.type === 'page' ? PAGE_ID.test(on.id || '') : false;
+  : on?.type === 'page' ? PAGE_ID.test(on.id || '') : on?.type === 'person' ? PERSON_SLUG.test(on.id || '') && ((v.people || []).some((p) => p.id === on.id) || Object.keys(v.day_files || {}).some((k) => k.startsWith('days/') && k.includes(`/people/${on.id}/`))) : false;
+// F8-1 (crm.security, 01:39 UTC 16 Dec 2026): a person target is a plain slug before any day-folder lookup.
+const PERSON_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export function checkComment(v, c) {
   const e = [], at = `comment ${c?.id ?? '?'}:`;
   if (!c || c.schema !== 'crm.comment/1') return [`${at} schema is not crm.comment/1`];
@@ -2754,9 +2811,13 @@ export function waitingOn(v, who = {}) {
 // The agent view of a page (org-task0045 part 2): crm.view/1 = { schema, page, title, vault, confidential, at, filters, data, flows, links }.
 // data is the page's own model output as it is, so the human and agent views cannot drift. pageView(v, page, opts) for
 // the pages in VIEW_PAGES; viewMarkdown(view) renders the same rows as Markdown.
-export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions'];
+export const VIEW_PAGES = ['waiting', 'flows', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox', 'threads', 'tasks', 'decisions', 'events'];
+// Agent views kept in other modules register here when they load (R38: crm/model/events.mjs gives 'events'), so crm.mjs
+// imports nothing and pages built from it alone (gmail, api) still load. fn(v, { now, filters }) => { data, flows, human, summary, actions }.
+const VIEWS_ELSEWHERE = {};
+export function registerPageView(page, fn) { VIEWS_ELSEWHERE[page] = fn; }
 // Menu sections with no agent view yet, and why (the drift check wants every SECTIONS id in one list or the other).
-export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
+export const VIEW_EXEMPT = { import: 'a form that writes; nothing to read', vault: "the open vault's own details: an agent reads manifest.json and crm/holders.json", admin: "where the vault's files live and how its days map: an agent reads the vault's own paths", inbox: 'no model data yet (agent mail is read by emailThreads)', calendar: 'no model data yet', drive: 'no model data yet', files: 'no model data yet' };
 // The agent view leads with what the human page says in one line, and lists what can be done there (cl-1.crm.sherpa's
 // agent-view walk, via cl-1.conductor.crm, 1 Dec 2026). summary: { line, counts, next: { label, id } | null }, worked out
 // from the view's own data, so it cannot say anything the page does not. actions: [{ id, label, who, writes, via }]:
@@ -2825,7 +2886,8 @@ export function pageView(v, page, { now = Date.now(), filters = {}, me = '', who
     case 'threads': return make(unlinkedThreads(v), [], '#/threads');
     case 'tasks': return make(taskBoard(v, now), ['task'], '#/tasks');
     case 'decisions': return make(decisionQueue(v, now), ['decision'], '#/decisions');
-    default: throw new Error(`no agent view for page ${page}`);
+    default: { const f = VIEWS_ELSEWHERE[page]; if (!f) throw new Error(`no agent view for page ${page}`); const x = f(v, { now, filters });
+      return { ...make(x.data, x.flows, x.human), summary: x.summary, actions: x.actions }; }
   }
 }
 // Markdown for agents that read text: a heading and one table per list in the view's data. Values are shortened, never
@@ -3064,7 +3126,7 @@ export function trustRootFile(v, { fp, code, person = '' }) {
 // These pages are built from public sources at build time (crm/scripts/build-admin.mjs), not from a vault: the build
 // writes site/<page>/index.json (crm.view/1) and index.md (viewMarkdown) beside index.html, with data the very object
 // the page renders from. vault is null and at is the build time. articles/<slug> is a view for each article.
-export const ADMIN_VIEW_PAGES = ['admin', 'admin/team', 'admin/map', 'admin/repos', 'admin/how', 'join', 'articles', 'guide'];
+export const ADMIN_VIEW_PAGES = ['admin', 'admin/team', 'admin/map', 'admin/repos', 'admin/requests', 'admin/how', 'join', 'articles', 'guide'];
 export const isAdminViewPage = (page) => ADMIN_VIEW_PAGES.includes(page) || /^articles\/[a-z0-9][a-z0-9-]{0,80}$/.test(String(page || ''));
 export function adminView(page, data, { at, title = '', flows = [] } = {}) {
   if (!isAdminViewPage(page)) throw new Error(`no admin view for page ${page}`);
@@ -3200,3 +3262,6 @@ export function checkBrowserMessage(x) {
   return e;
 }
 export const browserMessagePath = (x, where = 'personal') => (where === 'personal' ? 'inbox/' : `for/${String(x.to_fp).slice(7)}/`) + `${String(x.at).replace(/[:]/g, '').slice(0, 15)}-${String(x.from).split('@')[0]}.json`;
+
+// A priority contact (priority { on, by, at } on crm.person/1; writer and the eight-step path: crm/model/path.mjs).
+export const isPriorityPerson = (p) => p?.priority?.on === true;

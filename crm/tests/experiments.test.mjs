@@ -120,19 +120,20 @@ test('a run never carries a key or a token to the frame', () => {
 // R28 / L-1 and R29 / L-2 (cl-2.crm.security gen 2, Site__Agent__Security 68b9a03, 430a880).
 async function runFrame({ origin, framed = true }) {
   const vm = await import('node:vm');
-  const sent = [], root = { textContent: '', replaceChildren() {} };
+  const sent = [], root = { textContent: '', kids: [], replaceChildren(...k) { this.kids = k; this.textContent = k.map((x) => x.textContent).join('\n'); } };
   const parent = { postMessage: (...a) => sent.push(a) };
   class MessageChannel { constructor() { this.port1 = { postMessage() {}, onmessage: null }; this.port2 = {}; } }
-  const ctx = { document: { getElementById: () => root }, location: { hash: '#n0nce' }, MessageChannel, URL, Blob, console };
+  const ctx = { document: { getElementById: () => root, createElement: (tag) => ({ tag, textContent: '' }) }, location: { hash: '#n0nce' }, MessageChannel, URL, Blob, console };
   ctx.self = { origin }; ctx.parent = framed ? parent : ctx.self; ctx.self = Object.assign(ctx.self, {}); if (!framed) ctx.parent = ctx.self;
   vm.runInNewContext(await read('../site/experiments/frame.js'), ctx);
-  return { sent, text: root.textContent };
+  return { sent, text: root.textContent, head: root.kids[0]?.tag || '' };
 }
 test('L-1: the frame sends no hello unless its origin is opaque and it is framed', async () => {
   assert.equal((await runFrame({ origin: 'null' })).sent.length, 1, 'sandboxed and framed: one hello');
   for (const o of [{ origin: 'https://crm.tool.sovereignweb.site' }, { origin: 'http://localhost:8766' }, { origin: 'null', framed: false }]) {
     const r = await runFrame(o);
-    assert.equal(r.sent.length, 0, JSON.stringify(o)); assert.match(r.text, /^Experiments run here only when the CRM tool opens this page in its sealed frame\./);
+    assert.equal(r.sent.length, 0, JSON.stringify(o)); assert.match(r.text, /^Experiment\nExperiments run here only when the CRM tool opens this page in its sealed frame\./);
+    assert.equal(r.head, 'h1', 'unframed, the notice has a heading of its own (axe page-has-heading-one)');
   }
 });
 

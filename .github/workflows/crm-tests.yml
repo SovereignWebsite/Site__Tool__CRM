@@ -38,6 +38,8 @@ jobs:
         run: node crm/tools/check-pages.mjs
       - name: CRM drift check (model, schemas, consumers)
         run: node crm/tools/drift-check.mjs
+      - name: site/app is the build of crm/ (crm/scripts/publish-app.mjs --check; Pages builds it again from crm/ before publishing)
+        run: node crm/scripts/publish-app.mjs --check
       - name: Leak scan (crm/ and its builds; the site's own scan runs in Pages)
         run: node crm/scripts/leak-scan.mjs
       - name: Browser tests on the demo (no network beyond the local site)

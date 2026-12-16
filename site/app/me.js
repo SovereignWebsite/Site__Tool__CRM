@@ -10,6 +10,7 @@
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
 import { identity, existingIdentity, publicQrText, publicCode, openSealed, keep, recall, forget } from './pki.js';
 import { TRUSTED } from './trusted.js';
+import { grantPlan } from './token.mjs';
 import qrcode from './vendor/qrcode-generator/2.0.4/qrcode.mjs';
 import { checkBundle, canonicalBytes, verifyStatement, b64 } from './vendor/pki/v0.2.28/keys.js';
 import { parseKeyCode, parseQrText, parseCode, keyCode, compose, codeOf, qrSealed } from './vendor/pki/v0.2.28/message.js';
@@ -196,7 +197,7 @@ async function carriedSigner(text) {
   try { const der = unb64url(m[1]); return { v: 1, sign: pem(der, 'PUBLIC KEY'), signing_fingerprint: await fingerprintOf(der), label: '' }; } catch { return null; }
 }
 const signerCode = (id) => 's1.' + b64(unb64(id.bundle.sign.replace(/-----[^-]+-----|\s/g, ''))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-export async function receive(text, nameOf, { confirm = null, knownKeys = [] } = {}) {
+export async function receive(text, nameOf, { confirm = null, knownKeys = [], confirmToken = null } = {}) {
   await unlock({ step: true }); // a sealed code brings keys in: asked every time (cl-1.crm.ontologist agreed, 1 Dec 2026)
   const id = await existingIdentity(); if (!id) throw new Error('log in first');
   // A code sealed to another browser's key cannot open here: say so, with both fingerprints, so the person knows to use
@@ -230,7 +231,12 @@ export async function receive(text, nameOf, { confirm = null, knownKeys = [] } =
     if (i >= 0) list[i] = { ...entry, ...(list[i].created ? { created: true } : {}) }; else list.push(entry);
     added.push(entry);
   }
-  const token = trusted && !!r.grant?.token;
+  // R2-2 (cl-2.crm.security): a token in a trusted code is kept only when the person says yes (confirmToken), and never
+  // replaces the one already here without that. No confirmToken (or no): the vaults open, the token is not kept.
+  const offered = !!r.grant?.token;
+  const replaces = offered && !!(await recall(id, 'token:sg-send').catch(() => null));
+  const confirmed = offered && trusted && typeof confirmToken === 'function' ? !!(await confirmToken({ from: r.from, replaces })) : false;
+  const token = grantPlan({ offered, trusted, confirmed }) === 'keep';
   if (token) await keep(id, 'token:sg-send', r.grant.token);
   await saveVaults(list);
   return { from: r.from, trusted, ...(sharedBy ? { sharedBy } : {}), note: r.msg?.text ? r.msg.text.replace(/(?:sgit_private_vault_)?[a-z0-9]{16,64}:[a-z0-9]{6,32}/g, '[vault key]').replace(/k1\.[A-Za-z0-9_.-]{100,}/g, '[browser key]').replace(/\bs1\.[A-Za-z0-9_-]{60,200}/g, '[browser key]') : '', added, kept, token };
@@ -470,6 +476,27 @@ export async function signKeyRecord(record) {
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, canonicalBytes(record)));
   return { ...record, sig: b64(sig) };
 }
+// R39-0c (crm.security C1, C4, C5): sign any record with this browser's key, in signKeyRecord's pattern: a passkey step each
+// time, refused unless the record names this browser's key as its signer, over keys.js canonicalBytes (trailing newline).
+export async function signRecord(record) {
+  if (!record || typeof record !== 'object' || 'sig' in record) throw new Error('nothing to sign, or it is signed already');
+  await unlock({ step: true });
+  const id = await existingIdentity(); if (!id) throw new Error('log in first, on the You page');
+  if (record.signer !== id.bundle.signing_fingerprint) throw new Error('the record names another signer');
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, id.sign, canonicalBytes(record)));
+  return { ...record, sig: b64(sig) };
+}
+// This browser's signing key, public half only: { fp, sign } or null (no log-in).
+export async function mySigner() { const id = await existingIdentity().catch(() => null); return id ? { fp: id.bundle.signing_fingerprint, sign: id.bundle.sign } : null; }
+// A key this browser already trusts for this fingerprint, never one carried in a record (C4): TRUSTED, or a crm.key/1
+// record it checked (knownSigner). { sign, label } or null.
+export async function signerKey(fp, knownKeys = []) {
+  const t = TRUSTED.find((x) => x.bundle?.signing_fingerprint === fp);
+  if (t) return { sign: t.bundle.sign, label: String(t.label || t.bundle.label || 'the CRM team').slice(0, 80) };
+  const k = await knownSigner(fp, knownKeys).catch(() => null);
+  return k ? { sign: k.bundle.sign, label: k.label } : null;
+}
+export const verifyRecord = (rec, signPem) => verifyStatement(rec, signPem);
 export async function myVerifier() { const id = await existingIdentity(); return id ? { verifier: publicCode(id), verifier_fp: id.bundle.signing_fingerprint } : null; }
 // Is this record's signature good, and by whom? { ok, mine, trusted, why }. The verifier's key comes from the record
 // itself, so a good signature says the record is whole and who signed it; 'mine' and 'trusted' say whether we know them.

@@ -1,0 +1,42 @@
+{
+ "schema": "crm.experiments/1",
+ "about": "Experiments in the CRM tool (R13): each one off until the owner switches it on in this browser on /admin/experiments/. A switch is kept in this browser only (localStorage crm.flag.<id>) and never writes to a vault. Promoted ones become part of the main UI in a new version. Code that comes from a vault runs only in the sandboxed frame (experiments/frame.html, next to the app), never on this page's origin. A row declares the data fields its code may see (fields); vault code also names its SHA-256 and signer, and none is listed until a signed one exists (L-2).",
+ "experiments": [
+  {
+   "id": "token-from-handover",
+   "title": "Access token only from a keeper's QR hand-over",
+   "line": "Hides the typed access-token fields: a token arrives only inside a sealed hand-over from a keeper.",
+   "owner": "cl-2.crm.llm-dev",
+   "since": "2026-12-08",
+   "state": "off",
+   "source": "repo",
+   "variants": [
+    {
+     "id": "1",
+     "title": "On"
+    }
+   ],
+   "fields": []
+  },
+  {
+   "id": "share-from",
+   "title": "Who may hand this browser a vault key (narrower, for testing)",
+   "line": "Narrows who may hand this browser a vault key: only the keeper, or the keeper and browsers already known. Off means all three, as Dinis answered.",
+   "owner": "cl-1.crm.vault-app",
+   "since": "2026-12-02",
+   "state": "off",
+   "source": "repo",
+   "variants": [
+    {
+     "id": "keeper",
+     "title": "The keeper only"
+    },
+    {
+     "id": "keeper,known",
+     "title": "The keeper and known browsers"
+    }
+   ],
+   "fields": []
+  }
+ ]
+}

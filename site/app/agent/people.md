@@ -6,7 +6,7 @@ Question this page answers: Who do we know, and who needs us next?
 
 Page: #/people
 
-Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), People (#/people), You (#/me), More: Hot list (#/hot), Follow-ups (#/follow-ups), Contacts (#/contacts), Outbox (#/outbox), Import (#/import), Unlinked threads (#/threads)
+Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), Hot list (#/hot), Follow-ups (#/follow-ups), Contacts (#/contacts), People (#/people), Outbox (#/outbox), You (#/me), More: Import (#/import), Unlinked threads (#/threads), Tasks board (#/tasks), Vault (#/vault), Admin (#/admin)
 
 ## Next
 

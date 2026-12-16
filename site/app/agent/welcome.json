@@ -24,18 +24,6 @@
     "route": "#/board"
    },
    {
-    "id": "people",
-    "title": "People",
-    "route": "#/people"
-   },
-   {
-    "id": "me",
-    "title": "You",
-    "route": "#/me"
-   }
-  ],
-  "more": [
-   {
     "id": "hot",
     "title": "Hot list",
     "route": "#/hot"
@@ -51,10 +39,22 @@
     "route": "#/contacts"
    },
    {
+    "id": "people",
+    "title": "People",
+    "route": "#/people"
+   },
+   {
     "id": "outbox",
     "title": "Outbox",
     "route": "#/outbox"
    },
+   {
+    "id": "me",
+    "title": "You",
+    "route": "#/me"
+   }
+  ],
+  "more": [
    {
     "id": "import",
     "title": "Import",
@@ -64,6 +64,21 @@
     "id": "threads",
     "title": "Unlinked threads",
     "route": "#/threads"
+   },
+   {
+    "id": "tasks",
+    "title": "Tasks board",
+    "route": "#/tasks"
+   },
+   {
+    "id": "vault",
+    "title": "Vault",
+    "route": "#/vault"
+   },
+   {
+    "id": "admin",
+    "title": "Admin",
+    "route": "#/admin"
    }
   ]
  },

@@ -21,7 +21,7 @@ export function kindsOf(records, max) {
 //   "Say hello" button, or null, onConfirm: async (proposal) => { done, copy } }. Nothing is sent until the person presses a
 //   button: the greeting is a button, not automatic (cl-1.crm.vault-app's condition: show what is sent before the first send). When given, a tickbox runs questions through the
 //   agent: a model with tools on a loop, every step shown as it happens, replayable and exportable (org-task0043, step 4b).
-export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, sources = [], getTeam = null, agent = null, speech = globalThis.speechSynthesis, doc = globalThis.document }) {
+export function mountAsk({ llm, provider, getView, noModelHint = '', usage = null, sources = [], getTeam = null, agent = null, speech = globalThis.speechSynthesis, doc = globalThis.document, onOpen = null, onClose = null }) {
   const { ask, buildContext, ledger, formatCost, narrationText, localVoices } = llm;
   const gateOf = (view) => (llm.confidentialGate ? llm.confidentialGate(view, provider) : { refuse: null, caution: null });
   const panel = doc.getElementById('ask'), toggle = doc.getElementById('ask-toggle');
@@ -50,10 +50,13 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const q = el('textarea', { id: 'ask-q', rows: '3', placeholder: 'Ask about this page, for example: summarise this, or what should I do next?', 'aria-label': 'Your question' });
   const go = el('button', { type: 'submit', id: 'ask-go' }, 'Ask');
   const stop = el('button', { type: 'button', class: 'quiet', id: 'ask-stop', hidden: true, onclick: () => controller?.abort() }, 'Stop');
-  const answers = el('ol', { class: 'ask-answers', id: 'ask-answers' });
+  const answers = el('ol', { class: 'ask-answers', id: 'ask-answers', 'aria-live': 'polite', 'aria-label': 'Answers' }); // a screen reader hears each answer arrive (ux gen 3); a list keeps its own role (axe: role=log is not allowed on ol)
   const total = el('p', { class: 'small muted', id: 'ask-total' });
   const voicePick = el('select', { id: 'ask-voice', 'aria-label': 'Voice for reading aloud' });
   const voiceNote = el('p', { class: 'small muted', id: 'ask-voice-note' });
+  const why = el('details', { class: 'small ask-why', hidden: true }, el('summary', {}, 'Why no model here?'), el('p', {}, noModelHint || 'This browser has no model built in.'));
+  // D1c: Enter sends, Shift+Enter makes a new line (not while an input method is composing).
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!go.disabled) e.target.form?.requestSubmit(); } });
   const download = el('button', { type: 'button', class: 'quiet', hidden: true, id: 'ask-download', onclick: downloadModel }, 'Download the browser\'s model');
   // The site's public data (org-task0002 for the team; then the decisions and the repositories): each loaded once, on first
   // open, and shown as a tickbox only if it loads.
@@ -69,7 +72,18 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   });
   const loaded = () => srcs.filter((s) => s.data);
   const ticked = () => srcs.filter((s) => s.data && s.box.checked);
-  const canSearch = () => !state?.ok && ticked().length > 0;
+  const pageRecords = () => (getView() || {}).records || [];
+  // D1b: on a page with records, site data goes only when the person ticks it. A tick made by the words of a question on
+  // another page is not the person's tick, so it is undone here: on typing, on a new page and on Ask (cl-2.crm.conductor gen 12,
+  // 15 Dec 2026). Returns whether anything changed.
+  function untickAuto() {
+    if (!pageRecords().length) return false;
+    let changed = false;
+    for (const s of loaded()) if (!s.touched && s.box.checked) { s.box.checked = false; changed = true; }
+    return changed;
+  }
+  // No model: the page's own records are searched first (D1b), and any ticked site data after, each part labelled.
+  const canSearch = () => !state?.ok && (pageRecords().length > 0 || ticked().length > 0);
   async function loadSources() {
     await Promise.all(srcs.filter((s) => !s.tried).map(async (s) => {
       s.tried = true;
@@ -83,21 +97,25 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   q.addEventListener('input', () => {
     let changed = false;
+    // D1b: site data is ticked by the words of the question only on a page with no records of its own (Admin, guides);
+    // on a page with records (the demo, a vault) it goes only when the person ticks it.
+    if (pageRecords().length) { if (untickAuto()) refresh(); return; }
     for (const s of loaded()) { if (s.touched) continue; const on = s.def.words.test(q.value); if (on !== s.box.checked) { s.box.checked = on; changed = true; } }
     if (changed) refresh();
   });
 
   panel.replaceChildren(
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
-    who, status, download,
+    status, download, why, who,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, q, agentWrap, ...srcs.map((s) => s.wrap), el('div', { class: 'ask-buttons' }, go, stop, hello)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
 
-  function close() { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); }
-  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); refresh(); q.focus(); loadSources(); }
+  // onOpen and onClose: the page's drawer slot (crm/site/drawers.mjs), when it has one; focus: back to the toggle (Escape).
+  function close({ focus = false } = {}) { if (panel.hidden) return; panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); onClose?.(); if (focus) toggle.focus(); }
+  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); onOpen?.(); refresh(); q.focus(); loadSources(); }
   toggle.addEventListener('click', () => (panel.hidden ? open() : close()));
 
   async function checkProvider() {
@@ -106,7 +124,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     download.hidden = !state.canDownload;
     refresh();
     status.className = 'small ' + (state.ok ? 'ok' : 'warn');
-    status.textContent = state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
+    status.textContent = llm.headLine ? llm.headLine(state, provider) : state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
+    why.hidden = !llm.headLine || state.ok; who.hidden = !!llm.headLine && !state.ok; // no model: no "who sees it" line to puzzle over
   }
 
   async function downloadModel() {
@@ -120,7 +139,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const page = getView() || { title: 'nothing open', records: [] };
     const key = `${page.title}|${page.vault}|${page.view || ''}`;
     // A new page starts a new plain conversation; the agent's turns stay, since its session spans pages (open_page).
-    if (key !== viewKey) { viewKey = key; history = []; for (const li of [...answers.children]) if (!li.classList.contains('ask-agent-turn')) li.remove(); }
+    if (key !== viewKey) { viewKey = key; history = []; untickAuto(); for (const li of [...answers.children]) if (!li.classList.contains('ask-agent-turn')) li.remove(); }
     // The site's data goes after the page's own records, so the page is never crowded out by it.
     const on = ticked();
     const view = on.length ? { ...page, records: [...(page.records || []), ...on.flatMap((s) => s.def.records(s.data))] } : page;
@@ -160,14 +179,22 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   if (speech) { loadVoices(); speech.addEventListener?.('voiceschanged', loadVoices); } else loadVoices();
 
+  const searchedLabel = (on, page) => {
+    const mine = (page.records || []).length && llm.searchPage;
+    if (!on.length) return 'Not a model: a search of this page\'s records, by the words of your question.';
+    const l = llm.searchLabel(on.map((s) => s.def));
+    return mine ? l.replace('a search of ', 'a search of this page\'s records and ') : l;
+  };
   async function run(asked, { greeting = false } = {}) {
     const question = (typeof asked === 'string' ? asked : q.value).trim();
     if (!question || blocked) return;
+    if (untickAuto()) refresh();
     if (canSearch()) {
       // No model: a plain search of the ticked data, labelled as such. Nothing is sent anywhere.
-      const on = ticked();
-      const parts = on.map((s) => { const t = llm.dataSearchText(s.def, llm.searchData(s.def, s.data, question)); return on.length > 1 ? `${s.def.title}:\n${t}` : t; });
-      answers.append(el('li', { class: 'ask-search' }, el('p', { class: 'ask-q' }, question), el('p', { class: 'ask-text' }, parts.join('\n\n')), el('p', { class: 'small muted ask-label' }, llm.searchLabel(on.map((s) => s.def)))));
+      const on = ticked(), page = getView() || {};
+      const parts = on.map((s) => { const t = llm.dataSearchText(s.def, llm.searchData(s.def, s.data, question)); return llm.readLabel ? `${llm.readLabel(s.def, s.data)}:\n${t}` : on.length > 1 ? `${s.def.title}:\n${t}` : t; });
+      if (llm.searchPage && (page.records || []).length) parts.unshift(`On this page (${page.title || 'this page'}):\n${llm.pageSearchText(llm.searchPage(page, question))}`);
+      answers.append(el('li', { class: 'ask-search' }, el('p', { class: 'ask-q' }, question), el('p', { class: 'ask-text' }, parts.join('\n\n')), el('p', { class: 'small muted ask-label' }, searchedLabel(on, page))));
       q.value = '';
       return;
     }
