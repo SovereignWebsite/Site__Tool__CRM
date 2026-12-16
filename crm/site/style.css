@@ -749,12 +749,19 @@ details.strand summary { cursor: pointer; }
 .top-search { position: relative; flex: 0 1 240px; min-width: 140px; margin: 0 0 0 auto; }
 .top-search input { width: 100%; box-sizing: border-box; }
 .tq-list { position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px 0; list-style: none; background: var(--bg, #fff); color: inherit; border: 1px solid var(--line); border-radius: 8px; max-height: 70vh; overflow: auto; min-width: 260px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
-.tq-list li { padding: 4px 10px; cursor: pointer; }
+.tq-list li { padding: 4px 10px; cursor: pointer; overflow-wrap: anywhere; }
+.tq-list [role="option"] { min-height: 44px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px; }
+.tq-label { font-weight: 600; }
+.tq-list [role="option"]:hover { background: var(--chip); }
+@media (max-width: 640px) {
+  body.menu-open .bar { position: static; }
+  .tq-list { min-width: 0; max-height: 50dvh; }
+}
 .tq-list .tq-group { font-size: 12px; color: var(--muted); cursor: default; padding-top: 6px; }
 .tq-list [aria-selected="true"] { background: var(--chip); outline: 2px solid var(--accent, currentColor); outline-offset: -2px; }
 .tq-list .tq-sub { font-size: 12px; color: var(--muted); }
 .tq-list .tq-all { border-top: 1px solid var(--line); margin-top: 4px; }
-@media (max-width: 640px) { .bar .top-search { display: none; order: 7; flex: 1 1 100%; margin: 0; } body.menu-open .bar .top-search { display: block; } } /* S1: on a phone the search sits in the open Menu, above the links */
+@media (max-width: 640px) { .bar .top-search { display: none; order: 6; flex: 1 1 100%; margin: 0; } body.menu-open .bar .top-search { display: block; } } /* S1: on a phone the search sits in the open Menu, above the links */
 .top-search + #me { margin-left: 0; }
 
 /* S2: #/home (cl-2.crm.llm-dev gen 11). */
