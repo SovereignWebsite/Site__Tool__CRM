@@ -30,6 +30,7 @@ import { mountAsk } from './ask.js';
 import * as DR from './drawers.mjs'; // Ask and Feedback: one right-hand drawer at a time, pushing the page aside (Dinis, 8 Dec 23:51 UTC)
 import { pageView, viewMarkdown, VIEW_PAGES, uxFor, UX_DESIGNS, UX_THEMES } from './crm.mjs';
 import { boardMigration, boardLayout, TASK_STAGES, joinCode, newTaskFiles, editTaskFiles, editInitiativeFiles, editCommentFiles, deleteRecordFiles, restoreRecordFiles, claimCommentFiles, goneRecord } from './crm.mjs';
+import * as RO from './reach-out.mjs'; // F9: one reach-out decision per lead, on the Lead board and Today
 import * as BI from './board-items.mjs'; // board items read the same under both layouts (board/1)
 import * as FV from './firstvisit.mjs'; // the first visit: profile, menu, welcome, Next for you (org-task0064)
 import * as FB_ from './feedback.mjs'; // Feedback with pasted screenshots (org-task0089)
@@ -781,7 +782,10 @@ function nextList() {
 let QUEUE = [];
 function oneQueue() {
   if (!V) return [];
-  return AV.queueFor(V, { now: NOW, profile: profile(), pid: myPersonId(), me: me(), tasks: nextList(), bv: boardV() });
+  const q = AV.queueFor(V, { now: NOW, profile: profile(), pid: myPersonId(), me: me(), tasks: nextList(), bv: boardV() });
+  // F9: a lead waiting on a reach-out decision is decided, not logged: its step opens the board's decisions.
+  const ro = new Set(reachOutQueue().map((r) => `lead:${r.org}`));
+  return q.map((x) => (ro.has(x.id) && x.action?.label !== 'Review the draft' ? { ...x, why: [x.why, 'Reach out now, later, or not now.'].filter(Boolean).join(' '), action: { label: 'Decide', href: '#/board?decide=1' } } : x));
 }
 // In cl-1.crm.design's class contract (section.next-for-you, .lbl, .t, p.why, .you-primary).
 // heading: false inside a section that has its own ("Your next step" on the welcome), so the label is not said twice
@@ -1920,6 +1924,10 @@ function wireActions() {
     const note = `${plural(report.orgs, 'new company (with its lead row)', 'new companies (each with its lead row)')}, ${plural(report.people, 'new person', 'new people')}, ${plural(report.actions, 'contact logged as an action', 'contacts logged as actions')}.` + (report.skipped.length ? ` Skipped ${report.skipped.length}: ${report.skipped.join('; ')}.` : '') + (report.unknown_columns.length ? ` Columns ignored: ${report.unknown_columns.join(', ')}.` : '');
     return { files, note };
   }); });
+  // F9: Later and Not now on a reach-out decision, through the usual "what will be written" step.
+  const roRow = (org) => reachOutQueue().find((r) => r.org === org);
+  for (const f of document.querySelectorAll('.ro-later-form')) f.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); const r = roRow(f.dataset.org); if (!r) return; ask(`Decide about ${r.name} again later?`, () => RO.laterFiles(V, r, { date: f.elements.day.value, by: me(), at: nowIso(), now: NOW })); });
+  for (const b of document.querySelectorAll('[data-ronot]')) b.addEventListener('click', () => { if (!me()) return askName(); const r = roRow(b.dataset.ronot); if (!r) return; ask(`Not now: park ${r.name}?`, () => ({ files: RO.notNowFiles(V, r, { by: me(), at: nowIso() }), note: 'Parked: it leaves the reach-out list and the open board, and stays under Parked. You can move it back from its page.' })); });
   $('#log-action')?.addEventListener('submit', (ev) => { ev.preventDefault(); if (!me()) return askName(); { const org = ev.target.dataset.org, person = $('#a-person').value || null, direction = $('#a-dir').value, warn = nudgeWarning(V, { org, person, direction }); const logDraft = Object.fromEntries(['a-kind', 'a-dir', 'a-at', 'a-person', 'a-sum'].map((k) => [k, $('#' + k)?.value ?? ''])); ask(warn ? 'Reached before: log this anyway?' : 'Log this action?', () => { const files = actionFile(V, { id: newId('a'), org, person, kind: $('#a-kind').value, direction, at: $('#a-at').value, by: me(), summary: $('#a-sum').value, logged_at: nowIso() }); return warn ? { files, note: warn + ' Check this is not a second nudge before writing it.' } : files; }); if (PENDING) PENDING.logDraft = logDraft; } });
   $('#edit-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this case?', () => onboardingFile(V, ev.target.dataset.case, { stage: $('#h-stage').value, waits: $('#h-waits').value, next_step: $('#h-next').value.trim(), next_step_due: $('#h-due').value, by: me(), at: nowIso() })); });
   $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
@@ -2080,7 +2088,10 @@ function boardItemsSections() {
   <ul class="list">${dec.slice(0, 3).map((x) => `<li><a href="${esc(decisionHref(x.id))}">${esc(dTitle(x.d))}</a></li>`).join('')}</ul>
   <p><a class="button quiet" href="#/decisions">${dec.length > 3 ? `All ${dec.length} on Decisions` : 'Open Decisions'}</a></p></section>` : ''}`;
 }
-function board() { return (design() === 'board' ? boardColumns() : boardTable()) + boardItemsSections(); }
+// F9: the reach-out decisions first, on both board designs; #/board?decide=1 shows them all.
+const reachOutQueue = () => RO.reachOutQueue(V, leadBoard(CV(), NOW), NOW);
+const decideAll = () => /(^|&)decide=1(&|$)/.test(location.hash.split('?')[1] || '');
+function board() { const html = design() === 'board' ? boardColumns() : boardTable(), s = RO.strip(reachOutQueue(), { canEdit: canEdit(), all: decideAll(), now: NOW }), i = html.indexOf('</h1>'); return (i < 0 ? s + html : html.slice(0, i + 5) + s + html.slice(i + 5)) + boardItemsSections(); }
 // F8: on a person's page, after what was captured: their notes and research (crm.comment/1 on the person, dated, never
 // overwritten; people and agents add them the same way), Ask for research (a task for crm.workflow), and Connected.
 const isClosed = (t) => ['done', 'parked'].includes(t.stage);
@@ -2277,12 +2288,16 @@ function dashboardPanel({ quiet = false } = {}) {
   const d = dashboard(CV(), NOW, { me: me() }), s = d.stats;
   const inNext = new Set(QUEUE.slice(0, 3).map((x) => x.id)), all = d.needsYou.length;
   d.needsYou = d.needsYou.filter((r) => !inNext.has(`lead:${r.org}`));
+  // F9: the leads waiting on a reach-out decision leave the list and come as one decision each, below it.
+  const ro = me() ? reachOutQueue().filter((r) => (!r.owner || r.owner === me()) && !inNext.has(`lead:${r.org}`)) : [], roOrgs = new Set(ro.map((r) => r.org));
+  d.needsYou = d.needsYou.filter((r) => !roOrgs.has(r.org));
   const tile = (n, label, href, cls = '') => `<li class="tile ${cls}${n ? '' : ' zero'}"><a href="${esc(href)}"><strong>${n}</strong><span>${esc(label)}</span></a></li>`;
   const when = agoWords;
   return `<section class="dash" aria-label="Dashboard">
   <div class="dash-you">
     <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'}${d.needsYou.length ? ` <span class="count">${d.needsYou.length}</span>` : ''}</h2>
-    ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : !d.needsYou.length && all ? '<p class="muted">Everything that needs you is in Next for you, above.</p>' : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">Nothing of yours needs anything now.</p>`}
+    ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : !d.needsYou.length && all && !ro.length ? '<p class="muted">Everything that needs you is in Next for you, above.</p>' : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : ro.length ? '' : `<p class="muted">Nothing of yours needs anything now.</p>`}
+    ${RO.strip(ro, { canEdit: canEdit(), now: NOW, heading: 'h3' })}
   </div>
 ${quiet ? `<p class="dash-quiet small">${[[s.open, s.open === 1 ? 'open lead' : 'open leads', '#/board'], [s.overdue, 'past their next-step date', '#/board?due=overdue'], [s.soon, 'due this week', '#/board?due=soon'], [s.followUps, 'waiting on a reply', '#/board?waiting=1'], [s.drafts, s.drafts === 1 ? 'draft to review' : 'drafts to review', '#/board?draft=draft'], [s.people, 'people', '#/people']].filter(([n]) => n).map(([n, w, h]) => `<a href="${esc(h)}">${n} ${esc(w)}</a>`).join(' · ') || 'Nothing open yet.'}</p>` : `  <ul class="tiles" aria-label="This vault in numbers">
     ${tile(s.open, 'open leads', '#/board')}
@@ -2545,6 +2560,8 @@ async function route() {
   // After "Show what will be written", focus goes to the panel's heading, once (sherpa, walk 19: it stayed on the body).
   if (PENDING && $('#pending')) { $('#pending').scrollIntoView(); if (PENDING.focus) { PENDING.focus = false; $('#pending h2')?.focus(); } }
   else if (part && document.getElementById(`${part}-head`)) document.getElementById(`${part}-head`).scrollIntoView();
+  else if (page === 'person' && /(^|&)write=1(&|$)/.test(query || '') && $('#write-email')) { const d = $('#write-email').closest('details'); if (d) d.open = true; $('#write-email').scrollIntoView(); $('#e-subject')?.focus(); } // F9: Reach out now
+  else if (page === 'board' && decideAll() && $('#reach-out')) { $('#reach-out').scrollIntoView(); $('#reach-out-head')?.setAttribute('tabindex', '-1'); $('#reach-out-head')?.focus({ preventScroll: true }); }
   else if (page === 'company' && /(^|&)log=1/.test(query || '')) { $('#log-action')?.scrollIntoView(); $('#a-sum')?.focus(); }
   else if (page === 'contacts' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-one'); if (d) { d.open = true; d.scrollIntoView(); $('#ap-name')?.focus(); } }
   else if (page === 'board' && /(^|&)add=1(&|$)/.test(query || '')) { const d = $('#add-org')?.closest('details'); if (d) { d.open = true; d.scrollIntoView(); $('#o-name')?.focus(); } }

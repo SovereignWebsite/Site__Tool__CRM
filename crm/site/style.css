@@ -813,3 +813,20 @@ details.strand summary { cursor: pointer; }
 .today-by-event .tbe-people li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .dash-quiet { color: var(--muted); overflow-wrap: anywhere; }
 .dash-quiet a { color: inherit; }
+/* F9: one reach-out decision per lead, on the Lead board and Today */
+.reach-out { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0 18px; }
+.reach-out h2, .reach-out h3 { margin: 0 0 4px; }
+.ro-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.ro-row { padding: 8px 0; border-top: 1px solid var(--line); }
+.ro-row:first-child { border-top: 0; }
+.ro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.ro-later { display: inline-block; }
+.ro-actions a.button, .ro-actions button, .ro-later > summary { min-height: 36px; padding: 6px 14px; font-size: 14px; font-weight: 600; border-radius: 8px; box-sizing: border-box; display: inline-flex; align-items: center; }
+.ro-actions a.button { background: var(--accent); border: 2px solid var(--accent); color: var(--bg); }
+.ro-actions a.button.quiet, .ro-actions button.quiet, .ro-later > summary { background: transparent; border: 2px solid var(--accent); color: var(--accent); }
+.ro-later > summary { list-style: none; cursor: pointer; }
+.ro-later > summary::-webkit-details-marker { display: none; }
+.ro-later[open] { flex-basis: 100%; }
+.ro-later-form { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ro-later-form button { min-height: 36px; }
+.badge.ro-new { background: var(--chip); color: var(--fg); outline: 1px solid var(--line); }
