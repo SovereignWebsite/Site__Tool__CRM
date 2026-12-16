@@ -225,6 +225,19 @@ export function cloneState(cwd, head, remote) {
 }
 
 // Text from other agents' files is public already, but the page never carries session links or email addresses.
+// f19 (PR #6's Admin review, 16 Dec 2026): what a decision asks, read from its public record in Site__Agent__Conductor
+// (the fields cl-1.conductor.crm writes: **What it is.**, **Options** (a list), **Recommendation:**, **Blocked:**,
+// **Answer it**). Each scrubbed (sessions, addresses) and cut at 600 characters; missing fields are left out.
+export function decisionDetail(text) {
+  const cut = (x) => { const t = scrub(String(x || '').replace(/\s+/g, ' ').trim()); return t.length > 600 ? t.slice(0, 599) + '…' : t; };
+  const field = (re) => { const m = String(text).match(re); return m ? cut(m[1]) : ''; };
+  const what = field(/^\*\*What it is\.?\*\*:?\s*([^\n]+(?:\n(?!\s*\n|\*\*)[^\n]+)*)/m);
+  const optBlock = (String(text).match(/^\*\*Options:?\*\*:?\s*\n((?:\s*(?:[-*]|\d+\.)\s+[^\n]+\n?)+)/m) || [])[1] || '';
+  const options = optBlock.split('\n').map((l) => l.replace(/^\s*(?:[-*]|\d+\.)\s+/, '')).filter(Boolean).slice(0, 8).map(cut);
+  const out = { what, options, recommendation: field(/^\*\*Recommendation:?\*\*:?\s*([^\n]+)/m), blocks: field(/^\*\*Blocked:?\*\*:?\s*([^\n]+)/m), answer: field(/^\*\*Answer it\*\*\s*([^\n]+)/m) };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => (Array.isArray(v) ? v.length : v)));
+}
+
 export function scrub(s) {
   return String(s ?? '')
     .replace(/https?:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+/g, '[session]')
@@ -375,7 +388,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
       const since = git(conductor, 'log', '--diff-filter=A', '--format=%cI', '--', rel).split('\n').pop() || git(conductor, 'log', '-1', '--format=%cI', '--', rel);
       const decided = /^##\s*Decided\b/im.test(text);
       const due = (text.match(/^\*\*Due:?\*\*:?\s*(\d{4}-\d{2}-\d{2})/im) || [])[1] || null;
-      decisions.push({ title: scrub(m[1].trim()), decides: 'Dinis Cruz', blocked: 'cl-1.conductor.crm', since: since || null, due, state: decided ? 'decided' : 'open', source: `Site__Agent__Conductor ${rel}` });
+      decisions.push({ ...decisionDetail(text), id: f.replace(/\.md$/, ''), last_changed: git(conductor, 'log', '-1', '--format=%cI', '--', rel) || null, url: `https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/${rel}`, title: scrub(m[1].trim()), decides: 'Dinis Cruz', blocked: 'cl-1.conductor.crm', since: since || null, due, state: decided ? 'decided' : 'open', source: `Site__Agent__Conductor ${rel}` });
     }
   }
   if (agentsCrm && existsSync(join(agentsCrm, 'site/factory/index.json'))) {

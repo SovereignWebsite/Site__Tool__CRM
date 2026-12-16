@@ -1,0 +1,75 @@
+// f19 (Site__Tool__CRM PR #6, the Admin review): decision cards open to their question; waits on Dinis set against the
+// decisions, never added to them; the summary's routes. Made-up records only. By cl-2.crm.dev@dinis gen 1, 16 Dec 2026.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { decisionDetail, agentCard } from '../scripts/build-admin.mjs';
+import { decisionsTable, waitsOnDinis, dueText, renderPages } from '../admin/pages.mjs';
+
+const REC = `# Decision: the made-up button
+
+**Due:** 2026-12-02
+
+**What it is.** A made-up button that does a made-up thing; ask session_01ABCDEFGHIJKLMNOP or ana@example.com.
+
+**Options**
+- A. Go.
+- B. Wait.
+
+**Recommendation:** A, because <b>it is made up</b>.
+
+**Answer it** on its decision page in the made-up vault.
+
+**Blocked:** cl-9.made.up waits.
+`;
+
+test('f19: a decision record gives its question, answers, recommendation, what it blocks and how to answer, scrubbed', () => {
+  const d = decisionDetail(REC);
+  assert.match(d.what, /made-up button/); assert.match(d.what, /\[session\]/); assert.match(d.what, /\[address\]/);
+  assert.deepEqual(d.options, ['A. Go.', 'B. Wait.']);
+  assert.match(d.recommendation, /^A, because/); assert.equal(d.blocks, 'cl-9.made.up waits.'); assert.match(d.answer, /^on its decision page/);
+  assert.deepEqual(decisionDetail('# Decision: bare\n'), {}, 'missing fields are left out');
+  assert.ok(decisionDetail(`**What it is.** ${'x'.repeat(900)}`).what.length <= 600);
+});
+
+const DEC = [{ id: 'made-up-button', title: 'the made-up button', decides: 'Dinis Cruz', blocked: 'cl-1.conductor.crm', since: '2026-11-25T10:00:00Z', due: '2026-12-02', last_changed: '2026-12-03T10:00:00Z', state: 'open', ...decisionDetail(REC), url: 'https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/x/made-up-button.md' },
+  { id: 'closed-one', title: 'a closed one', decides: 'Dinis Cruz', blocked: 'x', state: 'decided' }];
+const AGENTS = [
+  { name: 'cl-9.one@dinis', waiting_on: [{ what: 'Dinis: the made-up button', since: '2026-12-01T00:00:00Z' }, { what: 'Dinis: something with no record' }] },
+  { name: 'cl-9.two@dinis', waiting_on: [{ who: 'Dinis Cruz', what: 'answer made-up-button please' }, { what: 'cl-9.one: a peer wait' }] },
+];
+
+test('f19: two agents on one decision and one unlinked wait: one decision, two linked, one listed apart; never summed', () => {
+  const w = waitsOnDinis(AGENTS, DEC);
+  assert.equal(w.total, 3); assert.equal(w.agents, 2); assert.equal(w.linked, 2);
+  assert.deepEqual(w.byDecision.get('made-up-button').map((x) => x.from), ['cl-9.one@dinis', 'cl-9.two@dinis']);
+  assert.deepEqual(w.unlinked.map((x) => x.what), ['something with no record']);
+});
+
+test('f19: a card opens by keyboard (details) to the question; text escaped; a passed due says so with the last change', () => {
+  const now = Date.parse('2026-12-16T03:00:00Z');
+  const html = decisionsTable(DEC, { now, waits: waitsOnDinis(AGENTS, DEC) });
+  assert.match(html, /<li class="card" id="d-made-up-button"><details><summary><strong>the made-up button<\/strong>/);
+  assert.match(html, /The question\.<\/strong> A made-up button/);
+  assert.match(html, /<li>A\. Go\.<\/li><li>B\. Wait\.<\/li>/);
+  assert.match(html, /because &lt;b&gt;it is made up&lt;\/b&gt;/);
+  assert.match(html, /Agents waiting on it:<\/strong> cl-9\.one, cl-9\.two/);
+  assert.match(html, /This page only reads; nothing here records an answer/);
+  assert.match(html, /href="https:\/\/github\.com\/SovereignWebsite\/Site__Agent__Conductor\/blob\/dev\/x\/made-up-button\.md"/);
+  assert.doesNotMatch(html, /a closed one/);
+  assert.match(dueText(DEC[0], now), /^2026-12-02: passed 13 days ago; its record last changed 3 Dec 2026/);
+  assert.equal(dueText({ due: '2026-12-20' }, now), '2026-12-20');
+});
+
+test('f19: Admin leads with Decisions, Requests, Agents and Vaults; the nav has Requests and Experiments; Vaults has an anchor', () => {
+  const team = { read: '2026-12-16T03:00:00Z', agents: AGENTS.map((a) => ({ ...agentCard({ agent: a.name, role: 'made up', account: 'cl-9' }, 'test'), waiting_on: a.waiting_on, pushed: [], last_activity: null, name_check: { ok: true, notes: [] } })) };
+  const repos = { repos: [], vaults: [{ id: 'made0001', purpose: 'made up' }], active_days: 7 };
+  const files = renderPages({ team, repos, decisions: { decisions: DEC }, map: { read: team.read, idle_days: 2, old_days: 5, cleanup: [] }, at: team.read });
+  const admin = files['admin/index.html'], reposPage = files['admin/repos/index.html'];
+  assert.match(admin, /What needs the team now/);
+  assert.match(admin, /href="#waiting"><strong>Decisions<\/strong><\/a>: 1 open/);
+  assert.match(admin, /3 waits on Dinis from 2 agents: 2 name an open decision, 1 name none/);
+  assert.match(admin, /href="\/admin\/repos\/#vaults"><strong>Vaults<\/strong><\/a>: 1 described/);
+  assert.match(admin, /<a href="\/admin\/requests\/">Requests<\/a><a href="\/admin\/experiments\/">Experiments<\/a>/);
+  assert.match(admin, /1 wait on Dinis that name no decision/);
+  assert.match(reposPage, /<h2 id="vaults">Vaults<\/h2>/);
+});

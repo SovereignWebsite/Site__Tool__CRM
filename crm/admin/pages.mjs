@@ -5,7 +5,7 @@
 
 import { cspMeta } from './csp.mjs'; // the app's CSP on every page (security R37)
 import { ARTICLES, DESIGN_ARTICLES_CSS } from './articles.mjs';
-import { teamModel, waitWho, waitWhat, ago, TEAM_CSS } from './team.mjs';
+import { teamModel, waitWho, waitWhat, onDinis, ago, TEAM_CSS } from './team.mjs';
 import { views } from './views.mjs';
 import { recordPage, recordsIndex, recordsData, PAGES_CSS } from './page-records.mjs';
 import { workshopFiles, workshopData } from './workshop.mjs';
@@ -76,7 +76,7 @@ ${cspMeta()}
 <header class="top">
   <a class="name" href="/">CRM</a>
   <nav class="own" aria-label="Admin and build">
-    <a href="/admin/">Admin</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/admin/pages/">Pages</a><a href="/workshop/">Workshop</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Build with us</a>
+    <a href="/admin/">Admin</a><a href="/admin/requests/">Requests</a><a href="/admin/experiments/">Experiments</a><a href="/admin/map/">Map</a><a href="/admin/team/">Team</a><a href="/admin/repos/">Repositories</a><a href="/admin/how/">How it works</a><a href="/admin/pages/">Pages</a><a href="/workshop/">Workshop</a><a href="/articles/">Articles</a><a href="/guide/">Guide</a><a href="/join/">Build with us</a>
   </nav>
 </header>
 <main id="main"${wide ? ' class="wide"' : ''}>
@@ -92,26 +92,69 @@ ${body}
 `;
 }
 
-function decisionsTable(decisions, { all = false } = {}) {
+// f19 (PR #6's Admin review): a decision card opens to its question: what it is, the answers on offer and the
+// recommendation, what it blocks, how to answer, and its public record. A passed due date says how long ago, and when
+// the record last changed, so a stale one is not mistaken for a freshly checked blocker. Never a write from this page.
+const DAY_MS = 86400e3;
+export function dueText(d, now) {
+  if (!d.due) return 'no date set';
+  const late = Math.floor((now - Date.parse(d.due + 'T23:59:59Z')) / DAY_MS);
+  return late > 0 ? `${esc(d.due)}: passed ${late} day${late === 1 ? '' : 's'} ago; its record last changed ${when(d.last_changed)}` : esc(d.due);
+}
+export function decisionsTable(decisions, { all = false, now = Date.now(), waits = null } = {}) {
   const rows = decisions.filter((d) => all || d.state === 'open');
   if (!rows.length) return '<p>No open decisions are recorded. If you are waiting on one, write it in your <code>now.md</code> and tell cl-1.conductor.crm.</p>';
-  return `<ul class="cards">${rows.map((d) => `<li class="card"><strong>${esc(d.title)}</strong>
-<dl><dt>Decides</dt><dd>${esc(d.decides)}</dd><dt>Waiting</dt><dd>${esc(d.blocked)}</dd><dt>Open since</dt><dd>${when(d.since)}</dd><dt>Due</dt><dd>${d.due ? esc(d.due) : 'no date set'}</dd>${all ? `<dt>State</dt><dd>${esc(d.state)}</dd>` : ''}</dl></li>`).join('\n')}</ul>`;
+  return `<ul class="cards decisions">${rows.map((d) => { const id = `d-${String(d.id || d.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, w = waits?.byDecision.get(d.id) || [];
+    return `<li class="card" id="${esc(id)}"><details><summary><strong>${esc(d.title)}</strong> <span class="small muted">due ${dueText(d, now)}</span></summary>
+${d.what ? `<p><strong>The question.</strong> ${esc(d.what)}</p>` : ''}
+${d.options?.length ? `<p><strong>The answers on offer</strong></p><ul>${d.options.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
+${d.recommendation ? `<p><strong>Recommended:</strong> ${esc(d.recommendation)}</p>` : ''}
+${d.blocks ? `<p><strong>It blocks:</strong> ${esc(d.blocks)}</p>` : ''}
+${w.length ? `<p><strong>Agents waiting on it:</strong> ${w.map((x) => short(x.from)).join(', ')}</p>` : ''}
+<p><strong>How to answer:</strong> ${d.answer ? esc(d.answer) : 'Dinis answers in his own session, or on the decisions site'}. This page only reads; nothing here records an answer.</p>
+${d.url ? `<p><a href="${esc(d.url)}">Read the whole decision record</a></p>` : ''}
+</details>
+<dl><dt>Decides</dt><dd>${esc(d.decides)}</dd><dt>Waiting</dt><dd>${esc(d.blocked)}</dd><dt>Open since</dt><dd>${when(d.since)}</dd>${all ? `<dt>State</dt><dd>${esc(d.state)}</dd>` : ''}</dl></li>`; }).join('\n')}</ul>`;
+}
+
+// f19: the waits on Dinis in the agents' own files, set against the open decisions. A wait belongs to a decision when its
+// words name the decision's title or its record's name; the rest are listed apart. Never added to the decision count.
+export function waitsOnDinis(agents, decisions) {
+  const open = decisions.filter((d) => d.state === 'open');
+  const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const all = agents.flatMap((a) => (a.waiting_on || []).filter(onDinis).map((w) => ({ from: a.name, what: waitWhat(w), since: w.since || '' })));
+  const byDecision = new Map(open.map((d) => [d.id, []])), unlinked = [];
+  for (const w of all) {
+    const t = norm(w.what), hit = open.find((d) => (norm(d.title) && t.includes(norm(d.title))) || (d.id && t.includes(norm(d.id))));
+    if (hit) byDecision.get(hit.id).push(w); else unlinked.push(w);
+  }
+  return { total: all.length, agents: new Set(all.map((w) => w.from)).size, linked: all.length - unlinked.length, byDecision, unlinked };
 }
 
 function adminIndex({ team, repos, decisions, requests }) {
   const accounts = new Set(team.agents.map((a) => a.account || 'not stated'));
   const active = repos.repos.filter((r) => r.active).length;
   const open = decisions.decisions.filter((d) => d.state === 'open').length;
+  const waits = waitsOnDinis(team.agents, decisions.decisions);
   return page({
     path: '/admin/', title: 'Admin and build', mark: 'Admin and build', h1: 'How the CRM is built, and who builds it',
     description: 'The team of agents working on the CRM, the repositories wired to it, the open decisions, and how a change goes from a branch to the live site.',
     next: open ? `${open} decision${open === 1 ? ' is' : 's are'} waiting on Dinis (below). New to the team? Start at <a href="/join/">Join the CRM team</a>.` : 'New to the team? Start at <a href="/join/">Join the CRM team</a>.',
-    body: `<p>Read ${when(team.read)}. ${team.agents.length} agents on ${accounts.size} accounts; ${active} of ${repos.repos.length} repository branches had a commit in the last ${repos.active_days} days.</p>
+    body: `<section class="now-summary" aria-labelledby="h-now"><h2 id="h-now">What needs the team now</h2>
+<ul class="routes">
+<li><a href="#waiting"><strong>Decisions</strong></a>: ${open} open, waiting on Dinis <span class="small muted">(cl-1.conductor.crm's decisions folder, read ${when(decisions.read || team.read)})</span></li>
+${requests ? `<li><a href="/admin/requests/"><strong>Requests</strong></a>: ${requestsIndexLine(requests).replace(/<[^>]+>/g, '').replace(/^\s*Your requests:\s*/, '').replace(/\s*→\s*$/, '')} <span class="small muted">(read ${when(requests.read)})</span></li>
+` : ''}<li><a href="/admin/team/"><strong>Agents</strong></a>: ${team.agents.length} on ${accounts.size} accounts; ${waits.total} waits on Dinis from ${waits.agents} agent${waits.agents === 1 ? '' : 's'}: ${waits.linked} name an open decision, ${waits.unlinked.length} name none <span class="small muted">(the agents' own files, read ${when(team.read)})</span></li>
+<li><a href="/admin/repos/#vaults"><strong>Vaults</strong></a>: ${repos.vaults.length} described, by id and purpose</li>
+</ul>
+<p class="small muted">The decisions and the waits are counted apart and never added: several agents can wait on one decision, and some waits have no decision record yet.</p></section>
+
+<p>Read ${when(team.read)}. ${team.agents.length} agents on ${accounts.size} accounts; ${active} of ${repos.repos.length} repository branches had a commit in the last ${repos.active_days} days.</p>
 
 <h2 id="waiting">Waiting on</h2>
-<p>Open decisions, by title only. Each one blocks work until it is answered. Source: cl-1.conductor.crm's <a href="${GH}/SovereignWebsite/Site__Agent__Conductor/tree/dev/site/factory/dinis-cruz/cl-1/conductor.crm/decisions">decisions</a> folder (<a href="/data/decisions.json">decisions.json</a>).</p>
-${decisionsTable(decisions.decisions)}
+<p>Open decisions. Open one for its question, the answers on offer, what it blocks and how to answer. Each one blocks work until it is answered. Source: cl-1.conductor.crm's <a href="${GH}/SovereignWebsite/Site__Agent__Conductor/tree/dev/site/factory/dinis-cruz/cl-1/conductor.crm/decisions">decisions</a> folder (<a href="/data/decisions.json">decisions.json</a>).</p>
+${decisionsTable(decisions.decisions, { now: Date.parse(team.read || '') || Date.now(), waits })}
+${waits.unlinked.length ? `<details class="unlinked"><summary>${waits.unlinked.length} wait${waits.unlinked.length === 1 ? '' : 's'} on Dinis that name no decision</summary><ul>${waits.unlinked.map((w) => `<li>${short(w.from)}: ${esc(w.what)}${w.since ? ` <span class="small muted">since ${when(w.since)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
 
 <h2>The section</h2>
 <ul class="plain">
@@ -217,7 +260,7 @@ function reposPage({ repos }) {
 ${r.ahead === null || r.ahead === undefined ? '' : `<dt>Ahead</dt><dd>${r.ahead} commit${r.ahead === 1 ? '' : 's'} not yet on ${esc(r.ahead_of || 'dev')}</dd>`}
 <dt>Who pushes</dt><dd>${r.pushers.length ? r.pushers.map(short).join(', ') : (r.ahead === 0 ? 'nothing waiting to merge' : 'no Agent: trailers found')}</dd>
 <dt>Checks</dt><dd>${runText(r.ci)}</dd><dt>Source</dt><dd>${esc(r.source)}</dd></dl></li>`).join('\n')}</ul>
-<h2>Vaults</h2>
+<h2 id="vaults">Vaults</h2>
 <p>By id and purpose only. A vault key opens a whole vault; keys are never in git or on this site, and agents never hold the key to a vault with confidential data (<a href="/rules/">rules</a>).</p>
 <ul class="plain">${repos.vaults.map((v) => `<li><code>${esc(v.id)}</code>: ${esc(v.purpose)}</li>`).join('')}</ul>`,
   });
