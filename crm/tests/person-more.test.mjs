@@ -20,10 +20,10 @@ test('connections: same company and same events, merged per person, self left ou
 
 test('research: one ask per person; open asks are named instead of a second button; read-only shows none', () => {
   assert.equal(PM.researchTitle('  Ada Lovelace (made up) '), 'Research Ada Lovelace (made up)');
-  assert.match(PM.researchHtml('Ada', [], { esc, canEdit: true }), /id="ask-research"/);
+  assert.match(PM.researchHtml('Ada', [], { esc, canEdit: true }), /id="person-ask-research"/);
   assert.equal(PM.researchHtml('Ada', [], { esc, canEdit: false }), '');
   const named = PM.researchHtml('Ada', [{ id: 't-1', title: 'Research Ada', stage: 'asked' }], { esc, canEdit: true });
-  assert.match(named, /Research asked: <a href="#\/task\/t-1">Research Ada<\/a>/); assert.doesNotMatch(named, /ask-research/);
+  assert.match(named, /Research asked: <a href="#\/task\/t-1">Research Ada<\/a>/); assert.doesNotMatch(named, /person-ask-research/);
   assert.equal(PM.RESEARCH_OWNER, 'cl-2.crm.workflow@dinis');
 });
 
@@ -35,4 +35,14 @@ test('a comment may be on a person: one in People or one only in a day folder; n
   const [c] = [].concat(commentFile(v, { id: 'c-1', on: { type: 'person', id: 'dee-made-up' }, text: 'Works on made-up things', by: 'Pat', at }));
   assert.equal(c.record?.on?.type ?? c.on?.type, 'person');
   assert.throws(() => commentFile(v, { id: 'c-2', on: { type: 'person', id: 'nobody-here' }, text: 'x', by: 'Pat', at }), /no such person/);
+});
+
+test('F8 fixup: the person page research button has its own id, apart from the debrief research form', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  const debrief = readFileSync(new URL('../site/debrief-add.mjs', import.meta.url), 'utf8');
+  assert.match(debrief, /<form id="ask-research"/);
+  assert.match(app, /\$\('#person-ask-research'\)\?\.addEventListener\('click'/);
+  assert.doesNotMatch(app, /\$\('#ask-research'\)\?\.addEventListener\('click'/);
+  assert.doesNotMatch(PM.researchHtml('Ada', [], { esc, canEdit: true }), /id="ask-research"/);
 });

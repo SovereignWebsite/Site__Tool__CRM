@@ -28,6 +28,6 @@ export function connectedHtml(c, { esc }) {
 export function researchHtml(name, openResearch, { esc, canEdit }) {
   if (openResearch.length) return `<p>Research asked: ${openResearch.map((t) => `<a href="#/task/${encodeURIComponent(t.id)}">${esc(t.title)}</a> <span class="small muted">(${esc(t.stage)})</span>`).join(', ')}.</p>`;
   if (!canEdit) return '';
-  return `<p><button type="button" id="ask-research" class="quiet">Ask for research on ${esc(name)}</button> <span class="small muted">a task for ${esc(RESEARCH_OWNER)}; what it finds comes back as notes here</span></p>`;
+  return `<p><button type="button" id="person-ask-research" class="quiet">Ask for research on ${esc(name)}</button> <span class="small muted">a task for ${esc(RESEARCH_OWNER)}; what it finds comes back as notes here</span></p>`;
 }
 export const researchTitle = (name) => `Research ${String(name).trim()}`.slice(0, 120);

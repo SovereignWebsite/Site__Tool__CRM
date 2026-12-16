@@ -1926,7 +1926,7 @@ function wireActions() {
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return; askAnswer(ev.target.dataset.org, option, ($('#d-note')?.value || '').trim()); });
   wireFollowUp(); wireCrud(); wireCreate(); wireAdd(); wireTasksBoard(); wireVaultPage();
-  $('#ask-research')?.addEventListener('click', () => askResearch(safeDecode((location.hash.match(/^#\/person\/([^?#]+)/) || [])[1] || '')));
+  $('#person-ask-research')?.addEventListener('click', () => askResearch(safeDecode((location.hash.match(/^#\/person\/([^?#]+)/) || [])[1] || '')));
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, links: $('#l-links')?.value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();

@@ -56,12 +56,12 @@ const writeIt = async (P) => { await P.locator('#pending #w-go').waitFor(); awai
     await go(P, BASE + '#/person/p-0000aaa1'); await settle(P, '#notes-h');
     check(/Made-up detail: prefers mornings\./.test(await P.textContent('.comments')), `${width}: the note is written and shown on their page`);
     // research
-    await P.click('#ask-research');
+    await P.click('#person-ask-research');
     await P.locator('#pending #w-go').waitFor();
     check(/Ask for research on Ada Example\?/.test(await P.textContent('#pending')) && /cl-2\.crm\.workflow@dinis/.test(await P.textContent('#pending')), `${width}: Ask for research asks first, naming who does it`);
     await writeIt(P);
     await go(P, BASE + '#/person/p-0000aaa1'); await settle(P, '#notes-h');
-    check(await P.locator('#ask-research').count() === 0 && /Research asked: Research Ada Example/.test((await P.textContent('section.person-notes')).replace(/\s+/g, ' ')), `${width}: the page then names the research task instead of a second button`);
+    check(await P.locator('#person-ask-research').count() === 0 && /Research asked: Research Ada Example/.test((await P.textContent('section.person-notes')).replace(/\s+/g, ' ')), `${width}: the page then names the research task instead of a second button`);
     const t = await P.evaluate(async ({ vid }) => { const V = await import('./vault.js'), ME = await import('./me.js'), M = await import('./crm.mjs'); const f = await V.readAll(await V.openVault(await ME.vaultKey(vid))); return M.readVault(f).tasks.find((x) => x.title === 'Research Ada Example') || null; }, { vid });
     check(!!t && t.owner === 'cl-2.crm.workflow@dinis' && t.stage === 'asked' && /#\/person\/p-0000aaa1/.test(t.next_step || '') && (t.refs || []).some((r) => r.endsWith('/person/p-0000aaa1')), `${width}: the vault holds the research task for crm.workflow, asked, pointing at the person`);
     const ax = (await new AxeBuilder({ page: P }).include('#main').analyze()).violations.map((v) => `${v.id} (${v.nodes.length})`);
