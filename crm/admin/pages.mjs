@@ -221,7 +221,8 @@ function teamPage({ team }) {
 <ul class="tiles" aria-label="The team at a glance">
 <li class="t-working"><b>${m.working}</b><span>working</span></li>
 <li class="t-waiting"><b>${m.waiting}</b><span>waiting or standing by</span></li>
-<li class="t-off"><b>${m.off}</b><span>stopped, handing over or nothing recorded</span></li>
+<li class="t-off"><b>${m.off}</b><span>stopped or handing over, in their own words</span></li>
+<li class="t-off"><b>${m.unchecked}</b><span>quiet or not stated: not checked, not known to be stopped</span></li>
 <li class="t-dinis"><b>${m.asks.length}</b><span>waits on Dinis</span></li>
 <li class="t-fresh"><b>${m.fresh}</b><span>updated in the last 6 hours</span></li>
 </ul>
@@ -247,22 +248,29 @@ function runText(ci) {
   return `<ul>${parts.join('')}${note}</ul>${ci.via ? `<small>Runs read with ${esc(ci.via)}.</small>` : ''}`;
 }
 
+// f19 Slice B (PR #6: Repositories was about 52 screens tall, Vaults last and hard to find): Vaults first with their own
+// anchor; repositories grouped, active first; each card's detail folded under a one-line summary; quiet ones folded as a group.
+function repoCard(r) {
+  return `<li class="card"><details><summary><strong>${esc(r.repo.split('/').pop())}</strong> <code>${esc(r.branch)}</code> <span class="tag">${r.active ? 'active' : 'quiet'}</span> <span class="small muted">${r.last ? `last commit ${when(r.last.time)}` : 'not read'}</span></summary>
+<p><a href="${esc(repoUrl(r.repo))}/tree/${esc(r.branch)}">Open on GitHub</a>. ${esc(r.purpose)}</p>
+<dl><dt>Last commit</dt><dd>${r.last ? `${commitLink({ ...r.last, repo: r.repo })} ${when(r.last.time)}: ${esc(r.last.subject)}${r.last.agent ? ` (${short(r.last.agent)})` : ''}` : 'not read'}</dd>
+${r.ahead === null || r.ahead === undefined ? '' : `<dt>Ahead</dt><dd>${r.ahead} commit${r.ahead === 1 ? '' : 's'} not yet on ${esc(r.ahead_of || 'dev')}</dd>`}
+<dt>Who pushes</dt><dd>${r.pushers.length ? r.pushers.map(short).join(', ') : (r.ahead === 0 ? 'nothing waiting to merge' : 'no Agent: trailers found')}</dd>
+<dt>Checks</dt><dd>${runText(r.ci)}</dd><dt>Source</dt><dd>${esc(r.source)}</dd></dl></details></li>`;
+}
 function reposPage({ repos }) {
+  const active = repos.repos.filter((r) => r.active), quiet = repos.repos.filter((r) => !r.active);
   return page({
     path: '/admin/repos/', title: 'Repositories and vaults', mark: 'Admin and build', h1: 'What is wired to the CRM',
     description: 'The repositories and branches that make the CRM, their last commit and checks, who pushes to each, and the vaults by id.',
     next: 'To work on one, clone it over https as <a href="/join/#clone">Join</a> says; only cl-1.conductor.crm merges into Site__Tool__CRM dev and deploys the live site.',
-    body: `<p>Read ${when(repos.read)}. <em>Active</em> means a commit in the last ${repos.active_days} days. "Who pushes" is read from the <code>Agent:</code> trailers of the last 30 commits.</p>
-<h2>Repositories</h2>
-<ul class="cards">${repos.repos.map((r) => `<li class="card"><strong><a href="${esc(repoUrl(r.repo))}/tree/${esc(r.branch)}">${esc(r.repo.split('/').pop())}</a></strong> <code>${esc(r.branch)}</code> <span class="tag">${r.active ? 'active' : 'quiet'}</span>
-<p>${esc(r.purpose)}</p>
-<dl><dt>Last commit</dt><dd>${r.last ? `${commitLink({ ...r.last, repo: r.repo })} ${when(r.last.time)}: ${esc(r.last.subject)}${r.last.agent ? ` (${short(r.last.agent)})` : ''}` : 'not read'}</dd>
-${r.ahead === null || r.ahead === undefined ? '' : `<dt>Ahead</dt><dd>${r.ahead} commit${r.ahead === 1 ? '' : 's'} not yet on ${esc(r.ahead_of || 'dev')}</dd>`}
-<dt>Who pushes</dt><dd>${r.pushers.length ? r.pushers.map(short).join(', ') : (r.ahead === 0 ? 'nothing waiting to merge' : 'no Agent: trailers found')}</dd>
-<dt>Checks</dt><dd>${runText(r.ci)}</dd><dt>Source</dt><dd>${esc(r.source)}</dd></dl></li>`).join('\n')}</ul>
+    body: `<p>Read ${when(repos.read)}. <a href="#vaults">Vaults</a> · <a href="#repos">Repositories</a> (${active.length} active, ${quiet.length} quiet). <em>Active</em> means a commit in the last ${repos.active_days} days. "Who pushes" is read from the <code>Agent:</code> trailers of the last 30 commits. Open a repository for its last commit, checks and who pushes.</p>
 <h2 id="vaults">Vaults</h2>
 <p>By id and purpose only. A vault key opens a whole vault; keys are never in git or on this site, and agents never hold the key to a vault with confidential data (<a href="/rules/">rules</a>).</p>
-<ul class="plain">${repos.vaults.map((v) => `<li><code>${esc(v.id)}</code>: ${esc(v.purpose)}</li>`).join('')}</ul>`,
+<ul class="plain">${repos.vaults.map((v) => `<li><code>${esc(v.id)}</code>: ${esc(v.purpose)}</li>`).join('')}</ul>
+<h2 id="repos">Repositories</h2>
+${active.length ? `<h3>Active</h3><ul class="cards">${active.map(repoCard).join('\n')}</ul>` : '<p>No repository branch had a commit in that time.</p>'}
+${quiet.length ? `<details class="quiet-group"><summary><h3>Quiet (${quiet.length})</h3></summary><ul class="cards">${quiet.map(repoCard).join('\n')}</ul></details>` : ''}`,
   });
 }
 

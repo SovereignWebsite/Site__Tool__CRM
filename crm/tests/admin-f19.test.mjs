@@ -73,3 +73,25 @@ test('f19: Admin leads with Decisions, Requests, Agents and Vaults; the nav has 
   assert.match(admin, /1 wait on Dinis that name no decision/);
   assert.match(reposPage, /<h2 id="vaults">Vaults<\/h2>/);
 });
+
+test('f19 Slice B: Repositories puts Vaults first and folds each repository; quiet ones grouped', async () => {
+  const { renderPages: rp } = await import('../admin/pages.mjs');
+  const repo = (name, active) => ({ repo: `SovereignWebsite/${name}`, branch: 'dev', active, purpose: 'made up', pushers: [], ci: null, source: 'test', last: { sha: 'abc1234', time: '2026-12-15T10:00:00Z', subject: 's' } });
+  const team = { read: '2026-12-16T03:00:00Z', agents: [] };
+  const files = rp({ team, repos: { read: team.read, active_days: 7, repos: [repo('Made__Active', true), repo('Made__Quiet', false)], vaults: [{ id: 'made0001', purpose: 'made up' }] }, decisions: { decisions: [] }, map: { read: team.read, idle_days: 2, old_days: 5, cleanup: [] }, at: team.read });
+  const h = files['admin/repos/index.html'];
+  assert.ok(h.indexOf('id="vaults"') < h.indexOf('id="repos"'), 'Vaults before Repositories');
+  assert.match(h, /<h3>Active<\/h3><ul class="cards"><li class="card"><details><summary><strong>Made__Active<\/strong>/);
+  assert.match(h, /<details class="quiet-group"><summary><h3>Quiet \(1\)<\/h3><\/summary>/);
+});
+
+test('f19 Slice B: a request leads with where it stands; commands and paths folded; a QA finding says so', async () => {
+  const { splitRequest } = await import('../admin/requests.mjs');
+  const long = 'Security fixes on patch A: the refused token is forgotten and asked again; run `node --test crm/tests/x.test.mjs` and see crm/site/app.js line 900 for the rest of it, then report back.';
+  const r = splitRequest(long);
+  assert.equal(r.head, 'Security fixes on patch A:');
+  assert.match(r.rest, /^the refused token/);
+  const mid = splitRequest('Short: `node --test crm/tests/*.test.mjs` gives 3 false failures');
+  assert.ok(!/\*\.$/.test(mid.head), 'never cut inside a path');
+  assert.equal(splitRequest('Open a person from their name.').rest, '');
+});

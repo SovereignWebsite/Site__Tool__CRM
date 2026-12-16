@@ -8,8 +8,10 @@ test('phase comes from the agent\'s own words', () => {
   assert.deepEqual(phase({ state: 'items 1 to 5 done; stopped', active: true }), ['stopped', 'Stopped']);
   assert.deepEqual(phase({ state: 'standing by', active: true }), ['waiting', 'Waiting']);
   assert.deepEqual(phase({ state: 'active', active: true }), ['working', 'Working']);
-  assert.deepEqual(phase({ state: 'active', active: false, last_activity: '2026-11-20T00:00Z' }), ['stopped', 'Stopped']);
-  assert.deepEqual(phase({ state: 'not stated', active: false }), ['stopped', 'Nothing recorded']);
+  // f19 Slice B (PR #6): a quiet repository or an unstated state is not proof an agent stopped.
+  assert.deepEqual(phase({ state: 'active', active: false, last_activity: '2026-11-20T00:00Z' }), ['unchecked', 'Quiet: no recent commit, session not checked']);
+  assert.deepEqual(phase({ state: 'not stated', active: false }), ['unchecked', 'Nothing recorded']);
+  assert.deepEqual(phase({ state: 'not stated', active: true, last_activity: '2026-12-01T00:00Z' }), ['unchecked', 'State not stated']);
   assert.deepEqual(phase({ state: 'working', active: true, session_status: 'archived' }), ['stopped', 'Stopped']);
 });
 

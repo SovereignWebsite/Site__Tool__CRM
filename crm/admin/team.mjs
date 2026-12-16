@@ -9,8 +9,10 @@ export function phase(a) {
   if (/handing over|handed over/.test(s)) return ['handover', 'Handing over'];
   if (/stopped|archived/.test(s)) return ['stopped', 'Stopped'];
   // No commit or update read for it at all: say so, rather than call a new agent stopped.
-  if (!a.last_activity && /^not stated/.test(a.state || 'not stated')) return ['stopped', 'Nothing recorded'];
-  if (!a.active || /^not stated/.test(a.state || 'not stated')) return ['stopped', 'Stopped'];
+  // f19 Slice B (PR #6): a quiet repository or an unstated state is not proof an agent stopped; say what is known.
+  if (!a.last_activity && /^not stated/.test(a.state || 'not stated')) return ['unchecked', 'Nothing recorded'];
+  if (/^not stated/.test(a.state || 'not stated')) return ['unchecked', 'State not stated'];
+  if (!a.active) return ['unchecked', 'Quiet: no recent commit, session not checked'];
   if (/waiting|standing by/.test(s)) return ['waiting', 'Waiting'];
   return ['working', 'Working'];
 }
@@ -26,7 +28,7 @@ export function ago(iso, now) {
   return m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} days ago`;
 }
 
-const ORDER = { working: 0, waiting: 1, handover: 2, stopped: 3 };
+const ORDER = { working: 0, waiting: 1, handover: 2, unchecked: 3, stopped: 4 };
 // The model the page is drawn from: phases, sort (working, waiting, handing over, stopped; newest first), counts, asks.
 export function teamModel(agents, now) {
   const rows = agents.map((a) => {
@@ -38,7 +40,7 @@ export function teamModel(agents, now) {
     .sort((x, y) => (x.since || Infinity) - (y.since || Infinity));
   return {
     rows, asks,
-    working: count('working'), waiting: count('waiting'), off: count('handover') + count('stopped'),
+    working: count('working'), waiting: count('waiting'), off: count('handover') + count('stopped'), unchecked: count('unchecked'),
     fresh: rows.filter((r) => r.t && now - r.t < 6 * 3600e3).length,
   };
 }
@@ -79,7 +81,8 @@ main.wide { max-width: 1680px; }
 .ph-waiting { border-left-color: var(--waiting); } .ph-waiting .state i { border: 3px solid var(--waiting); border-radius: 50%; }
 .ph-handover { border-left-color: var(--off); } .ph-handover .state i { background: var(--off); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .ph-stopped { border-left-color: var(--off); } .ph-stopped .state i { background: var(--off); }
-.ph-stopped .who b, .ph-handover .who b { color: var(--muted); }
+.ph-unchecked { border-left-color: var(--off); border-left-style: dashed; } .ph-unchecked .state i { border: 2px dashed var(--off); border-radius: 2px; }
+.ph-stopped .who b, .ph-handover .who b, .ph-unchecked .who b { color: var(--muted); }
 .waits { display: flex; flex-wrap: wrap; gap: 4px; }
 .w { font-size: 12px; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
 .w-d { background: var(--dinis-soft); color: var(--dinis); font-weight: 600; } .w-a { background: var(--sky-soft); color: var(--sky); } .w-n { color: var(--muted); }

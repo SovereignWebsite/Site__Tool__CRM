@@ -78,12 +78,22 @@ export function staleDays(r, read) {
 }
 
 const STATE_CLASS = { open: 'open', 'in progress': 'progress', done: 'done' };
+// f19 Slice B (PR #6: "The page shows commands and file paths before the user sees the outcome"): where it stands first,
+// then the request's first sentence; the rest (commands, paths) folded under "The details". A QA run's finding says so.
+export function splitRequest(text) {
+  const t = String(text || '').trim();
+  const m = t.match(/^(.{20,160}?[.:;])(\s|$)/);
+  const head = m ? m[1] : t.length > 160 ? t.slice(0, 159) + '…' : t;
+  const rest = m ? t.slice(m[0].length).trim() : t.length > 160 ? t : '';
+  return { head, rest };
+}
 function rowHtml(r, read) {
-  const stale = staleDays(r, read);
-  return `<li class="rq" data-state="${STATE_CLASS[r.state] || 'open'}"><span class="rq-id">${esc(r.id)}</span>${r.kind === 'issue' ? ' <span class="rq-kind">issue</span>' : ''}
-<p class="rq-text">${esc(r.request)}</p>
-<p class="rq-meta">${r.with ? `with ${esc(r.with)}` : 'with nobody yet'}${r.asked ? ` · asked ${esc(r.asked)}` : ''}</p>
-<p class="rq-state"><span class="rq-st rq-st-${STATE_CLASS[r.state] || 'open'}">${esc(r.state)}</span> ${esc(r.state_words)}${stale ? ` <span class="rq-stale">no change for ${stale} days</span>` : ''}</p></li>`;
+  const stale = staleDays(r, read), { head, rest } = splitRequest(r.request), qa = /\bqa\b/i.test(`${r.asked} ${r.with}`);
+  return `<li class="rq" data-state="${STATE_CLASS[r.state] || 'open'}"><span class="rq-id">${esc(r.id)}</span>${r.kind === 'issue' ? ' <span class="rq-kind">issue</span>' : ''}${qa ? ' <span class="rq-kind">from a QA run</span>' : ''}
+<p class="rq-state"><span class="rq-st rq-st-${STATE_CLASS[r.state] || 'open'}">${esc(r.state)}</span> ${esc(r.state_words)}${stale ? ` <span class="rq-stale">no change for ${stale} days</span>` : ''}</p>
+<p class="rq-text">${esc(head)}</p>
+${rest ? `<details class="rq-more"><summary>The details</summary><p class="rq-text">${esc(rest)}</p></details>` : ''}
+<p class="rq-meta">${r.with ? `with ${esc(r.with)}` : 'with nobody yet'}${r.asked ? ` · asked ${esc(r.asked)}` : ''}</p></li>`;
 }
 
 // The page as page() arguments (pages.mjs), and the one line for the Admin index.

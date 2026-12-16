@@ -82,7 +82,7 @@ export function cleanup(agents, { now, idleDays = 2, oldDays = 5 }) {
   add('archive', 'Stopped, handing over or standing by: archive, or give them work',
     agents.filter((a) => /stopped|handing over|handed over|standing by|done/i.test(a.state)).map((a) => `${a.name} (${a.state})`), 'cl-1.maestro proposes archiving to Dinis.');
   add('new', 'No commit or update recorded yet', agents.filter((a) => !a.last_activity).map((a) => a.name), 'Newly started, or its file has no updated time: check it has begun.');
-  add('archive', `No commit or update for more than ${oldDays} days`, agents.filter((a) => a.last_activity && ago(a.last_activity) > oldDays).map((a) => `${a.name} (last ${a.last_activity ? a.last_activity.slice(0, 10) : 'never recorded'})`), 'Likely idle sessions; check before archiving.');
+  add('archive', `No commit or update for more than ${oldDays} days (its session not checked: quiet is not proof it stopped)`, agents.filter((a) => a.last_activity && ago(a.last_activity) > oldDays).map((a) => `${a.name} (last ${a.last_activity ? a.last_activity.slice(0, 10) : 'never recorded'})`), 'Likely idle sessions; check before archiving.');
   add('idle', `Quiet for ${idleDays} to ${oldDays} days`, agents.filter((a) => { const d = ago(a.last_activity); return d > idleDays && d <= oldDays; }).map((a) => a.name), 'Ask what they wait on.');
   add('missing', 'Missing from crm/team/', agents.filter((a) => /crm/.test(a.name) && !(a.in_crm_team ?? /crm\/team\//.test(a.source))).map((a) => a.name), 'Each CRM agent adds crm/team/<name>/agent.json and now.md (see /join/).');
   add('missing', 'No published key found', agents.filter((a) => !a.key?.signing_fingerprint).map((a) => a.name), 'Without a published key its commits cannot be checked by Signers.');
