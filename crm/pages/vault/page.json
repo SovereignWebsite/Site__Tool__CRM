@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "vault",
+  "title": "Vault",
+  "route": "#/vault",
+  "purpose": "The open vault's details: name, id, owner, access and counts, and Open in the vault app.",
+  "reads": [
+    "manifest.json"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

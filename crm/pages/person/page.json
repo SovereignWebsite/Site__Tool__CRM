@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "person",
+  "title": "A person",
+  "route": "#/person/:id",
+  "purpose": "Everything the vault captured about one person: notes, pictures, research, who they are connected to, and Write to them.",
+  "reads": [
+    "people/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

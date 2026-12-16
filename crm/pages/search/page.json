@@ -1,0 +1,13 @@
+{
+  "schema": "crm.page/1",
+  "id": "search",
+  "title": "Search",
+  "route": "#/search",
+  "purpose": "One search across people, companies, leads and days in the open vault; typing a name finds it.",
+  "reads": [
+    "people/",
+    "orgs/",
+    "crm/leads/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

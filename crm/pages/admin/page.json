@@ -1,0 +1,12 @@
+{
+  "schema": "crm.page/1",
+  "id": "admin",
+  "title": "Admin",
+  "route": "#/admin",
+  "purpose": "How the vaults map, what needs the team now, and the pages.",
+  "reads": [
+    "manifest.json"
+  ],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/admin.json"
+}

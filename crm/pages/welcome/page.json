@@ -1,0 +1,10 @@
+{
+  "schema": "crm.page/1",
+  "id": "welcome",
+  "title": "Welcome",
+  "route": "#/welcome",
+  "purpose": "The first screen for someone new: what the CRM is, the demo, and the first step for their profile.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/welcome.json"
+}

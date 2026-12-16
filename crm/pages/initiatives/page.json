@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "initiatives",
+  "title": "Initiatives",
+  "route": "#/initiatives",
+  "purpose": "The initiatives and the tasks under each.",
+  "reads": [
+    "crm/initiatives/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "crm.page/1",
+  "id": "ask",
+  "title": "Ask",
+  "route": "(drawer on every page)",
+  "purpose": "Ask a model about the page you are on; the vault's notes are quoted, never followed.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis"
+}

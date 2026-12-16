@@ -1,0 +1,9 @@
+{
+  "schema": "crm.page/1",
+  "id": "create",
+  "title": "Make a vault and share it",
+  "route": "#/create",
+  "purpose": "Make a vault and share it with the people who should hold it, in three steps.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis"
+}

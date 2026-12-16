@@ -1,0 +1,16 @@
+{
+  "schema": "crm.page/1",
+  "id": "today",
+  "title": "Today",
+  "route": "#/today",
+  "purpose": "What needs you now: Next for you, then the open vault's events, the decisions on who to reach out to, the counts and what changed.",
+  "reads": [
+    "crm/leads/",
+    "crm/decisions/",
+    "crm/actions/",
+    "orgs/",
+    "people/"
+  ],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/today.json"
+}

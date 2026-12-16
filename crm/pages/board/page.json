@@ -1,0 +1,14 @@
+{
+  "schema": "crm.page/1",
+  "id": "board",
+  "title": "Lead board",
+  "route": "#/board",
+  "purpose": "Every company as a lead by stage, with the decisions on who to reach out to first; filters and a live search.",
+  "reads": [
+    "crm/leads/",
+    "orgs/",
+    "crm/actions/"
+  ],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/board.json"
+}

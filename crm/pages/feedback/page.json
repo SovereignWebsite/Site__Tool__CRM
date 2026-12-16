@@ -1,0 +1,9 @@
+{
+  "schema": "crm.page/1",
+  "id": "feedback",
+  "title": "Feedback",
+  "route": "(drawer on every page)",
+  "purpose": "The Feedback drawer: say what is wrong or missing on the page you are on.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis"
+}

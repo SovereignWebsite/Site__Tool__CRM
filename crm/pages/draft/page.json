@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "draft",
+  "title": "One draft",
+  "route": "#/draft/:id",
+  "purpose": "One draft and its sign-off.",
+  "reads": [
+    "crm/outbox/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

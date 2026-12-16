@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "debriefs",
+  "title": "Debriefs",
+  "route": "#/debriefs",
+  "purpose": "The debriefs recorded after meetings and events.",
+  "reads": [
+    "debriefs/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

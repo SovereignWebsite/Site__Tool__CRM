@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "task",
+  "title": "One task",
+  "route": "#/task/:id",
+  "purpose": "One task: its stage, owner, next step and its evidence (screenshots, notes, mail).",
+  "reads": [
+    "crm/tasks/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

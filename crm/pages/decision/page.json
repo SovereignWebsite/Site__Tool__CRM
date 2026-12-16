@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "decision",
+  "title": "One decision",
+  "route": "#/decision/:id",
+  "purpose": "One question: its context, the options and their consequences, the recommendation and how to answer.",
+  "reads": [
+    "crm/decisions/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

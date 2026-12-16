@@ -1,0 +1,12 @@
+{
+  "schema": "crm.page/1",
+  "id": "threads",
+  "title": "Unlinked threads",
+  "route": "#/threads",
+  "purpose": "Mail threads not yet linked to a company or person.",
+  "reads": [
+    "crm/threads/",
+    "crm/links/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

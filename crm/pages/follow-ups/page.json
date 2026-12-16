@@ -1,0 +1,13 @@
+{
+  "schema": "crm.page/1",
+  "id": "follow-ups",
+  "title": "Follow-ups",
+  "route": "#/follow-ups",
+  "purpose": "Threads waiting on a reply for five days or more, oldest first.",
+  "reads": [
+    "crm/threads/",
+    "crm/links/"
+  ],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/follow-ups.json"
+}

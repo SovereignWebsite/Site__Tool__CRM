@@ -34,6 +34,8 @@ jobs:
           node crm/vault-app/build.mjs
       - name: CRM tests (node --test)
         run: node --test crm/tests/*.test.mjs
+      - name: Page folders (crm/pages/, crm.page/1 and crm.page-item/1, public-safe)
+        run: node crm/tools/check-pages.mjs
       - name: CRM drift check (model, schemas, consumers)
         run: node crm/tools/drift-check.mjs
       - name: Leak scan (crm/ and its builds; the site's own scan runs in Pages)

@@ -1,0 +1,9 @@
+{
+  "schema": "crm.page/1",
+  "id": "open",
+  "title": "Open with a vault key",
+  "route": "#/open",
+  "purpose": "Open a vault with its key, remember it in this browser, or make a new one.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis"
+}

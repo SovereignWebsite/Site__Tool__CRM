@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "thread",
+  "title": "One thread",
+  "route": "#/thread/:id",
+  "purpose": "One mail thread, read only: who it is with and its dates.",
+  "reads": [
+    "crm/threads/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

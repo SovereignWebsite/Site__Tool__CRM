@@ -1,0 +1,9 @@
+{
+  "schema": "crm.page/1",
+  "id": "requests",
+  "title": "Requests",
+  "route": "/send/",
+  "purpose": "Requests sent to the team.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis"
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "tasks",
+  "title": "Tasks",
+  "route": "#/tasks",
+  "purpose": "The tasks as a board by stage, or as a list.",
+  "reads": [
+    "crm/tasks/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

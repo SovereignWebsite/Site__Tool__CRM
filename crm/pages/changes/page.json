@@ -1,0 +1,9 @@
+{
+  "schema": "crm.page/1",
+  "id": "changes",
+  "title": "What changed",
+  "route": "/changes/",
+  "purpose": "Every change to the CRM by version, area and date.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis"
+}

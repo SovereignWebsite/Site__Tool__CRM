@@ -1,0 +1,12 @@
+{
+  "schema": "crm.page/1",
+  "id": "decisions",
+  "title": "Decisions",
+  "route": "#/decisions",
+  "purpose": "The questions waiting for an answer, each with its context, options and what each option does.",
+  "reads": [
+    "crm/decisions/"
+  ],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/decisions.json"
+}

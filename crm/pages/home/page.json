@@ -1,0 +1,14 @@
+{
+  "schema": "crm.page/1",
+  "id": "home",
+  "title": "Home",
+  "route": "#/home",
+  "purpose": "The whole open vault at a glance: its people, companies, events and records, from the top icon.",
+  "reads": [
+    "manifest.json",
+    "orgs/",
+    "people/"
+  ],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/home.json"
+}

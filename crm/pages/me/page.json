@@ -1,0 +1,10 @@
+{
+  "schema": "crm.page/1",
+  "id": "me",
+  "title": "You",
+  "route": "#/me",
+  "purpose": "This browser's key, the vaults it keeps and its devices.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/me.json"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "crm.page/1",
+  "id": "hot",
+  "title": "Hot list",
+  "route": "#/hot",
+  "purpose": "The leads that need the most attention now.",
+  "reads": [
+    "crm/leads/",
+    "crm/actions/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "crm.page/1",
+  "id": "people",
+  "title": "People",
+  "route": "#/people",
+  "purpose": "Contacts first, then the team, agents and synthetic users.",
+  "reads": [
+    "people/"
+  ],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/people.json"
+}

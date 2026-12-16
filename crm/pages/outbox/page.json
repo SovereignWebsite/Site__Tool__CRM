@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "outbox",
+  "title": "Outbox",
+  "route": "#/outbox",
+  "purpose": "Drafts waiting for sign-off before they go to Gmail drafts; nothing is sent from here.",
+  "reads": [
+    "crm/outbox/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

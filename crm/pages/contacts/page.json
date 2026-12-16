@@ -1,0 +1,12 @@
+{
+  "schema": "crm.page/1",
+  "id": "contacts",
+  "title": "Contacts",
+  "route": "#/contacts",
+  "purpose": "Everyone in the open vault, with their company, email threads and last contact.",
+  "reads": [
+    "people/",
+    "orgs/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

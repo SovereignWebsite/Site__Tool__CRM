@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { readVault, uxFor, sectionsFor } from '../model/crm.mjs';
 import * as FV from '../site/firstvisit.mjs';
 import * as AV from '../site/agentview.mjs';
+import * as CP from '../tools/check-pages.mjs'; // P1: the page folders, checked, as /data/pages.json
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // Read once when this module loads (the record check is async; buildSite stays synchronous for its callers).
@@ -68,6 +69,11 @@ function agentFiles(out) {
   const v = readVault(b.files), now = Date.parse(v.manifest.generated_at);
   mkdirSync(join(out, 'agent'), { recursive: true });
   writeFileSync(join(out, 'agent/records.json'), JSON.stringify(records, null, 1) + '\n');
+  // P1 (built in first, Dinis 16 Dec 16:47 UTC): the page folders, checked, as /data/pages.json for Admin's Pages view and
+  // the side panel. A folder that does not check out stops the build, as CI's check does.
+  { const { errors, pages } = CP.checkPages(ROOT, { ids: [...CP.routerPages(ROOT), ...CP.OUTSIDE_ROUTER] });
+    if (errors.length) throw new Error('crm/pages/ does not check out:\n' + errors.join('\n'));
+    mkdirSync(join(out, 'data'), { recursive: true }); writeFileSync(join(out, 'data/pages.json'), JSON.stringify(CP.pagesJson(pages), null, 1) + '\n'); }
   for (const page of AV.AGENT_PAGES) {
     // The demo is the owner's view: the owner's built-in menu (cl-1.crm.design's rule 5), as the page draws it.
     const doc = AV.agentDoc(v, page, { now, files: b.files, profile: 'owner', me: 'Owner A', records, menu: FV.menuDoc(FV.myMenu('owner', uxFor(v, null, { profile: 'owner' }), sectionsFor(v.manifest))) });

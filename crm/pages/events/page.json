@@ -1,0 +1,11 @@
+{
+  "schema": "crm.page/1",
+  "id": "events",
+  "title": "Events",
+  "route": "#/events",
+  "purpose": "The events in the open vault, with who was met and what waits.",
+  "reads": [
+    "events/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}

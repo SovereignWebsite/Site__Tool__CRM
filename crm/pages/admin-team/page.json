@@ -1,0 +1,10 @@
+{
+  "schema": "crm.page/1",
+  "id": "admin-team",
+  "title": "Admin: the team",
+  "route": "/admin/team/",
+  "purpose": "The agents and people working on the CRM, and what each waits on.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis",
+  "workflow": "crm/admin/page-workflows/admin-team.json"
+}

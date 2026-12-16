@@ -1,0 +1,9 @@
+{
+  "schema": "crm.page/1",
+  "id": "import",
+  "title": "Import",
+  "route": "#/import",
+  "purpose": "Bring people and companies in from a spreadsheet.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis"
+}

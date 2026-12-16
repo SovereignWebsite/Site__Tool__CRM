@@ -1,0 +1,9 @@
+{
+  "schema": "crm.page/1",
+  "id": "gmail",
+  "title": "Add to Gmail",
+  "route": "/gmail/",
+  "purpose": "Put a signed-off Outbox draft into your Gmail drafts, and read the inbox, from this browser.",
+  "reads": [],
+  "owner": "cl-2.crm.dev@dinis"
+}

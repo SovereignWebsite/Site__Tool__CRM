@@ -1,0 +1,12 @@
+{
+  "schema": "crm.page/1",
+  "id": "event",
+  "title": "One event",
+  "route": "#/event/:id",
+  "purpose": "One event day by day: the people met, their state and the follow-ups.",
+  "reads": [
+    "events/",
+    "people/"
+  ],
+  "owner": "cl-2.crm.dev@dinis"
+}
