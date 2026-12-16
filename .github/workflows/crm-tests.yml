@@ -40,7 +40,7 @@ jobs:
         run: node crm/scripts/leak-scan.mjs
       - name: Browser tests on the demo (no network beyond the local site)
         run: |
-          npm install --no-save --no-audit --no-fund --loglevel=error playwright@1.49.1
+          npm install --no-save --no-audit --no-fund --loglevel=error playwright@1.49.1 @axe-core/playwright@4.10.1
           npx playwright install --with-deps chromium
           (cd crm/_build/site && python3 -m http.server 8765 >/dev/null 2>&1 &)
           for i in $(seq 1 20); do curl -fs http://localhost:8765/ >/dev/null && break; sleep 0.5; done
@@ -59,6 +59,11 @@ jobs:
           node crm/tests/browser-foryou-index.cjs
           echo "== browser-vault-app"
           node crm/tests/browser-vault-app.cjs crm/_build/vault-app/index.html "$RUNNER_TEMP/shots/vault-app"
+          # Added 16 Dec 2026 (cl-2.crm.dev): the pages built on 15 and 16 Dec, and the walks the Today "Loading..." bug broke.
+          for t in recent-words routes ux firstvisit tasks-board vault-page task-evidence person-more vault-app-link; do
+            echo "== browser-$t"
+            node "crm/tests/browser-$t.cjs" "$RUNNER_TEMP/shots/$t"
+          done
       - name: Keep the screenshots when a browser test fails
         if: failure()
         uses: actions/upload-artifact@v4
