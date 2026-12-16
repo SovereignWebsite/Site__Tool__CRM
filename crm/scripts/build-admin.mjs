@@ -225,11 +225,29 @@ export function cloneState(cwd, head, remote) {
 }
 
 // Text from other agents' files is public already, but the page never carries session links or email addresses.
+// f19-1 (crm.security, 03:16 UTC 16 Dec): vault ids in prose become "[vault id]" on the public pages: the build's own
+// known ids, and any eight-character id (lower case and digits, with a digit) within a few words of "vault".
+export function scrubVaultIds(t, known = VAULTS.map((v) => v.id)) {
+  let out = String(t || '');
+  for (const id of known) out = out.split(id).join('[vault id]');
+  return out.replace(/\b(vaults?\b[^.;:]{0,40}?)\b(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{8}\b/gi, '$1[vault id]')
+    .replace(/\b(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{8}\b(?=[^.;:]{0,20}\bvault)/gi, '[vault id]');
+}
+// f19-2: a line Admin publishes from an agent's own files must hold no address (beyond the agent-name form, which scrub
+// keeps) and nothing key-shaped. The build fails rather than publish one.
+const KEY_SHAPED = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b[km]1\.[A-Za-z0-9_.-]{60,}|sgit_private_|\b[a-z0-9]{24,}:[a-z0-9]{8}\b/;
+export function publicLineProblems(s) {
+  const t = String(s || ''), out = [];
+  if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+/.test(t.replace(/[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)*dinis\b/g, ''))) out.push('an address');
+  if (KEY_SHAPED.test(t)) out.push('something key-shaped');
+  return out;
+}
+
 // f19 (PR #6's Admin review, 16 Dec 2026): what a decision asks, read from its public record in Site__Agent__Conductor
 // (the fields cl-1.conductor.crm writes: **What it is.**, **Options** (a list), **Recommendation:**, **Blocked:**,
 // **Answer it**). Each scrubbed (sessions, addresses) and cut at 600 characters; missing fields are left out.
 export function decisionDetail(text) {
-  const cut = (x) => { const t = scrub(String(x || '').replace(/\s+/g, ' ').trim()); return t.length > 600 ? t.slice(0, 599) + '…' : t; };
+  const cut = (x) => { const t = scrubVaultIds(scrub(String(x || '').replace(/\s+/g, ' ').trim())); return t.length > 600 ? t.slice(0, 599) + '…' : t; };
   const field = (re) => { const m = String(text).match(re); return m ? cut(m[1]) : ''; };
   const what = field(/^\*\*What it is\.?\*\*:?\s*([^\n]+(?:\n(?!\s*\n|\*\*)[^\n]+)*)/m);
   const optBlock = (String(text).match(/^\*\*Options:?\*\*:?\s*\n((?:\s*(?:[-*]|\d+\.)\s+[^\n]+\n?)+)/m) || [])[1] || '';
@@ -269,7 +287,8 @@ export function account(s) {
 
 function normaliseWaiting(w) {
   if (!w) return [];
-  return (Array.isArray(w) ? w : [w]).map((x) => (typeof x === 'string' ? { what: scrub(x) } : { what: scrub(x.what), who: scrub(x.who || ''), since: x.since || null }));
+  const cap = (x) => { const t = scrubVaultIds(scrub(x)); return t.length > 600 ? t.slice(0, 599) + '…' : t; }; // f19-2: the same scrub and a 600 cap
+  return (Array.isArray(w) ? w : [w]).map((x) => (typeof x === 'string' ? { what: cap(x) } : { what: cap(x.what), who: scrub(x.who || ''), since: x.since || null }));
 }
 
 // One agent card from any agent.json shape in use (crm.agent/1, Site__Agent__* areas, crm.dev.a's agent.area/1).
@@ -388,7 +407,7 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
       const since = git(conductor, 'log', '--diff-filter=A', '--format=%cI', '--', rel).split('\n').pop() || git(conductor, 'log', '-1', '--format=%cI', '--', rel);
       const decided = /^##\s*Decided\b/im.test(text);
       const due = (text.match(/^\*\*Due:?\*\*:?\s*(\d{4}-\d{2}-\d{2})/im) || [])[1] || null;
-      decisions.push({ ...decisionDetail(text), id: f.replace(/\.md$/, ''), last_changed: git(conductor, 'log', '-1', '--format=%cI', '--', rel) || null, url: `https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/${rel}`, title: scrub(m[1].trim()), decides: 'Dinis Cruz', blocked: 'cl-1.conductor.crm', since: since || null, due, state: decided ? 'decided' : 'open', source: `Site__Agent__Conductor ${rel}` });
+      decisions.push({ ...decisionDetail(text), id: f.replace(/\.md$/, ''), last_changed: git(conductor, 'log', '-1', '--format=%cI', '--', rel) || null, url: `https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/${rel}`, title: scrubVaultIds(scrub(m[1].trim())), decides: 'Dinis Cruz', blocked: 'cl-1.conductor.crm', since: since || null, due, state: decided ? 'decided' : 'open', source: `Site__Agent__Conductor ${rel}` });
     }
   }
   if (agentsCrm && existsSync(join(agentsCrm, 'site/factory/index.json'))) {
@@ -479,7 +498,13 @@ export async function buildAdmin({ out = join(ROOT, 'crm/site-admin'), tool, con
 
   const team = { schema: 'crm.admin.team/1', read, from: `Site__Tool__CRM ${siteHead}`, sessions_shown: SHOW_SESSIONS, agents: [...agents.values()].sort((a, b) => (a.account || 'z').localeCompare(b.account || 'z') || a.name.localeCompare(b.name)) };
   const reposOut = { schema: 'crm.admin.repos/1', read, active_days: ACTIVE_DAYS, repos, vaults: VAULTS };
-  const decisionsOut = { schema: 'crm.admin.decisions/1', read, about: 'Open decisions by title, who decides and who waits. No contents.', decisions };
+  const decisionsOut = { schema: 'crm.admin.decisions/1', read, about: 'Open decisions: title, who decides and who waits, and what each asks (from its public record, scrubbed; vault ids hidden).', decisions };
+  // f19-2: nothing Admin publishes from agents' files or decision records may hold an address or anything key-shaped.
+  const bad = [
+    ...team.agents.flatMap((a) => (a.waiting_on || []).map((w) => [`${a.name}'s waiting_on`, w.what])),
+    ...decisions.flatMap((d) => [d.title, d.what, d.recommendation, d.blocks, d.answer, ...(d.options || [])].map((x) => [`decision ${d.id}`, x])),
+  ].flatMap(([where, x]) => publicLineProblems(x).map((p) => `${where}: ${p}`));
+  if (bad.length) throw new Error(`build-admin: not published, a public line holds ${bad.join('; ')}`);
 
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, 'data'), { recursive: true });

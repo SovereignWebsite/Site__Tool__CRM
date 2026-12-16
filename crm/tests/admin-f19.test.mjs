@@ -95,3 +95,25 @@ test('f19 Slice B: a request leads with where it stands; commands and paths fold
   assert.ok(!/\*\.$/.test(mid.head), 'never cut inside a path');
   assert.equal(splitRequest('Open a person from their name.').rest, '');
 });
+
+test('f19-1: vault ids in prose become [vault id]: the known ones, and an eight-character id near "vault"', async () => {
+  const { scrubVaultIds, decisionDetail: dd } = await import('../scripts/build-admin.mjs');
+  assert.equal(scrubVaultIds('write access to Our work (yiy6okw9, non-confidential)'), 'write access to Our work ([vault id], non-confidential)');
+  assert.equal(scrubVaultIds('the vault ab12cd34 holds it'), 'the vault [vault id] holds it');
+  assert.equal(scrubVaultIds('ab12cd34 vault, rotated'), '[vault id] vault, rotated');
+  assert.equal(scrubVaultIds('commit 3c1c14b and build 2026dec1 stay'), 'commit 3c1c14b and build 2026dec1 stay', 'not near "vault": kept');
+  assert.equal(scrubVaultIds('a vault named everyone stays'), 'a vault named everyone stays', 'a word with no digit is kept');
+  assert.match(dd('**What it is.** Grant the zxehwe8t read key.').what, /Grant the \[vault id\] read key/);
+});
+
+test('f19-2: a public line with an address or anything key-shaped is refused; agent names pass', async () => {
+  const { publicLineProblems, agentCard: card } = await import('../scripts/build-admin.mjs');
+  assert.deepEqual(publicLineProblems('cl-2.crm.workflow@dinis and a.crm.dev@SovereignWebsite.dinis wait'), []);
+  assert.deepEqual(publicLineProblems('mail ana@example.com about it'), ['an address']);
+  assert.deepEqual(publicLineProblems('k1.' + 'A'.repeat(70)), ['something key-shaped']);
+  assert.deepEqual(publicLineProblems('sgit_private_vault_x'), ['something key-shaped']);
+  const c = card({ agent: 'cl-9.made.up@dinis', waiting_on: [{ what: 'Dinis: write to ana@example.com about vault ab12cd34 ' + 'x'.repeat(700) }] }, 'test');
+  const w = c.waiting_on[0].what;
+  assert.ok(w.length <= 600 && /\[address\]/.test(w) && /\[vault id\]/.test(w) && !/ana@example/.test(w), w.slice(0, 120));
+  assert.deepEqual(publicLineProblems(w), []);
+});

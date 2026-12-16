@@ -49,6 +49,20 @@ fs.mkdirSync(path.join(S, 'shots'), { recursive: true });
   if (!/^Sent/.test(answerText.trim())) errs.push('the answer was not sent: ' + answerText.trim().slice(0, 80));
   const sealedOk = appended && typeof appended.payload === 'string' && !/colour|shape|test-pick/.test(atob(appended.payload));
   console.log('appended and sealed (no plain text in it):', sealedOk);
+  // T2-1 (crm.security, 03:30 UTC 16 Dec): a decision sealed long ago is refused as a possible replay and nothing is sent.
+  // Its needed_by is 30 days back, so seal-decision's expiry (needed_by + 14 days) has passed.
+  fs.writeFileSync(path.join(tmp, 'old.json'), JSON.stringify({ v: 1, id: 'test-old', agent: 'test agent', asked_at: new Date(Date.now() - 40 * 86400e3).toISOString().replace(/\.\d+Z$/, 'Z'), title: 'An old question (made up)', why: 'A test that an out-of-date seal is refused.',
+    options: ['a) Yes', 'b) No'], recommendation: 'a', needed_by: new Date(Date.now() - 30 * 86400e3).toISOString().replace(/\.\d+Z$/, 'Z'), links: [] }));
+  execFileSync('node', ['crm/tools/seal-decision.mjs', '--to', path.join(tmp, 'key.txt'), '--decision', path.join(tmp, 'old.json'), '--sign-key', path.join(S, '.sign.pkcs8'), '--from-bundle', FROM, '--site', tmp], { encoding: 'utf8' });
+  const idx2 = fs.readFileSync(path.join(tmp, 'site/app/for', fp, 'index.json'), 'utf8');
+  await p.unroute('**/for/' + fp + '/index.json'); await p.route('**/for/' + fp + '/index.json', (r) => r.fulfill({ contentType: 'application/json', body: idx2 }));
+  appended = null;
+  const replay = await p.evaluate(async () => { const ME = await import('./me.js'); const r = await ME.forYou(); return r.items.find((x) => x.id === 'test-old') || null; });
+  console.log('old decision:', JSON.stringify(replay));
+  if (!replay || !/may be a replay/.test(replay.error || '')) errs.push('an out-of-date sealed decision was not refused as a replay');
+  await p.goto(T + '#/for'); await p.waitForSelector('main h1');
+  if (await p.locator('form.decide[data-id="test-old"], [data-decide="test-old"]').count()) errs.push('the out-of-date decision can be answered');
+  if (appended) errs.push('something was sent for the out-of-date decision');
   await p.screenshot({ path: path.join(S, 'shots', 'for-you.png') }); fs.rmSync(tmp, { recursive: true, force: true });
   console.log('errors:', errs); await b.close();
   if (OWN) fs.rmSync(S, { recursive: true, force: true });
