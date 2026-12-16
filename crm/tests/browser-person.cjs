@@ -98,6 +98,9 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       await p.goto(`${ORIGIN}/#/person/p02`); await p.waitForSelector('#main h1');
       check(tag, 'E1: no basis, no form, and it says where to record one', await p.locator('#write-email').count() === 0 && /No basis for email is recorded for them yet/.test(await p.locator('#main').textContent()));
       await p.goto(`${ORIGIN}/#/person/p01`); await p.waitForSelector('#main h1');
+      // E: beside the form, Send in Sovereign Mail (its own site, new tab, no opener or referrer), To after '#' only.
+      const wm = await p.$eval('#write-in-mail', (x) => ({ href: x.getAttribute('href'), target: x.target, rel: x.rel })).catch(() => null);
+      check(tag, 'E: Write to them offers Send in Sovereign Mail with To after #', !!wm && /^https:\/\/gmail\.google\.tool\.sovereignweb\.site\/app\/send\/#to=[^?#]+(@|%40)[^?#]+$/.test(wm.href) && wm.target === '_blank' && wm.rel === 'noopener noreferrer', JSON.stringify(wm));
       await p.click('text=Write to them'); await p.fill('#e-subject', 'Made-up subject'); await p.fill('#e-text', 'Made-up text.');
       await p.click('#write-email button[type=submit]'); await p.waitForSelector('#pending', { timeout: 5000 }).catch(() => {});
       const pend = (await p.locator('#pending').textContent().catch(() => '')) || '';

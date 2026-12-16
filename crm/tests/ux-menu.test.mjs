@@ -177,3 +177,11 @@ test('a real team vault with no recorded owner reads as power, and its menu hide
   // Made in this browser, or its key is the trust root: owner.
   assert.equal(FV.profileFor({ mode: 'vault', manifest, vaultRole: 'team', owns: 'created' }), 'owner');
 });
+
+test('E: the owner\'s More ends with Email, Sovereign Mail\'s own site in a new tab, without opener or referrer; off by default', () => {
+  const m = { items: [{ id: 'today', title: 'Today' }], more: [{ id: 'import', title: 'Import' }] };
+  const on = FV.menuHtml(m, { hrefs: HREFS, esc, email: true }), off = FV.menuHtml(m, { hrefs: HREFS, esc });
+  assert.ok(on.includes('<a href="https://gmail.google.tool.sovereignweb.site/app/mailbox/" target="_blank" rel="noopener noreferrer" class="nav-out">'));
+  assert.ok(on.indexOf('Email (Inbox, Send, Received)') > on.indexOf('Import'), 'after the pages, inside More');
+  assert.ok(!off.includes('gmail.google.tool'));
+});

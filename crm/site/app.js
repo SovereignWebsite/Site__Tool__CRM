@@ -599,7 +599,8 @@ function personWriteBox(id) {
     <label>Subject <input id="e-subject" required></label>
     <label>Text <textarea id="e-text" rows="6" required></textarea></label>
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span>
-    <p class="muted small">It goes to the Outbox, to be signed off and added to your Gmail drafts with the Gmail tool; you send it from Gmail. Nothing is sent from here.</p></form></details>`;
+    <p class="muted small">It goes to the Outbox, to be signed off and added to your Gmail drafts with the Gmail tool; you send it from Gmail. Nothing is sent from here.</p></form></details>
+  <p class="small"><a href="${esc(FV.EMAIL_SITE)}/app/send/#to=${encodeURIComponent(p.emails[0])}" target="_blank" rel="noopener noreferrer" id="write-in-mail">Or write it in Sovereign Mail and send it yourself ↗</a> <span class="muted">(your Gmail, in a new tab; you see it before you press Send)</span></p>`;
 }
 function writeEmailForm(c) {
   if (!canEdit() || !c.contacts.length) return '';
@@ -2257,7 +2258,7 @@ function drawMenu(page = null) {
   // both then You. Requests is on You.
   // From the person's UX (org-task0044): FV.menuFor's rules, FV.menuHtml's markup (More open, with aria-current, when
   // the page is under it). With no UX file this is navFor's menu.
-  const html = FV.menuHtml(menuNow(), { hrefs: SITE_PAGES, esc, current: page || 'today' }) + '\n<button type="button" class="fb-nav" data-fb-open>Feedback</button>'; // the drawer's last item on phones (org-task0089)
+  const html = FV.menuHtml(menuNow(), { hrefs: SITE_PAGES, esc, current: page || 'today', email: profile() === 'owner' && !demoMemberOn() }) + '\n<button type="button" class="fb-nav" data-fb-open>Feedback</button>'; // the drawer's last item on phones (org-task0089)
   if (nav.dataset.menu !== html) { setHTML(nav, html); nav.dataset.menu = html; }
 }
 

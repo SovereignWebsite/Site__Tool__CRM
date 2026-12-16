@@ -163,14 +163,18 @@ export function homeFor(ux, items, fallback) {
 // The icons the sprite in index.html draws, one per menu id (MENU_HREFS), plus more and dot; icon() is the markup for one.
 export const NAV_ICONS = new Set(['today', 'decisions', 'hot', 'board', 'follow-ups', 'contacts', 'people', 'outbox', 'import', 'threads', 'me', 'tasks', 'vault', 'admin']);
 export const icon = (id) => `<svg class="i" aria-hidden="true" focusable="false"><use href="#i-${id}"></use></svg>`;
-export function menuHtml(menu, { hrefs, esc, current = null }) {
+// E (Dinis Cruz, 16 Dec 2026: "use the existing Gmail tool site for the email pages"): Email, Sovereign Mail's own site, in
+// a new tab, never an iframe or script of it here; in More, after the pages. A fixed address, nothing from a vault.
+export const EMAIL_SITE = 'https://gmail.google.tool.sovereignweb.site';
+export const emailLink = () => `<a href="${EMAIL_SITE}/app/mailbox/" target="_blank" rel="noopener noreferrer" class="nav-out">${icon('outbox')}<span class="lbl">Email (Inbox, Send, Received) ↗</span></a>`;
+export function menuHtml(menu, { hrefs, esc, current = null, email = false }) {
   // Icon navigation (cl-2.crm.designer, Dinis Cruz ~02:07 UTC 8 Dec 2026: "start using the little icons ... so you have more
   // space"): each link carries its icon from the sprite in index.html and its title as text in span.lbl, so the name is
   // always in the page (shown, or as a tip on hover and focus); an id with no icon of its own gets the dot.
   const link = (x) => `<a href="${esc(hrefs[x.id])}"${x.id === current ? ' aria-current="page"' : ''}>${icon(NAV_ICONS.has(x.id) ? x.id : 'dot')}<span class="lbl">${esc(x.title)}</span></a>`;
   const ok = (x) => typeof hrefs[x.id] === 'string';
   const items = menu.items.filter(ok), more = menu.more.filter(ok), here = more.some((x) => x.id === current);
-  return items.map(link).join('\n') + (more.length ? `\n<div class="nav-more${here ? ' here' : ''}"><button type="button" class="nav-more-btn" aria-expanded="false" aria-controls="nav-more-panel">${icon('more')}<span class="lbl">More</span></button><div class="nav-more-panel" id="nav-more-panel" hidden><p class="nav-more-h">More</p>${more.map(link).join('')}</div></div>` : '');
+  return items.map(link).join('\n') + (more.length ? `\n<div class="nav-more${here ? ' here' : ''}"><button type="button" class="nav-more-btn" aria-expanded="false" aria-controls="nav-more-panel">${icon('more')}<span class="lbl">More</span></button><div class="nav-more-panel" id="nav-more-panel" hidden><p class="nav-more-h">More</p>${more.map(link).join('')}${email ? emailLink() : ''}</div></div>` : '');
 }
 // The design and theme a UX asks for, each only if it is on the model's list (designs, themes); null means the browser's
 // own choice, so an unknown value never breaks the page.

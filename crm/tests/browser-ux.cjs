@@ -32,7 +32,7 @@ async function context(b, width, ux) {
 // The demo's menu without the file's sections, in its order; then Decisions, which an owner always keeps.
 const MORE = 'Hot list,Follow-ups,Contacts,People,Outbox,Import,Unlinked threads,Decisions,Tasks board,Vault,Admin'; // F16 Tasks board and F15 Vault end More
 const menuOf = (p) => p.$$eval('header.bar nav > a', (as) => as.map((a) => a.textContent.trim()));
-const moreOf = (p) => p.$$eval('header.bar nav .nav-more-panel a', (as) => as.map((a) => a.textContent.trim()));
+const moreOf = (p) => p.$$eval('header.bar nav .nav-more-panel a:not(.nav-out)', (as) => as.map((a) => a.textContent.trim())); // the CRM's own pages; Email (a.nav-out, another site) is checked in browser-home-nav
 const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu-toggle')) await p.click('.menu-toggle'); };
 

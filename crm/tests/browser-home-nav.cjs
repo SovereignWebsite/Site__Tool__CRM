@@ -49,6 +49,11 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
     check(!/contacts? (is|are) on Contacts/.test(await p.textContent('main')), `${at}: People still has the "on Contacts" stub`);
     const sw2 = await p.evaluate(() => document.documentElement.scrollWidth); check(sw2 <= width, `${at} People: page is ${sw2} px wide`);
 
+    // E: the owner's More ends with Email (Sovereign Mail's site, new tab, no opener or referrer). The person page's link is
+    // checked in browser-person, where a contact has a recorded basis for email.
+    const mail = await p.$eval('#nav-more-panel a.nav-out', (a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel })).catch(() => null);
+    check(mail && mail.href === 'https://gmail.google.tool.sovereignweb.site/app/mailbox/' && mail.target === '_blank' && mail.rel === 'noopener noreferrer', `${at}: More has no Email link as asked (${JSON.stringify(mail)})`);
+
     // Decision buttons: 56 px high, not 96.
     await go(p, BASE + '#/decisions'); await settle(p, 'main h1');
     const d = await p.$('.decisions-waiting a');
