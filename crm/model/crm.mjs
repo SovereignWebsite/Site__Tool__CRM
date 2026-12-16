@@ -2439,7 +2439,9 @@ const targetExists = (v, on) => on?.type === 'lead' ? v.orgs.some((o) => o.id ==
   : on?.type === 'task' ? known(v, 'task', on.id)
   : on?.type === 'initiative' ? known(v, 'initiative', on.id)
   : on?.type === 'decision' ? !!decisionFor(v, on.id)
-  : on?.type === 'page' ? PAGE_ID.test(on.id || '') : on?.type === 'person' ? (v.people || []).some((p) => p.id === on.id) || Object.keys(v.day_files || {}).some((k) => k.startsWith('days/') && k.includes(`/people/${on.id}/`)) : false;
+  : on?.type === 'page' ? PAGE_ID.test(on.id || '') : on?.type === 'person' ? PERSON_SLUG.test(on.id || '') && ((v.people || []).some((p) => p.id === on.id) || Object.keys(v.day_files || {}).some((k) => k.startsWith('days/') && k.includes(`/people/${on.id}/`))) : false;
+// F8-1 (crm.security, 01:39 UTC 16 Dec 2026): a person target is a plain slug before any day-folder lookup.
+const PERSON_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export function checkComment(v, c) {
   const e = [], at = `comment ${c?.id ?? '?'}:`;
   if (!c || c.schema !== 'crm.comment/1') return [`${at} schema is not crm.comment/1`];

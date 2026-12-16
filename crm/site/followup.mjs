@@ -41,13 +41,16 @@ function badge(v, c) {
 }
 
 // One comment and, under it, its replies (a reply's replies stay under the comment they answer).
+// F8-2 (crm.security, 01:39 UTC 16 Dec 2026): what an agent writes is untrusted text, so its notes say so on the page. An
+// agent's name is <role parts>@<owner> (cl-2.crm.workflow@dinis, a.crm.dev@SovereignWebsite.dinis); a person's has no '@'.
+export const isAgentAuthor = (by) => /^[a-z0-9-]+(\.[a-z0-9-]+)+@[a-z0-9-]+(\.[a-z0-9-]+)*$/i.test(String(by || '').trim());
 function commentItem(v, c, all, canEdit, who = null) {
   const open = openKind(v, c), replies = all.filter((r) => r.reply_to === c.id);
   const tags = [...(c.tagged || [])].map((id) => esc(personName(v, id))).join(', ');
   const withWho = (c.call?.with || []).map((id) => esc(personName(v, id))).join(', ');
   const mine = canEdit && isAuthorOf(c, who);
   const acts = canEdit ? `<p class="c-acts"><button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}">Reply</button>${open ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}" data-c-as="resolved">Mark resolved</button>` : ''}${open === 'call' ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="call" data-c-as="book">Book the call</button>` : ''}${mine ? ` <button type="button" class="small quiet" data-delete="comment" data-id="${esc(c.id)}">Delete</button>` : ''}</p>${mine ? commentEditForm(v, c) : ''}${noIdNote(v, c, who)}` : '';
-  return `<li class="comment" id="c-${esc(c.id)}"><p class="c-head">${badge(v, c)} <strong>${authorHtml(v, c)}</strong> <span class="small muted">${esc(day(c.at))}</span></p>
+  return `<li class="comment${isAgentAuthor(c.by) ? ' by-agent' : ''}" id="c-${esc(c.id)}"><p class="c-head">${badge(v, c)} <strong>${authorHtml(v, c)}</strong>${isAgentAuthor(c.by) ? ' <span class="small warn agent-note">an agent\'s note: its own words, not checked</span>' : ''} <span class="small muted">${esc(day(c.at))}</span></p>
   <p class="c-text">${esc(c.text)}</p>${withWho ? `<p class="small">On the call: ${withWho}${(c.call.slots || []).length ? `; could be ${c.call.slots.map((s) => esc(when(s))).join(' or ')}` : ''}</p>` : ''}${tags ? `<p class="small muted">Tagged: ${tags}</p>` : ''}
   ${acts}${replies.length ? `<ul class="list replies">${replies.map((r) => commentItem(v, r, all, canEdit, who)).join('')}</ul>` : ''}</li>`;
 }

@@ -46,3 +46,25 @@ test('F8 fixup: the person page research button has its own id, apart from the d
   assert.doesNotMatch(app, /\$\('#ask-research'\)\?\.addEventListener\('click'/);
   assert.doesNotMatch(PM.researchHtml('Ada', [], { esc, canEdit: true }), /id="ask-research"/);
 });
+
+test('F8-1: a person target must be a plain slug before any day-folder lookup', () => {
+  const files = { 'manifest.json': JSON.stringify({ schema: 'crm.vault/1', owner: 'Pat' }), 'days/2026-12-15/people/dee-made-up/record.json': JSON.stringify({ name: 'Dee (made up)' }) };
+  const v = readVault(files), at = '2026-12-16T01:00:00Z';
+  for (const bad of ['dee-made-up/', '../dee-made-up', 'Dee-Made-Up', '-dee', 'dee made up', 'x'.repeat(65)])
+    assert.throws(() => commentFile(v, { id: 'c-3', on: { type: 'person', id: bad }, text: 'x', by: 'Pat', at }), /no such person/, bad);
+});
+
+test('F8-2: an agent\'s note says on the page that it is its own words, not checked; a person\'s does not', async () => {
+  const FU = await import('../site/followup.mjs');
+  assert.ok(FU.isAgentAuthor('cl-2.crm.workflow@dinis') && FU.isAgentAuthor('a.crm.dev@SovereignWebsite.dinis'));
+  for (const p of ['Pat', 'Dinis Cruz', 'pat@example.com', '', null]) assert.ok(!FU.isAgentAuthor(p), String(p));
+  const files = { 'manifest.json': JSON.stringify({ schema: 'crm.vault/1', owner: 'Pat' }), 'days/2026-12-15/people/dee-made-up/record.json': JSON.stringify({ name: 'Dee (made up)' }) };
+  let v = readVault(files); const at = '2026-12-16T01:00:00Z';
+  for (const [id, by] of [['c-a', 'cl-2.crm.workflow@dinis'], ['c-p', 'Pat']]) for (const f of [].concat(commentFile(v, { id, on: { type: 'person', id: 'dee-made-up' }, text: `note by ${by}`, by, at }))) files[f.path] = f.text;
+  v = readVault(files);
+  const html = FU.commentsSection(v, 'person', 'dee-made-up', {});
+  const items = html.split('<li class="comment').slice(1);
+  const agent = items.find((x) => x.includes('note by cl-2')), person = items.find((x) => x.includes('note by Pat'));
+  assert.match(agent, /^ by-agent"/); assert.match(agent, /an agent's note: its own words, not checked/);
+  assert.doesNotMatch(person, /agent's note/);
+});
