@@ -59,8 +59,13 @@ jobs:
           node crm/tests/browser-foryou-index.cjs
           echo "== browser-vault-app"
           node crm/tests/browser-vault-app.cjs crm/_build/vault-app/index.html "$RUNNER_TEMP/shots/vault-app"
+          # CI1a (16 Dec 2026): the vault app's Ask and agent views (llm-dev's L2 and 0010 made them pass on Playwright 1.49.1).
+          for t in vault-app-ask vault-app-agent; do
+            echo "== browser-$t"
+            node "crm/tests/browser-$t.cjs" crm/_build/vault-app/index.html "$RUNNER_TEMP/shots/$t"
+          done
           # Added 16 Dec 2026 (cl-2.crm.dev): the pages built on 15 and 16 Dec, and the walks the Today "Loading..." bug broke.
-          for t in recent-words routes ux firstvisit tasks-board vault-page task-evidence person-more vault-app-link gmail-inbox vault-menu changes-page person search vault-cache; do
+          for t in recent-words routes ux firstvisit tasks-board vault-page task-evidence person-more vault-app-link gmail-inbox vault-menu changes-page person search vault-cache ask-agent ask-public ask-notes; do
             echo "== browser-$t"
             node "crm/tests/browser-$t.cjs" "$RUNNER_TEMP/shots/$t"
           done
