@@ -95,6 +95,44 @@ def run(change, action, view='Today'):
     print(width, view, change, action, 'PASS')
 
 
+def check_read_agenda(change):
+    p.add_init_script('window.record = ' + json.dumps(fixture) + """
+    window.syntheticParent = {snapshot: async () => {
+        if (window.offline) throw Error('offline')
+        return record
+    }}""")
+    p.goto(page.as_uri())
+    p.wait_for_selector('article')
+    go('Open t-0043')
+    go('Inspect draft')
+    go('Mark as read')
+    if change == 'unchanged':
+        # Force recovery without changing the selected text or revision.
+        p.evaluate('window.offline=true')
+    if change.startswith('edited'):
+        p.evaluate("record.files[record.links[1].draft]='Move the review to Friday?'")
+    if change.endswith('r5'):
+        p.evaluate("record.links[1].revision='r5'")
+    go('Mark as unread')
+    assert 'Draft hidden' in p.inner_text('main') and not p.locator('.paper').count()
+    p.evaluate('window.offline=false')
+    go('Refresh tasks')
+    assert p.evaluate('document.activeElement.id') == 'open-t-0043'
+    assert not p.locator('.paper').count() and '2 open tasks' in p.inner_text('main')
+    if change == 'edited r4':
+        assert 'Text changed under r4' in p.inner_text('#notice')
+    unchanged = change == 'unchanged'
+    assert p.locator('i').all_inner_texts() == ['Unread', 'Read' if unchanged else 'Unread']
+    y = go('Open t-0043')
+    z = go('Inspect draft')
+    assert p.inner_text('.paper') == p.evaluate('record.files[record.links[1].draft]')
+    go('Mark as unread' if unchanged else 'Mark as read')
+    returned('Inspect draft', z)
+    returned('Open t-0043', y)
+    assert p.locator('i').all_inner_texts() == ['Unread', 'Unread' if unchanged else 'Read']
+    print(width, 'previously read agenda', change, 'PASS')
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', browser.version)
@@ -104,6 +142,11 @@ with sync_playwright() as pw:
         if not baseline:
             cases += [('stable', 'mark', v) for v in ['Today', 'Board', 'Organisation']]
             cases += [('delay', a, 'Today') for a in ['inspect', 'mark']]
+        if not baseline:
+            for change in ('unchanged', 'edited r4', 'edited r5', 'same text r5'):
+                p = browser.new_page(viewport=dict(width=width, height=844 if width == 390 else 900))
+                check_read_agenda(change)
+                p.close()
         for case in cases:
             p = browser.new_page(viewport=dict(width=width, height=844 if width == 390 else 900))
             p.set_default_timeout(1800)
