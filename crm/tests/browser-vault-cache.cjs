@@ -10,7 +10,7 @@
 //   node crm/tests/browser-vault-cache.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-2.crm.llm-dev@dinis gen 12, 16 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs');
+const { go, settle, waitFor } = require('./lib/go.cjs');
 const { fakeVaultService } = require('./lib/fake-vault-service.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
@@ -37,11 +37,11 @@ async function openForm(P, key, remember) {
   await P.goto(BASE + '#/open'); await P.waitForSelector('#k-crm');
   await P.fill('#k-crm', key); if (remember) await P.check('#remember');
   await P.click('#open [type=submit]');
-  await P.waitForFunction(() => location.hash === '#/today' && /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 });
+  await waitFor(P, () => location.hash === '#/today' && /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 });
 }
 async function recallOpen(P) {
   await P.goto(BASE + '#/open'); await P.waitForSelector('#recall'); await P.click('#recall');
-  await P.waitForFunction(() => location.hash === '#/today' && /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 });
+  await waitFor(P, () => location.hash === '#/today' && /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 });
   return P.textContent('#foot-vault');
 }
 
@@ -92,7 +92,7 @@ async function recallOpen(P) {
 
   // 4. Read again: a full read, the copy line gone
   await P.click('#copy-reread');
-  await P.waitForFunction(() => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || '') && !/browser's copy/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
+  await waitFor(P, () => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || '') && !/browser's copy/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
   check(!/Opened from this browser's copy/.test(await P.textContent('#foot-vault')), 'Read again from the vault reads in full');
   // Forget removes every copy; a vault opened without Remember keeps none
   await P.goto(BASE + '#/open'); await P.waitForSelector('#forget'); await P.click('#forget'); await P.waitForSelector('#recall', { state: 'detached' });
@@ -109,19 +109,19 @@ async function recallOpen(P) {
   P2.on('pageerror', (e) => errors.push(`page error (2) ${e.message}`));
   await P2.goto(BASE + '#/me'); await P2.waitForSelector('#li-name'); await P2.fill('#li-name', 'Pat Maker'); await P2.click('#login [type=submit]'); await P2.waitForSelector('img.qr', { timeout: 30000 });
   await P2.evaluate(async ({ key }) => { const ME = await import('./me.js'); await ME.addVault(key, 'Cache check (made up)', 'crm', { created: true }); }, { key: made.key });
-  const fromYou = async () => { await go(P2, BASE + '#/me'); await settle(P2, `[data-openv="${made.vid}"]`); await P2.click(`[data-openv="${made.vid}"]`); await P2.waitForFunction(() => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }); await P2.waitForTimeout(300); return P2.textContent('#foot-vault'); };
+  const fromYou = async () => { await go(P2, BASE + '#/me'); await settle(P2, `[data-openv="${made.vid}"]`); await P2.click(`[data-openv="${made.vid}"]`); await waitFor(P2, () => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }); await P2.waitForTimeout(300); return P2.textContent('#foot-vault'); };
   await fromYou();
-  await P2.waitForFunction(async (vid) => { const C = await import('./vault-cache.mjs'); return (await C.idbStore().keys()).includes('vault:' + vid); }, made.vid, { timeout: 10000 }).catch(() => {});
+  await waitFor(P2, async (vid) => { const C = await import('./vault-cache.mjs'); return (await C.idbStore().keys()).includes('vault:' + vid); }, made.vid, { timeout: 10000 }).catch(() => {});
   // A reload reopens the last vault on its own (ME.setLastVault): the daily path; it must come from the copy.
   await P2.reload();
-  await P2.waitForFunction(() => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
+  await waitFor(P2, () => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
   await P2.waitForTimeout(300);
   const foot5 = await P2.textContent('#foot-vault');
   check(/Opened from this browser's copy/.test(foot5), `the reload reopens the vault from its copy (${foot5})`);
   await P2.click('#copy-off'); await P2.waitForTimeout(300);
   check(/No copy is kept on this browser from now on/.test(await P2.textContent('#foot-vault')), 'the off switch says what it did');
   check(Object.keys(await rawDb(P2)).every((k) => !k.startsWith('vault:')), 'the off switch removes every copy');
-  await P2.reload(); await P2.waitForFunction(() => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }).catch(() => {}); await P2.waitForTimeout(500);
+  await P2.reload(); await waitFor(P2, () => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }).catch(() => {}); await P2.waitForTimeout(500);
   const foot6 = await P2.textContent('#foot-vault');
   check(!/browser's copy|profile/.test(foot6) && Object.keys(await rawDb(P2)).every((k) => !k.startsWith('vault:')), 'with the switch off, an open keeps no copy and says nothing of one');
   await P2.goto(BASE + '#/open'); await P2.waitForSelector('#copy-on');

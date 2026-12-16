@@ -34,4 +34,16 @@ async function settle(page, ...selectors) {
 async function textIs(page, selector, re, { timeout = 20000 } = {}) {
   return page.locator(selector).filter({ hasText: re }).first().waitFor({ state: 'attached', timeout }).then(() => true, () => false);
 }
-module.exports = { go, settle, textIs };
+// waitFor(page, fn, arg, { timeout }): waitForFunction's shape without its in-page eval, which CI's Playwright 1.49 uses
+// and the site's CSP refuses (newer Playwright gets round the CSP, so a test can pass locally and fail on CI). Polls with
+// page.evaluate, which the CSP allows; rejects on timeout as waitForFunction does. By cl-2.crm.dev@dinis, 16 Dec 2026.
+async function waitFor(page, fn, arg = undefined, { timeout = 30000, polling = 100 } = {}) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const v = await page.evaluate(fn, arg).catch(() => false);
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`waitFor: timed out after ${timeout} ms`);
+    await new Promise((r) => setTimeout(r, polling));
+  }
+}
+module.exports = { go, settle, textIs, waitFor };

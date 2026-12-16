@@ -68,7 +68,7 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
           listFolder: (folder) => { const pre = folder.slice(1) + '/', m = new Map(); for (const k of Object.keys(files)) if (k.startsWith(pre)) { const [h, ...t] = k.slice(pre.length).split('/'); m.set(h, t.length ? { name: h, type: 'folder' } : { name: h, type: 'file', size: files[k].length }); } return m.size ? [...m.values()] : null; } };
         const box = document.querySelector('#person-pictures'); box.querySelector('.pictures').replaceChildren();
         const urls = await PP.fillPictures(document.querySelector('#main'), vault, { days: [{ day: '2026-12-10', path: 'days/2026-12-10/people/ana-a/', photo: 'days/2026-12-10/photos/09-badge-ana-a.jpg' }] });
-        const img = box.querySelector('img'); await img.decode().catch(() => {});
+        const img = box.querySelector('img'); img.scrollIntoView(); await new Promise((ok) => (img.complete && img.naturalWidth ? ok() : (img.addEventListener('load', ok, { once: true }), img.addEventListener('error', ok, { once: true }), setTimeout(ok, 5000)))); // lazy: Chromium 131 loads it only near the view, as Safari does
         return { urls, srcs: [...box.querySelectorAll('img')].map((i) => i.src), alt: img.alt, w: img.naturalWidth, status: box.querySelector('.pictures-status').textContent, caps: [...box.querySelectorAll('figcaption')].map((c) => c.textContent), notes: [...box.querySelectorAll('figure p')].map((x) => x.textContent) };
       });
       check(tag, 'one picture shown from a blob: URL and decoded', got.srcs.length === 1 && got.srcs[0].startsWith('blob:') && got.w === 1 && got.alt === 'Picture from 2026-12-10', JSON.stringify(got));
