@@ -1,0 +1,38 @@
+// F8: notes and research on a person, and who they are connected to (crm/site/person-more.mjs; COMMENT_TARGETS person).
+// By cl-2.crm.llm-dev@dinis gen 12, 16 Dec 2026. Apache-2.0.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as PM from '../site/person-more.mjs';
+import { readVault, commentFile, COMMENT_TARGETS } from '../model/crm.mjs';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+test('connections: same company and same events, merged per person, self left out, most reasons first, capped', () => {
+  const people = [{ id: 'ada', org: 'o1' }, { id: 'bo', org: 'o1' }, { id: 'cy', org: 'o2' }];
+  const c = PM.connections({ id: 'ada', org: 'o1', events: [{ id: 'e1', name: 'Made-up Summit' }] }, { people, atEvent: () => ['ada', 'bo', 'dee'], nameOf: (s) => ({ bo: 'Bo <b>', dee: 'Dee' }[s] || '') });
+  assert.deepEqual(c.list.map((x) => [x.id, x.why]), [['bo', ['same company', 'met at Made-up Summit']], ['dee', ['met at Made-up Summit']]]);
+  const h = PM.connectedHtml(c, { esc });
+  assert.match(h, /href="#\/person\/bo">Bo &lt;b&gt;<\/a>/);
+  const many = PM.connections({ id: 'x', org: 'o', events: [] }, { people: Array.from({ length: 40 }, (_, i) => ({ id: 'p' + i, org: 'o' })) });
+  assert.equal(many.list.length, PM.CONNECTED_MAX); assert.equal(many.more, 10);
+  assert.match(PM.connectedHtml({ list: [], more: 0 }, { esc }), /No one else/);
+});
+
+test('research: one ask per person; open asks are named instead of a second button; read-only shows none', () => {
+  assert.equal(PM.researchTitle('  Ada Lovelace (made up) '), 'Research Ada Lovelace (made up)');
+  assert.match(PM.researchHtml('Ada', [], { esc, canEdit: true }), /id="ask-research"/);
+  assert.equal(PM.researchHtml('Ada', [], { esc, canEdit: false }), '');
+  const named = PM.researchHtml('Ada', [{ id: 't-1', title: 'Research Ada', stage: 'asked' }], { esc, canEdit: true });
+  assert.match(named, /Research asked: <a href="#\/task\/t-1">Research Ada<\/a>/); assert.doesNotMatch(named, /ask-research/);
+  assert.equal(PM.RESEARCH_OWNER, 'cl-2.crm.workflow@dinis');
+});
+
+test('a comment may be on a person: one in People or one only in a day folder; not on someone the vault does not hold', () => {
+  assert.ok(COMMENT_TARGETS.includes('person'));
+  const files = { 'manifest.json': JSON.stringify({ schema: 'crm.vault/1', owner: 'Pat' }), 'days/2026-12-15/people/dee-made-up/record.json': JSON.stringify({ name: 'Dee (made up)' }) };
+  const v = readVault(files);
+  const at = '2026-12-16T01:00:00Z';
+  const [c] = [].concat(commentFile(v, { id: 'c-1', on: { type: 'person', id: 'dee-made-up' }, text: 'Works on made-up things', by: 'Pat', at }));
+  assert.equal(c.record?.on?.type ?? c.on?.type, 'person');
+  assert.throws(() => commentFile(v, { id: 'c-2', on: { type: 'person', id: 'nobody-here' }, text: 'x', by: 'Pat', at }), /no such person/);
+});

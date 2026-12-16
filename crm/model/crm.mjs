@@ -2433,13 +2433,13 @@ export const COMMENT_KINDS = ['comment', 'blocker', 'call', 'resolved', 'challen
 // Screen words (cl-1.crm.design): the button "Challenge this" under the answer, never beside the options; the form asks
 // "What is wrong with this decision?" and offers "Post challenge"; the queue heading "Challenged since you answered".
 export const CHALLENGE_TARGETS = ['decision', 'task', 'page'];
-export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page'];
+export const COMMENT_TARGETS = ['lead', 'task', 'initiative', 'decision', 'page', 'person']; // person: F8, notes and research on a person
 export const INITIATIVE_STAGES = [{ id: 'open', name: 'Open' }, { id: 'done', name: 'Done' }, { id: 'parked', name: 'Parked' }];
 const targetExists = (v, on) => on?.type === 'lead' ? v.orgs.some((o) => o.id === on.id)
   : on?.type === 'task' ? known(v, 'task', on.id)
   : on?.type === 'initiative' ? known(v, 'initiative', on.id)
   : on?.type === 'decision' ? !!decisionFor(v, on.id)
-  : on?.type === 'page' ? PAGE_ID.test(on.id || '') : false;
+  : on?.type === 'page' ? PAGE_ID.test(on.id || '') : on?.type === 'person' ? (v.people || []).some((p) => p.id === on.id) || Object.keys(v.day_files || {}).some((k) => k.startsWith('days/') && k.includes(`/people/${on.id}/`)) : false;
 export function checkComment(v, c) {
   const e = [], at = `comment ${c?.id ?? '?'}:`;
   if (!c || c.schema !== 'crm.comment/1') return [`${at} schema is not crm.comment/1`];

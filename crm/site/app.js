@@ -12,6 +12,8 @@ import { keyKind, openVault, readAll, readWithCopy, merge, whyNotWritable, write
 import * as STALE from './stale.mjs'; // no silent overwrite: the vault is checked before each write (R17 S4)
 import * as WR from './writeresult.mjs'; // whether a write went through, said where it was pressed (Dinis, 8 Dec)
 import { identity, existingIdentity, keep, recall, forget, kept } from './pki.js';
+import * as PM from './person-more.mjs'; // F8: notes and research on a person, and who they are connected to
+import { taskFile as taskFile_ } from './crm.mjs';
 import * as TE from './task-evidence.mjs'; // F17a: a task's screenshots, notes and mail
 import { taskPath as taskPath_ } from './crm.mjs';
 import * as AD from './admin-view.mjs'; // F1(a): the Admin page, the vault mappings
@@ -1924,6 +1926,7 @@ function wireActions() {
   $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
   $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return; askAnswer(ev.target.dataset.org, option, ($('#d-note')?.value || '').trim()); });
   wireFollowUp(); wireCrud(); wireCreate(); wireAdd(); wireTasksBoard(); wireVaultPage();
+  $('#ask-research')?.addEventListener('click', () => askResearch(safeDecode((location.hash.match(/^#\/person\/([^?#]+)/) || [])[1] || '')));
   $('#edit-lead')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Change this lead?', () => leadEditFile(V, ev.target.dataset.org, { stage: $('#l-stage').value, owner: $('#l-owner').value.trim(), next_step: $('#l-next').value.trim(), next_step_due: $('#l-due').value, links: $('#l-links')?.value, at: nowIso() })); });
   $('#add-org')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Add this company?', () => companyFiles(V, { id: newId('o'), name: $('#o-name').value, domain: $('#o-domain').value, kind: $('#o-kind').value, next_step: $('#o-next').value.trim(), owner: me(), at: nowIso() })); });
   checkKeys();
@@ -2078,6 +2081,28 @@ function boardItemsSections() {
   <p><a class="button quiet" href="#/decisions">${dec.length > 3 ? `All ${dec.length} on Decisions` : 'Open Decisions'}</a></p></section>` : ''}`;
 }
 function board() { return (design() === 'board' ? boardColumns() : boardTable()) + boardItemsSections(); }
+// F8: on a person's page, after what was captured: their notes and research (crm.comment/1 on the person, dated, never
+// overwritten; people and agents add them the same way), Ask for research (a task for crm.workflow), and Connected.
+const isClosed = (t) => ['done', 'parked'].includes(t.stage);
+function personMore(id) {
+  const d = PD.personDossier(V, id); if (!d) return '';
+  const nameOf = (s) => (V.people || []).find((p) => p.id === s)?.name || '';
+  const c = PM.connections({ id, org: d.org, events: d.events }, { people: V.people, atEvent: (g) => EV.gatheringPeople(V, g).map((m) => m.slug), nameOf: (s) => nameOf(s) || PD.personDossier(V, s)?.name || '' });
+  const research = allTasks().filter((t) => t.title === PM.researchTitle(d.name) && !isClosed(t));
+  return `<section aria-labelledby="notes-h" class="person-notes"><h2 id="notes-h">Details and research</h2>
+  <p class="small muted">Dated notes on ${esc(d.name)}: add what you learn; agents add theirs the same way. Nothing here overwrites what was captured.</p>
+  ${PM.researchHtml(d.name, research, { esc, canEdit: canEdit() })}</section>
+  ${FU.commentsSection(V, 'person', id, { canEdit: canEdit(), who: readerWho() })}
+  ${PM.connectedHtml(c, { esc })}`;
+}
+function askResearch(id) {
+  const d = PD.personDossier(V, id); if (!d) return;
+  if (!me()) return askName();
+  const inPeople = (V.people || []).some((p) => p.id === id) && VAULT_ID;
+  ask(`Ask for research on ${d.name}?`, () => taskFile_(V, { id: newId('t'), title: PM.researchTitle(d.name), stage: 'asked', owner: PM.RESEARCH_OWNER,
+    next_step: `Find out who ${d.name} is and add it as notes on their page (#/person/${id})`.slice(0, 200), ...(inPeople ? { refs: [`crm:${VAULT_ID}/person/${id}`] } : {}),
+    at: nowIso(), by: me(), by_id: myPersonId() || '' }), `<p>A task for ${esc(PM.RESEARCH_OWNER)}: ${esc(PM.researchTitle(d.name))}. It asks; nothing is looked up or sent from here.</p>`);
+}
 // F17a: where a task's evidence lives (beside its own file), or null.
 const taskEvidenceFolder = (id) => { try { return TE.evidenceFolder(taskPath_(V, id), id); } catch { return null; } };
 // F1(a): the Admin page (#/admin, admin-view.mjs): the vaults this browser keeps, the open vault's links, where its files live,
@@ -2448,7 +2473,7 @@ async function route() {
   if (page && demoMemberOn()) { const st = dmStore(); if (st && page !== 'me') FV.noteSeen(st, DM_SEEN, 'visited', '#' + path); }
   else if (page && !(page === 'me' && demoMember(query))) FV.noteSeen(store(), VAULT_ID, 'visited', '#' + path); // for done_when visited (Next for you); never from the demo member's You
   if (!page || page === 'today' || page === 'welcome') SEEN_VAULT_CREATED = (await ME.vaults().catch(() => [])).some((x) => x.role === 'crm' || x.role === 'personal');
-  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'tasks' ? tasksBoardPage(query) : page === 'vault' ? vaultDetailsPage() : page === 'admin' ? await adminDetailsPage() : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'home' ? (V ? HV.homePage(V, { name: VAULT_NAME, recent: (() => { const r = dashboard(CV(), NOW, { me: me() }).recent.slice(0, 5); return r.length ? recentList(r) : ''; })() }) : '<h1>Home</h1><p class="muted">Open a vault first.</p>') : page === 'search' ? (V ? SV.searchPage(V, new URLSearchParams(query || '').get('q') || '', { dayName: (d) => DBV.dayName(V, d) }) : '<h1>Search</h1><p class="muted">Open a vault first.</p>') : page === 'thread' ? (V ? PV.threadPage(V, safeDecode(id || '')) : '<h1>Thread</h1><p class="muted">Open a vault first.</p>') : page === 'person' ? (V ? PV.personPage(V, safeDecode(id || ''), { write: personWriteBox(safeDecode(id || '')), gmail: GMAIL_TOOL }) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
+  const body = barred ? notHerePage(path) : page === 'open' ? await openPage() : page === 'welcome' ? welcomePage() : page === 'decisions' ? decisionsPage() : page === 'company' ? companyPage(id) : page === 'decision' ? decisionPage(id) : page === 'task' ? taskPage(id) : page === 'tasks' ? tasksBoardPage(query) : page === 'vault' ? vaultDetailsPage() : page === 'admin' ? await adminDetailsPage() : page === 'create' ? await createPage(query) : page === 'initiatives' ? FU.initiativesPage(V, { canEdit: canEdit(), me: me() }) + CRUD.deletedSection(V) : page === 'initiative' ? initiativePageCrud(id) : page === 'draft' ? draftPage(decodeURIComponent(id || '')) : page === 'today' ? todayPage(query) : page === 'threads' ? threadsPage() : page === 'import' ? importPage() : page === 'me' ? await mePage(query) : page === 'follow-ups' ? followUpsPage() : page === 'contacts' ? contactsPage() : page === 'people' ? peoplePage() : page === 'hot' ? hotPage(query) : page === 'outbox' ? outboxPage() : page === 'for' ? await forYouPage() : page === 'events' ? eventsRoute() : page === 'event' ? eventRoute(id, path.split('/')[3], query) : page === 'debriefs' ? debriefsRoute(id) : page === 'debrief' ? debriefRoute(id, path.split('/')[3], path.split('/')[4]) : page === 'home' ? (V ? HV.homePage(V, { name: VAULT_NAME, recent: (() => { const r = dashboard(CV(), NOW, { me: me() }).recent.slice(0, 5); return r.length ? recentList(r) : ''; })() }) : '<h1>Home</h1><p class="muted">Open a vault first.</p>') : page === 'search' ? (V ? SV.searchPage(V, new URLSearchParams(query || '').get('q') || '', { dayName: (d) => DBV.dayName(V, d) }) : '<h1>Search</h1><p class="muted">Open a vault first.</p>') : page === 'thread' ? (V ? PV.threadPage(V, safeDecode(id || '')) : '<h1>Thread</h1><p class="muted">Open a vault first.</p>') : page === 'person' ? (V ? (PV.personPage(V, safeDecode(id || ''), { write: personWriteBox(safeDecode(id || '')), gmail: GMAIL_TOOL }) + personMore(safeDecode(id || ''))) : '<h1>Person</h1><p class="muted">Open a vault first.</p>') : knownPage(page) ? board() : notHerePage(path);
   setHTML($('#main'), newKeyPanel() + pendingPanel() + body + (knownPage(page) ? agentViewLinks(page || 'today') : ''));
   if (PENDING && !$('#pending')) ($('#main h1') ? addHTML($('#main h1'), 'afterend', pendingAway()) : addHTML($('#main'), 'afterbegin', pendingAway()));
   // Coming back to the change's own page, the Log form holds its draft again, once (cl-4.crm.design, 3 Dec 2026).

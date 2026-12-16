@@ -3,7 +3,7 @@
 //   <the task's folder>/<id>/evidence/<yyyy-mm-dd>-<slug>.png|.jpg|.webp|.gif   screenshots
 //   <the task's folder>/<id>/evidence/README.md                                  one line per picture: "- <file>: <caption>"
 //   <the task's folder>/<id>/evidence/*.md                                       other notes, shown as plain text
-//   refs "crm:thread/<id>" and "crm:draft/<id>"                                  a mail thread or an Outbox draft
+//   refs "crm:thread/<id>" and "crm:draft/<id>", or the model's crm:<vault id>/link/<thread id>: mail
 // Pictures are read only when the task's page is open, through F5's reader (person-photos.mjs readPicture: a listing with a
 // size, 5 MB at most, the first bytes must say png, jpeg, webp or gif), 20 a page; blob: URLs are revoked on leaving.
 // By cl-2.crm.llm-dev@dinis gen 12, 16 Dec 2026. Apache-2.0.
@@ -33,8 +33,9 @@ export function captionsFrom(text) {
 export function mailRefs(refs) {
   const out = [];
   for (const r of refs || []) {
-    const m = /^crm:(thread|draft)\/(.+)$/.exec(String(r));
-    if (m && SAFE_ID.test(m[2])) out.push({ kind: m[1], id: m[2], href: m[1] === 'thread' ? `#/thread/${encodeURIComponent(m[2])}` : `#/outbox#ob-${encodeURIComponent(m[2])}-head` });
+    // The model's own form crm:<vault id>/link/<thread id> (a linked thread; parseRef) counts as a thread too.
+    const m = /^crm:(?:[a-z0-9]{4,32}\/)?(thread|draft|link)\/(.+)$/.exec(String(r)), kind = m?.[1] === 'link' ? 'thread' : m?.[1];
+    if (m && SAFE_ID.test(m[2])) out.push({ kind, id: m[2], href: kind === 'thread' ? `#/thread/${encodeURIComponent(m[2])}` : `#/outbox#ob-${encodeURIComponent(m[2])}-head` });
   }
   return out;
 }

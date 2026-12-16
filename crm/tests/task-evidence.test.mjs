@@ -31,3 +31,7 @@ test('mail refs: crm:thread and crm:draft only, ids checked; the section escapes
   assert.match(h, /Outbox draft d_9/);
   assert.equal(TE.evidenceSection(null, files, refs, { esc }), '');
 });
+
+test('F8 follow-up: the model\'s own ref form for a linked thread counts as a thread', () => {
+  assert.deepEqual(TE.mailRefs(['crm:o5nxkkwh/link/t-77', 'crm:o5nxkkwh/person/p-1']).map((x) => [x.kind, x.id, x.href]), [['thread', 't-77', '#/thread/t-77']]);
+});

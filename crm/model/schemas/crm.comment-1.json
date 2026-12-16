@@ -41,7 +41,8 @@
             "task",
             "initiative",
             "decision",
-            "page"
+            "page",
+            "person"
           ]
         },
         "id": {
