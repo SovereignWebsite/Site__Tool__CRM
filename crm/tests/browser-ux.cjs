@@ -1,5 +1,5 @@
 // Browser check of org-task0044 slice 1 (a person's CRM UX, read only; cl-1.crm.design's rules), on the demo at 390 and
-// 1440 px. Owner with no file: today's menu (Decisions, Today, Lead board, People, You), no More, "Built-in for owners" on
+// 1440 px. Owner with no file: the menu (Decisions, Today, Lead board, Hot list, Follow-ups, Contacts, People, Outbox, You; density, 8 Dec 2026), Import and Unlinked threads under More, "Built-in for owners" on
 // You. Owner with a made-up ux/pa01.json: its sections first, Today kept, You last, the rest under More (Decisions among them), which opens with
 // aria-current on its page; an unknown theme leaves the browser's own; its design applies unless this browser chose one;
 // a hostile why is shown as text; the agent view's menu is the one on the page. Invitee (an invite link): no menu.
@@ -42,9 +42,9 @@ const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu
     // Owner, no file: nobody's menu changes.
     { const { ctx, p } = await context(b, width, null);
       await go(p, BASE + '#/today'); await settle(p, 'header.bar nav a[href="#/me"]');
-      check((await menuOf(p)).join(',') === 'Decisions,Today,Lead board,People,You', `${width} no file: menu ${(await menuOf(p)).join(', ')}`);
+      check((await menuOf(p)).join(',') === 'Decisions,Today,Lead board,Hot list,Follow-ups,Contacts,People,Outbox,You', `${width} no file: menu ${(await menuOf(p)).join(', ')}`);
       // org-task0087: nothing the owner may use leaves the menu; the demo's other sections are under More.
-      check((await moreOf(p)).join(',') === 'Hot list,Follow-ups,Contacts,Outbox,Import,Unlinked threads,Tasks board,Vault,Admin', `${width} no file: More ${(await moreOf(p)).join(', ')}`);
+      check((await moreOf(p)).join(',') === 'Import,Unlinked threads,Tasks board,Vault,Admin', `${width} no file: More ${(await moreOf(p)).join(', ')}`);
       // org-task0088 (b): Add your first contact's Add a company lands on the board with its form open and focused.
       await go(p, BASE + '#/board?add=1'); await settle(p, '#add-org');
       check(await p.$eval('#add-org', (f) => f.closest('details').open) && await p.evaluate(() => document.activeElement?.id) === 'o-name', `${width} #/board?add=1: the Add a company form is not open with focus in it`);

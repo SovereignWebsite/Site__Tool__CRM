@@ -434,14 +434,17 @@ html[data-theme="night"] { color-scheme: dark; --bg: #121513; --fg: #e9ece6; --m
 #d-error:empty { display: none; }
 .d-question { font-family: var(--serif); font-size: clamp(22px, 3.4vw, 30px); line-height: 1.2; margin: 0 0 6px; font-weight: 700; }
 .d-answer { font-size: 18px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
-.d-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 14px 0 6px; }
-.d-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 96px; padding: 14px 16px; font-size: 22px; font-weight: 800; text-align: left; border-radius: 12px; border: 3px solid var(--accent); background: transparent; color: var(--fg); justify-self: stretch; }
+/* Density (Dinis Cruz, 8 Dec 2026: "look at how inefficient in terms of size"; cl-2.crm.ux, agreed with cl-2.crm.designer):
+   option buttons 56 px (was 96), 17 px bold (was 22 heavy), 2 px border (was 3), two per row from 720 px. */
+.d-options { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0 6px; }
+@media (min-width: 720px) { .d-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.d-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 8px 14px; font-size: 17px; font-weight: 700; text-align: left; border-radius: 10px; border: 2px solid var(--accent); background: transparent; color: var(--fg); justify-self: stretch; }
 .d-opt-first { background: var(--accent); color: var(--bg); }
 .d-opt-second { border-color: var(--warn); color: var(--warn); }
 .d-opt:hover { filter: brightness(1.08); }
-.d-opt .d-then { font-size: 14px; font-weight: 500; opacity: .9; }
+.d-opt .d-then { font-size: 13px; font-weight: 500; opacity: .9; }
 .d-opt .d-rec { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 8px; border-radius: 999px; background: var(--brass-soft); color: var(--brass); }
-.d-opt.chosen { outline: 4px solid var(--focus); outline-offset: 2px; }
+.d-opt.chosen { outline: 3px solid var(--focus); outline-offset: 2px; }
 .d-note { grid-column: 1 / -1; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .d-note input { font: inherit; font-size: 15px; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
 .dgraph { margin: 6px 0; } .dgraph svg { width: 100%; max-width: 640px; height: auto; display: block; }
@@ -830,3 +833,51 @@ details.strand summary { cursor: pointer; }
 .ro-later-form { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ro-later-form button { min-height: 36px; }
 .badge.ro-new { background: var(--chip); color: var(--fg); outline: 1px solid var(--line); }
+
+/* Icon navigation (cl-2.crm.designer, 8 Dec 2026; Dinis Cruz ~02:07 UTC: "start using the little icons so that they become
+   easier, so you have more space"). From 641 px every page is an icon from the sprite in index.html; the current page keeps
+   its label; the others show it as a tip on hover and keyboard focus (always text in the page, never display:none). The menu
+   no longer takes a row of its own under 1400 px. Phones keep the Menu list with icon and label. Spec and mock-up:
+   design.agents.sovereignweb.site/factory/dinis-cruz/cl-2/crm-designer/nav/ */
+.sprite { display: none; }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.bar nav a { position: relative; gap: 6px; }
+.nav-more-panel a { gap: 8px; }
+@media (min-width: 641px) {
+  .bar nav { order: 0; flex-basis: auto; flex-wrap: nowrap; min-width: 0; }
+  .bar .nav-more-btn, .bar .ask-btn, .bar .fb-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+  .bar nav > a, .bar .nav-more-btn { padding: 6px 9px; font-size: 14px; }
+  .bar .nav-more-btn::after { content: none; }
+  .bar .ask-btn, .bar .fb-btn { min-height: 40px; padding: 6px 9px; border-color: transparent; background: transparent; color: var(--accent); }
+  .bar .ask-btn[aria-expanded="true"] { background: var(--chip); color: var(--fg); }
+  .bar nav > a:not([aria-current="page"]) .lbl, .bar .nav-more-btn .lbl, .bar .ask-btn .lbl, .bar .fb-btn .lbl {
+    position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 6px;
+    background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .1s; z-index: 40; }
+  .bar nav > a:not([aria-current="page"]):is(:hover, :focus-visible) .lbl, .bar .nav-more-btn:is(:hover, :focus-visible) .lbl,
+  .bar .ask-btn:is(:hover, :focus-visible) .lbl, .bar .fb-btn:is(:hover, :focus-visible) .lbl { opacity: 1; }
+  .bar .nav-more-btn[aria-expanded="true"] .lbl { opacity: 0; }
+}
+/* 641 to 859 px: the mark without its word, and the name and vault buttons a step smaller, so the bar stays one row. */
+@media (min-width: 641px) and (max-width: 859px) {
+  .bar { gap: 6px; }
+  .bar strong:first-child { font-size: 0; gap: 0; }
+  #me { font-size: 12px; padding-inline: 8px; }
+  button.mode, #mode { padding-inline: 10px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar .lbl { transition: none; } }
+@media (max-width: 640px) { .bar .ask-btn .i { vertical-align: -5px; margin-right: 4px; } }
+/* Density (cl-2.crm.ux, 8 Dec 2026): with the owner's eight pages in the bar, 641 to 1099 px tightens the icon links and
+   lets the vault button shorten its name (whole name on hover and in the menu it opens), so the bar stays one row. */
+@media (min-width: 641px) and (max-width: 1099px) {
+  .bar { gap: 4px; }
+  .bar nav > a, .bar .nav-more-btn, .bar .ask-btn, .bar .fb-btn { padding-inline: 6px; }
+  button.mode, #mode { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* H1 (cl-2.crm.dev gen 2, 16 Dec 2026): the header search came after patch C; from 960 to 1199 px the search narrows and the
+   name and vault buttons take a step down, so the bar stays one row (as patch C and F meant). Under 960 px it wraps as before. */
+@media (min-width: 960px) and (max-width: 1199px) {
+  .bar { flex-wrap: nowrap; gap: 6px; }
+  .bar .top-search { flex: 1 1 130px; min-width: 100px; }
+  .bar #me { font-size: 12px; padding-inline: 8px; white-space: nowrap; }
+  .bar #mode { font-size: 14px; padding-inline: 10px; white-space: nowrap; min-height: 40px; }
+}

@@ -646,13 +646,14 @@ function peoplePage() {
     <td><a class="button small quiet" href="#/company/${esc(p.org)}">Open</a>${sim && canEdit() ? ` <button type="button" class="small" data-simreply="${esc(p.id)}">Reply as them</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">None yet.</p>';
   // org-task0068 (cl-1.crm.design, the sherpa's walk 05): with no team, agents or synthetic users, the first screen sends
   // the reader to the contacts, with a full-size button, instead of three empty sections.
-  const empty = !g.team.length && !g.agent.length && !g.synthetic.length, n = g.contacts;
-  const toContacts = `<p><a class="button you-primary" href="#/contacts">Open Contacts</a></p>`;
+  const empty = !g.team.length && !g.agent.length && !g.synthetic.length;
   // F4 (Dinis, 15 Dec 2026, and before): with no team, agents or synthetic users, People is Contacts, straight away.
   if (empty) return contactsPage();
-  return `<h1>People</h1>
-  <p class="muted">The team, our agents and synthetic users, to try the workflows before real emails go out. Twin inboxes are not wired to the CRM yet.</p>
-  ${n ? `<p>${n} other ${n === 1 ? 'contact is' : 'contacts are'} on Contacts.</p>${toContacts}` : ''}
+  // H1 (R18 S3, the sherpa's walk: "Your N contacts are on Contacts", one extra tap every time): People is Contacts first,
+  // here too; the team, agents and synthetic users follow under it, as before. One h1, Contacts'.
+  return `${contactsPage()}
+  <h2 id="people-team-head">The team, agents and synthetic users</h2>
+  <p class="muted">To try the workflows before real emails go out. Twin inboxes are not wired to the CRM yet.</p>
   <h2>The team</h2>${table(g.team)}
   <h2>Agents</h2>${table(g.agent)}
   <h2>Synthetic users <span class="badge">made up</span></h2>${table(g.synthetic, true)}
@@ -2299,20 +2300,20 @@ function dashboardPanel({ quiet = false } = {}) {
     ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : !d.needsYou.length && all && !ro.length ? '<p class="muted">Everything that needs you is in Next for you, above.</p>' : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : ro.length ? '' : `<p class="muted">Nothing of yours needs anything now.</p>`}
     ${RO.strip(ro, { canEdit: canEdit(), now: NOW, heading: 'h3' })}
   </div>
-${quiet ? `<p class="dash-quiet small">${[[s.open, s.open === 1 ? 'open lead' : 'open leads', '#/board'], [s.overdue, 'past their next-step date', '#/board?due=overdue'], [s.soon, 'due this week', '#/board?due=soon'], [s.followUps, 'waiting on a reply', '#/board?waiting=1'], [s.drafts, s.drafts === 1 ? 'draft to review' : 'drafts to review', '#/board?draft=draft'], [s.people, 'people', '#/people']].filter(([n]) => n).map(([n, w, h]) => `<a href="${esc(h)}">${n} ${esc(w)}</a>`).join(' · ') || 'Nothing open yet.'}</p>` : `  <ul class="tiles" aria-label="This vault in numbers">
+${quiet ? `<p class="dash-quiet small">${[[s.open, s.open === 1 ? 'open lead' : 'open leads', '#/board'], [s.overdue, 'past their next-step date', '#/board?due=overdue'], [s.soon, 'due this week', '#/board?due=soon'], [s.followUps, 'waiting on a reply', '#/board?waiting=1'], [s.drafts, s.drafts === 1 ? 'draft to review' : 'drafts to review', '#/board?draft=draft'], [s.people, 'people', '#/contacts']].filter(([n]) => n).map(([n, w, h]) => `<a href="${esc(h)}">${n} ${esc(w)}</a>`).join(' · ') || 'Nothing open yet.'}</p>` : `  <ul class="tiles" aria-label="This vault in numbers">
     ${tile(s.open, 'open leads', '#/board')}
     ${tile(s.overdue, 'overdue', '#/board?due=overdue', 'warn')}
     ${tile(s.soon, 'due this week', '#/board?due=soon')}
     ${tile(s.followUps, 'waiting on a reply', '#/board?waiting=1')}
     ${tile(s.drafts, 'drafts to review', '#/board?draft=draft')}
     ${tile(s.mine, me() ? 'yours' : 'yours (set your name)', me() ? '#/board?owner=' + encodeURIComponent(me()) : '#/board')}
-    ${tile(s.people, 'people', '#/people')}
+    ${tile(s.people, 'people', '#/contacts')}
     ${tile(s.actionsWeek, 'actions this week', '#/board')}
   </ul>`}
   <div class="dash-cols">
     <div><h2>By stage</h2><ul class="bars">${d.stages.map((st) => `<li><a href="#/board?stage=${esc(st.id)}"><span class="bar-label">${esc(st.name)}</span><span class="bar-track"><span class="bar-fill w${Math.round((st.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${st.count}</strong></a></li>`).join('')}</ul>
       ${d.owners.length ? `<h2>By owner</h2><ul class="bars">${d.owners.map((o) => `<li><a href="#/board?owner=${esc(encodeURIComponent(o.owner))}"><span class="bar-label">${esc(o.owner)}</span><span class="bar-track"><span class="bar-fill w${Math.round((o.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${o.count}</strong></a></li>`).join('')}</ul>` : ''}
-      <p class="small muted">People: ${['team', 'agent', 'synthetic', 'contact'].filter((k) => s.types[k]).map((k) => `<a href="${k === 'contact' ? '#/contacts' : '#/people'}">${s.types[k]} ${k === 'contact' ? (s.types[k] === 1 ? 'contact' : 'contacts') : k === 'synthetic' ? 'synthetic' : k + (s.types[k] === 1 ? '' : 's')}</a>`).join(' · ') || 'none yet'}</p></div>
+      <p class="small muted">People: ${['team', 'agent', 'synthetic', 'contact'].filter((k) => s.types[k]).map((k) => `<a href="${k === 'contact' ? '#/contacts' : '#/people#people-team'}">${s.types[k]} ${k === 'contact' ? (s.types[k] === 1 ? 'contact' : 'contacts') : k === 'synthetic' ? 'synthetic' : k + (s.types[k] === 1 ? '' : 's')}</a>`).join(' · ') || 'none yet'}</p></div>
     <div><h2>What changed</h2>${d.recent.length ? recentList(d.recent) : '<p class="muted">Nothing yet.</p>'}
       ${d.stale.length ? `<h2>Gone quiet</h2><ul class="recent">${d.stale.slice(0, 6).map((r) => `<li><a href="#/company/${esc(r.org)}">${esc(r.name)}</a> <span class="small muted">untouched ${r.days} days · ${esc(stageName(r.stage))}</span></li>`).join('')}</ul>` : ''}</div>
   </div>
@@ -2588,7 +2589,7 @@ $('#menu-toggle')?.addEventListener('click', () => document.body.classList.toggl
 // ===== Feedback with pasted screenshots (org-task0089; cl-1.crm.design's spec; Dinis Cruz, 2 Dec 2026) =====
 // A Feedback button in the header on every page (on phones: the Menu's last item), opening Feedback in the drawer slot.
 // The form and its sending live in feedback-drawer.js, shared with the Admin pages (patch Z).
-addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open aria-controls="fb-dialog" aria-expanded="false">Feedback</button>');
+addHTML($('#ask-toggle'), 'afterend', ' <button type="button" id="fb-open" class="quiet small fb-btn" data-fb-open aria-controls="fb-dialog" aria-expanded="false">' + FV.icon('feedback') + '<span class="lbl">Feedback</span></button>'); // R5: icon, name as text (cl-2.crm.designer's patch C)
 // No floating Feedback button (cl-4.crm.design, 3 Dec 2026): on phones (up to 640 px) Feedback is the Menu's last item.
 const fbPeopleOnly = () => MODE === 'vault' && ((CRM_MANIFEST?.access ?? 'people') === 'people' || CRM_MANIFEST?.confidential === true);
 const openFeedback = (opener, page = null) => FBD.openFeedback(opener, { profile: profile(), peopleOnly: fbPeopleOnly(), from: me(), page, fallback: () => $('#menu-toggle') });

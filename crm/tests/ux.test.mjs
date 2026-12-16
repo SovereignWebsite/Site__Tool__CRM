@@ -40,12 +40,12 @@ test('crm.ux/1: both examples check out, and each rule refuses what it should', 
 });
 
 test('uxFor narrows the vault menu, never widens it, and falls back to the built-in profiles', () => {
-  const v = crm.readVault({ ...base, 'ux/p-0000aaaa.json': j({ ...owner, sections: ['decisions', 'today', 'outbox'], home: 'decisions' }) });
+  const v = crm.readVault({ ...base, 'ux/p-0000aaaa.json': j({ ...owner, sections: ['decisions', 'today', 'threads'], home: 'decisions' }) });
   const a = crm.uxFor(v, 'p-0000aaaa');
   assert.deepEqual(a.sections, ['decisions', 'today']);
-  assert.deepEqual(a.more, ['board', 'people']);
+  assert.deepEqual(a.more, ['board', 'people', 'hot', 'follow-ups', 'contacts', 'outbox'], "the owner's built-in pages a file leaves out go under More (density, 8 Dec 2026)");
   assert.equal(a.home, 'decisions');
-  assert.match(a.notes.join(), /section outbox is not in this vault's menu/);
+  assert.match(a.notes.join(), /section threads is not in this vault's menu/);
   assert.equal(a.features.import, false); assert.equal(a.features.ask, true);
   const b = crm.uxFor(v, 'p-0000bbbb', { profile: 'invitee' });
   assert.equal(b.from, 'built-in invitee'); assert.equal(b.home, null); assert.deepEqual(b.sections, []);
@@ -90,11 +90,11 @@ test("read leniently: values outside the lists fall back to the app's default, w
 });
 
 // cl-1.crm.admin-dev (6), via cl-1.conductor.crm, 1 Dec 2026, 21:07 UTC: an owner's four pages never vanish.
-test("an owner's file keeps the four owner pages: listed ones shown even if the vault's menu lacks them, the rest under More", () => {
+test("an owner's file keeps the owner's pages: listed ones shown even if the vault's menu lacks them, the rest under More", () => {
   const files = { ...base, 'manifest.json': j({ schema: 'crm.vault/1', owner: 'Owner A', sections: [{ id: 'today' }, { id: 'board' }, { id: 'people' }, { id: 'hot' }] }) };
   const a = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000aaaa.json': j({ ...owner, sections: ['today', 'board'], home: 'today' }) }), 'p-0000aaaa');
   assert.deepEqual(a.sections, ['today', 'board']);
-  assert.deepEqual(a.more, ['people', 'hot', 'decisions'], 'decisions is under More, not gone');
+  assert.deepEqual(a.more, ['people', 'hot', 'decisions', 'follow-ups', 'contacts', 'outbox'], 'decisions is under More, not gone');
   const b = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000aaaa.json': j({ ...owner, sections: ['decisions', 'today'], home: 'decisions' }) }), 'p-0000aaaa');
   assert.deepEqual(b.sections, ['decisions', 'today']); assert.equal(b.home, 'decisions');
   const m = crm.uxFor(crm.readVault({ ...files, 'ux/p-0000bbbb.json': j({ ...invitee, profile: 'member', sections: ['today', 'decisions'] }) }), 'p-0000bbbb');

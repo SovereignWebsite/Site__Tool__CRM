@@ -1,5 +1,5 @@
 // Browser check of the first visit (org-task0064; cl-1.crm.design's ledger crm-ux-030 to 035), on the demo at 390 and
-// 1440 px: the owner's menu (Decisions, Today, Board, People, You), the vault's name only in the header, the demo band,
+// 1440 px: the owner's menu (Decisions, Today, Lead board, Hot list, Follow-ups, Contacts, People, Outbox, You), the vault's name only in the header, the demo band,
 // no trail on top pages, the theme on You and not in the top bar, the welcome page, and Next for you: drawn from the
 // vault's tasks for this person, each item finishing by its done_when (a visit, or Mark done and Write it), and the pane
 // gone when nothing actionable is left; one queue on Today and the welcome (org-task0076); People's way to Contacts when it has no one of its own (org-task0068). The demo bundle is served with a made-up person named Owner A and two tasks.
@@ -42,7 +42,7 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
 
     await p.goto(BASE + '#/today'); await p.waitForSelector('.next-for-you', { timeout: 15000 });
     const menu = await p.$$eval('header.bar nav > a', (as) => as.map((a) => a.textContent.trim())); // the first row; the rest is under More (org-task0087)
-    check(menu.join(',') === 'Decisions,Today,Lead board,People,You', `${width} menu: ${menu.join(', ')}`);
+    check(menu.join(',') === 'Decisions,Today,Lead board,Hot list,Follow-ups,Contacts,People,Outbox,You', `${width} menu: ${menu.join(', ')}`);
     check(!(await p.$('header.bar #theme')), `${width} the theme is still in the top bar`);
     check((await p.textContent('#vaulthead')).trim() === 'Demo CRM', `${width} header: "${(await p.textContent('#vaulthead')).trim()}"`);
     check(await p.isVisible('#banner'), `${width} demo: the band is not shown`);

@@ -341,7 +341,8 @@ export const UX_AGENT_FIELDS = ['design', 'theme', 'home', 'sections', 'features
 const UX_FIELDS = ['schema', 'person', 'profile', ...UX_AGENT_FIELDS, 'updated_at', 'updated_by', 'proposed_by'];
 // Built-in profiles, used with no file. They say what the app's menus say today (crm-ux-035, crm/site/firstvisit.mjs
 // navFor), so reading crm.ux/1 with no file changes nobody's menu (a test holds uxFor and navFor together):
-//   owner: decisions, today, board, people (fixed, as navFor's OWNER_NAV), nothing under More;
+//   owner: decisions, today, board, hot, follow-ups, contacts, people, outbox (fixed, as navFor's OWNER_NAV; the four
+//   after board added for density, Dinis Cruz 8 Dec 2026, cl-2.crm.ux), nothing under More;
 //   member: the vault's menu, with import and threads under More; never the hot list; People only under More, as "The
 //   team", when the vault has a team member or agent to show (cl-1.crm.design after the sherpa's walk 16, via
 //   cl-1.crm.admin-dev (6), 1 Dec 2026, 22:05 UTC);
@@ -350,7 +351,7 @@ const UX_FIELDS = ['schema', 'person', 'profile', ...UX_AGENT_FIELDS, 'updated_a
 export const UX_BUILT_IN = {
   invitee: { sections: [], more: [], off: ['ask', 'board_filters', 'add_company', 'import', 'requests', 'open_with_key', 'personal_vault'] },
   member: { sections: null, more: ['import', 'threads'], off: ['import'] },
-  owner: { sections: ['decisions', 'today', 'board', 'people'], more: [], off: [] },
+  owner: { sections: ['decisions', 'today', 'board', 'hot', 'follow-ups', 'contacts', 'people', 'outbox'], more: [], off: [] },
   power: { sections: null, more: [], off: [] },
 };
 export function checkUx(v, u) {
