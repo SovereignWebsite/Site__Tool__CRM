@@ -115,6 +115,7 @@ const ALLOW = [
   // The built list of feedback's recipients: the public encryption keys of the people and agents above, for the page.
   ['crm/_build/site/feedback/recipients.json', 'public key outside team/keys', 'feedback recipients\' public keys, built by build-site.mjs'],
   ['crm/_build/site/feedback/recipients.json', 'long high-entropy string', 'the same public keys, as PEM text'],
+  ['crm/tests/ci/package-lock.json', 'long high-entropy string', 'npm\'s sha512 integrity hashes of the pinned test tools (crm.security CI1-1)'],
 ];
 const allowed = (path, kind) => ALLOW.some(([p, k]) => p === path && k === kind);
 

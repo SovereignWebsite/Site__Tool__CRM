@@ -40,8 +40,10 @@ jobs:
         run: node crm/scripts/leak-scan.mjs
       - name: Browser tests on the demo (no network beyond the local site)
         run: |
-          npm install --no-save --no-audit --no-fund --loglevel=error playwright@1.49.1 @axe-core/playwright@4.10.1
-          npx playwright install --with-deps chromium
+          # The test tools from their lockfile, so npm checks each package's sha512 integrity (crm.security CI1-1).
+          npm ci --prefix crm/tests/ci --no-audit --no-fund --loglevel=error
+          export NODE_PATH="$PWD/crm/tests/ci/node_modules"
+          crm/tests/ci/node_modules/.bin/playwright install --with-deps chromium
           (cd crm/_build/site && python3 -m http.server 8765 >/dev/null 2>&1 &)
           for i in $(seq 1 20); do curl -fs http://localhost:8765/ >/dev/null && break; sleep 0.5; done
           mkdir -p "$RUNNER_TEMP/shots"

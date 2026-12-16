@@ -1,0 +1,11 @@
+{
+  "name": "crm-browser-test-tools",
+  "private": true,
+  "description": "The browser test tools CI installs for crm/tests (crm-tests.yml), pinned with their integrity in package-lock.json (crm.security CI1-1). Not the CRM's own code.",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "playwright": "1.49.1",
+    "playwright-core": "1.49.1",
+    "@axe-core/playwright": "4.10.1"
+  }
+}
