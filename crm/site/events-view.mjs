@@ -186,3 +186,34 @@ export function materialsBlock(v, g, m, { canSet = true } = {}) {
   return `<section aria-labelledby="mat-h" class="materials" data-event="${esc(g.id)}" data-slug="${esc(m.slug)}"><h2 id="mat-h">Materials asked for</h2>
   ${rs.length ? `<ul>${rs.map(row).join('')}</ul>` : '<p class="muted">Nothing asked for yet.</p>'}<span class="warn" id="mat-error" role="alert"></span>${form}</section>`;
 }
+
+// F12 (Dinis, 15 Dec 2026, of the Black Hat vault's Today: "this is not a bad view. This should be quite presented"; his
+// priority: "I want to send an email ... I also want to understand everything I know about a particular person"): Today
+// for a vault with events, by event, newest first. Each event says who was met, how many wait for you, how many are
+// overdue, follow-ups sent and still to send; then the people waiting for you (at most perEvent), each linked to their
+// row at the event, with the next step and its due date. The first `open` events start open, the rest folded. Read only.
+// By cl-2.crm.dev@dinis gen 1, 16 Dec 2026. Apache-2.0.
+export function todayByEvent(v, { now = Date.now(), open = 2, perEvent = 6 } = {}) {
+  const gs = gatherings(v).slice().sort((a, b) => String(b.starts).localeCompare(String(a.starts)) || a.name.localeCompare(b.name));
+  return gs.map((g) => {
+    const rows = eventBatch(v, g.id, { now });
+    const fu = (st) => rows.filter((r) => r.strands['follow-up'].state === st).length;
+    const yours = rows.filter((r) => r.next.who === 'you');
+    return { id: g.id, name: g.name, when: dates(g), met: rows.length, yours: yours.length, overdue: overdueCount(rows),
+      sent: fu('sent'), toSend: rows.length - fu('sent'), drafts: fu('waiting'),
+      people: yours.slice(0, perEvent).map((r) => ({ slug: r.slug, name: r.name, org: r.org, step: r.next.step, due: r.due })), more: Math.max(0, yours.length - perEvent) };
+  }).map((e, i) => ({ ...e, open: i < open }));
+}
+
+export function todayByEventHtml(list) {
+  if (!list.length) return '';
+  const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+  return `<section class="today-by-event" aria-labelledby="tbe-h"><h2 id="tbe-h">By event</h2>
+  ${list.map((e) => `<details class="tbe"${e.open ? ' open' : ''}><summary><strong>${esc(e.name)}</strong> <span class="small muted">${esc(e.when)}</span></summary>
+    <p class="tbe-counts small">${[`<a href="#/event/${enc(e.id)}">${n(e.met, 'person met', 'people met')}</a>`,
+      e.yours ? `<a href="#/event/${enc(e.id)}?show=waiting">${e.yours} waiting for you</a>` : '0 waiting for you',
+      e.overdue ? `<a href="#/event/${enc(e.id)}?show=overdue"><span class="due-mark" aria-hidden="true">!</span> ${e.overdue} overdue</a>` : '',
+      `follow-ups: ${e.sent} sent, ${e.toSend} to send${e.drafts ? ` (${n(e.drafts, 'draft', 'drafts')} waiting for your approval)` : ''}`].filter(Boolean).join(' · ')}</p>
+    ${e.people.length ? `<ul class="tbe-people">${e.people.map((p) => `<li><a href="#/event/${enc(e.id)}/${enc(p.slug)}">${esc(p.name)}</a>${p.org ? ` <span class="small muted">${esc(p.org)}</span>` : ''}<br><span>${esc(p.step)}</span>${p.due?.counts ? ` ${dueHtml(p.due)}` : ''}</li>`).join('')}</ul>${e.more ? `<p class="small"><a href="#/event/${enc(e.id)}?show=waiting">${e.more} more waiting for you</a></p>` : ''}` : '<p class="small muted">Nothing here waits for you.</p>'}
+  </details>`).join('')}</section>`;
+}

@@ -702,10 +702,12 @@ function todayPage(query = '') {
   <p id="for-you-note" hidden></p>
   ${(() => { const nt = notifyNow(); const l = nt ? NT.todayLine(nt.list, nt.seen) : ''; return l ? `<p class="notify-today">${l}</p>` : ''; })()}
   ${FU.taggedLine(V, myPersonId())}
-  ${dashboardPanel()}
+  ${(() => { // F12: a vault with events leads with them, and its numbers become one quiet line (dashboardPanel's quiet).
+    const ev = V ? EVV.todayByEvent(V, { now: NOW }) : [];
+    return ev.length ? EVV.todayByEventHtml(ev) + dashboardPanel({ quiet: true }) : dashboardPanel(); })()}
   <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
   <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
-  ${V ? EVV.todayLine(V, { now: NOW }) : ''}
+  ${V && !EV.gatherings(V).length ? EVV.todayLine(V, { now: NOW }) : ''}
   ${(() => { const t = openTasks().length, n = openDecisions().length; return t || n ? `<p class="today-items">Also open: ${[t ? `<a href="#/board#tasks">${t} ${t === 1 ? 'task' : 'tasks'}</a>` : '', n ? `<a href="#/decisions">${n} ${n === 1 ? 'decision waiting' : 'decisions waiting'}</a>` : ''].filter(Boolean).join(' and ')}.</p>` : ''; })()}
   ${switcher}
   <p class="stages">${d.stages.map((s) => `<a class="stage s-${esc(s.id)}" href="#/board?stage=${esc(s.id)}">${esc(s.name)} <strong>${s.count}</strong></a>`).join(' ')}</p>
@@ -2269,7 +2271,7 @@ const welcomeHidden = () => { try { return localStorage.getItem(WELCOME_KEY) ===
 const WHY_TEXT = AV.WHY_TEXT;
 // Needs you lists only what Next for you and After that do not already show (cl-1.crm.design, walk 09: Today repeated
 // its items); todayPage draws Next for you first, so QUEUE is this page's.
-function dashboardPanel() {
+function dashboardPanel({ quiet = false } = {}) {
   const d = dashboard(CV(), NOW, { me: me() }), s = d.stats;
   const inNext = new Set(QUEUE.slice(0, 3).map((x) => x.id)), all = d.needsYou.length;
   d.needsYou = d.needsYou.filter((r) => !inNext.has(`lead:${r.org}`));
@@ -2280,7 +2282,7 @@ function dashboardPanel() {
     <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'}${d.needsYou.length ? ` <span class="count">${d.needsYou.length}</span>` : ''}</h2>
     ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : !d.needsYou.length && all ? '<p class="muted">Everything that needs you is in Next for you, above.</p>' : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">Nothing of yours needs anything now.</p>`}
   </div>
-  <ul class="tiles" aria-label="This vault in numbers">
+${quiet ? `<p class="dash-quiet small">${[[s.open, s.open === 1 ? 'open lead' : 'open leads', '#/board'], [s.overdue, 'past their next-step date', '#/board?due=overdue'], [s.soon, 'due this week', '#/board?due=soon'], [s.followUps, 'waiting on a reply', '#/board?waiting=1'], [s.drafts, s.drafts === 1 ? 'draft to review' : 'drafts to review', '#/board?draft=draft'], [s.people, 'people', '#/people']].filter(([n]) => n).map(([n, w, h]) => `<a href="${esc(h)}">${n} ${esc(w)}</a>`).join(' · ') || 'Nothing open yet.'}</p>` : `  <ul class="tiles" aria-label="This vault in numbers">
     ${tile(s.open, 'open leads', '#/board')}
     ${tile(s.overdue, 'overdue', '#/board?due=overdue', 'warn')}
     ${tile(s.soon, 'due this week', '#/board?due=soon')}
@@ -2289,7 +2291,7 @@ function dashboardPanel() {
     ${tile(s.mine, me() ? 'yours' : 'yours (set your name)', me() ? '#/board?owner=' + encodeURIComponent(me()) : '#/board')}
     ${tile(s.people, 'people', '#/people')}
     ${tile(s.actionsWeek, 'actions this week', '#/board')}
-  </ul>
+  </ul>`}
   <div class="dash-cols">
     <div><h2>By stage</h2><ul class="bars">${d.stages.map((st) => `<li><a href="#/board?stage=${esc(st.id)}"><span class="bar-label">${esc(st.name)}</span><span class="bar-track"><span class="bar-fill w${Math.round((st.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${st.count}</strong></a></li>`).join('')}</ul>
       ${d.owners.length ? `<h2>By owner</h2><ul class="bars">${d.owners.map((o) => `<li><a href="#/board?owner=${esc(encodeURIComponent(o.owner))}"><span class="bar-label">${esc(o.owner)}</span><span class="bar-track"><span class="bar-fill w${Math.round((o.count / Math.max(1, s.companies)) * 10)}"></span></span><strong>${o.count}</strong></a></li>`).join('')}</ul>` : ''}

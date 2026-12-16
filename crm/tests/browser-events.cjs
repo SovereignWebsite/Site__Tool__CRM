@@ -49,8 +49,14 @@ async function open(browser, width) {
     for (const width of [390, 900, 1440]) {
       const tag = `[${width}]`, { ctx, p, writes } = await open(browser, width);
       await p.goto(`${ORIGIN}/#/today`); await p.waitForSelector('#main h1');
-      const line = await p.locator('.today-events').textContent().catch(() => '');
-      check(tag, 'Today names the event with its counts', /4 met, 2 waiting for you, 1 overdue/.test(line || ''), line);
+      // F12: Today shows the event as a By event block (it was one line, .today-events).
+      const line = ((await p.locator('.today-by-event .tbe-counts').first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
+      check(tag, 'Today names the event with its counts', /4 people met · 2 waiting for you · ! 1 overdue/.test(line), line);
+      check(tag, 'F12: the people waiting for you link to their row at the event', await p.locator('.today-by-event .tbe-people a[href^="#/event/"]').count() === 2);
+      check(tag, 'F12: axe on Today with events', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
+      check(tag, 'F12: Today does not scroll sideways', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+      check(tag, 'F12: the numbers are one quiet line, no tiles', await p.locator('.dash-quiet').count() === 1 && await p.locator('.dash .tiles').count() === 0);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/today-${width}.png`, fullPage: true });
       await p.goto(`${ORIGIN}/#/events`); await p.waitForSelector('#main h1');
       check(tag, 'one event opens straight into its batch view', await p.locator('#event-derived').count() === 1);
       const table = await p.locator('.event-table').isVisible(), cards = await p.locator('.event-cards').isVisible();
