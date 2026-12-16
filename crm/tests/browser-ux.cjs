@@ -30,7 +30,7 @@ async function context(b, width, ux) {
   return { ctx, p };
 }
 // The demo's menu without the file's sections, in its order; then Decisions, which an owner always keeps.
-const MORE = 'Hot list,Follow-ups,Contacts,People,Outbox,Import,Unlinked threads,Decisions,Tasks board'; // F16: the Tasks board ends More
+const MORE = 'Hot list,Follow-ups,Contacts,People,Outbox,Import,Unlinked threads,Decisions,Tasks board,Vault'; // F16 Tasks board and F15 Vault end More
 const menuOf = (p) => p.$$eval('header.bar nav > a', (as) => as.map((a) => a.textContent.trim()));
 const moreOf = (p) => p.$$eval('header.bar nav .nav-more-panel a', (as) => as.map((a) => a.textContent.trim()));
 const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
@@ -44,7 +44,7 @@ const opener = async (p, width) => { if (width < 641 && await p.isVisible('.menu
       await go(p, BASE + '#/today'); await settle(p, 'header.bar nav a[href="#/me"]');
       check((await menuOf(p)).join(',') === 'Decisions,Today,Lead board,People,You', `${width} no file: menu ${(await menuOf(p)).join(', ')}`);
       // org-task0087: nothing the owner may use leaves the menu; the demo's other sections are under More.
-      check((await moreOf(p)).join(',') === 'Hot list,Follow-ups,Contacts,Outbox,Import,Unlinked threads,Tasks board', `${width} no file: More ${(await moreOf(p)).join(', ')}`);
+      check((await moreOf(p)).join(',') === 'Hot list,Follow-ups,Contacts,Outbox,Import,Unlinked threads,Tasks board,Vault', `${width} no file: More ${(await moreOf(p)).join(', ')}`);
       // org-task0088 (b): Add your first contact's Add a company lands on the board with its form open and focused.
       await go(p, BASE + '#/board?add=1'); await settle(p, '#add-org');
       check(await p.$eval('#add-org', (f) => f.closest('details').open) && await p.evaluate(() => document.activeElement?.id) === 'o-name', `${width} #/board?add=1: the Add a company form is not open with focus in it`);

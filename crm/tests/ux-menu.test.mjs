@@ -49,7 +49,7 @@ test('the menu rule: Today and You kept, unusable pages skipped, More in file or
   assert.deepEqual(FV.menuFor('member', { from: 'built-in member', sections: ['board', 'people'], more: ['hot'] }, NO_TODAY).items.map((x) => x.id), ['today', 'board', 'me'], 'before the model adds it: Today first all the same');
   assert.deepEqual(FV.menuFor('invitee', ux, MEMBER), { items: [], more: [] }, 'no menu for an invitee until a vault is open');
   assert.equal(FV.menuFor('owner', ux, ALL).items[0].title, 'Lead board', 'the owner keeps the menu\'s own names');
-  assert.deepEqual(FV.menuFor('owner', { from: 'ux/p.json', sections: ['board'], more: ['hot'] }, S(['today', 'board', 'hot'])).more.map((x) => x.id), ['hot', 'decisions', 'people', 'follow-ups', 'contacts', 'outbox', 'import', 'threads', 'tasks'], 'an owner keeps Decisions and People, and every other page, under More');
+  assert.deepEqual(FV.menuFor('owner', { from: 'ux/p.json', sections: ['board'], more: ['hot'] }, S(['today', 'board', 'hot'])).more.map((x) => x.id), ['hot', 'decisions', 'people', 'follow-ups', 'contacts', 'outbox', 'import', 'threads', 'tasks', 'vault'], 'an owner keeps Decisions and People, and every other page, under More');
 });
 
 test('home: the UX\'s home only if it is in the menu, else the profile\'s default', () => {
@@ -160,7 +160,7 @@ test('a real team vault with no recorded owner reads as power, and its menu hide
   const v = crm.readVault({ 'manifest.json': j(manifest) });
   const m = FV.myMenu(p, crm.uxFor(v, null, { profile: p }), crm.sectionsFor(v.manifest), { team: true });
   assert.deepEqual(m.items.map((x) => x.title), ['Today', 'Work board', 'People', 'Follow-ups', 'You']);
-  assert.deepEqual(m.more.map((x) => x.title), ['Decisions', 'Hot list', 'Contacts', 'Outbox', 'Import', 'Unlinked threads', 'Tasks board']); // F16: the Tasks board, under More
+  assert.deepEqual(m.more.map((x) => x.title), ['Decisions', 'Hot list', 'Contacts', 'Outbox', 'Import', 'Unlinked threads', 'Tasks board', 'Vault']); // F16 Tasks board, F15 Vault, under More
   assert.equal(FV.uxLine(null, p), 'Built-in for power users');
   // Made in this browser, or its key is the trust root: owner.
   assert.equal(FV.profileFor({ mode: 'vault', manifest, vaultRole: 'team', owns: 'created' }), 'owner');

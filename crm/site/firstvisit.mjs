@@ -140,8 +140,8 @@ export function keepAll(profile, menu, usable, opts = {}) {
 }
 // The pages this site has, by menu id (the app's menu and the agent views share it).
 // The pages' own names, for a page the vault's menu does not list (sectionsFor gives the rest).
-export const MENU_TITLES = { decisions: 'Decisions', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', tasks: 'Tasks board' };
-export const MENU_HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads', tasks: '#/tasks' }; // tasks: F16's board
+export const MENU_TITLES = { decisions: 'Decisions', today: 'Today', hot: 'Hot list', board: 'Lead board', 'follow-ups': 'Follow-ups', contacts: 'Contacts', people: 'People', outbox: 'Outbox', import: 'Import', threads: 'Unlinked threads', tasks: 'Tasks board', vault: 'Vault' };
+export const MENU_HREFS = { me: '#/me', decisions: '#/decisions', today: '#/today', hot: '#/hot', board: '#/board', 'follow-ups': '#/follow-ups', contacts: '#/contacts', people: '#/people', outbox: '#/outbox', import: '#/import', threads: '#/threads', tasks: '#/tasks', vault: '#/vault' }; // tasks: F16's board; vault: F15's Vault page
 // The menu a person sees, from the model's uxFor (or null) and the vault's sections (the model's sectionsFor).
 export const myMenu = (profile, ux, sections, opts = {}) => menuFor(profile, ux, (sections || []).filter((x) => MENU_HREFS[x?.id]), opts);
 // The same menu for the agent views (org-task0044: /app/agent/ shows the menu the person sees).

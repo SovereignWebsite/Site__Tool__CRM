@@ -780,3 +780,6 @@ details.strand summary { cursor: pointer; }
 .kb-move select { max-width: 100%; }
 @media (max-width: 900px) { .kb { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(200px, 70%); overflow-x: auto; padding-bottom: 6px; } }
 @media (max-width: 600px) { .kb { grid-auto-flow: row; grid-auto-columns: auto; overflow-x: visible; } }
+/* F15: the Vault page's facts (vault-view.mjs): no browser margin on dd, long values wrap; one column on a phone. */
+.vp-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .vp-facts { grid-template-columns: 1fr; gap: 2px; } .vp-facts dd { margin-bottom: 6px; } }
