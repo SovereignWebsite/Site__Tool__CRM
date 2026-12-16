@@ -2,7 +2,7 @@
 // person on their company page, writes it (demo: this tab only), and sees "Verified key ✓". The same key given for a
 // second person, by QR picture, is refused.
 //   node crm/tests/browser-keys.cjs <folder for shots>   (built site at :8765)   By crm.dev.a@AgentiCCells.dinis, 2026-11-24. Apache-2.0.
-const { chromium } = require('playwright'); const fs = require('fs'); const S = process.argv[2];
+const { chromium } = require('playwright'); const fs = require('fs'); const { waitFor } = require('./lib/go.cjs'); const S = process.argv[2]; // T3: waitFor, as waitForFunction is refused by the CSP on CI's Playwright 1.49
 (async () => {
   const b = await chromium.launch(); const T = 'http://localhost:8765/', errs = [];
   const page = async () => { const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 } }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errs.push(m.text())); p.on('dialog', (d) => d.accept()); return p; };
@@ -23,10 +23,10 @@ const { chromium } = require('playwright'); const fs = require('fs'); const S = 
     fs.writeFileSync(S + '/.their-qr.gif', Buffer.from(theirQr.split(',')[1], 'base64'));
     await me.$$eval('details.add.inline', (ds) => ds.forEach((d) => (d.open = true)));
     await me.setInputFiles(`[data-keyfile="${pid2}"]`, S + '/.their-qr.gif');
-    await me.waitForFunction((id) => document.querySelector(`[data-keytext="${id}"]`).value.length > 50 || document.querySelector(`[data-keyerr="${id}"]`).textContent, pid2, { timeout: 20000 }); console.log("err:", await me.textContent(`[data-keyerr="${pid2}"]`));
+    await waitFor(me, (id) => document.querySelector(`[data-keytext="${id}"]`).value.length > 50 || document.querySelector(`[data-keyerr="${id}"]`).textContent, pid2, { timeout: 20000 }); console.log("err:", await me.textContent(`[data-keyerr="${pid2}"]`));
     console.log('QR picture read:', (await me.inputValue(`[data-keytext="${pid2}"]`)).slice(0, 40));
     await me.click(`form.add-key[data-person="${pid2}"] button[type=submit]`);
-    await me.waitForFunction((id) => /Not added/.test(document.querySelector(`[data-keyerr="${id}"]`).textContent), pid2, { timeout: 20000 });
+    await waitFor(me, (id) => /Not added/.test(document.querySelector(`[data-keyerr="${id}"]`).textContent), pid2, { timeout: 20000 });
     console.log('same key, another person:', await me.textContent(`[data-keyerr="${pid2}"]`));
   }
   await me.goto(T + '#/contacts'); await me.waitForSelector('.badge.key-ok'); console.log('contacts:', await me.textContent('.badge.key-ok'));
