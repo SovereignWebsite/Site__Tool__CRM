@@ -558,7 +558,10 @@ function recentHref(e) {
   if (e.what === 'lead') { const r = outbox(V, e.org).find((x) => x.state !== 'sent'); if (r) return `#/outbox#ob-${encodeURIComponent(r.draft.id)}`; }
   return '';
 }
-const recentList = (rs) => `<ol class="recent">${rs.map((e) => `<li><span class="small muted">${esc(when(e.at))}</span> <a href="#/company/${esc(e.org)}">${esc(e.name)}</a>: ${recentWhat(e)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="small muted">by ${esc(e.by)}</span>` : ''}</li>`).join('')}</ol>`; // S2: Today and Home
+// How long ago, in words (module level: S2's recentList runs outside dashboardPanel; a bare when() there threw in Chromium 131
+// and in newer Chromium reached the browser's own global when(), the Observable API, printing "[object Observable]").
+const agoWords = (iso) => { const days = Math.floor((NOW - Date.parse(iso)) / DAY); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`; };
+const recentList = (rs) => `<ol class="recent">${rs.map((e) => `<li><span class="small muted">${esc(agoWords(e.at))}</span> <a href="#/company/${esc(e.org)}">${esc(e.name)}</a>: ${recentWhat(e)}${e.simulated ? ' <span class="badge">simulated</span>' : ''}${e.by ? ` <span class="small muted">by ${esc(e.by)}</span>` : ''}</li>`).join('')}</ol>`; // S2: Today and Home
 function recentWhat(e) {
   const words = esc(e.what === 'added' ? 'added' : e.what === 'lead' ? e.text : `${e.what}${e.text ? ', ' + e.text : ''}`), href = recentHref(e);
   return href ? `<a href="${esc(href)}">${words}</a>` : words;
@@ -2218,7 +2221,7 @@ function dashboardPanel() {
   const inNext = new Set(QUEUE.slice(0, 3).map((x) => x.id)), all = d.needsYou.length;
   d.needsYou = d.needsYou.filter((r) => !inNext.has(`lead:${r.org}`));
   const tile = (n, label, href, cls = '') => `<li class="tile ${cls}${n ? '' : ' zero'}"><a href="${esc(href)}"><strong>${n}</strong><span>${esc(label)}</span></a></li>`;
-  const when = (iso) => { const days = Math.floor((NOW - Date.parse(iso)) / DAY); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`; };
+  const when = agoWords;
   return `<section class="dash" aria-label="Dashboard">
   <div class="dash-you">
     <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'}${d.needsYou.length ? ` <span class="count">${d.needsYou.length}</span>` : ''}</h2>
