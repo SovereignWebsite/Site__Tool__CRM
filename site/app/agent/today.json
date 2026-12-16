@@ -352,7 +352,7 @@
      "name": "Example Security (demo)",
      "domain": "security.example.net",
      "kind": "prospect",
-     "stage": "new",
+     "stage": "talking",
      "owner": "Owner B",
      "draft": {
       "state": "draft",
@@ -365,8 +365,8 @@
      },
      "threads": 7,
      "people": 2,
-     "next_step": "Find the right person",
-     "next_step_due": "2026-12-03",
+     "next_step": "Decide on the four-week pilot",
+     "next_step_due": "2026-11-25",
      "overdue": false,
      "waiting": {
       "count": 1,
@@ -382,6 +382,10 @@
       {
        "why": "draft",
        "detail": "2 drafts"
+      },
+      {
+       "why": "soon",
+       "detail": "due 2026-11-25"
       }
      ],
      "key": [
@@ -548,7 +552,7 @@
     {
      "id": "new",
      "name": "New",
-     "count": 7
+     "count": 6
     },
     {
      "id": "contacted",
@@ -558,7 +562,7 @@
     {
      "id": "talking",
      "name": "Talking",
-     "count": 5
+     "count": 6
     },
     {
      "id": "proposal",
@@ -581,7 +585,7 @@
     "overdue": 2,
     "follow-up": 4,
     "draft": 7,
-    "soon": 3
+    "soon": 4
    }
   },
   "dashboard": {
@@ -749,7 +753,7 @@
      "t": 1794999600000,
      "org": "o03",
      "what": "lead",
-     "text": "New: Find the right person",
+     "text": "Talking: Decide on the four-week pilot",
      "by": "Owner B",
      "at": "2026-11-18T11:00:00Z",
      "name": "Example Security (demo)"
@@ -793,7 +797,7 @@
      "contact": 22
     },
     "overdue": 2,
-    "soon": 3,
+    "soon": 4,
     "followUps": 4,
     "drafts": 7,
     "threads": 32,
@@ -805,7 +809,7 @@
     {
      "id": "new",
      "name": "New",
-     "count": 7
+     "count": 6
     },
     {
      "id": "contacted",
@@ -815,7 +819,7 @@
     {
      "id": "talking",
      "name": "Talking",
-     "count": 5
+     "count": 6
     },
     {
      "id": "proposal",

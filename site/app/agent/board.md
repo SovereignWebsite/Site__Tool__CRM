@@ -12,9 +12,9 @@ Menu: Decisions (#/decisions), Today (#/today), Lead board (#/board), Hot list (
 
 1. Example Ventures (demo): Answer questions on the proposal: Overdue, was due 21 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o06?log=1
 2. Example Risk Forum (demo): Agree dates: Overdue, was due 22 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o04?log=1
-3. Example Insurance (demo): Agree dates: Due 26 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o05?log=1
-4. Example Bank (demo): Agree dates: Due 29 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o08?log=1
-5. Example Analytics (demo): Send the proposal: Due 29 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o01?log=1
+3. Example Security (demo): Decide on the four-week pilot: Due 25 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o03?log=1
+4. Example Insurance (demo): Agree dates: Due 26 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o05?log=1
+5. Example Bank (demo): Agree dates: Due 29 Nov. Open: https://crm.tool.sovereignweb.site/app/#/company/o08?log=1
 
 ## What an agent may do here
 
@@ -30,7 +30,6 @@ Vault (none), at 2026-11-23T12:00:00Z. Human view: #/board
 
 | org | name | domain | kind | stage | owner | draft | last_contact |
 |---|---|---|---|---|---|---|---|
-| o03 | Example Security (demo) | security.example.net | prospect | new | Owner B | state: draft; count: 2 | date: 2026-11-14T12:00:00Z; direction: outbound; thread: t-002 |
 | so-0006 | Kim Example Club (demo) | so-0006.example.org | customer | new |  | state: none; count: 0 |  |
 | so-0005 | Lee Example Studio (demo) | so-0005.example.org | customer | new |  | state: none; count: 0 |  |
 | so-0001 | Rowan Ceramics (demo) | so-0001.example.org | customer | new |  | state: none; count: 0 |  |
@@ -41,6 +40,7 @@ Vault (none), at 2026-11-23T12:00:00Z. Human view: #/board
 | o07 | Example Data Lab (demo) | datalab.example.org | partner | talking | Owner A | state: draft; count: 1 | date: 2026-11-10T12:36:48Z; direction: inbound; thread: t-017 |
 | o05 | Example Insurance (demo) | insurance.example.com | customer | talking | Owner B | state: draft; count: 2 | date: 2026-11-11T12:00:00Z; direction: outbound; thread: t-003 |
 | o04 | Example Risk Forum (demo) | forum.example.org | community | talking | Owner A | state: draft; count: 1 | date: 2026-11-05T06:24:24Z; direction: inbound; thread: t-006 |
+| o03 | Example Security (demo) | security.example.net | prospect | talking | Owner B | state: draft; count: 2 | date: 2026-11-14T12:00:00Z; direction: outbound; thread: t-002 |
 | o02 | Example Summit (demo) | summit.example.org | event | talking | Owner A | state: draft; count: 2 | date: 2026-11-16T20:42:14Z; direction: inbound; thread: t-011 |
 | o01 | Example Analytics (demo) | analytics.example.com | investor | proposal | Owner A | state: draft; count: 1 | date: 2026-11-17T12:00:00Z; direction: outbound; thread: t-001 |
 | o06 | Example Ventures (demo) | ventures.example.net | investor | proposal | Owner B | state: sent; count: 1 | date: 2026-11-20T01:27:29Z; direction: inbound; thread: t-020 |

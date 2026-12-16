@@ -115,7 +115,10 @@ function setMode(mode, label, synthetic) {
   $('#mode').className = 'mode' + (mode === 'vault' ? ' mode-vault' : '');
   // The yellow band is for the demo only; an open vault gets one quiet line in the footer (org-task0064, crm-ux-033).
   $('#banner').hidden = mode !== 'demo';
-  $('#banner').textContent = mode === 'demo' ? 'Synthetic demo: every company, person and email here is made up, at reserved example domains.' : '';
+  // PR #3 item 1 (the ChatGPT team's design review): the demo's clock is fixed (the twin's generated_at, loadDemo), so say
+  // which day it is; every "overdue" and "5 days ago" here counts from it.
+  const clock = mode === 'demo' && NOW ? new Date(NOW).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+  $('#banner').textContent = mode === 'demo' ? `Synthetic demo: every company, person and email here is made up, at reserved example domains.${clock ? ` Demo clock: ${clock}; dates here count from it.` : ''}` : '';
   const line = $('#foot-vault');
   if (line) line.textContent = mode === 'demo' ? '' : synthetic ? 'Read in this browser only. Its manifest says it is synthetic.' : 'Read in this browser only.';
 }

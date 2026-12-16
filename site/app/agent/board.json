@@ -96,6 +96,12 @@
    "link": "https://crm.tool.sovereignweb.site/app/#/company/o04?log=1"
   },
   {
+   "title": "Example Security (demo): Decide on the four-week pilot",
+   "why": "Due 25 Nov.",
+   "action": "Log an action",
+   "link": "https://crm.tool.sovereignweb.site/app/#/company/o03?log=1"
+  },
+  {
    "title": "Example Insurance (demo): Agree dates",
    "why": "Due 26 Nov.",
    "action": "Log an action",
@@ -106,12 +112,6 @@
    "why": "Due 29 Nov.",
    "action": "Log an action",
    "link": "https://crm.tool.sovereignweb.site/app/#/company/o08?log=1"
-  },
-  {
-   "title": "Example Analytics (demo): Send the proposal",
-   "why": "Due 29 Nov.",
-   "action": "Log an action",
-   "link": "https://crm.tool.sovereignweb.site/app/#/company/o01?log=1"
   }
  ],
  "actions": [
@@ -143,39 +143,11 @@
    "items": 14
   },
   "next": {
-   "label": "Example Security (demo)",
-   "id": "o03"
+   "label": "Kim Example Club (demo)",
+   "id": "so-0006"
   }
  },
  "data": [
-  {
-   "org": "o03",
-   "name": "Example Security (demo)",
-   "domain": "security.example.net",
-   "kind": "prospect",
-   "stage": "new",
-   "owner": "Owner B",
-   "draft": {
-    "state": "draft",
-    "count": 2
-   },
-   "last_contact": {
-    "date": "2026-11-14T12:00:00Z",
-    "direction": "outbound",
-    "thread": "t-002"
-   },
-   "threads": 7,
-   "people": 2,
-   "next_step": "Find the right person",
-   "next_step_due": "2026-12-03",
-   "overdue": false,
-   "waiting": {
-    "count": 1,
-    "days": 9,
-    "thread": "t-002"
-   },
-   "synthetic": true
-  },
   {
    "org": "so-0006",
    "name": "Kim Example Club (demo)",
@@ -398,6 +370,34 @@
    "next_step_due": "2026-11-22",
    "overdue": true,
    "waiting": null,
+   "synthetic": true
+  },
+  {
+   "org": "o03",
+   "name": "Example Security (demo)",
+   "domain": "security.example.net",
+   "kind": "prospect",
+   "stage": "talking",
+   "owner": "Owner B",
+   "draft": {
+    "state": "draft",
+    "count": 2
+   },
+   "last_contact": {
+    "date": "2026-11-14T12:00:00Z",
+    "direction": "outbound",
+    "thread": "t-002"
+   },
+   "threads": 7,
+   "people": 2,
+   "next_step": "Decide on the four-week pilot",
+   "next_step_due": "2026-11-25",
+   "overdue": false,
+   "waiting": {
+    "count": 1,
+    "days": 9,
+    "thread": "t-002"
+   },
    "synthetic": true
   },
   {

@@ -34,7 +34,7 @@ Vault (none), at 2026-11-23T12:00:00Z. Human view: #/today
 | o04 | Example Risk Forum (demo) | forum.example.org | community | talking | Owner A | state: draft; count: 1 | date: 2026-11-05T06:24:24Z; direction: inbound; thread: t-006 |
 | o07 | Example Data Lab (demo) | datalab.example.org | partner | talking | Owner A | state: draft; count: 1 | date: 2026-11-10T12:36:48Z; direction: inbound; thread: t-017 |
 | o05 | Example Insurance (demo) | insurance.example.com | customer | talking | Owner B | state: draft; count: 2 | date: 2026-11-11T12:00:00Z; direction: outbound; thread: t-003 |
-| o03 | Example Security (demo) | security.example.net | prospect | new | Owner B | state: draft; count: 2 | date: 2026-11-14T12:00:00Z; direction: outbound; thread: t-002 |
+| o03 | Example Security (demo) | security.example.net | prospect | talking | Owner B | state: draft; count: 2 | date: 2026-11-14T12:00:00Z; direction: outbound; thread: t-002 |
 | o01 | Example Analytics (demo) | analytics.example.com | investor | proposal | Owner A | state: draft; count: 1 | date: 2026-11-17T12:00:00Z; direction: outbound; thread: t-001 |
 | o08 | Example Bank (demo) | bank.example.com | prospect | talking | Owner C | state: draft; count: 2 | date: 2026-11-10T13:16:18Z; direction: inbound; thread: t-010 |
 | o02 | Example Summit (demo) | summit.example.org | event | talking | Owner A | state: draft; count: 2 | date: 2026-11-16T20:42:14Z; direction: inbound; thread: t-011 |
@@ -43,9 +43,9 @@ Vault (none), at 2026-11-23T12:00:00Z. Human view: #/today
 
 | id | name | count |
 |---|---|---|
-| new | New | 7 |
+| new | New | 6 |
 | contacted | Contacted | 0 |
-| talking | Talking | 5 |
+| talking | Talking | 6 |
 | proposal | Proposal | 2 |
 | won | Won | 0 |
 | parked | Parked | 0 |
@@ -71,7 +71,7 @@ None.
 | 1795089600000 | o02 | lead | Talking: Agree dates | Owner A | 2026-11-19T12:00:00Z | Example Summit (demo) |
 | 1795089600000 | o06 | lead | Proposal: Answer questions on the proposal | Owner B | 2026-11-19T12:00:00Z | Example Ventures (demo) |
 | 1795003200000 | o04 | lead | Talking: Agree dates | Owner A | 2026-11-18T12:00:00Z | Example Risk Forum (demo) |
-| 1794999600000 | o03 | lead | New: Find the right person | Owner B | 2026-11-18T11:00:00Z | Example Security (demo) |
+| 1794999600000 | o03 | lead | Talking: Decide on the four-week pilot | Owner B | 2026-11-18T11:00:00Z | Example Security (demo) |
 | 1794996000000 | o01 | lead | Proposal: Send the proposal | Owner A | 2026-11-18T10:00:00Z | Example Analytics (demo) |
 | 1794830400000 | o05 | lead | Talking: Agree dates | Owner B | 2026-11-16T12:00:00Z | Example Insurance (demo) |
 | 1794830400000 | o08 | lead | Talking: Agree dates | Owner C | 2026-11-16T12:00:00Z | Example Bank (demo) |
@@ -80,9 +80,9 @@ None.
 
 | id | name | count |
 |---|---|---|
-| new | New | 7 |
+| new | New | 6 |
 | contacted | Contacted | 0 |
-| talking | Talking | 5 |
+| talking | Talking | 6 |
 | proposal | Proposal | 2 |
 | won | Won | 0 |
 | parked | Parked | 0 |
