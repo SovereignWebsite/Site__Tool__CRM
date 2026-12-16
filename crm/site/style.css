@@ -893,3 +893,9 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .ab-words { margin: 4px 0; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--muted); }
 .ab-page { border-top: 1px solid var(--line); padding: 6px 0; }
 .ab-page > summary { cursor: pointer; }
+
+/* PR #3 items 3 and 4 (the ChatGPT team's design review): each Decisions card says what each answer leads to; the board's
+   owner names stay on one line. */
+.d-opts-then { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.d-opts-then li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.grid td.owner, .filters a { white-space: nowrap; }
