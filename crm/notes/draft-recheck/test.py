@@ -133,6 +133,71 @@ def check_read_agenda(change):
     print(width, 'previously read agenda', change, 'PASS')
 
 
+def check_listing(case, startup=False):
+    p.add_init_script('window.fixture = ' + json.dumps(fixture) + """
+    window.mode = 'normal'
+    window.syntheticParent = {snapshot: async () => {
+        if (window.startPartial) return {dataset:fixture.dataset, links:fixture.links, files:{}}
+        const copy = structuredClone(fixture)
+        switch (mode) {
+          case 'failed': throw Error('offline')
+          case 'no files': copy.files = {}; break
+          case 'no evidence': copy.files = {}; copy.links = []; break
+          case 'complete empty': return {dataset:copy.dataset, links:[], files:{}, complete:true}
+          case 'one missing': delete copy.files['crm/tasks/t-0042.json']; break
+          case 'partial': copy.complete = false; break
+        }
+        return copy
+    }}""")
+    if startup:
+        p.add_init_script("window.startPartial=true")
+    p.goto(page.as_uri())
+    p.wait_for_selector('article')
+    if startup:
+        assert 'Tasks unavailable' in p.inner_text('main')
+        assert '0 open tasks' not in p.inner_text('main')
+        p.evaluate('window.startPartial=false')
+        go('Refresh tasks')
+        assert '2 open tasks' in p.inner_text('main')
+        print(width, 'partial startup retry PASS')
+        return
+    for action in ['Open t-0043', 'Inspect draft', 'Mark as read']:
+        go(action)
+    p.evaluate("mode='failed'")
+    go('Mark as unread')
+    assert 'Draft hidden' in p.inner_text('main')
+    p.evaluate('c=>window.mode=c', case)
+    go('Refresh tasks')
+    assert not p.locator('.paper').count()
+    main = p.inner_text('main')
+    retry = p.get_by_role('button',name='Refresh tasks')
+    if case in ('no files', 'complete empty'):
+        p.screenshot(path=str(page.parent / (case.replace(' ','-')+f'-{width}.png')),full_page=True)
+    if case == 'complete empty':
+        assert '0 open tasks' in main
+        assert 'no longer listed' not in p.inner_text('#notice')
+        p.evaluate("mode='normal'")
+        go('Refresh tasks')
+        assert p.locator('i').all_inner_texts()==['Unread','Read']
+        print(width, case, 'zero and reconnect PASS')
+        return
+    assert retry.count() == 1
+    assert 'unavailable' in p.inner_text('#notice').lower()
+    assert p.get_attribute('#notice','role')=='status'
+    assert 'open tasks' not in main and 'Draft hidden' in main
+    assert retry.evaluate('b => b === document.activeElement')
+    p.evaluate("mode='normal'")
+    go('Refresh tasks')
+    assert p.evaluate('document.activeElement.id')=='open-t-0043'
+    assert not p.locator('.paper').count()
+    assert p.locator('i').all_inner_texts()==['Unread','Read']
+    assert '2 open tasks' in p.inner_text('main')
+    go('Open t-0043')
+    go('Inspect draft')
+    assert 'Mark as unread' in p.inner_text('main')
+    print(width,case,'hidden, status, retry, focus, sibling unread, agenda read PASS')
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', browser.version)
@@ -143,6 +208,11 @@ with sync_playwright() as pw:
             cases += [('stable', 'mark', v) for v in ['Today', 'Board', 'Organisation']]
             cases += [('delay', a, 'Today') for a in ['inspect', 'mark']]
         if not baseline:
+            for case in ('failed','no files','complete empty','no evidence','one missing','partial','startup'):
+                p = browser.new_page(viewport=dict(width=width, height=844 if width == 390 else 900))
+                p.set_default_timeout(2400)
+                check_listing(case, startup=case == 'startup')
+                p.close()
             for change in ('unchanged', 'edited r4', 'edited r5', 'same text r5'):
                 p = browser.new_page(viewport=dict(width=width, height=844 if width == 390 else 900))
                 check_read_agenda(change)
