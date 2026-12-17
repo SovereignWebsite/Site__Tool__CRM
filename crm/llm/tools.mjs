@@ -262,10 +262,22 @@ export function makeBrowserTools({ getPageText, getUx, person = null, sections =
 // A new task for the team's board (crm/tasks/<id>.json, crm.task/1, cl-1.crm.ontologist's model), proposed only: the model
 // gives a title and, if it likes, an owner, a company, a next step with its day, and a reason; this builds the record with
 // the model's own taskFile (so it is checked exactly as a person's would be) and says it in words. Nothing is written here.
-const TASK_ID = /^org-task(\d{4,})$/;
+// The model accepts plain IDs up to 64 characters, including "org-task".
+const TASK_ID = /^org-task(\d{4,56})$/;
 export function nextTaskId(v) {
-  const n = Math.max(0, ...(v.tasks || []).map((t) => Number((TASK_ID.exec(t.id || '') || [])[1] || 0)));
-  return `org-task${String(n + 1).padStart(4, '0')}`;
+  // Restore needs its original path. Include retained records and filename IDs
+  // from both layouts, even if the record's own ID differs from its filename.
+  let highest = 0n;
+  const include = id => {
+    const digits = TASK_ID.exec(id)?.[1];
+    if (!digits) return;
+    const number = BigInt(digits);
+    if (number > highest) highest = number;
+  };
+  for (const t of v.tasks || []) include(t.id);
+  for (const t of v.gone?.task || []) include(t.id);
+  for (const id of v.board_paths?.tasks?.keys() || []) include(id);
+  return `org-task${String(highest + 1n).padStart(4, '0')}`;
 }
 // args: { title, owner?, about? (a company's name or id), next_step?, next_step_due? (yyyy-mm-dd), why? }.
 // Returns { proposal } or { error }.
@@ -295,12 +307,15 @@ export function proposeTask(v, args, { crm, owner = '', by = '', now = Date.now(
   catch (e) { return { error: `it does not fit crm.task/1: ${e.message}` }; }
   const org = about ? (v.orgs || []).find((o) => o.id === about) : null;
   const words = [
-    `A new item on the board: ${id}, "${title}".`,
+    title,
     `Stage: Asked. Owner: ${who}.`,
+    `Suggested ID ${id}. Confirm shows text to copy. It does not save the task or reserve the ID.`,
+    'Check the path first. If the file exists, reload the vault and ask again.',
+    '',
     ...(org ? [`About: ${org.name}.`] : []),
     ...(file.record.next_step ? [`Next step: ${sentence(file.record.next_step)}${due ? ` Due ${due}.` : ''}`] : []),
     ...(text(a.why) ? [`Reason given: ${text(a.why).slice(0, 200)}`] : []),
-    `Made by ${by || who}. The id is the next free number in this vault; whoever adds it may give it another.`,
+    `Drafted by ${by || who}.`,
   ].join('\n');
   return { proposal: { kind: 'task', path: file.path, before: null, after: file.record, words } };
 }
