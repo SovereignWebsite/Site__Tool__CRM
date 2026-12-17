@@ -39,8 +39,20 @@ const axeIds = async (page, sel) => (await new AxeBuilder({ page }).include(sel)
       check(tag, 'an arrow marks the first result', (await p.getAttribute('#tq', 'aria-activedescendant')) === 'tq-o0');
       await p.keyboard.press('Enter'); await waitFor(p, () => location.hash.startsWith('#/person/') && /Tomás Quinn/.test(document.querySelector('#main h1')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
       check(tag, 'Enter opens their page', /^#\/person\//.test(await p.evaluate(() => location.hash)) && /Tomás Quinn/.test(await p.locator('#main h1').textContent()));
-      await menu(); await p.fill('#tq', 'example'); await p.waitForSelector('#tq-list:not([hidden])'); await p.keyboard.press('Escape');
+      await menu(); await p.fill('#tq', 'example'); await p.waitForSelector('#tq-list:not([hidden])');
+      await p.keyboard.press('Escape');
       check(tag, 'Escape closes the results', await p.locator('#tq-list').isHidden());
+      await p.fill('#tq', 'exam'); await p.waitForSelector('#tq-list:not([hidden])');
+      // Type again and dismiss in the same turn, before the delayed redraw.
+      await p.locator('#tq').evaluate(input => {
+        input.value += 's';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      });
+      check(tag, 'Escape leaves focus in search', await p.evaluate(() => document.activeElement.id === 'tq'));
+      await p.waitForTimeout(250);
+      check(tag, 'pending search stays collapsed', (await p.getAttribute('#tq', 'aria-expanded')) === 'false');
+      check(tag, 'results stay hidden after the delay', await p.locator('#tq-list').isHidden());
       await menu(); await p.fill('#tq', 'example'); await p.waitForTimeout(250); await p.locator('#tq').press('Enter');
       await waitFor(p, () => location.hash.startsWith('#/search') && document.querySelector('#main h1')?.textContent === 'Search', null, { timeout: 5000 }).catch(() => {}); // the heading too: it is drawn just after the hash moves
       check(tag, 'Enter with no pick opens the results page', /^#\/search\?q=example$/.test(await p.evaluate(() => location.hash)) && (await p.locator('#main h1').textContent()) === 'Search');
