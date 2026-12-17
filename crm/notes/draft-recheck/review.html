@@ -17,7 +17,9 @@ footer{padding:18px 0;border-top:1px solid #a4b6af;margin-top:24px}p{margin:10px
 
 select {font:inherit; color:inherit; background:white; border:1px solid #748e89; padding:8px; border-radius:8px; min-height:44px; max-width:100%}
 .warning {border-left:5px solid #a7450b; max-width:640px; margin-top:24px}
-#notice:not(:empty) {padding:12px; background:#f8e9bf}
+#notice:not(:empty) {margin-top:16px; padding:12px 16px; background:#f8e9bf}
+.empty {border-left:5px solid #007568; max-width:640px; margin-top:20px}
+.empty h2 {margin-top:0}
 #demo {display:block; margin-top:12px; font-size:14px}
 #demo[hidden] {display:none}
 </style>
@@ -28,6 +30,8 @@ select {font:inherit; color:inherit; background:white; border:1px solid #748e89;
 <option>Harbour · same IDs</option>
 <option>Orchard · revised agenda (r5)</option>
 <option>Offline</option>
+<option>Orchard · partial list</option>
+<option>Orchard · confirmed empty</option>
 <option>Orchard · edited agenda (still r4)</option>
 </select></label>
 <nav aria-label="Views"></nav><div role="status" id="notice"></div><main tabindex="-1"></main>
@@ -115,7 +119,38 @@ const demo = document.querySelector('#demo')
 const notice = document.querySelector('#notice')
 demo.hidden = !!host
 
+// Only the simulator supplies completeness. Never store this hint in a task.
+class IncompleteList extends Error {}
+
 async function snapshot() {
+  const fresh = await readSource()
+  if (!text(fresh?.dataset) || !Array.isArray(fresh.links) || !fresh.files ||
+      typeof fresh.files !== 'object' || Array.isArray(fresh.files) || fresh.complete === false)
+    throw new IncompleteList()
+
+  const paths = new Set()
+  for (const [path, task] of Object.entries(fresh.files)) {
+    if (!path.startsWith('crm/tasks/') || !path.endsWith('.json')) continue
+    if (task?.schema !== 'crm.task/1' || !text(task.id) || path !== 'crm/tasks/'+task.id+'.json')
+      throw new IncompleteList()
+    paths.add(path)
+  }
+  // The original two-task fixtures have no completeness flag. Detect missing
+  // linked records, and require explicit confirmation for an empty list or
+  // disappearing tasks. Other partial reads still need a host guarantee.
+  if (fresh.links.some(link => !paths.has('crm/tasks/'+link?.task+'.json')))
+    throw new IncompleteList()
+  if (fresh.complete !== true) {
+    if (![...paths].some(path => !['done','parked'].includes(fresh.files[path].stage)))
+      throw new IncompleteList()
+    if (data?.dataset === fresh.dataset && Object.entries(data.files).some(
+        ([path, task]) => task?.schema === 'crm.task/1' && !paths.has(path)))
+      throw new IncompleteList()
+  }
+  return fresh
+}
+
+async function readSource() {
   if (host) return structuredClone(await host.snapshot())
   const copy = JSON.parse(document.querySelector('#example').textContent)
   const agenda = copy.links[1]
@@ -130,6 +165,11 @@ async function snapshot() {
       break
     case 3: throw new Error('Offline')
     case 4:
+      copy.files = {}
+      break
+    case 5:
+      return {dataset:copy.dataset, files:{}, links:[], complete:true}
+    case 6:
       copy.files[agenda.draft] = 'Can we move the review to Friday?'
       break
   }
@@ -171,16 +211,15 @@ async function check(button, selected, resume, returnTo) {
 function recover(selected, reason, returnTo) {
   // Do not expose the old queue through a different view during recovery.
   nav.replaceChildren()
-  const {task, dataset, link} = selected
+  const {task, dataset, link} = selected || {}
   const retry = btn('Refresh tasks', async () => {
     retry.disabled = true
     notice.textContent = 'Loading tasks…'
     try {
       const fresh = await snapshot()
       if (!retry.isConnected) return
-      if (!text(fresh?.dataset) || !fresh.files || !Array.isArray(fresh.links))
-        throw new Error('Missing source')
       render(fresh)
+      if (!task || main.querySelector('.empty')) return
       const target = document.getElementById('open-' + task.id)
       const latest = taskSource(fresh, {dataset, id:task.id})
       const edited = latest && latest.readKey === selected.readKey && latest.body !== selected.body
@@ -196,16 +235,22 @@ function recover(selected, reason, returnTo) {
         target.focus({preventScroll:true})
         target.scrollIntoView({block:'nearest'})
       }
-    } catch {
+    } catch (error) {
       if (!retry.isConnected) return
-      notice.textContent = 'Tasks unavailable. Reconnect and try again.'
+      notice.textContent = error instanceof IncompleteList
+        ? 'Task count unavailable. The list may be incomplete. Try refreshing again.'
+        : 'Tasks unavailable. Reconnect and try again.'
       retry.disabled = false
       retry.focus()
     }
   }, 'primary')
-  main.replaceChildren(el('article', el('small', dataset + ' · ' + task.id + ' · ' + link.revision),
+  retry.setAttribute('aria-describedby','notice')
+  main.replaceChildren(task ? el('article',
+    el('small', dataset + ' · ' + task.id + ' · ' + link.revision),
     el('h1','Draft hidden'), el('p', reason + ' Your read marks haven’t changed.'),
-    el('p','Refresh the list and check the owner and source before inspecting again.'), retry))
+    el('p','Refresh the list and check the owner and source before inspecting again.'), retry)
+    : el('article', el('h1','Tasks unavailable'),
+      el('p','Check your connection and refresh to see your tasks.'), retry))
   main.firstChild.className = 'warning'
   main.focus()
   scrollTo(0,0)
@@ -242,11 +287,22 @@ function detail(t,l) {
 function show(v){
  notice.textContent=''
  view=v
- const tasks=Object.entries(data.files).filter(([path,t])=>t.schema==='crm.task/1'&&path==='crm/tasks/'+t.id+'.json').map(([,t])=>t).filter(t=>!["done","parked"].includes(t.stage))
+ const tasks=Object.entries(data.files).filter(([path,t])=>t?.schema==='crm.task/1'&&path==='crm/tasks/'+t.id+'.json').map(([,t])=>t).filter(t=>!["done","parked"].includes(t.stage))
  const names=[...new Set(tasks.map(t=>resolve(t)?.person).filter(Boolean))]
  nav.replaceChildren(...views.map(name=>{const x=btn(name,()=>show(name));x.setAttribute('aria-pressed',name===v);return x}))
  const grid=box('grid')
- main.replaceChildren(el('h1',v),box('line',el('span',tasks.length+' open tasks'),btn(names.length+(names.length===1?' person':' people'),()=>show('Contacts'))),grid)
+ main.replaceChildren(el('h1',v))
+ if (!tasks.length) {
+   const empty = el('article', el('h2','0 open tasks'),
+     el('p',data.dataset + ' returned no open tasks. Refresh to check for new work.'),
+     btn('Refresh tasks',start))
+   empty.className = 'empty'
+   main.append(empty)
+   main.focus({preventScroll:true})
+   scrollTo(0,0)
+   return
+ }
+ main.append(box('line',el('span',tasks.length+' open tasks'),btn(names.length+(names.length===1?' person':' people'),()=>show('Contacts'))),grid)
  if(v==='Contacts')for(const name of names)grid.append(el('article',el('h2',name),el('p',tasks.filter(t=>resolve(t)?.person===name).length+' open tasks')))
  else {
  const groups=new Map()
@@ -281,5 +337,17 @@ function render(snapshot) {
   document.querySelector('#source').textContent = data.dataset+' / Read only'
   show(view)
 }
-snapshot().then(render).catch(() => main.textContent = 'Preview data unavailable. Reload to try again.')
+async function start(event) {
+  const trigger = event?.currentTarget
+  if (trigger) trigger.disabled = true
+  try {
+    const fresh = await snapshot()
+    if (!trigger || trigger.isConnected) render(fresh)
+  } catch {
+    if (trigger && !trigger.isConnected) return
+    notice.textContent = 'Task count unavailable. Refresh to check the full list.'
+    recover()
+  }
+}
+start()
 </script></html>
