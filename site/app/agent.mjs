@@ -78,15 +78,14 @@ export function parseReply(text) {
 // ---------- the loop ----------
 // provider: as in llm.mjs (chat({ messages, signal }) -> { content, model, usage, cost }). gate: () => a refusal text or null
 // (the confidential gate). now: () => Date. Every step goes to log (an array of events), which is what the panel shows and
-// replays.
-export function createAgent({ provider, tools, limits = {}, gate = () => null, now = () => new Date(), person = '' }) {
+// replays. A viewer may supply turnContext() returning { tools, person } for each question.
+export function createAgent({ provider, tools: initialTools, turnContext, limits = {}, gate = () => null, now = () => new Date(), person = '' }) {
   const L = { ...AGENT_LIMITS, ...limits };
   const log = [];
   const history = [];
   let turns = 0, usd = 0, unknownCost = 0, stopped = false;
   const stamp = () => now().toISOString();
   const add = (e) => { const ev = { at: stamp(), turn: turns, ...e }; log.push(ev); return ev; };
-  const system = agentSystemPrompt(tools, { person });
 
   async function turn(question, { signal, onEvent } = {}) {
     const emit = (e) => { const ev = add(e); onEvent?.(ev); return ev; };
@@ -96,6 +95,11 @@ export function createAgent({ provider, tools, limits = {}, gate = () => null, n
     if (refusal) { emit({ type: 'refused', why: refusal }); throw Object.assign(new Error(refusal), { code: 'ECONFIDENTIAL' }); }
     if (stopped) throw Object.assign(new Error('the agent was stopped for this session'), { code: 'ESTOPPED' });
     if (turns >= L.turns) { emit({ type: 'limit', what: 'turns', limit: L.turns }); throw Object.assign(new Error(`the limit of ${L.turns} turns a session is reached`), { code: 'ELIMIT' }); }
+    // Resolve the prompt and tools together once per turn. Refreshing a viewer must
+    // not reset the session log, stop state, conversation or spend limits.
+    const context = turnContext ? turnContext() : { tools: initialTools, person };
+    const { tools } = context;
+    const system = agentSystemPrompt(tools, { person: context.person });
     turns++;
     emit({ type: 'question', text: q });
     const messages = [{ role: 'system', content: system }, ...history, { role: 'user', content: q }];

@@ -56,6 +56,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const voiceNote = el('p', { class: 'small muted', id: 'ask-voice-note' });
   const why = el('details', { class: 'small ask-why', hidden: true }, el('summary', {}, 'Why no model here?'), el('p', {}, noModelHint || 'This browser has no model built in.'));
   // D1c: Enter sends, Shift+Enter makes a new line (not while an input method is composing).
+  // While a question runs, Ask is disabled; a disabled button that holds focus drops it to the page (Chromium 131), and then
+  // the drawer hears no Escape (crm.security T2-1). So focus moves to the question box first.
+  const busy = () => { if (doc.activeElement === go) q.focus(); go.disabled = true; stop.hidden = false; };
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!go.disabled) e.target.form?.requestSubmit(); } });
   const download = el('button', { type: 'button', class: 'quiet', hidden: true, id: 'ask-download', onclick: downloadModel }, 'Download the browser\'s model');
   // The site's public data (org-task0002 for the team; then the decisions and the repositories): each loaded once, on first
@@ -205,7 +208,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const label = el('p', { class: 'small muted ask-label' }, `Asking ${provider.label}…`);
     const item = el('li', {}, el('p', { class: 'ask-q' }, question), text, label);
     answers.append(item);
-    controller = new AbortController(); go.disabled = true; stop.hidden = false; q.value = '';
+    controller = new AbortController(); busy(); q.value = '';
     try {
       const res = await ask({ provider, view, question, history, book, signal: controller.signal, onDelta: (t) => { text.textContent = t; } });
       text.textContent = res.content || '(The model gave no answer.)';
@@ -233,7 +236,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const item = el('li', { class: 'ask-agent-turn' }, el('p', { class: 'ask-q' }, greeting ? 'Hello (asked by the panel when you opened it)' : question), el('details', { class: 'ask-steps-box', open: true }, el('summary', {}, 'What it did'), steps), text, label);
     answers.append(item);
     const events = [];
-    controller = new AbortController(); go.disabled = true; stop.hidden = false; if (!greeting) q.value = '';
+    controller = new AbortController(); busy(); if (!greeting) q.value = '';
     try {
       const r = await agentInstance.turn(question, { signal: controller.signal, onEvent: (e) => {
         events.push(e);
@@ -276,10 +279,12 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   function proposalBlock(p) {
     const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' }, el('strong', {}, 'Proposed, not done: '), p.path ? `a change to ${p.path}` : 'a change'), el('pre', { class: 'ask-context' }, p.words || ''));
     const result = el('p', { class: 'small' });
+    const signal = agent.proposalSignal?.(p);
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
       confirm.disabled = true; later.disabled = true;
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
+        if (signal?.aborted) return;
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
@@ -288,6 +293,20 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     } }, 'Confirm');
     const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { confirm.disabled = true; later.disabled = true; result.textContent = 'Left as it was.'; } }, 'Not now');
     box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
+    if (signal) {
+      const expire = () => {
+        // If focus was on the card's buttons, keep it in the card (crm.security T2-1): else it falls to the body and the
+        // drawer no longer hears Escape.
+        const hadFocus = box.contains(doc.activeElement);
+        confirm.disabled = later.disabled = true;
+        const line = el('p', { role: 'status', class: 'ask-earlier', tabindex: '-1' },
+          'Earlier proposal · Nothing was written. Check the refreshed tasks and ask again for a new draft.');
+        box.replaceChildren(line);
+        if (hadFocus) line.focus();
+      };
+      if (signal.aborted) expire();
+      else signal.addEventListener('abort', expire, { once: true });
+    }
     return box;
   }
   // Replay: the session's log again, one step per press, calling nothing.

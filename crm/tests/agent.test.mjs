@@ -142,3 +142,26 @@ test('history carries across turns; the log exports and imports for replay', asy
   assert.throws(() => importLog({ schema: 'other' }));
   assert.match(agentSystemPrompt(tools), /draft_board_item\(title: string; body: string, optional\) \[proposal/);
 });
+
+// The ChatGPT team's PR #14 (3e2aa4e): a viewer that reads its data again between questions gives turnContext(), and each
+// turn takes its tools and system prompt from it; the session's log, history, turn count and spend carry on.
+test('turnContext: each turn takes its tools and prompt afresh, and the session carries on', async () => {
+  const { tools } = TOOLS();
+  const read = tools.filter((t) => t.kind === 'read');
+  let ctx = { tools: read, person: 'Owner A' }, asked = 0;
+  const model = scripted(['{"tool":"draft_board_item","args":{"title":"x"}}', '{"answer":"first"}', '{"tool":"draft_board_item","args":{"title":"y"}}', '{"answer":"second"}'], 0.01);
+  const agent = createAgent({ provider: model, turnContext: () => { asked++; return ctx; }, now: NOW, limits: { turns: 2 } });
+  assert.equal((await agent.turn('one')).answer, 'first');
+  assert.doesNotMatch(model.sent[0][0].content, /draft_board_item/);
+  assert.match(model.sent[0][0].content, /helping Owner A/);
+  assert.equal(agent.log.filter((e) => e.type === 'proposal').length, 0, 'a tool this turn does not offer is refused');
+  ctx = { tools, person: 'Owner B' };
+  assert.equal((await agent.turn('two')).answer, 'second');
+  assert.equal(asked, 2, 'asked once per turn');
+  assert.match(model.sent[2][0].content, /draft_board_item/);
+  assert.match(model.sent[2][0].content, /helping Owner B/);
+  assert.ok(model.sent[2].some((m) => m.role === 'user' && m.content === 'one'), 'the history carries on');
+  assert.equal(agent.log.filter((e) => e.type === 'proposal').length, 1);
+  assert.equal(agent.spent.usd, 0.04);
+  await assert.rejects(agent.turn('three'), { code: 'ELIMIT' });
+});
