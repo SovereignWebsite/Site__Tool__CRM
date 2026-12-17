@@ -10,6 +10,7 @@ import { views } from './views.mjs';
 import { recordPage, recordsIndex, recordsData, PAGES_CSS } from './page-records.mjs';
 import { workshopFiles, workshopData } from './workshop.mjs';
 import { peopleFiles, peopleData } from './people.mjs';
+import { mapFindText, MAP_JS } from './map.mjs'; // M1: the search-first map
 import { requestsPageArgs, requestsIndexLine, REQUESTS_CSS, REQUESTS_JS } from './requests.mjs'; // R9: the CRM of the CRM
 import { experimentsPageArgs, experimentsIndexLine, readExperiments, EXPERIMENTS_CSS, EXPERIMENTS_JS } from './experiments.mjs'; // R13
 
@@ -436,28 +437,38 @@ pre code{white-space:pre-wrap;overflow-wrap:anywhere}
 .byline{font-size:.9rem}
 h3{font-size:1.05rem;margin:1.5rem 0 .4rem}
 @media (max-width:40rem){.card dl{grid-template-columns:1fr}.card dt{margin-top:.3rem}}
+
+/* M1: the search-first map. */
+.map-find { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 12px 0; }
+.map-find input { font: inherit; padding: 8px 10px; min-height: 44px; min-width: min(100%, 22rem); box-sizing: border-box; }
+.map-agent summary, .map-cleanup summary { cursor: pointer; min-height: 44px; padding: 8px 0; }
+.map-cleanup summary h2 { display: inline; }
 `;
 
 function mapPage({ team, map }) {
-  const wired = (a) => a.wired.length ? `<ul>${a.wired.map((w) => `<li><code>${esc(w.repo.split('/').pop())}</code>${w.branch ? ` <code>${esc(w.branch)}</code>` : ''}: ${w.access === 'read' ? 'read only' : 'can push'}</li>`).join('')}</ul>` : 'not stated in its file';
-  const pushed = (a) => a.pushed.length ? `<ul>${a.pushed.map((p) => { const [r, b] = p.split('@'); return `<li><code>${esc(r)}</code> <code>${esc(b)}</code></li>`; }).join('')}</ul>` : 'none found in the history read';
-  const rows = team.agents.map((a) => `<li class="card" id="map-${esc(short(a.name))}"><strong>${short(a.name)}</strong> <span class="tag">${esc(a.account || 'account not stated')}</span> <span class="tag">${a.name_check.ok ? 'name matches role' : 'name check: see notes'}</span>
-<p>${esc(a.role) || 'Role not stated.'}</p>
+  // M1 (search-first, ChatGPT's PR #6 review): a find box, one line per agent that opens to its detail, a repository's
+  // name filters to everyone wired to it, and the cleanup list folded after the agents.
+  const repoLink = (r) => { const n = String(r).split('@')[0].split('/').pop(); return `<a class="map-q" href="#q=${esc(encodeURIComponent(n))}" title="Everyone wired to ${esc(n)}"><code>${esc(n)}</code></a>`; };
+  const wired = (a) => a.wired.length ? `<ul>${a.wired.map((w) => `<li>${repoLink(w.repo)}${w.branch ? ` <code>${esc(w.branch)}</code>` : ''}: ${w.access === 'read' ? 'read only' : 'can push'}</li>`).join('')}</ul>` : 'not stated in its file';
+  const pushed = (a) => a.pushed.length ? `<ul>${a.pushed.map((p) => { const [r, b] = p.split('@'); return `<li>${repoLink(r)} <code>${esc(b)}</code></li>`; }).join('')}</ul>` : 'none found in the history read';
+  const rows = team.agents.map((a) => `<li class="card map-agent" id="map-${esc(short(a.name))}" data-find="${esc(mapFindText(a))}"><details><summary><strong>${short(a.name)}</strong> <span class="tag">${esc(a.account || 'account not stated')}</span> <span class="small">${esc(a.state || 'state not stated')} · ${a.session_status ? esc(a.session_status) : 'session not checked'} · ${when(a.last_activity)}</span></summary>
+<p>${esc(a.role) || 'Role not stated.'} <span class="tag">${a.name_check.ok ? 'name matches role' : 'name check: see notes'}</span></p>
 <dl><dt>State</dt><dd>${esc(a.state)}</dd><dt>Last activity</dt><dd>${when(a.last_activity)}</dd>
 <dt>Session</dt><dd>${a.session_status ? `<strong>${esc(a.session_status)}</strong>` : 'status not checked'}; ${map.sessions_shown && a.session ? `<a href="${esc(a.session)}">link</a>` : a.has_session ? 'recorded (link not shown on this site)' : 'none recorded'}</dd>
-${a.session_started_with?.length ? `<dt>Session started with</dt><dd><ul>${a.session_started_with.map((r) => `<li><code>${esc(r.split('/').pop())}</code></li>`).join('')}</ul>${a.session_branch ? `now on <code>${esc(a.session_branch)}</code>` : ''}</dd>` : ''}
-<dt>Wired to</dt><dd>${wired(a)}</dd><dt>Signed commits on</dt><dd>${pushed(a)}</dd>
-${a.name_check.ok ? '' : `<dt>Name check</dt><dd>${esc(a.name_check.notes.join('; '))}</dd>`}<dt>Source</dt><dd><code>${esc(a.source)}</code></dd></dl></li>`).join('\n');
+${a.session_started_with?.length ? `<dt>Session started with</dt><dd><ul>${a.session_started_with.map((r) => `<li>${repoLink(r)}</li>`).join('')}</ul>${a.session_branch ? `now on <code>${esc(a.session_branch)}</code>` : ''}</dd>` : ''}
+<dt>Wired to (its own file says)</dt><dd>${wired(a)}</dd><dt>Signed commits on (seen in history)</dt><dd>${pushed(a)}</dd>
+${a.name_check.ok ? '' : `<dt>Name check</dt><dd>${esc(a.name_check.notes.join('; '))}</dd>`}<dt>Source</dt><dd><code>${esc(a.source)}</code></dd></dl></details></li>`).join('\n');
   const items = map.cleanup.map((c) => `<li class="card"><strong>${esc(c.title)}</strong> <span class="tag">${esc(c.kind)}</span><p>${esc(c.why)}</p><ul>${c.agents.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></li>`).join('\n');
   return page({
-    path: '/admin/map/', title: 'The agent map', mark: 'Admin and build', h1: 'Every agent, and what it is wired to',
+    path: '/admin/map/', title: 'The agent map', mark: 'Admin and build', h1: 'Every agent, and what it is wired to', script: '/admin/map.js',
     description: 'Each agent on the CRM with its account, role, state and last activity, the repositories and branches it says it works on, where its signed commits are, and a cleanup list.',
-    next: `${map.cleanup.length} cleanup item${map.cleanup.length === 1 ? '' : 's'} below. cl-1.maestro uses them to propose archiving to Dinis; only Dinis decides.`,
-    body: `<p>Read ${when(map.read)}. "Wired to" is what each agent's own file says; "signed commits on" is where its <code>Agent:</code> trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for ${map.idle_days} days; old means more than ${map.old_days}. Session status and the repositories each session was started with were read ${map.sessions_checked ? `on ${when(map.sessions_checked)} from ${esc(map.sessions_checked_from)}` : 'not at all'} (<code>crm/team/sessions.json</code>); sessions on other accounts show "status not checked". ${map.sessions_shown ? '' : 'Session links are not shown on this site until Dinis says so; the map says only whether one is recorded.'} Data: <a href="/data/map.json">map.json</a>, <a href="/data/team.json">team.json</a>.</p>
-<h2 id="cleanup">Cleanup list</h2>
-${items ? `<ul class="cards">${items}</ul>` : '<p>Nothing to clean up.</p>'}
+    next: `Find an agent, account or repository; open an agent for its detail. ${map.cleanup.length} cleanup item${map.cleanup.length === 1 ? '' : 's'} at the end, for cl-1.maestro to propose archiving to Dinis; only Dinis decides.`,
+    body: `<p>Read ${when(map.read)}. "Wired to" is what each agent's own file says; "signed commits on" is where its <code>Agent:</code> trailer appears on a branch's own line (merged-in commits do not count). Quiet means no commit or update for ${map.idle_days} days; old means more than ${map.old_days}. Press a repository's name to see everyone wired to it.</p>
+<form id="map-find" class="map-find" role="search" hidden><label for="mq">Find an agent, account or repository</label> <input id="mq" type="search" autocomplete="off" spellcheck="false" aria-describedby="map-count"> <span id="map-count" class="small" role="status" aria-live="polite"></span></form>
 <h2>The agents: ${team.agents.length}</h2>
-<ul class="cards">${rows}</ul>`,
+<ul class="cards map-agents">${rows}</ul>
+<details class="map-cleanup"><summary><h2 id="cleanup">Cleanup list: ${map.cleanup.length}</h2></summary>
+${items ? `<ul class="cards">${items}</ul>` : '<p>Nothing to clean up.</p>'}</details>`,
   });
 }
 
@@ -480,7 +491,7 @@ function articlePage(a) {
 
 export function renderPages(data) {
   const pages = {
-    'admin/map/index.html': mapPage(data),
+    'admin/map/index.html': mapPage(data), 'admin/map.js': MAP_JS,
     'articles/index.html': articlesIndex(),
     ...Object.fromEntries(ARTICLES.map((a) => [`articles/${a.slug}/index.html`, articlePage(a)])),
     'admin/index.html': adminIndex(data),

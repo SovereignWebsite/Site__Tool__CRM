@@ -50,3 +50,29 @@ test('an agent with a crm/team file is not missing, whichever source wins', () =
   const a = { name: 'cl-1.conductor.crm@P.dinis', state: 'active', last_activity: '2026-12-01T12:00Z', source: 'Site__Agent__Conductor area', in_crm_team: true, wired: [{ repo: 'SovereignWebsite/Site__Tool__CRM', branch: 'dev', access: 'push' }], pushed: [], has_session: true, key: { signing_fingerprint: 's' }, name_check: { ok: true, notes: [] } };
   assert.ok(!cleanup([a], { now }).some((i) => /Missing from crm\/team/.test(i.title)));
 });
+
+// M1, the search-first map (cl-2.crm.dev gen 3, 17 Dec 2026): the find text, matching, and the page's shape.
+import { mapFindText, mapMatches, MAP_JS } from '../admin/map.mjs';
+import { renderPages } from '../admin/pages.mjs';
+test('M1: an agent is found by name, account, role, state and every repository it names', () => {
+  const a = { name: 'cl-2.crm.dev@dinis', account: 'cl-2', role: 'The CRM code agent', state: 'active', wired: [{ repo: 'SovereignWebsite/Site__Agent__CRM' }], pushed: ['Site__Tool__CRM@dev'], session_started_with: ['SovereignWebsite/Site__Agent__Conductor'] };
+  const t = mapFindText(a);
+  for (const q of ['cl-2', 'CRM code', 'site__agent__crm', 'site__tool__crm', 'conductor', 'ACTIVE', 'cl-2 tool']) assert.ok(mapMatches(t, q), q);
+  for (const q of ['cl-8', 'site__tool__gmail', 'cl-2 gmail']) assert.ok(!mapMatches(t, q), q);
+  assert.ok(mapMatches(t, '  '), 'an empty query matches all');
+  assert.equal(mapFindText({}), '');
+});
+test('M1: the map page leads with a find box, one folded card per agent, repository filter links, cleanup folded last', () => {
+  const agent = (n, repo) => ({ name: `${n}@dinis`, account: 'cl-2', role: 'Made-up role', state: 'active', last_activity: '2026-12-16T10:00:00Z', wired: [{ repo: `SovereignWebsite/${repo}`, branch: 'dev', access: 'push' }], pushed: [], name_check: { ok: true, notes: [] }, source: 'x', has_session: false });
+  const files = renderPages({ team: { agents: [agent('a.one', 'Site__Made__One'), agent('b.<two>', 'Site__Made__Two')], read: '2026-12-16T10:00:00Z' }, repos: { repos: [], vaults: [], active_days: 7 }, decisions: { decisions: [] }, map: { read: '2026-12-16T10:00:00Z', idle_days: 2, old_days: 5, cleanup: [{ kind: 'old', title: 'Made-up', agents: ['a.one'], why: 'made up' }] }, at: '2026-12-16T10:00:00Z' });
+  const html = files['admin/map/index.html'];
+  assert.equal(files['admin/map.js'], MAP_JS);
+  assert.match(html, /<script defer src="\/admin\/map\.js"><\/script>/);
+  assert.match(html, /<form id="map-find"[^>]* hidden>/, 'the find box shows only with the script');
+  assert.equal((html.match(/<li class="card map-agent"/g) || []).length, 2);
+  assert.ok(html.indexOf('id="map-find"') < html.indexOf('map-agent') && html.indexOf('map-agent') < html.indexOf('class="map-cleanup"'), 'find, agents, then cleanup');
+  assert.match(html, /<a class="map-q" href="#q=Site__Made__One"/);
+  assert.doesNotMatch(html, /b\.<two>/, 'names escaped');
+  assert.match(html, /<details class="map-cleanup"><summary><h2 id="cleanup">Cleanup list: 1<\/h2>/);
+  assert.doesNotMatch(MAP_JS, /innerHTML|fetch\(|localStorage|sessionStorage|XMLHttpRequest/, 'no HTML writes, network or storage');
+});

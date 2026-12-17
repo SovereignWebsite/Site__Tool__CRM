@@ -71,7 +71,7 @@ jobs:
             node "crm/tests/browser-$t.cjs" crm/_build/vault-app/index.html "$RUNNER_TEMP/shots/$t"
           done
           # These take no shots folder: their first argument is the built site or a key folder (foryou makes its own throwaway key).
-          for t in app-path keys workshop foryou; do
+          for t in app-path keys workshop foryou admin-map; do
             echo "== browser-$t"
             node "crm/tests/browser-$t.cjs"
           done

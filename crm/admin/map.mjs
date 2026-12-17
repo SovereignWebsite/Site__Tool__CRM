@@ -91,3 +91,48 @@ export function cleanup(agents, { now, idleDays = 2, oldDays = 5 }) {
   add('missing', 'No session recorded', agents.filter((a) => !a.has_session).map((a) => a.name), 'Without a session it cannot be found to archive or to wake.');
   return items;
 }
+
+// M1, a search-first map (ChatGPT's Admin review, Site__Tool__CRM PR #6: "Start with a searchable agent, cell or vault and
+// expose connected records. Keep a keyboard-accessible list."; cl-2.crm.dev's plan, approved 16 Dec 2026). The words an
+// agent is found by: its name, account, role, state, and the repositories it is wired to, has signed commits on, or
+// started with. Vault ids are scrubbed from this public page (f19-1), so they are not searchable here. Lower case.
+export function mapFindText(a) {
+  const repo = (r) => String(r || '').split('@')[0];
+  return [a.name, a.account, a.role, a.state, ...(a.wired || []).map((w) => w.repo), ...(a.wired || []).map((w) => repo(w.repo).split('/').pop()),
+    ...(a.pushed || []).map(repo), ...(a.session_started_with || [])].filter(Boolean).join(' ').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+// Does an agent match a query? Every word of the query must appear (in any field), so "cl-2 crm" narrows.
+export function mapMatches(findText, q) {
+  const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  return words.every((w) => String(findText || '').includes(w));
+}
+// The page's script: filter as you type, say the count, keep the query after '#q=' (Back returns to it), and let a
+// repository's name in a card filter to everyone wired to it. No network, no storage; text through textContent only.
+// Without it the whole list shows and the find box stays hidden.
+export const MAP_JS = `// /admin/map/ only (crm/admin/map.mjs, M1). No network, no storage.
+(function () {
+  'use strict';
+  var form = document.getElementById('map-find');
+  if (!form) return;
+  var input = document.getElementById('mq'), count = document.getElementById('map-count');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.map-agent'));
+  function fromHash() { var m = /^#q=(.*)$/.exec(location.hash); try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; } }
+  function apply(v) {
+    var words = String(v || '').toLowerCase().split(/\\s+/).filter(Boolean), n = 0;
+    rows.forEach(function (r) {
+      var t = r.getAttribute('data-find') || '';
+      var ok = words.every(function (w) { return t.indexOf(w) >= 0; });
+      r.hidden = !ok; if (ok) n++;
+    });
+    count.textContent = words.length ? n + ' of ' + rows.length + ' agents' : rows.length + ' agents';
+  }
+  input.addEventListener('input', function () {
+    apply(input.value);
+    history.replaceState(null, '', location.pathname + location.search + (input.value ? '#q=' + encodeURIComponent(input.value) : ''));
+  });
+  window.addEventListener('hashchange', function () { if (/^#q=/.test(location.hash) || !location.hash) { input.value = fromHash(); apply(input.value); } });
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  form.hidden = false;
+  input.value = fromHash(); apply(input.value);
+})();
+`;
