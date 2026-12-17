@@ -104,20 +104,37 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     if (changed) refresh();
   });
 
-  const copyNotice = el('p', { id: 'ask-copy-notice', class: 'ask-earlier', hidden: true },
-    'You closed Ask before the task text was ready. Nothing was saved. Ask again for a new draft.');
+  const copyNotice = el('p', { id: 'ask-copy-notice', class: 'ask-earlier', hidden: true });
+  // Jump to the existing card, never another draft with the same suggested path.
+  let reviewTarget = null;
+  const reviewCopy = el('button', { id: 'ask-review-copy', type: 'button', class: 'quiet', hidden: true,
+    onclick: () => reviewTarget?.focus() }, 'Review draft');
   function showCopyNotice(show) {
     if (copyNotice.hidden === !show) return;
     copyNotice.hidden = !show;
-    if (show) q.setAttribute('aria-describedby', copyNotice.id);
-    else q.removeAttribute('aria-describedby');
+    const ready = show ? answers.querySelectorAll('.ask-copy[data-task-title]') : [];
+    reviewTarget = ready[ready.length - 1] || null;
+    reviewCopy.hidden = !reviewTarget;
+    if (!show) {
+      q.removeAttribute('aria-describedby');
+      copyNotice.textContent = '';
+      return;
+    }
+    let message = 'You closed Ask before the task text was ready. Nothing was saved. Ask again for a new draft.';
+    if (reviewTarget) {
+      const title = reviewTarget.getAttribute('data-task-title');
+      const more = ready.length > 1 ? ` (${ready.length} drafts available)` : '';
+      message = `“${title}” is ready to copy${more}. Closing Ask dismissed unfinished drafts. Nothing was saved.`;
+    }
+    copyNotice.textContent = message;
+    q.setAttribute('aria-describedby', copyNotice.id);
   }
   panel.replaceChildren(
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: () => close({ focus: true }), 'aria-label': 'Close the Ask panel' }, 'Close')),
     status, download, why, who,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
     copyNotice,
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, reviewCopy, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
@@ -319,8 +336,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         else if (r?.message) result.textContent = r.message;
         else if (r?.copy && p.kind === 'task') {
           result.textContent = 'Task not saved. Before adding the draft below, check its ID in crm/tasks and board/tasks.';
+          const title = signal ? llm.unsecret(p.after?.title || 'Task') : null;
           box.append(el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
-            'aria-label': 'Task path and draft JSON' }, r.copy));
+            'data-task-title': title, 'aria-label': title ? `Task path and draft JSON · ${title}` : 'Task path and draft JSON' }, r.copy));
           if (doc.activeElement === result) result.scrollIntoView?.({ block: 'center' });
         }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }

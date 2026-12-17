@@ -38,7 +38,7 @@ window.sg = {
     models:async()=>[], available:async()=>({ok:true}),
     chat:async ({messages})=>{
       if (window.pause) await window.pause
-      const content=askAgain ? {tool:'draft_board_item',args:{title:'Synthetic review',owner:'Dev'},why:'Test'} : {answer:'Finished'}
+      const content=askAgain ? {tool:'draft_board_item',args:{title:window.second?'Second draft':'Synthetic review',owner:'Dev'},why:'Test'} : {answer:'Finished'}
       askAgain=!askAgain
       return {content:JSON.stringify(content)}
     }
@@ -102,14 +102,14 @@ def confirm():
         assert 'Task not saved' in result.inner_text()
         p.keyboard.press('Tab')
         assert copy.evaluate('e=>document.activeElement===e')
-        assert copy.get_attribute('aria-label') == 'Task path and draft JSON'
+        assert copy.get_attribute('aria-label') == 'Task path and draft JSON · Synthetic review'
         assert json.loads(copy.inner_text().split('\n', 1)[1])['title'] == 'Synthetic review'
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady'):
+        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed'):
             p = b.new_page(viewport=dict(width=width,height=844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -126,6 +126,33 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
+            if case == 'mixed' and not observe:
+                # Prepare two cards. Finish the second, then close in the same
+                # turn as the first confirmation, before its callback resolves.
+                p.evaluate("window.second = true")
+                ask()
+                press('.ask-confirm')
+                ready = copies.last.inner_text()
+                assert json.loads(ready.split('\n', 1)[1])['title'] == 'Second draft'
+                p.evaluate('''() => {
+                    document.querySelector('.ask-confirm').click()
+                    document.querySelector('.ask-head button').click()
+                }''')
+                p.keyboard.press('Enter')
+                assert p.evaluate('document.activeElement.id') == 'ask-q'
+                assert 'Second draft' in p.inner_text('#ask-copy-notice')
+                p.keyboard.press('Tab')
+                assert p.evaluate('document.activeElement.id') == 'ask-review-copy'
+                p.keyboard.press('Enter')
+                assert copies.count() == 1 and copies.first.inner_text() == ready
+                assert copies.first.evaluate('e=>document.activeElement===e')
+                refresh('normal')
+                assert not copies.count() and p.locator('#ask-review-copy').is_hidden()
+                assert not p.text_content('#ask-copy-notice')
+                assert not errors, errors
+                check(case, True)
+                p.close()
+                continue
             if case in ('closePending', 'closeReady'):
                 if case == 'closePending':
                     # Close in the same turn, before the async copy callback resolves.
