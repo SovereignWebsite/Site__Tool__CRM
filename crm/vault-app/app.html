@@ -909,7 +909,7 @@ const AGENT_TOOLS = (() => {
           return { tools, person: owner };
         },
       }),
-      proposalSignal: p => proposalSources.get(p),
+      taskCopySignal: p => proposalSources.get(p),
       // No write grant. Only offer copy text for the same completed task read.
       onConfirm: async p => {
         if (p.kind === 'task' && (!taskLoad || proposalSources.get(p) !== taskLoad.signal))

@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted'):
+        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady'):
             p = b.new_page(viewport=dict(width=width,height=844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -126,6 +126,34 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
+            if case in ('closePending', 'closeReady'):
+                if case == 'closePending':
+                    # Close in the same turn, before the async copy callback resolves.
+                    p.evaluate('''() => {
+                        document.querySelector('.ask-confirm').click()
+                        document.querySelector('.ask-head button').click()
+                    }''')
+                else:
+                    press('.ask-confirm')
+                    copies.last.wait_for()
+                    press('.ask-head button')
+                assert p.evaluate('document.activeElement.id') == 'ask-toggle'
+                p.keyboard.press('Enter')
+                assert p.evaluate('document.activeElement.id') == 'ask-q'
+                notice = p.locator('#ask-copy-notice')
+                if case == 'closePending':
+                    assert notice.is_visible()
+                    assert p.locator('#ask-q').get_attribute('aria-describedby') == 'ask-copy-notice'
+                    assert 'dismissed' in cards.first.inner_text() and not copies.count()
+                else:
+                    assert copies.count() == 1 and notice.is_hidden()
+                refresh('normal')
+                assert p.locator('#ask-q').get_attribute('aria-describedby') is None
+                assert not copies.count() and 'Earlier proposal' in cards.first.text_content()
+                assert not errors, errors
+                check(case, True)
+                p.close()
+                continue
             if case == 'nested' and not observe:
                 press('.ask-proposal .quiet')
                 assert p.locator('.ask-result').last.evaluate('e=>document.activeElement===e')

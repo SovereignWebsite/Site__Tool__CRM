@@ -104,17 +104,40 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     if (changed) refresh();
   });
 
+  const copyNotice = el('p', { id: 'ask-copy-notice', class: 'ask-earlier', hidden: true },
+    'You closed Ask before the task text was ready. Nothing was saved. Ask again for a new draft.');
+  function showCopyNotice(show) {
+    if (copyNotice.hidden === !show) return;
+    copyNotice.hidden = !show;
+    if (show) q.setAttribute('aria-describedby', copyNotice.id);
+    else q.removeAttribute('aria-describedby');
+  }
   panel.replaceChildren(
-    el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
+    el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: () => close({ focus: true }), 'aria-label': 'Close the Ask panel' }, 'Close')),
     status, download, why, who,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
+    copyNotice,
     el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
 
-  // onOpen and onClose: the page's drawer slot (crm/site/drawers.mjs), when it has one; focus: back to the toggle (Escape).
-  function close({ focus = false } = {}) { if (panel.hidden) return; panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); onClose?.(); if (focus) toggle.focus(); }
+  // The vault viewer opts in only for read-only task text. Closing a panel
+  // must never cancel or imply the outcome of a write.
+  const pendingCopies = new Set();
+  function close({ focus = false } = {}) {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    showCopyNotice(pendingCopies.size > 0);
+    for (const result of pendingCopies) {
+      result.textContent = 'Task text dismissed. Nothing was saved. Ask again for a new draft.';
+    }
+    pendingCopies.clear();
+    toggle.setAttribute('aria-expanded', 'false');
+    doc.body.classList.remove('ask-open');
+    onClose?.();
+    if (focus) toggle.focus();
+  }
   function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); onOpen?.(); refresh(); q.focus(); loadSources(); }
   toggle.addEventListener('click', () => (panel.hidden ? open() : close()));
 
@@ -226,6 +249,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
 
   // ---------- the agent's turn: every step as it happens, then the answer, its label and cost, Replay and Export ----------
   async function runAgent(question, { greeting = false } = {}) {
+    showCopyNotice(false);
     agentInstance = agentInstance || agent.create();
     const steps = el('ol', { class: 'ask-steps small muted' });
     const text = el('p', { class: 'ask-text' }, '…');
@@ -282,13 +306,15 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       result.textContent = text;
       if (p.kind === 'task' && doc.activeElement === button) result.focus();
     }
-    const signal = agent.proposalSignal?.(p);
+    const signal = p.kind === 'task' ? agent.taskCopySignal?.(p) : null;
+    const dismissed = () => signal && !pendingCopies.has(result);
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
+      if (signal) pendingCopies.add(result);
       if (p.kind === 'task') taskResult(confirm, 'Preparing task text…');
       confirm.disabled = true; later.disabled = true;
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
-        if (signal?.aborted) return;
+        if (dismissed()) return;
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
         else if (r?.copy && p.kind === 'task') {
@@ -299,12 +325,18 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
         else result.textContent = 'Not written.';
-      } catch (e) { result.textContent = 'Not written: ' + e.message; }
+      } catch (e) {
+        if (!dismissed()) result.textContent = 'Not written: ' + e.message;
+      } finally {
+        pendingCopies.delete(result);
+      }
     } }, 'Confirm');
     const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { taskResult(later, 'Left as it was.'); confirm.disabled = true; later.disabled = true; } }, 'Not now');
     box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
     if (signal) {
       const expire = () => {
+        showCopyNotice(false);
+        pendingCopies.delete(result);
         confirm.disabled = later.disabled = true;
         box.replaceChildren(el('p', { role: 'status', class: 'ask-earlier' },
           'Earlier proposal · Nothing was written. Check the refreshed tasks and ask again for a new draft.'));
