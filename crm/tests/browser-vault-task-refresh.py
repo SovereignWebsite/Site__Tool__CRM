@@ -1,0 +1,166 @@
+"""Playwright test of a built viewer or a VoV loader with sibling crm-ui/.
+Run python3 browser-vault-task-refresh.py path/to/index.html. No live services.
+"""
+import json
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+source = Path(sys.argv[1]).resolve()
+observe = '--observe' in sys.argv
+mock = """
+window.mode = 'normal'
+window.askAgain = true
+window.sg = {
+  app: {writable:false},
+  vfs: {
+    list: async () => {
+      if (mode==='listing') throw Error('offline')
+      const paths=['manifest.json','crm/tasks/t-0042.json','crm/tasks/t-0043.json']
+      if (mode==='changed') paths.push('crm/tasks/org-task0001.json')
+      if (mode==='nested') paths.push('crm/tasks/t-0042/evidence/note.json','board/tasks/t-0043/extra.json')
+      return paths.map(path=>({path}))
+    },
+    readText: async path => {
+      if (mode==='held') await window.gate
+      if (path==='manifest.json') return JSON.stringify({schema:'crm.vault/1',name:'Orchard',synthetic:true,owner:'Design',confidential:false})
+      if (path.includes('/evidence/') || path.endsWith('extra.json')) return '{"label":"Evidence"}'
+      const first=path.includes('0042')
+      if (mode==='both' || (mode==='one' && first)) throw Error('offline')
+      if (mode==='bad' && first) return '{'
+      return JSON.stringify({schema:'crm.task/1',id:path.split('/').pop().slice(0,-5),
+        title:first?'Offer two pilot dates':'Check agenda',stage:'working',
+        owner:mode==='noOwner' && first?'':'Dev',updated_at:'2026-12-16T09:05:00Z'})
+    }
+  },
+  llm: {
+    models:async()=>[], available:async()=>({ok:true}),
+    chat:async ({messages})=>{
+      if (window.pause) await window.pause
+      const content=askAgain ? {tool:'draft_board_item',args:{title:'Synthetic review',owner:'Dev'},why:'Test'} : {answer:'Finished'}
+      askAgain=!askAgain
+      return {content:JSON.stringify(content)}
+    }
+  }
+}
+"""
+if source.parent.name == 'loader':
+    folder = source.parent.parent / 'crm-ui'
+    for suffix, tag in [('Css', 'style'), ('Js', 'script')]:
+        name = 'app.' + suffix.lower()
+        mock += f"""
+sg.load{suffix}=async path=>{{
+  if (path!=='subvaults/crm-ui/{name}') throw Error('Unexpected path')
+  const el=document.createElement('{tag}')
+  el.textContent={json.dumps((folder / name).read_text())}
+  document.head.append(el)
+}}
+"""
+
+def press(selector, key='Enter'):
+    p.locator(selector).last.focus()
+    p.keyboard.press(key)
+
+def toggle():
+    press('#ask-toggle' if p.is_hidden('#ask') else '.ask-head button')
+
+def ask(delay=False):
+    if p.is_hidden('#ask'):
+        toggle()
+    q = p.locator('#ask-q')
+    if not p.is_checked('#ask-agent'):
+        press('#ask-agent','Space')
+    q.fill('Draft a task for review')
+    press('#ask-go')
+    if not delay:
+        finished()
+
+def finished():
+    p.locator('.ask-agent-turn .ask-text').last.filter(has_text='Finished').wait_for(state='attached')
+
+def refresh(mode):
+    if p.is_visible('#ask'):
+        toggle()
+    p.evaluate('m=>window.mode=m',mode)
+    press('.task-panel button')
+    if mode!='held':
+        p.locator('.task-panel button:enabled').wait_for()
+
+def check(case, ok):
+    print(width, case, 'PASS' if ok else 'FAIL', flush=True)
+    if not observe:
+        assert ok, case
+
+def confirm():
+    press('.ask-confirm')
+    assert 'org-task0002.json' in p.locator('.ask-copy').last.inner_text()
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+    print('Chromium', b.version)
+    for width in (390,1366,320):
+        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted'):
+            p = b.new_page(viewport=dict(width=width,height=844))
+            p.set_default_timeout(3000)
+            p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
+            errors = []
+            p.on('pageerror',lambda e:errors.append(str(e)))
+            p.add_init_script(mock + ("mode='one'" if case=='recover' else ''))
+            p.goto(source.as_uri())
+            p.wait_for_selector('#task-status')
+            if source.parent.name=='loader':
+                assert p.evaluate('window.__crmUiFrom')=='subvaults/crm-ui/'
+            cards = p.locator('.ask-proposal')
+            copies = p.locator('.ask-copy')
+            status = p.locator('#task-status')
+            if case=='delayed':
+                p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
+            ask(case=='delayed')
+            if case in ('held','interrupted'):
+                p.evaluate('window.gate=new Promise(r=>window.resume=r);void 0')
+            refresh('held' if case=='interrupted' else 'changed' if case in ('delayed','recover') else case)
+            if case=='delayed':
+                p.evaluate('window.release()')
+                toggle()
+                finished()
+                check(case,cards.count()==0)
+            elif case in ('recover','changed'):
+                ask()
+                ok = cards.count() > 0 and 'org-task0002.json' in cards.last.inner_text()
+                check(case,ok)
+                if ok:
+                    confirm()
+                    refresh('one')
+                    if not observe:
+                        assert not copies.count()
+            elif case=='nested':
+                check(case,'2 open tasks' in status.inner_text() and p.evaluate('V.tasks.length')==2)
+            else:
+                if case=='interrupted':
+                    press('nav button[data-view=overview]')
+                    p.evaluate('window.resume()')
+                toggle()
+                if p.locator('.ask-confirm:enabled').count():
+                    press('.ask-confirm:enabled')
+                ask()
+                ok = not copies.count() and cards.count()==1 and not p.locator('.ask-confirm:enabled').count()
+                check(case,ok and (case=='held' or 'unavailable' in status.inner_text()))
+                if not observe:
+                    assert 'Earlier' in cards.first.inner_text()
+                    assert p.is_visible('#ask-task-state')
+                    p.keyboard.press('Escape')
+                    assert p.evaluate('document.activeElement.id')=='ask-toggle'
+                    p.keyboard.press('Enter')
+                    assert p.evaluate('document.activeElement.id')=='ask-q'
+                    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#ask").scrollWidth<=document.querySelector("#ask").clientWidth')
+                    if case=='one' and os.getenv('CAPTURE'):
+                        cards.first.screenshot(path=f'earlier-{width}.png')
+                    if case=='held':
+                        p.evaluate('window.resume()')
+                    refresh('changed')
+                    ask()
+                    assert not p.is_visible('#ask-task-state')
+                    confirm()
+            assert not errors, errors
+            p.close()

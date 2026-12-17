@@ -113,10 +113,15 @@ with sync_playwright() as pw:
                 key('Refresh tasks')
                 p.locator('.task-panel button:disabled').wait_for()
                 p.locator('nav button[data-view="overview"]').click()
-                rows.first.focus()
+                # A discarded read cannot restore an earlier task total or take focus.
+                retry = p.locator('.task-panel button')
+                retry.focus()
                 p.evaluate('window.resume()')
                 p.wait_for_function('document.readyState==="complete"')
-                assert rows.first.evaluate('(e)=>document.activeElement===e')
+                assert retry.evaluate('(e)=>document.activeElement===e')
+                verify('interrupted')
+                refresh('normal')
+                verify('normal')
             assert not errors,errors
             print(width,initial,'PASS',flush=True)
             p.close()

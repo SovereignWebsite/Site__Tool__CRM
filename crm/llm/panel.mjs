@@ -276,10 +276,12 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   function proposalBlock(p) {
     const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' }, el('strong', {}, 'Proposed, not done: '), p.path ? `a change to ${p.path}` : 'a change'), el('pre', { class: 'ask-context' }, p.words || ''));
     const result = el('p', { class: 'small' });
+    const signal = agent.proposalSignal?.(p);
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
       confirm.disabled = true; later.disabled = true;
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
+        if (signal?.aborted) return;
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
@@ -288,6 +290,15 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     } }, 'Confirm');
     const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { confirm.disabled = true; later.disabled = true; result.textContent = 'Left as it was.'; } }, 'Not now');
     box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
+    if (signal) {
+      const expire = () => {
+        confirm.disabled = later.disabled = true;
+        box.replaceChildren(el('p', { role: 'status', class: 'ask-earlier' },
+          'Earlier proposal · Nothing was written. Check the refreshed tasks and ask again for a new draft.'));
+      };
+      if (signal.aborted) expire();
+      else signal.addEventListener('abort', expire, { once: true });
+    }
     return box;
   }
   // Replay: the session's log again, one step per press, calling nothing.

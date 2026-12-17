@@ -82,7 +82,11 @@ header{position:relative}
 .ask-who{background:var(--chip);padding:6px 8px;border-radius:6px}
 .ask-context{background:var(--chip);padding:8px;border-radius:6px;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .ask-form textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-.ask-buttons{display:flex;gap:8px;margin-top:6px}
+.ask-proposal{overflow-wrap:anywhere}
+.ask-earlier{background:var(--warn-bg);color:var(--warn);border-left:3px solid currentColor;padding:10px 12px}
+.ask .ask-proposal button,.ask-head button,.ask-toggle,#ask-go{min-height:44px}
+.ask :focus-visible,.ask-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ask-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .ask-answers{list-style:none;padding:0}.ask-answers li{border-top:1px solid var(--line);padding:8px 0}
 .ask-q{font-weight:600;margin:0 0 4px}.ask-text{white-space:pre-wrap;margin:0 0 4px}.ask-label{margin:0 0 4px}
 .ask-voice select{font:inherit;max-width:100%}
@@ -549,7 +553,11 @@ function render() {
 }
 
 // Task totals describe the listed files only. A skipped or unreadable file is not an empty queue.
-const taskFile = path => /^(crm|board)\/tasks\/.+\.json$/.test(path);
+const taskFile = path => /^(crm|board)\/tasks\/[^/]+\.json$/.test(path);
+// The model reads JSON recursively. Keep nested evidence out of its task input.
+const taskAttachment = path => /^(crm|board)\/tasks\/[^/]+\//.test(path);
+let taskLoad;
+const proposalSources = new WeakMap();
 let taskIssues = 0;
 function taskReadIssues(list, files) {
   const seen = new Set();
@@ -559,8 +567,7 @@ function taskReadIssues(list, files) {
     const match = /^(?:crm|board)\/tasks\/([^/]+)\.json$/.exec(path);
     try {
       const t = JSON.parse(files[path]);
-      if (!match || t?.schema !== 'crm.task/1' || t.id !== match[1] || seen.has(t.id) ||
-          (!(t.deleted && typeof t.deleted === 'object') && !CRM.TASK_STAGES.some(stage => stage.id === t.stage))) issues++;
+      if (t?.schema !== 'crm.task/1' || t.id !== match[1] || seen.has(t.id)) issues++;
       else seen.add(t.id);
     } catch { issues++; }
   }
@@ -575,7 +582,7 @@ function taskPanel() {
   panel.append(h('div', { class: 'task-head' }, h('h2', { id: 'task-heading' }, 'Open tasks'), refresh), status, list);
   if (taskIssues) {
     status.className = 'msg warn';
-    status.textContent = taskIssues < 0 ? 'Task total unavailable. Check the connection and refresh again.' :
+    status.textContent = taskIssues < 0 ? 'Task total unavailable. The read did not finish. Refresh to try again.' :
       'Task total unavailable. ' + (taskIssues === 1 ? 'One file needs review.' : taskIssues + ' files need review.') + ' Refresh to try again.';
   } else {
     const tasks = CRM.taskBoard(V, NOW).filter(t => t.open);
@@ -611,10 +618,10 @@ function taskPanel() {
       }
     } catch {
       if (!refresh.isConnected) return;
-      taskIssues = -1;
+      pauseTasks();
       if (selected) panel.dataset.restore = selected;
       status.className = 'msg warn';
-      status.textContent = 'Task total unavailable. Check the connection and refresh again.';
+      status.textContent = 'Task total unavailable. The read did not finish. Refresh to try again.';
       refresh.disabled = false;
       refresh.focus();
     }
@@ -780,7 +787,22 @@ function filesTable(rows) {
 let RAWTEXT = {};
 function setSub(t) { document.getElementById('sub').textContent = t; }
 function ready() { try { window.parent && window.parent !== window && window.parent.postMessage({ type: 'sg-app-ready' }, '*'); } catch (e) {} }
+function updateTaskNotice() {
+  const notice = document.getElementById('ask-task-state');
+  if (!notice) return;
+  notice.hidden = !taskIssues;
+  notice.className = 'ask-earlier';
+  notice.textContent = taskIssues ? 'Task proposals paused. Refresh tasks on Overview before asking for a draft.' : '';
+}
+function pauseTasks() {
+  taskLoad?.abort();
+  taskLoad = null;
+  taskIssues = -1;
+  updateTaskNotice();
+}
 async function start(trigger) {
+  // Invalidate on intent, even if the next list fails or navigation interrupts it.
+  pauseTasks();
   let files, listing;
   if (hasSg()) {
     if (!trigger) setSub('Listing the vault…');
@@ -794,9 +816,14 @@ async function start(trigger) {
     listing = Object.keys(files).map((path) => ({ path, size: files[path].length }));
   }
   if (trigger && !trigger.isConnected) return false;
-  const issues = hasSg() ? taskReadIssues(listing, files) : 0;
-  const model = CRM.readVault(Object.fromEntries(Object.entries(files).filter(([path, t]) =>
-    t != null && !(issues && taskFile(path)))));
+  let issues = hasSg() ? taskReadIssues(listing, files) : 0;
+  const records = Object.entries(files).filter(([path, t]) => t != null && !taskAttachment(path));
+  const withoutTasks = () => CRM.readVault(Object.fromEntries(records.filter(([path]) => !taskFile(path))));
+  let model = issues ? withoutTasks() : CRM.readVault(Object.fromEntries(records));
+  if (hasSg() && !issues) {
+    issues = model.tasks.filter(t => CRM.checkTask(model, t).length).length;
+    if (issues) model = withoutTasks();
+  }
   ALL = listing;
   RAWTEXT = files;
   taskIssues = issues;
@@ -812,6 +839,7 @@ async function start(trigger) {
   document.getElementById('about').hidden = true;
   if (typeof m.about === 'string' && m.about.trim()) { const ab = document.getElementById('about'); ab.textContent = unsecret(m.about.trim()).slice(0, 200); ab.hidden = false; }
   setSub([m.owner ? 'Owner: ' + m.owner : '', `${V.people.length} people, ${V.orgs.length} companies, ${V.leads.length} leads`, hasSg() ? (sg.app && sg.app.writable === false ? 'read-only view' : '') : ''].filter(Boolean).join(' · '));
+  if (!issues) taskLoad = new AbortController();
   render();
   if (!trigger) ready();
 }
@@ -836,6 +864,13 @@ const AGENT_TOOLS = (() => {
 })();
 (() => {
   let mounted = null;
+  const drawer = document.getElementById('ask');
+  drawer.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      event.preventDefault();
+      mounted?.close({ focus: true });
+    }
+  });
   const mount = () => {
     const inVault = hasSg() && window.sg.llm && typeof window.sg.llm.chat === 'function';
     const provider = inVault ? LLM.sgVault(window.sg) : LLM.chromeLocal();
@@ -848,23 +883,53 @@ const AGENT_TOOLS = (() => {
     const agent = inVault ? {
       describe: AGENT.describeEvent,
       greet: 'Say hello to me in one or two sentences, and name the one or two things in this CRM that most need me today. Use crm_summary first.',
-      create: () => {
-        const hide = LLM.unsecret, cap = (t) => AGENT.capText(t), owner = (V && V.manifest && V.manifest.owner) || '';
-        const tools = [
-          ...AGENT_TOOLS.makeReadTools({ v: V, crm: CRM, now: NOW, hide, cap }),
-          ...AGENT_TOOLS.makeBrowserTools({ getPageText: () => JSON.stringify(LLM.redact(window.__crmView || {})), hide, cap }),
-          // Proposes a board item (crm.task/1); written nowhere: Confirm shows the text to add by hand.
-          ...(taskIssues ? [] : AGENT_TOOLS.makeTaskTools({ v: V, crm: CRM, owner, by: `${owner || 'The person'} via cl-1.crm.llm browser agent`, hide, now: () => NOW })),
-        ];
-        return AGENT.createAgent({ provider, tools, person: owner, gate: () => LLM.confidentialGate(window.__crmView || {}, provider).refuse });
+      create: () => AGENT.createAgent({
+        provider,
+        gate: () => LLM.confidentialGate(window.__crmView || {}, provider).refuse,
+        turnContext: () => {
+          const hide = LLM.unsecret, cap = t => AGENT.capText(t), owner = V?.manifest?.owner || '';
+          const signal = taskLoad?.signal;
+          const tools = [
+            ...AGENT_TOOLS.makeReadTools({ v: V, crm: CRM, now: NOW, hide, cap }),
+            ...AGENT_TOOLS.makeBrowserTools({ getPageText: () => JSON.stringify(LLM.redact(window.__crmView || {})), hide, cap }),
+          ];
+          if (signal) {
+            const by = `${owner || 'The person'} via cl-1.crm.llm browser agent`;
+            for (const tool of AGENT_TOOLS.makeTaskTools({ v: V, crm: CRM, owner, by, hide, now: () => NOW })) {
+              tools.push({ ...tool, async run(...args) {
+                const retry = 'Task data changed. Check the refreshed tasks and ask again.';
+                if (signal.aborted) return retry;
+                const result = await tool.run(...args);
+                if (signal.aborted) return retry;
+                if (result?.proposal) proposalSources.set(result.proposal, signal);
+                return result;
+              } });
+            }
+          }
+          return { tools, person: owner };
+        },
+      }),
+      proposalSignal: p => proposalSources.get(p),
+      // No write grant. Only offer copy text for the same completed task read.
+      onConfirm: async p => {
+        if (p.kind === 'task' && (!taskLoad || proposalSources.get(p) !== taskLoad.signal))
+          return { message: 'Earlier proposal. Check the refreshed tasks and ask again.' };
+        return { copy: `${p.path || ''}\n${JSON.stringify(p.after || p, null, 2)}` };
       },
-      // No write grant yet: Confirm shows the exact text to add by hand (cl-1.crm.vault-app's conditions apply once there is one).
-      onConfirm: async (p) => ({ copy: `${p.path || ''}\n${JSON.stringify(p.after || p, null, 2)}` }),
     } : null;
     return ASK_PANEL.mountAsk({ llm: LLM, provider, usage, agent, getView: () => window.__crmView,
       noModelHint: inVault ? '' : 'Outside a vault, only a model built into the browser can be used. Open this vault in SG/Vault to ask a model through OpenRouter.' });
   };
-  window.addEventListener('crm:view', () => { if (!mounted) mounted = mount(); if (mounted) mounted.refresh(); });
+  window.addEventListener('crm:view', () => {
+    if (!mounted) {
+      mounted = mount();
+      if (mounted && hasSg() && window.sg.llm?.chat) {
+        drawer.querySelector('.ask-form').before(h('p', { id: 'ask-task-state', role: 'status' }));
+      }
+    }
+    updateTaskNotice();
+    mounted?.refresh();
+  });
 })();
 // ---------- end of the Ask panel ----------
 start().catch((e) => { document.getElementById('main').replaceChildren(h('div', { class: 'msg bad' }, 'Could not read the vault: ' + (e && e.message || e))); setSub(''); ready(); });
