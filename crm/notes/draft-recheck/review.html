@@ -20,11 +20,15 @@ select {font:inherit; color:inherit; background:white; border:1px solid #748e89;
 #notice:not(:empty) {margin-top:16px; padding:12px 16px; background:#f8e9bf}
 .empty {border-left:5px solid #007568; max-width:640px; margin-top:20px}
 .empty h2 {margin-top:0}
-#demo {display:block; margin-top:12px; font-size:14px}
+#demo {display:flex; align-items:end; gap:12px; flex-wrap:wrap; margin-top:16px; font-size:14px}
+#demo label {display:grid; gap:4px; min-width:0}
+#demo select {width:100%}
+#demo button {font-size:14px}
+#demo small {flex-basis:100%}
 #demo[hidden] {display:none}
 </style>
 <header><strong>◩ Daybook</strong><small id="source"></small></header>
-<label id="demo">Simulated source at next check
+<div id="demo"><label>Simulated source at next check
 <select>
 <option>Orchard · original</option>
 <option>Harbour · same IDs</option>
@@ -32,8 +36,13 @@ select {font:inherit; color:inherit; background:white; border:1px solid #748e89;
 <option>Offline</option>
 <option>Orchard · partial list</option>
 <option>Orchard · confirmed empty</option>
+<option>Orchard · missing page</option>
+<option>Orchard · confirmed single task</option>
 <option>Orchard · edited agenda (still r4)</option>
 </select></label>
+<button type="button" id="restart" aria-describedby="reset-note">Restart preview</button>
+<small id="reset-note">Restart with the selected source to clear local read marks.</small>
+</div>
 <nav aria-label="Views"></nav><div role="status" id="notice"></div><main tabindex="-1"></main>
 <footer>Synthetic preview · Read marks reset on reload. No remote save or send. Independent verification unavailable.</footer>
 <script type="application/json" id="example">{
@@ -122,37 +131,46 @@ demo.hidden = !!host
 // Only the simulator supplies completeness. Never store this hint in a task.
 class IncompleteList extends Error {}
 
+// These two standalone examples share an inventory defined before any read.
+// Real datasets cannot inherit the demo inventory from a previous response.
+const example = JSON.parse(document.querySelector('#example').textContent)
+const examplePaths = Object.keys(example.files).filter(path => path.startsWith('crm/tasks/'))
+function matchesExample(dataset, paths) {
+  return [example.dataset, 'Harbour'].includes(dataset) &&
+    paths.size === examplePaths.length && examplePaths.every(path => paths.has(path))
+}
+
 async function snapshot() {
   const fresh = await readSource()
   if (!text(fresh?.dataset) || !Array.isArray(fresh.links) || !fresh.files ||
-      typeof fresh.files !== 'object' || Array.isArray(fresh.files) || fresh.complete === false)
+      typeof fresh.files !== 'object' || Array.isArray(fresh.files) ||
+      (fresh.complete !== undefined && fresh.complete !== true))
     throw new IncompleteList()
 
   const paths = new Set()
   for (const [path, task] of Object.entries(fresh.files)) {
-    if (!path.startsWith('crm/tasks/') || !path.endsWith('.json')) continue
-    if (task?.schema !== 'crm.task/1' || !text(task.id) || path !== 'crm/tasks/'+task.id+'.json')
+    if (!/^crm\/tasks\/[^/]+\.json$/.test(path)) {
+      if (task?.schema === 'crm.task/1') throw new IncompleteList()
+      continue
+    }
+    if (task?.schema !== 'crm.task/1' ||
+        ![task.id,task.stage,task.owner,task.updated_at].every(text) ||
+        path !== 'crm/tasks/'+task.id+'.json')
       throw new IncompleteList()
     paths.add(path)
   }
-  // The original two-task fixtures have no completeness flag. Detect missing
-  // linked records, and require explicit confirmation for an empty list or
-  // disappearing tasks. Other partial reads still need a host guarantee.
   if (fresh.links.some(link => !paths.has('crm/tasks/'+link?.task+'.json')))
     throw new IncompleteList()
   if (fresh.complete !== true) {
-    if (![...paths].some(path => !['done','parked'].includes(fresh.files[path].stage)))
-      throw new IncompleteList()
-    if (data?.dataset === fresh.dataset && Object.entries(data.files).some(
-        ([path, task]) => task?.schema === 'crm.task/1' && !paths.has(path)))
-      throw new IncompleteList()
+    const hasOpenTask = [...paths].some(path => !['done','parked'].includes(fresh.files[path].stage))
+    if (!hasOpenTask || !matchesExample(fresh.dataset, paths)) throw new IncompleteList()
   }
   return fresh
 }
 
 async function readSource() {
   if (host) return structuredClone(await host.snapshot())
-  const copy = JSON.parse(document.querySelector('#example').textContent)
+  const copy = structuredClone(example)
   const agenda = copy.links[1]
   switch (demo.querySelector('select').selectedIndex) {
     case 1:
@@ -170,6 +188,14 @@ async function readSource() {
     case 5:
       return {dataset:copy.dataset, files:{}, links:[], complete:true}
     case 6:
+    case 7: {
+      const removed = copy.links.shift()
+      delete copy.files['crm/tasks/'+removed.task+'.json']
+      delete copy.files[removed.draft]
+      if (demo.querySelector('select').selectedIndex === 7) copy.complete = true
+      break
+    }
+    case 8:
       copy.files[agenda.draft] = 'Can we move the review to Friday?'
       break
   }
@@ -250,10 +276,11 @@ function recover(selected, reason, returnTo) {
     el('h1','Draft hidden'), el('p', reason + ' Your read marks haven’t changed.'),
     el('p','Refresh the list and check the owner and source before inspecting again.'), retry)
     : el('article', el('h1','Tasks unavailable'),
-      el('p','Check your connection and refresh to see your tasks.'), retry))
+      el('p','Refresh to check the full list before opening a task.'), retry))
   main.firstChild.className = 'warning'
-  main.focus()
   scrollTo(0,0)
+  if (task) main.focus()
+  else retry.focus()
 }
 
 function detail(t,l) {
@@ -284,6 +311,7 @@ function detail(t,l) {
       el('p','Task updated '+t.updated_at),el('small',l.draft+' · '+l.revision))))
   })
 }
+function taskCount(n) { return n === 1 ? '1 open task' : n+' open tasks' }
 function show(v){
  notice.textContent=''
  view=v
@@ -302,8 +330,8 @@ function show(v){
    scrollTo(0,0)
    return
  }
- main.append(box('line',el('span',tasks.length+' open tasks'),btn(names.length+(names.length===1?' person':' people'),()=>show('Contacts'))),grid)
- if(v==='Contacts')for(const name of names)grid.append(el('article',el('h2',name),el('p',tasks.filter(t=>resolve(t)?.person===name).length+' open tasks')))
+ main.append(box('line',el('span',taskCount(tasks.length)),btn(names.length+(names.length===1?' person':' people'),()=>show('Contacts'))),grid)
+ if(v==='Contacts')for(const name of names)grid.append(el('article',el('h2',name),el('p',taskCount(tasks.filter(t=>resolve(t)?.person===name).length))))
  else {
  const groups=new Map()
  for(const t of tasks){
@@ -343,11 +371,20 @@ async function start(event) {
   try {
     const fresh = await snapshot()
     if (!trigger || trigger.isConnected) render(fresh)
-  } catch {
+  } catch (error) {
     if (trigger && !trigger.isConnected) return
-    notice.textContent = 'Task count unavailable. Refresh to check the full list.'
+    notice.textContent = error instanceof IncompleteList
+      ? 'Task count unavailable. The source has not confirmed the full list.'
+      : 'Task count unavailable. Check your connection and try again.'
     recover()
   }
+}
+if (!host) document.querySelector('#restart').onclick = () => {
+  read.clear()
+  data = undefined
+  view = 'Today'
+  document.querySelector('#source').textContent = ''
+  start()
 }
 start()
 </script></html>
