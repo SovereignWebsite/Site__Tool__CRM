@@ -38,7 +38,7 @@ window.sg = {
     models:async()=>[], available:async()=>({ok:true}),
     chat:async ({messages})=>{
       if (window.pause) await window.pause
-      const content=askAgain ? {tool:'draft_board_item',args:{title:window.second?'Second draft':'Synthetic review',owner:'Dev'},why:'Test'} : {answer:'Finished'}
+      const content=askAgain ? {tool:'draft_board_item',args:{title:window.second?'Second draft':'Synthetic review',next_step:window.step||'',owner:'Dev'},why:'Test'} : {answer:'Finished'}
       askAgain=!askAgain
       return {content:JSON.stringify(content)}
     }
@@ -102,14 +102,15 @@ def confirm():
         assert 'Task not saved' in result.inner_text()
         p.keyboard.press('Tab')
         assert copy.evaluate('e=>document.activeElement===e')
-        assert copy.get_attribute('aria-label') == 'Task path and draft JSON · Synthetic review'
+        assert 'Draft ' in copy.get_attribute('aria-label')
+        assert copy.get_attribute('aria-label').endswith(' · Synthetic review')
         assert json.loads(copy.inner_text().split('\n', 1)[1])['title'] == 'Synthetic review'
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed'):
+        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle'):
             p = b.new_page(viewport=dict(width=width,height=844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -126,6 +127,48 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
+            if case == 'sameTitle' and not observe:
+                for step in ('Check dates', 'Send agenda', 'Reserve room'):
+                    p.evaluate('s => window.step = s', step)
+                    ask()
+                # Confirm in reverse order. Dismiss the unfinished first card.
+                for index in (3, 2, 1):
+                    cards.nth(index).locator('.ask-confirm').press('Enter')
+                before = copies.all_text_contents()
+                p.evaluate('''() => {
+                    document.querySelector('.ask-confirm').click()
+                    document.querySelector('.ask-head button').click()
+                }''')
+                p.keyboard.press('Enter')
+                choices = p.locator('.ask-copy-choices button')
+                assert choices.count() == 3
+                for i, step in enumerate(('Reserve room', 'Send agenda', 'Check dates')):
+                    p.locator('#ask-q').focus()
+                    for _ in range(i + 1):
+                        p.keyboard.press('Tab')
+                    if i == 2:
+                        assert p.evaluate('document.activeElement.tagName') == 'SUMMARY'
+                        p.keyboard.press('Enter')
+                        p.keyboard.press('Tab')
+                    assert choices.nth(i).evaluate('e => e === document.activeElement')
+                    assert step in choices.nth(i).inner_text()
+                    p.keyboard.press('Enter')
+                    target = copies.nth(2 - i)
+                    assert target.evaluate('e => e === document.activeElement')
+                    assert step in target.get_attribute('aria-label')
+                    assert f'Draft {4 - i} ' in target.get_attribute('aria-label')
+                    assert target.text_content() == before[2 - i]
+                    p.keyboard.press('Tab')
+                    assert p.evaluate("document.activeElement.matches('.ask-back-to-drafts')")
+                    p.keyboard.press('Enter')
+                    assert choices.nth(i).evaluate('e => e === document.activeElement')
+                refresh('one')
+                assert not copies.count() and not choices.count()
+                assert not p.locator('.ask-back-to-drafts').count()
+                assert not errors, errors
+                check(case, True)
+                p.close()
+                continue
             if case == 'mixed' and not observe:
                 # Prepare two cards. Finish the second, then close in the same
                 # turn as the first confirmation, before its callback resolves.

@@ -84,7 +84,11 @@ header{position:relative}
 .ask-form textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .ask-proposal{overflow-wrap:anywhere}
 .ask-earlier{overflow-wrap:anywhere;background:var(--warn-bg);color:var(--warn);border-left:3px solid currentColor;padding:10px 12px}
-.ask .ask-proposal button,.ask-head button,.ask-toggle,#ask-go,#ask-review-copy{min-height:44px}
+.ask .ask-proposal button,.ask-head button,.ask-toggle,#ask-go{min-height:44px}
+.ask-copy-choices{min-width:0;max-width:100%}
+.ask .ask-copy-choices button,.ask-copy-choices summary{display:block;width:100%;min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.ask-copy-choices summary{display:list-item;padding:10px 0;cursor:pointer}
+.ask-copy-choices button+button,.ask-copy-choices details{margin-top:8px}
 .ask :focus-visible,.ask-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .ask-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .ask-answers{list-style:none;padding:0}.ask-answers li{border-top:1px solid var(--line);padding:8px 0}
