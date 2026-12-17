@@ -198,6 +198,50 @@ def check_listing(case, startup=False):
     print(width,case,'hidden, status, retry, focus, sibling unread, agenda read PASS')
 
 
+def check_first_load(dataset, case):
+    p.add_init_script('window.source = ' + json.dumps({**fixture,'dataset':dataset}) +
+                      ';window.mode = '+json.dumps(case)+"""
+    window.syntheticParent = {snapshot:async()=>{
+        const d=structuredClone(source)
+        if (mode==='omitted' || mode==='single') {
+            const link=d.links.shift()
+            delete d.files['crm/tasks/'+link.task+'.json']
+            delete d.files[link.draft]
+        }
+        if (mode==='complete' || mode==='single') d.complete=true
+        if (mode==='partial') d.complete=false
+        return d
+    }}""")
+    p.goto(page.as_uri())
+    p.wait_for_selector('article')
+    blocked = case in ('omitted','partial') or (dataset=='Meadow' and case=='unknown')
+    retry=p.get_by_role('button',name='Refresh tasks')
+    if case=='omitted' and dataset=='Orchard':
+        p.screenshot(path=f'first-{width}.png',full_page=True)
+    if blocked:
+        assert retry.count() == 1
+        assert 'unavailable' in p.inner_text('#notice').lower()
+        assert p.get_attribute('#notice','role')=='status'
+        assert 'open tasks' not in p.inner_text('main')
+        assert not p.locator('.paper,[id^="open-t-"]').count()
+        assert retry.evaluate('b=>b===document.activeElement')
+        p.evaluate("mode='complete'")
+        go('Refresh tasks')
+    ids=['t-0043'] if case=='single' else ['t-0042','t-0043']
+    assert p.locator('i').all_inner_texts()==['Unread']*len(ids)
+    expected = '1 open task' if case == 'single' else '2 open tasks'
+    assert expected in p.inner_text('main').splitlines()
+    for task in ids:
+        go('Open '+task)
+        assert task in p.inner_text('main')
+        go('Inspect draft')
+        link=next(x for x in fixture['links'] if x['task']==task)
+        assert p.inner_text('.paper')==fixture['files'][link['draft']]
+        go('← Back')
+        go('← Back')
+        assert p.evaluate('document.activeElement.id')=='open-'+task
+    print(width,dataset,case,'opened',*ids,'PASS')
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', browser.version)
@@ -208,6 +252,12 @@ with sync_playwright() as pw:
             cases += [('stable', 'mark', v) for v in ['Today', 'Board', 'Organisation']]
             cases += [('delay', a, 'Today') for a in ['inspect', 'mark']]
         if not baseline:
+            for dataset in ('Orchard', 'Meadow'):
+                for scenario in ('omitted', 'unknown', 'partial', 'single', 'complete'):
+                    p = browser.new_page(viewport=dict(width=width, height=844 if width == 390 else 900))
+                    p.set_default_timeout(2500)
+                    check_first_load(dataset, scenario)
+                    p.close()
             for case in ('failed','no files','complete empty','no evidence','one missing','partial','startup'):
                 p = browser.new_page(viewport=dict(width=width, height=844 if width == 390 else 900))
                 p.set_default_timeout(2400)
