@@ -717,8 +717,9 @@ function todayPage(query = '') {
   // A vault with no companies yet starts with Add your first contact (org-task0088 (b)), in Next for you's place.
   const empty = MODE === 'vault' && canEdit() && !CV().orgs.length;
   return `<h1>Today</h1>${empty ? CV_.firstContactCard() : demoMemberOn() ? demoNextPane() : nextPane()}
-  ${MODE === 'demo' && !demoMemberOn() && !welcomeHidden() ? `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
-    <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
+  ${MODE === 'demo' && !demoMemberOn() && !welcomeHidden() && !todaySeen() ? (TODAY_FIRST = true, `<section class="welcome" aria-label="Two ways in"><p><strong>You are in the demo:</strong> every company and person here is made up.</p>
+    <p class="welcome-ways"><a class="button" href="#/me">Open my invitation</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>`)
+    : MODE === 'demo' && !demoMemberOn() ? '<p class="welcome-line small">Invited? <a href="#/me">Open my invitation</a></p>' : ''}
   <p id="for-you-note" hidden></p>
   ${(() => { const nt = notifyNow(); const l = nt ? NT.todayLine(nt.list, nt.seen) : ''; return l ? `<p class="notify-today">${l}</p>` : ''; })()}
   ${FU.taggedLine(V, myPersonId())}
@@ -2361,7 +2362,7 @@ function drawVaultHead(page = null, query = '') {
   }
   if (!V) return;
   const name = MODE === 'demo' ? 'Demo CRM' : VAULT_NAME, warns = MODE === 'demo' ? [] : crmWarnings(V);
-  el.hidden = false;
+  el.hidden = false; el.classList.toggle('vh-demo', MODE === 'demo'); // PR #3 item 2: the strip says demo; the band need not shout it
   // The vault's name only (org-task0064, crm-ux-033): its id and owner are under Show the record on the welcome.
   el.classList.add('vhead');
   // F6 (Dinis, 15 Dec 2026: "I don't see a link to open the vault in a new window ... I want to open the vault directly"): the
@@ -2376,11 +2377,26 @@ function drawVaultHead(page = null, query = '') {
 // demo vault"). Hidden for this browser once dismissed.
 const WELCOME_KEY = 'crm.welcome.hidden';
 const welcomeHidden = () => { try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch { return false; } };
+// PR #3 item 2 (the ChatGPT team's design review): the full welcome on the first visit to the demo's Today only; once this
+// browser has left that Today, one quiet line keeps the way in for invited members, and the decision leads the page.
+const TODAY_SEEN = 'crm.today.seen';
+let TODAY_FIRST = false;
+const todaySeen = () => { try { return localStorage.getItem(TODAY_SEEN) === '1'; } catch { return false; } };
+function leaveFirstToday() { if (!TODAY_FIRST) return; TODAY_FIRST = false; try { localStorage.setItem(TODAY_SEEN, '1'); } catch {} }
+window.addEventListener('pagehide', leaveFirstToday);
 
 // The dashboard at the top of Today: what needs you, the numbers, what changed, what has gone quiet.
 const WHY_TEXT = AV.WHY_TEXT;
 // Needs you lists only what Next for you and After that do not already show (cl-1.crm.design, walk 09: Today repeated
 // its items); todayPage draws Next for you first, so QUEUE is this page's.
+// PR #3 item 2: Needs you's heading says what its count covers ("1 follow-up and 1 draft waiting for Owner A"), so it does
+// not read as the total of Next for you as well.
+function needsScope(list, who) {
+  const W = { overdue: ['overdue step', 'overdue steps'], 'follow-up': ['follow-up', 'follow-ups'], draft: ['draft waiting', 'drafts waiting'], soon: ['step coming up', 'steps coming up'] };
+  const n = {}; for (const r of list) { const k = W[r.why?.[0]] ? r.why[0] : 'soon'; n[k] = (n[k] || 0) + 1; }
+  const parts = Object.keys(W).filter((k) => n[k]).map((k) => `${n[k]} ${W[k][n[k] === 1 ? 0 : 1]}`);
+  return `${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0]} for ${who}`;
+}
 function dashboardPanel({ quiet = false } = {}) {
   const d = dashboard(CV(), NOW, { me: me() }), s = d.stats;
   const inNext = new Set(QUEUE.slice(0, 3).map((x) => x.id)), all = d.needsYou.length;
@@ -2392,7 +2408,7 @@ function dashboardPanel({ quiet = false } = {}) {
   const when = agoWords;
   return `<section class="dash" aria-label="Dashboard">
   <div class="dash-you">
-    <h2>${me() ? `Needs you, ${esc(me())}` : 'Needs you'}${d.needsYou.length ? ` <span class="count">${d.needsYou.length}</span>` : ''}</h2>
+    <h2>${me() && d.needsYou.length ? esc(needsScope(d.needsYou, me())) : me() ? `Needs you, ${esc(me())}` : 'Needs you'}</h2>
     ${!me() ? `<p class="muted">Set your name (top right) to see what is yours.</p>` : !d.needsYou.length && all && !ro.length ? '<p class="muted">Everything that needs you is in Next for you, above.</p>' : d.needsYou.length ? `<ol class="need">${d.needsYou.map((r) => `<li class="need-${esc(r.why[0])}"><span class="badge">${esc(WHY_TEXT[r.why[0]])}</span> <a href="#/company/${esc(r.org)}">${esc(r.name)}</a>${r.next_step ? `<span class="muted"> · ${esc(r.next_step)}</span>` : ''}${r.next_step_due ? ` <span class="small ${r.overdue ? 'warn' : 'muted'}">(${r.overdue ? 'overdue since' : 'due'} ${shortDay(r.next_step_due)})</span>` : ''}</li>`).join('')}</ol>` : ro.length ? '' : `<p class="muted">Nothing of yours needs anything now.</p>`}
     ${RO.strip(ro, { canEdit: canEdit(), now: NOW, heading: 'h3' })}
   </div>
@@ -2651,7 +2667,9 @@ async function route() {
     history.replaceState(null, '', location.hash.replace(/([?&])(feedback|from|fromname)=[^&]*/g, '$1').replace(/[?&]+$/, '').replace(/\?&+/, '?').replace(/&&+/g, '&'));
     FBD.adminPage(fromPath).then((from) => openFeedback(null, from));
   }
-  $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you'));
+  if ((page || 'today') !== 'today') leaveFirstToday();
+  // PR #3 item 2: on Today, Next for you leads the main column at every width (the side column stays for other pages).
+  $('#main').classList.toggle('has-nfy', !!$('#main > .next-for-you') && (page || 'today') !== 'today');
   document.body.classList.toggle('setup', page === 'me' && MODE === 'demo');
   drawMenu(page); drawVaultHead(page, query); const trail = knownPage(page) ? stepTrail(page || 'today', id, query) : readTrail(); drawTrail(FV.isTopPage(page) || !knownPage(page) ? [] : trail); // recorded on top pages, drawn below them
   if (page === 'open') wireOpen();

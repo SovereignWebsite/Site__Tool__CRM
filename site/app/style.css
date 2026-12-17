@@ -899,3 +899,9 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .d-opts-then { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
 .d-opts-then li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .grid td.owner, .filters a { white-space: nowrap; }
+
+/* PR #3 item 2 (the ChatGPT team's design review): in the demo the yellow strip says so; the vault band is one quiet line,
+   and the invitation after the first visit is a line too. */
+.vaulthead.vh-demo { padding-block: 4px; }
+.vaulthead.vh-demo .vh-name { font-size: 18px; font-family: inherit; font-weight: 600; color: var(--muted); }
+.welcome-line { margin: 4px 0 12px; }

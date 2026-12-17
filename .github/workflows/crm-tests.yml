@@ -79,7 +79,7 @@ jobs:
           node crm/vault-app/build.mjs vov
           node crm/tests/browser-vault-app-vov.cjs
           # Added 16 Dec 2026 (cl-2.crm.dev): the pages built on 15 and 16 Dec, and the walks the Today "Loading..." bug broke.
-          for t in recent-words routes ux firstvisit tasks-board vault-page task-evidence person-more vault-app-link gmail-inbox vault-menu changes-page person search vault-cache ask-agent ask-public ask-notes board-items agent-view design-fixes admin-drawers send reach-out home-nav vault-kept about-page page-feedback phone-menu demo-story board-scan; do
+          for t in recent-words routes ux firstvisit tasks-board vault-page task-evidence person-more vault-app-link gmail-inbox vault-menu changes-page person search vault-cache ask-agent ask-public ask-notes board-items agent-view design-fixes admin-drawers send reach-out home-nav vault-kept about-page page-feedback phone-menu demo-story board-scan today-order; do
             echo "== browser-$t"
             node "crm/tests/browser-$t.cjs" "$RUNNER_TEMP/shots/$t"
           done
