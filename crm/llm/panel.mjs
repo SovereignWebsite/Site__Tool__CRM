@@ -275,20 +275,33 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   // the page's onConfirm allows (today: show the exact text to copy, until the vault grants a write).
   function proposalBlock(p) {
     const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' }, el('strong', {}, 'Proposed, not done: '), p.path ? `a change to ${p.path}` : 'a change'), el('pre', { class: 'ask-context' }, p.words || ''));
-    const result = el('p', { class: 'small' });
+    // Disabling a focused button can drop focus onto the document. Move it
+    // before awaiting the task result, so a late reply never takes focus back.
+    const result = el('p', { class: 'small ask-result', tabindex: p.kind === 'task' ? '-1' : null });
+    function taskResult(button, text) {
+      result.textContent = text;
+      if (p.kind === 'task' && doc.activeElement === button) result.focus();
+    }
     const signal = agent.proposalSignal?.(p);
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
+      if (p.kind === 'task') taskResult(confirm, 'Preparing task text…');
       confirm.disabled = true; later.disabled = true;
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
         if (signal?.aborted) return;
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
+        else if (r?.copy && p.kind === 'task') {
+          result.textContent = 'Task not saved. Before adding the draft below, check its ID in crm/tasks and board/tasks.';
+          box.append(el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
+            'aria-label': 'Task path and draft JSON' }, r.copy));
+          if (doc.activeElement === result) result.scrollIntoView?.({ block: 'center' });
+        }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
         else result.textContent = 'Not written.';
       } catch (e) { result.textContent = 'Not written: ' + e.message; }
     } }, 'Confirm');
-    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { confirm.disabled = true; later.disabled = true; result.textContent = 'Left as it was.'; } }, 'Not now');
+    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { taskResult(later, 'Left as it was.'); confirm.disabled = true; later.disabled = true; } }, 'Not now');
     box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
     if (signal) {
       const expire = () => {

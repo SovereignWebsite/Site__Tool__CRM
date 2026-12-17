@@ -94,7 +94,16 @@ def check(case, ok):
 
 def confirm():
     press('.ask-confirm')
-    assert 'org-task0002.json' in p.locator('.ask-copy').last.inner_text()
+    copy = p.locator('.ask-copy').last
+    assert 'org-task0002.json' in copy.inner_text()
+    if not observe:
+        result = p.locator('.ask-result').last
+        assert result.evaluate('e=>document.activeElement===e')
+        assert 'Task not saved' in result.inner_text()
+        p.keyboard.press('Tab')
+        assert copy.evaluate('e=>document.activeElement===e')
+        assert copy.get_attribute('aria-label') == 'Task path and draft JSON'
+        assert json.loads(copy.inner_text().split('\n', 1)[1])['title'] == 'Synthetic review'
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
@@ -117,6 +126,10 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
+            if case == 'nested' and not observe:
+                press('.ask-proposal .quiet')
+                assert p.locator('.ask-result').last.evaluate('e=>document.activeElement===e')
+                assert not copies.count()
             if case in ('held','interrupted'):
                 p.evaluate('window.gate=new Promise(r=>window.resume=r);void 0')
             refresh('held' if case=='interrupted' else 'changed' if case in ('delayed','recover') else case)
