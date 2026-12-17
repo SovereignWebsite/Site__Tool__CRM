@@ -5,6 +5,7 @@
 //   node crm/scripts/build-site.mjs && NODE_PATH=<folder with @axe-core/playwright@4.10.1>/node_modules:<playwright's node_modules> node crm/tests/browser-person.cjs
 // Made-up people only. By cl-2.crm.llm-dev@dinis gen 11, 15 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { go, settle, textIs, waitFor } = require('./lib/go.cjs'); // eval-free waits (CSP); go() waits past index.html's placeholder h1
 let AxeBuilder; try { ({ AxeBuilder } = require('@axe-core/playwright')); } catch { console.log('NOT RUN: @axe-core/playwright@4.10.1 is not on NODE_PATH'); process.exit(2); }
 const fs = require('fs'), path = require('path');
 const { spawn } = require('child_process');
@@ -43,9 +44,9 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       await p.route('**/demo/twin.json', async (route) => {
         const res = await route.fetch(), b = await res.json();
         b.files = { ...b.files, ...DAYS, 'people/p01.json': JSON.stringify({ ...JSON.parse(b.files['people/p01.json']), email_basis: { text: 'Made-up: asked us to write', by: 'Made-up Owner', at: '2026-11-20T10:00:00Z' } }) };
-        await route.fulfill({ response: res, body: JSON.stringify(b), headers: { ...res.headers(), 'content-type': 'application/json' } });
+        await route.fulfill({ response: res, body: JSON.stringify(b), headers: { ...Object.fromEntries(Object.entries(res.headers()).filter(([k]) => !/^(content-length|content-encoding|transfer-encoding)$/i.test(k))), 'content-type': 'application/json' } });
       });
-      await p.goto(`${ORIGIN}/#/person/ana-a`); await p.waitForSelector('#main h1');
+      await go(p, `${ORIGIN}/#/person/ana-a`); await textIs(p, '#main h1', /^Ana Example$/); await settle(p, '.captured-day h3');
       check(tag, 'the page names them', (await p.locator('#main h1').textContent()) === 'Ana Example');
       const h2s = await p.locator('#main h2').allTextContents();
       check(tag, 'What we captured comes first', h2s[0] === 'What we captured', JSON.stringify(h2s));
@@ -75,29 +76,29 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'the missing badge photo and the false picture are said plainly', JSON.stringify(got.notes) === JSON.stringify(['It is not in the vault.', 'It is not a picture we show (png, jpeg, webp or gif).']), JSON.stringify(got.notes));
       check(tag, 'the count is said', got.status.startsWith('1 of 3 pictures shown'), got.status);
       const a = await axeIds(p); check(tag, 'axe: nothing in #main', !a.length, a.join(', '));
-      await p.goto(`${ORIGIN}/#/event/days-2026-12-09/ana-a`); await p.waitForSelector('#main h1');
-      await p.click('text=Everything we captured about them'); await p.waitForFunction(() => location.hash === '#/person/ana-a');
+      await go(p, `${ORIGIN}/#/event/days-2026-12-09/ana-a`);
+      await p.click('text=Everything we captured about them'); await waitFor(p, () => location.hash === '#/person/ana-a'); await textIs(p, '#main h1', /^Ana Example$/);
       check(tag, 'the event person page links to it', (await p.locator('#main h1').textContent()) === 'Ana Example');
-      await p.goto(`${ORIGIN}/#/contacts`); await p.waitForSelector('#main table');
+      await go(p, `${ORIGIN}/#/contacts`); await settle(p, '#main table');
       const first = p.locator('#main table tbody tr td:first-child a').first(), href = await first.getAttribute('href'), name = await first.textContent();
-      await first.click(); const opened = await p.waitForFunction((n) => document.querySelector('#main h1')?.textContent === n && /^#\/person\//.test(location.hash), name, { timeout: 5000 }).then(() => true, () => false);
+      await first.click(); const opened = await waitFor(p, (n) => document.querySelector('#main h1')?.textContent === n && /^#\/person\//.test(location.hash), name, { timeout: 5000 }).then(() => true, () => false);
       check(tag, 'a Contacts name opens their page', /^#\/person\//.test(href) && opened, href);
-      await p.goto(`${ORIGIN}/#/contacts`); await p.waitForSelector('#main table');
+      await go(p, `${ORIGIN}/#/contacts`); await settle(p, '#main table');
       const co = await p.locator('#main table tbody tr td:nth-child(2) a').first().getAttribute('href');
-      await p.goto(`${ORIGIN}/${co}`); await p.waitForSelector('#main h1');
+      await go(p, `${ORIGIN}/${co}`);
       check(tag, 'a company page links its people to their pages (P3)', await p.locator('#main a[href^="#/person/"]').count() > 0, co);
       // E2: What changed links its words; a thread page shows who and when, never the text.
-      await p.goto(`${ORIGIN}/#/today`); await p.waitForSelector('#main h1');
+      await go(p, `${ORIGIN}/#/today`);
       const recentLinks = await p.locator('ol.recent li a[href^="#/person/"], ol.recent li a[href^="#/outbox#"]').count();
       check(tag, 'E2: What changed lines link to the person or the open email', recentLinks > 0, String(recentLinks));
-      await p.goto(`${ORIGIN}/#/thread/t-001`); await p.waitForSelector('#main h1');
+      await go(p, `${ORIGIN}/#/thread/t-001`);
       const th = await p.locator('#main').textContent();
       check(tag, 'E2: a thread page names it, links the person, shows no mail text', (await p.locator('#main h1').textContent()) === 'Slides for Monday' && await p.locator('#main a[href="#/person/p01"]').count() === 1 && !/Best wishes/.test(th), th.slice(0, 160));
       const ax2 = await axeIds(p); check(tag, 'E2: axe on the thread page', !ax2.length, ax2.join(', '));
       // E1: write to them from their page, up to the confirm step (the demo writes nothing).
-      await p.goto(`${ORIGIN}/#/person/p02`); await p.waitForSelector('#main h1');
+      await go(p, `${ORIGIN}/#/person/p02`);
       check(tag, 'E1: no basis, no form, and it says where to record one', await p.locator('#write-email').count() === 0 && /No basis for email is recorded for them yet/.test(await p.locator('#main').textContent()));
-      await p.goto(`${ORIGIN}/#/person/p01`); await p.waitForSelector('#main h1');
+      await go(p, `${ORIGIN}/#/person/p01`);
       // E: beside the form, a Gmail draft in Sovereign Mail (its own site, new tab, no opener or referrer), To after '#' only.
       const wm = await p.$eval('#write-in-mail', (x) => ({ href: x.getAttribute('href'), target: x.target, rel: x.rel })).catch(() => null);
       check(tag, 'E: Write to them offers a Gmail draft in Sovereign Mail with To after #', !!wm && /^https:\/\/gmail\.google\.tool\.sovereignweb\.site\/app\/draft\/#to=[^?#]+(@|%40)[^?#]+$/.test(wm.href) && wm.target === '_blank' && wm.rel === 'noopener noreferrer', JSON.stringify(wm));
@@ -107,10 +108,10 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'E1: Write to them reaches the confirm step with one new Outbox draft', /(Write this email to the Outbox|Reached before: write this email anyway)\?/.test(pend) && /This file will be written/.test(pend), pend.slice(0, 200));
       const ax = await axeIds(p); check(tag, 'E1: axe on the open form and confirm step', !ax.length, ax.join(', '));
       // S3: the day's list links each person to their page.
-      await p.goto(`${ORIGIN}/#/debriefs/2026-12-10`); await p.waitForSelector('#main h1');
-      await p.click('a[href="#/person/ana-a"]'); await p.waitForFunction(() => location.hash === '#/person/ana-a' && document.querySelector('#main h1')?.textContent === 'Ana Example', null, { timeout: 5000 }).catch(() => {});
+      await go(p, `${ORIGIN}/#/debriefs/2026-12-10`);
+      await p.click('a[href="#/person/ana-a"]'); await waitFor(p, () => location.hash === '#/person/ana-a' && document.querySelector('#main h1')?.textContent === 'Ana Example', null, { timeout: 5000 }).catch(() => {});
       check(tag, 'S3: the day\'s list opens a person\'s page', (await p.evaluate(() => location.hash)) === '#/person/ana-a');
-      await p.goto(`${ORIGIN}/#/person/nobody-here`); await p.waitForSelector('#main h1');
+      await go(p, `${ORIGIN}/#/person/nobody-here`);
       check(tag, 'an unknown id says Not found', (await p.locator('#main h1').textContent()) === 'Not found');
       check(tag, 'nothing writes', !writes.length, writes.join(', '));
       check(tag, 'no page errors', !errors.length, errors.join(' | '));
