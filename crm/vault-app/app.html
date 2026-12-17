@@ -92,6 +92,15 @@ header{position:relative}
 .ask-replay{border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
 .ask-export{max-height:200px}
 /* ---------- end of the Ask panel's CSS ---------- */
+.task-panel{margin-top:16px;overflow-wrap:anywhere}
+.task-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.task-head h2,.task-panel p{margin:0}
+.task-panel p{margin:8px 0 12px}
+.task-head button,.task-list summary{min-height:44px;font:600 15px/1.45 system-ui;cursor:pointer;padding:10px 12px}
+.task-head button{border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:var(--panel)}
+.task-list summary{border-top:1px solid var(--line);color:var(--accent)}
+.task-panel :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.task-panel :is(summary,button){scroll-margin-block:32vh}
 </style>
 </head>
 <body>
@@ -539,6 +548,80 @@ function render() {
   publishView(route);
 }
 
+// Task totals describe the listed files only. A skipped or unreadable file is not an empty queue.
+const taskFile = path => /^(crm|board)\/tasks\/.+\.json$/.test(path);
+let taskIssues = 0;
+function taskReadIssues(list, files) {
+  const seen = new Set();
+  let issues = 0;
+  for (const { path } of list) {
+    if (!taskFile(path)) continue;
+    const match = /^(?:crm|board)\/tasks\/([^/]+)\.json$/.exec(path);
+    try {
+      const t = JSON.parse(files[path]);
+      if (!match || t?.schema !== 'crm.task/1' || t.id !== match[1] || seen.has(t.id) ||
+          (!(t.deleted && typeof t.deleted === 'object') && !CRM.TASK_STAGES.some(stage => stage.id === t.stage))) issues++;
+      else seen.add(t.id);
+    } catch { issues++; }
+  }
+  return issues;
+}
+
+function taskPanel() {
+  const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
+  const status = h('p', { role: 'status', id: 'task-status' });
+  const list = h('div', { class: 'task-list' });
+  const refresh = h('button', { type: 'button', 'aria-describedby': 'task-status' }, 'Refresh tasks');
+  panel.append(h('div', { class: 'task-head' }, h('h2', { id: 'task-heading' }, 'Open tasks'), refresh), status, list);
+  if (taskIssues) {
+    status.className = 'msg warn';
+    status.textContent = taskIssues < 0 ? 'Task total unavailable. Check the connection and refresh again.' :
+      'Task total unavailable. ' + (taskIssues === 1 ? 'One file needs review.' : taskIssues + ' files need review.') + ' Refresh to try again.';
+  } else {
+    const tasks = CRM.taskBoard(V, NOW).filter(t => t.open);
+    status.textContent = tasks.length === 1 ? '1 open task in the listed files.' : tasks.length + ' open tasks in the listed files.';
+    for (const task of tasks) {
+      const path = V.board_paths.tasks.get(task.id);
+      const row = h('details', { 'data-path': path },
+        h('summary', { 'aria-describedby': 'task-status' }, unsecret(task.title || task.id)),
+        kv([['Owner', unsecret(task.owner || 'Unassigned')], ['Stage', unsecret(task.stage)],
+          ['Waiting on', unsecret(task.waiting_on || '')],
+          ['Next step', unsecret(task.next_step || 'No next step recorded')], ['Updated', unsecret(when(task.updated_at))],
+          ['Source', unsecret(path)]]));
+      row.addEventListener('toggle', () => {
+        if (row.open) for (const other of list.children) if (row !== other) other.open = false;
+      });
+      list.append(row);
+    }
+  }
+  refresh.addEventListener('click', async () => {
+    const selected = list.querySelector('details[open]')?.dataset.path || panel.dataset.restore;
+    refresh.disabled = true;
+    list.replaceChildren();
+    status.textContent = 'Reading the vault again…';
+    try {
+      if (await start(refresh) === false) return;
+      const next = document.querySelector('.task-panel');
+      if (!next) return;
+      const row = Array.from(next.querySelectorAll('details')).find(el => el.dataset.path === selected);
+      if (row) row.querySelector('summary').focus();
+      else {
+        if (selected && taskIssues) next.dataset.restore = selected;
+        next.querySelector('button').focus();
+      }
+    } catch {
+      if (!refresh.isConnected) return;
+      taskIssues = -1;
+      if (selected) panel.dataset.restore = selected;
+      status.className = 'msg warn';
+      status.textContent = 'Task total unavailable. Check the connection and refresh again.';
+      refresh.disabled = false;
+      refresh.focus();
+    }
+  });
+  return panel;
+}
+
 // ---------- viewers ----------
 const VIEW_FNS = {
   overview() {
@@ -548,7 +631,9 @@ const VIEW_FNS = {
     return h('div', {},
       DEMO_MODE ? h('div', { class: 'msg warn' }, 'Opened outside a vault: this is a made-up demo. Open the vault in SG/Vault to see its own records.') : null,
       ERRORS.length ? h('div', { class: 'msg warn' }, `${ERRORS.length} check${ERRORS.length === 1 ? '' : 's'} did not pass. `, link('See them', () => go({ view: 'checks' }))) : null,
+      taskIssues && hasSg() ? taskPanel() : null,
       h('div', { class: 'grid' }, counts),
+      !taskIssues && hasSg() ? taskPanel() : null,
       h('h3', {}, 'Manifest'),
       V.manifest ? h('div', { class: 'card' }, kv([['Schema', m.schema], ['Name', m.name], ['About', m.about], ['Owner', m.owner], ['Menu', Array.isArray(m.sections) ? CRM.sectionsFor(m).map((x) => x.title).join(', ') : 'the default'], ['Made up', m.synthetic === true ? 'yes' : m.synthetic === false ? 'no' : ''], ['Real people', m.real_people == null ? '' : m.real_people ? 'yes' : 'no'], ['Confidential', m.confidential == null ? '' : m.confidential ? 'yes' : 'no'], ['Created', when(m.created_at)], ['Created by', m.created_by], ['Mail twin', m.twin || 'none'], ...Object.entries(m).filter(([k, x]) => !known.includes(k) && typeof x !== 'object').map(([k, x]) => [k, x])]), raw(m, 'Raw manifest'))
         : h('p', { class: 'msg warn' }, 'This vault has no manifest.json, so nothing marks it as a CRM vault.'),
@@ -695,22 +780,28 @@ function filesTable(rows) {
 let RAWTEXT = {};
 function setSub(t) { document.getElementById('sub').textContent = t; }
 function ready() { try { window.parent && window.parent !== window && window.parent.postMessage({ type: 'sg-app-ready' }, '*'); } catch (e) {} }
-async function start() {
-  let files;
+async function start(trigger) {
+  let files, listing;
   if (hasSg()) {
-    setSub('Listing the vault…');
-    ALL = await listAll();
-    const paths = ALL.filter((f) => wanted(f.path) && !(f.size != null && f.size > 5 * 1024 * 1024)).map((f) => f.path);
-    setSub(`Reading ${paths.length} records…`);
-    files = await readSome(paths, (d, n) => setSub(`Reading records… ${d} of ${n}`));
+    if (!trigger) setSub('Listing the vault…');
+    listing = await listAll();
+    const paths = listing.filter((f) => wanted(f.path) && !(f.size != null && f.size > 5 * 1024 * 1024)).map((f) => f.path);
+    if (!trigger) setSub(`Reading ${paths.length} records…`);
+    files = await readSome(paths, (d, n) => !trigger && setSub(`Reading records… ${d} of ${n}`));
   } else {
     DEMO_MODE = true;
     files = DEMO.files || {};
-    ALL = Object.keys(files).map((path) => ({ path, size: files[path].length }));
+    listing = Object.keys(files).map((path) => ({ path, size: files[path].length }));
   }
+  if (trigger && !trigger.isConnected) return false;
+  const issues = hasSg() ? taskReadIssues(listing, files) : 0;
+  const model = CRM.readVault(Object.fromEntries(Object.entries(files).filter(([path, t]) =>
+    t != null && !(issues && taskFile(path)))));
+  ALL = listing;
   RAWTEXT = files;
+  taskIssues = issues;
   FOLDERS = folders(ALL, 'people'); ORG_FOLDERS = folders(ALL, 'orgs');
-  V = CRM.readVault(Object.fromEntries(Object.entries(files).filter(([, t]) => t != null)));
+  V = model;
   // The same clock as the CRM site: a made-up vault's own generated_at, else now.
   NOW = V.manifest?.synthetic && V.manifest?.generated_at ? Date.parse(V.manifest.generated_at) : Date.now();
   try { ERRORS = [...CRM.checkCrm(V), ...CRM.crmWarnings(V).map((w) => 'Warning: ' + w)]; } catch (e) { ERRORS = ['checks could not run: ' + e.message]; }
@@ -718,10 +809,11 @@ async function start() {
   const name = m.name || (m.schema === 'crm.vault/1' ? 'CRM vault' : 'Vault');
   document.title = name;
   document.getElementById('title').replaceChildren(...[name, m.synthetic ? h('span', { class: 'badge warn' }, 'made up') : null, DEMO_MODE ? h('span', { class: 'badge warn' }, 'demo') : null, !V.manifest || !Object.hasOwn(CRM.VAULT_SCHEMAS, m.schema) ? h('span', { class: 'badge bad' }, 'not marked as a CRM vault') : null].filter(Boolean));
+  document.getElementById('about').hidden = true;
   if (typeof m.about === 'string' && m.about.trim()) { const ab = document.getElementById('about'); ab.textContent = unsecret(m.about.trim()).slice(0, 200); ab.hidden = false; }
   setSub([m.owner ? 'Owner: ' + m.owner : '', `${V.people.length} people, ${V.orgs.length} companies, ${V.leads.length} leads`, hasSg() ? (sg.app && sg.app.writable === false ? 'read-only view' : '') : ''].filter(Boolean).join(' · '));
   render();
-  ready();
+  if (!trigger) ready();
 }
 // ---------- Ask panel (cl-1.crm.llm): crm/llm/llm.mjs and crm/llm/panel.mjs, inlined at build time ----------
 // Reads only window.__crmView (what the current view shows, already redacted here; llm.mjs hides secrets again). In a vault
@@ -762,7 +854,7 @@ const AGENT_TOOLS = (() => {
           ...AGENT_TOOLS.makeReadTools({ v: V, crm: CRM, now: NOW, hide, cap }),
           ...AGENT_TOOLS.makeBrowserTools({ getPageText: () => JSON.stringify(LLM.redact(window.__crmView || {})), hide, cap }),
           // Proposes a board item (crm.task/1); written nowhere: Confirm shows the text to add by hand.
-          ...AGENT_TOOLS.makeTaskTools({ v: V, crm: CRM, owner, by: `${owner || 'The person'} via cl-1.crm.llm browser agent`, hide, now: () => NOW }),
+          ...(taskIssues ? [] : AGENT_TOOLS.makeTaskTools({ v: V, crm: CRM, owner, by: `${owner || 'The person'} via cl-1.crm.llm browser agent`, hide, now: () => NOW })),
         ];
         return AGENT.createAgent({ provider, tools, person: owner, gate: () => LLM.confidentialGate(window.__crmView || {}, provider).refuse });
       },
