@@ -58,3 +58,22 @@ test('Ask considers active and deleted IDs and direct filenames independently', 
   vault.tasks.push({ id: 'org-task9007199254740992' });
   assert.equal(nextTaskId(vault), 'org-task9007199254740993');
 });
+
+for (const folder of ['crm', 'board']) {
+  test(`A free ${folder} path can still have a competing task ID`, () => {
+    const files = { 'manifest.json': manifest(folder) };
+    const ask = (title) => proposeTask(crm.readVault(files), { title, owner: 'Dev' },
+      { crm, now: Date.parse(stamp(2).at) }).proposal;
+    const draft = ask('Check the agenda');
+    files['manifest.json'] = manifest(folder === 'crm' ? 'board' : 'crm');
+    const other = ask('Review dates');
+    files[other.path] = JSON.stringify(other.after);
+    assert.equal(Object.hasOwn(files, draft.path), false);
+    assert.equal(other.after.id, draft.after.id);
+    assert.match(draft.words, /Check the ID in crm\/tasks and board\/tasks/);
+    const fresh = ask(draft.after.title);
+    assert.equal(fresh.after.id, 'org-task0002');
+    assert.equal(fresh.after.title, draft.after.title);
+    assert.equal(files[other.path], JSON.stringify(other.after));
+  });
+}
