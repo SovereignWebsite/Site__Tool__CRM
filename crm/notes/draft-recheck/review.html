@@ -38,6 +38,12 @@ select {font:inherit; color:inherit; background:white; border:1px solid #748e89;
 <option>Orchard · confirmed empty</option>
 <option>Orchard · missing page</option>
 <option>Orchard · confirmed single task</option>
+<option>Orchard · revision changed during read</option>
+<option>Orchard · second page omitted</option>
+<option>Orchard · revision moved at final check</option>
+<option>Orchard · agenda link removed</option>
+<option>Orchard · drafts reassigned</option>
+<option>Orchard · links reordered</option>
 <option>Orchard · edited agenda (still r4)</option>
 </select></label>
 <button type="button" id="restart" aria-describedby="reset-note">Restart preview</button>
@@ -168,7 +174,99 @@ async function snapshot() {
   return fresh
 }
 
+// Offline adaptation of Dev round 12 (Site__Agent__CRM-ChatGPT 8547636).
+// Compare the associations that determine the displayed draft, not array order.
+class LinkConflict extends Error {}
+function checkLinks(first, last) {
+  if (!Array.isArray(last) || first.length !== last.length) throw new LinkConflict()
+  const tasks = new Map()
+  const drafts = new Set()
+  for (const link of first) {
+    if (!text(link?.task) || !text(link.draft) || !text(link.revision) ||
+        tasks.has(link.task) || drafts.has(link.draft)) throw new LinkConflict()
+    tasks.set(link.task, link)
+    drafts.add(link.draft)
+  }
+  for (const link of last) {
+    const before = tasks.get(link?.task)
+    if (!before || ['draft','revision','person','org','actor'].some(key => before[key] !== link[key]))
+      throw new LinkConflict()
+    tasks.delete(link.task)
+  }
+}
+
+async function inventorySnapshot(parent) {
+  const check = ok => { if (!ok) throw new Error('Inventory unavailable') }
+  const text = value => typeof value === 'string' && value.trim() !== ''
+  const count = value => Number.isSafeInteger(value) && value >= 0
+  const {dataset,revision,pages,total,links} = structuredClone(await parent.head())
+  check(text(dataset) && text(revision) && count(pages) && count(total))
+  check(pages <= total && (pages > 0 || total === 0) && Array.isArray(links))
+  const scope = Object.freeze({dataset,revision})
+  function bound(reply) {
+    check(reply?.dataset === dataset && reply.revision === revision)
+  }
+  const paths = new Set()
+  for (let index=0; index<pages; index++) {
+    const page = await parent.page(scope,index)
+    bound(page)
+    check(page.index === index && Array.isArray(page.paths) && page.paths.length > 0)
+    for (const path of page.paths) {
+      check(text(path) && !paths.has(path) && paths.size < total)
+      check(/^(crm\/tasks\/[a-z0-9_-]+\.json|people\/[a-zA-Z0-9_-]+\/drafts\/[a-zA-Z0-9_-]+\.(md|txt))$/.test(path))
+      paths.add(path)
+    }
+  }
+  check(paths.size === total)
+  const files = Object.create(null)
+  for (const path of paths) {
+    const file = await parent.read(scope,path)
+    bound(file)
+    check(file.path === path && file.value != null)
+    if (path.startsWith('crm/tasks/')) {
+      check(file.value.schema === 'crm.task/1' && path === 'crm/tasks/'+file.value.id+'.json')
+    } else check(text(file.value))
+    files[path] = structuredClone(file.value)
+  }
+  for (const link of links)
+    check(paths.has('crm/tasks/'+link?.task+'.json') && paths.has(link?.draft))
+  const final = await parent.head()
+  bound(final)
+  check(final.total === total && final.pages === pages)
+  checkLinks(links, final.links)
+  return {dataset,files,links,complete:true}
+}
+function simulate(copy,mode) {
+  const entries = Object.entries(copy.files)
+  const stamp = {dataset:copy.dataset,revision:'v1'}
+  const pages = Math.ceil(entries.length/2)
+  let heads = 0
+  return {
+    head:async()=>{
+      const links = structuredClone(copy.links)
+      const final = ++heads === 2
+      if (final && mode === 'missing') links.pop()
+      if (final && mode === 'swapped') {
+        const first = links[0].draft
+        links[0].draft = links[1].draft
+        links[1].draft = first
+      }
+      if (final && mode === 'reordered') links.reverse()
+      return {...stamp, links, total:entries.length, pages,
+        revision:final && mode==='moved'?'v2':'v1'}
+    },
+    page:async(scope,index)=>{
+      if(mode==='omitted' && index===1)return undefined
+      return {...stamp,index,paths:entries.slice(index*2,index*2+2).map(([path])=>path)}
+    },
+    read:async(scope,path)=>({
+      ...stamp,path,value:copy.files[path],
+      revision:mode==='mixed' && path===entries.at(-1)[0]?'v2':'v1'
+    })
+  }
+}
 async function readSource() {
+  if (host && 'head' in host) return inventorySnapshot(host)
   if (host) return structuredClone(await host.snapshot())
   const copy = structuredClone(example)
   const agenda = copy.links[1]
@@ -186,7 +284,7 @@ async function readSource() {
       copy.files = {}
       break
     case 5:
-      return {dataset:copy.dataset, files:{}, links:[], complete:true}
+      return inventorySnapshot(simulate({dataset:copy.dataset,files:{},links:[]}))
     case 6:
     case 7: {
       const removed = copy.links.shift()
@@ -195,11 +293,17 @@ async function readSource() {
       if (demo.querySelector('select').selectedIndex === 7) copy.complete = true
       break
     }
-    case 8:
+    case 8: return inventorySnapshot(simulate(copy,'mixed'))
+    case 9: return inventorySnapshot(simulate(copy,'omitted'))
+    case 10: return inventorySnapshot(simulate(copy,'moved'))
+    case 11: return inventorySnapshot(simulate(copy,'missing'))
+    case 12: return inventorySnapshot(simulate(copy,'swapped'))
+    case 13: return inventorySnapshot(simulate(copy,'reordered'))
+    case 14:
       copy.files[agenda.draft] = 'Can we move the review to Friday?'
       break
   }
-  return copy
+  return [4,6].includes(demo.querySelector('select').selectedIndex) ? copy : inventorySnapshot(simulate(copy))
 }
 
 // A late response must never change a different view or its read marks.
@@ -209,16 +313,18 @@ async function check(button, selected, resume, returnTo) {
   const paper = main.querySelector('.paper')
   if (paper) paper.hidden = true
   notice.textContent = 'Checking the source…'
-  let current, fresh
+  let current, fresh, failure
   try {
     fresh = await snapshot()
     current = reopen(fresh, selected)
-  } catch {}
+  } catch (error) { failure = error }
   if (!button.isConnected) return
   notice.textContent = ''
   button.disabled = false
   if (!current) {
-    const reason = !fresh ? 'The source is unavailable.' :
+    const reason = failure instanceof LinkConflict ?
+      'The task links changed during the check. We couldn’t confirm which draft belongs to this task.' :
+      !fresh ? 'The source is unavailable.' :
       fresh.dataset !== selected.dataset ? 'The active dataset changed.' :
       Array.isArray(fresh.links) && fresh.links.find(link => link?.task === selected.task.id)?.revision !== selected.link.revision ?
         'The draft revision changed or is missing.' :
@@ -263,24 +369,26 @@ function recover(selected, reason, returnTo) {
       }
     } catch (error) {
       if (!retry.isConnected) return
-      notice.textContent = error instanceof IncompleteList
+      notice.textContent = error instanceof LinkConflict
+        ? 'The links still disagree. Refresh tasks to check again.'
+        : error instanceof IncompleteList
         ? 'Task count unavailable. The list may be incomplete. Try refreshing again.'
         : 'Tasks unavailable. Reconnect and try again.'
       retry.disabled = false
       retry.focus()
     }
   }, 'primary')
+  if (task) notice.textContent = 'Draft hidden. Read marks unchanged. Choose Refresh tasks to retry.'
   retry.setAttribute('aria-describedby','notice')
   main.replaceChildren(task ? el('article',
-    el('small', dataset + ' · ' + task.id + ' · ' + link.revision),
-    el('h1','Draft hidden'), el('p', reason + ' Your read marks haven’t changed.'),
-    el('p','Refresh the list and check the owner and source before inspecting again.'), retry)
+    el('small', 'Last selection · ' + dataset + ' · ' + task.id + ' · ' + link.revision),
+    el('h1','Draft hidden'), el('p', reason),
+    el('p','Check the owner and source before opening the task again.'), retry)
     : el('article', el('h1','Tasks unavailable'),
       el('p','Refresh to check the full list before opening a task.'), retry))
   main.firstChild.className = 'warning'
   scrollTo(0,0)
-  if (task) main.focus()
-  else retry.focus()
+  retry.focus()
 }
 
 function detail(t,l) {
