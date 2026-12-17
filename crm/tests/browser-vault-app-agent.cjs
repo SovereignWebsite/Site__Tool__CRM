@@ -91,7 +91,7 @@ function mockVault(opts) {
     await p.fill('#ask-q', 'Put chasing Example Analytics on the board'); await p.click('#ask-go');
     await p.waitForSelector('.ask-proposal .ask-confirm');
     const words = await p.textContent('.ask-proposal pre');
-    check(tag, 'a board item is proposed in words', /^A new item on the board: org-task0001, "Chase Example Analytics"\.\nStage: Asked\. Owner: Owner A\.\nAbout: Example Analytics \(mock\)\./.test(words) && /Owner A via cl-1\.crm\.llm browser agent/.test(words));
+    check(tag, 'a board item is proposed in words', /^Chase Example Analytics\nStage: Asked\. Owner: Owner A\.\nSuggested ID org-task0001\.\nConfirm shows text to copy\. It does not save the task or reserve the ID\.\nCheck the path\. If taken, reload and ask again\.\n\nAbout: Example Analytics \(mock\)\./.test(words) && /Drafted by Owner A via cl-1\.crm\.llm browser agent/.test(words));
     await p.click('.ask-proposal .ask-confirm');
     await p.waitForSelector('.ask-proposal .ask-copy');
     const copy = await p.textContent('.ask-proposal .ask-copy');

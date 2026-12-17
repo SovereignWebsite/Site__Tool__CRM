@@ -81,7 +81,7 @@ const SCRIPT = [
     await p.fill('#ask-q', 'Put tidying the stages on the board'); await p.click('#ask-go');
     await p.waitForSelector('.ask-proposal .ask-confirm');
     const words = await p.textContent('.ask-proposal pre');
-    check(tag, 'a board item is proposed in words', /^A new item on the board: org-task\d{4}, "Tidy the stages on the board"\.\nStage: Asked\. Owner: Owner A\.\nNext step: List the stages in use\. Due 2026-12-05\./.test(words));
+    check(tag, 'a board item is proposed in words', /^Tidy the stages on the board\nStage: Asked\. Owner: Owner A\.\nSuggested ID org-task\d{4}\.\nConfirm shows text to copy\. It does not save the task or reserve the ID\.\nCheck the path\. If taken, reload and ask again\.\n\nNext step: List the stages in use\. Due 2026-12-05\./.test(words));
     const hash = await p.evaluate(() => location.hash);
     await p.click('.ask-proposal .ask-confirm');
     await p.waitForSelector('.ask-proposal .ask-copy');
