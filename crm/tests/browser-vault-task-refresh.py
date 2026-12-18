@@ -98,6 +98,30 @@ def resize_with_focus(control):
                 panel.scrollWidth <= panel.clientWidth + 1
         }'''), (width, control.get_attribute('class'), size)
 
+def check_short_drawer(copy):
+    # A fixed-height draft can retain focus while both outline edges are clipped.
+    # Follow a specific character within the JSON across height-only changes.
+    anchor = copy.evaluate_handle('''e => {
+        const text = e.firstChild, start = text.data.indexOf('W'.repeat(100))
+        if (start < 0) throw Error('Missing long draft')
+        const range = document.createRange()
+        range.setStart(text, start + 280)
+        range.setEnd(text, start + 281)
+        e.scrollTop += range.getBoundingClientRect().top - e.getBoundingClientRect().top - 36
+        return {range, top: e.scrollTop, y: range.getBoundingClientRect().top - e.getBoundingClientRect().top}
+    }''')
+    for height in (256, 249, 200, 480):
+        p.set_viewport_size(dict(width=width, height=height))
+        p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
+        assert copy.evaluate('''(e, a) => {
+            const r = e.getBoundingClientRect(), c = a.range.getBoundingClientRect()
+            return document.activeElement === e && r.top >= 5 && r.bottom <= innerHeight - 5 &&
+                getComputedStyle(e).outlineStyle !== 'none' && e.scrollWidth <= e.clientWidth + 1 &&
+                a.top > 0 && Math.abs(e.scrollTop - a.top) <= 1 && Math.abs(c.top - r.top - a.y) <= 1 &&
+                a.range.startContainer === e.firstChild && c.top >= r.top && c.bottom <= r.bottom
+        }''', anchor), (width, height)
+    anchor.dispose()
+
 def check(case, ok):
     print(width, case, 'PASS' if ok else 'FAIL', flush=True)
     if not observe:
@@ -205,6 +229,8 @@ with sync_playwright() as pw:
                     assert target.text_content() == before[2 - i]
                     # Cover both compact and expanded copies, including a grouped choice.
                     resize = case == 'oversize' and width < 600 and i in (0, 2)
+                    if case == 'oversize' and i in (0, 2):
+                        check_short_drawer(target)
                     if resize:
                         resize_with_focus(target)
                     p.keyboard.press('Tab')

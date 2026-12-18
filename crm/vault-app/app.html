@@ -81,6 +81,13 @@ header{position:relative}
 .ask-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.ask-head h2{margin:4px 0;font-size:18px}
 .ask-who{background:var(--chip);padding:6px 8px;border-radius:6px}
 .ask-context{background:var(--chip);padding:8px;border-radius:6px;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+/* Keep a long draft and its focus outline inside the drawer. The fallback
+   accounts for the fixed panel's 12px top and 24px bottom padding. */
+.ask-copy{max-height:min(240px,100vh - 36px)}
+@supports (container-type:size) and (height:1cqh){
+  .ask{container-type:size}
+  .ask-copy{max-height:min(240px,100cqh)}
+}
 .ask-form textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .ask-proposal{overflow-wrap:anywhere}
 .ask-earlier{overflow-wrap:anywhere;background:var(--warn-bg);color:var(--warn);border-left:3px solid currentColor;padding:10px 12px}
