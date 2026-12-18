@@ -110,6 +110,29 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   let draftNumber = 0;
   // Keep only redacted text for the lifetime of the corresponding copy.
   const draftInfo = new WeakMap();
+  // Adapted from Dev round 26. Follow the end only if this focused copy
+  // already overflowed and the reader was at its last line before shrinking.
+  function watchDraftEnd(copy) {
+    if (typeof ResizeObserver !== 'function') return;
+    const size = () => ({ width: copy.clientWidth, height: copy.clientHeight, total: copy.scrollHeight });
+    let previous = size();
+    const observer = new ResizeObserver(() => {
+      if (doc.activeElement !== copy || !copy.isConnected) {
+        observer.disconnect();
+        return;
+      }
+      const old = previous;
+      previous = size();
+      const end = old.total - old.height;
+      if (previous.height < old.height && previous.width === old.width && previous.total === old.total &&
+          end > 1 && Math.abs(copy.scrollTop - end) <= 1) {
+        copy.scrollTop = previous.total;
+      }
+      if (!draftObserver) copy.scrollIntoView?.({ block: 'nearest' });
+    });
+    observer.observe(copy);
+    copy.addEventListener('blur', () => observer.disconnect(), { once: true });
+  }
   const segmenter = typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
   function characters(text) {
@@ -481,6 +504,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
             const info = { number, title: compact(characters(clean(p.after?.title)), 42) || 'Task',
               step: clean(p.after?.next_step) };
             draftInfo.set(copy, info);
+            copy.addEventListener('focus', () => watchDraftEnd(copy));
             const label = draftLabel(info, compact(characters(info.step), 48));
             copy.setAttribute('data-draft-label', label);
             copy.setAttribute('aria-label', 'Task path and draft JSON · ' + label);

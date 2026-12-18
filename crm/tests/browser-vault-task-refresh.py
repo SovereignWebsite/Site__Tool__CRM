@@ -122,6 +122,31 @@ def check_short_drawer(copy):
         }''', anchor), (width, height)
     anchor.dispose()
 
+    # Shrinking at End should keep both the final field and closing brace
+    # readable. Home must release that position on the next shrink.
+    for key in ('End', 'Home'):
+        copy.evaluate('''e => {
+            window.draftScrolled = new Promise(resolve => {
+                e.addEventListener('scrollend', () => resolve(true), { once: true })
+                setTimeout(() => resolve(false), 3000)
+            })
+        }''')
+        p.keyboard.press(key)
+        assert p.evaluate('() => window.draftScrolled'), key
+        for height in (200, 480):
+            p.set_viewport_size(dict(width=width, height=height))
+            p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
+            assert copy.evaluate('''(e, key) => {
+                if (document.activeElement !== e) return false
+                if (key === 'Home') return e.scrollTop <= 1
+                const text = e.firstChild, start = text.data.lastIndexOf('"by": ')
+                if (start < 0 || Math.abs(e.scrollHeight - e.clientHeight - e.scrollTop) > 1) return false
+                const range = document.createRange(), box = e.getBoundingClientRect()
+                range.setStart(text, start)
+                range.setEnd(text, text.length)
+                return [...range.getClientRects()].every(r => r.top >= box.top - 1 && r.bottom <= box.bottom + 1)
+            }''', key), (width, height, key)
+
 def check(case, ok):
     print(width, case, 'PASS' if ok else 'FAIL', flush=True)
     if not observe:
