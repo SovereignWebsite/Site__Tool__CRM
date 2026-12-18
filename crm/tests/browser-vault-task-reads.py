@@ -66,18 +66,38 @@ def verify(mode):
 def check_menu_focus():
     # The manifest renames People and removes Decisions. Follow the view,
     # independent of its label and whether it is a card or a menu button.
-    for target, expected in (
-        ('nav [data-view=people]', 'nav [data-view=people]'),
-        ('nav [data-view=decisions]', 'nav [data-view=overview]'),
-        ('.grid .stat:last-child', '.grid .stat:last-child'),
-    ):
+    short = [dict(id='contacts', title='Directory'), dict(id='today', title='Start')]
+    card = '.grid .stat:last-child'
+    cases = [
+        ('nav [data-view=people]', 'nav [data-view=people]', short),
+        ('nav [data-view=decisions]', 'nav [data-view=overview]', short),
+        (card, card, short),
+    ]
+    # Just above both sticky breakpoints, a translated menu can hide the
+    # top of the card even when a centre hit test and focus still pass.
+    original = p.viewport_size
+    if width == 1366:
+        long_labels = [
+            {'id': 'contacts', 'title': 'Pessoas e contactos da organização'},
+            {'id': 'today', 'title': 'Resumo das atividades de hoje'},
+            {'id': 'board', 'title': 'Oportunidades comerciais em curso'},
+            {'id': 'hot', 'title': 'Oportunidades com prioridade elevada'},
+            {'id': 'follow-ups', 'title': 'Acompanhamento de pedidos pendentes'},
+            {'id': 'outbox', 'title': 'Mensagens a aguardar aprovação'},
+            {'id': 'inbox', 'title': 'Mensagens recebidas pela equipa'},
+            {'id': 'files', 'title': 'Ficheiros e documentos da organização'},
+        ]
+        cases.append((card, card, long_labels))
+    for target, expected, sections in cases:
+        if sections != short:
+            p.set_viewport_size(dict(width=701, height=501))
         key('Check agenda')
-        p.evaluate("""() => {
+        p.evaluate("""sections => {
             window.mode = 'late'
             window.gate = new Promise(resolve => window.resume = resolve)
             files['manifest.json'] = JSON.stringify({schema:'crm.vault/1',synthetic:true,
-                sections:[{id:'contacts',title:'Directory'},{id:'today',title:'Start'}]})
-        }""")
+                sections})
+        }""", sections)
         key('Refresh tasks')
         pending = p.locator('.task-panel button:disabled')
         pending.wait_for()
@@ -90,7 +110,7 @@ def check_menu_focus():
             raise AssertionError(target)
         p.evaluate('window.resume()')
         pending.wait_for(state='detached')
-        assert p.locator('nav button').first.inner_text().startswith('Directory')
+        assert p.locator('nav button').first.inner_text().startswith(sections[0]['title'])
         assert not p.locator('nav [data-view=decisions]').count()
         assert p.evaluate('''() => document.querySelector('#ask-toggle').getBoundingClientRect().bottom
             <= document.querySelector('#sub').getBoundingClientRect().top''')
@@ -98,8 +118,15 @@ def check_menu_focus():
             const r = e.getBoundingClientRect()
             return document.activeElement === e && r.height >= 44 &&
                 r.top >= 0 && r.bottom <= innerHeight &&
-                e.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2))
-        }"""), (width, target)
+                [r.top+1, r.top+r.height/2, r.bottom-1].every(y =>
+                    e.contains(document.elementFromPoint(r.x + r.width/2, y)))
+        }"""), (p.viewport_size, target)
+        if sections != short:
+            assert p.locator('nav').evaluate("""nav =>
+                getComputedStyle(nav).position === 'static' &&
+                document.documentElement.scrollWidth <= innerWidth
+            """)
+            p.set_viewport_size(original)
         p.evaluate("delete files['manifest.json']")
         refresh('normal')
 
