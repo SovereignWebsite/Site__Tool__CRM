@@ -96,6 +96,7 @@ def check_same_title():
     refresh('normal')
     verify('normal')
     assert selected.evaluate('e => document.activeElement === e && !e.parentElement.open')
+    assert 'different folder' not in status.inner_text()
     assert 't-0043' in rows.first.inner_text()  # Now first in the same stage by due date.
     p.evaluate('files => window.files = files', tasks)
     refresh('normal')
@@ -138,14 +139,29 @@ with sync_playwright() as pw:
                 assert not p.locator('.task-list details[open]').count()
                 p.keyboard.press('Enter')
                 assert 'Dev' in p.inner_text('.task-list')
+                refresh('one')
+                verify('one')
+                assert 'board/tasks' not in status.inner_text()
                 refresh('board')
                 verify('board')
+                if os.getenv('CAPTURE'):
+                    p.locator('.task-panel').screenshot(path=f'move-{width}.png')
+                assert 'different folder' in status.inner_text()
+                assert p.locator('.task-source').count()==1
+                assert 'board/tasks/t-0043.json' in rows.last.inner_text()
+                assert not p.locator('.task-list details[open]').count()
                 assert p.evaluate('document.activeElement.innerText')=='Refresh tasks'
-                key('Check agenda')
-                assert 'board/tasks/t-0043.json' in p.inner_text('.task-list')
+                p.keyboard.press('Tab')
+                p.keyboard.press('Tab')
+                assert rows.last.evaluate('e => document.activeElement === e')
+                p.keyboard.press('Enter')
+                assert p.locator('.task-list details[open] dd').last.inner_text()=='board/tasks/t-0043.json'
                 for mode in ('closed', 'deleted'):
                     refresh(mode)
                     verify(mode)
+                    assert not p.locator('.task-source').count()
+                    assert 'board/tasks' not in status.inner_text()
+                    assert ('no longer in the open task list' in status.inner_text()) == (mode=='closed')
                 refresh('normal')
                 verify('normal')
                 p.evaluate("mode='late'; window.gate=new Promise(resolve=>window.resume=resolve); void 0")
