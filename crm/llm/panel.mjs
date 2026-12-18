@@ -235,7 +235,6 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
             expanded = !expanded;
             expand.setAttribute('aria-expanded', String(expanded));
             expand.textContent = expanded ? 'Shorten next steps' : 'Show full next steps';
-            draftObserver?.disconnect();
             for (const [choice, detail] of details) {
               choice.removeAttribute('aria-describedby');
               detail.remove();
@@ -244,22 +243,25 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
             choices.forEach((choice, i) => {
               choice.textContent = 'Review ' + labelCopy(ready[i], i, expanded);
             });
-            if (expanded) {
-              fitSteps();
-              if (typeof ResizeObserver === 'function') {
-                draftObserver = new ResizeObserver(() => {
-                  fitSteps();
-                  const active = doc.activeElement;
-                  if (reviewCopy.contains(active)) active.scrollIntoView?.({ block: 'nearest' });
-                });
-                draftObserver.observe(panel);
-              }
-            }
+            if (expanded) fitSteps();
             if (doc.activeElement === expand) expand.scrollIntoView?.({ block: 'nearest' });
           } }, 'Show full next steps');
         reviewCopy.append(expand);
       }
       reviewCopy.hidden = false;
+      // Reflow can move the focused copy or return button off screen even
+      // when steps are compact. Keep the same focus and inner reading position.
+      if (typeof ResizeObserver === 'function') {
+        draftObserver = new ResizeObserver(() => {
+          if (!reviewCopy.contains(choices[0]) || panel.hidden) return;
+          fitSteps();
+          const active = doc.activeElement;
+          if (reviewCopy.contains(active) || ready.includes(active) || active === backToDrafts) {
+            active?.scrollIntoView?.({ block: 'nearest' });
+          }
+        });
+        draftObserver.observe(panel);
+      }
     }
     copyNotice.textContent = message;
     q.setAttribute('aria-describedby', copyNotice.id);

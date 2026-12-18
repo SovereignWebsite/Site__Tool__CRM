@@ -87,6 +87,17 @@ def refresh(mode):
     if mode!='held':
         p.locator('.task-panel button:enabled').wait_for()
 
+def resize_with_focus(control):
+    # Focus identity alone can pass while the entire control is off screen.
+    for size in (dict(width=1366, height=768), dict(width=width, height=480)):
+        p.set_viewport_size(size)
+        p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
+        assert control.evaluate('''e => {
+            const r = e.getBoundingClientRect(), panel = document.querySelector('#ask')
+            return document.activeElement === e && r.top >= 5 && r.bottom <= innerHeight - 5 &&
+                panel.scrollWidth <= panel.clientWidth + 1
+        }'''), (width, control.get_attribute('class'), size)
+
 def check(case, ok):
     print(width, case, 'PASS' if ok else 'FAIL', flush=True)
     if not observe:
@@ -192,10 +203,16 @@ with sync_playwright() as pw:
                     assert step in target.get_attribute('aria-label')
                     assert f'Draft {4 - i} ' in target.get_attribute('aria-label')
                     assert target.text_content() == before[2 - i]
-                    if case != 'sameTitle' and i == 2:
-                        p.locator('.ask-copy-choices details').evaluate('e => e.open = false')
+                    # Cover both compact and expanded copies, including a grouped choice.
+                    resize = case == 'oversize' and width < 600 and i in (0, 2)
+                    if resize:
+                        resize_with_focus(target)
                     p.keyboard.press('Tab')
                     assert p.evaluate("document.activeElement.matches('.ask-back-to-drafts')")
+                    if resize:
+                        resize_with_focus(p.locator('.ask-back-to-drafts'))
+                    if case != 'sameTitle' and i == 2:
+                        p.locator('.ask-copy-choices details').evaluate('e => e.open = false')
                     p.keyboard.press('Enter')
                     assert choices.nth(i).evaluate('e => e === document.activeElement')
                 if case == 'oversize':
