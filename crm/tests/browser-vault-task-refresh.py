@@ -110,8 +110,8 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps'):
-            p = b.new_page(viewport=dict(width=width,height=844))
+        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize'):
+            p = b.new_page(viewport=dict(width=width,height=480 if case == 'oversize' else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
             errors = []
@@ -127,12 +127,17 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
-            if case in ('sameTitle', 'longSteps') and not observe:
+            if case in ('sameTitle', 'longSteps', 'oversize') and not observe:
                 steps = ('Check dates', 'Send agenda', 'Reserve room')
                 prefix = 'Before confirming the next date for the pilot, arrange a review on '
                 if case == 'longSteps':
                     steps = ('Monday', 'Tuesday', 'Wednesday')
+                if case == 'oversize':
+                    steps = ('Review',) * 3
+                    full_step = 'Review ' + 'W' * 720 + ' [hidden]'
                 for step in steps:
+                    if case == 'oversize':
+                        step = full_step
                     if case == 'longSteps':
                         step = prefix + step + ' with the team and circulate the agreed agenda before the meeting.'
                     p.evaluate('s => window.step = s', step)
@@ -149,7 +154,7 @@ with sync_playwright() as pw:
                 choices = p.locator('.ask-copy-choices button:not(.ask-full-steps)')
                 assert choices.count() == 3
                 step_toggle = p.locator('.ask-full-steps')
-                assert step_toggle.count() == int(case == 'longSteps')
+                assert step_toggle.count() == int(case != 'sameTitle')
                 for i, step in enumerate(reversed(steps)):
                     p.locator('#ask-q').focus()
                     for _ in range(i + 1):
@@ -160,6 +165,14 @@ with sync_playwright() as pw:
                         p.keyboard.press('Tab')
                     assert choices.nth(i).evaluate('e => e === document.activeElement')
                     assert step in choices.nth(i).inner_text()
+                    if case == 'oversize' and i == 2:
+                        p.keyboard.press('Tab')
+                        p.keyboard.press('Enter')
+                        for j, button in enumerate(choices.all()):
+                            assert f'Draft {4 - j} ' in button.inner_text()
+                            description = button.get_attribute('aria-describedby')
+                            assert description and p.locator('#' + description).inner_text() == 'Next step · ' + full_step
+                        p.keyboard.press('Shift+Tab')
                     if case == 'longSteps' and i == 2:
                         p.keyboard.press('Tab')
                         for key, full in [('Enter', True), ('Space', False)]:
@@ -179,13 +192,26 @@ with sync_playwright() as pw:
                     assert step in target.get_attribute('aria-label')
                     assert f'Draft {4 - i} ' in target.get_attribute('aria-label')
                     assert target.text_content() == before[2 - i]
-                    if case == 'longSteps' and i == 2:
+                    if case != 'sameTitle' and i == 2:
                         p.locator('.ask-copy-choices details').evaluate('e => e.open = false')
                     p.keyboard.press('Tab')
                     assert p.evaluate("document.activeElement.matches('.ask-back-to-drafts')")
                     p.keyboard.press('Enter')
                     assert choices.nth(i).evaluate('e => e === document.activeElement')
+                if case == 'oversize':
+                    assert choices.last.evaluate('''e => {
+                        const r = e.getBoundingClientRect(), panel = document.querySelector('#ask')
+                        return Math.min(r.top, innerHeight - r.bottom, r.left, innerWidth - r.right) >= 5 &&
+                            panel.scrollWidth <= panel.clientWidth + 1
+                    }''')
+                    assert copies.all_text_contents() == before
+                    p.keyboard.press('Tab')
+                    p.keyboard.press('Space')
+                    assert not p.locator('.ask-step-detail,.ask-copy-choices [aria-describedby]').count()
+                    p.keyboard.press('Enter')
+                    assert p.locator('.ask-step-detail').count() == 3
                 refresh('one')
+                assert not p.locator('.ask-step-detail').count()
                 assert not copies.count() and not choices.count()
                 assert not p.locator('.ask-back-to-drafts').count()
                 assert not errors, errors

@@ -150,11 +150,14 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   const reviewCopy = el('div', { class: 'ask-copy-choices', hidden: true });
   let backToDrafts = null;
+  let draftObserver = null;
   function showCopyNotice(show) {
     if (copyNotice.hidden === !show) return;
     copyNotice.hidden = !show;
     backToDrafts?.remove();
     backToDrafts = null;
+    draftObserver?.disconnect();
+    draftObserver = null;
     reviewCopy.replaceChildren();
     reviewCopy.hidden = true;
     if (!show) {
@@ -178,6 +181,28 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       message = ready.length === 1
         ? `${ready[0].getAttribute('data-draft-label')} is ready to copy. Nothing was saved.`
         : `${ready.length} drafts are ready to review. Closing Ask dismissed unfinished drafts. Nothing was saved.`;
+      // Dev round 23. Keep the numbered return target and its outline in
+      // view. A step taller than the drawer can be read below the button.
+      const details = new Map();
+      let expanded = false;
+      function fitSteps() {
+        if (!expanded || !reviewCopy.contains(choices[0]) || !panel.clientHeight) return;
+        const available = Math.max(0, panel.clientHeight - 16);
+        // Read sizes together before changing layout. Recheck on disclosure.
+        const oversized = [];
+        choices.forEach((choice, i) => {
+          if (!details.has(choice) && choice.offsetHeight > available) oversized.push(i);
+        });
+        for (const i of oversized) {
+          const choice = choices[i];
+          const id = 'ask-next-step-' + rows[i].number;
+          const detail = el('p', { id, class: 'ask-step-detail' }, 'Next step · ' + steps[i]);
+          choice.textContent = 'Review ' + labelCopy(ready[i], i);
+          choice.after(detail);
+          choice.setAttribute('aria-describedby', id);
+          details.set(choice, detail);
+        }
+      }
       const choices = ready.map((target, i) => el('button', {
         type: 'button', class: 'quiet', id: i === 0 ? 'ask-review-copy' : null,
         onclick: (event) => {
@@ -190,7 +215,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
                 if (event.currentTarget !== backToDrafts || !reviewCopy.contains(choice)) return;
                 const group = choice.closest('details');
                 if (group) group.open = true;
+                fitSteps();
                 choice.focus();
+                choice.scrollIntoView?.({ block: 'nearest' });
               } }, 'Back to drafts');
             target.after(backToDrafts);
           }
@@ -201,15 +228,33 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       if (choices.length > 2) reviewCopy.append(el('details', {},
         el('summary', {}, `Earlier drafts (${choices.length - 2})`), ...choices.slice(2)));
       if (ready.length > 1 && steps.some((step, i) => step !== short[i])) {
+        reviewCopy.querySelector('details')?.addEventListener('toggle', fitSteps);
         const expand = el('button', { type: 'button', class: 'quiet ask-full-steps', 'aria-expanded': 'false',
           onclick: () => {
             if (!reviewCopy.contains(expand)) return;
-            const full = expand.getAttribute('aria-expanded') !== 'true';
-            expand.setAttribute('aria-expanded', String(full));
-            expand.textContent = full ? 'Shorten next steps' : 'Show full next steps';
+            expanded = !expanded;
+            expand.setAttribute('aria-expanded', String(expanded));
+            expand.textContent = expanded ? 'Shorten next steps' : 'Show full next steps';
+            draftObserver?.disconnect();
+            for (const [choice, detail] of details) {
+              choice.removeAttribute('aria-describedby');
+              detail.remove();
+            }
+            details.clear();
             choices.forEach((choice, i) => {
-              choice.textContent = 'Review ' + labelCopy(ready[i], i, full);
+              choice.textContent = 'Review ' + labelCopy(ready[i], i, expanded);
             });
+            if (expanded) {
+              fitSteps();
+              if (typeof ResizeObserver === 'function') {
+                draftObserver = new ResizeObserver(() => {
+                  fitSteps();
+                  const active = doc.activeElement;
+                  if (reviewCopy.contains(active)) active.scrollIntoView?.({ block: 'nearest' });
+                });
+                draftObserver.observe(panel);
+              }
+            }
             if (doc.activeElement === expand) expand.scrollIntoView?.({ block: 'nearest' });
           } }, 'Show full next steps');
         reviewCopy.append(expand);
