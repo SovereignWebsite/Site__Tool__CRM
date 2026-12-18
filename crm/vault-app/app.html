@@ -99,6 +99,7 @@ header{position:relative}
 .ask-copy-choices button+button,.ask-copy-choices details,.ask-copy-choices details+button{margin-top:8px}
 .ask-copy-choices :is(button,summary),.ask-copy,.ask-back-to-drafts{scroll-margin-block:8px}
 .ask :focus-visible,.ask-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ask-agent-turn > .ask-buttons > button{min-height:44px;scroll-margin-block:8px}
 .ask-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .ask-answers{list-style:none;padding:0;overflow-wrap:anywhere}.ask-answers li{border-top:1px solid var(--line);padding:8px 0}
 .ask-q{font-weight:600;margin:0 0 4px}.ask-text{white-space:pre-wrap;margin:0 0 4px}.ask-label{margin:0 0 4px}
@@ -878,6 +879,17 @@ const AGENT_TOOLS = (() => {
 (() => {
   let mounted = null;
   const drawer = document.getElementById('ask');
+  // Once Tab leaves the draft, its observer no longer tracks the next
+  // button. Read the current focus on resize so old turns cannot pull it back.
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      const active = document.activeElement;
+      if (!drawer.hidden && drawer.contains(active) &&
+          active.matches('.ask-agent-turn > .ask-buttons > button')) {
+        active.scrollIntoView({ block: 'nearest' });
+      }
+    }).observe(drawer);
+  }
   drawer.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault();

@@ -191,22 +191,39 @@ with sync_playwright() as pw:
                 confirm('org-task0001.json')
                 copy = copies.first
                 before = copy.text_content()
-                # Place the focused copy near the bottom without reopening Ask.
-                # Only the drawer changes height, so observing the copy alone misses this.
-                p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
-                height = copy.evaluate('''e => {
-                    const panel = document.querySelector('#ask')
-                    panel.scrollTop += e.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 12
-                    return e.clientHeight
-                }''')
-                p.set_viewport_size(dict(width=width, height=300))
-                p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
-                visible = copy.evaluate('''(e, height) => {
-                    const r = e.getBoundingClientRect()
-                    return document.activeElement === e && e.clientHeight === height && e.scrollTop <= 1 &&
-                        r.top >= 5 && r.bottom <= innerHeight - 5 && getComputedStyle(e).outlineStyle !== 'none'
-                }''', height)
-                check(case, visible and copy.text_content() == before)
+                def resize(height):
+                    p.set_viewport_size(dict(width=width, height=height))
+                    p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
+
+                def shrink_under(target):
+                    # Park focus near the bottom, then measure before any more keys.
+                    resize(480)
+                    height = target.evaluate('''e => {
+                        const panel = document.querySelector('#ask')
+                        panel.scrollTop += e.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 12
+                        return e.getBoundingClientRect().height
+                    }''')
+                    resize(300)
+                    return target.evaluate('''(e, height) => {
+                        const r = e.getBoundingClientRect()
+                        const panel = document.querySelector('#ask').getBoundingClientRect()
+                        return document.activeElement === e && r.height === height &&
+                            r.top >= panel.top + 5 && r.bottom <= panel.bottom - 5 &&
+                            getComputedStyle(e).outlineStyle !== 'none'
+                    }''', height)
+
+                visible = shrink_under(copy)
+                if not observe:
+                    for label in ('Read aloud', 'Replay', 'Export the log'):
+                        p.keyboard.press('Tab')
+                        action = p.get_by_role('button', name=label, exact=True)
+                        assert shrink_under(action), label
+                        assert action.evaluate('e => e.getBoundingClientRect().height >= 44')
+                        assert copy.evaluate('e => e.scrollTop <= 1')
+                    for _ in range(3):
+                        p.keyboard.press('Shift+Tab')
+                    assert copy.evaluate('e => document.activeElement === e')
+                check(case, visible and copy.evaluate('e => e.scrollTop <= 1') and copy.text_content() == before)
                 assert not errors, errors
                 p.close()
                 continue
