@@ -62,6 +62,45 @@ def verify(mode):
     assert p.locator('.task-panel button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
+def check_same_title():
+    # A repeated label must still identify the selected record after a retry.
+    assert not p.locator('.task-identity').count()
+    def replace_tasks(title, stage):
+        files = dict(tasks)
+        for path, raw in tasks.items():
+            item = json.loads(raw)
+            if item['id']=='t-0042':
+                item.update(title=title, stage=stage, owner='Dev')
+            else:
+                item.update(waiting_on='Design', next_step_due='2026-12-14')
+            files[path] = json.dumps(item)
+        p.evaluate('files => window.files = files', files)
+
+    replace_tasks('Check agenda', 'working')
+    refresh('normal')
+    verify('normal')
+    for _ in range(2):
+        p.keyboard.press('Tab')
+    selected = p.locator('details[data-path="crm/tasks/t-0043.json"] summary')
+    assert selected.evaluate('e => document.activeElement === e')
+    if os.getenv('CAPTURE'):
+        p.locator('.task-panel').screenshot(path=f'twins-{width}.png')
+    assert 't-0042' in rows.first.inner_text()
+    assert 't-0043 · Owner Dev · Waiting on Design' in selected.inner_text()
+    p.keyboard.press('Enter')
+    assert 'Confirm the review slot' in p.inner_text('.task-list')
+    refresh('one')
+    verify('one')
+    assert not p.locator('.task-identity').count()
+    replace_tasks(' check   AGENDA ', 'waiting')
+    refresh('normal')
+    verify('normal')
+    assert selected.evaluate('e => document.activeElement === e && !e.parentElement.open')
+    assert 't-0043' in rows.first.inner_text()  # Now first in the same stage by due date.
+    p.evaluate('files => window.files = files', tasks)
+    refresh('normal')
+    assert rows.last.inner_text()=='Check agenda' and not p.locator('.task-identity').count()
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
@@ -122,6 +161,7 @@ with sync_playwright() as pw:
                 verify('interrupted')
                 refresh('normal')
                 verify('normal')
+                check_same_title()
             assert not errors,errors
             print(width,initial,'PASS',flush=True)
             p.close()
