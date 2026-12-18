@@ -1,0 +1,35 @@
+# Personal newsroom | Web review
+
+[Design proposal #7](https://github.com/SovereignWebsite/Site__Tool__CRM/pull/7)
+
+The preview lives entirely under the review notes, outside both site directories. Run from the repository root with Node and Python 3.
+
+```sh
+cd crm/notes/newsroom-preview
+node --test tests/newsroom.test.mjs
+python3 -m http.server 8000 --bind 127.0.0.1 --directory site
+```
+
+[Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
+
+## Review path
+
+1. Four replies are due from you to three people. Open the people count. Check that Maya appears once and her contact links to the other task.
+2. Return to Briefing. Open the workshop agenda with Enter. Inspect the draft and mark it read. Go Back twice. The queue should retain its scroll position and keyboard focus. All four replies remain due.
+3. Review the lead. Maya’s pilot dates should still be unread. Inspect the draft, type two dates and go Back. Return to the draft to check your edit.
+4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open. Reopen the pilot via Threads.
+5. Enter feedback on the lead and reopen the same drawer. Escape returns focus. No feedback leaves the demo.
+
+## Scope
+
+One synthetic dataset, one thread per task and same-day London deadlines. Read marks apply to a thread revision. Completion applies to a task. People groups tasks by contact. Missing or ambiguous task links show an unavailable record. A live client would also need dataset identity, verified source records and permission checks. There is no live binding, sending, calendar, assignment or persistence.
+
+The separate vault briefing currently has one task and a text count with a Browse people button. Its existing walkthrough passes at the same widths. It cannot yet demonstrate two tasks for one contact.
+
+## Original layout references
+
+These images show the earlier three-reply fixture.
+
+![Desktop briefing](desktop.webp)
+
+[Phone briefing](phone.webp)
