@@ -17,6 +17,7 @@ for i, title, stage, owner, step in [
 mock="""window.mode='normal'
 window.sg={app:{writable:false},vfs:{
  list:async()=>{
+   if(mode==='late error') { await window.gate; throw Error('offline') }
    if(mode==='list error') throw Error('offline')
    if(mode==='empty')return []
    const rows=Object.keys(files).map(path=>({path}))
@@ -61,6 +62,30 @@ def verify(mode):
     assert status.get_attribute('role')=='status'
     assert p.locator('.task-panel button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+def check_question_focus(mode):
+    # Type into Ask while the current refresh is still pending. The next
+    # keystroke must land in the same field, including on listing failure.
+    key('Check agenda')
+    p.evaluate("""m => {
+        window.mode = m
+        window.gate = new Promise(resolve => window.resume = resolve)
+    }""", mode)
+    key('Refresh tasks')
+    pending = p.locator('.task-panel button:disabled')
+    pending.wait_for()
+    p.locator('#ask-toggle').press('Enter')
+    question = p.locator('#ask-q')
+    assert question.evaluate('e => e === document.activeElement')
+    question.fill('Check agenda')
+    p.evaluate('window.resume()')
+    pending.wait_for(state='detached')
+    verify('normal' if mode=='late' else 'list error')
+    assert question.evaluate('e => e === document.activeElement')
+    p.keyboard.type('?')
+    assert question.input_value()=='Check agenda?'
+    p.keyboard.press('Escape')
+    assert p.evaluate("document.activeElement.id=='ask-toggle'")
 
 def check_same_title():
     # A repeated label must still identify the selected record after a retry.
@@ -178,6 +203,8 @@ with sync_playwright() as pw:
                 refresh('normal')
                 verify('normal')
                 check_same_title()
+                check_question_focus('late')
+                check_question_focus('late error')
             assert not errors,errors
             print(width,initial,'PASS',flush=True)
             p.close()

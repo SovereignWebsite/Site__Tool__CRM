@@ -628,6 +628,12 @@ function taskPanel() {
       list.append(row);
     }
   }
+  // Disabling Refresh usually leaves focus on the document. If the reader
+  // has since moved to Ask or another control, leave their focus there.
+  function restoreFocus(target) {
+    const active = document.activeElement;
+    if (!active || active === document.body || active === refresh) target.focus();
+  }
   refresh.addEventListener('click', async () => {
     const selected = list.querySelector('details[open]')?.dataset.path || panel.dataset.restore;
     refresh.disabled = true;
@@ -639,7 +645,7 @@ function taskPanel() {
       if (!next) return;
       const rows = Array.from(next.querySelectorAll('.task-list details'));
       const row = rows.find(el => el.dataset.path === selected);
-      if (row) row.querySelector('summary').focus();
+      if (row) restoreFocus(row.querySelector('summary'));
       else {
         if (selected && taskIssues) next.dataset.restore = selected;
         else if (selected) {
@@ -656,7 +662,7 @@ function taskPanel() {
             notice.append(' The selected file is no longer in the open task list.');
           }
         }
-        next.querySelector('button').focus();
+        restoreFocus(next.querySelector('button'));
       }
     } catch {
       if (!refresh.isConnected) return;
@@ -665,7 +671,7 @@ function taskPanel() {
       status.className = 'msg warn';
       status.textContent = 'Task total unavailable. The read did not finish. Refresh to try again.';
       refresh.disabled = false;
-      refresh.focus();
+      restoreFocus(refresh);
     }
   });
   return panel;
