@@ -152,10 +152,10 @@ def check(case, ok):
     if not observe:
         assert ok, case
 
-def confirm():
+def confirm(expected_path='org-task0002.json'):
     press('.ask-confirm')
     copy = p.locator('.ask-copy').last
-    assert 'org-task0002.json' in copy.inner_text()
+    assert expected_path in copy.inner_text()
     if not observe:
         result = p.locator('.ask-result').last
         assert result.evaluate('e=>document.activeElement===e')
@@ -170,8 +170,8 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize'):
-            p = b.new_page(viewport=dict(width=width,height=480 if case == 'oversize' else 844))
+        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize'):
+            p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
             errors = []
@@ -187,6 +187,29 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
+            if case == 'directResize':
+                confirm('org-task0001.json')
+                copy = copies.first
+                before = copy.text_content()
+                # Place the focused copy near the bottom without reopening Ask.
+                # Only the drawer changes height, so observing the copy alone misses this.
+                p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
+                height = copy.evaluate('''e => {
+                    const panel = document.querySelector('#ask')
+                    panel.scrollTop += e.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 12
+                    return e.clientHeight
+                }''')
+                p.set_viewport_size(dict(width=width, height=300))
+                p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
+                visible = copy.evaluate('''(e, height) => {
+                    const r = e.getBoundingClientRect()
+                    return document.activeElement === e && e.clientHeight === height && e.scrollTop <= 1 &&
+                        r.top >= 5 && r.bottom <= innerHeight - 5 && getComputedStyle(e).outlineStyle !== 'none'
+                }''', height)
+                check(case, visible and copy.text_content() == before)
+                assert not errors, errors
+                p.close()
+                continue
             if case in ('sameTitle', 'longSteps', 'oversize') and not observe:
                 steps = ('Check dates', 'Send agenda', 'Reserve room')
                 prefix = 'Before confirming the next date for the pilot, arrange a review on '

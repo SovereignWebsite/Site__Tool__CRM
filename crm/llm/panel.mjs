@@ -131,6 +131,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       if (!draftObserver) copy.scrollIntoView?.({ block: 'nearest' });
     });
     observer.observe(copy);
+    // A directly focused copy can stay at its height cap while the drawer
+    // shrinks around it. Reopened drafts already have a drawer observer.
+    if (!draftObserver) observer.observe(panel);
     copy.addEventListener('blur', () => observer.disconnect(), { once: true });
   }
   const segmenter = typeof Intl.Segmenter === 'function'
