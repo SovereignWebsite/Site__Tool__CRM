@@ -16,7 +16,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{padding:18px 16px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
-header h1{margin:0;font-size:24px;line-height:1.2}
+header h1{margin:0;min-height:44px;padding-right:64px;font-size:24px;line-height:1.2}
 header .about{margin:4px 0 0;font-size:15px}
 nav .more{align-self:center;color:var(--mute);font-size:12px;margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
 header .sub{color:var(--mute);font-size:13px;margin-top:4px}
@@ -25,6 +25,11 @@ header .sub{color:var(--mute);font-size:13px;margin-top:4px}
 .badge.bad{background:var(--bad-bg);color:var(--bad)}
 nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
 nav button{font:inherit;font-size:14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:16px;padding:4px 12px;cursor:pointer}
+nav :is(button,a){min-height:44px;scroll-margin-block:8px}
+nav a.admin-link{display:inline-flex;align-items:center}
+nav :focus-visible,.stat:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* A wrapped, sticky menu can cover the focused Overview card. */
+@media (max-width:700px),(max-height:500px){nav{position:static}}
 nav button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 nav button .n{color:inherit;opacity:.7;margin-left:4px;font-size:12px}
 nav a.admin-link{font-size:14px;border:1px dashed var(--line);color:var(--mute);border-radius:16px;padding:4px 12px;text-decoration:none;margin-left:auto}
@@ -104,7 +109,7 @@ header{position:relative}
 .ask-answers{list-style:none;padding:0;overflow-wrap:anywhere}.ask-answers li{border-top:1px solid var(--line);padding:8px 0}
 .ask-q{font-weight:600;margin:0 0 4px}.ask-text{white-space:pre-wrap;margin:0 0 4px}.ask-label{margin:0 0 4px}
 .ask-voice select{font:inherit;max-width:100%}
-@media (max-width:600px){.ask-toggle{top:12px;right:12px}header h1{padding-right:64px}}
+@media (max-width:600px){.ask-toggle{top:12px;right:12px}}
 .ask-agent{display:block;margin:6px 0}.ask-sent pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.ask-steps{margin:4px 0 6px;padding-left:20px}.ask-steps li{margin:2px 0}
 .ask-proposal{border:1px solid var(--warn);border-radius:6px;padding:6px 8px;margin:6px 0}
 .ask-replay{border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
@@ -681,7 +686,7 @@ function taskPanel() {
 const VIEW_FNS = {
   overview() {
     const m = V.manifest || {};
-    const counts = VIEWS.slice(1).map(([id, name, n]) => h('button', { class: 'stat', type: 'button', onclick: () => go({ view: id }) }, h('b', {}, n()), h('span', {}, name)));
+    const counts = VIEWS.slice(1).map(([id, name, n]) => h('button', { class: 'stat', type: 'button', 'data-stat-view': id, onclick: () => go({ view: id }) }, h('b', {}, n()), h('span', {}, name)));
     const known = ['schema', 'name', 'owner', 'about', 'sections', 'synthetic', 'created_at', 'created_by', 'twin', 'real_people', 'confidential'];
     return h('div', {},
       DEMO_MODE ? h('div', { class: 'msg warn' }, 'Opened outside a vault: this is a made-up demo. Open the vault in SG/Vault to see its own records.') : null,
@@ -888,7 +893,23 @@ async function start(trigger) {
   if (typeof m.about === 'string' && m.about.trim()) { const ab = document.getElementById('about'); ab.textContent = unsecret(m.about.trim()).slice(0, 200); ab.hidden = false; }
   setSub([m.owner ? 'Owner: ' + m.owner : '', `${V.people.length} people, ${V.orgs.length} companies, ${V.leads.length} leads`, hasSg() ? (sg.app && sg.app.writable === false ? 'read-only view' : '') : ''].filter(Boolean).join(' · '));
   if (!issues) taskLoad = new AbortController();
+  // The reader may have tabbed away during the read. Match the control
+  // by destination and kind, since a manifest can rename or reorder it.
+  const active = trigger && document.activeElement;
+  const nav = document.getElementById('nav');
+  const inMenu = active && nav.contains(active);
+  const card = active?.dataset?.statView;
   render();
+  if ((inMenu || card) && !active.isConnected && document.activeElement === document.body) {
+    const replacement = card
+      ? Array.from(document.querySelectorAll('button[data-stat-view]')).find(b => b.dataset.statView === card)
+      : active.matches('a.admin-link') ? nav.querySelector('a.admin-link')
+      : Array.from(nav.querySelectorAll('button[data-view]')).find(b => b.dataset.view === active.dataset.view);
+    // If the destination disappeared, stay on the current page.
+    const target = replacement || nav.querySelector('[aria-current="page"]');
+    target?.focus();
+    target?.scrollIntoView({ block: card ? 'center' : 'nearest' });
+  }
   if (!trigger) ready();
 }
 // ---------- Ask panel (cl-1.crm.llm): crm/llm/llm.mjs and crm/llm/panel.mjs, inlined at build time ----------

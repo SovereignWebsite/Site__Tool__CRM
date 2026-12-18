@@ -63,6 +63,46 @@ def verify(mode):
     assert p.locator('.task-panel button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
+def check_menu_focus():
+    # The manifest renames People and removes Decisions. Follow the view,
+    # independent of its label and whether it is a card or a menu button.
+    for target, expected in (
+        ('nav [data-view=people]', 'nav [data-view=people]'),
+        ('nav [data-view=decisions]', 'nav [data-view=overview]'),
+        ('.grid .stat:last-child', '.grid .stat:last-child'),
+    ):
+        key('Check agenda')
+        p.evaluate("""() => {
+            window.mode = 'late'
+            window.gate = new Promise(resolve => window.resume = resolve)
+            files['manifest.json'] = JSON.stringify({schema:'crm.vault/1',synthetic:true,
+                sections:[{id:'contacts',title:'Directory'},{id:'today',title:'Start'}]})
+        }""")
+        key('Refresh tasks')
+        pending = p.locator('.task-panel button:disabled')
+        pending.wait_for()
+        p.locator('#ask-toggle').focus()
+        for _ in range(36):
+            if p.locator(target).evaluate('e => e === document.activeElement'):
+                break
+            p.keyboard.press('Tab')
+        else:
+            raise AssertionError(target)
+        p.evaluate('window.resume()')
+        pending.wait_for(state='detached')
+        assert p.locator('nav button').first.inner_text().startswith('Directory')
+        assert not p.locator('nav [data-view=decisions]').count()
+        assert p.evaluate('''() => document.querySelector('#ask-toggle').getBoundingClientRect().bottom
+            <= document.querySelector('#sub').getBoundingClientRect().top''')
+        assert p.locator(expected).evaluate("""e => {
+            const r = e.getBoundingClientRect()
+            return document.activeElement === e && r.height >= 44 &&
+                r.top >= 0 && r.bottom <= innerHeight &&
+                e.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2))
+        }"""), (width, target)
+        p.evaluate("delete files['manifest.json']")
+        refresh('normal')
+
 def check_question_focus(mode):
     # Type into Ask while the current refresh is still pending. The next
     # keystroke must land in the same field, including on listing failure.
@@ -202,6 +242,7 @@ with sync_playwright() as pw:
                 verify('interrupted')
                 refresh('normal')
                 verify('normal')
+                check_menu_focus()
                 check_same_title()
                 check_question_focus('late')
                 check_question_focus('late error')
