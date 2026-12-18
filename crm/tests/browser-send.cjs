@@ -7,6 +7,7 @@
 const { chromium } = require('playwright');
 const { waitFor } = require('./lib/go.cjs'); /* CSP-safe wait: Playwright 1.49's waitForFunction evals in the page */ const fs = require('fs'); const os = require('os'); const path = require('path');
 const S = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'crm-send-'));
+fs.mkdirSync(S, { recursive: true }); // CI passes a shots folder that does not exist yet (only $RUNNER_TEMP/shots is made)
 const pub = JSON.parse(fs.readFileSync(process.argv[3] || 'crm/team/keys/crm-dev-a-agenticcells.json', 'utf8'));
 (async () => {
   const inbox = { agent: 'crm.dev.a@AgentiCCells.dinis (TEST)', endpoint: 'https://dev.send.sgraph.ai', vault_id: 'testtest', append_token: 'test-append-token', recipient: { fingerprint: pub.fingerprint, encrypt: pub.encrypt } };
