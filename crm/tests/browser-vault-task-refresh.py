@@ -110,7 +110,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle'):
+        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps'):
             p = b.new_page(viewport=dict(width=width,height=844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -127,8 +127,14 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
-            if case == 'sameTitle' and not observe:
-                for step in ('Check dates', 'Send agenda', 'Reserve room'):
+            if case in ('sameTitle', 'longSteps') and not observe:
+                steps = ('Check dates', 'Send agenda', 'Reserve room')
+                prefix = 'Before confirming the next date for the pilot, arrange a review on '
+                if case == 'longSteps':
+                    steps = ('Monday', 'Tuesday', 'Wednesday')
+                for step in steps:
+                    if case == 'longSteps':
+                        step = prefix + step + ' with the team and circulate the agreed agenda before the meeting.'
                     p.evaluate('s => window.step = s', step)
                     ask()
                 # Confirm in reverse order. Dismiss the unfinished first card.
@@ -140,9 +146,11 @@ with sync_playwright() as pw:
                     document.querySelector('.ask-head button').click()
                 }''')
                 p.keyboard.press('Enter')
-                choices = p.locator('.ask-copy-choices button')
+                choices = p.locator('.ask-copy-choices button:not(.ask-full-steps)')
                 assert choices.count() == 3
-                for i, step in enumerate(('Reserve room', 'Send agenda', 'Check dates')):
+                step_toggle = p.locator('.ask-full-steps')
+                assert step_toggle.count() == int(case == 'longSteps')
+                for i, step in enumerate(reversed(steps)):
                     p.locator('#ask-q').focus()
                     for _ in range(i + 1):
                         p.keyboard.press('Tab')
@@ -152,12 +160,27 @@ with sync_playwright() as pw:
                         p.keyboard.press('Tab')
                     assert choices.nth(i).evaluate('e => e === document.activeElement')
                     assert step in choices.nth(i).inner_text()
+                    if case == 'longSteps' and i == 2:
+                        p.keyboard.press('Tab')
+                        for key, full in [('Enter', True), ('Space', False)]:
+                            p.keyboard.press(key)
+                            assert step_toggle.evaluate('''e => {
+                                const r = e.getBoundingClientRect()
+                                return document.activeElement === e && r.top >= 5 && r.bottom <= innerHeight - 5
+                            }''')
+                            assert step_toggle.get_attribute('aria-expanded') == str(full).lower()
+                            for j, day in enumerate(steps):
+                                assert (prefix + day in choices.nth(2 - j).inner_text()) == full
+                                assert (prefix + day in copies.nth(j).get_attribute('aria-label')) == full
+                        p.keyboard.press('Shift+Tab')
                     p.keyboard.press('Enter')
                     target = copies.nth(2 - i)
                     assert target.evaluate('e => e === document.activeElement')
                     assert step in target.get_attribute('aria-label')
                     assert f'Draft {4 - i} ' in target.get_attribute('aria-label')
                     assert target.text_content() == before[2 - i]
+                    if case == 'longSteps' and i == 2:
+                        p.locator('.ask-copy-choices details').evaluate('e => e.open = false')
                     p.keyboard.press('Tab')
                     assert p.evaluate("document.activeElement.matches('.ask-back-to-drafts')")
                     p.keyboard.press('Enter')

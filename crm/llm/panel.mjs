@@ -108,13 +108,44 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   // Number proposals in panel order, not by completion time or suggested ID.
   // Adapted from cg-2.crm.dev's t-0004 round 21 study.
   let draftNumber = 0;
-  function draftLabel(number, task) {
-    function excerpt(value, limit) {
-      const chars = Array.from(llm.unsecret(value ?? '').replace(/\s+/gu, ' ').trim());
-      return chars.length > limit ? chars.slice(0, limit - 1).join('') + '…' : chars.join('');
+  // Keep only redacted text for the lifetime of the corresponding copy.
+  const draftInfo = new WeakMap();
+  const segmenter = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
+  function characters(text) {
+    return segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
+  }
+  function compact(chars, limit) {
+    return chars.length > limit ? chars.slice(0, limit - 1).join('') + '…' : chars.join('');
+  }
+  // Adapted from cg-2.crm.dev's round 22. When prefixes collide, show
+  // context around the first difference. Exact repeats retain draft numbers.
+  function excerpts(steps) {
+    const parts = steps.map(characters);
+    const labels = parts.map(chars => compact(chars, 48));
+    const unique = new Map(steps.map((step, i) => [step, i]));
+    const sorted = [...unique.values()].sort((a, b) => steps[a] < steps[b] ? -1 : 1);
+    const shared = new Map();
+    // Only the adjacent distinct steps can extend the longest common prefix.
+    for (let j = 1; j < sorted.length; j++) {
+      const left = sorted[j - 1], right = sorted[j];
+      if (labels[left] !== labels[right]) continue;
+      let n = 0;
+      while (n < parts[left].length && parts[left][n] === parts[right][n]) n++;
+      shared.set(steps[left], Math.max(shared.get(steps[left]) || 0, n));
+      shared.set(steps[right], n);
     }
-    const title = excerpt(task.title, 42) || 'Task';
-    const next = excerpt(task.next_step, 48);
+    return labels.map((label, i) => {
+      const n = shared.get(steps[i]);
+      if (!n) return label;
+      const chars = parts[i];
+      let start = Math.max(0, n - 12);
+      while (start > 0 && n - start < 20 && !/\s/u.test(chars[start - 1])) start--;
+      start = Math.max(0, Math.min(start, chars.length - 47));
+      return start ? '…' + compact(chars.slice(start), 47) : label;
+    });
+  }
+  function draftLabel({ number, title }, next) {
     return [`Draft ${number}`, title, next && `Next step · ${next}`].filter(Boolean).join(' · ');
   }
   const reviewCopy = el('div', { class: 'ask-copy-choices', hidden: true });
@@ -134,6 +165,16 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const ready = Array.from(answers.querySelectorAll('.ask-copy[data-draft-label]')).reverse();
     let message = 'You closed Ask before the task text was ready. Nothing was saved. Ask again for a new draft.';
     if (ready.length) {
+      const rows = ready.map(target => draftInfo.get(target));
+      const steps = rows.map(row => row.step);
+      const short = excerpts(steps);
+      function labelCopy(target, i, full = false) {
+        const label = draftLabel(rows[i], full ? steps[i] : short[i]);
+        target.setAttribute('data-draft-label', label);
+        target.setAttribute('aria-label', 'Task path and draft JSON · ' + label);
+        return label;
+      }
+      ready.forEach((target, i) => labelCopy(target, i));
       message = ready.length === 1
         ? `${ready[0].getAttribute('data-draft-label')} is ready to copy. Nothing was saved.`
         : `${ready.length} drafts are ready to review. Closing Ask dismissed unfinished drafts. Nothing was saved.`;
@@ -145,7 +186,12 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
             const choice = event.currentTarget;
             backToDrafts?.remove();
             backToDrafts = el('button', { type: 'button', class: 'quiet ask-back-to-drafts',
-              onclick: () => choice.focus() }, 'Back to drafts');
+              onclick: event => {
+                if (event.currentTarget !== backToDrafts || !reviewCopy.contains(choice)) return;
+                const group = choice.closest('details');
+                if (group) group.open = true;
+                choice.focus();
+              } }, 'Back to drafts');
             target.after(backToDrafts);
           }
           target.focus();
@@ -154,6 +200,20 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       reviewCopy.append(...choices.slice(0, 2));
       if (choices.length > 2) reviewCopy.append(el('details', {},
         el('summary', {}, `Earlier drafts (${choices.length - 2})`), ...choices.slice(2)));
+      if (ready.length > 1 && steps.some((step, i) => step !== short[i])) {
+        const expand = el('button', { type: 'button', class: 'quiet ask-full-steps', 'aria-expanded': 'false',
+          onclick: () => {
+            if (!reviewCopy.contains(expand)) return;
+            const full = expand.getAttribute('aria-expanded') !== 'true';
+            expand.setAttribute('aria-expanded', String(full));
+            expand.textContent = full ? 'Shorten next steps' : 'Show full next steps';
+            choices.forEach((choice, i) => {
+              choice.textContent = 'Review ' + labelCopy(ready[i], i, full);
+            });
+            if (doc.activeElement === expand) expand.scrollIntoView?.({ block: 'nearest' });
+          } }, 'Show full next steps');
+        reviewCopy.append(expand);
+      }
       reviewCopy.hidden = false;
     }
     copyNotice.textContent = message;
@@ -367,9 +427,18 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         else if (r?.message) result.textContent = r.message;
         else if (r?.copy && p.kind === 'task') {
           result.textContent = 'Task not saved. Before adding the draft below, check its ID in crm/tasks and board/tasks.';
-          const label = signal ? draftLabel(number, p.after || {}) : null;
-          box.append(el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
-            'data-draft-label': label, 'aria-label': label ? `Task path and draft JSON · ${label}` : 'Task path and draft JSON' }, r.copy));
+          const copy = el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
+            'aria-label': 'Task path and draft JSON' }, r.copy);
+          if (signal) {
+            const clean = value => llm.unsecret(value ?? '').replace(/\s+/gu, ' ').trim();
+            const info = { number, title: compact(characters(clean(p.after?.title)), 42) || 'Task',
+              step: clean(p.after?.next_step) };
+            draftInfo.set(copy, info);
+            const label = draftLabel(info, compact(characters(info.step), 48));
+            copy.setAttribute('data-draft-label', label);
+            copy.setAttribute('aria-label', 'Task path and draft JSON · ' + label);
+          }
+          box.append(copy);
           if (doc.activeElement === result) result.scrollIntoView?.({ block: 'center' });
         }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
