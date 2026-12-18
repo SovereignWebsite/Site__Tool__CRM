@@ -227,7 +227,7 @@ test('D1b, D1c: the panel searches the page first, ticks site data by words only
   assert.match(src, /if \(!question \|\| blocked\) return;\n\s*if \(untickAuto\(\)\) refresh\(\);\n\s*if \(canSearch\(\)\)/, 'on Ask, before anything is built');
   assert.match(src, /parts\.unshift\(`On this page/);
   assert.match(src, /e\.key === 'Enter' && !e\.shiftKey && !e\.isComposing/);
-  assert.match(src, /el\('div', \{ class: 'ask-row' \}, q, el\('div', \{ class: 'ask-buttons' \}, go, stop\)\)/);
+  assert.match(src, /el\('div', \{ class: 'ask-row' \}, q, el\('div', \{ class: 'ask-buttons' \}, reviewCopy, go, stop\)\)/);
 });
 
 test('the answers are a polite live region, so an answer after Enter is heard (ux gen 3)', async () => {

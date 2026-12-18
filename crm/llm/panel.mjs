@@ -104,17 +104,220 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     if (changed) refresh();
   });
 
+  const copyNotice = el('p', { id: 'ask-copy-notice', class: 'ask-earlier', hidden: true });
+  // Number proposals in panel order, not by completion time or suggested ID.
+  // Adapted from cg-2.crm.dev's t-0004 round 21 study.
+  let draftNumber = 0;
+  // Keep only redacted text for the lifetime of the corresponding copy.
+  const draftInfo = new WeakMap();
+  // Adapted from Dev round 26. Follow the end only if this focused copy
+  // already overflowed and the reader was at its last line before shrinking.
+  function watchDraftEnd(copy) {
+    if (typeof ResizeObserver !== 'function') return;
+    const size = () => ({ width: copy.clientWidth, height: copy.clientHeight, total: copy.scrollHeight });
+    let previous = size();
+    const observer = new ResizeObserver(() => {
+      if (doc.activeElement !== copy || !copy.isConnected) {
+        observer.disconnect();
+        return;
+      }
+      const old = previous;
+      previous = size();
+      const end = old.total - old.height;
+      if (previous.height < old.height && previous.width === old.width && previous.total === old.total &&
+          end > 1 && Math.abs(copy.scrollTop - end) <= 1) {
+        copy.scrollTop = previous.total;
+      }
+      if (!draftObserver) copy.scrollIntoView?.({ block: 'nearest' });
+    });
+    observer.observe(copy);
+    // A directly focused copy can stay at its height cap while the drawer
+    // shrinks around it. Reopened drafts already have a drawer observer.
+    if (!draftObserver) observer.observe(panel);
+    copy.addEventListener('blur', () => observer.disconnect(), { once: true });
+  }
+  const segmenter = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
+  function characters(text) {
+    return segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
+  }
+  function compact(chars, limit) {
+    return chars.length > limit ? chars.slice(0, limit - 1).join('') + '…' : chars.join('');
+  }
+  // Adapted from cg-2.crm.dev's round 22. When prefixes collide, show
+  // context around the first difference. Exact repeats retain draft numbers.
+  function excerpts(steps) {
+    const parts = steps.map(characters);
+    const labels = parts.map(chars => compact(chars, 48));
+    const unique = new Map(steps.map((step, i) => [step, i]));
+    const sorted = [...unique.values()].sort((a, b) => steps[a] < steps[b] ? -1 : 1);
+    const shared = new Map();
+    // Only the adjacent distinct steps can extend the longest common prefix.
+    for (let j = 1; j < sorted.length; j++) {
+      const left = sorted[j - 1], right = sorted[j];
+      if (labels[left] !== labels[right]) continue;
+      let n = 0;
+      while (n < parts[left].length && parts[left][n] === parts[right][n]) n++;
+      shared.set(steps[left], Math.max(shared.get(steps[left]) || 0, n));
+      shared.set(steps[right], n);
+    }
+    return labels.map((label, i) => {
+      const n = shared.get(steps[i]);
+      if (!n) return label;
+      const chars = parts[i];
+      let start = Math.max(0, n - 12);
+      while (start > 0 && n - start < 20 && !/\s/u.test(chars[start - 1])) start--;
+      start = Math.max(0, Math.min(start, chars.length - 47));
+      return start ? '…' + compact(chars.slice(start), 47) : label;
+    });
+  }
+  function draftLabel({ number, title }, next) {
+    return [`Draft ${number}`, title, next && `Next step · ${next}`].filter(Boolean).join(' · ');
+  }
+  const reviewCopy = el('div', { class: 'ask-copy-choices', hidden: true });
+  let backToDrafts = null;
+  let draftObserver = null;
+  function showCopyNotice(show) {
+    if (copyNotice.hidden === !show) return;
+    copyNotice.hidden = !show;
+    backToDrafts?.remove();
+    backToDrafts = null;
+    draftObserver?.disconnect();
+    draftObserver = null;
+    reviewCopy.replaceChildren();
+    reviewCopy.hidden = true;
+    if (!show) {
+      q.removeAttribute('aria-describedby');
+      copyNotice.textContent = '';
+      return;
+    }
+    const ready = Array.from(answers.querySelectorAll('.ask-copy[data-draft-label]')).reverse();
+    let message = 'You closed Ask before the task text was ready. Nothing was saved. Ask again for a new draft.';
+    if (ready.length) {
+      const rows = ready.map(target => draftInfo.get(target));
+      const steps = rows.map(row => row.step);
+      const short = excerpts(steps);
+      function labelCopy(target, i, full = false) {
+        const label = draftLabel(rows[i], full ? steps[i] : short[i]);
+        target.setAttribute('data-draft-label', label);
+        target.setAttribute('aria-label', 'Task path and draft JSON · ' + label);
+        return label;
+      }
+      ready.forEach((target, i) => labelCopy(target, i));
+      message = ready.length === 1
+        ? `${ready[0].getAttribute('data-draft-label')} is ready to copy. Nothing was saved.`
+        : `${ready.length} drafts are ready to review. Closing Ask dismissed unfinished drafts. Nothing was saved.`;
+      // Dev round 23. Keep the numbered return target and its outline in
+      // view. A step taller than the drawer can be read below the button.
+      const details = new Map();
+      let expanded = false;
+      function fitSteps() {
+        if (!expanded || !reviewCopy.contains(choices[0]) || !panel.clientHeight) return;
+        const available = Math.max(0, panel.clientHeight - 16);
+        // Read sizes together before changing layout. Recheck on disclosure.
+        const oversized = [];
+        choices.forEach((choice, i) => {
+          if (!details.has(choice) && choice.offsetHeight > available) oversized.push(i);
+        });
+        for (const i of oversized) {
+          const choice = choices[i];
+          const id = 'ask-next-step-' + rows[i].number;
+          const detail = el('p', { id, class: 'ask-step-detail' }, 'Next step · ' + steps[i]);
+          choice.textContent = 'Review ' + labelCopy(ready[i], i);
+          choice.after(detail);
+          choice.setAttribute('aria-describedby', id);
+          details.set(choice, detail);
+        }
+      }
+      const choices = ready.map((target, i) => el('button', {
+        type: 'button', class: 'quiet', id: i === 0 ? 'ask-review-copy' : null,
+        onclick: (event) => {
+          if (!answers.contains(target) || !reviewCopy.contains(event.currentTarget)) return;
+          if (ready.length > 1) {
+            const choice = event.currentTarget;
+            backToDrafts?.remove();
+            backToDrafts = el('button', { type: 'button', class: 'quiet ask-back-to-drafts',
+              onclick: event => {
+                if (event.currentTarget !== backToDrafts || !reviewCopy.contains(choice)) return;
+                const group = choice.closest('details');
+                if (group) group.open = true;
+                fitSteps();
+                choice.focus();
+                choice.scrollIntoView?.({ block: 'nearest' });
+              } }, 'Back to drafts');
+            target.after(backToDrafts);
+          }
+          target.focus();
+        },
+      }, ready.length === 1 ? 'Review draft' : 'Review ' + target.getAttribute('data-draft-label')));
+      reviewCopy.append(...choices.slice(0, 2));
+      if (choices.length > 2) reviewCopy.append(el('details', {},
+        el('summary', {}, `Earlier drafts (${choices.length - 2})`), ...choices.slice(2)));
+      if (ready.length > 1 && steps.some((step, i) => step !== short[i])) {
+        reviewCopy.querySelector('details')?.addEventListener('toggle', fitSteps);
+        const expand = el('button', { type: 'button', class: 'quiet ask-full-steps', 'aria-expanded': 'false',
+          onclick: () => {
+            if (!reviewCopy.contains(expand)) return;
+            expanded = !expanded;
+            expand.setAttribute('aria-expanded', String(expanded));
+            expand.textContent = expanded ? 'Shorten next steps' : 'Show full next steps';
+            for (const [choice, detail] of details) {
+              choice.removeAttribute('aria-describedby');
+              detail.remove();
+            }
+            details.clear();
+            choices.forEach((choice, i) => {
+              choice.textContent = 'Review ' + labelCopy(ready[i], i, expanded);
+            });
+            if (expanded) fitSteps();
+            if (doc.activeElement === expand) expand.scrollIntoView?.({ block: 'nearest' });
+          } }, 'Show full next steps');
+        reviewCopy.append(expand);
+      }
+      reviewCopy.hidden = false;
+      // Reflow can move the focused copy or return button off screen even
+      // when steps are compact. Keep the same focus and inner reading position.
+      if (typeof ResizeObserver === 'function') {
+        draftObserver = new ResizeObserver(() => {
+          if (!reviewCopy.contains(choices[0]) || panel.hidden) return;
+          fitSteps();
+          const active = doc.activeElement;
+          if (reviewCopy.contains(active) || ready.includes(active) || active === backToDrafts) {
+            active?.scrollIntoView?.({ block: 'nearest' });
+          }
+        });
+        draftObserver.observe(panel);
+      }
+    }
+    copyNotice.textContent = message;
+    q.setAttribute('aria-describedby', copyNotice.id);
+  }
   panel.replaceChildren(
-    el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
+    el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: () => close({ focus: true }), 'aria-label': 'Close the Ask panel' }, 'Close')),
     status, download, why, who,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
+    copyNotice,
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, reviewCopy, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
 
-  // onOpen and onClose: the page's drawer slot (crm/site/drawers.mjs), when it has one; focus: back to the toggle (Escape).
-  function close({ focus = false } = {}) { if (panel.hidden) return; panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); onClose?.(); if (focus) toggle.focus(); }
+  // The vault viewer opts in only for read-only task text. Closing a panel
+  // must never cancel or imply the outcome of a write.
+  const pendingCopies = new Set();
+  function close({ focus = false } = {}) {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    showCopyNotice(pendingCopies.size > 0);
+    for (const result of pendingCopies) {
+      result.textContent = 'Task text dismissed. Nothing was saved. Ask again for a new draft.';
+    }
+    pendingCopies.clear();
+    toggle.setAttribute('aria-expanded', 'false');
+    doc.body.classList.remove('ask-open');
+    onClose?.();
+    if (focus) toggle.focus();
+  }
   function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); onOpen?.(); refresh(); q.focus(); loadSources(); }
   toggle.addEventListener('click', () => (panel.hidden ? open() : close()));
 
@@ -226,6 +429,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
 
   // ---------- the agent's turn: every step as it happens, then the answer, its label and cost, Replay and Export ----------
   async function runAgent(question, { greeting = false } = {}) {
+    showCopyNotice(false);
     agentInstance = agentInstance || agent.create();
     const steps = el('ol', { class: 'ask-steps small muted' });
     const text = el('p', { class: 'ask-text' }, '…');
@@ -275,19 +479,63 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   // the page's onConfirm allows (today: show the exact text to copy, until the vault grants a write).
   function proposalBlock(p) {
     const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' }, el('strong', {}, 'Proposed, not done: '), p.path ? `a change to ${p.path}` : 'a change'), el('pre', { class: 'ask-context' }, p.words || ''));
-    const result = el('p', { class: 'small' });
+    // Disabling a focused button can drop focus onto the document. Move it
+    // before awaiting the task result, so a late reply never takes focus back.
+    const result = el('p', { class: 'small ask-result', tabindex: p.kind === 'task' ? '-1' : null });
+    function taskResult(button, text) {
+      result.textContent = text;
+      if (p.kind === 'task' && doc.activeElement === button) result.focus();
+    }
+    const signal = p.kind === 'task' ? agent.taskCopySignal?.(p) : null;
+    const number = signal ? ++draftNumber : 0;
+    const dismissed = () => signal && !pendingCopies.has(result);
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
+      if (signal) pendingCopies.add(result);
+      if (p.kind === 'task') taskResult(confirm, 'Preparing task text…');
       confirm.disabled = true; later.disabled = true;
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
+        if (dismissed()) return;
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
+        else if (r?.copy && p.kind === 'task') {
+          result.textContent = 'Task not saved. Before adding the draft below, check its ID in crm/tasks and board/tasks.';
+          const copy = el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
+            'aria-label': 'Task path and draft JSON' }, r.copy);
+          if (signal) {
+            const clean = value => llm.unsecret(value ?? '').replace(/\s+/gu, ' ').trim();
+            const info = { number, title: compact(characters(clean(p.after?.title)), 42) || 'Task',
+              step: clean(p.after?.next_step) };
+            draftInfo.set(copy, info);
+            copy.addEventListener('focus', () => watchDraftEnd(copy));
+            const label = draftLabel(info, compact(characters(info.step), 48));
+            copy.setAttribute('data-draft-label', label);
+            copy.setAttribute('aria-label', 'Task path and draft JSON · ' + label);
+          }
+          box.append(copy);
+          if (doc.activeElement === result) result.scrollIntoView?.({ block: 'center' });
+        }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
         else result.textContent = 'Not written.';
-      } catch (e) { result.textContent = 'Not written: ' + e.message; }
+      } catch (e) {
+        if (!dismissed()) result.textContent = 'Not written: ' + e.message;
+      } finally {
+        pendingCopies.delete(result);
+      }
     } }, 'Confirm');
-    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { confirm.disabled = true; later.disabled = true; result.textContent = 'Left as it was.'; } }, 'Not now');
+    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { taskResult(later, 'Left as it was.'); confirm.disabled = true; later.disabled = true; } }, 'Not now');
     box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
+    if (signal) {
+      const expire = () => {
+        showCopyNotice(false);
+        pendingCopies.delete(result);
+        confirm.disabled = later.disabled = true;
+        box.replaceChildren(el('p', { role: 'status', class: 'ask-earlier' },
+          'Earlier proposal · Nothing was written. Check the refreshed tasks and ask again for a new draft.'));
+      };
+      if (signal.aborted) expire();
+      else signal.addEventListener('abort', expire, { once: true });
+    }
     return box;
   }
   // Replay: the session's log again, one step per press, calling nothing.
