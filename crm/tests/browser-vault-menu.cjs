@@ -57,6 +57,8 @@ function setup() {
 
     await P.click('#mode'); await P.click(`[data-menuv="${made[1].vid}"]`);
     await P.locator('#mode', { hasText: 'Conference contacts' }).waitFor({ timeout: 30000 });
+    // The name can change before the menu is taken away (both happen as the vault opens): wait for both, not one (flaked once, 18 Dec).
+    await P.locator('#vault-menu').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
     check(/Conference contacts/.test(await P.textContent('#mode')) && await P.locator('#vault-menu').count() === 0, `${width}: one press opened the other vault and closed the menu`);
     await P.click('#mode'); await P.waitForSelector('#vault-menu .vault-list');
     check(/Conference contacts \(made up\) \(open now\)/.test(await P.textContent('#vault-menu')), `${width}: the menu now marks the other one`);
