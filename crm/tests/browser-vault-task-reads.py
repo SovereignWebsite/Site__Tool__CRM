@@ -211,6 +211,44 @@ def check_deadlines():
     refresh('normal')
     assert not p.locator('.task-due').count()
 
+def check_deadline_order():
+    # Both waiting. A bad day cannot take the place of a real deadline.
+    files = dict(tasks)
+    files['manifest.json'] = json.dumps(dict(schema='crm.vault/1', synthetic=True,
+                                            generated_at='2028-03-01T00:00:00Z'))
+    path = 'crm/tasks/t-0043.json'
+    selected = p.locator(f'details[data-path="{path}"] summary')
+
+    def update(first, second):
+        for name, due in zip(tasks, (first, second)):
+            files[name] = json.dumps(dict(json.loads(tasks[name]), stage='waiting', next_step_due=due))
+        p.evaluate('files => window.files = files', files)
+        refresh('normal')
+        verify('normal')
+
+    update('2028-03-01', '2028-02-30')
+    assert '1 due date needs checking.' in status.inner_text()
+    assert 'Due 1 Mar 2028' in rows.first.inner_text()
+    p.keyboard.press('Tab')
+    p.keyboard.press('Tab')
+    assert selected.evaluate('e => document.activeElement === e')
+    p.keyboard.press('Enter')
+    assert path in p.locator('.task-list details[open]').inner_text()
+    if os.getenv('CAPTURE'):
+        p.locator('.task-panel').screenshot(path=f'order-{width}.png')
+    update('2028-03-01', '2028-02-29')
+    assert 'checking' not in status.inner_text()
+    assert 'Overdue · 29 Feb 2028' in rows.first.inner_text()
+    assert selected.evaluate('e => e === document.activeElement && !e.parentElement.open')
+    update('0000-01-01', '2028-02-30')
+    assert '2 due dates need checking.' in status.inner_text()
+    refresh('one')
+    verify('one')
+    assert 'checking' not in status.inner_text()
+    p.evaluate('files => window.files = files', tasks)
+    refresh('normal')
+    assert 'checking' not in status.inner_text()
+
 def check_same_title():
     # A repeated label must still identify the selected record after a retry.
     assert not p.locator('.task-identity').count()
@@ -331,6 +369,7 @@ with sync_playwright() as pw:
                 verify('normal')
                 check_menu_focus()
                 check_deadlines()
+                check_deadline_order()
                 check_same_title()
                 check_question_focus('late')
                 check_question_focus('late error')

@@ -41,3 +41,20 @@ test('an invalid legacy date stays readable and correctable without a false over
   assert.throws(() => edit('2028-02-31'), /real calendar day/);
   assert.equal(edit('').next_step_due, undefined);
 });
+
+test('real deadlines come before invalid or missing dates within the same stage', () => {
+  const row = (id, next_step_due) => ({ ...task, id, next_step_due, rank: 'recorded' });
+  const tasks = [
+    row('a', undefined), row('b', '2028-02-30'), row('c', '2028-03-01'),
+    row('d', '2028-02-29'), row('e', '9999-12-31'), row('f', '0000-01-01'),
+    row('g', '2028-03-01'), { ...row('h', '2028-02-28'), stage: 'done' },
+  ];
+  const before = structuredClone(tasks);
+  for (const input of [tasks, [...tasks].reverse()]) {
+    const board = crm.taskBoard({ tasks: input }, Date.parse('2028-03-01T00:00:00Z'));
+    assert.deepEqual(board.map(t => t.id), ['d', 'c', 'g', 'e', 'a', 'b', 'f', 'h']);
+    assert.deepEqual(board.filter(t => t.overdue).map(t => t.id), ['d']);
+    assert.ok(board.every(t => t.rank === 'recorded'));
+  }
+  assert.deepEqual(tasks, before);
+});

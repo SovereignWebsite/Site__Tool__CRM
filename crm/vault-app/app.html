@@ -126,6 +126,7 @@ header{position:relative}
 .task-source{display:block;margin:3px 0 0 1.1em;color:var(--warn);font-size:14px}
 .task-due{font-weight:600}
 .task-due-warning{color:var(--warn)}
+#task-status .task-due-warning{display:inline-block;max-width:100%}
 .task-identity{display:flex;flex-wrap:wrap;gap:2px 12px;text-wrap:balance;margin:3px 0 0 1.1em;color:var(--mute);font-size:14px;font-weight:400}
 .task-panel :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .task-panel :is(summary,button){scroll-margin-block:32vh}
@@ -644,11 +645,13 @@ function taskPanel() {
       counts.set(key, (counts.get(key) || 0) + 1);
       return { task, title, key };
     });
+    let invalidDates = 0;
     for (const { task, title, key } of rows) {
       const path = V.board_paths.tasks.get(task.id);
       const repeated = counts.get(key) > 1;
       const end = CRM.taskDueEnd(task.next_step_due);
       const due = taskDeadline(task, end);
+      if (due && !Number.isFinite(end)) invalidDates++;
       // Show only a date-shaped value from the file. Never print arbitrary malformed input.
       const recorded = due && !Number.isFinite(end) && typeof task.next_step_due === 'string' &&
         /^\d{4}-\d{2}-\d{2}$/.test(task.next_step_due) ? task.next_step_due : null;
@@ -670,6 +673,10 @@ function taskPanel() {
       });
       list.append(row);
     }
+    // Invalid dates now sit behind real deadlines within their stage.
+    // Keep them discoverable without adding a tab stop before the first row.
+    if (invalidDates) status.append(' ', h('strong', { class: 'task-due-warning' },
+      invalidDates === 1 ? '1 due date needs checking.' : invalidDates + ' due dates need checking.'));
   }
   // Disabling Refresh usually leaves focus on the document. If the reader
   // has since moved to Ask or another control, leave their focus there.
