@@ -20,13 +20,21 @@ window.sg = {
       if (mode==='missingListing') return null
       if (mode==='partialListing') return [{path:'crm/tasks/t-0042.json'},{}]
       const paths=['manifest.json','crm/tasks/t-0042.json','crm/tasks/t-0043.json']
+      if (mode==='absentManifest') return paths.slice(1).map(path=>({path}))
+      if (mode==='largeManifest') return paths.map(path=>({path,size:path==='manifest.json'?5242881:123}))
       if (mode==='changed') paths.push('crm/tasks/org-task0001.json')
       if (mode==='nested') paths.push('crm/tasks/t-0042/evidence/note.json','board/tasks/t-0043/extra.json')
       return paths.map(path=>({path}))
     },
     readText: async path => {
       if (mode==='held') await window.gate
-      if (path==='manifest.json') return JSON.stringify({schema:'crm.vault/1',name:'Orchard',synthetic:true,owner:'Design',confidential:false})
+      if (path==='manifest.json') {
+        if (mode==='offlineManifest') throw Error('synthetic-host-detail')
+        if (mode==='invalidManifest') return '{'
+        if (mode==='arrayManifest') return '[]'
+        return JSON.stringify({schema:'crm.vault/1',name:'Orchard',synthetic:true,owner:'Design',
+          confidential:false,layout:window.boardTest?'board/1':undefined})
+      }
       if (path.includes('/evidence/') || path.endsWith('extra.json')) return '{"label":"Evidence"}'
       const first=path.includes('0042')
       if (mode==='both' || (mode==='one' && first)) throw Error('offline')
@@ -172,13 +180,14 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','missingListing','partialListing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize'):
+        for case in ('one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
             errors = []
             p.on('pageerror',lambda e:errors.append(str(e)))
-            p.add_init_script(mock + ("mode='one'" if case=='recover' else ''))
+            board_test = case.endswith('Manifest')
+            p.add_init_script(mock + ';window.boardTest=' + json.dumps(board_test) + ';' + ("mode='one'" if case=='recover' else ''))
             p.goto(source.as_uri())
             p.wait_for_selector('#task-status')
             if source.parent.name=='loader':
@@ -189,6 +198,27 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
+            if board_test:
+                assert 'board/tasks/org-task0001.json' in cards.first.inner_text()
+                refresh(case)
+                assert 'manifest.json' in status.inner_text() and 'unavailable' in status.inner_text()
+                assert 'synthetic-host-detail' not in p.inner_text('body')
+                assert not p.locator('.task-list details').count()
+                assert 'Orchard' in p.inner_text('#title')
+                assert p.locator('.task-panel button').evaluate('e => e === document.activeElement')
+                if os.getenv('CAPTURE') and case=='offlineManifest':
+                    p.locator('.task-panel').screenshot(path=f'manifest-{width}.png')
+                ask()
+                assert 'verify the draft folder' in p.inner_text('#ask-task-state')
+                assert cards.count()==1 and not copies.count() and not p.locator('.ask-confirm:enabled').count()
+                refresh('normal')
+                assert '2 open tasks' in status.inner_text()
+                ask()
+                assert not p.is_visible('#ask-task-state')
+                confirm('board/tasks/org-task0001.json')
+                check(case, not errors)
+                p.close()
+                continue
             if case == 'directResize':
                 confirm('org-task0001.json')
                 copy = copies.first

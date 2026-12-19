@@ -18,6 +18,7 @@ mock="""window.mode='normal'
 window.sg={app:{writable:false},vfs:{
  list:async prefix=>{
    if(mode==='missing root') return null
+   if(mode==='manifest error') return [{path:'manifest.json'},...Object.keys(files).map(path=>({path}))]
    if(mode==='malformed') return [{path:'crm/tasks/t-0042.json'}, {name:'  '}]
    if(mode==='nested missing' || mode==='nested empty' || mode==='nested full'){
      if(!prefix) return [{name:'crm/'},{name:'board/'}]
@@ -37,6 +38,7 @@ window.sg={app:{writable:false},vfs:{
    return rows
  },
  readText:async path=>{
+   if (mode==='manifest error' && path==='manifest.json') throw Error('synthetic-host-detail')
    if (mode==='both' || mode==='one' && path.includes('0042'))throw Error('offline')
    if (mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
    if (mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
@@ -310,7 +312,11 @@ def check_open_retry():
         p.screenshot(path=f'open-{width}.png')
     p.keyboard.press('Tab')
     assert retry.evaluate('e => document.activeElement === e')
-    p.evaluate("mode='list error'")
+    if initial == 'manifest error':
+        assert 'manifest.json' in p.inner_text('#read-status')
+        assert 'synthetic-host-detail' not in p.inner_text('body')
+    else:
+        p.evaluate("mode='list error'")
     p.keyboard.press('Enter')
     p.get_by_text('still unavailable', exact=False).wait_for()
     assert retry.evaluate('e => document.activeElement === e')
@@ -336,7 +342,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('missing root','normal','one','both','empty'):
+        for initial in ('missing root','manifest error','normal','one','both','empty'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -345,7 +351,7 @@ with sync_playwright() as pw:
             p.goto(source.as_uri())
             status=p.locator('#task-status')
             rows=p.locator('.task-list summary')
-            if initial == 'missing root':
+            if initial in ('missing root','manifest error'):
                 check_open_retry()
                 assert not errors, errors
                 print(width, initial, 'PASS', flush=True)

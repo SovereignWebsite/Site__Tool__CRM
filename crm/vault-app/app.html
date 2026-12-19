@@ -608,6 +608,13 @@ const taskAttachment = path => /^(crm|board)\/tasks\/[^/]+\//.test(path);
 let taskLoad;
 const proposalSources = new WeakMap();
 let taskIssues = 0;
+class ManifestReadError extends Error {}
+const MANIFEST_UNAVAILABLE = -2;
+function taskReadWarning() {
+  return taskIssues === MANIFEST_UNAVAILABLE
+    ? 'Task total unavailable. We could not verify the draft folder from manifest.json. Refresh tasks to try again.'
+    : 'Task total unavailable. The read did not finish. Refresh to try again.';
+}
 function taskReadIssues(list, files) {
   const seen = new Set();
   let issues = 0;
@@ -644,7 +651,7 @@ function taskPanel() {
   panel.append(h('div', { class: 'task-head' }, h('h2', { id: 'task-heading' }, 'Open tasks'), refresh), status, list);
   if (taskIssues) {
     status.className = 'msg warn';
-    status.textContent = taskIssues < 0 ? 'Task total unavailable. The read did not finish. Refresh to try again.' :
+    status.textContent = taskIssues < 0 ? taskReadWarning() :
       'Task total unavailable. ' + (taskIssues === 1 ? 'One file needs review.' : taskIssues + ' files need review.') + ' Refresh to try again.';
   } else {
     const tasks = CRM.taskBoard(V, NOW).filter(t => t.open);
@@ -726,12 +733,12 @@ function taskPanel() {
         }
         restoreFocus(next.querySelector('button'));
       }
-    } catch {
+    } catch (error) {
       if (!refresh.isConnected) return;
-      pauseTasks();
+      pauseTasks(error);
       if (selected) panel.dataset.restore = selected;
       status.className = 'msg warn';
-      status.textContent = 'Task total unavailable. The read did not finish. Refresh to try again.';
+      status.textContent = taskReadWarning();
       refresh.disabled = false;
       restoreFocus(refresh);
     }
@@ -902,12 +909,14 @@ function updateTaskNotice() {
   if (!notice) return;
   notice.hidden = !taskIssues;
   notice.className = 'ask-earlier';
-  notice.textContent = taskIssues ? 'Task proposals paused. Refresh tasks on Overview before asking for a draft.' : '';
+  notice.textContent = taskIssues === MANIFEST_UNAVAILABLE
+    ? 'Task proposals paused. Refresh tasks on Overview to verify the draft folder.'
+    : taskIssues ? 'Task proposals paused. Refresh tasks on Overview before asking for a draft.' : '';
 }
-function pauseTasks() {
+function pauseTasks(error) {
   taskLoad?.abort();
   taskLoad = null;
-  taskIssues = -1;
+  taskIssues = error instanceof ManifestReadError ? MANIFEST_UNAVAILABLE : -1;
   updateTaskNotice();
 }
 async function start(trigger) {
@@ -928,6 +937,15 @@ async function start(trigger) {
   if (trigger && !trigger.isConnected) return false;
   let issues = hasSg() ? taskReadIssues(listing, files) : 0;
   const records = Object.entries(files).filter(([path, t]) => t != null && !taskAttachment(path));
+  // An unlisted manifest is normal for legacy vaults. Once a board is
+  // known, losing its manifest must not reroute proposals to crm/tasks/.
+  // Parse the model input once, leaving the original file text for All files.
+  if (hasSg() && (CRM.boardLayout(V) || listing.some(f => f.path === 'manifest.json'))) {
+    const entry = records.find(([path]) => path === 'manifest.json');
+    if (!entry) throw new ManifestReadError();
+    try { entry[1] = JSON.parse(entry[1]); } catch { throw new ManifestReadError(); }
+    if (!entry[1] || typeof entry[1] !== 'object' || Array.isArray(entry[1])) throw new ManifestReadError();
+  }
   const withoutTasks = () => CRM.readVault(Object.fromEntries(records.filter(([path]) => !taskFile(path))));
   let model = issues ? withoutTasks() : CRM.readVault(Object.fromEntries(records));
   if (hasSg() && !issues) {
@@ -1071,12 +1089,18 @@ const AGENT_TOOLS = (() => {
 // ---------- end of the Ask panel ----------
 // A failed first listing has no Overview or Refresh button yet. Keep the
 // retry in this viewer and leave host error text (which can contain paths) out.
-function showLoadFailure() {
+function openFailureMessage(error, repeated) {
+  if (error instanceof ManifestReadError) return repeated
+    ? 'The vault is still unavailable. Check that manifest.json is readable before retrying.'
+    : 'We could not read manifest.json to verify the draft folder. Check the file and retry.';
+  return repeated ? 'The vault is still unavailable. Check that you can open it in SG/Vault.'
+    : 'Check your connection and vault access, then try again.';
+}
+function showLoadFailure(error) {
   const ask = document.getElementById('ask-toggle');
   ask.hidden = true;
   setSub('');
-  const status = h('p', { id: 'read-status', role: 'status' },
-    'Check your connection and vault access, then try again.');
+  const status = h('p', { id: 'read-status', role: 'status' }, openFailureMessage(error, false));
   const retry = h('button', { type: 'button', 'aria-describedby': status.id }, 'Retry opening vault');
   retry.addEventListener('click', async () => {
     if (retry.disabled) return;
@@ -1087,8 +1111,8 @@ function showLoadFailure() {
       if (await start(retry) === false) return;
       ask.hidden = false;
       if (document.activeElement === document.body) menuBar.querySelector('[aria-current="page"]')?.focus();
-    } catch {
-      status.textContent = 'The vault is still unavailable. Check that you can open it in SG/Vault.';
+    } catch (failure) {
+      status.textContent = openFailureMessage(failure, true);
       retry.disabled = false;
       if (document.activeElement === document.body) retry.focus();
     }
