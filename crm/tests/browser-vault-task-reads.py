@@ -17,6 +17,13 @@ for i, title, stage, owner, step in [
 mock="""window.mode='normal'
 window.sg={app:{writable:false},vfs:{
  list:async prefix=>{
+   if(mode==='leaf' || mode==='wrong parent'){
+     if(!prefix)return [{path:'crm/'},{path:'board/'}]
+     if(prefix==='crm/' || prefix==='board/')return [{path:'tasks/'}]
+     if(prefix==='crm/tasks/')return [{path:'t-0042.json'}]
+     if(prefix==='board/tasks/')return [{path:mode==='leaf'?'t-0043.json':'crm/tasks/t-0042.json'}]
+     throw Error('unexpected folder')
+   }
    if(mode==='missing root') return null
    if(mode==='manifest error') return [{path:'manifest.json'},...Object.keys(files).map(path=>({path}))]
    if(mode==='malformed') return [{path:'crm/tasks/t-0042.json'}, {name:'  '}]
@@ -38,6 +45,7 @@ window.sg={app:{writable:false},vfs:{
    return rows
  },
  readText:async path=>{
+   window.readCount=(window.readCount||0)+1
    if (mode==='manifest error' && path==='manifest.json') throw Error('synthetic-host-detail')
    if (mode==='both' || mode==='one' && path.includes('0042'))throw Error('offline')
    if (mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
@@ -71,7 +79,7 @@ def key(label):
 def refresh(mode):
     p.evaluate('m=>window.mode=m',mode)
     key('Refresh tasks')
-    p.locator('.task-panel button:disabled').wait_for(state='detached')
+    p.locator('.task-head button:disabled').wait_for(state='detached')
     assert p.evaluate('''() => {
         const rect = document.activeElement.getBoundingClientRect()
         return rect.top >= document.querySelector('nav').getBoundingClientRect().bottom && rect.bottom <= innerHeight
@@ -85,8 +93,68 @@ def verify(mode):
     else:
         assert rows.count()==0 and 'unavailable' in status.inner_text()
     assert status.get_attribute('role')=='status'
-    assert p.locator('.task-panel button').get_attribute('aria-describedby')=='task-status'
+    assert p.locator('.task-head button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+def check_record():
+    # Read the displayed revision, even when the backing file has since changed.
+    path = 'board/tasks/t-0043.json'
+    row = p.locator(f'details[data-path="{path}"]')
+    summary = row.locator('summary')
+    button = row.locator('.task-record button')
+    record = row.locator('.task-record pre')
+    summary.press('Enter')
+    p.keyboard.press('Tab')
+    assert button.evaluate('e => e === document.activeElement')
+    assert button.inner_text() == 'Show source record'
+    reads, context = p.evaluate('[window.readCount, JSON.stringify(window.__crmView)]')
+    p.evaluate('''() => {
+        const key = 'crm/tasks/t-0043.json'
+        files[key] = JSON.stringify({...JSON.parse(files[key]),next_step:'Changed after loading'})
+    }''')
+    p.keyboard.press('Space')
+    assert button.get_attribute('aria-expanded') == 'true'
+    assert record.get_attribute('aria-label') == 'Source record · ' + path
+    assert record.evaluate('''e => {
+        const r = e.getBoundingClientRect()
+        return e === document.activeElement && r.top >= 5 && r.bottom <= innerHeight - 5 &&
+            r.left >= 5 && r.right <= innerWidth - 5 && e.scrollWidth <= e.clientWidth + 1 &&
+            getComputedStyle(e).outlineStyle !== 'none'
+    }''')
+    data = json.loads(record.text_content())
+    assert data['id'] == 't-0043' and data['next_step'] == 'Confirm the review slot.'
+    assert data['history'][0]['token'] == '[hidden]' and 'synthetic-marker' not in record.text_content()
+    assert '<b>annotation</b>' in record.text_content() and not record.locator('b').count()
+    assert [reads,context] == p.evaluate('[window.readCount, JSON.stringify(window.__crmView)]')
+    if os.getenv('CAPTURE'):
+        p.screenshot(path=f'source-{width}.png')
+    p.keyboard.press('End')
+    p.wait_for_function('document.activeElement.scrollTop > 0')
+    p.keyboard.press('Escape')
+    assert button.evaluate('e => e === document.activeElement')
+    assert button.get_attribute('aria-expanded')=='false' and not record.count()
+    p.keyboard.press('Enter')
+    p.keyboard.press('Shift+Tab')
+    p.keyboard.press('Space')
+    assert not record.count() and row.evaluate('e=>e.open')
+    button.press('Enter')
+    summary.press('Enter')
+    record.wait_for(state='detached')
+    summary.press('Enter')
+    assert button.get_attribute('aria-expanded')=='false'
+    button.press('Enter')
+    refresh('wrong parent')
+    verify('wrong parent')
+    assert not p.locator('.task-record pre').count()
+    refresh('leaf')
+    assert summary.evaluate('e => e === document.activeElement && !e.parentElement.open')
+    assert not record.count() and rows.count()==2
+    p.keyboard.press('Enter')
+    button.press('Enter')
+    assert json.loads(record.text_content())['next_step']=='Changed after loading'
+    refresh('normal')
+    assert 'different folder' in status.inner_text() and not p.locator('.task-record pre').count()
+    assert not p.locator('.task-list details[open]').count()
 
 def check_menu_focus():
     # The manifest renames People and removes Decisions. Follow the view,
@@ -124,7 +192,7 @@ def check_menu_focus():
                 sections})
         }""", sections)
         key('Refresh tasks')
-        pending = p.locator('.task-panel button:disabled')
+        pending = p.locator('.task-head button:disabled')
         pending.wait_for()
         p.locator('#ask-toggle').focus()
         for _ in range(36):
@@ -164,7 +232,7 @@ def check_question_focus(mode):
         window.gate = new Promise(resolve => window.resume = resolve)
     }""", mode)
     key('Refresh tasks')
-    pending = p.locator('.task-panel button:disabled')
+    pending = p.locator('.task-head button:disabled')
     pending.wait_for()
     p.locator('#ask-toggle').press('Enter')
     question = p.locator('#ask-q')
@@ -342,7 +410,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('missing root','manifest error','normal','one','both','empty'):
+        for initial in ('missing root','manifest error','normal','one','both','empty','leaf'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -360,6 +428,21 @@ with sync_playwright() as pw:
             status.wait_for()
             if source.parent.name == 'loader':
                 assert p.evaluate('window.__crmUiFrom') == 'subvaults/crm-ui/'
+            if initial=='leaf':
+                assert rows.count()==2 and '2 open tasks' in status.inner_text()
+                p.evaluate('''() => {
+                    const key = 'crm/tasks/t-0043.json'
+                    const task = JSON.parse(files[key])
+                    task.history = [{stage:'waiting',by:'<b>annotation</b>',at:task.updated_at,
+                        token:'synthetic-marker',note:'W'.repeat(600)}]
+                    files[key] = JSON.stringify(task)
+                }''')
+                refresh('leaf')
+                check_record()
+                assert not errors,errors
+                print(width,initial,'PASS',flush=True)
+                p.close()
+                continue
             verify(initial)
             if initial!='normal':
                 refresh('normal')
@@ -410,10 +493,10 @@ with sync_playwright() as pw:
                 verify('normal')
                 p.evaluate("mode='late'; window.gate=new Promise(resolve=>window.resume=resolve); void 0")
                 key('Refresh tasks')
-                p.locator('.task-panel button:disabled').wait_for()
+                p.locator('.task-head button:disabled').wait_for()
                 p.locator('nav button[data-view="overview"]').click()
                 # A discarded read cannot restore an earlier task total or take focus.
-                retry = p.locator('.task-panel button')
+                retry = p.locator('.task-head button')
                 retry.focus()
                 p.evaluate('window.resume()')
                 p.wait_for_function('document.readyState==="complete"')
