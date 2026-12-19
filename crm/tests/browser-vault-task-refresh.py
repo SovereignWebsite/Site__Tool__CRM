@@ -22,7 +22,7 @@ window.sg = {
       const paths=['manifest.json','crm/tasks/t-0042.json','crm/tasks/t-0043.json']
       if (mode==='absentManifest') return paths.slice(1).map(path=>({path}))
       if (mode==='largeManifest') return paths.map(path=>({path,size:path==='manifest.json'?5242881:123}))
-      if (mode==='changed') paths.push('crm/tasks/org-task0001.json')
+      if (mode==='changed' || window.retained) paths.push('crm/tasks/org-task0001.json')
       if (mode==='nested') paths.push('crm/tasks/t-0042/evidence/note.json','board/tasks/t-0043/extra.json')
       return paths.map(path=>({path}))
     },
@@ -40,6 +40,8 @@ window.sg = {
       if (mode==='both' || (mode==='one' && first)) throw Error('offline')
       if (mode==='bad' && first) return '{'
       return JSON.stringify({schema:'crm.task/1',id:path.split('/').pop().slice(0,-5),
+        ...(window.retained && path.endsWith('org-task0001.json') ? {deleted:{at:'2026-12-17T09:05:00Z',by:'Dev'}} : {}),
+        ...(mode==='edited' && first ? {next_step:'Revised without changing the timestamp'} : {}),
         title:first?'Offer two pilot dates':'Check agenda',stage:'working',
         owner:mode==='noOwner' && first?'':'Dev',updated_at:'2026-12-16T09:05:00Z'})
     }
@@ -180,14 +182,16 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
+        for case in ('recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
             errors = []
             p.on('pageerror',lambda e:errors.append(str(e)))
-            board_test = case.endswith('Manifest')
+            board_test = case.endswith('Manifest') or case.startswith('recheck')
             p.add_init_script(mock + ';window.boardTest=' + json.dumps(board_test) + ';' + ("mode='one'" if case=='recover' else ''))
+            if case == 'recheckRetained':
+                p.add_init_script("window.retained = true")
             p.goto(source.as_uri())
             p.wait_for_selector('#task-status')
             if source.parent.name=='loader':
@@ -202,7 +206,83 @@ with sync_playwright() as pw:
                     next_step: 'Check <pilot> dates', next_step_due: '2028-02-29',
                     why: 'Compare <b>both</b> offers'
                 }''')
+            if case == 'recheckEdited':
+                press('nav button[data-view=files]')
             ask(case=='delayed')
+            if case.startswith('recheck'):
+                if case == 'recheckRetained':
+                    # The dev allocator skips deleted tasks. Older builds must
+                    # withhold an occupied suggestion, leaving the list usable.
+                    path = cards.first.locator('code').inner_text()
+                    if path.endswith('org-task0001.json'):
+                        press('.ask-confirm')
+                        result = cards.first.locator('.ask-result')
+                        assert 'Do not reuse' in result.inner_text()
+                        assert result.evaluate('e => e === document.activeElement')
+                        assert not copies.count() and '2 open tasks' in status.inner_text()
+                    else:
+                        confirm('board/tasks/org-task0002.json')
+                elif case == 'recheckLate':
+                    p.evaluate('''() => {
+                        const read = sg.vfs.readText
+                        sg.vfs.readText = async path => {
+                            if (path !== 'manifest.json') return read(path)
+                            sg.vfs.readText = read
+                            await new Promise(resolve => window.release = resolve)
+                            throw Error('synthetic-host-detail')
+                        }
+                    }''')
+                    press('.ask-confirm')
+                    p.wait_for_function("typeof window.release === 'function'")
+                    assert 'Checking task files' in cards.first.locator('.ask-result').inner_text()
+                    refresh('changed')
+                    ask()
+                    confirm()
+                    before = copies.first.text_content()
+                    p.evaluate('window.release()')
+                    p.evaluate('new Promise(done => requestAnimationFrame(() => done(true)))')
+                    assert copies.count() == 1 and copies.first.text_content() == before
+                    assert '3 open tasks' in status.inner_text() and not p.is_visible('#ask-task-state')
+                elif case == 'recheckNested':
+                    p.evaluate("window.mode='nested'")
+                    confirm('board/tasks/org-task0001.json')
+                else:
+                    mode, reason = {
+                        'recheckChanged': ('changed', 'ID is now in use'),
+                        'recheckEdited': ('edited', 'manifest changed'),
+                        'recheckUnreadable': ('one', 'could not be checked'),
+                    }[case]
+                    if case == 'recheckUnreadable':
+                        confirm('board/tasks/org-task0001.json')
+                        ask()
+                    p.evaluate('m => window.mode=m', mode)
+                    press('.ask-confirm')
+                    notice = cards.last.locator('.ask-earlier')
+                    assert reason in notice.inner_text() and 'Nothing was saved' in notice.inner_text()
+                    assert notice.evaluate('e => e === document.activeElement')
+                    assert not copies.count() and not p.locator('.task-list summary').count()
+                    p.keyboard.press('Tab')
+                    review = cards.last.get_by_role('button', name='Go to Refresh tasks', exact=True)
+                    assert review.evaluate('''e => {
+                        const r=e.getBoundingClientRect()
+                        return e === document.activeElement && r.height >= 44 &&
+                            r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
+                    }''')
+                    if os.getenv('CAPTURE'):
+                        p.screenshot(path=f'{case}-{width}.png')
+                    p.keyboard.press('Enter')
+                    assert p.is_hidden('#ask') and 'unavailable' in status.inner_text()
+                    assert p.locator('.task-head button').evaluate('e => e === document.activeElement')
+                    if mode == 'one':
+                        p.evaluate("window.mode='normal'")
+                    p.keyboard.press('Enter')
+                    p.locator('.task-panel button:enabled').wait_for()
+                    assert 'open tasks' in status.inner_text()
+                    ask()
+                    confirm('board/tasks/org-task0002.json' if mode == 'changed' else 'board/tasks/org-task0001.json')
+                check(case, not errors)
+                p.close()
+                continue
             if case in ('brief','undated'):
                 assert p.evaluate("document.activeElement.id === 'ask-q'")
                 card = cards.first

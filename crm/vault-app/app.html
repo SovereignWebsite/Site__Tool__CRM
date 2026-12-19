@@ -615,10 +615,13 @@ const taskFile = path => /^(crm|board)\/tasks\/[^/]+\.json$/.test(path);
 const taskAttachment = path => /^(crm|board)\/tasks\/[^/]+\//.test(path);
 let taskLoad;
 const proposalSources = new WeakMap();
+const failedChecks = new WeakMap();
+const RECHECK_FAILED = -3;
 let taskIssues = 0;
 class ManifestReadError extends Error {}
 const MANIFEST_UNAVAILABLE = -2;
 function taskReadWarning() {
+  if (taskIssues === RECHECK_FAILED) return 'Task total unavailable. Task files changed or could not be checked. Refresh tasks to try again.';
   return taskIssues === MANIFEST_UNAVAILABLE
     ? 'Task total unavailable. We could not verify the draft folder from manifest.json. Refresh tasks to try again.'
     : 'Task total unavailable. The read did not finish. Refresh to try again.';
@@ -934,6 +937,57 @@ function filesTable(rows) {
 let RAWTEXT = {};
 function setSub(t) { document.getElementById('sub').textContent = t; }
 function ready() { try { window.parent && window.parent !== window && window.parent.postMessage({ type: 'sg-app-ready' }, '*'); } catch (e) {} }
+// Adapted from Dev round 41. Check the listed inputs again at the point
+// of disclosure. This read cannot reserve an ID or verify a later save.
+async function checkedTaskCopy(p) {
+  const signal = proposalSources.get(p);
+  const current = () => signal && !signal.aborted && signal === taskLoad?.signal;
+  const expired = { message: 'Earlier proposal. Check the task list and ask again.' };
+  if (!current()) return expired;
+
+  const relevant = f => f.path === 'manifest.json' || taskFile(f.path);
+  const paths = new Set(ALL.filter(relevant).map(f => f.path));
+  const id = p.after?.id;
+  const destinations = ['crm/tasks/' + id + '.json', 'board/tasks/' + id + '.json'];
+  // A retained file can occupy a suggestion even before any remote change.
+  // Withhold just this copy. A refresh alone need not resolve the collision.
+  if (!id || p.path !== CRM.taskPath(V, id) || destinations.some(path => paths.has(path))) {
+    return { message: 'Task not saved. This ID or path conflicts with the task list. Do not reuse it. Check active and deleted tasks.' };
+  }
+
+  let reason = 'The task files could not be checked.';
+  try {
+    const listed = (await listAll()).filter(relevant);
+    if (!current()) return expired;
+    if (listed.some(f => destinations.includes(f.path))) {
+      reason = 'The suggested ID is now in use.';
+    } else if (listed.length !== paths.size || listed.some(f => !paths.has(f.path))) {
+      reason = 'The task list or its manifest changed.';
+    } else if (!listed.some(f => f.size > 5 * 1024 * 1024)) {
+      const fresh = await readSome([...paths], () => {});
+      if (!current()) return expired;
+      if (listed.every(f => typeof fresh[f.path] === 'string')) {
+        if (listed.every(f => fresh[f.path] === RAWTEXT[f.path])) {
+          return { copy: p.path + '\n' + JSON.stringify(p.after, null, 2) };
+        }
+        reason = 'A task or its manifest changed.';
+      }
+    }
+  } catch { /* Never display host error details. */ }
+  if (!current()) return expired;
+  failedChecks.set(p, reason);
+  pauseTasks(RECHECK_FAILED);
+  const list = document.querySelector('.task-list');
+  const selected = list?.querySelector('details[open]')?.dataset.path;
+  if (selected) list.closest('.task-panel').dataset.restore = selected;
+  list?.replaceChildren();
+  const status = document.getElementById('task-status');
+  if (status) {
+    status.className = 'msg warn';
+    status.textContent = taskReadWarning();
+  }
+  return expired;
+}
 function updateTaskNotice() {
   const notice = document.getElementById('ask-task-state');
   if (!notice) return;
@@ -946,7 +1000,7 @@ function updateTaskNotice() {
 function pauseTasks(error) {
   taskLoad?.abort();
   taskLoad = null;
-  taskIssues = error instanceof ManifestReadError ? MANIFEST_UNAVAILABLE : -1;
+  taskIssues = error instanceof ManifestReadError ? MANIFEST_UNAVAILABLE : error === RECHECK_FAILED ? RECHECK_FAILED : -1;
   updateTaskNotice();
 }
 async function start(trigger) {
@@ -1098,10 +1152,20 @@ const AGENT_TOOLS = (() => {
       }),
       taskCopySignal: p => proposalSources.get(p),
       taskCopyPreview,
-      // No write grant. Only offer copy text for the same completed task read.
+      taskCopyRecovery(p) {
+        const reason = failedChecks.get(p);
+        if (!reason) return null;
+        return { reason, review() {
+          mounted.close();
+          if (route.view !== 'overview') go({ view: 'overview' });
+          const refresh = document.querySelector('.task-head button');
+          const target = refresh && !refresh.disabled ? refresh : document.getElementById('ask-toggle');
+          target.focus();
+          target.scrollIntoView({ block: 'center' });
+        } };
+      },
       onConfirm: async p => {
-        if (p.kind === 'task' && (!taskLoad || proposalSources.get(p) !== taskLoad.signal))
-          return { message: 'Earlier proposal. Check the refreshed tasks and ask again.' };
+        if (p.kind === 'task') return checkedTaskCopy(p);
         return { copy: `${p.path || ''}\n${JSON.stringify(p.after || p, null, 2)}` };
       },
     } : null;

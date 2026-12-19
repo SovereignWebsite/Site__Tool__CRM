@@ -509,7 +509,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const dismissed = () => signal && !pendingCopies.has(result);
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
       if (signal) pendingCopies.add(result);
-      if (p.kind === 'task') taskResult(confirm, 'Preparing task text…');
+      if (p.kind === 'task') taskResult(confirm, signal && agent.taskCopyRecovery
+        ? 'Checking task files before showing the draft…' : 'Preparing task text…');
       confirm.disabled = true; later.disabled = true;
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
@@ -559,9 +560,13 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         showCopyNotice(false);
         pendingCopies.delete(result);
         confirm.disabled = later.disabled = true;
+        const recovery = agent.taskCopyRecovery?.(p);
         const notice = el('p', { role: 'status', class: 'ask-earlier', tabindex: '-1' },
-          `Earlier proposal · Draft ${number} expired. Nothing was saved. Check the refreshed tasks and ask again.`);
+          `Earlier proposal · Draft ${number} expired. Nothing was saved. `,
+          recovery ? recovery.reason + ' Refresh tasks before asking again.' : 'Check the task list before asking again.');
         box.replaceChildren(notice);
+        if (recovery) box.append(el('button', { type: 'button', class: 'ask-review-tasks',
+          onclick: recovery.review }, 'Go to Refresh tasks'));
         if (!panel.hidden && (inCard || inReview)) (inReview ? q : notice).focus();
       };
       if (signal.aborted) expire();
