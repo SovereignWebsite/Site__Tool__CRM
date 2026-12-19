@@ -1,11 +1,11 @@
-"""Run with a built viewer path, e.g. python3 browser-vault-task-reads.py crm/_build/vault-app/index.html."""
+"""Run with a built viewer or linked loader path, e.g. python3 browser-vault-task-reads.py crm/_build/vault-app/index.html."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json
 import os
 import sys
 
-source=Path(sys.argv[1]).resolve().as_uri()
+source = Path(sys.argv[1]).resolve()
 tasks={}
 for i, title, stage, owner, step in [
     (42,'Offer two pilot dates','working','Design','Select two dates before review.'),
@@ -35,6 +35,19 @@ window.sg={app:{writable:false},vfs:{
    return files[path.replace('board/','crm/')]
  }
 }}"""
+
+if source.parent.name == 'loader':
+    folder = source.parent.parent / 'crm-ui'
+    for suffix, tag in [('Css', 'style'), ('Js', 'script')]:
+        name = 'app.' + suffix.lower()
+        mock += f"""
+sg.load{suffix}=async path=>{{
+  if (path!=='subvaults/crm-ui/{name}') throw Error('Unexpected path')
+  const el=document.createElement('{tag}')
+  el.textContent={json.dumps((folder / name).read_text())}
+  document.head.append(el)
+}}
+"""
 
 def key(label):
     for _ in range(60):
@@ -154,6 +167,39 @@ def check_question_focus(mode):
     p.keyboard.press('Escape')
     assert p.evaluate("document.activeElement.id=='ask-toggle'")
 
+def check_deadlines():
+    # Freeze the synthetic board clock. A due day lasts until the end of that UTC day.
+    path = 'crm/tasks/t-0043.json'
+    day = '2028-02-29'
+    files = dict(tasks)
+    item = dict(json.loads(tasks[path]), waiting_on='Design', next_step_due=day)
+    summary = p.locator('details[data-path="crm/tasks/t-0043.json"] summary')
+    for stamp, due, label in (
+        ('2028-02-29T23:59:58Z', day, 'Due 29 Feb 2028'),
+        ('2028-03-01T00:00:00Z', day, 'Overdue · 29 Feb 2028'),
+        ('2028-03-01T00:00:00Z', '2028-02-30', 'Check due date'),
+    ):
+        files['manifest.json'] = json.dumps(dict(schema='crm.vault/1', synthetic=True, generated_at=stamp))
+        files[path] = json.dumps(dict(item, next_step_due=due))
+        p.evaluate('files => window.files = files', files)
+        refresh('normal')
+        verify('normal')
+        assert 'Owner Dev · Waiting on Design' in summary.inner_text()
+        assert summary.locator('.task-due').inner_text() == label
+        # The loader styles its own warning with 24px padding. A deadline
+        # must stay inline with the queue metadata on both UI paths.
+        assert summary.locator('.task-due').evaluate("""el =>
+            getComputedStyle(el).padding === '0px' &&
+            getComputedStyle(el).fontSize === getComputedStyle(el.parentElement).fontSize
+        """)
+        if due == day:
+            assert summary.locator('time').get_attribute('datetime') == day
+        else:
+            assert not summary.locator('time').count()
+    p.evaluate('files => window.files = files', tasks)
+    refresh('normal')
+    assert not p.locator('.task-due').count()
+
 def check_same_title():
     # A repeated label must still identify the selected record after a retry.
     assert not p.locator('.task-identity').count()
@@ -179,6 +225,7 @@ def check_same_title():
         p.locator('.task-panel').screenshot(path=f'twins-{width}.png')
     assert 't-0042' in rows.first.inner_text()
     assert 't-0043 · Owner Dev · Waiting on Design' in selected.inner_text()
+    assert selected.locator('time').get_attribute('datetime') == '2026-12-14'
     p.keyboard.press('Enter')
     assert 'Confirm the review slot' in p.inner_text('.task-list')
     refresh('one')
@@ -204,10 +251,12 @@ with sync_playwright() as pw:
             errors=[]
             p.on('pageerror',lambda e: errors.append(str(e)))
             p.add_init_script('window.files='+json.dumps(tasks)+';'+mock+';mode='+json.dumps(initial))
-            p.goto(source)
+            p.goto(source.as_uri())
             status=p.locator('#task-status')
             rows=p.locator('.task-list summary')
             status.wait_for()
+            if source.parent.name == 'loader':
+                assert p.evaluate('window.__crmUiFrom') == 'subvaults/crm-ui/'
             verify(initial)
             if initial!='normal':
                 refresh('normal')
@@ -270,6 +319,7 @@ with sync_playwright() as pw:
                 refresh('normal')
                 verify('normal')
                 check_menu_focus()
+                check_deadlines()
                 check_same_title()
                 check_question_focus('late')
                 check_question_focus('late error')

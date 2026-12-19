@@ -124,7 +124,9 @@ header{position:relative}
 .task-head button{border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:var(--panel)}
 .task-list summary{border-top:1px solid var(--line);color:var(--accent)}
 .task-source{display:block;margin:3px 0 0 1.1em;color:var(--warn);font-size:14px}
-.task-identity{display:block;margin:3px 0 0 1.1em;color:var(--mute);font-size:14px;font-weight:400}
+.task-due{font-weight:600}
+.task-due-warning{color:var(--warn)}
+.task-identity{display:flex;flex-wrap:wrap;gap:2px 12px;text-wrap:balance;margin:3px 0 0 1.1em;color:var(--mute);font-size:14px;font-weight:400}
 .task-panel :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .task-panel :is(summary,button){scroll-margin-block:32vh}
 </style>
@@ -608,6 +610,20 @@ function taskReadIssues(list, files) {
   return issues;
 }
 
+// Task deadlines are calendar days. Keep the board's overdue decision and
+// never let a local time zone or Date's rollover change the recorded day.
+const taskDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+function taskDeadline(task) {
+  const due = task.next_step_due;
+  if (due == null || due === '') return null;
+  const date = typeof due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(due) && new Date(due);
+  if (!date || !Number.isFinite(date.getTime()) || day(date.toISOString()) !== due) {
+    return h('span', { class: 'task-due task-due-warning' }, 'Check due date');
+  }
+  return h('time', { class: task.overdue ? 'task-due task-due-warning' : 'task-due', datetime: due },
+    (task.overdue ? 'Overdue · ' : 'Due ') + taskDate.format(date));
+}
+
 function taskPanel() {
   const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
   const status = h('p', { role: 'status', id: 'task-status' });
@@ -631,9 +647,12 @@ function taskPanel() {
     });
     for (const { task, title, key } of rows) {
       const path = V.board_paths.tasks.get(task.id);
-      const identity = counts.get(key) > 1 && h('span', { class: 'task-identity' },
-        unsecret(task.id), ' · Owner ' + unsecret(task.owner || 'Unassigned'),
-        task.stage === 'waiting' && task.waiting_on ? ' · Waiting on ' + unsecret(task.waiting_on) : null);
+      const repeated = counts.get(key) > 1;
+      const due = taskDeadline(task);
+      const identity = (repeated || due) && h('span', { class: 'task-identity' },
+        repeated ? unsecret(task.id) + ' · ' : null, 'Owner ' + unsecret(task.owner || 'Unassigned'),
+        task.stage === 'waiting' && task.waiting_on ? ' · Waiting on ' + unsecret(task.waiting_on) : null,
+        due);
       const row = h('details', { 'data-path': path },
         h('summary', { 'aria-describedby': 'task-status' }, title, identity),
         kv([['Owner', unsecret(task.owner || 'Unassigned')], ['Stage', unsecret(task.stage)],
