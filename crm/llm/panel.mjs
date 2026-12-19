@@ -511,8 +511,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     // reply cannot populate the card or clear a retry's pending state.
     function startCheck() {
       const controller = new AbortController();
-      const meter = el('progress', { 'aria-label': `Checking files for Draft ${number}` });
-      const count = el('span', {}, 'Listing files…');
+      const meter = el('progress', { 'aria-label': `Listing folders for Draft ${number}` });
+      const count = el('span', {}, 'Listing folders…');
       const stopCheck = el('button', { type: 'button', class: 'quiet ask-check-stop',
         'aria-label': `Stop checking · Draft ${number}`, onclick: () => {
           result.textContent = 'Check stopped. Nothing was saved. Show draft text to check again.';
@@ -531,12 +531,24 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       controller.signal.addEventListener('abort', clear, { once: true });
       return {
         abort: () => controller.abort(),
-        options: { cancelled: controller.signal, progress(done, total) {
-          if (controller.signal.aborted) return;
-          meter.max = total;
-          meter.value = done;
-          count.textContent = `${done} of ${total} checked`;
-        } },
+        options: {
+          cancelled: controller.signal,
+          // The host can return a whole tree or one folder per call. There
+          // is no denominator until the listing finishes. Keep paths private.
+          onFolder(listed) {
+            if (controller.signal.aborted) return;
+            count.textContent = listed === 1 ? '1 folder listed' : `${listed} folders listed`;
+            meter.setAttribute('aria-label', `Draft ${number} · ${count.textContent}`);
+          },
+          progress(done, total) {
+            if (controller.signal.aborted) return;
+            if (!done) meter.setAttribute('aria-label', `Checking files for Draft ${number}`);
+            meter.max = total;
+            meter.value = done;
+            count.textContent = `${done} of ${total} checked`;
+            meter.setAttribute('aria-valuetext', count.textContent);
+          },
+        },
       };
     }
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {

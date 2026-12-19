@@ -99,6 +99,22 @@ def refresh(mode):
     if mode!='held':
         p.locator('.task-panel button:enabled').wait_for()
 
+def check_stop_resize(stop, phase):
+    # Focus alone is insufficient when a short drawer hides the control.
+    for height in (320, 220, 844):
+        p.set_viewport_size(dict(width=width, height=height))
+        p.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))')
+        assert stop.evaluate('''e => {
+            const r = e.getBoundingClientRect()
+            const line = e.previousElementSibling.getBoundingClientRect()
+            const drawer = e.closest('#ask')
+            return e === document.activeElement && line.top >= 0 && r.top >= 5 &&
+                r.height >= 44 && r.bottom <= innerHeight - 5 && r.right <= innerWidth - 5 &&
+                getComputedStyle(e).outlineStyle !== 'none' && drawer.scrollWidth <= drawer.clientWidth + 1
+        }'''), (phase, width, height)
+        if height == 220 and os.getenv('CAPTURE'):
+            p.screenshot(path=f'{phase}-{width}-short.png')
+
 def resize_with_focus(control):
     # Focus identity alone can pass while the entire control is off screen.
     for size in (dict(width=1366, height=768), dict(width=width, height=480)):
@@ -182,7 +198,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
+        for case in ('recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -210,7 +226,54 @@ with sync_playwright() as pw:
                 press('nav button[data-view=files]')
             ask(case=='delayed')
             if case.startswith('recheck'):
-                if case in ('recheckStop', 'recheckFinish', 'recheckClose'):
+                if case in ('recheckWalk','recheckFallback','recheckDeep'):
+                    # Retry while one old list call is held. Releasing it must
+                    # neither walk another folder nor retry the obsolete root.
+                    # Adapted from Dev round 43. The root is itself one listing.
+                    sequence = ['', 'crm/', 'crm/tasks/']
+                    held = {'recheckFallback': 0, 'recheckWalk': 1, 'recheckDeep': 2}[case]
+                    p.evaluate('''holdAt => {
+                        const tree = new Map([
+                            ['', [{name:'manifest.json'}, {name:'crm',dir:true}]],
+                            ['crm/', [{name:'tasks',dir:true}]],
+                            ['crm/tasks/', [{name:'t-0042.json'}, {name:'t-0043.json'}]]
+                        ])
+                        window.listCalls = []
+                        let first = true
+                        sg.vfs.list = async prefix => {
+                            listCalls.push(prefix)
+                            if (first && prefix === holdAt) {
+                                first = false
+                                await new Promise(resolve => window.releaseOld = resolve)
+                                if (!holdAt) throw Error('obsolete synthetic listing')
+                            }
+                            return tree.get(prefix)
+                        }
+                    }''', sequence[held])
+                    press('.ask-confirm')
+                    p.wait_for_function("typeof window.releaseOld === 'function'")
+                    assert not copies.count()
+                    p.keyboard.press('Tab')
+                    line = cards.first.locator('.ask-check-progress')
+                    meter = line.locator('progress')
+                    label = ['Listing folders…', '1 folder listed', '2 folders listed'][held]
+                    assert line.inner_text() == label and meter.get_attribute('value') is None
+                    assert meter.get_attribute('aria-label') == (
+                        f'Draft 1 · {label}' if held else 'Listing folders for Draft 1')
+                    check_stop_resize(cards.first.locator('.ask-check-stop'), case)
+                    p.keyboard.press('Space')
+                    assert cards.first.locator('.ask-confirm').evaluate('e => e === document.activeElement && !e.disabled')
+                    p.keyboard.press('Enter')
+                    copies.first.wait_for()
+                    before = copies.first.text_content()
+                    calls = p.evaluate('listCalls.slice()')
+                    assert calls == sequence[:held + 1] + sequence
+                    p.evaluate('window.releaseOld()')
+                    p.evaluate('new Promise(done => requestAnimationFrame(() => done(true)))')
+                    assert p.evaluate('listCalls.slice()') == calls
+                    assert copies.count() == 1 and copies.first.text_content() == before
+                    assert '2 open tasks' in status.inner_text()
+                elif case in ('recheckStop', 'recheckFinish', 'recheckClose'):
                     # Stop a single read-only check, then retry before it settles.
                     p.evaluate('''() => {
                         const read = sg.vfs.readText
@@ -234,6 +297,9 @@ with sync_playwright() as pw:
                         return e === document.activeElement && r.height >= 44 && r.top >= 0 &&
                           r.bottom <= innerHeight && r.right <= innerWidth && getComputedStyle(e).outlineStyle !== 'none'
                     }''')
+                    if case == 'recheckStop':
+                        assert meter.get_attribute('aria-valuetext') == '2 of 3 checked'
+                        check_stop_resize(stop, case)
                     if os.getenv('CAPTURE') and case == 'recheckStop':
                         p.screenshot(path=f'checking-{width}.png')
                     if case == 'recheckClose':
