@@ -475,10 +475,15 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     if (e.type === 'tool' && typeof e.result === 'string') li.append(el('details', { class: 'ask-sent' }, el('summary', {}, 'What went to the model'), el('pre', { class: 'ask-context' }, e.result)));
     return li;
   }
-  // A proposal: what would change, in words, and Confirm or Not now. Nothing changes until Confirm, and Confirm only does what
-  // the page's onConfirm allows (today: show the exact text to copy, until the vault grants a write).
+  // Only task drafts with a copy signal promise a read-only action.
+  // Other hosts keep their own confirmation behaviour.
   function proposalBlock(p) {
-    const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' }, el('strong', {}, 'Proposed, not done: '), p.path ? `a change to ${p.path}` : 'a change'), el('pre', { class: 'ask-context' }, p.words || ''));
+    const signal = p.kind === 'task' ? agent.taskCopySignal?.(p) : null;
+    const number = signal ? ++draftNumber : 0;
+    const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' },
+      el('strong', {}, signal ? `Draft ${number} · Not saved` : 'Proposed, not done: '),
+      signal ? el('span', { class: 'ask-draft-path' }, p.path || '') : p.path ? `a change to ${p.path}` : 'a change'),
+      el('pre', { class: 'ask-context' }, p.words || ''));
     // Disabling a focused button can drop focus onto the document. Move it
     // before awaiting the task result, so a late reply never takes focus back.
     const result = el('p', { class: 'small ask-result', tabindex: p.kind === 'task' ? '-1' : null });
@@ -486,8 +491,6 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       result.textContent = text;
       if (p.kind === 'task' && doc.activeElement === button) result.focus();
     }
-    const signal = p.kind === 'task' ? agent.taskCopySignal?.(p) : null;
-    const number = signal ? ++draftNumber : 0;
     const dismissed = () => signal && !pendingCopies.has(result);
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
       if (signal) pendingCopies.add(result);
@@ -522,16 +525,29 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       } finally {
         pendingCopies.delete(result);
       }
-    } }, 'Confirm');
-    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { taskResult(later, 'Left as it was.'); confirm.disabled = true; later.disabled = true; } }, 'Not now');
+    } }, signal ? 'Show draft text' : 'Confirm');
+    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => {
+      taskResult(later, signal ? 'Draft dismissed. Nothing was saved.' : 'Left as it was.');
+      confirm.disabled = true; later.disabled = true;
+    } }, signal ? 'Dismiss' : 'Not now');
+    if (signal) {
+      confirm.setAttribute('aria-label', `Show draft text · Draft ${number}`);
+      later.setAttribute('aria-label', `Dismiss · Draft ${number}`);
+    }
     box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
     if (signal) {
       const expire = () => {
+        // Keep Escape working when a refresh removes the focused card or review list.
+        // Leave focus alone if the reader has already moved elsewhere.
+        const inCard = box.contains(doc.activeElement);
+        const inReview = reviewCopy.contains(doc.activeElement) || (backToDrafts && doc.activeElement === backToDrafts);
         showCopyNotice(false);
         pendingCopies.delete(result);
         confirm.disabled = later.disabled = true;
-        box.replaceChildren(el('p', { role: 'status', class: 'ask-earlier' },
-          'Earlier proposal · Nothing was written. Check the refreshed tasks and ask again for a new draft.'));
+        const notice = el('p', { role: 'status', class: 'ask-earlier', tabindex: '-1' },
+          `Earlier proposal · Draft ${number} expired. Nothing was saved. Check the refreshed tasks and ask again.`);
+        box.replaceChildren(notice);
+        if (!panel.hidden && (inCard || inReview)) (inReview ? q : notice).focus();
       };
       if (signal.aborted) expire();
       else signal.addEventListener('abort', expire, { once: true });

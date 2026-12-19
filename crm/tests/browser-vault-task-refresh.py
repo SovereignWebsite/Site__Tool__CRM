@@ -180,7 +180,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize'):
+        for case in ('one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -198,6 +198,43 @@ with sync_playwright() as pw:
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             ask(case=='delayed')
+            if case.startswith('expire'):
+                target = cards.first.locator('.ask-confirm')
+                if case in ('expireCopy', 'expireResult'):
+                    confirm('org-task0001.json')
+                    target = copies.first
+                    if case == 'expireResult':
+                        target = cards.first.locator('.ask-result')
+                elif case == 'expireQuestion':
+                    target = p.locator('#ask-q')
+                elif case == 'expireReview':
+                    ask()
+                    press('.ask-confirm')
+                    copies.last.wait_for()
+                    p.evaluate('''() => {
+                        document.querySelector('.ask-confirm').click()
+                        document.querySelector('.ask-head button').click()
+                    }''')
+                    p.keyboard.press('Enter')
+                    target = p.locator('#ask-review-copy')
+                target.focus()
+                assert target.evaluate('e => e === document.activeElement')
+                # Trigger refresh without moving focus from the open drawer.
+                p.evaluate("document.querySelector('.task-panel button').click()")
+                p.locator('.task-panel button:enabled').wait_for()
+                expected = p.locator('#ask-q') if case in ('expireReview', 'expireQuestion') else cards.first.locator('.ask-earlier')
+                assert expected.evaluate('''e => {
+                    const r = e.getBoundingClientRect()
+                    return e === document.activeElement && r.top >= 0 && r.bottom <= innerHeight
+                }'''), case
+                assert not copies.count() and not p.locator('#ask-review-copy').count()
+                if os.getenv('CAPTURE') and case == 'expireCopy':
+                    p.screenshot(path=f'expired-{width}.png')
+                p.keyboard.press('Escape')
+                assert p.evaluate("document.activeElement.id === 'ask-toggle'")
+                check(case, not errors)
+                p.close()
+                continue
             if board_test:
                 assert 'board/tasks/org-task0001.json' in cards.first.inner_text()
                 refresh(case)
@@ -414,7 +451,15 @@ with sync_playwright() as pw:
                 p.close()
                 continue
             if case == 'nested' and not observe:
-                press('.ask-proposal .quiet')
+                assert cards.first.get_by_role('button', name='Show draft text · Draft 1', exact=True).is_visible()
+                assert 'Draft 1 · Not saved' in cards.first.inner_text()
+                assert 'Drafted by draft_board_item: Test (copy only, nothing saved)' in p.locator('.ask-steps').inner_text()
+                dismiss = cards.first.get_by_role('button', name='Dismiss · Draft 1', exact=True)
+                dismiss.focus()
+                if os.getenv('CAPTURE'):
+                    p.screenshot(path=f'draft-{width}.png')
+                p.keyboard.press('Enter')
+                assert 'Nothing was saved' in cards.first.inner_text()
                 assert p.locator('.ask-result').last.evaluate('e=>document.activeElement===e')
                 assert not copies.count()
             if case in ('held','interrupted'):

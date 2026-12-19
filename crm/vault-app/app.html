@@ -97,6 +97,8 @@ header{position:relative}
 }
 .ask-form textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .ask-proposal{overflow-wrap:anywhere}
+.ask-draft-path{display:block;margin-top:4px;font-family:monospace}
+.ask-proposal .ask-earlier{scroll-margin-block:8px}
 .ask-earlier{overflow-wrap:anywhere;background:var(--warn-bg);color:var(--warn);border-left:3px solid currentColor;padding:10px 12px}
 .ask .ask-proposal button,.ask-head button,.ask-toggle,#ask-go{min-height:44px}
 .ask-copy-choices{min-width:0;max-width:100%}
@@ -1036,7 +1038,9 @@ const AGENT_TOOLS = (() => {
       return `This session with the host, its own AI panel included: ${u.calls} call${u.calls === 1 ? '' : 's'}, ${LLM.formatCost({ usd: u.cost, estimated: true })}${left}.`;
     } : null;
     const agent = inVault ? {
-      describe: AGENT.describeEvent,
+      describe: e => e.type === 'proposal' && e.proposal?.kind === 'task'
+        ? `Drafted by ${e.tool}${e.why ? `: ${e.why}` : ''} (copy only, nothing saved)`
+        : AGENT.describeEvent(e),
       greet: 'Say hello to me in one or two sentences, and name the one or two things in this CRM that most need me today. Use crm_summary first.',
       create: () => AGENT.createAgent({
         provider,
