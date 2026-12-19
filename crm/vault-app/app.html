@@ -613,15 +613,14 @@ function taskReadIssues(list, files) {
 // Task deadlines are calendar days. Keep the board's overdue decision and
 // never let a local time zone or Date's rollover change the recorded day.
 const taskDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-function taskDeadline(task) {
+function taskDeadline(task, end) {
   const due = task.next_step_due;
   if (due == null || due === '') return null;
-  const date = typeof due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(due) && new Date(due);
-  if (!date || !Number.isFinite(date.getTime()) || day(date.toISOString()) !== due) {
+  if (!Number.isFinite(end)) {
     return h('span', { class: 'task-due task-due-warning' }, 'Check due date');
   }
   return h('time', { class: task.overdue ? 'task-due task-due-warning' : 'task-due', datetime: due },
-    (task.overdue ? 'Overdue · ' : 'Due ') + taskDate.format(date));
+    (task.overdue ? 'Overdue · ' : 'Due ') + taskDate.format(end));
 }
 
 function taskPanel() {
@@ -648,7 +647,11 @@ function taskPanel() {
     for (const { task, title, key } of rows) {
       const path = V.board_paths.tasks.get(task.id);
       const repeated = counts.get(key) > 1;
-      const due = taskDeadline(task);
+      const end = CRM.taskDueEnd(task.next_step_due);
+      const due = taskDeadline(task, end);
+      // Show only a date-shaped value from the file. Never print arbitrary malformed input.
+      const recorded = due && !Number.isFinite(end) && typeof task.next_step_due === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(task.next_step_due) ? task.next_step_due : null;
       const identity = (repeated || due) && h('span', { class: 'task-identity' },
         repeated ? unsecret(task.id) + ' · ' : null, 'Owner ' + unsecret(task.owner || 'Unassigned'),
         task.stage === 'waiting' && task.waiting_on ? ' · Waiting on ' + unsecret(task.waiting_on) : null,
@@ -657,7 +660,10 @@ function taskPanel() {
         h('summary', { 'aria-describedby': 'task-status' }, title, identity),
         kv([['Owner', unsecret(task.owner || 'Unassigned')], ['Stage', unsecret(task.stage)],
           ['Waiting on', unsecret(task.waiting_on || '')],
-          ['Next step', unsecret(task.next_step || 'No next step recorded')], ['Updated', unsecret(when(task.updated_at))],
+          ['Next step', unsecret(task.next_step || 'No next step recorded')],
+          ['Recorded due date', recorded && h('span', { class: 'task-due-warning' },
+            unsecret(recorded) + ' is invalid. Check the source file before rescheduling.')],
+          ['Updated', unsecret(when(task.updated_at))],
           ['Source', unsecret(path)]]));
       row.addEventListener('toggle', () => {
         if (row.open) for (const other of list.children) if (row !== other) other.open = false;

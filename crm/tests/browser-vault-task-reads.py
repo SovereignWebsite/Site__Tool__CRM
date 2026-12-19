@@ -175,9 +175,12 @@ def check_deadlines():
     item = dict(json.loads(tasks[path]), waiting_on='Design', next_step_due=day)
     summary = p.locator('details[data-path="crm/tasks/t-0043.json"] summary')
     for stamp, due, label in (
-        ('2028-02-29T23:59:58Z', day, 'Due 29 Feb 2028'),
+        ('2028-02-29T23:59:59.001Z', day, 'Due 29 Feb 2028'),
+        ('2028-02-29T23:59:59.999Z', day, 'Due 29 Feb 2028'),
         ('2028-03-01T00:00:00Z', day, 'Overdue · 29 Feb 2028'),
         ('2028-03-01T00:00:00Z', '2028-02-30', 'Check due date'),
+        ('2028-03-01T00:00:00Z', '0000-01-01', 'Check due date'),
+        ('2028-02-28T12:00:00Z', day, 'Due 29 Feb 2028'),
     ):
         files['manifest.json'] = json.dumps(dict(schema='crm.vault/1', synthetic=True, generated_at=stamp))
         files[path] = json.dumps(dict(item, next_step_due=due))
@@ -194,8 +197,16 @@ def check_deadlines():
         """)
         if due == day:
             assert summary.locator('time').get_attribute('datetime') == day
+            assert not p.get_by_text('Recorded due date', exact=True).count()
         else:
             assert not summary.locator('time').count()
+            summary.press('Enter')
+            opened = p.locator('.task-list details[open]')
+            assert due + ' is invalid' in opened.inner_text() and path in opened.inner_text()
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            if os.getenv('CAPTURE'):
+                opened.screenshot(path=f'invalid-{width}.png')
+            summary.press('Enter')
     p.evaluate('files => window.files = files', tasks)
     refresh('normal')
     assert not p.locator('.task-due').count()
