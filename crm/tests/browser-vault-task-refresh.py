@@ -48,7 +48,7 @@ window.sg = {
     models:async()=>[], available:async()=>({ok:true}),
     chat:async ({messages})=>{
       if (window.pause) await window.pause
-      const content=askAgain ? {tool:'draft_board_item',args:{title:window.second?'Second draft':'Synthetic review',next_step:window.step||'',owner:'Dev'},why:'Test'} : {answer:'Finished'}
+      const content=askAgain ? {tool:'draft_board_item',args:{title:window.second?'Second draft':'Synthetic review',next_step:window.step||'',owner:'Dev',...window.proposalFields},why:'Test'} : {answer:'Finished'}
       askAgain=!askAgain
       return {content:JSON.stringify(content)}
     }
@@ -180,7 +180,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview'):
+        for case in ('one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -197,7 +197,58 @@ with sync_playwright() as pw:
             status = p.locator('#task-status')
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
+            if case == 'brief':
+                p.evaluate('''window.proposalFields = {
+                    next_step: 'Check <pilot> dates', next_step_due: '2028-02-29',
+                    why: 'Compare <b>both</b> offers'
+                }''')
             ask(case=='delayed')
+            if case in ('brief','undated'):
+                assert p.evaluate("document.activeElement.id === 'ask-q'")
+                card = cards.first
+                brief = card.locator('.ask-brief')
+                assert brief.locator('h3').inner_text() == 'Synthetic review'
+                assert 'Owner Dev' in brief.inner_text()
+                assert 'ID not reserved' in brief.inner_text()
+                assert 'next free number' not in card.text_content()
+                assert 'Confirm shows text' not in card.text_content()
+                if case == 'brief':
+                    assert brief.locator('time').get_attribute('datetime') == '2028-02-29'
+                    assert 'Due 29 Feb 2028' in brief.inner_text()
+                    assert 'Check <pilot> dates' in brief.inner_text()
+                else:
+                    assert 'No step proposed' in brief.inner_text()
+                    assert 'No date proposed' in brief.inner_text()
+                    assert not brief.locator('time').count()
+                summary = brief.locator('summary')
+                assert summary.get_attribute('aria-label') == 'Draft source and stage · Draft 1'
+                summary.focus()
+                p.keyboard.press('Enter')
+                assert 'Drafted by Design' in brief.inner_text()
+                if case == 'brief':
+                    assert 'Compare <b>both</b> offers' in brief.inner_text()
+                    assert not brief.locator('b, pilot').count()
+                assert brief.evaluate('e => e.scrollWidth <= e.clientWidth + 1')
+                p.keyboard.press('Tab')
+                assert card.locator('.ask-confirm').evaluate('e => e === document.activeElement')
+                if os.getenv('CAPTURE'):
+                    p.screenshot(path=f'{case}-{width}.png')
+                p.keyboard.press('Enter')
+                copies.first.wait_for()
+                assert 'active and deleted' in card.locator('.ask-result').inner_text()
+                p.keyboard.press('Tab')
+                assert copies.first.evaluate('e => e === document.activeElement')
+                path, raw = copies.first.inner_text().split('\n', 1)
+                assert path == brief.locator('code').inner_text()
+                record = json.loads(raw)
+                assert record['owner'] == 'Dev' and record['title'] == 'Synthetic review'
+                if case == 'brief':
+                    assert record['next_step_due'] == '2028-02-29' and record['next_step'] == 'Check <pilot> dates'
+                else:
+                    assert 'next_step_due' not in record and 'next_step' not in record
+                check(case, not errors)
+                p.close()
+                continue
             if case.startswith('expire'):
                 target = cards.first.locator('.ask-confirm')
                 if case in ('expireCopy', 'expireResult'):

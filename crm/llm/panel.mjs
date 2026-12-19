@@ -50,6 +50,12 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const q = el('textarea', { id: 'ask-q', rows: '3', placeholder: 'Ask about this page, for example: summarise this, or what should I do next?', 'aria-label': 'Your question' });
   const go = el('button', { type: 'submit', id: 'ask-go' }, 'Ask');
   const stop = el('button', { type: 'button', class: 'quiet', id: 'ask-stop', hidden: true, onclick: () => controller?.abort() }, 'Stop');
+  function beginRequest() {
+    controller = new AbortController();
+    if (doc.activeElement === go) q.focus();
+    go.disabled = true;
+    stop.hidden = false;
+  }
   const answers = el('ol', { class: 'ask-answers', id: 'ask-answers', 'aria-live': 'polite', 'aria-label': 'Answers' }); // a screen reader hears each answer arrive (ux gen 3); a list keeps its own role (axe: role=log is not allowed on ol)
   const total = el('p', { class: 'small muted', id: 'ask-total' });
   const voicePick = el('select', { id: 'ask-voice', 'aria-label': 'Voice for reading aloud' });
@@ -297,10 +303,14 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     status, download, why, who,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
     copyNotice,
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, reviewCopy, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
+
+  // Keep the site form intact. In the viewer, Tab from the question reaches
+  // the available drafts first (Dev round 40).
+  if (agent?.taskCopySignal) go.before(reviewCopy);
 
   // The vault viewer opts in only for read-only task text. Closing a panel
   // must never cancel or imply the outcome of a write.
@@ -327,7 +337,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     download.hidden = !state.canDownload;
     refresh();
     status.className = 'small ' + (state.ok ? 'ok' : 'warn');
-    status.textContent = llm.headLine ? llm.headLine(state) : state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
+    status.textContent = llm.headLine ? llm.headLine(state, provider) : state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
     why.hidden = !llm.headLine || state.ok; who.hidden = !!llm.headLine && !state.ok; // no model: no "who sees it" line to puzzle over
   }
 
@@ -408,7 +418,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const label = el('p', { class: 'small muted ask-label' }, `Asking ${provider.label}…`);
     const item = el('li', {}, el('p', { class: 'ask-q' }, question), text, label);
     answers.append(item);
-    controller = new AbortController(); go.disabled = true; stop.hidden = false; q.value = '';
+    beginRequest(); q.value = '';
     try {
       const res = await ask({ provider, view, question, history, book, signal: controller.signal, onDelta: (t) => { text.textContent = t; } });
       text.textContent = res.content || '(The model gave no answer.)';
@@ -437,13 +447,13 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const item = el('li', { class: 'ask-agent-turn' }, el('p', { class: 'ask-q' }, greeting ? 'Hello (asked by the panel when you opened it)' : question), el('details', { class: 'ask-steps-box', open: true }, el('summary', {}, 'What it did'), steps), text, label);
     answers.append(item);
     const events = [];
-    controller = new AbortController(); go.disabled = true; stop.hidden = false; if (!greeting) q.value = '';
+    beginRequest(); if (!greeting) q.value = '';
     try {
       const r = await agentInstance.turn(question, { signal: controller.signal, onEvent: (e) => {
         events.push(e);
         if (e.type === 'question' || e.type === 'answer') return;
         steps.append(stepItem(e));
-        if (e.type === 'proposal' && e.proposal) item.insertBefore(proposalBlock(e.proposal), label);
+        if (e.type === 'proposal' && e.proposal) item.insertBefore(proposalBlock(e.proposal, e.args), label);
       } });
       text.textContent = r.answer || '(The model gave no answer.)';
       const models = [...new Set(events.filter((e) => e.type === 'model').map((e) => e.model).filter(Boolean))];
@@ -477,13 +487,18 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   // Only task drafts with a copy signal promise a read-only action.
   // Other hosts keep their own confirmation behaviour.
-  function proposalBlock(p) {
+  function proposalBlock(p, args) {
     const signal = p.kind === 'task' ? agent.taskCopySignal?.(p) : null;
     const number = signal ? ++draftNumber : 0;
-    const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' },
-      el('strong', {}, signal ? `Draft ${number} · Not saved` : 'Proposed, not done: '),
-      signal ? el('span', { class: 'ask-draft-path' }, p.path || '') : p.path ? `a change to ${p.path}` : 'a change'),
-      el('pre', { class: 'ask-context' }, p.words || ''));
+    const preview = signal && agent.taskCopyPreview?.(p, args, number);
+    const heading = el('p', { class: 'small' },
+      el('strong', {}, signal ? `Draft ${number} · Not saved` : 'Proposed, not done: '));
+    if (!preview) {
+      if (signal) heading.append(el('span', { class: 'ask-draft-path' }, p.path || ''));
+      else heading.append(p.path ? `a change to ${p.path}` : 'a change');
+    }
+    const box = el('div', { class: 'ask-proposal' }, heading,
+      preview || el('pre', { class: 'ask-context' }, p.words || ''));
     // Disabling a focused button can drop focus onto the document. Move it
     // before awaiting the task result, so a late reply never takes focus back.
     const result = el('p', { class: 'small ask-result', tabindex: p.kind === 'task' ? '-1' : null });
@@ -501,8 +516,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         if (dismissed()) return;
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
-        else if (r?.copy && p.kind === 'task') {
-          result.textContent = 'Task not saved. Before adding the draft below, check its ID in crm/tasks and board/tasks.';
+        else if (r?.copy && signal) {
+          result.textContent = 'Task not saved. Check active and deleted tasks in crm/tasks and board/tasks before using this ID.';
           const copy = el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
             'aria-label': 'Task path and draft JSON' }, r.copy);
           if (signal) {
