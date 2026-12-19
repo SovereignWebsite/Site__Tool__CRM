@@ -16,7 +16,17 @@ for i, title, stage, owner, step in [
 
 mock="""window.mode='normal'
 window.sg={app:{writable:false},vfs:{
- list:async()=>{
+ list:async prefix=>{
+   if(mode==='missing root') return null
+   if(mode==='malformed') return [{path:'crm/tasks/t-0042.json'}, {name:'  '}]
+   if(mode==='nested missing' || mode==='nested empty' || mode==='nested full'){
+     if(!prefix) return [{name:'crm/'},{name:'board/'}]
+     if(prefix==='crm/' || prefix==='board/') return [{name:'tasks/'}]
+     if(prefix==='crm/tasks/') return [{name:'t-0042.json'}]
+     if(prefix==='board/tasks/') return mode==='nested missing' ? null :
+       mode==='nested empty' ? [] : [{name:'t-0043.json'}]
+     throw Error('unexpected folder')
+   }
    if(mode==='late error') { await window.gate; throw Error('offline') }
    if(mode==='list error') throw Error('offline')
    if(mode==='empty')return []
@@ -290,11 +300,43 @@ def check_same_title():
     refresh('normal')
     assert rows.last.inner_text()=='Check agenda' and not p.locator('.task-identity').count()
 
+def check_open_retry():
+    retry = p.get_by_role('button', name='Retry opening vault')
+    retry.wait_for()
+    assert p.locator('#ask-toggle').is_hidden() and not status.count()
+    assert retry.evaluate('e => e.getBoundingClientRect().height >= 44')
+    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    if os.getenv('CAPTURE'):
+        p.screenshot(path=f'open-{width}.png')
+    p.keyboard.press('Tab')
+    assert retry.evaluate('e => document.activeElement === e')
+    p.evaluate("mode='list error'")
+    p.keyboard.press('Enter')
+    p.get_by_text('still unavailable', exact=False).wait_for()
+    assert retry.evaluate('e => document.activeElement === e')
+    assert 'offline' not in p.inner_text('body')
+    p.evaluate("mode='nested full'")
+    p.keyboard.press('Enter')
+    status.wait_for()
+    assert p.locator('#ask-toggle').is_visible()
+    assert p.locator('nav [aria-current=page]').evaluate('e => document.activeElement === e')
+    verify('normal')
+    key('Check agenda')
+    assert 'board/tasks/t-0043.json' in p.inner_text('.task-list')
+    for mode in ('nested missing', 'malformed', 'missing root'):
+        refresh(mode)
+        verify(mode)
+    refresh('nested full')
+    verify('normal')
+    assert rows.last.evaluate('e => document.activeElement === e && !e.parentElement.open')
+    refresh('nested empty')
+    assert rows.count() == 1 and '1 open task' in status.inner_text()
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('normal','one','both','empty'):
+        for initial in ('missing root','normal','one','both','empty'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -303,6 +345,12 @@ with sync_playwright() as pw:
             p.goto(source.as_uri())
             status=p.locator('#task-status')
             rows=p.locator('.task-list summary')
+            if initial == 'missing root':
+                check_open_retry()
+                assert not errors, errors
+                print(width, initial, 'PASS', flush=True)
+                p.close()
+                continue
             status.wait_for()
             if source.parent.name == 'loader':
                 assert p.evaluate('window.__crmUiFrom') == 'subvaults/crm-ui/'

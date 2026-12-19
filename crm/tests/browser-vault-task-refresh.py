@@ -17,6 +17,8 @@ window.sg = {
   vfs: {
     list: async () => {
       if (mode==='listing') throw Error('offline')
+      if (mode==='missingListing') return null
+      if (mode==='partialListing') return [{path:'crm/tasks/t-0042.json'},{}]
       const paths=['manifest.json','crm/tasks/t-0042.json','crm/tasks/t-0043.json']
       if (mode==='changed') paths.push('crm/tasks/org-task0001.json')
       if (mode==='nested') paths.push('crm/tasks/t-0042/evidence/note.json','board/tasks/t-0043/extra.json')
@@ -170,7 +172,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('one','both','listing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize'):
+        for case in ('one','both','listing','missingListing','partialListing','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
