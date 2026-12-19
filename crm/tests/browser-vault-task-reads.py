@@ -71,7 +71,8 @@ sg.load{suffix}=async path=>{{
 
 def key(label):
     for _ in range(60):
-        if p.evaluate('document.activeElement.innerText.trim()')==label: break
+        # A focused task may also carry a revision notice below its title.
+        if p.evaluate('document.activeElement.innerText.trim()').splitlines()[:1] == [label]: break
         p.keyboard.press('Tab')
     else:raise AssertionError(label)
     p.keyboard.press('Enter')
@@ -95,6 +96,57 @@ def verify(mode):
     assert status.get_attribute('role')=='status'
     assert p.locator('.task-head button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+def check_revision():
+    path = 'crm/tasks/t-0043.json'
+    row = p.locator(f'details[data-path="{path}"]')
+    summary = row.locator('summary')
+    notice = summary.locator('.task-revision')
+    def preview():
+        summary.press('Enter')
+        p.keyboard.press('Tab')
+        p.keyboard.press('Space')
+        return row.locator('pre').text_content()
+
+    def compare(changed):
+        before = p.evaluate('window.readCount')
+        refresh('revision')
+        assert p.evaluate('window.readCount') == before + 2
+        assert summary.evaluate('e=>e===document.activeElement && !e.parentElement.open')
+        assert not p.locator('.task-record pre').count()
+        assert p.locator('.task-revision').count() == 1
+        assert notice.inner_text() == ('Source file changed. Review again.' if changed
+                                       else 'Source file unchanged since last load.')
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert 'synthetic-marker' not in p.inner_text('body')
+
+    assert not notice.count()
+    original = preview()
+    assert json.loads(original)['extension']['apiKey'] == '[hidden]'
+    # Same timestamp and identical filtered JSON, but different file text.
+    p.evaluate("path => files[path] = files[path].replace('marker-A', 'marker-B')", path)
+    compare(True)
+    if os.getenv('CAPTURE'):
+        p.screenshot(path=f'revision-{width}.png')
+    assert preview() == original
+    # A change in the other file alone must leave this one unchanged.
+    p.evaluate("files['crm/tasks/t-0042.json'] += ' '")
+    compare(False)
+    assert preview() == original
+    p.evaluate("path => files[path] = files[path].replace('Confirm', 'Change')", path)
+    compare(True)
+    assert 'Change the review slot' in preview()
+    refresh('one')
+    verify('one')
+    assert not p.locator('.task-revision').count()
+    refresh('revision')
+    assert summary.evaluate('e=>e===document.activeElement && !e.parentElement.open')
+    assert not p.locator('.task-revision').count()
+    preview()
+    refresh('board')
+    assert 'different folder' in status.inner_text()
+    assert not p.locator('.task-revision').count()
+
 
 def check_record():
     # Read the displayed revision, even when the backing file has since changed.
@@ -124,6 +176,10 @@ def check_record():
     data = json.loads(record.text_content())
     assert data['id'] == 't-0043' and data['next_step'] == 'Confirm the review slot.'
     assert data['history'][0]['token'] == '[hidden]' and 'synthetic-marker' not in record.text_content()
+    assert data['history'][0]['extra'] == [dict(api_key='[hidden]',apiKey='[hidden]',
+        refresh_token='[hidden]',label='Keep this field')]
+    assert 'Filtered JSON' in row.locator('.task-record .note').inner_text()
+    assert p.evaluate("JSON.parse(files['crm/tasks/t-0043.json']).history[0].extra[0].api_key") == 'synthetic-marker'
     assert '<b>annotation</b>' in record.text_content() and not record.locator('b').count()
     assert [reads,context] == p.evaluate('[window.readCount, JSON.stringify(window.__crmView)]')
     if os.getenv('CAPTURE'):
@@ -410,7 +466,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('missing root','manifest error','normal','one','both','empty','leaf'):
+        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -428,13 +484,27 @@ with sync_playwright() as pw:
             status.wait_for()
             if source.parent.name == 'loader':
                 assert p.evaluate('window.__crmUiFrom') == 'subvaults/crm-ui/'
+            if initial=='revision':
+                p.evaluate('''() => {
+                    const path = 'crm/tasks/t-0043.json'
+                    files[path] = JSON.stringify({...JSON.parse(files[path]),
+                        extension:{apiKey:'synthetic-marker-A',label:'Keep'}})
+                }''')
+                refresh(initial)
+                check_revision()
+                assert not errors,errors
+                print(width,initial,'PASS',flush=True)
+                p.close()
+                continue
             if initial=='leaf':
                 assert rows.count()==2 and '2 open tasks' in status.inner_text()
                 p.evaluate('''() => {
                     const key = 'crm/tasks/t-0043.json'
                     const task = JSON.parse(files[key])
                     task.history = [{stage:'waiting',by:'<b>annotation</b>',at:task.updated_at,
-                        token:'synthetic-marker',note:'W'.repeat(600)}]
+                        token:'synthetic-marker',note:'W'.repeat(600),
+                        extra:[{api_key:'synthetic-marker',apiKey:'synthetic-marker',
+                            refresh_token:'synthetic-marker',label:'Keep this field'}]}]
                     files[key] = JSON.stringify(task)
                 }''')
                 refresh('leaf')

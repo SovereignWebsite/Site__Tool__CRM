@@ -136,6 +136,8 @@ header{position:relative}
 .task-head button,.task-list summary{min-height:44px;font:600 15px/1.45 system-ui;cursor:pointer;padding:10px 12px}
 .task-head button{border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:var(--panel)}
 .task-list summary{border-top:1px solid var(--line);color:var(--accent)}
+.task-revision{display:block;margin:3px 0 0 1.1em;color:var(--mute);font-size:14px;font-weight:400}
+.task-revision.changed{color:var(--warn);font-weight:600}
 .task-source{display:block;margin:3px 0 0 1.1em;color:var(--warn);font-size:14px}
 .task-due{font-weight:600}
 .task-due-warning{color:var(--warn)}
@@ -285,12 +287,16 @@ function folderPanel(f, dir, id) {
 }
 
 // ---------- safety: never show a secret ----------
-const HIDE = /^(code|verifier|sig|signature|token|access_token|secret|passphrase|password|private|private_key|vault_key|key_code|read_key|write_key)$/i;
+// Share Ask's field and text filters. Keep the viewer's whole-value
+// protection for marked strings. Project into a new object for display.
 const SECRET_TEXT = /BEGIN [A-Z ]*PRIVATE KEY|\bk1\.[A-Za-z0-9_-]{60,}|\bm1\.[A-Za-z0-9_-]{60,}/;
 function redact(x) {
   if (Array.isArray(x)) return x.map(redact);
-  if (x && typeof x === 'object') { const o = {}; for (const [k, v] of Object.entries(x)) o[k] = HIDE.test(k) ? '[hidden]' : redact(v); return o; }
-  if (typeof x === 'string' && SECRET_TEXT.test(x)) return '[hidden]';
+  if (x && typeof x === 'object') {
+    return Object.fromEntries(Object.entries(x).map(([key, value]) =>
+      [key, LLM.HIDE_FIELD.test(key) ? '[hidden]' : redact(value)]));
+  }
+  if (typeof x === 'string') return SECRET_TEXT.test(x) ? '[hidden]' : LLM.unsecret(x);
   return x;
 }
 
@@ -743,7 +749,7 @@ function taskRecord(path, index) {
   }
   button.addEventListener('click', () => {
     if (!body.hidden) return close();
-    const note = h('p', { class: 'note', id: id + '-note' }, 'Read-only JSON from the last load. Refresh tasks to check for changes.');
+    const note = h('p', { class: 'note', id: id + '-note' }, 'Filtered JSON from the last load. Some values may be hidden. Refresh tasks to compare the full file.');
     const preview = h('pre', { tabindex: '0', role: 'region', 'aria-label': 'Source record · ' + label,
       'aria-describedby': note.id });
     try {
@@ -830,7 +836,11 @@ function taskPanel() {
     if (!active || active === document.body || active === refresh) target.focus();
   }
   refresh.addEventListener('click', async () => {
-    const selected = list.querySelector('details[open]')?.dataset.path || panel.dataset.restore;
+    const openPath = list.querySelector('details[open]')?.dataset.path;
+    const selected = openPath || panel.dataset.restore;
+    // Only compare consecutive reads of the open file. A retry can restore
+    // the row by path, but a failed read gives us no revision to compare.
+    const previous = openPath && RAWTEXT[openPath];
     refresh.disabled = true;
     list.replaceChildren();
     status.textContent = 'Reading the vault again…';
@@ -840,8 +850,17 @@ function taskPanel() {
       if (!next) return;
       const rows = Array.from(next.querySelectorAll('.task-list details'));
       const row = rows.find(el => el.dataset.path === selected);
-      if (row) restoreFocus(row.querySelector('summary'));
-      else {
+      if (row) {
+        const summary = row.querySelector('summary');
+        // A filtered value can change without a new timestamp. Keep the
+        // comparison in the focused summary, never the source text.
+        if (typeof previous === 'string' && typeof RAWTEXT[selected] === 'string') {
+          const changed = previous !== RAWTEXT[selected];
+          summary.append(h('span', { class: changed ? 'task-revision changed' : 'task-revision' },
+            changed ? 'Source file changed. Review again.' : 'Source file unchanged since last load.'));
+        }
+        restoreFocus(summary);
+      } else {
         if (selected && taskIssues) next.dataset.restore = selected;
         else if (selected) {
           // A matching filename can explain a lost selection, never restore it.
