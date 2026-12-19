@@ -314,12 +314,13 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
 
   // The vault viewer opts in only for read-only task text. Closing a panel
   // must never cancel or imply the outcome of a write.
-  const pendingCopies = new Set();
+  const pendingCopies = new Map();
   function close({ focus = false } = {}) {
     if (panel.hidden) return;
     panel.hidden = true;
     showCopyNotice(pendingCopies.size > 0);
-    for (const result of pendingCopies) {
+    for (const [result, check] of pendingCopies) {
+      check?.abort();
       result.textContent = 'Task text dismissed. Nothing was saved. Ask again for a new draft.';
     }
     pendingCopies.clear();
@@ -506,15 +507,49 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       result.textContent = text;
       if (p.kind === 'task' && doc.activeElement === button) result.focus();
     }
-    const dismissed = () => signal && !pendingCopies.has(result);
+    // A check is read-only. Give each attempt its own identity so a late
+    // reply cannot populate the card or clear a retry's pending state.
+    function startCheck() {
+      const controller = new AbortController();
+      const meter = el('progress', { 'aria-label': `Checking files for Draft ${number}` });
+      const count = el('span', {}, 'Listing files…');
+      const stopCheck = el('button', { type: 'button', class: 'quiet ask-check-stop',
+        'aria-label': `Stop checking · Draft ${number}`, onclick: () => {
+          result.textContent = 'Check stopped. Nothing was saved. Show draft text to check again.';
+          confirm.disabled = later.disabled = false;
+          if (doc.activeElement === stopCheck) confirm.focus();
+          pendingCopies.delete(result);
+          controller.abort();
+        } }, 'Stop checking');
+      const line = el('div', { class: 'ask-check-progress small', 'aria-live': 'off' }, meter, count);
+      box.append(line, stopCheck);
+      const clear = () => {
+        if (doc.activeElement === stopCheck && !panel.hidden) result.focus();
+        line.remove();
+        stopCheck.remove();
+      };
+      controller.signal.addEventListener('abort', clear, { once: true });
+      return {
+        abort: () => controller.abort(),
+        options: { cancelled: controller.signal, progress(done, total) {
+          if (controller.signal.aborted) return;
+          meter.max = total;
+          meter.value = done;
+          count.textContent = `${done} of ${total} checked`;
+        } },
+      };
+    }
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
-      if (signal) pendingCopies.add(result);
-      if (p.kind === 'task') taskResult(confirm, signal && agent.taskCopyRecovery
+      const check = signal && agent.checkTaskCopy ? startCheck() : null;
+      if (signal) pendingCopies.set(result, check);
+      const dismissed = () => signal && pendingCopies.get(result) !== check;
+      if (p.kind === 'task') taskResult(confirm, check
         ? 'Checking task files before showing the draft…' : 'Preparing task text…');
       confirm.disabled = true; later.disabled = true;
       try {
-        const r = agent.onConfirm ? await agent.onConfirm(p) : null;
+        const r = check ? await agent.checkTaskCopy(p, check.options) : await agent.onConfirm?.(p);
         if (dismissed()) return;
+        check?.abort();
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
         else if (r?.copy && signal) {
@@ -539,7 +574,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       } catch (e) {
         if (!dismissed()) result.textContent = 'Not written: ' + e.message;
       } finally {
-        pendingCopies.delete(result);
+        check?.abort();
+        if (!dismissed()) pendingCopies.delete(result);
       }
     } }, signal ? 'Show draft text' : 'Confirm');
     const later = el('button', { type: 'button', class: 'quiet small', onclick: () => {
@@ -558,6 +594,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         const inCard = box.contains(doc.activeElement);
         const inReview = reviewCopy.contains(doc.activeElement) || (backToDrafts && doc.activeElement === backToDrafts);
         showCopyNotice(false);
+        pendingCopies.get(result)?.abort();
         pendingCopies.delete(result);
         confirm.disabled = later.disabled = true;
         const recovery = agent.taskCopyRecovery?.(p);

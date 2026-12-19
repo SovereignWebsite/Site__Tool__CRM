@@ -182,7 +182,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
+        for case in ('recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -210,7 +210,59 @@ with sync_playwright() as pw:
                 press('nav button[data-view=files]')
             ask(case=='delayed')
             if case.startswith('recheck'):
-                if case == 'recheckRetained':
+                if case in ('recheckStop', 'recheckFinish', 'recheckClose'):
+                    # Stop a single read-only check, then retry before it settles.
+                    p.evaluate('''() => {
+                        const read = sg.vfs.readText
+                        window.releases = []
+                        sg.vfs.readText = async path => {
+                            if (path.endsWith('/t-0043.json'))
+                                await new Promise((resolve, reject) => releases.push({resolve, reject}))
+                            return read(path)
+                        }
+                    }''')
+                    press('.ask-confirm')
+                    result = cards.first.locator('.ask-result')
+                    meter = cards.first.get_by_role('progressbar', name='Checking files for Draft 1')
+                    stop = cards.first.get_by_role('button', name='Stop checking · Draft 1', exact=True)
+                    p.wait_for_function('releases.length === 1 && document.querySelector(".ask-check-progress progress")?.value === 2')
+                    assert meter.evaluate('e => e.max === 3') and not copies.count()
+                    assert result.evaluate('e => e === document.activeElement')
+                    p.keyboard.press('Tab')
+                    assert stop.evaluate('''e => {
+                        const r=e.getBoundingClientRect()
+                        return e === document.activeElement && r.height >= 44 && r.top >= 0 &&
+                          r.bottom <= innerHeight && r.right <= innerWidth && getComputedStyle(e).outlineStyle !== 'none'
+                    }''')
+                    if os.getenv('CAPTURE') and case == 'recheckStop':
+                        p.screenshot(path=f'checking-{width}.png')
+                    if case == 'recheckClose':
+                        p.keyboard.press('Escape')
+                        assert p.evaluate("document.activeElement.id === 'ask-toggle'")
+                        p.evaluate("releases[0].resolve()")
+                        p.keyboard.press('Enter')
+                        assert 'dismissed' in result.inner_text() and not copies.count()
+                        assert not cards.first.locator('.ask-check-stop, progress').count()
+                    else:
+                        if case == 'recheckStop':
+                            p.keyboard.press('Space')
+                            assert 'Check stopped' in result.inner_text() and not copies.count()
+                            assert cards.first.locator('.ask-confirm').evaluate('e => e === document.activeElement && !e.disabled')
+                            assert not cards.first.locator('.ask-check-stop, progress').count()
+                            p.keyboard.press('Enter')
+                            p.wait_for_function('releases.length === 2')
+                            p.evaluate("releases[0].reject(Error('obsolete synthetic failure'))")
+                            p.evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))')
+                            assert stop.is_visible() and '2 open tasks' in status.inner_text()
+                            assert not copies.count() and not p.is_visible('#ask-task-state')
+                        p.evaluate("releases.at(-1).resolve()")
+                        copies.first.wait_for()
+                        assert not cards.first.locator('.ask-check-stop, progress').count()
+                        assert result.evaluate('e => e === document.activeElement')
+                        p.keyboard.press('Tab')
+                        assert copies.first.evaluate('e => e === document.activeElement')
+                        assert copies.count() == 1 and 'Task not saved' in result.inner_text()
+                elif case == 'recheckRetained':
                     # The dev allocator skips deleted tasks. Older builds must
                     # withhold an occupied suggestion, leaving the list usable.
                     path = cards.first.locator('code').inner_text()
@@ -250,11 +302,23 @@ with sync_playwright() as pw:
                     mode, reason = {
                         'recheckChanged': ('changed', 'ID is now in use'),
                         'recheckEdited': ('edited', 'manifest changed'),
+                        'recheckBlocked': ('one', 'could not be checked'),
                         'recheckUnreadable': ('one', 'could not be checked'),
                     }[case]
-                    if case == 'recheckUnreadable':
+                    if case in ('recheckUnreadable','recheckBlocked'):
                         confirm('board/tasks/org-task0001.json')
                         ask()
+                    if case == 'recheckBlocked':
+                        # Hold the second task until a new draft is visible.
+                        p.evaluate('''() => {
+                            const read = sg.vfs.readText
+                            sg.vfs.readText = async path => {
+                                if (!path.endsWith('/t-0043.json')) return read(path)
+                                sg.vfs.readText = read
+                                await new Promise(resolve => window.release = resolve)
+                                throw Error('synthetic-host-detail')
+                            }
+                        }''')
                     p.evaluate('m => window.mode=m', mode)
                     press('.ask-confirm')
                     notice = cards.last.locator('.ask-earlier')
@@ -280,6 +344,14 @@ with sync_playwright() as pw:
                     assert 'open tasks' in status.inner_text()
                     ask()
                     confirm('board/tasks/org-task0002.json' if mode == 'changed' else 'board/tasks/org-task0001.json')
+                    if case == 'recheckBlocked':
+                        assert copies.count() == 1
+                        before = copies.first.text_content()
+                        p.evaluate('window.release()')
+                        p.evaluate('new Promise(done => requestAnimationFrame(() => done(true)))')
+                        assert copies.count() == 1 and copies.first.text_content() == before
+                        assert '2 open tasks' in status.inner_text()
+                        assert 'synthetic-host-detail' not in p.locator('body').inner_text()
                 check(case, not errors)
                 p.close()
                 continue

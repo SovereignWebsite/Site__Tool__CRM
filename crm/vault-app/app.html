@@ -104,7 +104,9 @@ header{position:relative}
 .ask-brief summary{min-height:44px;padding:11px 0;color:var(--accent);scroll-margin-block:8px}
 .ask-brief .ask-destination{border-top:1px solid var(--line);padding-top:8px}
 .ask-draft-path{display:block;margin-top:4px;font-family:monospace}
-.ask-proposal .ask-earlier{scroll-margin-block:8px}
+.ask-proposal :is(.ask-earlier,.ask-result,.ask-check-stop){scroll-margin-block:8px}
+.ask-check-progress{display:flex;align-items:center;gap:10px;margin:8px 0;font-variant-numeric:tabular-nums}
+.ask-check-progress progress{accent-color:var(--accent);min-width:0;flex:1}
 .ask-earlier{overflow-wrap:anywhere;background:var(--warn-bg);color:var(--warn);border-left:3px solid currentColor;padding:10px 12px}
 .ask .ask-proposal button,.ask-head button,.ask-toggle,#ask-go{min-height:44px}
 .ask-copy-choices{min-width:0;max-width:100%}
@@ -206,10 +208,29 @@ async function listAll() {
   await walk('', 0, top);
   return out;
 }
-async function readSome(paths, onProgress) {
-  const files = {}; let i = 0, done = 0;
-  async function worker() { while (i < paths.length) { const p = paths[i++]; try { files[p] = await sg.vfs.readText(p); } catch (e) { files[p] = null; } if (++done % 20 === 0) onProgress(done, paths.length); } }
+// Adapted from Dev round 42. Use the same eight workers for loading and checking. Stop scheduling on
+// the first rejected check. The host may still settle in-flight reads.
+async function visitFiles(paths, accept, current = () => true) {
+  let index = 0, stopped = false;
+  async function worker() {
+    while (!stopped && current() && index < paths.length) {
+      const path = paths[index++];
+      let text = null;
+      try { text = await sg.vfs.readText(path); } catch { /* unreadable */ }
+      if (stopped || !current()) return;
+      try { accept(path, text); }
+      catch (error) { stopped = true; throw error; }
+    }
+  }
   await Promise.all(Array.from({ length: 8 }, worker));
+}
+async function readSome(paths, onProgress) {
+  const files = {};
+  let done = 0;
+  await visitFiles(paths, (path, text) => {
+    files[path] = text;
+    if (++done % 20 === 0) onProgress(done, paths.length);
+  });
   return files;
 }
 const isMail = (p) => /^mail\/[^/]+\/.+\.eml(\.sig)?$/.test(p);
@@ -939,9 +960,9 @@ function setSub(t) { document.getElementById('sub').textContent = t; }
 function ready() { try { window.parent && window.parent !== window && window.parent.postMessage({ type: 'sg-app-ready' }, '*'); } catch (e) {} }
 // Adapted from Dev round 41. Check the listed inputs again at the point
 // of disclosure. This read cannot reserve an ID or verify a later save.
-async function checkedTaskCopy(p) {
+async function checkedTaskCopy(p, { cancelled, progress } = {}) {
   const signal = proposalSources.get(p);
-  const current = () => signal && !signal.aborted && signal === taskLoad?.signal;
+  const current = () => !cancelled?.aborted && signal && !signal.aborted && signal === taskLoad?.signal;
   const expired = { message: 'Earlier proposal. Check the task list and ask again.' };
   if (!current()) return expired;
 
@@ -964,14 +985,18 @@ async function checkedTaskCopy(p) {
     } else if (listed.length !== paths.size || listed.some(f => !paths.has(f.path))) {
       reason = 'The task list or its manifest changed.';
     } else if (!listed.some(f => f.size > 5 * 1024 * 1024)) {
-      const fresh = await readSome([...paths], () => {});
-      if (!current()) return expired;
-      if (listed.every(f => typeof fresh[f.path] === 'string')) {
-        if (listed.every(f => fresh[f.path] === RAWTEXT[f.path])) {
-          return { copy: p.path + '\n' + JSON.stringify(p.after, null, 2) };
+      let checked = 0;
+      progress?.(checked, paths.size);
+      await visitFiles([...paths], (path, text) => {
+        if (typeof text !== 'string') throw new Error('Unreadable task input');
+        if (text !== RAWTEXT[path]) {
+          reason = 'A task or its manifest changed.';
+          throw new Error('Changed task input');
         }
-        reason = 'A task or its manifest changed.';
-      }
+        progress?.(++checked, paths.size);
+      }, current);
+      if (!current()) return expired;
+      return { copy: p.path + '\n' + JSON.stringify(p.after, null, 2) };
     }
   } catch { /* Never display host error details. */ }
   if (!current()) return expired;
@@ -1152,6 +1177,7 @@ const AGENT_TOOLS = (() => {
       }),
       taskCopySignal: p => proposalSources.get(p),
       taskCopyPreview,
+      checkTaskCopy: checkedTaskCopy,
       taskCopyRecovery(p) {
         const reason = failedChecks.get(p);
         if (!reason) return null;
