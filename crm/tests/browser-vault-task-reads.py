@@ -17,6 +17,7 @@ for i, title, stage, owner, step in [
 mock="""window.mode='normal'
 window.sg={app:{writable:false},vfs:{
  list:async prefix=>{
+   if(mode==='manifest size')return [{path:'manifest.json'},...Object.keys(files).map(path=>({path}))]
    if(mode==='leaf' || mode==='wrong parent'){
      if(!prefix)return [{path:'crm/'},{path:'board/'}]
      if(prefix==='crm/' || prefix==='board/')return [{path:'tasks/'}]
@@ -46,6 +47,7 @@ window.sg={app:{writable:false},vfs:{
  },
  readText:async path=>{
    window.readCount=(window.readCount||0)+1
+   if (mode==='manifest size' && path==='manifest.json')return JSON.stringify({note:'é'.repeat(2621440)})
    if (mode==='manifest error' && path==='manifest.json') throw Error('synthetic-host-detail')
    if (mode==='both' || mode==='one' && path.includes('0042'))throw Error('offline')
    if (mode==='mixed errors' && path.includes('0043')) throw Error('synthetic-host-detail')
@@ -103,6 +105,54 @@ def verify(mode):
     assert status.get_attribute('role')=='status'
     assert p.locator('.task-head button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+def check_limits():
+    path = 'crm/tasks/t-0043.json'
+    # The listed size is stale. Generate valid multibyte JSON in the page
+    # and vary its UTF-8 size by one byte without a second host read.
+    p.evaluate('''path=>{
+        window.previews = 0
+        sg.ui = {preview: async () => { window.previews++ }}
+        const list = sg.vfs.list
+        sg.vfs.list = async prefix => (await list(prefix)).map(f =>
+            f.path === path ? {...f, size:123} : f)
+        const task = JSON.parse(files[path])
+        window.resizeTask = delta => {
+            const empty = JSON.stringify({...task,note:''})
+            const left = 5242880 + delta - new TextEncoder().encode(empty).length
+            files[path] = JSON.stringify({...task,note:'é'.repeat(Math.floor(left/2))+'x'.repeat(left%2)})
+        }
+    }''',path)
+    for delta in (-1,0,1):
+        p.evaluate('n=>resizeTask(n)',delta)
+        before = p.evaluate('readCount')
+        refresh('normal')
+        assert p.evaluate('readCount')==before+2
+        if delta<=0:
+            verify('normal')
+        else:
+            verify('oversize')
+            assert '5 MB' in status.inner_text()
+    p.locator('nav [data-view="files"]').press('Enter')
+    link = p.get_by_role('button',name=path,exact=True)
+    assert 'Over 5 MB' in link.locator('xpath=ancestor::tr').inner_text()
+    assert '123 B' not in p.inner_text('#main')
+    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    record = p.evaluate('path=>window.__crmView.records.find(r=>r.data.path===path).data',path)
+    assert record == {'path':path, 'overLimit':True}
+    link.press('Enter')
+    assert p.evaluate('previews') == 0
+    assert 'exceeds the 5 MB limit' in p.inner_text('#main')
+    assert p.evaluate('readCount')==before+2
+    p.locator('nav [data-view="overview"]').press('Enter')
+    p.evaluate('t=>window.files=t',tasks)
+    refresh('manifest size')
+    verify('manifest size')
+    assert 'manifest.json exceeds' in status.inner_text()
+    refresh('normal')
+    verify('normal')
+    assert '5 MB' not in status.inner_text()
+
 
 def check_failures():
     selected = p.locator('details[data-path="crm/tasks/t-0043.json"] summary')
@@ -603,7 +653,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover','outcome','failures'):
+        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover','outcome','failures','manifest size'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -612,6 +662,22 @@ with sync_playwright() as pw:
             p.goto(source.as_uri())
             status=p.locator('#task-status')
             rows=p.locator('.task-list summary')
+            if initial=='manifest size':
+                retry = p.get_by_role('button', name='Retry opening vault')
+                retry.wait_for()
+                assert 'manifest.json exceeds' in p.inner_text('#read-status')
+                assert not rows.count() and p.is_hidden('#ask-toggle')
+                p.keyboard.press('Tab')
+                assert retry.evaluate('e=>e===document.activeElement')
+                p.evaluate("mode='normal'")
+                p.keyboard.press('Enter')
+                status.wait_for()
+                verify('normal')
+                check_limits()
+                assert not errors,errors
+                print(width,initial,'PASS',flush=True)
+                p.close()
+                continue
             if initial in ('missing root','manifest error'):
                 check_open_retry()
                 assert not errors, errors
