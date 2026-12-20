@@ -97,6 +97,42 @@ def verify(mode):
     assert p.locator('.task-head button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
+def check_handover():
+    path = 'crm/tasks/t-0043.json'
+    row = p.locator(f'details[data-path="{path}"]')
+    summary = row.locator('summary')
+    summary.press('Enter')
+    p.evaluate('''path => {
+        const task = JSON.parse(files[path])
+        delete task['<b>internal</b>']
+        delete task.refs
+        task.owner = 'Design'
+        task.next_step = 'Review the new dates.'
+        task.waiting_on = 'Dev'
+        task.flag = false
+        task.rank = 0
+        files[path] = JSON.stringify(task)
+    }''', path)
+    refresh('handover')
+    assert summary.evaluate('e => e === document.activeElement && !e.parentElement.open')
+    p.keyboard.press('Enter')
+    changes = row.locator('.task-changes')
+    assert changes.locator('dt').all_inner_texts() == ['Removed', 'Changed', 'Added']
+    assert changes.locator('dd').all_inner_texts() == [
+        'References, 1 other field', 'Owner, Next step', 'Waiting on, 2 other fields']
+    assert 'internal' not in row.inner_text() and 'earlier evidence' not in row.inner_text()
+    assert 'Review the new dates.' in row.inner_text()
+    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    if os.getenv('CAPTURE'):
+        row.screenshot(path=f'handover-{width}.png')
+    p.keyboard.press('Tab')
+    assert row.locator('.task-record button').evaluate('e=>e===document.activeElement')
+    p.keyboard.press('Space')
+    assert json.loads(row.locator('pre').text_content())['owner']=='Design'
+    p.keyboard.press('Escape')
+    refresh('normal')
+    assert not changes.count()
+
 def check_revision():
     path = 'crm/tasks/t-0043.json'
     row = p.locator(f'details[data-path="{path}"]')
@@ -128,24 +164,39 @@ def check_revision():
     compare(True)
     if os.getenv('CAPTURE'):
         p.screenshot(path=f'revision-{width}.png')
+    changes = row.locator('.task-changes')
     assert preview() == original
+    assert changes.locator('dd').all_inner_texts() == ['1 other field']
+    assert 'extension' not in changes.inner_text()
     # A change in the other file alone must leave this one unchanged.
     p.evaluate("files['crm/tasks/t-0042.json'] += ' '")
     compare(False)
+    assert not changes.count()
     assert preview() == original
     p.evaluate("path => files[path] = files[path].replace('Confirm', 'Change')", path)
     compare(True)
     assert 'Change the review slot' in preview()
+    assert changes.locator('dd').all_inner_texts() == ['Next step']
+    assert 'Confirm the review slot' not in row.inner_text()
+    # A formatting change alone must not invent a field edit.
+    p.evaluate('''path => {
+        const task = JSON.parse(files[path])
+        task.extension = Object.fromEntries(Object.entries(task.extension).reverse())
+        files[path] = JSON.stringify(task, null, 2)
+    }''', path)
+    compare(True)
+    assert not changes.count()
+    preview()
     refresh('one')
     verify('one')
-    assert not p.locator('.task-revision').count()
+    assert not p.locator('.task-revision, .task-changes').count()
     refresh('revision')
     assert summary.evaluate('e=>e===document.activeElement && !e.parentElement.open')
-    assert not p.locator('.task-revision').count()
+    assert not p.locator('.task-revision, .task-changes').count()
     preview()
     refresh('board')
     assert 'different folder' in status.inner_text()
-    assert not p.locator('.task-revision').count()
+    assert not p.locator('.task-revision, .task-changes').count()
 
 
 def check_record():
@@ -466,7 +517,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision'):
+        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -484,6 +535,18 @@ with sync_playwright() as pw:
             status.wait_for()
             if source.parent.name == 'loader':
                 assert p.evaluate('window.__crmUiFrom') == 'subvaults/crm-ui/'
+            if initial=='handover':
+                p.evaluate('''() => {
+                    const path = 'crm/tasks/t-0043.json'
+                    files[path] = JSON.stringify({...JSON.parse(files[path]),
+                        refs:['earlier evidence'], '<b>internal</b>':null})
+                }''')
+                refresh(initial)
+                check_handover()
+                assert not errors,errors
+                print(width,initial,'PASS',flush=True)
+                p.close()
+                continue
             if initial=='revision':
                 p.evaluate('''() => {
                     const path = 'crm/tasks/t-0043.json'

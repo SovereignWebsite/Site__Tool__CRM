@@ -143,6 +143,9 @@ header{position:relative}
 .task-due-warning{color:var(--warn)}
 #task-status .task-due-warning{display:inline-block;max-width:100%}
 .task-identity{display:flex;flex-wrap:wrap;gap:2px 12px;text-wrap:balance;margin:3px 0 0 1.1em;color:var(--mute);font-size:14px;font-weight:400}
+.task-changes{border-left:3px solid var(--warn);background:var(--warn-bg);padding:10px 12px;margin:0 0 12px;font-size:14px}
+.task-changes h3{margin:0 0 4px;font:600 14px/1.4 system-ui}
+.task-changes dl.kv dt{color:inherit;font-weight:600}
 .task-record{margin:4px 0 12px}
 .task-record button{display:flex;align-items:center;gap:8px;font:600 14px system-ui;min-height:44px;padding:6px 0;border:0;background:none;color:var(--accent);cursor:pointer}
 .task-record button::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px}
@@ -773,6 +776,46 @@ function taskRecord(path, index) {
   return { element: h('div', { class: 'task-record' }, button, body), close };
 }
 
+// Describe the two reads, without retaining old values or revealing extension
+// names. The file change notice still applies when only formatting differs.
+function taskChanges(previous, current) {
+  const labels = new Map([
+    ['owner', 'Owner'], ['owner_id', 'Owner ID'], ['waiting_on', 'Waiting on'],
+    ['stage', 'Stage'], ['next_step', 'Next step'], ['next_step_due', 'Due date'],
+    ['scheduled_for', 'Scheduled date'], ['refs', 'References'], ['done_when', 'Completion rule'],
+    ['title', 'Title'], ['about', 'Company'], ['initiative', 'Initiative'], ['tagged', 'Tagged people'],
+    ['history', 'History'], ['created_at', 'Created time'], ['updated_at', 'Updated time']
+  ]);
+  // Object order can change during a save. Array order is significant.
+  function same(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every(key => Object.hasOwn(b, key) && same(a[key], b[key]));
+  }
+  const before = JSON.parse(previous);
+  const after = JSON.parse(current);
+  const removed = [], changed = [], added = [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const key of keys) {
+    if (!Object.hasOwn(after, key)) removed.push(key);
+    else if (!Object.hasOwn(before, key)) added.push(key);
+    else if (!same(before[key], after[key])) changed.push(key);
+  }
+  function describe(keys) {
+    const names = keys.filter(key => labels.has(key)).map(key => labels.get(key));
+    const extra = keys.length - names.length;
+    if (extra) names.push(extra === 1 ? '1 other field' : extra + ' other fields');
+    return names;
+  }
+  if (!removed.length && !changed.length && !added.length) return null;
+  return h('div', { class: 'task-changes' },
+    h('h3', {}, 'Since last load'),
+    kv([['Removed', describe(removed)], ['Changed', describe(changed)], ['Added', describe(added)]]));
+}
+
 function taskPanel() {
   const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
   const status = h('p', { role: 'status', id: 'task-status' });
@@ -856,6 +899,14 @@ function taskPanel() {
         // comparison in the focused summary, never the source text.
         if (typeof previous === 'string' && typeof RAWTEXT[selected] === 'string') {
           const changed = previous !== RAWTEXT[selected];
+          if (changed) {
+            // A deeply nested extension may exceed the JSON formatter's
+            // limits. A comparison failure must not interrupt the refresh.
+            try {
+              const changes = taskChanges(previous, RAWTEXT[selected]);
+              if (changes) summary.after(changes);
+            } catch { /* Keep the file-level notice. */ }
+          }
           summary.append(h('span', { class: changed ? 'task-revision changed' : 'task-revision' },
             changed ? 'Source file changed. Review again.' : 'Source file unchanged since last load.'));
         }
