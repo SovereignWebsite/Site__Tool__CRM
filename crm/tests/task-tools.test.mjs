@@ -40,12 +40,16 @@ test('proposeTask builds a checked crm.task/1 record and says it in words', () =
   assert.equal(p.after.updated_at, '2026-12-01T16:00:00Z');
   assert.equal(p.after.history[0].by, BY);
   assert.equal(p.words, [
-    'A new item on the board: org-task0013, "Send the deck to Example Analytics".',
+    'Send the deck to Example Analytics',
     'Stage: Asked. Owner: Owner A.',
+    'Suggested ID org-task0013.',
+    'Confirm shows text to copy. It does not save the task or reserve the ID.',
+    'Check the path. If taken, reload and ask again.',
+    '',
     'About: Example Analytics (mock).',
     'Next step: Ask for a date. Due 2026-12-04.',
     'Reason given: they asked twice',
-    `Made by ${BY}. The id is the next free number in this vault; whoever adds it may give it another.`,
+    `Drafted by ${BY}.`,
   ].join('\n'));
 });
 
@@ -61,6 +65,23 @@ test('proposeTask refuses what does not fit, and says why', () => {
   assert.match(no({ title: 'T', next_step_due: '2026-12-04' }), /needs the next step/);
   assert.match(proposeTask(V, { title: 'T' }, { ...opts, owner: '' }).error, /needs an owner/);
   assert.equal(proposeTask(V, { title: 'T', about: 'o03' }, opts).proposal.after.about, 'o03');
+});
+
+test('Ask carries the last displayed ID across a refresh without reserving it on another page', async () => {
+  const v = structuredClone(V);
+  const suggest = async (model, lastShown) => {
+    const [tool] = makeTaskTools({ v: model, crm: CRM, owner: 'Design', now: () => NOW, lastShown });
+    return (await tool.run({ title: 'Review the dates' })).proposal;
+  };
+  const first = await suggest(v, 'org-task9999');
+  assert.equal(first.path, 'crm/tasks/org-task10000.json');
+  assert.equal((await suggest(v, 'org-task9999')).after.id, 'org-task10001');
+  const refreshed = { ...structuredClone(V), manifest: { layout: CRM.BOARD_LAYOUT } };
+  const next = await suggest(refreshed, first.after.id);
+  assert.equal(next.path, 'board/tasks/org-task10001.json');
+  assert.equal(next.after.id, 'org-task10001');
+  assert.equal((await suggest(structuredClone(V))).after.id, 'org-task0013');
+  assert.deepEqual(v, V);
 });
 
 test('through the agent: the proposal reaches the panel, nothing is written; a key-shaped string is refused', async () => {
@@ -90,4 +111,33 @@ test('the proposed path follows the vault\'s layout: crm/tasks/ by default, boar
   // cl-1.crm.ontologist's one switch (d8a1150): the model's taskPath decides, so the agent never writes its own path.
   assert.equal(proposeTask({ ...V, manifest: {} }, { title: 'Layout probe' }, opts).proposal.path, 'crm/tasks/org-task0013.json');
   assert.equal(proposeTask({ ...V, manifest: { layout: CRM.BOARD_LAYOUT } }, { title: 'Layout probe' }, opts).proposal.path, 'board/tasks/org-task0013.json');
+});
+
+test('Ask keeps two pending proposals distinct across tool rebuilds on one read', async () => {
+  const v = structuredClone(V);
+  const submit = (title) => makeTaskTools({ v, crm: CRM, owner: 'Design', now: () => NOW })[0].run({ title });
+  const first = (await submit('First draft')).proposal;
+  assert.match(await submit(''), /needs a title/);
+  const second = (await submit('Second draft')).proposal;
+  assert.equal(second.path, 'crm/tasks/org-task0014.json');
+  assert.equal(second.after.id, 'org-task0014');
+  assert.equal(second.after.title, 'Second draft');
+  assert.match(second.words, /Suggested ID org-task0014/);
+  assert.equal(first.path, 'crm/tasks/org-task0013.json');
+  assert.equal(first.after.id, 'org-task0013');
+  assert.equal(first.after.title, 'First draft');
+  assert.deepEqual(v, V);
+  assert.equal(nextTaskId(v), 'org-task0013', 'suggestions do not reserve a file');
+  const [other] = makeTaskTools({ v: structuredClone(v), crm: CRM, owner: 'Design' });
+  assert.equal((await other.run({ title: 'Another read' })).proposal.path, first.path);
+});
+
+test('Ask checks stored paths again even after a local suggestion', async () => {
+  const v = { ...V, board_paths: { tasks: new Map() } };
+  const [tool] = makeTaskTools({ v, crm: CRM, owner: 'Design' });
+  const draft = async title => (await tool.run({ title })).proposal.after.id;
+  assert.equal(await draft('First'), 'org-task0013');
+  v.board_paths.tasks.set('org-task0020', 'board/tasks/org-task0020.json');
+  assert.equal(await draft('Second'), 'org-task0021');
+  assert.equal(await draft('Third'), 'org-task0022');
 });

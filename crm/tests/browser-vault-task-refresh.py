@@ -99,6 +99,55 @@ def refresh(mode):
     if mode!='held':
         p.locator('.task-head button:enabled').wait_for()
 
+def check_shown(case):
+    def show(index, folder, number, title):
+        card = cards.nth(index)
+        card.locator('.ask-confirm').press('Enter')
+        copy = card.locator('.ask-copy')
+        copy.wait_for()
+        result = card.locator('.ask-result')
+        assert result.evaluate('e=>e===document.activeElement')
+        assert copy.get_attribute('aria-describedby') == result.get_attribute('id')
+        assert 'Task not saved' in result.inner_text() and 'not reserved' in result.inner_text()
+        assert 'Ask the owner' in result.inner_text()
+        assert result.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        p.keyboard.press('Tab')
+        assert copy.evaluate('e=>e===document.activeElement')
+        path, raw = copy.inner_text().split('\n',1)
+        record = json.loads(raw)
+        ident = f'org-task{number:04}'
+        assert path == f'{folder}/tasks/{ident}.json'
+        assert record['id']==ident and record['title']==title
+
+    ask()
+    if case=='shownCancel':
+        # Closing during the check never displayed a copy.
+        p.evaluate('''() => {
+            document.querySelector('.ask-confirm').click()
+            document.querySelector('.ask-head button').click()
+        }''')
+        assert not copies.count()
+    else:
+        if case=='shownReverse':
+            p.evaluate('window.second=true')
+            ask()
+            show(1,'crm',2,'Second draft')
+        show(0,'crm',1,'Synthetic review')
+    if case=='shownRefresh':
+        refresh('one')
+        assert 'unavailable' in status.inner_text()
+    p.evaluate('window.boardTest=true')
+    refresh('normal')
+    assert not copies.count() and not p.locator('.is-shown').count()
+    p.evaluate('window.second=true')
+    ask()
+    expired = cards.first.locator('.ask-earlier').inner_text()
+    assert ('Text was shown' in expired) == (case!='shownCancel')
+    expected = {'shownCancel':1,'shownRefresh':2,'shownReverse':3}[case]
+    show(-1,'board',expected,'Second draft')
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+
 def check_missing_id(case):
     # A successful listing omitted a previously seen task. The new layout
     # proposes the same filename in the other folder.
@@ -245,7 +294,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
+        for case in ('shownRefresh','shownReverse','shownCancel','idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -262,6 +311,11 @@ with sync_playwright() as pw:
             cards = p.locator('.ask-proposal')
             copies = p.locator('.ask-copy')
             status = p.locator('#task-status')
+            if case.startswith('shown'):
+                check_shown(case)
+                check(case, not errors)
+                p.close()
+                continue
             if case in ('idReplaced','idMissing','idLate'):
                 p.evaluate('''() => {
                     window.boardTest = true
@@ -506,7 +560,10 @@ with sync_playwright() as pw:
                     if case == 'recheckLeafTaken':
                         assert '3 open tasks' in status.inner_text()
                     ask()
-                    confirm('board/tasks/org-task0002.json' if mode == 'changed' else 'board/tasks/org-task0001.json')
+                    # A competing 0001 or copy text already shown for 0001
+                    # advances the number. An edited file alone does not.
+                    advance = mode == 'changed' or case in ('recheckUnreadable','recheckBlocked')
+                    confirm('board/tasks/org-task0002.json' if advance else 'board/tasks/org-task0001.json')
                     if case == 'recheckBlocked':
                         assert copies.count() == 1
                         before = copies.first.text_content()

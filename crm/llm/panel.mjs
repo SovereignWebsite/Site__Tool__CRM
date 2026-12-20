@@ -579,6 +579,14 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
             copy.setAttribute('aria-label', 'Task path and draft JSON · ' + label);
           }
           box.append(copy);
+          if (agent.taskCopyShown) {
+            agent.taskCopyShown(p);
+            result.id = 'ask-shown-' + number;
+            result.classList.add('is-shown');
+            result.replaceChildren(el('strong', {}, `Draft ${number} · Task not saved`),
+              'This page skips this ID on refresh. It is not reserved. Ask the owner to check active and deleted tasks in crm/tasks and board/tasks before saving.');
+            copy.setAttribute('aria-describedby', result.id);
+          }
           if (doc.activeElement === result) result.scrollIntoView?.({ block: 'center' });
         }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
@@ -610,9 +618,11 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         pendingCopies.delete(result);
         confirm.disabled = later.disabled = true;
         const recovery = agent.taskCopyRecovery?.(p);
+        const shown = agent.taskCopyShown && box.querySelector('.ask-copy');
         const notice = el('p', { role: 'status', class: 'ask-earlier', tabindex: '-1' },
           `Earlier proposal · Draft ${number} expired. Nothing was saved. `,
-          recovery ? recovery.reason + ' Refresh tasks before asking again.' : 'Check the task list before asking again.');
+          recovery ? recovery.reason + ' Refresh tasks before asking again.' :
+          shown ? 'Text was shown. Check with the owner before sharing it again.' : 'Check the task list before asking again.');
         box.replaceChildren(notice);
         if (recovery) box.append(el('button', { type: 'button', class: 'ask-review-tasks',
           onclick: recovery.review }, 'Go to Refresh tasks'));

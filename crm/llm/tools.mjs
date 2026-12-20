@@ -262,14 +262,27 @@ export function makeBrowserTools({ getPageText, getUx, person = null, sections =
 // A new task for the team's board (crm/tasks/<id>.json, crm.task/1, cl-1.crm.ontologist's model), proposed only: the model
 // gives a title and, if it likes, an owner, a company, a next step with its day, and a reason; this builds the record with
 // the model's own taskFile (so it is checked exactly as a person's would be) and says it in words. Nothing is written here.
-const TASK_ID = /^org-task(\d{4,})$/;
-export function nextTaskId(v) {
-  const n = Math.max(0, ...(v.tasks || []).map((t) => Number((TASK_ID.exec(t.id || '') || [])[1] || 0)));
-  return `org-task${String(n + 1).padStart(4, '0')}`;
+// The model accepts plain IDs up to 64 characters, including "org-task".
+const TASK_ID = /^org-task(\d{4,56})$/;
+export function nextTaskId(v, lastSuggested = '') {
+  // Restore needs its original path. Include retained records and filename IDs
+  // from both layouts, even if the record's own ID differs from its filename.
+  let highest = 0n;
+  const include = id => {
+    const digits = TASK_ID.exec(id)?.[1];
+    if (!digits) return;
+    const number = BigInt(digits);
+    if (number > highest) highest = number;
+  };
+  include(lastSuggested);
+  for (const t of v.tasks || []) include(t.id);
+  for (const t of v.gone?.task || []) include(t.id);
+  for (const id of v.board_paths?.tasks?.keys() || []) include(id);
+  return `org-task${String(highest + 1n).padStart(4, '0')}`;
 }
 // args: { title, owner?, about? (a company's name or id), next_step?, next_step_due? (yyyy-mm-dd), why? }.
 // Returns { proposal } or { error }.
-export function proposeTask(v, args, { crm, owner = '', by = '', now = Date.now() } = {}) {
+export function proposeTask(v, args, { lastSuggested = '', crm, owner = '', by = '', now = Date.now() } = {}) {
   const a = args || {}, text = (x) => String(x ?? '').trim();
   const title = text(a.title).replace(/\s+/g, ' ');
   if (!title) return { error: 'a board item needs a title' };
@@ -289,33 +302,45 @@ export function proposeTask(v, args, { crm, owner = '', by = '', now = Date.now(
   const due = text(a.next_step_due);
   if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return { error: 'next_step_due must be yyyy-mm-dd' };
   if (due && !text(a.next_step)) return { error: 'a day for the next step needs the next step' };
-  const id = nextTaskId(v), at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
+  const id = nextTaskId(v, lastSuggested), at = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z');
   let file;
   try { [file] = crm.taskFile(v, { id, title, stage: 'asked', owner: who, about, next_step: text(a.next_step), next_step_due: due, at, by: by || who }); }
   catch (e) { return { error: `it does not fit crm.task/1: ${e.message}` }; }
   const org = about ? (v.orgs || []).find((o) => o.id === about) : null;
   const words = [
-    `A new item on the board: ${id}, "${title}".`,
+    title,
     `Stage: Asked. Owner: ${who}.`,
+    `Suggested ID ${id}.`,
+    'Confirm shows text to copy. It does not save the task or reserve the ID.',
+    'Check the path. If taken, reload and ask again.',
+    '',
     ...(org ? [`About: ${org.name}.`] : []),
     ...(file.record.next_step ? [`Next step: ${sentence(file.record.next_step)}${due ? ` Due ${due}.` : ''}`] : []),
     ...(text(a.why) ? [`Reason given: ${text(a.why).slice(0, 200)}`] : []),
-    `Made by ${by || who}. The id is the next free number in this vault; whoever adds it may give it another.`,
+    `Drafted by ${by || who}.`,
   ].join('\n');
   return { proposal: { kind: 'task', path: file.path, before: null, after: file.record, words } };
 }
+// Ask rebuilds its tools between calls. Keep just the last successful suggestion
+// for this model object, outside its data. Independent reads can still collide.
+const lastTaskSuggestion = new WeakMap();
+
 // v: the open vault. crm: the CRM model (taskFile). owner: the default owner's display name. by: e.g. "Owner A via
 // cl-1.crm.llm browser agent". now: () => ms.
-export function makeTaskTools({ v, crm, owner = '', by = '', hide = (x) => String(x ?? ''), now = () => Date.now() }) {
+export function makeTaskTools({ v, crm, lastShown = '', owner = '', by = '', hide = (x) => String(x ?? ''), now = () => Date.now() }) {
   if (!v || typeof crm?.taskFile !== 'function') return [];
+  // A fresh read may follow a handoff. Never rewind an active model's suggestions.
+  if (lastShown && !lastTaskSuggestion.has(v)) lastTaskSuggestion.set(v, lastShown);
   return [{ name: 'draft_board_item', kind: 'act', about: 'propose a new item for the team\'s board; the person sees it in words and confirms or not; nothing is written by this',
     args: { title: { type: 'string', required: true, about: 'what needs doing, in a short line' }, owner: { type: 'string', about: 'who does it, by name; empty for the person' }, about: { type: 'string', about: 'a company name or id, if it is about one' }, next_step: { type: 'string' }, next_step_due: { type: 'string', about: 'yyyy-mm-dd' }, why: { type: 'string', about: 'one short reason, at most 200 characters' } },
     run: async (args) => {
       // A key-shaped string never goes into a record, even one only shown to copy.
       if (Object.values(args || {}).some((x) => typeof x === 'string' && hide(x) !== x)) return 'Not proposed: it holds something that looks like a key or a secret; leave that out.';
-      const r = proposeTask(v, args, { crm, owner, by, now: now() });
+      const r = proposeTask(v, args, { crm, owner, by, now: now(), lastSuggested: lastTaskSuggestion.get(v) });
       if (r.error) return `Not proposed: ${r.error}.`;
-      return { proposal: { ...r.proposal, words: hide(r.proposal.words) } };
+      const proposal = { ...r.proposal, words: hide(r.proposal.words) };
+      lastTaskSuggestion.set(v, proposal.after.id);
+      return { proposal };
     } }];
 }
 

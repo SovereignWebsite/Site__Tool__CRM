@@ -98,6 +98,8 @@ header{position:relative}
 .ask-form textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .ask-proposal{overflow-wrap:anywhere}
 .ask-brief{margin:8px 0 12px}
+.ask-result.is-shown{border-left:3px solid var(--accent);background:var(--chip);padding:10px 12px;overflow-wrap:anywhere}
+.ask-result.is-shown strong{display:block;margin-bottom:4px}
 .ask-brief h3{margin:0 0 6px;line-height:1.3}
 .ask-brief p{margin:6px 0}
 .ask-brief .ask-next{border-left:3px solid var(--accent);padding:6px 10px;background:var(--chip);white-space:pre-wrap}
@@ -697,6 +699,9 @@ let taskLoad;
 // filename IDs for this page, across both folders and including Restore.
 // Do not mix them into the model, task count, Ask context or vault files.
 const observedTaskIds = new Set();
+// A fresh model forgets earlier suggestions. Carry forward only the largest
+// numbered ID whose copy text was shown in this page, across both layouts.
+let lastShownTaskId = '';
 function rememberTaskIds(listing) {
   for (const file of listing) {
     const id = /^(?:crm|board)\/tasks\/(org-task[0-9]{4,56})\.json$/.exec(file.path)?.[1];
@@ -1394,7 +1399,7 @@ const AGENT_TOOLS = (() => {
           ];
           if (signal) {
             const by = `${owner || 'The person'} via cl-1.crm.llm browser agent`;
-            for (const tool of AGENT_TOOLS.makeTaskTools({ v: V, crm: CRM, owner, by, hide, now: () => NOW })) {
+            for (const tool of AGENT_TOOLS.makeTaskTools({ v: V, crm: CRM, lastShown: lastShownTaskId, owner, by, hide, now: () => NOW })) {
               tools.push({ ...tool, async run(...args) {
                 const retry = 'Task data changed. Check the refreshed tasks and ask again.';
                 if (signal.aborted) return retry;
@@ -1424,6 +1429,13 @@ const AGENT_TOOLS = (() => {
           return { tools, person: owner };
         },
       }),
+      taskCopyShown(p) {
+        const id = p.after?.id;
+        // Drafts can be opened in reverse order, including across 9999 → 10000.
+        if (!/^org-task[0-9]{4,56}$/.test(id)) return;
+        const number = value => BigInt(value.slice('org-task'.length));
+        if (!lastShownTaskId || number(id) > number(lastShownTaskId)) lastShownTaskId = id;
+      },
       taskCopySignal: p => proposalSources.get(p),
       taskCopyPreview,
       checkTaskCopy: checkedTaskCopy,
