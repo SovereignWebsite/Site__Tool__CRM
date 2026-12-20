@@ -96,7 +96,14 @@ header{position:relative}
 .ask-replay{border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
 .ask-export{max-height:200px}
 /* ---------- end of the Ask panel's CSS ---------- */
-.task-panel{margin-top:16px;overflow-wrap:anywhere}
+.task-panel{overflow-wrap:anywhere}
+.task-index{display:flex;align-items:center;justify-content:space-between;gap:0 16px;flex-wrap:wrap}
+.task-index p{flex:1 1 16rem}
+.task-index .link{min-height:44px;font-size:14px}
+.task-panel:not(:has(.task-list details)) .task-index .link{display:none}
+/* A wrapped sticky menu can cover the skip destination on a short screen. */
+@media (max-height:500px){body:has(.record-counts) nav{position:static}}
+.record-counts:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .task-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .task-head h2,.task-panel p{margin:0}
 .task-panel p{margin:8px 0 12px}
@@ -573,12 +580,17 @@ function taskReadIssues(list, files) {
   return issues;
 }
 
-function taskPanel() {
+function taskPanel(countHeading) {
   const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
   const status = h('p', { role: 'status', id: 'task-status' });
   const list = h('div', { class: 'task-list' });
   const refresh = h('button', { type: 'button', 'aria-describedby': 'task-status' }, 'Refresh tasks');
-  panel.append(h('div', { class: 'task-head' }, h('h2', { id: 'task-heading' }, 'Open tasks'), refresh), status, list);
+  const skip = link('Skip to record counts', () => {
+    countHeading.focus({ preventScroll: true });
+    countHeading.scrollIntoView({ block: 'center' });
+  });
+  panel.append(h('div', { class: 'task-head' }, h('h2', { id: 'task-heading' }, 'Open tasks'), refresh),
+    h('div', { class: 'task-index' }, status, skip), list);
   if (taskIssues) {
     status.className = 'msg warn';
     status.textContent = taskIssues < 0 ? 'Task total unavailable. The read did not finish. Refresh to try again.' :
@@ -632,14 +644,15 @@ function taskPanel() {
 const VIEW_FNS = {
   overview() {
     const m = V.manifest || {};
+    const countHeading = hasSg() ? h('h2', { class: 'record-counts', tabindex: '-1' }, 'Record counts') : null;
     const counts = VIEWS.slice(1).map(([id, name, n]) => h('button', { class: 'stat', type: 'button', onclick: () => go({ view: id }) }, h('b', {}, n()), h('span', {}, name)));
     const known = ['schema', 'name', 'owner', 'about', 'sections', 'synthetic', 'created_at', 'created_by', 'twin', 'real_people', 'confidential'];
     return h('div', {},
       DEMO_MODE ? h('div', { class: 'msg warn' }, 'Opened outside a vault: this is a made-up demo. Open the vault in SG/Vault to see its own records.') : null,
       ERRORS.length ? h('div', { class: 'msg warn' }, `${ERRORS.length} check${ERRORS.length === 1 ? '' : 's'} did not pass. `, link('See them', () => go({ view: 'checks' }))) : null,
-      taskIssues && hasSg() ? taskPanel() : null,
+      countHeading ? taskPanel(countHeading) : null,
+      countHeading,
       h('div', { class: 'grid' }, counts),
-      !taskIssues && hasSg() ? taskPanel() : null,
       h('h3', {}, 'Manifest'),
       V.manifest ? h('div', { class: 'card' }, kv([['Schema', m.schema], ['Name', m.name], ['About', m.about], ['Owner', m.owner], ['Menu', Array.isArray(m.sections) ? CRM.sectionsFor(m).map((x) => x.title).join(', ') : 'the default'], ['Made up', m.synthetic === true ? 'yes' : m.synthetic === false ? 'no' : ''], ['Real people', m.real_people == null ? '' : m.real_people ? 'yes' : 'no'], ['Confidential', m.confidential == null ? '' : m.confidential ? 'yes' : 'no'], ['Created', when(m.created_at)], ['Created by', m.created_by], ['Mail twin', m.twin || 'none'], ...Object.entries(m).filter(([k, x]) => !known.includes(k) && typeof x !== 'object').map(([k, x]) => [k, x])]), raw(m, 'Raw manifest'))
         : h('p', { class: 'msg warn' }, 'This vault has no manifest.json, so nothing marks it as a CRM vault.'),
