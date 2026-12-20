@@ -99,6 +99,53 @@ def refresh(mode):
     if mode!='held':
         p.locator('.task-head button:enabled').wait_for()
 
+def check_missing_id(case):
+    # A successful listing omitted a previously seen task. The new layout
+    # proposes the same filename in the other folder.
+    p.evaluate('''() => {
+        const list = sg.vfs.list
+        sg.vfs.list = async prefix => (await list(prefix)).filter(f=>f.path==='manifest.json')
+        window.restoreList = () => { sg.vfs.list = list }
+    }''')
+    press('.task-list summary')
+    for _ in range(2):
+        refresh('normal')
+        assert '0 open tasks' in status.inner_text() and 'Save unverified' in status.inner_text()
+    if case=='idLate':
+        p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
+        ask(True)
+        p.locator('#ask-q').fill('New question')
+        p.evaluate('window.release()')
+        finished()
+        assert p.evaluate("document.activeElement.id==='ask-q' && document.activeElement.value==='New question'")
+    else:
+        ask()
+    assert not cards.count() and not copies.count()
+    notice = p.locator('#ask-task-state')
+    assert 'earlier listing' in notice.inner_text() and 'Nothing was saved' in notice.inner_text()
+    assert 'org-task' not in notice.inner_text()
+    assert p.evaluate("!JSON.stringify(window.__crmView).includes('org-task0001')")
+    if case=='idLate':
+        p.keyboard.press('Shift+Tab')
+    review = p.locator('#ask-id-review')
+    assert review.get_attribute('aria-describedby')=='ask-task-state'
+    assert review.evaluate('''e=>{
+        const r=e.getBoundingClientRect()
+        return e===document.activeElement && r.height>=44 && r.top>=0 &&
+            r.bottom<=innerHeight && r.right<=innerWidth && r.left>=0
+    }''')
+    p.keyboard.press('Enter')
+    assert p.is_hidden('#ask') and p.evaluate("document.activeElement.matches('.task-head button')")
+    assert '0 open tasks' in status.inner_text()
+    p.evaluate('restoreList()')
+    p.keyboard.press('Enter')
+    p.locator('.task-head button:enabled').wait_for()
+    assert '1 open task' in status.inner_text()
+    ask()
+    assert notice.is_hidden() and review.is_hidden()
+    confirm('board/tasks/org-task0002.json')
+
+
 def check_stop_resize(stop, phase):
     # Focus alone is insufficient when a short drawer hides the control.
     for height in (320, 220, 844):
@@ -198,7 +245,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
+        for case in ('idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
@@ -215,6 +262,36 @@ with sync_playwright() as pw:
             cards = p.locator('.ask-proposal')
             copies = p.locator('.ask-copy')
             status = p.locator('#task-status')
+            if case in ('idReplaced','idMissing','idLate'):
+                p.evaluate('''() => {
+                    window.boardTest = true
+                    sg.vfs.list = async () => [{path:'manifest.json'},{path:'crm/tasks/org-task0001.json'}]
+                }''')
+                refresh('normal')
+                if case=='idReplaced':
+                    # The next ID is missing while a lower one is present.
+                    p.evaluate('''() => {
+                        sg.vfs.list = async () => [{path:'manifest.json'},{path:'board/tasks/org-task0002.json'}]
+                    }''')
+                    refresh('normal')
+                    p.evaluate('''() => {
+                        sg.vfs.list = async () => [{path:'manifest.json'},{path:'crm/tasks/org-task0001.json'}]
+                    }''')
+                    refresh('normal')
+                    press('nav button[data-view=files]')
+                    ask()
+                    assert not cards.count() and not copies.count()
+                    assert 'earlier listing' in p.inner_text('#ask-task-state')
+                    assert p.evaluate("document.activeElement.id==='ask-id-review'")
+                    p.keyboard.press('Enter')
+                    assert p.is_hidden('#ask') and p.evaluate("document.activeElement.matches('.task-head button')")
+                    assert '1 open task' in status.inner_text()
+                else:
+                    check_missing_id(case)
+                assert not errors, errors
+                check(case, True)
+                p.close()
+                continue
             if case=='delayed':
                 p.evaluate('window.pause=new Promise(r=>window.release=r);void 0')
             if case == 'brief':
@@ -349,14 +426,11 @@ with sync_playwright() as pw:
                         assert copies.first.evaluate('e => e === document.activeElement')
                         assert copies.count() == 1 and 'Task not saved' in result.inner_text()
                 elif case == 'recheckRetained':
-                    # The dev allocator skips deleted tasks. Older builds must
-                    # withhold an occupied suggestion, leaving the list usable.
-                    path = cards.first.locator('code').inner_text()
-                    if path.endswith('org-task0001.json'):
-                        press('.ask-confirm')
-                        result = cards.first.locator('.ask-result')
-                        assert 'Do not reuse' in result.inner_text()
-                        assert result.evaluate('e => e === document.activeElement')
+                    # Older allocators suggest a retained Restore ID. Block
+                    # that card before it exposes an occupied destination.
+                    if not cards.count():
+                        assert 'earlier listing' in p.inner_text('#ask-task-state')
+                        assert p.is_visible('#ask-id-review')
                         assert not copies.count() and '2 open tasks' in status.inner_text()
                     else:
                         confirm('board/tasks/org-task0002.json')

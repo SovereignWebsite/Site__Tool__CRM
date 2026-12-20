@@ -110,7 +110,8 @@ header{position:relative}
 .ask-proposal .ask-check-stop{scroll-margin-block-start:44px}
 .ask-proposal .ask-result:has(+ .ask-check-progress){scroll-margin-block-end:96px}
 .ask-earlier{overflow-wrap:anywhere;background:var(--warn-bg);color:var(--warn);border-left:3px solid currentColor;padding:10px 12px}
-.ask .ask-proposal button,.ask-head button,.ask-toggle,#ask-go{min-height:44px}
+.ask .ask-proposal button,.ask-head button,.ask-toggle,#ask-go,#ask-id-review{min-height:44px}
+#ask-id-review{margin-bottom:12px;scroll-margin-block:8px;max-width:100%;overflow-wrap:anywhere}
 .ask-copy-choices{min-width:0;max-width:100%}
 .ask-step-detail{margin:8px 0 16px;overflow-wrap:anywhere}
 .ask .ask-copy-choices button,.ask-copy-choices summary{display:block;width:100%;min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere}
@@ -692,6 +693,18 @@ const taskFile = path => /^(crm|board)\/tasks\/[^/]+\.json$/.test(path);
 // The model reads JSON recursively. Keep nested evidence out of its task input.
 const taskAttachment = path => /^(crm|board)\/tasks\/[^/]+\//.test(path);
 let taskLoad;
+// A later listing may come from an older branch. Keep only allocatable
+// filename IDs for this page, across both folders and including Restore.
+// Do not mix them into the model, task count, Ask context or vault files.
+const observedTaskIds = new Set();
+function rememberTaskIds(listing) {
+  for (const file of listing) {
+    const id = /^(?:crm|board)\/tasks\/(org-task[0-9]{4,56})\.json$/.exec(file.path)?.[1];
+    if (id) observedTaskIds.add(id);
+  }
+}
+let taskIdConflict = false;
+const taskIdWarning = 'Draft paused. The suggested ID appeared in an earlier listing. Nothing was saved. Check the vault, branch and revision with the owner before trying again.';
 const proposalSources = new WeakMap();
 const failedChecks = new WeakMap();
 const RECHECK_FAILED = 'Task files changed or could not be checked. Refresh tasks to try again.';
@@ -1184,6 +1197,7 @@ async function checkedTaskCopy(p, { cancelled, progress, onFolder } = {}) {
   try {
     const listed = (await listAll(current, onFolder)).filter(relevant);
     if (!current()) return expired;
+    rememberTaskIds(listed);
     if (listed.some(f => destinations.includes(f.path))) {
       reason = 'The suggested ID is now in use.';
     } else if (listed.length !== paths.size || listed.some(f => !paths.has(f.path))) {
@@ -1220,11 +1234,13 @@ async function checkedTaskCopy(p, { cancelled, progress, onFolder } = {}) {
 function updateTaskNotice() {
   const notice = document.getElementById('ask-task-state');
   if (!notice) return;
-  notice.hidden = !taskIssues;
+  const review = document.getElementById('ask-id-review');
+  review.hidden = !taskIdConflict || !!taskIssues;
+  notice.hidden = !taskIssues && !taskIdConflict;
   notice.className = 'ask-earlier';
   notice.textContent = taskIssues === MANIFEST_UNAVAILABLE || taskIssues === MANIFEST_TOO_LARGE
     ? 'Task proposals paused. Refresh tasks on Overview to verify the draft folder.'
-    : taskIssues ? 'Task proposals paused. Refresh tasks on Overview before asking for a draft.' : '';
+    : taskIssues ? 'Task proposals paused. Refresh tasks on Overview before asking for a draft.' : taskIdConflict ? taskIdWarning : '';
 }
 function pauseTasks(error) {
   taskLoad?.abort();
@@ -1241,6 +1257,7 @@ async function start(trigger) {
   if (hasSg()) {
     if (!trigger) setSub('Listing the vault…');
     listing = await listAll();
+    rememberTaskIds(listing);
     const entries = listing.filter((f) => wanted(f.path) && !tooBig(f));
     if (!trigger) setSub(`Reading ${entries.length} records…`);
     files = await readSome(entries, (d, n) => !trigger && setSub(`Reading records… ${d} of ${n}`));
@@ -1283,6 +1300,7 @@ async function start(trigger) {
   document.getElementById('about').hidden = true;
   if (typeof m.about === 'string' && m.about.trim()) { const ab = document.getElementById('about'); ab.textContent = unsecret(m.about.trim()).slice(0, 200); ab.hidden = false; }
   setSub([m.owner ? 'Owner: ' + m.owner : '', `${V.people.length} people, ${V.orgs.length} companies, ${V.leads.length} leads`, hasSg() ? (sg.app && sg.app.writable === false ? 'read-only view' : '') : ''].filter(Boolean).join(' · '));
+  taskIdConflict = false;
   if (!issues) taskLoad = new AbortController();
   // The reader may have tabbed away during the read. Match the control
   // by destination and kind, since a manifest can rename or reorder it.
@@ -1331,7 +1349,7 @@ const AGENT_TOOLS = (() => {
     new ResizeObserver(() => {
       const active = document.activeElement;
       if (!drawer.hidden && drawer.contains(active) &&
-          active.matches('.ask-agent-turn > .ask-buttons > button, .ask-proposal :is(button,.ask-result,.ask-earlier)')) {
+          active.matches('#ask-id-review, .ask-agent-turn > .ask-buttons > button, .ask-proposal :is(button,.ask-result,.ask-earlier)')) {
         active.scrollIntoView({ block: 'nearest' });
       }
     }).observe(drawer);
@@ -1342,6 +1360,14 @@ const AGENT_TOOLS = (() => {
       mounted?.close({ focus: true });
     }
   });
+  function reviewTasks() {
+    mounted.close();
+    if (route.view !== 'overview') go({ view: 'overview' });
+    const refresh = document.querySelector('.task-head button');
+    const target = refresh && !refresh.disabled ? refresh : document.getElementById('ask-toggle');
+    target.focus();
+    target.scrollIntoView({ block: 'center' });
+  }
   const mount = () => {
     const inVault = hasSg() && window.sg.llm && typeof window.sg.llm.chat === 'function';
     const provider = inVault ? LLM.sgVault(window.sg) : LLM.chromeLocal();
@@ -1374,6 +1400,22 @@ const AGENT_TOOLS = (() => {
                 if (signal.aborted) return retry;
                 const result = await tool.run(...args);
                 if (signal.aborted) return retry;
+                if (result?.proposal && observedTaskIds.has(result.proposal.after?.id)) {
+                  // Do not disclose the conflicting draft or let repeated
+                  // requests silently step over it before a fresh review.
+                  taskIdConflict = true;
+                  taskLoad?.abort();
+                  taskLoad = null;
+                  updateTaskNotice();
+                  // A late reply must not interrupt a new question or reopen Ask.
+                  const active = document.activeElement;
+                  if (!drawer.hidden && active?.id === 'ask-q' && !active.value) {
+                    const review = document.getElementById('ask-id-review');
+                    review.focus();
+                    review.scrollIntoView({ block: 'center' });
+                  }
+                  return taskIdWarning;
+                }
                 if (result?.proposal) proposalSources.set(result.proposal, signal);
                 return result;
               } });
@@ -1388,14 +1430,7 @@ const AGENT_TOOLS = (() => {
       taskCopyRecovery(p) {
         const reason = failedChecks.get(p);
         if (!reason) return null;
-        return { reason, review() {
-          mounted.close();
-          if (route.view !== 'overview') go({ view: 'overview' });
-          const refresh = document.querySelector('.task-head button');
-          const target = refresh && !refresh.disabled ? refresh : document.getElementById('ask-toggle');
-          target.focus();
-          target.scrollIntoView({ block: 'center' });
-        } };
+        return { reason, review: reviewTasks };
       },
       onConfirm: async p => {
         if (p.kind === 'task') return checkedTaskCopy(p);
@@ -1409,7 +1444,10 @@ const AGENT_TOOLS = (() => {
     if (!mounted) {
       mounted = mount();
       if (mounted && hasSg() && window.sg.llm?.chat) {
-        drawer.querySelector('.ask-form').before(h('p', { id: 'ask-task-state', role: 'status' }));
+        drawer.querySelector('.ask-form').before(
+          h('p', { id: 'ask-task-state', role: 'status' }),
+          h('button', { id: 'ask-id-review', type: 'button', hidden: true, 'aria-describedby': 'ask-task-state',
+            onclick: reviewTasks }, 'Go to Refresh tasks'));
       }
     }
     updateTaskNotice();
