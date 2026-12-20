@@ -15,7 +15,12 @@ window.askAgain = true
 window.sg = {
   app: {writable:false},
   vfs: {
-    list: async () => {
+    list: async prefix => {
+      if (mode==='folderFail') {
+        if (!prefix) return [{name:'board/'},{path:'crm/tasks/t-0042.json'}]
+        if (prefix==='board/') return [{name:'tasks/'}]
+        throw Error('hidden-host-detail')
+      }
       if (mode==='listing') throw Error('offline')
       if (mode==='missingListing') return null
       if (mode==='partialListing') return [{path:'crm/tasks/t-0042.json'},{}]
@@ -98,6 +103,82 @@ def refresh(mode):
     press('.task-head button')
     if mode!='held':
         p.locator('.task-head button:enabled').wait_for()
+
+def check_folder_retry():
+    retry = p.get_by_role('button', name='Retry opening vault')
+    retry.wait_for()
+    p.keyboard.press('Tab')
+    for attempt in range(2):
+        assert retry.evaluate('e => document.activeElement === e && e.getBoundingClientRect().height >= 44')
+        assert p.is_hidden('#ask-toggle') and not p.locator('#task-status').count()
+        assert 'check folder access' in p.inner_text('#read-status')
+        assert 'hidden-host-detail' not in p.inner_text('body')
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        if attempt:
+            p.evaluate("mode='normal'")
+        p.keyboard.press('Enter')
+        if not attempt:
+            p.locator('#read-status + .task-head button:enabled').wait_for()
+    p.wait_for_selector('#task-status')
+    if source.parent.name=='loader':
+        assert p.evaluate('window.__crmUiFrom')=='subvaults/crm-ui/'
+    assert '2 open tasks' in p.inner_text('#task-status')
+    assert p.is_visible('#ask-toggle')
+    assert p.evaluate("document.activeElement.matches('nav [aria-current=page]')")
+
+
+def check_mixed_root(case):
+    ask()
+    p.evaluate(r"""kind => {
+        window.calls = []
+        window.excludedReads = []
+        const read = sg.vfs.readText
+        sg.vfs.readText = async path => {
+            if (/^(subvaults|crm-ui-fallback|\.vault|\.sg_vault)\//.test(path)) excludedReads.push(path)
+            return read(path)
+        }
+        sg.vfs.list = async prefix => {
+            calls.push(prefix)
+            const root = [{name:'manifest.json'}, {name:'crm/'}, {name:'board/'},
+                {path:'subvaults/crm-ui/app.js'}, {path:'.vault/meta'}]
+            const crm = {path:'crm/tasks/t-0042.json'}
+            const board = {path:'board/tasks/t-0043.json'}
+            const taken = {name:'org-task0001.json'}
+            if (!prefix) {
+                if (mode==='full') return [...root, crm, board, {path:'board/tasks/org-task0001.json'}]
+                if (kind==='mixedBoard') root.push(crm)
+                if (kind==='mixedCrm') root.push(board, {name:'crm/tasks/'})
+                return root
+            }
+            if (prefix==='board/' || prefix==='crm/') return [{name:'tasks/'}]
+            const hidden = kind==='mixedCrm' ? 'crm/tasks/' : 'board/tasks/'
+            if (mode==='fail' && prefix===hidden) throw Error('hidden-host-detail')
+            if (prefix!=='crm/tasks/' && prefix!=='board/tasks/') throw Error('Unexpected directory')
+            const item = prefix==='crm/tasks/' ? crm : board
+            return prefix===hidden ? [item,taken] : [item]
+        }
+    }""", case)
+    refresh('partial')
+    assert '3 open tasks' in status.inner_text(), status.inner_text()
+    assert not p.locator('.ask-confirm:enabled,.ask-copy').count()
+    assert not p.evaluate("calls.some(path=>/^(subvaults|crm-ui-fallback|[.]vault|[.]sg_vault)/.test(path))")
+    assert not p.evaluate('excludedReads.length')
+    refresh('fail')
+    assert 'unavailable' in status.inner_text() and 'owner' in status.inner_text()
+    assert 'hidden-host-detail' not in p.inner_text('body')
+    assert p.evaluate("document.activeElement.matches('.task-head button')")
+    assert not p.locator('.task-list details').count()
+    ask()
+    assert not p.locator('.ask-confirm:enabled,.ask-copy').count()
+    refresh('partial')
+    assert '3 open tasks' in status.inner_text()
+    ask()
+    confirm('board/tasks/org-task0002.json')
+    p.evaluate('calls.length=0')
+    refresh('full')
+    assert '3 open tasks' in status.inner_text()
+    assert p.evaluate('calls')==['']
+
 
 def check_interrupted_id(case):
     ask()
@@ -369,23 +450,35 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('seenFailure','seenStop','seenOverlap','seenOther','shownRefresh','shownReverse','shownCancel','idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
+        for case in ('folderFail','mixedUi','mixedBoard','mixedCrm','seenFailure','seenStop','seenOverlap','seenOther','shownRefresh','shownReverse','shownCancel','idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
             errors = []
             p.on('pageerror',lambda e:errors.append(str(e)))
-            board_test = case.endswith('Manifest') or case.startswith(('recheck','seen'))
-            p.add_init_script(mock + ';window.boardTest=' + json.dumps(board_test) + ';' + ("mode='one'" if case=='recover' else ''))
+            mixed_root = case in ('mixedUi','mixedBoard','mixedCrm')
+            board_test = case.endswith('Manifest') or case.startswith(('recheck','seen')) or mixed_root
+            initial = {'recover':'one', 'folderFail':'folderFail'}.get(case, 'normal')
+            p.add_init_script(mock + ';window.boardTest=' + json.dumps(board_test) + ';mode=' + json.dumps(initial))
             if case == 'recheckRetained':
                 p.add_init_script("window.retained = true")
             p.goto(source.as_uri())
+            if case == 'folderFail':
+                check_folder_retry()
+                check(case, not errors)
+                p.close()
+                continue
             p.wait_for_selector('#task-status')
             if source.parent.name=='loader':
                 assert p.evaluate('window.__crmUiFrom')=='subvaults/crm-ui/'
             cards = p.locator('.ask-proposal')
             copies = p.locator('.ask-copy')
             status = p.locator('#task-status')
+            if mixed_root:
+                check_mixed_root(case)
+                check(case, not errors)
+                p.close()
+                continue
             if case.startswith('seen'):
                 check_interrupted_id(case)
                 check(case, not errors)

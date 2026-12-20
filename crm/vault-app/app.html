@@ -226,17 +226,31 @@ async function listAll(current = () => true, onFolder) {
     onFolder?.(++folders);
     return resolved;
   }
+  // Adapted from Dev round 54. Linked UI and metadata are never CRM data.
+  const excluded = p => /^(\.vault|\.sg_vault|subvaults|crm-ui-fallback)(\/|$)/.test(p);
+  const taskFolder = /^(crm|board)(?:\/tasks)?$/;
   async function walk(depth, entries, recursive = false) {
     for (const { p, directory, size } of entries) {
       // not walked: the vault's own metadata, linked vaults (subvaults/: the CRM UI itself, under Vault of Vaults) and the
       // UI's fallback copy; they are not CRM data, and a linked vault's tree is its own
-      if (!p || seen.has(p) || /^(\.vault|\.sg_vault|subvaults|crm-ui-fallback)(\/|$)/.test(p)) continue;
+      if (!p || seen.has(p) || excluded(p)) continue;
       seen.add(p);
       if (directory) {
-        if (recursive || depth >= 12) continue;
+        if (depth >= 12) continue;
+        // A board file doesn't establish that crm/tasks was included, or
+        // vice versa. Check only explicitly advertised, uncovered branches.
+        if (recursive && (!taskFolder.test(p) || covered.has(p))) continue;
         ensureCurrent();
         const prefix = p + '/';
-        await walk(depth + 1, checked(await sg.vfs.list(prefix), prefix));
+        let children;
+        try {
+          children = checked(await sg.vfs.list(prefix), prefix);
+        } catch (error) {
+          ensureCurrent();
+          if (taskFolder.test(p)) throw new TaskFolderError();
+          throw error;
+        }
+        await walk(depth + 1, children, recursive);
       } else out.push({ path: p, size });
     }
   }
@@ -249,7 +263,18 @@ async function listAll(current = () => true, onFolder) {
     root = await sg.vfs.list('/');
   }
   const top = checked(root);
-  await walk(0, top, top.some(entry => entry.p.includes('/')));
+  // Prefer an explicit tasks directory over listing its parent again.
+  // A fully recursive response with both sets of records needs one call.
+  const covered = new Set();
+  for (const { p, directory } of top) {
+    if (directory && /^(crm|board)\/tasks$/.test(p)) covered.add(p.split('/')[0]);
+    if (!directory && taskFile(p)) {
+      const root = p.split('/')[0];
+      covered.add(root);
+      covered.add(root + '/tasks');
+    }
+  }
+  await walk(0, top, top.some(({ p }) => !excluded(p) && p.includes('/')));
   ensureCurrent();
   return out;
 }
@@ -720,6 +745,8 @@ const MANIFEST_TOO_LARGE = 'manifest.json exceeds the 5 MB limit. Ask the owner 
 const MANIFEST_UNAVAILABLE = 'We could not verify the draft folder from manifest.json. Refresh tasks to try again.';
 const INVALID_TASK = 'Task data is invalid. Ask the owner to review the task records.';
 let taskIssues = '';
+class TaskFolderError extends Error {}
+const TASK_FOLDER_UNAVAILABLE = 'A task folder could not be read. Try again. If this continues, ask the owner to check folder access.';
 class ManifestReadError extends Error {}
 class ManifestSizeError extends ManifestReadError {}
 function showTaskWarning(status) {
@@ -1255,7 +1282,8 @@ function updateTaskNotice() {
 function pauseTasks(error) {
   taskLoad?.abort();
   taskLoad = null;
-  taskIssues = error instanceof ManifestSizeError ? MANIFEST_TOO_LARGE :
+  taskIssues = error instanceof TaskFolderError ? TASK_FOLDER_UNAVAILABLE :
+    error instanceof ManifestSizeError ? MANIFEST_TOO_LARGE :
     error instanceof ManifestReadError ? MANIFEST_UNAVAILABLE :
     (error === RECHECK_FAILED || error === ID_RECHECK) ? error :
     'The read did not finish. Refresh to try again.';
@@ -1475,6 +1503,7 @@ const AGENT_TOOLS = (() => {
 // A failed first listing has no Overview or Refresh button yet. Keep the
 // retry in this viewer and leave host error text (which can contain paths) out.
 function openFailureMessage(error, repeated) {
+  if (error instanceof TaskFolderError) return TASK_FOLDER_UNAVAILABLE;
   if (error instanceof ManifestSizeError) return MANIFEST_TOO_LARGE;
   if (error instanceof ManifestReadError) return repeated
     ? 'The vault is still unavailable. Check that manifest.json is readable before retrying.'
