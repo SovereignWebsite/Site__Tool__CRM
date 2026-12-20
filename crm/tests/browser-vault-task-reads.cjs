@@ -53,7 +53,7 @@ window.sg={app:{writable:false},vfs:{
       await p.addInitScript(`window.files=${JSON.stringify(tasks)};${mock};mode=${JSON.stringify(initial)}`);
       await p.goto(source);
       const status = p.locator('#task-status'), rows = p.locator('.task-list summary');
-      const active = () => p.evaluate(() => document.activeElement.innerText.trim());
+      const active = () => p.evaluate(() => document.activeElement.matches('summary') ? document.activeElement.firstChild.textContent.trim() : document.activeElement.innerText.trim());
       const key = async (label) => {
         for (let i = 0; i < 60; i++) { if ((await active()) === label) break; await p.keyboard.press('Tab'); }
         if ((await active()) !== label) throw new Error(`${at}: cannot reach "${label}" by Tab`);
@@ -62,7 +62,7 @@ window.sg={app:{writable:false},vfs:{
       const refresh = async (mode) => {
         await p.evaluate((m) => { window.mode = m; }, mode);
         await key('Refresh tasks');
-        await p.locator('.task-panel button:disabled').waitFor({ state: 'detached' });
+        await p.locator('.task-head button:disabled').waitFor({ state: 'detached' });
         check(await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return r.top >= document.querySelector('nav').getBoundingClientRect().bottom && r.bottom <= innerHeight; }), `${at} ${mode}: focus is not on screen`);
       };
       const verify = async (mode) => {
@@ -70,8 +70,13 @@ window.sg={app:{writable:false},vfs:{
         if (['normal', 'board', 'nested'].includes(mode)) check(n === 2 && t.includes('2 open tasks'), `${at} ${mode}: ${n} rows, "${t}"`);
         else if (['empty', 'closed', 'deleted'].includes(mode)) check(n === 0 && t.includes('0 open tasks'), `${at} ${mode}: ${n} rows, "${t}"`);
         else check(n === 0 && t.includes('unavailable'), `${at} ${mode}: ${n} rows, "${t}"`);
+        check(await p.evaluate(() => {
+          const panel = document.querySelector('.task-panel'), grid = document.querySelector('.grid');
+          return panel.getBoundingClientRect().bottom <= grid.getBoundingClientRect().top;
+        }), `${at} ${mode}: tasks should precede record counts`);
+        check(await p.isVisible('.task-index button') === (n > 0), `${at} ${mode}: shortcut only for a nonempty list`);
         check((await status.getAttribute('role')) === 'status', `${at} ${mode}: status has no role`);
-        check((await p.locator('.task-panel button').getAttribute('aria-describedby')) === 'task-status', `${at} ${mode}: Refresh not described by the status`);
+        check((await p.locator('.task-head button').getAttribute('aria-describedby')) === 'task-status', `${at} ${mode}: Refresh not described by the status`);
         check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at} ${mode}: sideways scroll`);
       };
       try {
@@ -83,6 +88,22 @@ window.sg={app:{writable:false},vfs:{
           await refresh('normal'); await verify('normal');
           check((await active()) === 'Refresh tasks', `${at}: focus after refresh is "${await active()}"`);
         } else {
+          await key('Refresh tasks');
+          await p.locator('.task-head button:enabled').waitFor();
+          await p.keyboard.press('Tab');
+          check((await active()) === 'Skip to record counts', `${at}: shortcut follows Refresh`);
+          const size = p.viewportSize();
+          if (width === 320) await p.setViewportSize({ width, height: 360 });
+          await p.keyboard.press('Enter');
+          check(await p.evaluate(() => {
+            const heading = document.querySelector('.record-counts'), box = heading.getBoundingClientRect();
+            return document.activeElement === heading && box.top >= document.querySelector('nav').getBoundingClientRect().bottom
+              && box.top >= 0 && box.bottom <= innerHeight;
+          }), `${at}: heading must receive visible focus`);
+          check(await p.evaluate(() => getComputedStyle(document.querySelector('nav')).position === 'sticky'), `${at}: the menu must stay sticky`);
+          await p.keyboard.press('Tab');
+          check(await p.evaluate(() => document.activeElement === document.querySelector('.stat')), `${at}: first count follows heading`);
+          await p.setViewportSize(size);
           await key('Check agenda');
           const list = await p.innerText('.task-list');
           check(list.includes('Confirm the review slot') && list.includes('crm/tasks/t-0043.json'), `${at}: the open task does not show its step and source`);
@@ -104,9 +125,9 @@ window.sg={app:{writable:false},vfs:{
           // An interrupted read cannot restore an earlier total or take focus.
           await p.evaluate(() => { window.mode = 'late'; window.gate = new Promise((r) => { window.resume = r; }); });
           await key('Refresh tasks');
-          await p.locator('.task-panel button:disabled').waitFor();
+          await p.locator('.task-head button:disabled').waitFor();
           await p.locator('nav button[data-view="overview"]').click();
-          const retry = p.locator('.task-panel button');
+          const retry = p.locator('.task-head button');
           await retry.focus();
           await p.evaluate(() => window.resume());
           await waitFor(p, () => document.readyState === 'complete');
