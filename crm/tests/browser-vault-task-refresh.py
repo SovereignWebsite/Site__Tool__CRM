@@ -99,6 +99,81 @@ def refresh(mode):
     if mode!='held':
         p.locator('.task-head button:enabled').wait_for()
 
+def check_interrupted_id(case):
+    ask()
+    if case=='seenOverlap':
+        ask()
+    # A folder preceding the filename can stall the walk even though
+    # both entries arrived together. Exercise relative and full paths.
+    p.evaluate('''kind => {
+        window.listCalls = 0
+        // A copy removed by a late error can still have been visible.
+        window.copyAppeared = false
+        new MutationObserver(changes=>{
+            for (const change of changes) for (const node of change.addedNodes)
+                if (node.matches?.('.ask-copy')) window.copyAppeared = true
+        }).observe(document.querySelector('#ask'),{childList:true,subtree:true})
+        sg.vfs.list = async prefix => {
+            window.listCalls++
+            if (!prefix) return [{path:'manifest.json'},{name:'crm/'}]
+            if (prefix==='crm/') return [{name:'tasks/'}]
+            if (prefix==='crm/tasks/') {
+                const rows = [{name:'t-0042.json'},{name:'t-0043.json'}]
+                if (mode==='normal') return rows
+                const name = kind==='seenOther' ? 'org-task0009.json' : 'org-task0001.json'
+                const entry = kind==='seenOverlap' ? {path:prefix+name} : {name}
+                if (mode==='restored') return [...rows,entry]
+                return [...rows,{name:'archive/'},entry]
+            }
+            if (prefix!=='crm/tasks/archive/' || mode==='fail') throw Error('hidden-folder-detail')
+            await new Promise(resolve=>window.release=resolve)
+            return []
+        }
+        window.mode = kind==='seenFailure' ? 'fail' : 'held'
+    }''',case)
+    press('.ask-confirm')
+    if case!='seenFailure':
+        p.wait_for_function("typeof window.release==='function'")
+        if case!='seenOverlap':
+            press('.ask-check-stop')
+        p.evaluate("window.mode='normal'")
+        cards.first.locator('.ask-confirm').press('Enter')
+    if case=='seenOther':
+        copies.first.wait_for()
+        assert 'org-task0001.json' in copies.first.inner_text()
+        p.evaluate('release()')
+        return
+    notice = cards.first.locator('.ask-earlier')
+    notice.wait_for()
+    message = notice.inner_text()
+    assert 'earlier listing' in message and 'Ask the owner' in message
+    assert 'org-task' not in message and 'hidden-folder-detail' not in message
+    assert 'unavailable' in status.inner_text() and 'both folders' in status.inner_text()
+    assert not copies.count() and notice.evaluate('e=>e===document.activeElement')
+    if case!='seenFailure':
+        before = p.evaluate('listCalls')
+        p.evaluate('release()')
+        p.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
+        assert p.evaluate('listCalls')==before and not copies.count()
+    assert not p.evaluate('window.copyAppeared')
+    p.keyboard.press('Tab')
+    review = cards.first.locator('.ask-review-tasks')
+    assert review.evaluate('''e=>{
+        const r=e.getBoundingClientRect()
+        return e===document.activeElement && r.height>=44 && r.top>=0 &&
+            r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth
+    }''')
+    p.keyboard.press('Enter')
+    assert p.is_hidden('#ask') and p.evaluate("document.activeElement.matches('.task-head button')")
+    refresh('normal')
+    ask()
+    assert not p.locator('.ask-confirm:enabled,.ask-copy').count()
+    assert 'earlier listing' in p.inner_text('#ask-task-state')
+    refresh('restored')
+    ask()
+    confirm('board/tasks/org-task0002.json')
+
+
 def check_shown(case):
     def show(index, folder, number, title):
         card = cards.nth(index)
@@ -294,13 +369,13 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('shownRefresh','shownReverse','shownCancel','idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
+        for case in ('seenFailure','seenStop','seenOverlap','seenOther','shownRefresh','shownReverse','shownCancel','idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
             errors = []
             p.on('pageerror',lambda e:errors.append(str(e)))
-            board_test = case.endswith('Manifest') or case.startswith('recheck')
+            board_test = case.endswith('Manifest') or case.startswith(('recheck','seen'))
             p.add_init_script(mock + ';window.boardTest=' + json.dumps(board_test) + ';' + ("mode='one'" if case=='recover' else ''))
             if case == 'recheckRetained':
                 p.add_init_script("window.retained = true")
@@ -311,6 +386,11 @@ with sync_playwright() as pw:
             cards = p.locator('.ask-proposal')
             copies = p.locator('.ask-copy')
             status = p.locator('#task-status')
+            if case.startswith('seen'):
+                check_interrupted_id(case)
+                check(case, not errors)
+                p.close()
+                continue
             if case.startswith('shown'):
                 check_shown(case)
                 check(case, not errors)
