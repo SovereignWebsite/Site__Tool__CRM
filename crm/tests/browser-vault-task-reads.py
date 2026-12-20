@@ -213,6 +213,10 @@ def check_missing_selection():
     p.evaluate("delete files['crm/tasks/t-0043.json']")
     refresh('normal')
     assert 'Save unverified' in status.inner_text()
+    # Force the close before the queued toggle runs. A keyboard user
+    # can also trigger this by pressing Enter twice in quick succession.
+    rows.first.evaluate('e => { e.click(); e.click() }')
+    assert not p.locator('.task-panel[data-restore]').count()
     rows.first.press('Enter')
     rows.first.press('Enter')
     refresh('normal')

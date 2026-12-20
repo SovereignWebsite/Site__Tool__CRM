@@ -145,7 +145,10 @@ def check_mixed_root(case):
             const board = {path:'board/tasks/t-0043.json'}
             const taken = {name:'org-task0001.json'}
             if (!prefix) {
-                if (mode==='full') return [...root, crm, board, {path:'board/tasks/org-task0001.json'}]
+                if (mode==='full') {
+                    const folder = kind==='mixedCrm' ? 'crm' : 'board'
+                    return [...root, crm, board, {path:folder+'/tasks/org-task0001.json'}]
+                }
                 if (kind==='mixedBoard') root.push(crm)
                 if (kind==='mixedCrm') root.push(board, {name:'crm/tasks/'})
                 return root
@@ -177,7 +180,69 @@ def check_mixed_root(case):
     p.evaluate('calls.length=0')
     refresh('full')
     assert '3 open tasks' in status.inner_text()
-    assert p.evaluate('calls')==['']
+    assert p.evaluate('calls')==['','crm/tasks/','board/tasks/']
+
+
+def check_folder_comparison(case):
+    p.evaluate("""() => {
+        window.calls = []
+        sg.vfs.list = async prefix => {
+            calls.push(prefix)
+            const a = {path:'crm/tasks/t-0042.json',blob_id:'private-marker-a'}
+            const b = {path:'board/tasks/t-0043.json'}
+            const taken = {path:'board/tasks/org-task0001.json'}
+            const root = [{name:'manifest.json'}, {name:'crm/'}, {name:'board/tasks/'}, a, b]
+            if (!prefix) return mode==='restored' ? [...root,taken] : root
+            if (prefix==='crm/tasks/') {
+                if (mode==='pause') await new Promise(resolve=>window.release=resolve)
+                if (mode==='version') return [{...a,blob_id:'private-marker-b'}]
+                if (mode==='failed') throw Error('private-marker-c')
+                return [{name:'t-0042.json',blob_id:a.blob_id}]
+            }
+            if (prefix!=='board/tasks/') throw Error('Unexpected folder')
+            if (mode==='swap') return [taken]
+            if (mode==='missing') return []
+            return mode==='extra' || mode==='restored' ? [taken,b] : [b]
+        }
+    }""")
+    refresh('normal')
+    assert '2 open tasks' in status.inner_text()
+    ask()
+    mode = case.split('_')[1]
+    if mode=='extra':
+        refresh(mode)
+    else:
+        p.evaluate('m=>window.mode=m', mode)
+        press('.ask-confirm')
+        if mode=='pause':
+            p.wait_for_function("typeof window.release==='function'")
+            press('.ask-check-stop')
+            before = p.evaluate('calls.length')
+            p.evaluate('release()')
+            p.evaluate('new Promise(r=>requestAnimationFrame(()=>r(true)))')
+            assert p.evaluate('calls.length')==before and not copies.count()
+            p.evaluate("mode='normal'")
+            confirm('board/tasks/org-task0001.json')
+            return
+        notice = cards.first.locator('.ask-earlier')
+        notice.wait_for()
+        assert 'Nothing was saved' in notice.inner_text()
+        assert notice.evaluate('e=>e===document.activeElement && e.scrollWidth<=e.clientWidth+1')
+        p.keyboard.press('Tab')
+        assert p.evaluate("document.activeElement.matches('.ask-review-tasks')")
+        p.keyboard.press('Enter')
+    assert p.evaluate("document.activeElement.matches('.task-head button')")
+    warning = status.inner_text()
+    reason = {'version':'different versions','failed':'folder access'}.get(mode,'different task lists')
+    assert 'unavailable' in warning and reason in warning and 'owner' in warning
+    assert 'private-marker' not in p.inner_text('body')
+    assert not copies.count() and not p.locator('.task-list details').count()
+    ask()
+    assert not p.locator('.ask-confirm:enabled,.ask-copy').count()
+    refresh('restored')
+    assert '3 open tasks' in status.inner_text()
+    ask()
+    confirm('board/tasks/org-task0002.json')
 
 
 def check_interrupted_id(case):
@@ -450,14 +515,14 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium', b.version)
     for width in (390,1366,320):
-        for case in ('folderFail','mixedUi','mixedBoard','mixedCrm','seenFailure','seenStop','seenOverlap','seenOther','shownRefresh','shownReverse','shownCancel','idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
+        for case in ('compare_extra','compare_swap','compare_missing','compare_version','compare_failed','compare_pause','folderFail','mixedUi','mixedBoard','mixedCrm','seenFailure','seenStop','seenOverlap','seenOther','shownRefresh','shownReverse','shownCancel','idReplaced','idMissing','idLate','recheckLeaf','recheckLeafTaken','recheckWalk','recheckFallback','recheckDeep','recheckStop','recheckFinish','recheckClose','recheckBlocked','recheckChanged','recheckEdited','recheckUnreadable','recheckNested','recheckLate','recheckRetained','one','both','listing','missingListing','partialListing','offlineManifest','absentManifest','largeManifest','invalidManifest','arrayManifest','bad','noOwner','held','delayed','changed','nested','recover','interrupted','closePending','closeReady','mixed','sameTitle','longSteps','oversize','directResize','expireButton','expireResult','expireCopy','expireQuestion','expireReview','brief','undated'):
             p = b.new_page(viewport=dict(width=width,height=480 if case in ('oversize', 'directResize') else 844))
             p.set_default_timeout(3000)
             p.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file:') else route.abort())
             errors = []
             p.on('pageerror',lambda e:errors.append(str(e)))
             mixed_root = case in ('mixedUi','mixedBoard','mixedCrm')
-            board_test = case.endswith('Manifest') or case.startswith(('recheck','seen')) or mixed_root
+            board_test = case.endswith('Manifest') or case.startswith(('recheck','seen','compare_')) or mixed_root
             initial = {'recover':'one', 'folderFail':'folderFail'}.get(case, 'normal')
             p.add_init_script(mock + ';window.boardTest=' + json.dumps(board_test) + ';mode=' + json.dumps(initial))
             if case == 'recheckRetained':
@@ -474,8 +539,11 @@ with sync_playwright() as pw:
             cards = p.locator('.ask-proposal')
             copies = p.locator('.ask-copy')
             status = p.locator('#task-status')
-            if mixed_root:
-                check_mixed_root(case)
+            if mixed_root or case.startswith('compare_'):
+                if mixed_root:
+                    check_mixed_root(case)
+                else:
+                    check_folder_comparison(case)
                 check(case, not errors)
                 p.close()
                 continue

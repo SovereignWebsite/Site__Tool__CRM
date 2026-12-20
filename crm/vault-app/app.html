@@ -220,7 +220,9 @@ async function listAll(current = () => true, onFolder) {
       }
       const directory = isDir(e);
       if (!directory) rememberTaskId(p);
-      resolved.push({ p, directory, size: e.size ?? null });
+      // Compare revision markers only within this listing. Never put them in the viewer.
+      const blob = typeof e.blob_id === 'string' && e.blob_id.trim() ? e.blob_id : null;
+      resolved.push({ p, directory, size: e.size ?? null, blob });
     }
     if (incomplete) throw new Error('Incomplete vault listing');
     onFolder?.(++folders);
@@ -275,6 +277,35 @@ async function listAll(current = () => true, onFolder) {
     }
   }
   await walk(0, top, top.some(({ p }) => !excluded(p) && p.includes('/')));
+  // Adapted from Dev round 55. A visible task can have an omitted sibling.
+  // Compare only advertised folders with task records in the root response.
+  for (const dir of ['crm', 'board']) {
+    const folder = dir + '/tasks';
+    if (!covered.has(folder) || !top.some(e => e.directory && (e.p === dir || e.p === folder))) continue;
+    const prefix = folder + '/';
+    const expected = new Map();
+    for (const { p, directory, blob } of top) {
+      if (!p.startsWith(prefix) || !taskFile(p)) continue;
+      if (directory || expected.has(p)) throw new TaskListingError();
+      expected.set(p, blob);
+    }
+    ensureCurrent();
+    let rows;
+    try {
+      rows = checked(await sg.vfs.list(prefix), prefix);
+    } catch {
+      ensureCurrent();
+      throw new TaskFolderError();
+    }
+    for (const { p, directory, blob } of rows) {
+      if (!taskFile(p)) continue;
+      if (directory || !expected.has(p)) throw new TaskListingError();
+      const previous = expected.get(p);
+      if (previous && blob && previous !== blob) throw new TaskListingError(true);
+      expected.delete(p);
+    }
+    if (expected.size) throw new TaskListingError();
+  }
   ensureCurrent();
   return out;
 }
@@ -746,6 +777,15 @@ const MANIFEST_UNAVAILABLE = 'We could not verify the draft folder from manifest
 const INVALID_TASK = 'Task data is invalid. Ask the owner to review the task records.';
 let taskIssues = '';
 class TaskFolderError extends Error {}
+class TaskListingError extends Error {
+  constructor(version = false) {
+    super(version ? 'The vault and folder show different versions of a task.' :
+      'The vault and folder show different task lists.');
+  }
+}
+function listingAdvice(error) {
+  return error.message + ' Try again. If they still differ, ask the owner to check the vault revision.';
+}
 const TASK_FOLDER_UNAVAILABLE = 'A task folder could not be read. Try again. If this continues, ask the owner to check folder access.';
 class ManifestReadError extends Error {}
 class ManifestSizeError extends ManifestReadError {}
@@ -957,6 +997,9 @@ function taskPanel() {
             unsecret(recorded) + ' is invalid. Check the source file before rescheduling.')],
           ['Updated', unsecret(when(task.updated_at))],
           ['Source', unsecret(path)]]), source.element);
+      // Two rapid activations can coalesce into a single closed toggle.
+      // Clear the old missing selection as soon as a new summary is used.
+      row.querySelector('summary').addEventListener('click', () => { delete panel.dataset.restore; });
       row.addEventListener('toggle', () => {
         if (!row.open) return source.close();
         delete panel.dataset.restore;
@@ -1228,7 +1271,7 @@ async function checkedTaskCopy(p, { cancelled, progress, onFolder } = {}) {
     return { message: 'Task not saved. This ID or path conflicts with the task list. Do not reuse it. Check active and deleted tasks.' };
   }
 
-  let reason;
+  let reason, listingFailure;
   try {
     const listed = (await listAll(current, onFolder)).filter(relevant);
     if (!current()) return expired;
@@ -1251,12 +1294,18 @@ async function checkedTaskCopy(p, { cancelled, progress, onFolder } = {}) {
       // A stopped or overlapping check may have seen this ID since Ask.
       if (!observedTaskIds.has(id)) return { copy: p.path + '\n' + JSON.stringify(p.after, null, 2) };
     }
-  } catch { /* Never display host error details. */ }
+  } catch (error) {
+    // Only our own messages can reach the draft and Overview.
+    if (error instanceof TaskListingError || error instanceof TaskFolderError) {
+      listingFailure = error;
+      reason = error instanceof TaskListingError ? listingAdvice(error) : TASK_FOLDER_UNAVAILABLE;
+    }
+  }
   if (!current()) return expired;
   // A partial listing can establish a conflict, never a free ID.
   if (!reason) reason = observedTaskIds.has(id) ? ID_RECHECK : 'The task files could not be checked.';
   failedChecks.set(p, reason);
-  pauseTasks(reason === ID_RECHECK ? ID_RECHECK : RECHECK_FAILED);
+  pauseTasks(listingFailure || (reason === ID_RECHECK ? ID_RECHECK : RECHECK_FAILED));
   const list = document.querySelector('.task-list');
   const selected = list?.querySelector('details[open]')?.dataset.path;
   if (selected) list.closest('.task-panel').dataset.restore = selected;
@@ -1282,7 +1331,8 @@ function updateTaskNotice() {
 function pauseTasks(error) {
   taskLoad?.abort();
   taskLoad = null;
-  taskIssues = error instanceof TaskFolderError ? TASK_FOLDER_UNAVAILABLE :
+  taskIssues = error instanceof TaskListingError ? listingAdvice(error) :
+    error instanceof TaskFolderError ? TASK_FOLDER_UNAVAILABLE :
     error instanceof ManifestSizeError ? MANIFEST_TOO_LARGE :
     error instanceof ManifestReadError ? MANIFEST_UNAVAILABLE :
     (error === RECHECK_FAILED || error === ID_RECHECK) ? error :
@@ -1503,6 +1553,7 @@ const AGENT_TOOLS = (() => {
 // A failed first listing has no Overview or Refresh button yet. Keep the
 // retry in this viewer and leave host error text (which can contain paths) out.
 function openFailureMessage(error, repeated) {
+  if (error instanceof TaskListingError) return listingAdvice(error);
   if (error instanceof TaskFolderError) return TASK_FOLDER_UNAVAILABLE;
   if (error instanceof ManifestSizeError) return MANIFEST_TOO_LARGE;
   if (error instanceof ManifestReadError) return repeated
