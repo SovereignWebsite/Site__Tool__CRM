@@ -39,7 +39,7 @@ window.sg={app:{writable:false},vfs:{
    if(mode==='list error') throw Error('offline')
    if(mode==='empty')return []
    const rows=Object.keys(files).map(path=>({path}))
-   if(mode==='duplicate')rows.push({path:'board/tasks/t-0042.json'})
+   if(mode==='duplicate' || mode==='mixed errors')rows.push({path:'board/tasks/t-0042.json'})
    if(mode==='board')return rows.map(({path})=>({path:path.replace('crm/','board/')}))
    if(mode==='oversize')rows[0].size=6000000
    return rows
@@ -48,6 +48,12 @@ window.sg={app:{writable:false},vfs:{
    window.readCount=(window.readCount||0)+1
    if (mode==='manifest error' && path==='manifest.json') throw Error('synthetic-host-detail')
    if (mode==='both' || mode==='one' && path.includes('0042'))throw Error('offline')
+   if (mode==='mixed errors' && path.includes('0043')) throw Error('synthetic-host-detail')
+   if (mode==='sibling') {
+     if(path.includes('0042')) throw Error('synthetic-host-detail')
+     return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
+   }
+   if (mode==='invalid owner')return JSON.stringify({...JSON.parse(files[path]),owner:''})
    if (mode==='outcome')return files[path]
    if (mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
    if (mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
@@ -97,6 +103,41 @@ def verify(mode):
     assert status.get_attribute('role')=='status'
     assert p.locator('.task-head button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+def check_failures():
+    selected = p.locator('details[data-path="crm/tasks/t-0043.json"] summary')
+    selected.press('Enter')
+    p.keyboard.press('Tab')
+    p.keyboard.press('Space')
+    assert p.locator('.task-record pre').count()==1
+    unreadable = 'One task file could not be read'
+    duplicate = 'Two folders contain the same task ID'
+    for mode, reasons in [
+        ('sibling', [unreadable]), ('duplicate', [duplicate]),
+        ('mixed errors', [duplicate, unreadable]), ('both', ['2 task files could not be read']),
+        ('bad', ['Task data is invalid']), ('invalid owner', ['Task data is invalid']),
+        ('oversize', ['exceeds the 5 MB limit'])
+    ]:
+        refresh(mode)
+        verify(mode)
+        message = status.inner_text()
+        assert status.locator('.task-reason').count()==len(reasons)
+        for reason in reasons:
+            assert message.count(reason)==1, (mode,message)
+        assert (duplicate in message)==(duplicate in reasons)
+        assert ('Refresh tasks to try again' in message)==(mode in ('sibling','mixed errors','both'))
+        assert 'synthetic-host-detail' not in message and 't-004' not in message
+        assert 'marked done' not in message and 'Check agenda' not in message
+        assert not p.locator('.task-outcome, .task-record pre, .task-changes').count()
+        assert p.locator('.task-head button').evaluate('e=>e===document.activeElement')
+        assert status.evaluate('e => e.getBoundingClientRect().bottom <= innerHeight')
+        if os.getenv('CAPTURE') and mode in ('duplicate','mixed errors'):
+            p.screenshot(path=f'failure-{mode}-{width}.png')
+    refresh('normal')
+    verify('normal')
+    assert not p.locator('.task-reason').count()
+    assert selected.evaluate('e=>e===document.activeElement && !e.parentElement.open')
+
 
 def check_outcomes():
     path = 'crm/tasks/t-0043.json'
@@ -562,7 +603,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover','outcome'):
+        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover','outcome','failures'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -580,6 +621,12 @@ with sync_playwright() as pw:
             status.wait_for()
             if source.parent.name == 'loader':
                 assert p.evaluate('window.__crmUiFrom') == 'subvaults/crm-ui/'
+            if initial=='failures':
+                check_failures()
+                assert not errors,errors
+                print(width,initial,'PASS',flush=True)
+                p.close()
+                continue
             if initial=='outcome':
                 check_outcomes()
                 assert not errors,errors

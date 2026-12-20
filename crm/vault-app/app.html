@@ -138,7 +138,8 @@ header{position:relative}
 .task-list summary{border-top:1px solid var(--line);color:var(--accent)}
 .task-revision{display:block;margin:3px 0 0 1.1em;color:var(--mute);font-size:14px;font-weight:400}
 .task-revision.changed{color:var(--warn);font-weight:600}
-.task-outcome{display:block;margin-top:4px}
+.task-reason,.task-outcome{display:block;margin-top:4px}
+.task-reason + .task-reason{margin-top:10px}
 .task-source{display:block;margin:3px 0 0 1.1em;color:var(--warn);font-size:14px}
 .task-due{font-weight:600}
 .task-due-warning{color:var(--warn)}
@@ -678,29 +679,46 @@ const taskAttachment = path => /^(crm|board)\/tasks\/[^/]+\//.test(path);
 let taskLoad;
 const proposalSources = new WeakMap();
 const failedChecks = new WeakMap();
-const RECHECK_FAILED = -3;
-let taskIssues = 0;
+const RECHECK_FAILED = 'Task files changed or could not be checked. Refresh tasks to try again.';
+const MANIFEST_UNAVAILABLE = 'We could not verify the draft folder from manifest.json. Refresh tasks to try again.';
+const INVALID_TASK = 'Task data is invalid. Ask the owner to review the task records.';
+let taskIssues = '';
 class ManifestReadError extends Error {}
-const MANIFEST_UNAVAILABLE = -2;
-function taskReadWarning() {
-  if (taskIssues === RECHECK_FAILED) return 'Task total unavailable. Task files changed or could not be checked. Refresh tasks to try again.';
-  return taskIssues === MANIFEST_UNAVAILABLE
-    ? 'Task total unavailable. We could not verify the draft folder from manifest.json. Refresh tasks to try again.'
-    : 'Task total unavailable. The read did not finish. Refresh to try again.';
+function showTaskWarning(status) {
+  status.replaceChildren(h('strong', {}, 'Task total unavailable.'));
+  for (const reason of taskIssues.split('\n'))
+    status.append(' ', h('span', { class: 'task-reason' }, reason));
 }
+// Describe the recovery action without exposing task text, paths or host errors.
+// Several problems can coexist. Report each kind once, even on a large board.
 function taskReadIssues(list, files) {
   const seen = new Set();
-  let issues = 0;
-  for (const { path } of list) {
+  const problems = new Set();
+  let unreadable = 0;
+  for (const file of list) {
+    const { path } = file;
     if (!taskFile(path)) continue;
+    if (tooBig(file)) {
+      problems.add('A task file exceeds the 5 MB limit. Ask the owner to check its size.');
+      continue;
+    }
+    if (typeof files[path] !== 'string') {
+      unreadable++;
+      continue;
+    }
     const match = /^(?:crm|board)\/tasks\/([^/]+)\.json$/.exec(path);
     try {
       const t = JSON.parse(files[path]);
-      if (t?.schema !== 'crm.task/1' || t.id !== match[1] || seen.has(t.id)) issues++;
+      if (t?.schema !== 'crm.task/1' || t.id !== match[1]) problems.add(INVALID_TASK);
+      else if (seen.has(t.id)) problems.add('Two folders contain the same task ID. Ask the owner to compare both copies.');
       else seen.add(t.id);
-    } catch { issues++; }
+    } catch { problems.add(INVALID_TASK); }
   }
-  return issues;
+  if (unreadable) {
+    const count = unreadable === 1 ? 'One task file' : unreadable + ' task files';
+    problems.add(count + ' could not be read. Refresh tasks to try again.');
+  }
+  return [...problems].join('\n');
 }
 
 // Task deadlines are calendar days. Keep the board's overdue decision and
@@ -840,8 +858,7 @@ function taskPanel() {
   panel.append(h('div', { class: 'task-head' }, h('h2', { id: 'task-heading' }, 'Open tasks'), refresh), status, list);
   if (taskIssues) {
     status.className = 'msg warn';
-    status.textContent = taskIssues < 0 ? taskReadWarning() :
-      'Task total unavailable. ' + (taskIssues === 1 ? 'One file needs review.' : taskIssues + ' files need review.') + ' Refresh to try again.';
+    showTaskWarning(status);
   } else {
     const tasks = CRM.taskBoard(V, NOW).filter(t => t.open);
     status.textContent = tasks.length === 1 ? '1 open task in the listed files.' : tasks.length + ' open tasks in the listed files.';
@@ -950,7 +967,7 @@ function taskPanel() {
       pauseTasks(error);
       if (selected) panel.dataset.restore = selected;
       status.className = 'msg warn';
-      status.textContent = taskReadWarning();
+      showTaskWarning(status);
       refresh.disabled = false;
       restoreFocus(refresh);
     }
@@ -1167,7 +1184,7 @@ async function checkedTaskCopy(p, { cancelled, progress, onFolder } = {}) {
   const status = document.getElementById('task-status');
   if (status) {
     status.className = 'msg warn';
-    status.textContent = taskReadWarning();
+    showTaskWarning(status);
   }
   return expired;
 }
@@ -1183,7 +1200,8 @@ function updateTaskNotice() {
 function pauseTasks(error) {
   taskLoad?.abort();
   taskLoad = null;
-  taskIssues = error instanceof ManifestReadError ? MANIFEST_UNAVAILABLE : error === RECHECK_FAILED ? RECHECK_FAILED : -1;
+  taskIssues = error instanceof ManifestReadError ? MANIFEST_UNAVAILABLE : error === RECHECK_FAILED ? RECHECK_FAILED :
+    'The read did not finish. Refresh to try again.';
   updateTaskNotice();
 }
 async function start(trigger) {
@@ -1193,7 +1211,7 @@ async function start(trigger) {
   if (hasSg()) {
     if (!trigger) setSub('Listing the vault…');
     listing = await listAll();
-    const paths = listing.filter((f) => wanted(f.path) && !(f.size != null && f.size > 5 * 1024 * 1024)).map((f) => f.path);
+    const paths = listing.filter((f) => wanted(f.path) && !tooBig(f)).map((f) => f.path);
     if (!trigger) setSub(`Reading ${paths.length} records…`);
     files = await readSome(paths, (d, n) => !trigger && setSub(`Reading records… ${d} of ${n}`));
   } else {
@@ -1202,7 +1220,7 @@ async function start(trigger) {
     listing = Object.keys(files).map((path) => ({ path, size: files[path].length }));
   }
   if (trigger && !trigger.isConnected) return false;
-  let issues = hasSg() ? taskReadIssues(listing, files) : 0;
+  let issues = hasSg() ? taskReadIssues(listing, files) : '';
   const records = Object.entries(files).filter(([path, t]) => t != null && !taskAttachment(path));
   // An unlisted manifest is normal for legacy vaults. Once a board is
   // known, losing its manifest must not reroute proposals to crm/tasks/.
@@ -1216,7 +1234,7 @@ async function start(trigger) {
   const withoutTasks = () => CRM.readVault(Object.fromEntries(records.filter(([path]) => !taskFile(path))));
   let model = issues ? withoutTasks() : CRM.readVault(Object.fromEntries(records));
   if (hasSg() && !issues) {
-    issues = model.tasks.filter(t => CRM.checkTask(model, t).length).length;
+    if (model.tasks.some(t => CRM.checkTask(model, t).length)) issues = INVALID_TASK;
     if (issues) model = withoutTasks();
   }
   ALL = listing;
