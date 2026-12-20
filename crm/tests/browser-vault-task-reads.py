@@ -48,6 +48,7 @@ window.sg={app:{writable:false},vfs:{
    window.readCount=(window.readCount||0)+1
    if (mode==='manifest error' && path==='manifest.json') throw Error('synthetic-host-detail')
    if (mode==='both' || mode==='one' && path.includes('0042'))throw Error('offline')
+   if (mode==='outcome')return files[path]
    if (mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
    if (mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
    if (mode==='bad' && path.includes('0042'))return '{'
@@ -96,6 +97,50 @@ def verify(mode):
     assert status.get_attribute('role')=='status'
     assert p.locator('.task-head button').get_attribute('aria-describedby')=='task-status'
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+def check_outcomes():
+    path = 'crm/tasks/t-0043.json'
+    summary = p.locator(f'details[data-path="{path}"] summary')
+    outcome = status.locator('.task-outcome')
+    for mode, expected in [('done', 'marked done'), ('parked', 'is parked'),
+                           ('removed', 'marked deleted'), ('missing', 'was not listed'),
+                           ('moved', 'different folder')]:
+        summary.press('Enter')
+        p.keyboard.press('Tab')
+        p.keyboard.press('Space')
+        assert p.locator('.task-record pre').count() == 1
+        p.evaluate('''([path, mode]) => {
+            const task = JSON.parse(files[path])
+            if (mode === 'removed') task.deleted = {by:'Test actor',at:task.updated_at}
+            else task.stage = mode === 'moved' ? 'done' : mode
+            delete files[path]
+            const dest = mode === 'moved' ? path.replace('crm/', 'board/') : path
+            if (mode !== 'missing') files[dest] = JSON.stringify(task)
+        }''', [path,mode])
+        refresh('outcome')
+        assert rows.count()==1 and '1 open task' in status.inner_text()
+        assert expected in outcome.inner_text()
+        if mode!='done': assert 'marked done' not in status.inner_text()
+        if mode!='removed': assert 'deleted' not in status.inner_text()
+        assert 'Test actor' not in p.inner_text('body') and 'Check agenda' not in status.inner_text()
+        assert not p.locator('.task-record pre, .task-changes, .task-revision, .task-list details[open]').count()
+        assert p.locator('.task-head button').evaluate('e=>e===document.activeElement')
+        assert status.evaluate('''e => {
+            const r = e.getBoundingClientRect()
+            return r.bottom <= innerHeight && e.scrollWidth <= e.clientWidth + 1
+        }''')
+        if os.getenv('CAPTURE') and mode=='removed':
+            p.screenshot(path=f'outcome-{width}.png')
+        p.evaluate('data=>window.files=data', tasks)
+        refresh('normal')
+        assert rows.count()==2 and not outcome.count()
+    summary.press('Enter')
+    refresh('one')
+    verify('one')
+    assert not outcome.count()
+    refresh('normal')
+    assert not outcome.count() and summary.evaluate('e=>e===document.activeElement')
+
 
 def check_handover():
     path = 'crm/tasks/t-0043.json'
@@ -517,7 +562,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover'):
+        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover','outcome'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -535,6 +580,12 @@ with sync_playwright() as pw:
             status.wait_for()
             if source.parent.name == 'loader':
                 assert p.evaluate('window.__crmUiFrom') == 'subvaults/crm-ui/'
+            if initial=='outcome':
+                check_outcomes()
+                assert not errors,errors
+                print(width,initial,'PASS',flush=True)
+                p.close()
+                continue
             if initial=='handover':
                 p.evaluate('''() => {
                     const path = 'crm/tasks/t-0043.json'
@@ -621,7 +672,10 @@ with sync_playwright() as pw:
                     verify(mode)
                     assert not p.locator('.task-source').count()
                     assert 'board/tasks' not in status.inner_text()
-                    assert ('no longer in the open task list' in status.inner_text()) == (mode=='closed')
+                    # The selected board file is absent. A closed task with
+                    # that ID in crm/ cannot establish what happened to it.
+                    assert ('different folder' in status.inner_text()) == (mode=='closed')
+                    assert 'marked done' not in status.inner_text()
                 refresh('normal')
                 verify('normal')
                 p.evaluate("mode='late'; window.gate=new Promise(resolve=>window.resume=resolve); void 0")

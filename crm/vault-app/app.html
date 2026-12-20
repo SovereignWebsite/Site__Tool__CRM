@@ -138,6 +138,7 @@ header{position:relative}
 .task-list summary{border-top:1px solid var(--line);color:var(--accent)}
 .task-revision{display:block;margin:3px 0 0 1.1em;color:var(--mute);font-size:14px;font-weight:400}
 .task-revision.changed{color:var(--warn);font-weight:600}
+.task-outcome{display:block;margin-top:4px}
 .task-source{display:block;margin:3px 0 0 1.1em;color:var(--warn);font-size:14px}
 .task-due{font-weight:600}
 .task-due-warning{color:var(--warn)}
@@ -816,6 +817,21 @@ function taskChanges(previous, current) {
     kv([['Removed', describe(removed)], ['Changed', describe(changed)], ['Added', describe(added)]]));
 }
 
+// Describe only the current read at the selected path. A missing file,
+// a historical receipt or a matching ID elsewhere cannot prove completion.
+function taskOutcome(path) {
+  const id = path.split('/').pop().slice(0, -5);
+  const listed = V.board_paths.tasks.get(id);
+  if (!listed) return 'The selected file was not listed. Refresh tasks to check again.';
+  if (listed !== path) return 'The selected ID appears in a different folder. Check All files for its source.';
+  if (V.gone.task.some(task => task.id === id))
+    return 'The selected task is marked deleted. Check with the owner before replacing it.';
+  const task = V.tasks.find(task => task.id === id);
+  if (task?.stage === 'done') return 'The selected task is marked done.';
+  if (task?.stage === 'parked') return 'The selected task is parked.';
+  return 'The selected file is no longer in the open task list.';
+}
+
 function taskPanel() {
   const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
   const status = h('p', { role: 'status', id: 'task-status' });
@@ -924,7 +940,7 @@ function taskPanel() {
             other.querySelector('summary').append(h('span', { class: 'task-source' },
               'Check source · ' + unsecret(other.dataset.path)));
           } else {
-            notice.append(' The selected file is no longer in the open task list.');
+            notice.append(' ', h('strong', { class: 'task-outcome' }, taskOutcome(selected)));
           }
         }
         restoreFocus(next.querySelector('button'));
