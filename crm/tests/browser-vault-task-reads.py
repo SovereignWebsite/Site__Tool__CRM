@@ -189,6 +189,36 @@ def check_failures():
     assert selected.evaluate('e=>e===document.activeElement && !e.parentElement.open')
 
 
+def check_missing_selection():
+    selected = rows.last
+    selected.press('Enter')
+    p.keyboard.press('Tab')
+    p.keyboard.press('Space')
+    assert 'Matching text alone cannot verify a save' in p.inner_text('.task-record .note')
+    p.keyboard.press('Escape')
+    for mode in ('empty','empty','one','empty'):
+        refresh(mode)
+        verify(mode)
+        message = status.inner_text()
+        assert ('Save unverified' in message) == (mode=='empty')
+        assert ('vault, branch and revision' in message) == (mode=='empty')
+        assert 'Check agenda' not in message and 't-0043' not in message
+        assert not p.locator('.task-record pre, .task-revision, .task-changes').count()
+        assert status.evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight')
+    refresh('normal')
+    assert selected.evaluate('s=>s===document.activeElement && !s.parentElement.open')
+    assert not p.locator('.task-outcome, .task-revision').count()
+    # Opening another row and closing it ends the previous selection.
+    selected.press('Enter')
+    p.evaluate("delete files['crm/tasks/t-0043.json']")
+    refresh('normal')
+    assert 'Save unverified' in status.inner_text()
+    rows.first.press('Enter')
+    rows.first.press('Enter')
+    refresh('normal')
+    assert '1 open task' in status.inner_text() and not p.locator('.task-outcome').count()
+
+
 def check_outcomes():
     path = 'crm/tasks/t-0043.json'
     summary = p.locator(f'details[data-path="{path}"] summary')
@@ -653,7 +683,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     print('Chromium',b.version)
     for width in (390,1366,320):
-        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover','outcome','failures','manifest size'):
+        for initial in ('missing root','manifest error','normal','one','both','empty','leaf','revision','handover','outcome','failures','manifest size','missing selection'):
             p=b.new_page(viewport=dict(width=width,height=844 if width<600 else 900))
             p.set_default_timeout(2500)
             errors=[]
@@ -693,8 +723,9 @@ with sync_playwright() as pw:
                 print(width,initial,'PASS',flush=True)
                 p.close()
                 continue
-            if initial=='outcome':
-                check_outcomes()
+            if initial in ('outcome','missing selection'):
+                if initial=='outcome': check_outcomes()
+                else: check_missing_selection()
                 assert not errors,errors
                 print(width,initial,'PASS',flush=True)
                 p.close()

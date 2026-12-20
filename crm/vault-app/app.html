@@ -788,7 +788,7 @@ function taskRecord(path, index) {
   }
   button.addEventListener('click', () => {
     if (!body.hidden) return close();
-    const note = h('p', { class: 'note', id: id + '-note' }, 'Filtered JSON from the last load. Some values may be hidden. Refresh tasks to compare the full file.');
+    const note = h('p', { class: 'note', id: id + '-note' }, 'Filtered JSON from the last load. Some values may be hidden. Refresh tasks to compare the full file. Matching text alone cannot verify a save.');
     const preview = h('pre', { tabindex: '0', role: 'region', 'aria-label': 'Source record · ' + label,
       'aria-describedby': note.id });
     try {
@@ -854,10 +854,8 @@ function taskChanges(previous, current) {
 
 // Describe only the current read at the selected path. A missing file,
 // a historical receipt or a matching ID elsewhere cannot prove completion.
-function taskOutcome(path) {
-  const id = path.split('/').pop().slice(0, -5);
-  const listed = V.board_paths.tasks.get(id);
-  if (!listed) return 'The selected file was not listed. Refresh tasks to check again.';
+function taskOutcome(path, id, listed) {
+  if (!listed) return 'The selected file was not listed. Save unverified. Check the vault, branch and revision with the owner.';
   if (listed !== path) return 'The selected ID appears in a different folder. Check All files for its source.';
   if (V.gone.task.some(task => task.id === id))
     return 'The selected task is marked deleted. Check with the owner before replacing it.';
@@ -913,6 +911,7 @@ function taskPanel() {
           ['Source', unsecret(path)]]), source.element);
       row.addEventListener('toggle', () => {
         if (!row.open) return source.close();
+        delete panel.dataset.restore;
         for (const other of list.children) if (row !== other) other.open = false;
       });
       list.append(row);
@@ -974,7 +973,12 @@ function taskPanel() {
             other.querySelector('summary').append(h('span', { class: 'task-source' },
               'Check source · ' + unsecret(other.dataset.path)));
           } else {
-            notice.append(' ', h('strong', { class: 'task-outcome' }, taskOutcome(selected)));
+            const id = file.slice(0, -5);
+            const listed = V.board_paths.tasks.get(id);
+            // An empty listing cannot settle a missing selection. Across
+            // retries keep only its path, never its preview or previous text.
+            if (!listed) next.dataset.restore = selected;
+            notice.append(' ', h('strong', { class: 'task-outcome' }, taskOutcome(selected, id, listed)));
           }
         }
         restoreFocus(next.querySelector('button'));
