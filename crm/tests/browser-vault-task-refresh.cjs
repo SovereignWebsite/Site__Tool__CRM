@@ -78,14 +78,23 @@ window.sg = {
         if (mode !== 'held') await p.locator('.task-panel button:enabled').waitFor();
       };
       const cards = p.locator('.ask-proposal'), copies = p.locator('.ask-copy'), status = p.locator('#task-status');
-      const confirm = async () => {
+      const confirm = async (id = 'org-task0002') => {
         await press('.ask-confirm');
-        check((await copies.last().innerText()).includes('org-task0002.json'), 'the fresh draft gives org-task0002 to copy');
+        check((await copies.last().innerText()).includes(id + '.json'), 'the fresh draft gives ' + id + ' to copy');
         check(await p.evaluate(() => document.activeElement.textContent.includes('Nothing was saved') && document.activeElement.textContent.includes('fresh copy') &&
           document.activeElement.matches('.ask-proposal p')), 'focus moves to the unsaved result');
         await p.keyboard.press('Tab');
-        check(await copies.last().evaluate(el => el === document.activeElement && el.getAttribute('aria-label') === 'Task path and draft JSON'),
-          'Tab reaches the labelled draft');
+        const draft = p.getByRole('region', { name: 'Task path and draft JSON · ' + id, exact: true });
+        check(await draft.evaluate(el => {
+          const warning = document.getElementById(el.getAttribute('aria-describedby'));
+          return el === document.activeElement && warning === el.previousElementSibling &&
+            warning.textContent.includes('not reserved');
+        }), 'Tab reaches the named draft with its own save warning');
+        check(await draft.evaluate(el => {
+          const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
+          const edge = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+          return style.outlineStyle !== 'none' && rect.top >= edge && rect.bottom + edge <= innerHeight;
+        }), 'the draft focus outline fits inside the drawer viewport');
         await p.keyboard.press('Escape');
         check(await p.evaluate(() => document.querySelector('#ask').hidden && document.activeElement.id === 'ask-toggle'),
           'Escape returns from the draft to Ask');
@@ -109,6 +118,12 @@ window.sg = {
           check(ok, 'after a good read, the new proposal takes the next free ID');
           if (ok) {
             await confirm();
+            if (kase === 'changed') {
+              await ask();
+              await confirm('org-task0003');
+              check((await copies.count()) === 2 && (await copies.first().getAttribute('aria-label')).endsWith('org-task0002'),
+                'both drafts stay identifiable after another confirmation');
+            }
             await refresh('one');
             check((await copies.count()) === 0, 'the copy text goes when the tasks are read again');
           }

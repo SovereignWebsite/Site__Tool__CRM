@@ -274,7 +274,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     if (e.type === 'tool' && typeof e.result === 'string') li.append(el('details', { class: 'ask-sent' }, el('summary', {}, 'What went to the model'), el('pre', { class: 'ask-context' }, e.result)));
     return li;
   }
-  // The vault grants no write access. Its task proposals only offer text to copy.
+  let draftResultNumber = 0;
+  // Nothing changes until Confirm, and Confirm only does what the page's
+  // onConfirm allows. The current vault app offers task text to copy only.
   function proposalBlock(p) {
     const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' }, el('strong', {}, 'Proposed, not done: '), p.path ? `a change to ${p.path}` : 'a change'), el('pre', { class: 'ask-context' }, p.words || ''));
     const signal = agent.proposalSignal?.(p);
@@ -296,8 +298,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         else if (r?.message) result.textContent = r.message;
         else if (r?.copy && taskDraft) {
           result.textContent = 'Nothing was saved. This ID is not reserved. Ask the owner to check active and deleted tasks in a fresh copy before saving.';
+          result.id = 'ask-draft-result-' + (++draftResultNumber);
           box.append(el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
-            'aria-label': 'Task path and draft JSON' }, r.copy));
+            'aria-label': `Task path and draft JSON · ${p.after.id}`, 'aria-describedby': result.id }, r.copy));
         }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
         else result.textContent = 'Not written.';
