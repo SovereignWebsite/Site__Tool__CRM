@@ -83,6 +83,8 @@ header{position:relative}
 .ask-context{background:var(--chip);padding:8px;border-radius:6px;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .ask-form textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .ask-proposal{overflow-wrap:anywhere}
+#ask-task-state[hidden] + #ask-task-link{display:none}
+#ask-task-link{min-height:44px;margin-bottom:8px}
 .ask-earlier{background:var(--warn-bg);color:var(--warn);border-left:3px solid currentColor;padding:10px 12px}
 .ask .ask-proposal button,.ask-head button,.ask-toggle,#ask-go{min-height:44px}
 .ask :focus-visible,.ask-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -598,7 +600,7 @@ document.addEventListener('focusin', (e) => {
 
 function taskPanel(countHeading) {
   const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
-  const status = h('p', { role: 'status', id: 'task-status' });
+  const status = h('p', { role: 'status', id: 'task-status', tabindex: '-1' });
   const list = h('div', { class: 'task-list' });
   const refresh = h('button', { type: 'button', 'aria-describedby': 'task-status' }, 'Refresh tasks');
   const skip = link('Skip to record counts', () => {
@@ -981,11 +983,25 @@ const AGENT_TOOLS = (() => {
     if (!mounted) {
       mounted = mount();
       if (mounted && hasSg() && window.sg.llm?.chat) {
-        drawer.querySelector('.ask-form').before(h('p', { id: 'ask-task-state', role: 'status' }));
+        // Navigate without initiating a read or submitting the question.
+        const jump = h('button', { id: 'ask-task-link', type: 'button', class: 'quiet',
+          'aria-describedby': 'ask-task-state', onclick: () => {
+            mounted.close();
+            if (route.view !== 'overview') go({ view: 'overview' });
+            const target = document.querySelector('.task-head button:enabled') || document.getElementById('task-status')
+              || document.getElementById('ask-toggle');
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: 'center' });
+          } }, 'Go to task status on Overview');
+        drawer.querySelector('.ask-form').before(h('p', { id: 'ask-task-state', role: 'status' }), jump);
       }
     }
+    const onJump = document.activeElement?.id === 'ask-task-link';
     updateTaskNotice();
     mounted?.refresh();
+    if (onJump && document.getElementById('ask-task-state').hidden) {
+      (drawer.querySelector('#ask-q:enabled') || drawer.querySelector('.ask-head button')).focus();
+    }
   });
 })();
 // ---------- end of the Ask panel ----------
