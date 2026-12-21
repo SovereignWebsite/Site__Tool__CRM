@@ -6,7 +6,7 @@
 //   node crm/tests/browser-vault-page.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-2.crm.llm-dev@dinis gen 12, 16 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs');
+const { go, settle, waitFor } = require('./lib/go.cjs');
 const { fakeVaultService } = require('./lib/fake-vault-service.cjs');
 let AxeBuilder; try { ({ AxeBuilder } = require('@axe-core/playwright')); } catch { console.log('NOT RUN: @axe-core/playwright@4.10.1 is not on NODE_PATH'); process.exit(2); }
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
@@ -54,13 +54,13 @@ function setup() {
     check(wide <= 0, `${width}: the page does not scroll sideways (${wide} px over)`);
 
     check(/enter your SG\/Send access token in its access key banner/.test((await P.textContent('#vp-share').catch(() => '')) || ''), 'F6: the Vault page says how to share from the vault app');
-    await P.click('#vp-app'); await P.waitForFunction(() => window.__opened.length > 0, null, { timeout: 10000 }).catch(() => {});
+    await P.click('#vp-app'); await waitFor(P, () => window.__opened.length > 0, undefined, { timeout: 10000 }).catch(() => {});
     const o = (await P.evaluate(() => window.__opened))[0] || {};
     const u = (() => { try { return new URL(o.url); } catch { return null; } })();
     check(!!u && u.origin === 'https://dev.vault.sgraph.ai' && !u.search && u.hash.endsWith(':' + made.vid) && o.target === '_blank' && /noopener/.test(o.features || ''), `${width}: Open in the vault app goes the F6 way (${o.url ? o.url.split('#')[0] : 'nothing'})`);
 
     await P.click('#vp-reread');
-    await P.waitForFunction(() => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
+    await waitFor(P, () => /Read in this browser/.test(document.querySelector('#foot-vault')?.textContent || ''), undefined, { timeout: 30000 }).catch(() => {});
     check(/Vault: Vault page \(made up\)/.test(await P.textContent('main h1')), `${width}: Read again stays on the Vault page`);
     // F1(a): the Admin page, from More
     check(menu.some(([tx, h]) => tx === 'Admin' && h === '#/admin'), `${width}: More has Admin`);
