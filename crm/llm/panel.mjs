@@ -66,7 +66,23 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   // D1c: Enter sends, Shift+Enter makes a new line (not while an input method is composing).
   // While a question runs, Ask is disabled; a disabled button that holds focus drops it to the page (Chromium 131), and then
   // the drawer hears no Escape (crm.security T2-1). So focus moves to the question box first.
-  const busy = () => { if (doc.activeElement === go) q.focus(); go.disabled = true; stop.hidden = false; };
+  const waiting = el('div', { class: 'small', role: 'status' });
+  function busy() {
+    if (doc.activeElement === go) focusQuestion();
+    go.disabled = hello.disabled = true;
+    stop.hidden = false;
+    waiting.append(el('p', {}, 'Waiting for a reply. You can edit your next question.'));
+  }
+  function finishRequest() {
+    controller = null;
+    if (doc.activeElement === stop) focusQuestion();
+    stop.hidden = true;
+    waiting.replaceChildren();
+    refresh();
+  }
+  function focusQuestion() {
+    (q.disabled ? panel.querySelector('.ask-head button') : q).focus();
+  }
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!go.disabled) e.target.form?.requestSubmit(); } });
   const download = el('button', { type: 'button', class: 'quiet', hidden: true, id: 'ask-download', onclick: downloadModel }, 'Download the browser\'s model');
   // The site's public data (org-task0002 for the team; then the decisions and the repositories): each loaded once, on first
@@ -119,7 +135,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
     status, download, why, who,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), hello, agentWrap, ...srcs.map((s) => s.wrap)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), waiting, hello, agentWrap, ...srcs.map((s) => s.wrap)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
@@ -171,7 +187,9 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     gateLine.textContent = g.refuse || g.caution || '';
     gateLine.hidden = !gateLine.textContent;
     q.disabled = (!c.records && !loaded().length) || blocked;
-    go.disabled = blocked || !(state?.ok || canSearch());
+    // Reopening the drawer or toggling lookups must keep both sends locked during a request.
+    go.disabled = !!controller || blocked || !(state?.ok || canSearch());
+    hello.disabled = !!controller;
     hello.hidden = !(agent?.greet && state?.ok && !blocked && !greeted);
     if (state?.ok) updateReadyNotice();
     go.textContent = state?.ok || !loaded().length ? 'Ask' : on.length === 1 ? `Search ${on[0].def.noun}` : on.length > 1 ? 'Search the site\'s data' : 'Search';
@@ -205,6 +223,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     return mine ? l.replace('a search of ', 'a search of this page\'s records and ') : l;
   };
   async function run(asked, { greeting = false } = {}) {
+    if (controller) return;
     const question = (typeof asked === 'string' ? asked : q.value).trim();
     if (!question || blocked) return;
     if (untickAuto()) refresh();
@@ -235,7 +254,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       text.textContent = e.name === 'AbortError' || e.code === 'EABORT' ? 'Stopped.' : e.code === 'ECONSENT' ? 'Not sent: you declined the host\'s consent prompt.' : 'No answer: ' + e.message;
       label.textContent = '';
     } finally {
-      controller = null; stop.hidden = true; refresh();
+      finishRequest();
       const t = book.total();
       let line = t.n ? `This panel: ${t.n} question${t.n === 1 ? '' : 's'}, ${formatCost({ usd: t.usd, estimated: t.estimated })}${t.unknown ? `, ${t.unknown} of unknown cost` : ''}. Kept in this tab only.` : '';
       if (usage) { try { const u = await usage(); if (u) line += (line ? ' ' : '') + u; } catch {} }
@@ -277,7 +296,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       text.textContent = e.name === 'AbortError' || e.code === 'EABORT' ? 'Stopped.' : e.code === 'ECONSENT' ? 'Not sent: you declined the host\'s consent prompt.' : 'No answer: ' + e.message;
       label.textContent = '';
     } finally {
-      controller = null; stop.hidden = true; refresh();
+      finishRequest();
       const t = book.total();
       let line = t.n ? `This panel: ${t.n} question${t.n === 1 ? '' : 's'}, ${formatCost({ usd: t.usd, estimated: t.estimated })}${t.unknown ? `, ${t.unknown} of unknown cost` : ''}. Kept in this tab only.` : '';
       if (usage) { try { const u = await usage(); if (u) line += (line ? ' ' : '') + u; } catch {} }

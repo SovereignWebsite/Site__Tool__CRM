@@ -35,10 +35,11 @@ function mockVault(opts) {
   };
   window.__llm = { calls: [], writes: 0 };
   const script = opts.script.slice();
+  const hold = opts.hold && new Promise((resolve) => { window.__llm.release = resolve; });
   const llm = {
     available: async () => ({ ok: true, model: 'anthropic/claude-sonnet-5.5', remaining: { calls: null, cost: 0.99 } }),
     models: async () => [{ id: 'anthropic/claude-sonnet-5.5' }],
-    chat: async (req) => { window.__llm.calls.push(JSON.parse(JSON.stringify(req))); const c = script.shift() || '{"answer":"(script ran out)"}'; return { content: c, model: 'anthropic/claude-sonnet-5.5', usage: { prompt_tokens: 500, completion_tokens: 30 }, cost: { value: 0.0013, source: 'stream usage.cost', estimated: true }, id: 'gen-mock' }; },
+    chat: async (req) => { window.__llm.calls.push(JSON.parse(JSON.stringify(req))); if (hold) await hold; const c = script.shift() || '{"answer":"(script ran out)"}'; return { content: c, model: 'anthropic/claude-sonnet-5.5', usage: { prompt_tokens: 500, completion_tokens: 30 }, cost: { value: 0.0013, source: 'stream usage.cost', estimated: true }, id: 'gen-mock' }; },
     usage: async () => ({ calls: window.__llm.calls.length, cost: 0.0013 * window.__llm.calls.length, remaining: { cost: 0.99 } }),
   };
   window.sg = { vfs: { list, readText: async (p) => { p = p.replace(/^\/+/, ''); if (!(p in files)) throw new Error('ENOENT'); return files[p]; }, write: async () => { window.__llm.writes++; } }, app: { writable: false }, ui: { preview: async () => ({ ok: true }) }, llm };
@@ -108,6 +109,32 @@ function mockVault(opts) {
     check(tag, 'nothing was written to the vault', (await p.evaluate(() => window.__llm.writes)) === 0);
     check(tag, 'no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await p.screenshot({ path: path.join(shots, `vault-app-agent-${tag}.png`), fullPage: false });
+    await p.close();
+  }
+  // Either entry point can have a request in flight when the person reopens the drawer.
+  for (const first of ['ask-hello', 'ask-go']) {
+    const p = await open(390, { confidential: false, hold: true, script: ['{"answer":"Ready"}'] });
+    await p.locator('#ask-toggle').press('Enter');
+    await p.locator('#ask-hello').waitFor();
+    await p.fill('#ask-q', 'First question');
+    await p.locator('#' + first).press('Enter');
+    await p.waitForFunction(() => window.__llm.calls.length === 1);
+    await p.keyboard.press('Escape');
+    await p.locator('#ask-toggle').press('Enter');
+    await p.fill('#ask-q', 'Next question');
+    check(first, 'reopening keeps both sends disabled and Stop available',
+      await p.isDisabled('#ask-go') && await p.isDisabled('#ask-hello') && await p.isVisible('#ask-stop'));
+    check(first, 'waiting is explained beside the draft', (await p.innerText('.ask-form')).includes('Waiting for a reply'));
+    await p.keyboard.press('Enter');
+    await p.locator('.ask-form').evaluate((form) => form.requestSubmit());
+    await p.locator('#ask-stop').focus();
+    await p.evaluate(() => window.__llm.release());
+    await p.waitForSelector('#ask-stop', { state: 'hidden' });
+    check(first, 'one request, next draft intact', (await p.evaluate(() => window.__llm.calls.length)) === 1 && (await p.inputValue('#ask-q')) === 'Next question');
+    check(first, 'focus returns from Stop and sending resumes', await p.$eval('#ask-q', (q) => document.activeElement === q) && await p.isEnabled('#ask-go'));
+    check(first, 'only an unused greeting is offered again', (await p.isVisible('#ask-hello')) === (first === 'ask-go') && await p.isEnabled('#ask-hello'));
+    await p.keyboard.press('Escape');
+    check(first, 'Escape still closes Ask', await p.isHidden('#ask'));
     await p.close();
   }
   {
