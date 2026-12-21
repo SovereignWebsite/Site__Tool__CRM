@@ -65,6 +65,35 @@ async function review(p, mode) {
   const status = p.locator('#task-status');
   assert.match(await status.innerText(), /1 open task.*open copy/s);
   assert.deepEqual(await p.evaluate(() => calls), ['', 'crm/tasks/']);
+  if (mode === 'dismiss' || mode === 'escape') {
+    // A successful retry must not strand focus when the action disables itself.
+    await set('wrong');
+    await refresh();
+    assert.match(await status.innerText(), /unavailable/);
+    await set('plain');
+    await refresh();
+    assert.match(await status.innerText(), /1 open task/);
+    await ask();
+    const before = await p.evaluate(() => calls.length);
+    await key(mode === 'dismiss' ? '.ask-confirm + button' : '.ask-confirm');
+    if (mode === 'escape') await p.locator('.ask-copy').waitFor();
+    await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
+    assert.equal(await p.locator('.ask-copy').count(), mode === 'dismiss' ? 0 : 1);
+    assert.ok(await p.evaluate(() => document.activeElement.matches('.ask-proposal .ask-result')));
+    await p.keyboard.press('Escape');
+    assert.ok(await p.evaluate(() => document.querySelector('#ask').hidden &&
+      document.activeElement === document.querySelector('#ask-toggle')));
+    if (mode === 'dismiss') {
+      assert.equal(await p.evaluate(() => calls.length), before);
+      await refresh();
+      await key('#ask-toggle');
+      const card = p.locator('.ask-proposal').first();
+      assert.match(await card.innerText(), /Draft 1 dismissed.*Review dates.*Nothing was saved/s);
+      assert.equal(await card.locator('button, summary, .ask-copy, .ask-draft-path').count(), 0);
+      assert.equal(await p.locator('.ask-earlier:visible').count(), 0);
+    }
+    return;
+  }
   if (mode === 'wrong' || mode === 'file') {
     await set(mode);
     await refresh();
@@ -105,7 +134,7 @@ async function review(p, mode) {
   const browser = await chromium.launch();
   try {
     for (const width of [390, 1366, 320]) {
-      for (const mode of ['plain', 'changed', 'lost', 'wrong', 'file']) {
+      for (const mode of ['plain', 'changed', 'lost', 'wrong', 'file', 'dismiss', 'escape']) {
         const p = await browser.newPage({ viewport: { width, height: 844 } });
         p.setDefaultTimeout(6000);
         const errors = [];

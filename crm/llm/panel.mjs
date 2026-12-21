@@ -598,8 +598,21 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         if (!dismissed()) pendingCopies.delete(result);
       }
     } }, signal ? 'Show draft text' : 'Confirm');
+    let expire;
     const later = el('button', { type: 'button', class: 'quiet small', onclick: () => {
-      taskResult(later, signal ? 'Draft dismissed. Nothing was saved.' : 'Left as it was.');
+      if (signal) {
+        // Dismissal is final for this read-only draft. A later refresh
+        // must not turn it into an expired proposal with recovery actions.
+        signal.removeEventListener('abort', expire);
+        const hadFocus = box.contains(doc.activeElement);
+        const title = compact(characters(llm.unsecret(p.after?.title ?? '').trim()), 42);
+        result.replaceChildren(el('strong', {}, `Draft ${number} dismissed`), title, title ? ' · ' : '', 'Nothing was saved.');
+        box.classList.add('is-dismissed');
+        box.replaceChildren(result);
+        if (hadFocus) result.focus();
+        return;
+      }
+      taskResult(later, 'Left as it was.');
       confirm.disabled = true; later.disabled = true;
     } }, signal ? 'Dismiss' : 'Not now');
     if (signal) {
@@ -608,7 +621,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     }
     box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
     if (signal) {
-      const expire = () => {
+      expire = () => {
         // Keep Escape working when a refresh removes the focused card or review list.
         // Leave focus alone if the reader has already moved elsewhere.
         const inCard = box.contains(doc.activeElement);
