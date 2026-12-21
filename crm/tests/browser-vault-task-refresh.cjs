@@ -81,7 +81,7 @@ window.sg = {
       const confirm = async () => {
         await press('.ask-confirm');
         check((await copies.last().innerText()).includes('org-task0002.json'), 'the fresh draft gives org-task0002 to copy');
-        check(await p.evaluate(() => document.activeElement.textContent.includes('Nothing was saved') &&
+        check(await p.evaluate(() => document.activeElement.textContent.includes('Nothing was saved') && document.activeElement.textContent.includes('fresh copy') &&
           document.activeElement.matches('.ask-proposal p')), 'focus moves to the unsaved result');
         await p.keyboard.press('Tab');
         check(await copies.last().evaluate(el => el === document.activeElement && el.getAttribute('aria-label') === 'Task path and draft JSON'),

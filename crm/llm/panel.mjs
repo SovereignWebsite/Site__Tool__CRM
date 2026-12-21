@@ -295,7 +295,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
         else if (r?.copy && taskDraft) {
-          result.textContent = 'Nothing was saved. This ID is not reserved. Ask the owner to check active and deleted tasks before saving.';
+          result.textContent = 'Nothing was saved. This ID is not reserved. Ask the owner to check active and deleted tasks in a fresh copy before saving.';
           box.append(el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
             'aria-label': 'Task path and draft JSON' }, r.copy));
         }
