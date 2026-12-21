@@ -1,7 +1,7 @@
 // Browser check of Ask in the vault app across a task refresh, the ChatGPT team's Site__Tool__CRM PR #14 (3e2aa4e),
 // ported from their crm/tests/browser-vault-task-refresh.py to Node, so CI runs it. Synthetic tasks, a mocked window.sg
 // (vfs and llm), no live service. A board item Ask proposed before the tasks were read again becomes "Earlier
-// proposal · Nothing was written" and its Confirm offers nothing; while tasks are unreadable or a read is held, Ask
+// proposal · Nothing was written" and offers no text; while tasks are unreadable or a read is held, Ask
 // says so (#ask-task-state) and proposes no board item; after a good read, a new proposal takes the next free ID
 // (org-task0002 once org-task0001 is listed) and Confirm gives its text to copy. Escape closes the drawer and returns
 // focus to the Ask button. Nested files under a task do not count. 390, 1366 and 320 px.
@@ -80,7 +80,15 @@ window.sg = {
       const cards = p.locator('.ask-proposal'), copies = p.locator('.ask-copy'), status = p.locator('#task-status');
       const confirm = async () => {
         await press('.ask-confirm');
-        check((await copies.last().innerText()).includes('org-task0002.json'), 'Confirm on the fresh read gives org-task0002 to copy');
+        check((await copies.last().innerText()).includes('org-task0002.json'), 'the fresh draft gives org-task0002 to copy');
+        check(await p.evaluate(() => document.activeElement.textContent.includes('Nothing was saved') &&
+          document.activeElement.matches('.ask-proposal p')), 'focus moves to the unsaved result');
+        await p.keyboard.press('Tab');
+        check(await copies.last().evaluate(el => el === document.activeElement && el.getAttribute('aria-label') === 'Task path and draft JSON'),
+          'Tab reaches the labelled draft');
+        await p.keyboard.press('Escape');
+        check(await p.evaluate(() => document.querySelector('#ask').hidden && document.activeElement.id === 'ask-toggle'),
+          'Escape returns from the draft to Ask');
       };
       try {
         await p.addInitScript(mock + (kase === 'recover' ? "mode='one'" : ''));
@@ -129,6 +137,19 @@ window.sg = {
           await ask();
           check(!(await p.isVisible('#ask-task-state')), 'the notice goes after a good read');
           await confirm();
+          if (kase === 'listing') {
+            await ask();
+            const previous = await copies.last().innerText();
+            await press('.ask-confirm', 'Tab');
+            await p.keyboard.press('Enter');
+            check(await p.evaluate(() => document.activeElement.matches('.ask-proposal p') &&
+              document.activeElement.textContent.includes('Nothing was saved')), 'Not now keeps focus inside Ask');
+            check((await copies.count()) === 1 && (await copies.last().innerText()) === previous,
+              'Not now leaves the earlier copy alone');
+            await p.keyboard.press('Escape');
+            check(await p.evaluate(() => document.querySelector('#ask').hidden && document.activeElement.id === 'ask-toggle'),
+              'Escape returns from dismissal to Ask');
+          }
         }
       } catch (e) { failures.push(`${tag}: ${e.message.split('\n')[0]}`); console.log(tag, 'FAIL', e.message.split('\n')[0]); }
       check(errors.length === 0, `no page errors ${errors.join('; ')}`);
