@@ -114,6 +114,22 @@ window.sg={app:{writable:false},vfs:{
           await p.keyboard.press('Tab');
           check(await p.evaluate(() => document.activeElement === document.querySelector('.stat')), `${at}: first count follows heading`);
           await p.setViewportSize(size);
+          // Walk both ways with the wrapped menu pinned. A count can have
+          // DOM focus while the menu hides its label and focus ring.
+          if (width === 320) await p.setViewportSize({ width, height: 568 });
+          const counts = p.locator('.grid .stat');
+          const last = await counts.count() - 1;
+          for (let step = 1; step <= 2 * last; step++) {
+            const forward = step <= last;
+            const index = forward ? step : 2 * last - step;
+            await p.keyboard.press(forward ? 'Tab' : 'Shift+Tab');
+            check(await counts.nth(index).evaluate(el => {
+              const box = el.getBoundingClientRect();
+              const top = Math.max(0, document.querySelector('nav').getBoundingClientRect().bottom);
+              return el === document.activeElement && box.top >= top && box.bottom <= innerHeight;
+            }), `${at}: count ${index} obscured on ${forward ? 'Tab' : 'Shift+Tab'}`);
+          }
+          if (width === 320) await p.setViewportSize(size);
           await key('Check agenda');
           const list = await p.innerText('.task-list');
           check(list.includes('Confirm the review slot') && list.includes('crm/tasks/t-0043.json'), `${at}: the open task does not show its step and source`);

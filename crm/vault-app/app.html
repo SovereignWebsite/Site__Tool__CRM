@@ -103,6 +103,9 @@ header{position:relative}
 .task-panel:not(:has(.task-list details)) .task-index .link{display:none}
 /* A wrapped sticky menu can cover the skip destination on a short screen. */
 @media (max-height:500px){body:has(.record-counts) nav{position:static}}
+/* Leave space for the wrapped menu when tabbing back through the counts.
+   Equal margins keep the destination centred after a task refresh. */
+.record-counts + .grid .stat{scroll-margin-block:min(40vh,220px)}
 .stat:focus-visible,.record-counts:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .task-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .task-head h2,.task-panel p{margin:0}
