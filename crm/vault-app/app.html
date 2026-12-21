@@ -70,8 +70,8 @@ footer{padding:16px;color:var(--mute);font-size:12.5px;text-align:center}
  .tw td:empty{display:none}
  .tw td:first-child{font-weight:600}}
 /* ---------- Ask panel (cl-1.crm.llm): all its CSS here ---------- */
-header{position:relative}
-.ask-toggle{position:absolute;top:16px;right:16px;font:inherit;font-size:14px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:16px;padding:4px 14px;cursor:pointer}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;overflow-wrap:anywhere}
+.ask-toggle{grid-column:2;grid-row:1 / 4;align-self:start;font:inherit;font-size:14px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:16px;padding:4px 14px;cursor:pointer}
 .ask{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);overflow-y:auto;background:var(--panel);color:var(--ink);border-left:1px solid var(--line);padding:12px 16px 24px;z-index:30;box-shadow:-4px 0 16px rgba(0,0,0,.12)}
 @media (min-width:1100px){body.ask-open header,body.ask-open nav,body.ask-open main,body.ask-open footer{margin-right:420px}}
 .ask [hidden]{display:none!important}
@@ -90,7 +90,6 @@ header{position:relative}
 .ask-answers{list-style:none;padding:0}.ask-answers li{border-top:1px solid var(--line);padding:8px 0}
 .ask-q{font-weight:600;margin:0 0 4px}.ask-text{white-space:pre-wrap;margin:0 0 4px}.ask-label{margin:0 0 4px}
 .ask-voice select{font:inherit;max-width:100%}
-@media (max-width:600px){.ask-toggle{top:12px;right:12px}header h1{padding-right:64px}}
 .ask-agent{display:block;margin:6px 0}.ask-sent pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.ask-steps{margin:4px 0 6px;padding-left:20px}.ask-steps li{margin:2px 0}
 .ask-proposal{border:1px solid var(--warn);border-radius:6px;padding:6px 8px;margin:6px 0}
 .ask-replay{border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
