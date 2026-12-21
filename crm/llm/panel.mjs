@@ -561,6 +561,12 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       try {
         const r = check ? await agent.checkTaskCopy(p, check.options) : await agent.onConfirm?.(p);
         if (dismissed()) return;
+        // A delayed copy can push a later dismissal out of the drawer.
+        // Only anchor a decision the reader still has in view.
+        const active = doc.activeElement;
+        const anchor = signal && r?.copy && active?.matches('.is-dismissed .ask-result') && panel.contains(active);
+        const before = anchor && active.getBoundingClientRect();
+        const drawer = anchor && panel.getBoundingClientRect();
         check?.abort();
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
@@ -588,6 +594,10 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
             copy.setAttribute('aria-describedby', result.id);
           }
           if (doc.activeElement === result) result.scrollIntoView?.({ block: 'center' });
+          else if (anchor && doc.activeElement === active && before.top >= drawer.top && before.bottom <= drawer.bottom) {
+            const after = active.getBoundingClientRect();
+            if (after.bottom > drawer.bottom || after.top < drawer.top) panel.scrollTop += after.top - before.top;
+          }
         }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
         else result.textContent = 'Not written.';
