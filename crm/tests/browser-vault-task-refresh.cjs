@@ -74,8 +74,8 @@ window.sg = {
       const refresh = async (mode) => {
         if (await p.isVisible('#ask')) await toggle();
         await p.evaluate((m) => { window.mode = m; }, mode);
-        await press('.task-panel button');
-        if (mode !== 'held') await p.locator('.task-panel button:enabled').waitFor();
+        await press('.task-head button');
+        if (mode !== 'held') await p.locator('.task-head button:enabled').waitFor();
       };
       const cards = p.locator('.ask-proposal'), copies = p.locator('.ask-copy'), status = p.locator('#task-status');
       const confirm = async () => {

@@ -22,7 +22,18 @@ for (const [i, title, stage, owner, step] of [[42, 'Offer two pilot dates', 'wor
 }
 const mock = `window.mode='normal'
 window.sg={app:{writable:false},vfs:{
- list:async()=>{
+ list:async prefix=>{
+   if(mode.startsWith('slow-')){
+     if(!prefix)return [{name:'crm',dir:true},{name:'board',dir:true}]
+     if(prefix==='crm/'||prefix==='board/')return [{name:'tasks',dir:true}]
+     if(prefix==='crm/tasks/')return [{name:'t-0042.json'}]
+     if(prefix==='board/tasks/'){
+       await window.gate
+       if(mode==='slow-error')throw Error('offline')
+       return [{name:'t-0043.json'}]
+     }
+     throw Error('unexpected folder')
+   }
    if(mode==='list error') throw Error('offline')
    if(mode==='empty')return []
    const rows=Object.keys(files).map(path=>({path}))
@@ -34,7 +45,7 @@ window.sg={app:{writable:false},vfs:{
  },
  readText:async path=>{
    if(path.includes('/evidence/')||path.endsWith('extra.json'))return '{"label":"Evidence"}'
-   if(mode==='both'||mode==='one'&&path.includes('0042'))throw Error('offline')
+   if(['both','slow-both'].includes(mode)||['one','slow-one'].includes(mode)&&path.includes('0042'))throw Error('offline')
    if(mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
    if(mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
    if(mode==='bad'&&path.includes('0042'))return '{'
@@ -53,7 +64,7 @@ window.sg={app:{writable:false},vfs:{
       await p.addInitScript(`window.files=${JSON.stringify(tasks)};${mock};mode=${JSON.stringify(initial)}`);
       await p.goto(source);
       const status = p.locator('#task-status'), rows = p.locator('.task-list summary');
-      const active = () => p.evaluate(() => document.activeElement.innerText.trim());
+      const active = () => p.evaluate(() => document.activeElement.matches('summary') ? document.activeElement.firstChild.textContent.trim() : document.activeElement.innerText.trim());
       const key = async (label) => {
         for (let i = 0; i < 60; i++) { if ((await active()) === label) break; await p.keyboard.press('Tab'); }
         if ((await active()) !== label) throw new Error(`${at}: cannot reach "${label}" by Tab`);
@@ -62,7 +73,7 @@ window.sg={app:{writable:false},vfs:{
       const refresh = async (mode) => {
         await p.evaluate((m) => { window.mode = m; }, mode);
         await key('Refresh tasks');
-        await p.locator('.task-panel button:disabled').waitFor({ state: 'detached' });
+        await p.locator('.task-head button:disabled').waitFor({ state: 'detached' });
         check(await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return r.top >= document.querySelector('nav').getBoundingClientRect().bottom && r.bottom <= innerHeight; }), `${at} ${mode}: focus is not on screen`);
       };
       const verify = async (mode) => {
@@ -70,8 +81,13 @@ window.sg={app:{writable:false},vfs:{
         if (['normal', 'board', 'nested'].includes(mode)) check(n === 2 && t.includes('2 open tasks'), `${at} ${mode}: ${n} rows, "${t}"`);
         else if (['empty', 'closed', 'deleted'].includes(mode)) check(n === 0 && t.includes('0 open tasks'), `${at} ${mode}: ${n} rows, "${t}"`);
         else check(n === 0 && t.includes('unavailable'), `${at} ${mode}: ${n} rows, "${t}"`);
+        check(await p.evaluate(() => {
+          const panel = document.querySelector('.task-panel'), grid = document.querySelector('.grid');
+          return panel.getBoundingClientRect().bottom <= grid.getBoundingClientRect().top;
+        }), `${at} ${mode}: tasks should precede record counts`);
+        check(await p.isVisible('.task-index button') === (n > 0), `${at} ${mode}: shortcut only for a nonempty list`);
         check((await status.getAttribute('role')) === 'status', `${at} ${mode}: status has no role`);
-        check((await p.locator('.task-panel button').getAttribute('aria-describedby')) === 'task-status', `${at} ${mode}: Refresh not described by the status`);
+        check((await p.locator('.task-head button').getAttribute('aria-describedby')) === 'task-status', `${at} ${mode}: Refresh not described by the status`);
         check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at} ${mode}: sideways scroll`);
       };
       try {
@@ -83,6 +99,37 @@ window.sg={app:{writable:false},vfs:{
           await refresh('normal'); await verify('normal');
           check((await active()) === 'Refresh tasks', `${at}: focus after refresh is "${await active()}"`);
         } else {
+          await key('Refresh tasks');
+          await p.locator('.task-head button:enabled').waitFor();
+          await p.keyboard.press('Tab');
+          check((await active()) === 'Skip to record counts', `${at}: shortcut follows Refresh`);
+          const size = p.viewportSize();
+          if (width === 320) await p.setViewportSize({ width, height: 360 });
+          await p.keyboard.press('Enter');
+          check(await p.evaluate(() => {
+            const heading = document.querySelector('.record-counts'), box = heading.getBoundingClientRect();
+            return document.activeElement === heading && box.top >= document.querySelector('nav').getBoundingClientRect().bottom
+              && box.top >= 0 && box.bottom <= innerHeight;
+          }), `${at}: heading must receive visible focus`);
+          await p.keyboard.press('Tab');
+          check(await p.evaluate(() => document.activeElement === document.querySelector('.stat')), `${at}: first count follows heading`);
+          await p.setViewportSize(size);
+          // Walk both ways with the wrapped menu pinned. A count can have
+          // DOM focus while the menu hides its label and focus ring.
+          if (width === 320) await p.setViewportSize({ width, height: 568 });
+          const counts = p.locator('.grid .stat');
+          const last = await counts.count() - 1;
+          for (let step = 1; step <= 2 * last; step++) {
+            const forward = step <= last;
+            const index = forward ? step : 2 * last - step;
+            await p.keyboard.press(forward ? 'Tab' : 'Shift+Tab');
+            check(await counts.nth(index).evaluate(el => {
+              const box = el.getBoundingClientRect();
+              const top = Math.max(0, document.querySelector('nav').getBoundingClientRect().bottom);
+              return el === document.activeElement && box.top >= top && box.bottom <= innerHeight;
+            }), `${at}: count ${index} obscured on ${forward ? 'Tab' : 'Shift+Tab'}`);
+          }
+          if (width === 320) await p.setViewportSize(size);
           await key('Check agenda');
           const list = await p.innerText('.task-list');
           check(list.includes('Confirm the review slot') && list.includes('crm/tasks/t-0043.json'), `${at}: the open task does not show its step and source`);
@@ -104,9 +151,9 @@ window.sg={app:{writable:false},vfs:{
           // An interrupted read cannot restore an earlier total or take focus.
           await p.evaluate(() => { window.mode = 'late'; window.gate = new Promise((r) => { window.resume = r; }); });
           await key('Refresh tasks');
-          await p.locator('.task-panel button:disabled').waitFor();
+          await p.locator('.task-head button:disabled').waitFor();
           await p.locator('nav button[data-view="overview"]').click();
-          const retry = p.locator('.task-panel button');
+          const retry = p.locator('.task-head button');
           await retry.focus();
           await p.evaluate(() => window.resume());
           await waitFor(p, () => document.readyState === 'complete');
@@ -114,6 +161,28 @@ window.sg={app:{writable:false},vfs:{
           check(await retry.evaluate((e) => document.activeElement === e), `${at}: the interrupted read took focus`);
           await verify('interrupted');
           await refresh('normal'); await verify('normal');
+
+          // Tab away while the second folder is pending. The reader's new
+          // destination must survive both a rebuild and an in-place error.
+          if (width === 320) await p.setViewportSize({ width, height: 360 });
+          await key('Offer two pilot dates');
+          for (const [mode, index] of [['slow-full', 0], ['slow-one', 1], ['slow-both', 0], ['slow-retry', 1], ['slow-error', 0]]) {
+            await p.evaluate(m => { window.mode = m; window.gate = new Promise(r => { window.resume = r; }); }, mode);
+            await p.locator('.task-head button').press('Enter');
+            await p.locator('.task-head button:disabled').waitFor();
+            await p.keyboard.press('Tab');
+            if (index) await p.keyboard.press('Tab');
+            const count = p.locator('.grid .stat').nth(index);
+            check(await count.evaluate(el => el === document.activeElement), `${at} ${mode}: Tab missed the count`);
+            await p.evaluate(() => window.resume());
+            await p.locator('.task-head button:enabled').waitFor();
+            await verify(['slow-full', 'slow-retry'].includes(mode) ? 'normal' : mode);
+            check(await count.evaluate(el => {
+              const box = el.getBoundingClientRect();
+              return el === document.activeElement && box.top >= Math.max(0, document.querySelector('nav').getBoundingClientRect().bottom)
+                && box.bottom <= innerHeight;
+            }), `${at} ${mode}: count lost visible focus`);
+          }
         }
       } catch (e) { errors.push(`${at}: ${e.message.split('\n')[0]}`); }
       for (const e of pageErrors) errors.push(`${at}: page error ${e}`);
