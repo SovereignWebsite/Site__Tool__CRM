@@ -103,7 +103,7 @@ header{position:relative}
 .task-panel:not(:has(.task-list details)) .task-index .link{display:none}
 /* A wrapped sticky menu can cover the skip destination on a short screen. */
 @media (max-height:500px){body:has(.record-counts) nav{position:static}}
-.record-counts:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.stat:focus-visible,.record-counts:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .task-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .task-head h2,.task-panel p{margin:0}
 .task-panel p{margin:8px 0 12px}
@@ -612,6 +612,12 @@ function taskPanel(countHeading) {
       list.append(row);
     }
   }
+  // Disabling Refresh usually leaves focus on the document. If the reader
+  // has since moved to Ask or another control, leave their focus there.
+  function restoreFocus(target) {
+    const active = document.activeElement;
+    if (!active || active === document.body || active === refresh) target.focus();
+  }
   refresh.addEventListener('click', async () => {
     const selected = list.querySelector('details[open]')?.dataset.path || panel.dataset.restore;
     refresh.disabled = true;
@@ -622,10 +628,10 @@ function taskPanel(countHeading) {
       const next = document.querySelector('.task-panel');
       if (!next) return;
       const row = Array.from(next.querySelectorAll('details')).find(el => el.dataset.path === selected);
-      if (row) row.querySelector('summary').focus();
+      if (row) restoreFocus(row.querySelector('summary'));
       else {
         if (selected && taskIssues) next.dataset.restore = selected;
-        next.querySelector('button').focus();
+        restoreFocus(next.querySelector('.task-head button'));
       }
     } catch {
       if (!refresh.isConnected) return;
@@ -634,7 +640,12 @@ function taskPanel(countHeading) {
       status.className = 'msg warn';
       status.textContent = 'Task total unavailable. The read did not finish. Refresh to try again.';
       refresh.disabled = false;
-      refresh.focus();
+      restoreFocus(refresh);
+      // A longer error can push the focused count below a short viewport.
+      const active = document.activeElement;
+      if (active?.dataset?.statView && active.getBoundingClientRect().bottom > innerHeight) {
+        active.scrollIntoView({ block: 'center' });
+      }
     }
   });
   return panel;
@@ -645,7 +656,7 @@ const VIEW_FNS = {
   overview() {
     const m = V.manifest || {};
     const countHeading = hasSg() ? h('h2', { class: 'record-counts', tabindex: '-1' }, 'Record counts') : null;
-    const counts = VIEWS.slice(1).map(([id, name, n]) => h('button', { class: 'stat', type: 'button', onclick: () => go({ view: id }) }, h('b', {}, n()), h('span', {}, name)));
+    const counts = VIEWS.slice(1).map(([id, name, n]) => h('button', { class: 'stat', type: 'button', 'data-stat-view': id, onclick: () => go({ view: id }) }, h('b', {}, n()), h('span', {}, name)));
     const known = ['schema', 'name', 'owner', 'about', 'sections', 'synthetic', 'created_at', 'created_by', 'twin', 'real_people', 'confidential'];
     return h('div', {},
       DEMO_MODE ? h('div', { class: 'msg warn' }, 'Opened outside a vault: this is a made-up demo. Open the vault in SG/Vault to see its own records.') : null,
@@ -852,7 +863,23 @@ async function start(trigger) {
   if (typeof m.about === 'string' && m.about.trim()) { const ab = document.getElementById('about'); ab.textContent = unsecret(m.about.trim()).slice(0, 200); ab.hidden = false; }
   setSub([m.owner ? 'Owner: ' + m.owner : '', `${V.people.length} people, ${V.orgs.length} companies, ${V.leads.length} leads`, hasSg() ? (sg.app && sg.app.writable === false ? 'read-only view' : '') : ''].filter(Boolean).join(' · '));
   if (!issues) taskLoad = new AbortController();
+  // The reader may have tabbed away during the read. Match the control
+  // by destination and kind, since a manifest can rename or reorder it.
+  const active = trigger && document.activeElement;
+  const nav = document.getElementById('nav');
+  const inMenu = active && nav.contains(active);
+  const card = active?.dataset?.statView;
   render();
+  if ((inMenu || card) && !active.isConnected && document.activeElement === document.body) {
+    const replacement = card
+      ? Array.from(document.querySelectorAll('button[data-stat-view]')).find(b => b.dataset.statView === card)
+      : active.matches('a.admin-link') ? nav.querySelector('a.admin-link')
+      : Array.from(nav.querySelectorAll('button[data-view]')).find(b => b.dataset.view === active.dataset.view);
+    // If the destination disappeared, stay on the current page.
+    const target = replacement || nav.querySelector('[aria-current="page"]');
+    target?.focus();
+    target?.scrollIntoView({ block: card ? 'center' : 'nearest' });
+  }
   if (!trigger) ready();
 }
 // ---------- Ask panel (cl-1.crm.llm): crm/llm/llm.mjs and crm/llm/panel.mjs, inlined at build time ----------

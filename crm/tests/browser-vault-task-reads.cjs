@@ -22,7 +22,18 @@ for (const [i, title, stage, owner, step] of [[42, 'Offer two pilot dates', 'wor
 }
 const mock = `window.mode='normal'
 window.sg={app:{writable:false},vfs:{
- list:async()=>{
+ list:async prefix=>{
+   if(mode.startsWith('slow-')){
+     if(!prefix)return [{name:'crm',dir:true},{name:'board',dir:true}]
+     if(prefix==='crm/'||prefix==='board/')return [{name:'tasks',dir:true}]
+     if(prefix==='crm/tasks/')return [{name:'t-0042.json'}]
+     if(prefix==='board/tasks/'){
+       await window.gate
+       if(mode==='slow-error')throw Error('offline')
+       return [{name:'t-0043.json'}]
+     }
+     throw Error('unexpected folder')
+   }
    if(mode==='list error') throw Error('offline')
    if(mode==='empty')return []
    const rows=Object.keys(files).map(path=>({path}))
@@ -34,7 +45,7 @@ window.sg={app:{writable:false},vfs:{
  },
  readText:async path=>{
    if(path.includes('/evidence/')||path.endsWith('extra.json'))return '{"label":"Evidence"}'
-   if(mode==='both'||mode==='one'&&path.includes('0042'))throw Error('offline')
+   if(['both','slow-both'].includes(mode)||['one','slow-one'].includes(mode)&&path.includes('0042'))throw Error('offline')
    if(mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
    if(mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
    if(mode==='bad'&&path.includes('0042'))return '{'
@@ -134,6 +145,28 @@ window.sg={app:{writable:false},vfs:{
           check(await retry.evaluate((e) => document.activeElement === e), `${at}: the interrupted read took focus`);
           await verify('interrupted');
           await refresh('normal'); await verify('normal');
+
+          // Tab away while the second folder is pending. The reader's new
+          // destination must survive both a rebuild and an in-place error.
+          if (width === 320) await p.setViewportSize({ width, height: 360 });
+          await key('Offer two pilot dates');
+          for (const [mode, index] of [['slow-full', 0], ['slow-one', 1], ['slow-both', 0], ['slow-retry', 1], ['slow-error', 0]]) {
+            await p.evaluate(m => { window.mode = m; window.gate = new Promise(r => { window.resume = r; }); }, mode);
+            await p.locator('.task-head button').press('Enter');
+            await p.locator('.task-head button:disabled').waitFor();
+            await p.keyboard.press('Tab');
+            if (index) await p.keyboard.press('Tab');
+            const count = p.locator('.grid .stat').nth(index);
+            check(await count.evaluate(el => el === document.activeElement), `${at} ${mode}: Tab missed the count`);
+            await p.evaluate(() => window.resume());
+            await p.locator('.task-head button:enabled').waitFor();
+            await verify(['slow-full', 'slow-retry'].includes(mode) ? 'normal' : mode);
+            check(await count.evaluate(el => {
+              const box = el.getBoundingClientRect();
+              return el === document.activeElement && box.top >= Math.max(0, document.querySelector('nav').getBoundingClientRect().bottom)
+                && box.bottom <= innerHeight;
+            }), `${at} ${mode}: count lost visible focus`);
+          }
         }
       } catch (e) { errors.push(`${at}: ${e.message.split('\n')[0]}`); }
       for (const e of pageErrors) errors.push(`${at}: page error ${e}`);
