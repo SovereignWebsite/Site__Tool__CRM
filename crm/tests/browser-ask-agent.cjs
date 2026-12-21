@@ -83,8 +83,10 @@ const SCRIPT = [
     const words = await p.textContent('.ask-proposal pre');
     check(tag, 'a board item is proposed in words', /^Tidy the stages on the board\nStage: Asked\. Owner: Owner A\.\nSuggested ID org-task\d{4}\.\nConfirm shows text to copy\. It does not save the task or reserve the ID\.\nCheck the path\. If taken, reload and ask again\.\n\nNext step: List the stages in use\. Due 2026-12-05\./.test(words));
     const hash = await p.evaluate(() => location.hash);
-    await p.click('.ask-proposal .ask-confirm');
+    // By keyboard: Confirm disables itself, so focus must move to the card's result line, not fall to the page (T3, PR #17).
+    await p.focus('.ask-proposal .ask-confirm'); await p.keyboard.press('Enter');
     await p.waitForSelector('.ask-proposal .ask-copy');
+    check(tag, 'Confirm by keyboard keeps focus in the card, on its result line', await p.evaluate(() => document.activeElement.matches('.ask-proposal p.small') && /Copy this/.test(document.activeElement.textContent)));
     const copy = await p.textContent('.ask-proposal .ask-copy');
     check(tag, 'Confirm offers the crm.task/1 record to copy and changes nothing else', /^crm\/tasks\/org-task\d{4}\.json\n/.test(copy) && JSON.parse(copy.slice(copy.indexOf('\n') + 1)).schema === 'crm.task/1' && (await p.evaluate(() => location.hash)) === hash);
     // Another page without an agent view: page_view gives the panel's records for it.

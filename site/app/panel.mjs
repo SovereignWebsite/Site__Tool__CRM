@@ -278,20 +278,37 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   // the page's onConfirm allows (today: show the exact text to copy, until the vault grants a write).
   function proposalBlock(p) {
     const box = el('div', { class: 'ask-proposal' }, el('p', { class: 'small' }, el('strong', {}, 'Proposed, not done: '), p.path ? `a change to ${p.path}` : 'a change'), el('pre', { class: 'ask-context' }, p.words || ''));
-    const result = el('p', { class: 'small' });
     const signal = agent.proposalSignal?.(p);
+    const taskDraft = signal && p.kind === 'task';
+    const result = el('p', { class: 'small', tabindex: '-1' });
+    // Escape is handled by the drawer. A disabled button that holds focus drops it to the page, so move focus to the result
+    // line before disabling Confirm or Not now (every proposal, as T2-1 did for Ask), and never take it back when a delayed
+    // answer arrives.
+    function showResult(button, text) {
+      result.textContent = text;
+      if (doc.activeElement === button) result.focus();
+    }
     const confirm = el('button', { type: 'button', class: 'small ask-confirm', onclick: async () => {
+      showResult(confirm, taskDraft ? 'Preparing draft text…' : 'Working…');
       confirm.disabled = true; later.disabled = true;
       try {
         const r = agent.onConfirm ? await agent.onConfirm(p) : null;
         if (signal?.aborted) return;
         if (r?.done) result.textContent = r.message || 'Done: written to the vault.';
         else if (r?.message) result.textContent = r.message;
+        else if (r?.copy && taskDraft) {
+          result.textContent = 'Nothing was saved. This ID is not reserved. Ask the owner to check active and deleted tasks in a fresh copy before saving.';
+          box.append(el('pre', { class: 'ask-context ask-copy', tabindex: '0', role: 'region',
+            'aria-label': 'Task path and draft JSON' }, r.copy));
+        }
         else if (r?.copy) { result.textContent = 'Not written: this vault does not allow writes from the panel yet. Copy this and add it yourself:'; box.append(el('pre', { class: 'ask-context ask-copy' }, r.copy)); }
         else result.textContent = 'Not written.';
       } catch (e) { result.textContent = 'Not written: ' + e.message; }
     } }, 'Confirm');
-    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => { confirm.disabled = true; later.disabled = true; result.textContent = 'Left as it was.'; } }, 'Not now');
+    const later = el('button', { type: 'button', class: 'quiet small', onclick: () => {
+      showResult(later, taskDraft ? 'Draft dismissed. Nothing was saved.' : 'Left as it was.');
+      confirm.disabled = true; later.disabled = true;
+    } }, 'Not now');
     box.append(el('div', { class: 'ask-buttons' }, confirm, later), result);
     if (signal) {
       const expire = () => {
