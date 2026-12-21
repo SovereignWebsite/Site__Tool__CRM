@@ -46,7 +46,15 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   const agentBox = el('input', { type: 'checkbox', id: 'ask-agent', onchange: () => refresh() });
   const agentWrap = el('label', { class: 'small ask-agent', hidden: !agent }, agentBox, ' ', 'Let it look things up (an agent: a model with tools on a loop; every step is shown)');
   const useAgent = () => !!(agent && agentBox.checked);
-  const hello = el('button', { type: 'button', class: 'quiet small', id: 'ask-hello', hidden: true, onclick: () => { agentBox.checked = true; greeted = true; hello.hidden = true; run(agent.greet, { greeting: true }); } }, 'Say hello');
+  const hello = el('button', { type: 'button', class: 'quiet small', id: 'ask-hello', hidden: true, onclick: () => {
+    agentBox.checked = true;
+    // Keep Escape in the drawer and expose the setting this action just enabled.
+    if (doc.activeElement === hello) agentBox.focus();
+    greeted = true;
+    hello.hidden = true;
+    updateReadyNotice();
+    run(agent.greet, { greeting: true });
+  } }, 'Say hello');
   const q = el('textarea', { id: 'ask-q', rows: '3', placeholder: 'Ask about this page, for example: summarise this, or what should I do next?', 'aria-label': 'Your question' });
   const go = el('button', { type: 'submit', id: 'ask-go' }, 'Ask');
   const stop = el('button', { type: 'button', class: 'quiet', id: 'ask-stop', hidden: true, onclick: () => controller?.abort() }, 'Stop');
@@ -127,8 +135,15 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     download.hidden = !state.canDownload;
     refresh();
     status.className = 'small ' + (state.ok ? 'ok' : 'warn');
-    status.textContent = llm.headLine ? llm.headLine(state, provider) : state.ok ? 'Ready. Nothing is sent until you press Ask.' : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
+    if (!state.ok) status.textContent = llm.headLine ? llm.headLine(state, provider)
+      : `No model is available here: ${state.reason}${noModelHint ? ' ' + noModelHint : ''}`;
     why.hidden = !llm.headLine || state.ok; who.hidden = !!llm.headLine && !state.ok; // no model: no "who sees it" line to puzzle over
+  }
+
+  function updateReadyNotice() {
+    const notice = llm.headLine ? llm.headLine(state, provider, !hello.hidden)
+      : hello.hidden ? 'Ready. Nothing is sent until you press Ask.' : 'Ready. Nothing is sent until you press Ask or Say hello.';
+    if (status.textContent !== notice) status.textContent = notice;
   }
 
   async function downloadModel() {
@@ -158,6 +173,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     q.disabled = (!c.records && !loaded().length) || blocked;
     go.disabled = blocked || !(state?.ok || canSearch());
     hello.hidden = !(agent?.greet && state?.ok && !blocked && !greeted);
+    if (state?.ok) updateReadyNotice();
     go.textContent = state?.ok || !loaded().length ? 'Ask' : on.length === 1 ? `Search ${on[0].def.noun}` : on.length > 1 ? 'Search the site\'s data' : 'Search';
     return { view };
   }
@@ -233,7 +249,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const steps = el('ol', { class: 'ask-steps small muted' });
     const text = el('p', { class: 'ask-text' }, '…');
     const label = el('p', { class: 'small muted ask-label' }, `Asking ${provider.label}, with tools…`);
-    const item = el('li', { class: 'ask-agent-turn' }, el('p', { class: 'ask-q' }, greeting ? 'Hello (asked by the panel when you opened it)' : question), el('details', { class: 'ask-steps-box', open: true }, el('summary', {}, 'What it did'), steps), text, label);
+    const item = el('li', { class: 'ask-agent-turn' }, el('p', { class: 'ask-q' }, greeting ? 'You chose “Say hello”' : question), el('details', { class: 'ask-steps-box', open: true }, el('summary', {}, 'What it did'), steps), text, label);
     answers.append(item);
     const events = [];
     controller = new AbortController(); busy(); if (!greeting) q.value = '';

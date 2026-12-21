@@ -63,7 +63,10 @@ function mockVault(opts) {
     await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent)); // S12's head line (was "Ready.")
     check(tag, 'the agent is offered, not ticked', await p.$eval('.ask-agent', (x) => !x.hidden) && !(await p.$eval('#ask-agent', (x) => x.checked)));
     check(tag, '"Say hello" is offered, and nothing is sent before it is pressed', await p.$eval('#ask-hello', (x) => !x.hidden) && (await p.evaluate(() => window.__llm.calls.length)) === 0);
-    await p.click('#ask-hello');
+    check(tag, 'the send notice names both actions', (await p.textContent('#ask-status')).includes('press Ask or Say hello'));
+    check(tag, 'the greeting has a full touch target', (await p.locator('#ask-hello').boundingBox()).height >= 44);
+    await p.fill('#ask-q', 'Keep this draft');
+    await p.locator('#ask-hello').press('Enter');
     await p.waitForFunction(() => /Written by a model with tools/.test(document.querySelector('.ask-agent-turn .ask-label')?.textContent || ''));
     const steps = await p.$$eval('.ask-agent-turn .ask-steps li', (x) => x.map((e) => e.textContent));
     check(tag, 'every step is shown: model, tool, model, tool, model', steps.length === 5 && /^Tool crm_summary: to see what is here/.test(steps[1]) && /^Tool board/.test(steps[3]));
@@ -73,7 +76,13 @@ function mockVault(opts) {
     const calls = await p.evaluate(() => window.__llm.calls);
     const all = JSON.stringify(calls);
     check(tag, 'the model got the tool protocol and the board, and no key code', /Reply with exactly one JSON object/.test(calls[0].messages[0].content) && all.includes('Example Analytics (mock): New') && !all.includes('AAAAAAAAAA') && all.includes('[hidden]'));
-    check(tag, 'the greeting is marked as asked by the panel', /asked by the panel/.test(await p.textContent('.ask-agent-turn .ask-q')));
+    check(tag, 'the notice drops the one-time action after use', !(await p.textContent('#ask-status')).includes('Say hello'));
+    check(tag, 'the greeting credits the choice', (await p.textContent('.ask-agent-turn .ask-q')) === 'You chose “Say hello”');
+    check(tag, 'focus follows the enabled lookup option', await p.$eval('#ask-agent', (x) => x.checked && x === document.activeElement));
+    check(tag, 'the draft stays in the box and out of the greeting', (await p.inputValue('#ask-q')) === 'Keep this draft' && !all.includes('Keep this draft'));
+    await p.keyboard.press('Escape');
+    check(tag, 'Escape closes Ask and returns focus', await p.isHidden('#ask') && await p.$eval('#ask-toggle', (x) => x === document.activeElement));
+    if (await p.isHidden('#ask')) await p.locator('#ask-toggle').press('Enter');
     check(tag, '"Say hello" is not offered twice', await p.$eval('#ask-hello', (x) => x.hidden));
     await p.click('.ask-replay-btn');
     for (let i = 0; i < 12; i++) { const d = await p.$eval('.ask-replay-next', (x) => x.disabled); if (d) break; await p.click('.ask-replay-next'); }
@@ -105,6 +114,7 @@ function mockVault(opts) {
     const p = await open(1200, { confidential: true, script: ['{"answer":"never"}'] });
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
     await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent)); // S12's head line (was "Ready.")
+    check('confidential', 'no greeting in the send notice', !(await p.textContent('#ask-status')).includes('Say hello'));
     check('confidential', 'no "Say hello", Ask off, nothing sent', await p.$eval('#ask-hello', (x) => x.hidden) && await p.$eval('#ask-go', (x) => x.disabled) && (await p.evaluate(() => window.__llm.calls.length)) === 0);
     await p.close();
   }

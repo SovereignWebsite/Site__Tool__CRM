@@ -370,9 +370,12 @@ export function searchLabel(sources) {
 // D1a: the one line at the head of Ask that says what answers here. state: the provider's available() result.
 // provider: the panel's provider. An off-device one (the vault app's SG/Vault host) is named, never called "built into this
 // browser" (cl-2.crm.llm-dev gen 12, 16 Dec 2026: the vault app's Ask said "on this device" while it sends to OpenRouter).
-export function headLine(state, provider = null) {
-  if (state?.ok && provider?.offDevice) return `Answers with ${provider.label}: your question and this page's records leave this device. Nothing is sent until you press Ask.`;
-  if (state?.ok) return 'Answers with the model built into this browser, on this device. Nothing is sent until you press Ask.';
+export function headLine(state, provider = null, offersGreeting = false) {
+  const notice = offersGreeting
+    ? 'Nothing is sent until you press Ask or Say hello. Say hello turns on lookups to find what needs your attention.'
+    : 'Nothing is sent until you press Ask.';
+  if (state?.ok && provider?.offDevice) return `Answers with ${provider.label}: your question and this page's records leave this device. ${notice}`;
+  if (state?.ok) return `Answers with the model built into this browser, on this device. ${notice}`;
   if (provider?.offDevice) return `No model is available here: ${state?.reason || 'the host did not say why'} Until then, Ask answers by searching this page's records.`; // the host's own reason (no key, no consent), not the browser's
   if (state?.canDownload) return 'Answers by searching the site\'s data until you download the browser\'s model (below).';
   return 'Answers by searching the site\'s data: this browser has no built-in model.';
