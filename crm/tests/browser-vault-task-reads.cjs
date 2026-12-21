@@ -35,6 +35,7 @@ window.sg={app:{writable:false},vfs:{
  readText:async path=>{
    if(path.includes('/evidence/')||path.endsWith('extra.json'))return '{"label":"Evidence"}'
    if(mode==='both'||mode==='one'&&path.includes('0042'))throw Error('offline')
+   if(mode==='dates')return JSON.stringify({...JSON.parse(files[path]),next_step_due:path.includes('0042')?'2024-02-29':'2025-02-29'})
    if(mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
    if(mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
    if(mode==='bad'&&path.includes('0042'))return '{'
@@ -99,6 +100,14 @@ window.sg={app:{writable:false},vfs:{
           check((await active()) === 'Refresh tasks', `${at} board: focus is "${await active()}"`);
           await key('Check agenda');
           check((await p.innerText('.task-list')).includes('board/tasks/t-0043.json'), `${at}: board layout source not shown`);
+          await refresh('dates');
+          const dated = rows.filter({ hasText: 'Offer two pilot dates' });
+          check(await dated.locator('time[datetime="2024-02-29"]').count() === 1 &&
+            (await dated.innerText()).includes('Overdue · 2024-02-29'), `${at}: missing overdue date`);
+          check((await rows.filter({ hasText: 'Check agenda' }).innerText()).includes('Check due date') &&
+            await rows.locator('time').count() === 1, `${at}: impossible date presented as a deadline`);
+          await refresh('normal');
+          check(await rows.locator('.badge').count() === 0, `${at}: stale date after refresh`);
           for (const mode of ['closed', 'deleted']) { await refresh(mode); await verify(mode); }
           await refresh('normal'); await verify('normal');
           // An interrupted read cannot restore an earlier total or take focus.
