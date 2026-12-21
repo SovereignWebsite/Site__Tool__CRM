@@ -112,6 +112,8 @@ header{position:relative}
 .task-head button,.task-list summary{min-height:44px;font:600 15px/1.45 system-ui;cursor:pointer;padding:10px 12px}
 .task-head button{border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:var(--panel)}
 .task-list summary{border-top:1px solid var(--line);color:var(--accent)}
+.task-asof{display:block;color:var(--mute);font-size:14px}
+.task-list .badge{font-size:14px;max-width:100%}
 .task-panel :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .task-panel :is(summary,button){scroll-margin-block:32vh}
 </style>
@@ -561,6 +563,18 @@ function render() {
   publishView(route);
 }
 
+// A next-step deadline is a calendar date. Keep it independent of the reader's time zone.
+function taskDue(task) {
+  const due = task.next_step_due;
+  if (due == null || due === '') return null;
+  const date = typeof due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(due) && new Date(due);
+  if (!date || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== due || due.startsWith('0000')) {
+    return h('span', { class: 'badge warn' }, 'Check due date');
+  }
+  return h('time', { class: task.overdue ? 'badge bad' : 'badge', datetime: due },
+    (task.overdue ? 'Overdue · ' : 'Due ') + due);
+}
+
 // Task totals describe the listed files only. A skipped or unreadable file is not an empty queue.
 const taskFile = path => /^(crm|board)\/tasks\/[^/]+\.json$/.test(path);
 // The model reads JSON recursively. Keep nested evidence out of its task input.
@@ -617,7 +631,7 @@ function taskPanel(countHeading) {
     for (const task of tasks) {
       const path = V.board_paths.tasks.get(task.id);
       const row = h('details', { 'data-path': path },
-        h('summary', { 'aria-describedby': 'task-status' }, unsecret(task.title || task.id)),
+        h('summary', { 'aria-describedby': 'task-status' }, unsecret(task.title || task.id), taskDue(task)),
         kv([['Owner', unsecret(task.owner || 'Unassigned')], ['Stage', unsecret(task.stage)],
           ['Waiting on', unsecret(task.waiting_on || '')],
           ['Next step', unsecret(task.next_step || 'No next step recorded')], ['Updated', unsecret(when(task.updated_at))],
@@ -626,6 +640,10 @@ function taskPanel(countHeading) {
         if (row.open) for (const other of list.children) if (row !== other) other.open = false;
       });
       list.append(row);
+    }
+    if (list.querySelector('summary time') && Number.isFinite(NOW)) {
+      const day = new Date(NOW).toISOString().slice(0, 10);
+      status.append(h('span', { class: 'task-asof' }, 'Deadline status as of ' + day + ' UTC.'));
     }
   }
   // Disabling Refresh usually leaves focus on the document. If the reader
