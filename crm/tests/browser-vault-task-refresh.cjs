@@ -123,8 +123,16 @@ window.sg = {
           check(ok, 'after a good read, the new proposal takes the next free ID');
           if (ok) {
             if (kase === 'changed') {
-              await replayAll();
+              await press('.ask-replay-btn');
+              await p.keyboard.press('Tab');
               const steps = p.locator('.ask-replay .ask-task-step');
+              for (let i = 1; i <= 3; i++) {
+                await p.keyboard.press('Enter');
+                check(await steps.count() === i && (await p.innerText('.ask-replay [role=status]')).includes(`Task draft ${i} of 3`),
+                  `jump reaches task draft ${i} in order`);
+              }
+              check(await p.isDisabled('.ask-replay-draft') && await p.$eval('.ask-replay-next', el => el === document.activeElement),
+                'the next step remains reachable after the final task draft');
               const previous = await steps.nth(1).evaluate(el => [...el.parentElement.children].indexOf(el) + 1);
               const warning = steps.last().locator('.ask-reused-path');
               check(await steps.count() === 3 && await steps.locator('.ask-reused-path').count() === 1 &&

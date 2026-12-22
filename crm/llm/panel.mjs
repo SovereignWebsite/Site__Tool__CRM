@@ -313,8 +313,11 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   // One step, in words; a tool's step also holds the exact text that went back to the model, folded (show what is sent).
   function stepItem(e) {
-    if (e.type === 'proposal' && e.proposal?.kind === 'task') return taskStep(e);
-    const li = el('li', {}, (agent.describe || ((x) => x.type))(e));
+    const li = e.type === 'proposal' && e.proposal?.kind === 'task'
+      ? taskStep(e) : el('li', {}, (agent.describe || ((x) => x.type))(e));
+    // The live list omits questions and answers. Keep its markers aligned with the full replay.
+    const index = agentInstance.log.indexOf(e);
+    if (index >= 0) li.value = index + 1;
     if (e.type === 'tool' && typeof e.result === 'string') li.append(el('details', { class: 'ask-sent' }, el('summary', {}, 'What went to the model'), el('pre', { class: 'ask-context' }, e.result)));
     return li;
   }
@@ -391,23 +394,35 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       : 'No steps recorded yet.');
     const next = el('button', { type: 'button', class: 'quiet small ask-replay-next' }, 'Next step');
     const closeReplay = el('button', { type: 'button', class: 'quiet small ask-replay-close', onclick: () => replay(item) }, 'Close replay');
-    const controls = el('div', { class: 'ask-buttons' }, next, closeReplay);
+    const drafts = log.flatMap((event, index) =>
+      event.type === 'proposal' && event.proposal?.kind === 'task' ? [index] : []);
+    const jump = drafts.length ? el('button', { type: 'button', class: 'quiet small ask-replay-draft' }, 'Next task draft') : null;
+    const controls = el('div', { class: 'ask-buttons' }, next, jump, closeReplay);
     const box = el('div', { class: 'ask-replay' },
       log.length ? el('p', { class: 'small' },
         `This replay covers the whole session up to the moment you opened it (${questions} ${questions === 1 ? 'question' : 'questions'}). Replay sends nothing and makes no changes.`) : null,
       log.length ? list : null, progress, controls);
     next.disabled = log.length === 0;
-    next.addEventListener('click', () => {
-      if (i >= log.length) return;
-      list.append(stepItem(log[i++]));
-      progress.textContent = `Step ${i} of ${log.length}` + (i === log.length ? ' · End of the log' : '');
-      if (i === log.length) {
-        // Keep Escape inside the drawer before disabling the focused control.
-        if (doc.activeElement === next) closeReplay.focus();
-        next.disabled = true;
+    // Reveal intervening steps in order under their original numbers. Replay never runs a tool.
+    function advance(target) {
+      if (target == null || target < i || target >= log.length) return;
+      while (i <= target) list.append(stepItem(log[i++]));
+      const last = i === log.length;
+      const draft = drafts.indexOf(target);
+      const position = draft < 0 ? '' : ` · Task draft ${draft + 1} of ${drafts.length}`;
+      progress.textContent = `Step ${i} of ${log.length}${position}` + (last ? ' · End of the log' : '');
+      // Move focus before disabling the active button so Escape stays in the drawer.
+      const active = doc.activeElement;
+      if (last && (active === next || active === jump)) closeReplay.focus();
+      if (jump && i > drafts.at(-1)) {
+        if (!last && active === jump) next.focus();
+        jump.disabled = true;
       }
+      next.disabled = last;
       controls.scrollIntoView({ block: 'nearest' });
-    });
+    }
+    next.addEventListener('click', () => advance(i));
+    jump?.addEventListener('click', () => advance(drafts.find(index => index >= i)));
     item.append(box);
     trigger.setAttribute('aria-expanded', 'true');
     (log.length ? next : closeReplay).focus();

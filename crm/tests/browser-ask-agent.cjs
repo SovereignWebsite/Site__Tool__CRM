@@ -81,6 +81,7 @@ const SCRIPT = [
     const replay = p.locator('.ask-replay-btn');
     await replay.press('Enter');
     await p.keyboard.press('Enter');
+    check(tag, 'a session without task drafts has no draft shortcut', await p.locator('.ask-replay-draft').count() === 0);
     check(tag, 'Replay advances by keyboard', (await p.locator('.ask-replay li').count()) === 1);
     await p.locator('.ask-replay-close').press('Enter');
     check(tag, 'closing Replay keeps the draft and returns focus without another call',
@@ -104,12 +105,25 @@ const SCRIPT = [
     await agentTurns.first().locator('.ask-replay-btn').press('Enter');
     const history = agentTurns.first().locator('.ask-replay');
     check(tag, 'an earlier answer identifies the shared session', (await history.innerText()).includes('2 questions'));
+    const calls = await p.evaluate(() => window.__prompts.length);
+    await p.keyboard.press('Tab');
+    check(tag, 'Tab reaches the task shortcut', await history.locator('.ask-replay-draft').evaluate(el =>
+      el === document.activeElement && el.getBoundingClientRect().height >= 44));
+    await p.keyboard.press('Enter');
+    check(tag, 'jumping preserves the earlier steps and returns focus to Next step after the last draft',
+      await history.locator('.ask-replay-draft').isDisabled() &&
+      await history.locator('.ask-replay-next').evaluate(el => el === document.activeElement) &&
+      await history.locator('.ask-steps > li:last-child').evaluate(el => el.matches('.ask-task-step')) &&
+      (await history.locator('[role=status]').innerText()).includes('Task draft 1 of 1') &&
+      (await p.evaluate(() => window.__prompts.length)) === calls);
     for (let i = 0; i < 30 && await history.locator('.ask-replay-next').isEnabled(); i++) await p.keyboard.press('Enter');
     const suggestion = await history.locator('.ask-task-step').innerText();
     check(tag, 'a preview is history, with its turn and a way to check the save',
       suggestion.includes('Turn 2') && suggestion.includes('draft_board_item') && suggestion.includes('Check the task list') &&
       !/waits for you|Source expired/.test(suggestion) && await history.locator('.ask-confirm,.ask-copy').count() === 0);
     const taskStep = await history.locator('.ask-task-step').evaluate(el => [...el.parentElement.children].indexOf(el) + 1);
+    check(tag, 'the live list marker and the full replay identify the same draft step',
+      await agentTurns.last().locator('.ask-steps-box .ask-task-step').evaluate(el => el.value) === taskStep);
     check(tag, 'the first draft identifies its replay step without a path reuse warning',
       suggestion.includes(`Step ${taskStep} · Suggested ID ${JSON.parse(copy.slice(copy.indexOf('\n') + 1)).id}`) &&
       await history.locator('.ask-reused-path').count() === 0);
