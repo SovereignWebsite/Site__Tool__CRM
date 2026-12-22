@@ -255,7 +255,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       label.textContent = `Written by a model with tools: ${models.join(', ') || 'unknown model'} via ${provider.label}, ${when}, ${calls} model call${calls === 1 ? '' : 's'}, ${formatCost(cost)}`;
       item.append(el('div', { class: 'ask-buttons' },
         el('button', { type: 'button', class: 'quiet small', onclick: () => speak(r.answer) }, 'Read aloud'),
-        el('button', { type: 'button', class: 'quiet small ask-replay-btn', onclick: () => replay(item) }, 'Replay'),
+        el('button', { type: 'button', class: 'quiet small ask-replay-btn', 'aria-expanded': 'false', onclick: () => replay(item) }, 'Replay session'),
         el('button', { type: 'button', class: 'quiet small ask-export-btn', onclick: () => exportLog(item) }, 'Export the log')));
     } catch (e) {
       text.textContent = e.name === 'AbortError' || e.code === 'EABORT' ? 'Stopped.' : e.code === 'ECONSENT' ? 'Not sent: you declined the host\'s consent prompt.' : 'No answer: ' + e.message;
@@ -328,13 +328,39 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   // Replay: the session's log again, one step per press, calling nothing.
   function replay(item) {
-    const log = agentInstance ? agentInstance.log.slice() : [];
+    const trigger = item.querySelector('.ask-replay-btn');
+    const open = item.querySelector('.ask-replay');
+    if (open) {
+      open.remove();
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+      trigger.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    const log = agentInstance.log.slice();
     let i = 0;
     const list = el('ol', { class: 'ask-steps small' });
+    const progress = el('p', { class: 'small', role: 'status' }, `${log.length} steps in this session.`);
     const next = el('button', { type: 'button', class: 'quiet small ask-replay-next' }, 'Next step');
-    const box = el('div', { class: 'ask-replay' }, el('p', { class: 'small' }, `Replay of this session: ${log.length} steps. Nothing is sent.`), list, next);
-    next.addEventListener('click', () => { if (i < log.length) list.append(stepItem(log[i++])); if (i >= log.length) { next.disabled = true; next.textContent = 'End of the log'; } });
+    const closeReplay = el('button', { type: 'button', class: 'quiet small ask-replay-close', onclick: () => replay(item) }, 'Close replay');
+    const controls = el('div', { class: 'ask-buttons' }, next, closeReplay);
+    const box = el('div', { class: 'ask-replay' },
+      el('p', { class: 'small' }, 'Recorded steps from this session. Replay sends nothing and makes no changes.'),
+      list, progress, controls);
+    next.addEventListener('click', () => {
+      list.append(stepItem(log[i++]));
+      progress.textContent = `Step ${i} of ${log.length}` + (i === log.length ? ' · End of the log' : '');
+      if (i === log.length) {
+        // Keep Escape inside the drawer before disabling the focused control.
+        if (doc.activeElement === next) closeReplay.focus();
+        next.disabled = true;
+      }
+      controls.scrollIntoView({ block: 'nearest' });
+    });
     item.append(box);
+    trigger.setAttribute('aria-expanded', 'true');
+    next.focus();
+    controls.scrollIntoView({ block: 'nearest' });
   }
   // Export: the log as JSON (crm.agent-log/1), to copy into a board item or a bug report. Stays in the page.
   function exportLog(item) {

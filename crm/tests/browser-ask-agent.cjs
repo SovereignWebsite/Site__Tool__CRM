@@ -76,6 +76,16 @@ const SCRIPT = [
     // The demo owner's menu has the Hot list under More since org-task0087 (nothing a role may use leaves the menu), so
     // it may be offered; a page not on the menu never is.
     check(tag, 'open_page offers only the person\'s own menu pages', offered.length > 0 && offered.every((x) => menuIds.includes(x)));
+    const draft = 'Next question';
+    await p.fill('#ask-q', draft);
+    const replay = p.locator('.ask-replay-btn');
+    await replay.press('Enter');
+    await p.keyboard.press('Enter');
+    check(tag, 'Replay advances by keyboard', (await p.locator('.ask-replay li').count()) === 1);
+    await p.locator('.ask-replay-close').press('Enter');
+    check(tag, 'closing Replay keeps the draft and returns focus without another call',
+      await replay.evaluate((x) => x === document.activeElement && x.getAttribute('aria-expanded') === 'false') &&
+      (await p.inputValue('#ask-q')) === draft && (await p.evaluate(() => window.__prompts.length)) === 3);
     // A proposal: shown in words; Confirm only offers text to copy.
     await p.check('#ask-agent');
     await p.fill('#ask-q', 'Put tidying the stages on the board'); await p.click('#ask-go');
