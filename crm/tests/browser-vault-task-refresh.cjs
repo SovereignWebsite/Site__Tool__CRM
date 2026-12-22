@@ -102,6 +102,8 @@ window.sg = {
         await p.waitForSelector('#task-status');
         if (kase === 'delayed') await p.evaluate(() => { window.pause = new Promise((r) => { window.release = r; }); });
         await ask(kase === 'delayed');
+        // A second suggestion before refresh and the first one after it both use org-task0002.
+        if (kase === 'changed') await ask();
         if (kase === 'one') {
           await press('.ask-proposal button.quiet');
           await replayAll();
@@ -120,6 +122,19 @@ window.sg = {
           const ok = (await cards.count()) > 0 && (await cards.last().innerText()).includes('org-task0002.json');
           check(ok, 'after a good read, the new proposal takes the next free ID');
           if (ok) {
+            if (kase === 'changed') {
+              await replayAll();
+              const steps = p.locator('.ask-replay .ask-task-step');
+              const previous = await steps.nth(1).evaluate(el => [...el.parentElement.children].indexOf(el) + 1);
+              const warning = steps.last().locator('.ask-reused-path');
+              check(await steps.count() === 3 && await steps.locator('.ask-reused-path').count() === 1 &&
+                (await warning.innerText()).includes(`Step ${previous} suggested the same path`),
+                'only the later suggestion points back to the earlier step');
+              check(await steps.filter({ hasText: 'Suggested ID org-task0002' }).count() === 2 &&
+                await steps.nth(1).locator('.ask-earlier').count() === 1 && await steps.last().locator('.ask-earlier').count() === 0,
+                'expiry belongs to the read even when the path repeats');
+              await press('.ask-replay-close');
+            }
             await confirm();
             await refresh('one');
             check((await copies.count()) === 0, 'the copy text goes when the tasks are read again');

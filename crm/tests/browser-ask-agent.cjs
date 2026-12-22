@@ -107,6 +107,10 @@ const SCRIPT = [
     check(tag, 'a preview is history, with its turn and a way to check the save',
       suggestion.includes('Turn 2') && suggestion.includes('draft_board_item') && suggestion.includes('Check the task list') &&
       !/waits for you|Source expired/.test(suggestion) && await history.locator('.ask-confirm,.ask-copy').count() === 0);
+    const taskStep = await history.locator('.ask-task-step').evaluate(el => [...el.parentElement.children].indexOf(el) + 1);
+    check(tag, 'the first draft identifies its replay step without a path reuse warning',
+      suggestion.includes(`Step ${taskStep} · Suggested ID ${JSON.parse(copy.slice(copy.indexOf('\n') + 1)).id}`) &&
+      await history.locator('.ask-reused-path').count() === 0);
     await p.keyboard.press('Enter');
     // Another page without an agent view: page_view gives the panel's records for it.
     const href = await p.$eval('tbody tr a[href^="#/company/"]', (a) => a.getAttribute('href'));

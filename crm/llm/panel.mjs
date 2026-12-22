@@ -291,7 +291,25 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       }
       note.setAttribute('data-task-read', taskReads.get(signal));
     }
-    return el('li', { class: 'ask-task-step' }, heading, ` by ${e.tool}${e.why ? ' · ' + e.why : ''}`, note);
+    // Match only earlier suggestions in this session. A shared path says nothing
+    // about which read expired, which draft was reviewed or whether either was saved.
+    const log = agentInstance.log;
+    const index = log.indexOf(e);
+    const { path, after } = e.proposal;
+    const row = el('li', { class: 'ask-task-step' }, heading, ` by ${e.tool}${e.why ? ' · ' + e.why : ''}`);
+    if (index >= 0) {
+      const id = after?.id ? ` · Suggested ID ${after.id}` : '';
+      row.append(el('p', { class: 'small' }, `Step ${index + 1}${id}`));
+      const earlier = log.slice(0, index).findLastIndex(event =>
+        path && event.type === 'proposal' && event.proposal?.kind === 'task' && event.proposal.path === path);
+      if (earlier >= 0) {
+        row.append(el('p', { class: 'small ask-reused-path' },
+          el('strong', {}, `Step ${earlier + 1} suggested the same path. `),
+          'Compare the drafts before saving.'));
+      }
+    }
+    row.append(note);
+    return row;
   }
   // One step, in words; a tool's step also holds the exact text that went back to the model, folded (show what is sent).
   function stepItem(e) {
