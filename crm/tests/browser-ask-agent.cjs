@@ -99,6 +99,10 @@ const SCRIPT = [
     check(tag, 'Confirm by keyboard keeps focus in the card, on its result line', await p.evaluate(() => document.activeElement.matches('.ask-proposal p.small') && /Copy this/.test(document.activeElement.textContent)));
     const copy = await p.textContent('.ask-proposal .ask-copy');
     check(tag, 'Confirm offers the crm.task/1 record to copy and changes nothing else', /^crm\/tasks\/org-task\d{4}\.json\n/.test(copy) && JSON.parse(copy.slice(copy.indexOf('\n') + 1)).schema === 'crm.task/1' && (await p.evaluate(() => location.hash)) === hash);
+    const prompts = await p.evaluate(() => window.__prompts.length);
+    await p.locator('#ask-latest').press('Enter');
+    check(tag, 'the shortcut skips earlier replies and focuses the latest result without another call',
+      await p.evaluate((n) => document.activeElement === document.querySelector('.ask-answers > li:last-child .ask-text') && window.__prompts.length === n, prompts));
     // Another page without an agent view: page_view gives the panel's records for it.
     const href = await p.$eval('tbody tr a[href^="#/company/"]', (a) => a.getAttribute('href'));
     await go(p, BASE + href);

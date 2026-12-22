@@ -67,7 +67,16 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   // While a question runs, Ask is disabled; a disabled button that holds focus drops it to the page (Chromium 131), and then
   // the drawer hears no Escape (crm.security T2-1). So focus moves to the question box first.
   const waiting = el('div', { class: 'small', role: 'status' });
+  // Results can land below the fold. Leave the draft in focus until the reader asks to move.
+  const latest = el('button', { type: 'button', class: 'quiet small', id: 'ask-latest', hidden: true, onclick: () => {
+    const result = answers.lastElementChild?.querySelector('.ask-text');
+    if (!result) return;
+    result.tabIndex = -1;
+    result.focus({ preventScroll: true });
+    result.scrollIntoView({ block: 'start' });
+  } }, 'Go to latest result');
   function busy() {
+    latest.hidden = true;
     if (doc.activeElement === go) focusQuestion();
     go.disabled = hello.disabled = true;
     stop.hidden = false;
@@ -135,14 +144,24 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     el('div', { class: 'ask-head' }, el('h2', {}, 'Ask about this page'), el('button', { type: 'button', class: 'quiet small', onclick: close, 'aria-label': 'Close the Ask panel' }, 'Close')),
     status, download, why, who,
     gateLine, sent, el('details', { id: 'ask-details' }, el('summary', {}, 'Show what is sent'), shown),
-    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), waiting, hello, agentWrap, ...srcs.map((s) => s.wrap)),
+    el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); run(); } }, el('div', { class: 'ask-row' }, q, el('div', { class: 'ask-buttons' }, go, stop)), waiting, latest, hello, agentWrap, ...srcs.map((s) => s.wrap)),
     answers, total,
     el('details', { class: 'ask-voice' }, el('summary', {}, 'Reading aloud'), voicePick, voiceNote),
   );
 
   // onOpen and onClose: the page's drawer slot (crm/site/drawers.mjs), when it has one; focus: back to the toggle (Escape).
   function close({ focus = false } = {}) { if (panel.hidden) return; panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); doc.body.classList.remove('ask-open'); onClose?.(); if (focus) toggle.focus(); }
-  function open() { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); doc.body.classList.add('ask-open'); onOpen?.(); refresh(); q.focus(); loadSources(); }
+  function open() {
+    panel.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    doc.body.classList.add('ask-open');
+    onOpen?.();
+    refresh();
+    q.focus();
+    // A refresh warning can push the actions below the phone viewport. Only reposition on reopen.
+    if (doc.activeElement === q && (controller || !latest.hidden)) q.scrollIntoView({ block: 'center' });
+    loadSources();
+  }
   toggle.addEventListener('click', () => (panel.hidden ? open() : close()));
 
   async function checkProvider() {
@@ -190,6 +209,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     // Reopening the drawer or toggling lookups must keep both sends locked during a request.
     go.disabled = !!controller || blocked || !(state?.ok || canSearch());
     hello.disabled = !!controller;
+    latest.hidden = !!controller || !answers.lastElementChild;
     hello.hidden = !(agent?.greet && state?.ok && !blocked && !greeted);
     if (state?.ok) updateReadyNotice();
     go.textContent = state?.ok || !loaded().length ? 'Ask' : on.length === 1 ? `Search ${on[0].def.noun}` : on.length > 1 ? 'Search the site\'s data' : 'Search';
@@ -233,6 +253,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       const parts = on.map((s) => { const t = llm.dataSearchText(s.def, llm.searchData(s.def, s.data, question)); return llm.readLabel ? `${llm.readLabel(s.def, s.data)}:\n${t}` : on.length > 1 ? `${s.def.title}:\n${t}` : t; });
       if (llm.searchPage && (page.records || []).length) parts.unshift(`On this page (${page.title || 'this page'}):\n${llm.pageSearchText(llm.searchPage(page, question))}`);
       answers.append(el('li', { class: 'ask-search' }, el('p', { class: 'ask-q' }, question), el('p', { class: 'ask-text' }, parts.join('\n\n')), el('p', { class: 'small muted ask-label' }, searchedLabel(on, page))));
+      latest.hidden = false;
       q.value = '';
       return;
     }

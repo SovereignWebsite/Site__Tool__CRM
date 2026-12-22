@@ -124,6 +124,7 @@ function mockVault(opts) {
     await p.fill('#ask-q', 'Next question');
     check(first, 'reopening keeps both sends disabled and Stop available',
       await p.isDisabled('#ask-go') && await p.isDisabled('#ask-hello') && await p.isVisible('#ask-stop'));
+    check(first, 'no result shortcut while waiting', await p.isHidden('#ask-latest'));
     check(first, 'waiting is explained beside the draft', (await p.innerText('.ask-form')).includes('Waiting for a reply'));
     await p.keyboard.press('Enter');
     await p.locator('.ask-form').evaluate((form) => form.requestSubmit());
@@ -132,6 +133,13 @@ function mockVault(opts) {
     await p.waitForSelector('#ask-stop', { state: 'hidden' });
     check(first, 'one request, next draft intact', (await p.evaluate(() => window.__llm.calls.length)) === 1 && (await p.inputValue('#ask-q')) === 'Next question');
     check(first, 'focus returns from Stop and sending resumes', await p.$eval('#ask-q', (q) => document.activeElement === q) && await p.isEnabled('#ask-go'));
+    await p.keyboard.press('Tab'); // Ask
+    await p.keyboard.press('Tab'); // Go to latest result
+    check(first, 'the result shortcut follows Ask and has a full touch target', await p.$eval('#ask-latest', (x) => x === document.activeElement && x.getBoundingClientRect().height >= 44));
+    await p.keyboard.press('Enter');
+    check(first, 'focus moves to the result without sending the draft', await p.evaluate(() =>
+      document.activeElement === document.querySelector('.ask-answers > li:last-child .ask-text') &&
+      document.querySelector('#ask-q').value === 'Next question' && window.__llm.calls.length === 1));
     check(first, 'only an unused greeting is offered again', (await p.isVisible('#ask-hello')) === (first === 'ask-go') && await p.isEnabled('#ask-hello'));
     await p.keyboard.press('Escape');
     check(first, 'Escape still closes Ask', await p.isHidden('#ask'));

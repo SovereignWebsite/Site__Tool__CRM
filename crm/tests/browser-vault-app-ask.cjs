@@ -94,6 +94,7 @@ function mockVault(llmMode) {
     await p.click('nav button[data-view="orgs"]');
     await p.waitForFunction(() => window.__crmView && window.__crmView.view === 'orgs');
     if (width < 1100) await p.click('#ask-toggle');
+    check(tag, 'a new view drops the old result shortcut', await p.isHidden('#ask-latest'));
     check(tag, 'a new view starts a new conversation', (await p.$$('.ask-answers li')).length === 0);
     await p.close();
   }
