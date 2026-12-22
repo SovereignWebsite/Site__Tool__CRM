@@ -268,6 +268,38 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       total.textContent = line;
     }
   }
+  // A task read can expire while Ask is closed. Offer one way back to the
+  // affected evidence, even when several open replays show the same draft.
+  const review = el('button', { type: 'button', class: 'quiet', id: 'ask-review-expiry', hidden: true });
+  panel.querySelector('.ask-form').before(review);
+  let reviewNote = null;
+  function clearDescription() {
+    if (q.getAttribute('aria-describedby') === review.id) q.removeAttribute('aria-describedby');
+  }
+  q.addEventListener('blur', clearDescription);
+  function clearReview() {
+    clearDescription();
+    review.hidden = true;
+    reviewNote = null;
+  }
+  function offerReview(key) {
+    if (!panel.hidden) return;
+    const notes = answers.querySelectorAll(`.ask-replay .ask-task-step [data-task-read="${key}"]`);
+    if (!notes.length) return;
+    reviewNote = notes[notes.length - 1];
+    review.textContent = `Draft source expired. Review step ${reviewNote.closest('li').value}`;
+    review.hidden = false;
+    q.setAttribute('aria-describedby', review.id);
+  }
+  review.addEventListener('click', () => {
+    if (!reviewNote) return;
+    const note = reviewNote;
+    clearReview();
+    note.tabIndex = -1;
+    note.focus();
+    note.scrollIntoView({ block: 'center' });
+  });
+
   // A suggestion can appear in several replays. Watch each task read once, without
   // retaining closed replays or tying the source to a potentially reused task ID.
   const taskReads = new WeakMap();
@@ -287,6 +319,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
         taskReads.set(signal, key);
         signal.addEventListener('abort', () => {
           for (const line of answers.querySelectorAll(`[data-task-read="${key}"]`)) markExpired(line);
+          offerReview(key);
         }, { once: true });
       }
       note.setAttribute('data-task-read', taskReads.get(signal));
@@ -378,6 +411,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     const trigger = item.querySelector('.ask-replay-btn');
     const open = item.querySelector('.ask-replay');
     if (open) {
+      if (open.contains(reviewNote)) clearReview();
       open.remove();
       trigger.setAttribute('aria-expanded', 'false');
       trigger.focus();

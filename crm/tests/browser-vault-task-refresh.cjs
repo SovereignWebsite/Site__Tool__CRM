@@ -107,6 +107,8 @@ window.sg = {
         if (kase === 'one') {
           await press('.ask-proposal button.quiet');
           await replayAll();
+          await p.fill('#ask-q', 'Keep this question');
+          check(await p.isHidden('#ask-review-expiry'), 'a current draft needs no review shortcut');
           const step = await p.locator('.ask-replay .ask-task-step').innerText();
           check(step.includes('Turn 1') && !/waits for you|Source expired/.test(step), 'a dismissed task is history');
         }
@@ -156,6 +158,19 @@ window.sg = {
           }
           await toggle();
           if (kase === 'one') {
+            const review = p.locator('#ask-review-expiry');
+            const row = p.locator('.ask-replay .ask-task-step');
+            const number = await row.evaluate(el => el.value);
+            check(await p.locator('#ask-q').evaluate(el => el === document.activeElement &&
+              el.getAttribute('aria-describedby') === 'ask-review-expiry' && el.value === 'Keep this question') &&
+              await review.innerText() === `Draft source expired. Review step ${number}`, 'reopening describes the expired step without losing the question');
+            await p.keyboard.press('Shift+Tab');
+            check(await review.evaluate(el => el === document.activeElement && el.offsetHeight >= 44 &&
+              getComputedStyle(el).outlineStyle !== 'none'), 'Shift+Tab reaches the review shortcut with visible focus');
+            await p.keyboard.press('Enter');
+            check(await row.locator('.ask-earlier').evaluate(el => el === document.activeElement &&
+              el.textContent.includes('check for a saved copy')) && await review.isHidden() &&
+              !await p.locator('#ask-q').getAttribute('aria-describedby'), 'review focuses the save check and clears the reminder');
             const notes = await p.locator('.ask-task-step').allTextContents();
             check(notes.length === 2 && notes.every(s => s.includes('Source expired')), 'the original and open replay both show expiry after a failed read');
             await press('.ask-replay-close');
