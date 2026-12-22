@@ -63,6 +63,12 @@ window.sg = {
       const check = (ok, what) => { console.log(tag, what, ok ? 'ok' : 'FAIL'); if (!ok) failures.push(`${tag}: ${what}`); };
       const press = async (selector, key = 'Enter') => { await p.locator(selector).last().focus(); await p.keyboard.press(key); };
       const toggle = async () => press((await p.isHidden('#ask')) ? '#ask-toggle' : '.ask-head button');
+      const replayAll = async () => {
+        await press('.ask-replay-btn');
+        const next = p.locator('.ask-replay-next');
+        for (let i = 0; i < 20 && await next.isEnabled(); i++) await p.keyboard.press('Enter');
+        check(await p.locator('.ask-replay-close').evaluate(el => el === document.activeElement), 'keyboard reached the end of replay');
+      };
       const finished = () => p.locator('.ask-agent-turn .ask-text').last().filter({ hasText: 'Finished' }).waitFor({ state: 'attached' });
       const ask = async (delay = false) => {
         if (await p.isHidden('#ask')) await toggle();
@@ -96,6 +102,12 @@ window.sg = {
         await p.waitForSelector('#task-status');
         if (kase === 'delayed') await p.evaluate(() => { window.pause = new Promise((r) => { window.release = r; }); });
         await ask(kase === 'delayed');
+        if (kase === 'one') {
+          await press('.ask-proposal button.quiet');
+          await replayAll();
+          const step = await p.locator('.ask-replay .ask-task-step').innerText();
+          check(step.includes('Turn 1') && !/waits for you|Source expired/.test(step), 'a dismissed task is history');
+        }
         if (kase === 'held' || kase === 'interrupted') await p.evaluate(() => { window.gate = new Promise((r) => { window.resume = r; }); });
         await refresh(kase === 'interrupted' ? 'held' : (kase === 'delayed' || kase === 'recover') ? 'changed' : kase);
         if (kase === 'delayed') {
@@ -120,6 +132,14 @@ window.sg = {
             await p.evaluate(() => window.resume());
           }
           await toggle();
+          if (kase === 'one') {
+            const notes = await p.locator('.ask-task-step').allTextContents();
+            check(notes.length === 2 && notes.every(s => s.includes('Source expired')), 'the original and open replay both show expiry after a failed read');
+            await press('.ask-replay-close');
+            await replayAll();
+            check((await p.locator('.ask-replay .ask-task-step').innerText()).includes('Source expired'), 'a new replay also shows expiry');
+            await press('.ask-replay-close');
+          }
           if (await p.locator('.ask-confirm:enabled').count()) await press('.ask-confirm:enabled');
           await ask();
           const ok = (await copies.count()) === 0 && (await cards.count()) === 1 && (await p.locator('.ask-confirm:enabled').count()) === 0;

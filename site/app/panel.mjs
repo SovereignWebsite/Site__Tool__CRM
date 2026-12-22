@@ -268,8 +268,34 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       total.textContent = line;
     }
   }
+  // A suggestion can appear in several replays. Watch each task read once, without
+  // retaining closed replays or tying the source to a potentially reused task ID.
+  const taskReads = new WeakMap();
+  let readNumber = 0;
+  function taskStep(e) {
+    const heading = el('strong', {}, `Turn ${e.turn} · Task draft suggested`);
+    const note = el('p', { class: 'small' }, 'Check the task list to verify a save.');
+    const signal = agent.proposalSignal?.(e.proposal);
+    function markExpired(line) {
+      line.classList.add('ask-earlier');
+      line.textContent = 'Source expired. Refresh tasks and check for a saved copy before asking again.';
+    }
+    if (signal?.aborted) markExpired(note);
+    else if (signal) {
+      if (!taskReads.has(signal)) {
+        const key = String(++readNumber);
+        taskReads.set(signal, key);
+        signal.addEventListener('abort', () => {
+          for (const line of answers.querySelectorAll(`[data-task-read="${key}"]`)) markExpired(line);
+        }, { once: true });
+      }
+      note.setAttribute('data-task-read', taskReads.get(signal));
+    }
+    return el('li', { class: 'ask-task-step' }, heading, ` by ${e.tool}${e.why ? ' · ' + e.why : ''}`, note);
+  }
   // One step, in words; a tool's step also holds the exact text that went back to the model, folded (show what is sent).
   function stepItem(e) {
+    if (e.type === 'proposal' && e.proposal?.kind === 'task') return taskStep(e);
     const li = el('li', {}, (agent.describe || ((x) => x.type))(e));
     if (e.type === 'tool' && typeof e.result === 'string') li.append(el('details', { class: 'ask-sent' }, el('summary', {}, 'What went to the model'), el('pre', { class: 'ask-context' }, e.result)));
     return li;
