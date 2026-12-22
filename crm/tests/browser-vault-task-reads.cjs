@@ -34,6 +34,13 @@ window.sg={app:{writable:false},vfs:{
      }
      throw Error('unexpected folder')
    }
+   if(mode==='no root')return null
+   if(mode==='no entry')return [{name:'manifest.json'},{}]
+   if(mode==='no folder'||mode==='empty folder'){
+     if(!prefix)return [{name:'crm',dir:true}]
+     if(prefix==='crm/')return [{name:'tasks',dir:true}]
+     return mode==='no folder'?null:[]
+   }
    if(mode==='list error') throw Error('offline')
    if(mode==='empty')return []
    const rows=Object.keys(files).map(path=>({path}))
@@ -57,7 +64,7 @@ window.sg={app:{writable:false},vfs:{
 (async () => {
   const b = await chromium.launch();
   for (const width of [390, 1366, 320]) {
-    for (const initial of ['normal', 'one', 'both', 'empty', 'nested']) {
+    for (const initial of ['normal', 'one', 'both', 'empty', 'nested', 'list error']) {
       const ctx = await b.newContext({ viewport: { width, height: width < 600 ? 844 : 900 } }), p = await ctx.newPage(), at = `${width} ${initial}`, pageErrors = [];
       p.setDefaultTimeout(4000);
       p.on('pageerror', (e) => pageErrors.push(e.message));
@@ -79,7 +86,7 @@ window.sg={app:{writable:false},vfs:{
       const verify = async (mode) => {
         const n = await rows.count(), t = await status.innerText();
         if (['normal', 'board', 'nested'].includes(mode)) check(n === 2 && t.includes('2 open tasks'), `${at} ${mode}: ${n} rows, "${t}"`);
-        else if (['empty', 'closed', 'deleted'].includes(mode)) check(n === 0 && t.includes('0 open tasks'), `${at} ${mode}: ${n} rows, "${t}"`);
+        else if (['empty', 'empty folder', 'closed', 'deleted'].includes(mode)) check(n === 0 && t.includes('0 open tasks'), `${at} ${mode}: ${n} rows, "${t}"`);
         else check(n === 0 && t.includes('unavailable'), `${at} ${mode}: ${n} rows, "${t}"`);
         check(await p.evaluate(() => {
           const panel = document.querySelector('.task-panel'), grid = document.querySelector('.grid');
@@ -87,12 +94,41 @@ window.sg={app:{writable:false},vfs:{
         }), `${at} ${mode}: tasks should precede record counts`);
         check(await p.isVisible('.task-index button') === (n > 0), `${at} ${mode}: shortcut only for a nonempty list`);
         check((await status.getAttribute('role')) === 'status', `${at} ${mode}: status has no role`);
-        check((await p.locator('.task-head button').getAttribute('aria-describedby')) === 'task-status', `${at} ${mode}: Refresh not described by the status`);
+        check((await p.locator('.task-head button').getAttribute('aria-describedby')).split(' ').includes('task-status'), `${at} ${mode}: Refresh not described by the status`);
         check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at} ${mode}: sideways scroll`);
       };
       try {
-        await status.waitFor();
-        await verify(initial);
+        if (initial === 'list error') {
+          const retry = p.getByRole('button', { name: 'Retry vault read' });
+          await retry.waitFor();
+          check(!await status.count() && !(await p.innerText('main')).includes('offline'), at + ': no count or host detail before recovery');
+          check(await p.locator('#ask-toggle').isDisabled(), at + ': Ask available before first read');
+          for (const v of (await new AxeBuilder({ page: p }).include('.vault-recovery').withTags(['wcag2a', 'wcag2aa']).analyze()).violations) errors.push(at + ': axe ' + v.id);
+
+          // Disconnect while a listing is pending. The result cannot authorize
+          // task drafts or send the reader to an empty Overview.
+          await p.evaluate(() => {
+            window.host = window.sg;
+            window.mode = 'normal';
+            window.calls = 0;
+            window.gate = new Promise(resolve => { window.resume = resolve; });
+            const list = host.vfs.list;
+            host.vfs.list = async prefix => { window.calls++; await window.gate; return list(prefix); };
+          });
+          await p.keyboard.press('Tab');
+          check((await active()) === 'Retry vault read', at + ': Retry should be the first Tab stop');
+          await p.keyboard.press('Enter');
+          await p.keyboard.press('Space');
+          check(await retry.getAttribute('aria-disabled') === 'true' && await p.evaluate(() => window.calls === 1), at + ': duplicate retry');
+          await p.evaluate(() => { delete window.sg; window.resume(); });
+          await p.locator('#main button:not([aria-disabled])').waitFor();
+          check((await active()) === 'Retry vault read' && await p.evaluate(() => !taskLoad && !DEMO_MODE), at + ': lost host should leave focus on Retry and drafts paused');
+          await p.evaluate(() => { window.sg = window.host; });
+          await p.keyboard.press('Enter');
+          await status.waitFor();
+          check((await active()) === 'Refresh tasks' && await p.locator('#ask-toggle').isEnabled(), at + ': recovery should focus Refresh and enable Ask');
+        } else await status.waitFor();
+        await verify(initial === 'list error' ? 'normal' : initial);
         for (const v of (await new AxeBuilder({ page: p }).include('.task-panel').withTags(['wcag2a', 'wcag2aa']).analyze()).violations) errors.push(`${at}: axe ${v.id} (${v.nodes.length})`);
         if (initial === 'nested') check(await p.evaluate(() => V.tasks.length) === 2, `${at}: nested files counted as tasks`);
         else if (initial !== 'normal') {
@@ -131,22 +167,79 @@ window.sg={app:{writable:false},vfs:{
             }), `${at}: count ${index} obscured on ${forward ? 'Tab' : 'Shift+Tab'}`);
           }
           if (width === 320) await p.setViewportSize(size);
+          // A revision can change without changing any field shown in the task.
+          const revise = revision => p.evaluate(value => {
+            const path = 'crm/tasks/t-0043.json';
+            const task = JSON.parse(window.files[path]);
+            task.x_evidence = { source: 'synthetic-note', revision: value };
+            window.files[path] = JSON.stringify(task);
+          }, revision);
+          if (width === 320) await p.setViewportSize({ width, height: 568 });
+          await revise('r2');
+          await refresh('normal');
           await key('Check agenda');
+          await revise('r3');
+          await refresh('normal');
+          const agenda = p.locator('.task-list details[data-path="crm/tasks/t-0043.json"]');
+          check(await agenda.locator('summary').evaluate(el => el === document.activeElement &&
+            el.innerText.includes('File changed') && !el.parentElement.open),
+            `${at}: changed file should be identified on the focused, collapsed task`);
+          await p.keyboard.press('Enter');
+          await waitFor(p, () => {
+            const row = document.querySelector('.task-list details[open]');
+            return row?.querySelector('.msg.warn')?.getBoundingClientRect().bottom <= innerHeight &&
+              row.querySelector('summary').getBoundingClientRect().top >= document.querySelector('nav').getBoundingClientRect().bottom;
+          });
+          check((await agenda.innerText()).includes('earlier draft') && !(await agenda.innerHTML()).includes('synthetic-note'),
+            `${at}: explain the change without copying custom evidence into the page`);
+          await refresh('normal');
+          const comparison = p.locator('#task-comparison');
+          check(await agenda.locator('summary').evaluate(el => el === document.activeElement &&
+            !el.parentElement.open && el.innerText.includes('Same text in this copy') &&
+            !el.innerText.includes('File changed') && el.getAttribute('aria-describedby') === 'task-status task-comparison'),
+            `${at}: matching text should replace the old warning on the focused task`);
+          check(await p.locator('.task-list summary[aria-describedby="task-status"]').count() === 1 &&
+            (await comparison.textContent()).includes('reopen the vault'), `${at}: save guidance belongs to the compared task only`);
+          await p.keyboard.press('Enter');
+          await waitFor(p, () => {
+            const row = document.querySelector('.task-list details[open]');
+            return row?.querySelector('.msg')?.getBoundingClientRect().bottom <= innerHeight &&
+              row.querySelector('summary').getBoundingClientRect().top >= document.querySelector('nav').getBoundingClientRect().bottom;
+          });
+          check((await agenda.innerText()).includes('compare the source file') && !(await agenda.innerHTML()).includes('synthetic-note'),
+            `${at}: explain how to check a save without showing evidence fields`);
+          if (width === 320) await p.setViewportSize(size);
           const list = await p.innerText('.task-list');
           check(list.includes('Confirm the review slot') && list.includes('crm/tasks/t-0043.json'), `${at}: the open task does not show its step and source`);
-          for (const mode of ['one', 'both', 'bad', 'duplicate', 'oversize', 'list error']) {
+          const notice = p.locator('#task-selection');
+          for (const mode of ['one', 'both', 'bad', 'duplicate', 'oversize', 'list error', 'no root', 'no entry', 'no folder']) {
             await refresh(mode); await verify(mode);
+            check(await comparison.count() === 0 && await notice.count() === 0 && await p.evaluate(() => !taskLoad), `${at} ${mode}: failed read should pause drafts without a selection verdict`);
             check((await active()) === 'Refresh tasks', `${at} ${mode}: focus is "${await active()}"`);
           }
+          await revise('r4');
           await refresh('normal'); await verify('normal');
+          check(await comparison.count() === 0 && !await agenda.locator('.msg').count(), `${at}: a failed read cannot supply a baseline`);
           check((await active()) === 'Check agenda', `${at}: focus did not return to the open task ("${await active()}")`);
           check(!(await p.locator('.task-list details[open]').count()), `${at}: a task is open after refresh`);
           await p.keyboard.press('Enter');
           check((await p.innerText('.task-list')).includes('Dev'), `${at}: Enter does not open the task`);
           await refresh('board'); await verify('board');
           check((await active()) === 'Refresh tasks', `${at} board: focus is "${await active()}"`);
+          check(await notice.isVisible() && (await notice.innerText()).includes('previous location') &&
+            await p.locator('.task-head button').getAttribute('aria-describedby') === 'task-status task-selection',
+            `${at}: Refresh must explain the missing selection`);
+          check(await rows.evaluateAll(els => els.every(el => el.getAttribute('aria-describedby') === 'task-status')),
+            `${at}: unrelated tasks repeat the selection notice`);
+          await refresh('board');
+          check(await notice.count() === 0 && await p.locator('.task-head button').getAttribute('aria-describedby') === 'task-status',
+            `${at}: stale selection notice after another refresh`);
           await key('Check agenda');
           check((await p.innerText('.task-list')).includes('board/tasks/t-0043.json'), `${at}: board layout source not shown`);
+          await refresh('empty folder'); await verify('empty folder');
+          check(await notice.isVisible() && await p.evaluate(() => !!taskLoad), `${at}: valid empty folder should explain the selection and allow drafts`);
+          await refresh('list error');
+          check(await notice.count() === 0 && await status.evaluate(el => el.textContent.includes('unavailable')), `${at}: retry error retained a stale notice`);
           for (const mode of ['closed', 'deleted']) { await refresh(mode); await verify(mode); }
           await refresh('normal'); await verify('normal');
           // An interrupted read cannot restore an earlier total or take focus.
