@@ -255,7 +255,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       label.textContent = `Written by a model with tools: ${models.join(', ') || 'unknown model'} via ${provider.label}, ${when}, ${calls} model call${calls === 1 ? '' : 's'}, ${formatCost(cost)}`;
       item.append(el('div', { class: 'ask-buttons' },
         el('button', { type: 'button', class: 'quiet small', onclick: () => speak(r.answer) }, 'Read aloud'),
-        el('button', { type: 'button', class: 'quiet small ask-replay-btn', 'aria-expanded': 'false', onclick: () => replay(item) }, 'Replay session'),
+        el('button', { type: 'button', class: 'quiet small ask-replay-btn', onclick: () => replay(item) }, 'Replay'),
         el('button', { type: 'button', class: 'quiet small ask-export-btn', onclick: () => exportLog(item) }, 'Export the log')));
     } catch (e) {
       text.textContent = e.name === 'AbortError' || e.code === 'EABORT' ? 'Stopped.' : e.code === 'ECONSENT' ? 'Not sent: you declined the host\'s consent prompt.' : 'No answer: ' + e.message;
@@ -268,52 +268,8 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       total.textContent = line;
     }
   }
-  // A suggestion can appear in several replays. Watch each task read once, without
-  // retaining closed replays or tying the source to a potentially reused task ID.
-  const taskReads = new WeakMap();
-  let readNumber = 0;
-  function taskStep(e) {
-    const heading = el('strong', {}, `Turn ${e.turn} · Task draft suggested`);
-    const note = el('p', { class: 'small' }, 'Check the task list to verify a save.');
-    const signal = agent.proposalSignal?.(e.proposal);
-    function markExpired(line) {
-      line.classList.add('ask-earlier');
-      line.textContent = 'Source expired. Refresh tasks and check for a saved copy before asking again.';
-    }
-    if (signal?.aborted) markExpired(note);
-    else if (signal) {
-      if (!taskReads.has(signal)) {
-        const key = String(++readNumber);
-        taskReads.set(signal, key);
-        signal.addEventListener('abort', () => {
-          for (const line of answers.querySelectorAll(`[data-task-read="${key}"]`)) markExpired(line);
-        }, { once: true });
-      }
-      note.setAttribute('data-task-read', taskReads.get(signal));
-    }
-    // Match only earlier suggestions in this session. A shared path says nothing
-    // about which read expired, which draft was reviewed or whether either was saved.
-    const log = agentInstance.log;
-    const index = log.indexOf(e);
-    const { path, after } = e.proposal;
-    const row = el('li', { class: 'ask-task-step' }, heading, ` by ${e.tool}${e.why ? ' · ' + e.why : ''}`);
-    if (index >= 0) {
-      const id = after?.id ? ` · Suggested ID ${after.id}` : '';
-      row.append(el('p', { class: 'small' }, `Step ${index + 1}${id}`));
-      const earlier = log.slice(0, index).findLastIndex(event =>
-        path && event.type === 'proposal' && event.proposal?.kind === 'task' && event.proposal.path === path);
-      if (earlier >= 0) {
-        row.append(el('p', { class: 'small ask-reused-path' },
-          el('strong', {}, `Step ${earlier + 1} suggested the same path. `),
-          'Compare the drafts before saving.'));
-      }
-    }
-    row.append(note);
-    return row;
-  }
   // One step, in words; a tool's step also holds the exact text that went back to the model, folded (show what is sent).
   function stepItem(e) {
-    if (e.type === 'proposal' && e.proposal?.kind === 'task') return taskStep(e);
     const li = el('li', {}, (agent.describe || ((x) => x.type))(e));
     if (e.type === 'tool' && typeof e.result === 'string') li.append(el('details', { class: 'ask-sent' }, el('summary', {}, 'What went to the model'), el('pre', { class: 'ask-context' }, e.result)));
     return li;
@@ -372,39 +328,13 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   // Replay: the session's log again, one step per press, calling nothing.
   function replay(item) {
-    const trigger = item.querySelector('.ask-replay-btn');
-    const open = item.querySelector('.ask-replay');
-    if (open) {
-      open.remove();
-      trigger.setAttribute('aria-expanded', 'false');
-      trigger.focus();
-      trigger.scrollIntoView({ block: 'nearest' });
-      return;
-    }
-    const log = agentInstance.log.slice();
+    const log = agentInstance ? agentInstance.log.slice() : [];
     let i = 0;
     const list = el('ol', { class: 'ask-steps small' });
-    const progress = el('p', { class: 'small', role: 'status' }, `${log.length} steps in this session.`);
     const next = el('button', { type: 'button', class: 'quiet small ask-replay-next' }, 'Next step');
-    const closeReplay = el('button', { type: 'button', class: 'quiet small ask-replay-close', onclick: () => replay(item) }, 'Close replay');
-    const controls = el('div', { class: 'ask-buttons' }, next, closeReplay);
-    const box = el('div', { class: 'ask-replay' },
-      el('p', { class: 'small' }, 'Recorded steps from this session. Replay sends nothing and makes no changes.'),
-      list, progress, controls);
-    next.addEventListener('click', () => {
-      list.append(stepItem(log[i++]));
-      progress.textContent = `Step ${i} of ${log.length}` + (i === log.length ? ' · End of the log' : '');
-      if (i === log.length) {
-        // Keep Escape inside the drawer before disabling the focused control.
-        if (doc.activeElement === next) closeReplay.focus();
-        next.disabled = true;
-      }
-      controls.scrollIntoView({ block: 'nearest' });
-    });
+    const box = el('div', { class: 'ask-replay' }, el('p', { class: 'small' }, `Replay of this session: ${log.length} steps. Nothing is sent.`), list, next);
+    next.addEventListener('click', () => { if (i < log.length) list.append(stepItem(log[i++])); if (i >= log.length) { next.disabled = true; next.textContent = 'End of the log'; } });
     item.append(box);
-    trigger.setAttribute('aria-expanded', 'true');
-    next.focus();
-    controls.scrollIntoView({ block: 'nearest' });
   }
   // Export: the log as JSON (crm.agent-log/1), to copy into a board item or a bug report. Stays in the page.
   function exportLog(item) {

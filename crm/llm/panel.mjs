@@ -381,17 +381,24 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       trigger.scrollIntoView({ block: 'nearest' });
       return;
     }
-    const log = agentInstance.log.slice();
+    // All answer buttons share one session. Freeze its steps at open, even if a turn is still running.
+    const log = agentInstance?.log?.slice() ?? [];
+    const questions = log.filter(event => event.type === 'question').length;
     let i = 0;
     const list = el('ol', { class: 'ask-steps small' });
-    const progress = el('p', { class: 'small', role: 'status' }, `${log.length} steps in this session.`);
+    const progress = el('p', { class: 'small', role: 'status' }, log.length
+      ? `${log.length} ${log.length === 1 ? 'step' : 'steps'} in this session.`
+      : 'No steps recorded yet.');
     const next = el('button', { type: 'button', class: 'quiet small ask-replay-next' }, 'Next step');
     const closeReplay = el('button', { type: 'button', class: 'quiet small ask-replay-close', onclick: () => replay(item) }, 'Close replay');
     const controls = el('div', { class: 'ask-buttons' }, next, closeReplay);
     const box = el('div', { class: 'ask-replay' },
-      el('p', { class: 'small' }, 'Recorded steps from this session. Replay sends nothing and makes no changes.'),
-      list, progress, controls);
+      log.length ? el('p', { class: 'small' },
+        `This replay covers the whole session up to the moment you opened it (${questions} ${questions === 1 ? 'question' : 'questions'}). Replay sends nothing and makes no changes.`) : null,
+      log.length ? list : null, progress, controls);
+    next.disabled = log.length === 0;
     next.addEventListener('click', () => {
+      if (i >= log.length) return;
       list.append(stepItem(log[i++]));
       progress.textContent = `Step ${i} of ${log.length}` + (i === log.length ? ' · End of the log' : '');
       if (i === log.length) {
@@ -403,7 +410,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     });
     item.append(box);
     trigger.setAttribute('aria-expanded', 'true');
-    next.focus();
+    (log.length ? next : closeReplay).focus();
     controls.scrollIntoView({ block: 'nearest' });
   }
   // Export: the log as JSON (crm.agent-log/1), to copy into a board item or a bug report. Stays in the page.

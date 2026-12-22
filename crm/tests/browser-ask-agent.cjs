@@ -100,8 +100,10 @@ const SCRIPT = [
     const copy = await p.textContent('.ask-proposal .ask-copy');
     check(tag, 'Confirm offers the crm.task/1 record to copy and changes nothing else', /^crm\/tasks\/org-task\d{4}\.json\n/.test(copy) && JSON.parse(copy.slice(copy.indexOf('\n') + 1)).schema === 'crm.task/1' && (await p.evaluate(() => location.hash)) === hash);
     const agentTurns = p.locator('.ask-agent-turn');
-    await agentTurns.last().locator('.ask-replay-btn').press('Enter');
-    const history = agentTurns.last().locator('.ask-replay');
+    // Even the first answer opens the whole session as it stands now.
+    await agentTurns.first().locator('.ask-replay-btn').press('Enter');
+    const history = agentTurns.first().locator('.ask-replay');
+    check(tag, 'an earlier answer identifies the shared session', (await history.innerText()).includes('2 questions'));
     for (let i = 0; i < 30 && await history.locator('.ask-replay-next').isEnabled(); i++) await p.keyboard.press('Enter');
     const suggestion = await history.locator('.ask-task-step').innerText();
     check(tag, 'a preview is history, with its turn and a way to check the save',
@@ -145,6 +147,29 @@ const SCRIPT = [
     check(tag, 'no request left the site', away.length === 0);
     check(tag, 'no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await p.screenshot({ path: path.join(shots, `site-ask-agent-${tag}.png`), fullPage: false });
+    // A provider can return an answer with no recorded events. Exercise the actual panel in isolation.
+    const empty = BASE + 'empty-log-test';
+    await p.route(empty, route => route.fulfill({ contentType: 'text/html',
+      body: '<link rel="stylesheet" href="style.css"><button id="ask-toggle">Ask</button><aside class="ask" id="ask" hidden></aside>' }));
+    await p.goto(empty);
+    await p.evaluate(async () => {
+      const { mountAsk } = await import('./panel.mjs');
+      const llm = await import('./llm.mjs');
+      mountAsk({ llm, provider: { id: 'test', label: 'Test', available: async () => ({ ok: true }) },
+        getView: () => ({ title: 'Test', records: [{ kind: 'task', text: 'Example' }] }),
+        agent: { create: () => ({ log: [], turn: async () => ({ answer: 'Ready' }) }) } });
+    });
+    await p.click('#ask-toggle');
+    await p.check('#ask-agent');
+    await p.fill('#ask-q', 'Show the board');
+    await p.keyboard.press('Enter');
+    await p.locator('.ask-replay-btn').press('Enter');
+    check(tag, 'empty replay explains why Next is unavailable and focuses Close',
+      (await p.innerText('.ask-replay [role=status]')).includes('No steps recorded') &&
+      await p.isDisabled('.ask-replay-next') && await p.$eval('.ask-replay-close', el => el === document.activeElement));
+    await p.keyboard.press('Enter');
+    check(tag, 'empty replay closes by keyboard', await p.$eval('.ask-replay-btn', el =>
+      el === document.activeElement && el.getAttribute('aria-expanded') === 'false'));
     await p.close();
   }
   console.log('errors:', errs); await b.close(); process.exit(bad || errs.length ? 1 : 0);
