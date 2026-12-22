@@ -143,11 +143,25 @@ const isDir = (e) => e && (e.dir === true || /dir|folder|tree/i.test(String(e.ty
 
 async function listAll() {
   const out = [], seen = new Set();
-  async function walk(prefix, depth) {
-    if (depth > 12) return;
+  // An empty array is a valid result. A missing listing cannot establish
+  // a task count or tell the reader whether the selected file is still open.
+  async function entriesFor(prefix) {
     let entries;
-    try { entries = await sg.vfs.list(prefix); } catch (e) { if (prefix === '') { entries = await sg.vfs.list('/'); } else throw e; }
-    for (const e of entries || []) {
+    try { entries = await sg.vfs.list(prefix); }
+    catch (e) {
+      if (prefix !== '') throw e;
+      entries = await sg.vfs.list('/');
+    }
+    if (!Array.isArray(entries)) throw new Error('Missing vault listing');
+    for (const entry of entries) {
+      const name = entry?.path || entry?.name;
+      if (typeof name !== 'string' || !name.trim()) throw new Error('Incomplete vault entry');
+    }
+    return entries;
+  }
+  async function walk(prefix, depth, entries) {
+    if (depth > 12) return;
+    for (const e of entries ?? await entriesFor(prefix)) {
       const p = norm(e.path || (prefix ? prefix.replace(/\/?$/, '/') : '') + e.name).replace(/\/$/, '');
       // not walked: the vault's own metadata, linked vaults (subvaults/: the CRM UI itself, under Vault of Vaults) and the
       // UI's fallback copy; they are not CRM data, and a linked vault's tree is its own
@@ -158,8 +172,8 @@ async function listAll() {
   }
   // The SG/App host's sg.vfs.list(prefix) is recursive (found 1 Dec 2026 on dev.vault.sgraph.ai: every entry under the
   // prefix, full paths, folders ending in '/'): one call gives the whole tree. A host that lists one level is walked.
-  const top = await sg.vfs.list('').catch(() => sg.vfs.list('/'));
-  if ((top || []).some((e) => norm(e.path || e.name).replace(/\/$/, '').includes('/'))) {
+  const top = await entriesFor('');
+  if (top.some((e) => norm(e.path || e.name).replace(/\/$/, '').includes('/'))) {
     for (const e of top) {
       const p = norm(e.path || e.name).replace(/\/$/, '');
       if (!p || seen.has(p) || /^(\.vault|\.sg_vault|subvaults|crm-ui-fallback)(\/|$)/.test(p)) continue;
@@ -167,7 +181,7 @@ async function listAll() {
     }
     return out;
   }
-  await walk('', 0);
+  await walk('', 0, top);
   return out;
 }
 async function readSome(paths, onProgress) {
@@ -641,7 +655,10 @@ function taskPanel(countHeading) {
       const room = summary.getBoundingClientRect().top - document.getElementById('nav').offsetHeight - 8;
       if (overflow > 0 && room > 0) scrollBy(0, Math.min(overflow, room));
     });
-    // A wrapped badge can displace a count focused during the read.
+    keepCountVisible();
+  }
+  // A wrapped badge or a new notice can displace a count focused during the read.
+  function keepCountVisible() {
     const active = document.activeElement;
     if (active?.dataset?.statView && active.getBoundingClientRect().bottom > innerHeight) {
       active.scrollIntoView({ block: 'center' });
@@ -659,6 +676,8 @@ function taskPanel(countHeading) {
     // Keep the old text local to this refresh. A retry restores focus, not a baseline.
     const before = selected && !taskIssues ? RAWTEXT[selected] : null;
     refresh.disabled = true;
+    panel.querySelector('#task-selection')?.remove();
+    refresh.setAttribute('aria-describedby', 'task-status');
     list.replaceChildren();
     status.textContent = 'Reading the vault again…';
     try {
@@ -674,7 +693,16 @@ function taskPanel(countHeading) {
         restoreFocus(summary);
       } else {
         if (selected && taskIssues) next.dataset.restore = selected;
-        restoreFocus(next.querySelector('.task-head button'));
+        const retry = next.querySelector('.task-head button');
+        if (selected && !taskIssues) {
+          // The path can disappear for several reasons. Describe only what this
+          // read shows, and keep the notice out of every other task's description.
+          next.querySelector('.task-head').after(h('p', { id: 'task-selection', class: 'msg warn' },
+            'No open task at the previous location. Check the source before using a draft.'));
+          retry.setAttribute('aria-describedby', 'task-status task-selection');
+          keepCountVisible();
+        }
+        restoreFocus(retry);
       }
     } catch {
       if (!refresh.isConnected) return;
@@ -684,11 +712,7 @@ function taskPanel(countHeading) {
       status.textContent = 'Task total unavailable. The read did not finish. Refresh to try again.';
       refresh.disabled = false;
       restoreFocus(refresh);
-      // A longer error can push the focused count below a short viewport.
-      const active = document.activeElement;
-      if (active?.dataset?.statView && active.getBoundingClientRect().bottom > innerHeight) {
-        active.scrollIntoView({ block: 'center' });
-      }
+      keepCountVisible();
     }
   });
   return panel;
