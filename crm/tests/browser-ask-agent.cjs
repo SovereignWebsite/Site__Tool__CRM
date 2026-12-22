@@ -56,8 +56,18 @@ const SCRIPT = [
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
     await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent)); // S12's head line (was "Ready.")
     check(tag, 'the agent is offered, not ticked, and nothing is sent', !(await p.$eval('.ask-agent', (x) => x.hidden)) && !(await p.$eval('#ask-agent', (x) => x.checked)) && !(await p.$eval('#ask-hello', (x) => x.hidden)) && (await p.evaluate(() => window.__prompts.length)) === 0);
-    await p.click('#ask-hello');
+    check(tag, 'the send notice names both actions', (await p.textContent('#ask-status')).includes('press Ask or Say hello'));
+    check(tag, 'the greeting has a full touch target', (await p.locator('#ask-hello').boundingBox()).height >= 44);
+    await p.fill('#ask-q', 'Keep this draft');
+    await p.locator('#ask-hello').press('Enter');
     await p.waitForFunction(() => /Written by a model with tools/.test(document.querySelector('.ask-agent-turn .ask-label')?.textContent || ''));
+    check(tag, 'the notice drops the one-time action after use', !(await p.textContent('#ask-status')).includes('Say hello'));
+    check(tag, 'the greeting credits the choice', (await p.textContent('.ask-agent-turn .ask-q')) === 'You chose “Say hello”');
+    check(tag, 'focus follows the enabled lookup option', await p.$eval('#ask-agent', (x) => x.checked && x === document.activeElement));
+    check(tag, 'the draft stays in the box and out of the greeting', (await p.inputValue('#ask-q')) === 'Keep this draft' && !(await p.evaluate(() => JSON.stringify(window.__prompts))).includes('Keep this draft'));
+    await p.keyboard.press('Escape');
+    check(tag, 'Escape closes Ask and returns focus', await p.isHidden('#ask') && await p.$eval('#ask-toggle', (x) => x === document.activeElement));
+    if (await p.isHidden('#ask')) await p.locator('#ask-toggle').press('Enter');
     const steps = await p.$$eval('.ask-agent-turn .ask-steps li', (x) => x.map((e) => e.textContent));
     check(tag, 'every step is shown: model, tool, model, tool, model', steps.length === 5 && /^Tool crm_summary/.test(steps[1]) && /^Tool page_view/.test(steps[3]));
     const shown = await p.$$eval('.ask-agent-turn .ask-steps li .ask-sent pre', (x) => x.map((e) => e.textContent));
@@ -89,6 +99,10 @@ const SCRIPT = [
     check(tag, 'Confirm by keyboard keeps focus in the card, on its result line', await p.evaluate(() => document.activeElement.matches('.ask-proposal p.small') && /Copy this/.test(document.activeElement.textContent)));
     const copy = await p.textContent('.ask-proposal .ask-copy');
     check(tag, 'Confirm offers the crm.task/1 record to copy and changes nothing else', /^crm\/tasks\/org-task\d{4}\.json\n/.test(copy) && JSON.parse(copy.slice(copy.indexOf('\n') + 1)).schema === 'crm.task/1' && (await p.evaluate(() => location.hash)) === hash);
+    const prompts = await p.evaluate(() => window.__prompts.length);
+    await p.locator('#ask-latest').press('Enter');
+    check(tag, 'the shortcut skips earlier replies and focuses the latest result without another call',
+      await p.evaluate((n) => document.activeElement === document.querySelector('.ask-answers > li:last-child .ask-text') && window.__prompts.length === n, prompts));
     // Another page without an agent view: page_view gives the panel's records for it.
     const href = await p.$eval('tbody tr a[href^="#/company/"]', (a) => a.getAttribute('href'));
     await go(p, BASE + href);
