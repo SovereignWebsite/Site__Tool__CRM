@@ -115,6 +115,7 @@ nav:empty{display:none}
 .task-panel p{margin:8px 0 12px}
 .task-head button,.task-list summary{min-height:44px;font:600 15px/1.45 system-ui;cursor:pointer;padding:10px 12px}
 .task-head button{border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:var(--panel)}
+.task-list .msg:not(.warn){background:var(--chip)}
 .task-list summary{border-top:1px solid var(--line);color:var(--accent)}
 .task-panel :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .task-panel :is(summary,button){scroll-margin-block:32vh}
@@ -647,10 +648,16 @@ function taskPanel(countHeading) {
     }
   }
   // Evidence and formatting can change without a new title or timestamp.
-  function markChanged(row, summary) {
-    const note = h('p', { class: 'msg warn' },
-      'The task file changed in this copy. Check the source before using an earlier draft.');
-    summary.append(h('span', { class: 'badge warn' }, 'File changed'));
+  function showComparison(row, summary, changed) {
+    // A text match in this copy says nothing about a remote save.
+    const note = h('p', { class: changed ? 'msg warn' : 'msg' },
+      changed ? 'The task file changed in this copy. Check the source before using an earlier draft.' :
+        'Refresh checked this copy only. To verify a save, reopen the vault and compare the source file with your draft.');
+    summary.append(h('span', { class: changed ? 'badge warn' : 'badge' },
+      changed ? 'File changed' : 'Same text in this copy'));
+    // Chromium omits descriptions inside a collapsed details element.
+    row.after(h('span', { id: 'task-comparison', hidden: true }, note.textContent));
+    summary.setAttribute('aria-describedby', 'task-status task-comparison');
     summary.after(note);
     // On a short screen, reveal the note without hiding the title under the sticky menu.
     row.addEventListener('toggle', () => {
@@ -691,8 +698,8 @@ function taskPanel(countHeading) {
       const row = Array.from(next.querySelectorAll('details')).find(el => el.dataset.path === selected);
       if (row) {
         const summary = row.querySelector('summary');
-        if (typeof before === 'string' && before !== RAWTEXT[selected]) {
-          markChanged(row, summary);
+        if (typeof before === 'string' && typeof RAWTEXT[selected] === 'string') {
+          showComparison(row, summary, before !== RAWTEXT[selected]);
         }
         restoreFocus(summary);
       } else {

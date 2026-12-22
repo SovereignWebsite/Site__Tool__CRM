@@ -190,23 +190,36 @@ window.sg={app:{writable:false},vfs:{
             return row?.querySelector('.msg.warn')?.getBoundingClientRect().bottom <= innerHeight &&
               row.querySelector('summary').getBoundingClientRect().top >= document.querySelector('nav').getBoundingClientRect().bottom;
           });
-          if (width === 320) await p.setViewportSize(size);
           check((await agenda.innerText()).includes('earlier draft') && !(await agenda.innerHTML()).includes('synthetic-note'),
             `${at}: explain the change without copying custom evidence into the page`);
           await refresh('normal');
-          check(!(await agenda.innerText()).includes('File changed'), `${at}: unchanged refresh retained an old warning`);
-          await key('Check agenda');
+          const comparison = p.locator('#task-comparison');
+          check(await agenda.locator('summary').evaluate(el => el === document.activeElement &&
+            !el.parentElement.open && el.innerText.includes('Same text in this copy') &&
+            !el.innerText.includes('File changed') && el.getAttribute('aria-describedby') === 'task-status task-comparison'),
+            `${at}: matching text should replace the old warning on the focused task`);
+          check(await p.locator('.task-list summary[aria-describedby="task-status"]').count() === 1 &&
+            (await comparison.textContent()).includes('reopen the vault'), `${at}: save guidance belongs to the compared task only`);
+          await p.keyboard.press('Enter');
+          await waitFor(p, () => {
+            const row = document.querySelector('.task-list details[open]');
+            return row?.querySelector('.msg')?.getBoundingClientRect().bottom <= innerHeight &&
+              row.querySelector('summary').getBoundingClientRect().top >= document.querySelector('nav').getBoundingClientRect().bottom;
+          });
+          check((await agenda.innerText()).includes('compare the source file') && !(await agenda.innerHTML()).includes('synthetic-note'),
+            `${at}: explain how to check a save without showing evidence fields`);
+          if (width === 320) await p.setViewportSize(size);
           const list = await p.innerText('.task-list');
           check(list.includes('Confirm the review slot') && list.includes('crm/tasks/t-0043.json'), `${at}: the open task does not show its step and source`);
           const notice = p.locator('#task-selection');
           for (const mode of ['one', 'both', 'bad', 'duplicate', 'oversize', 'list error', 'no root', 'no entry', 'no folder']) {
             await refresh(mode); await verify(mode);
-            check(await notice.count() === 0 && await p.evaluate(() => !taskLoad), `${at} ${mode}: failed read should pause drafts without a selection verdict`);
+            check(await comparison.count() === 0 && await notice.count() === 0 && await p.evaluate(() => !taskLoad), `${at} ${mode}: failed read should pause drafts without a selection verdict`);
             check((await active()) === 'Refresh tasks', `${at} ${mode}: focus is "${await active()}"`);
           }
           await revise('r4');
           await refresh('normal'); await verify('normal');
-          check(!(await agenda.innerText()).includes('File changed'), `${at}: a failed read cannot supply a baseline`);
+          check(await comparison.count() === 0 && !await agenda.locator('.msg').count(), `${at}: a failed read cannot supply a baseline`);
           check((await active()) === 'Check agenda', `${at}: focus did not return to the open task ("${await active()}")`);
           check(!(await p.locator('.task-list details[open]').count()), `${at}: a task is open after refresh`);
           await p.keyboard.press('Enter');
