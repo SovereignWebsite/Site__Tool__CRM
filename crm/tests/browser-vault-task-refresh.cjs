@@ -63,6 +63,12 @@ window.sg = {
       const check = (ok, what) => { console.log(tag, what, ok ? 'ok' : 'FAIL'); if (!ok) failures.push(`${tag}: ${what}`); };
       const press = async (selector, key = 'Enter') => { await p.locator(selector).last().focus(); await p.keyboard.press(key); };
       const toggle = async () => press((await p.isHidden('#ask')) ? '#ask-toggle' : '.ask-head button');
+      const replayAll = async () => {
+        await press('.ask-replay-btn');
+        const next = p.locator('.ask-replay-next');
+        for (let i = 0; i < 20 && await next.isEnabled(); i++) await p.keyboard.press('Enter');
+        check(await p.locator('.ask-replay-close').evaluate(el => el === document.activeElement), 'keyboard reached the end of replay');
+      };
       const finished = () => p.locator('.ask-agent-turn .ask-text').last().filter({ hasText: 'Finished' }).waitFor({ state: 'attached' });
       const ask = async (delay = false) => {
         if (await p.isHidden('#ask')) await toggle();
@@ -96,8 +102,42 @@ window.sg = {
         await p.waitForSelector('#task-status');
         if (kase === 'delayed') await p.evaluate(() => { window.pause = new Promise((r) => { window.release = r; }); });
         await ask(kase === 'delayed');
+        // A second suggestion before refresh and the first one after it both use org-task0002.
+        if (kase === 'changed') {
+          await ask();
+          // Open the second answer first. Return to the first and stop at a different draft.
+          const triggers = p.locator('.ask-replay-btn');
+          for (const index of [1, 0]) {
+            await triggers.nth(index).press('Enter');
+            await p.keyboard.press('Tab');
+            await p.keyboard.press('Enter');
+            if (index === 1) await p.keyboard.press('Enter');
+          }
+        }
+        if (kase === 'one') {
+          await press('.ask-proposal button.quiet');
+          await replayAll();
+          await p.fill('#ask-q', 'Keep this question');
+          check(await p.isHidden('#ask-review-expiry'), 'a current draft needs no review shortcut');
+          const step = await p.locator('.ask-replay .ask-task-step').innerText();
+          check(step.includes('Turn 1') && !/waits for you|Source expired/.test(step), 'a dismissed task is history');
+        }
         if (kase === 'held' || kase === 'interrupted') await p.evaluate(() => { window.gate = new Promise((r) => { window.resume = r; }); });
         await refresh(kase === 'interrupted' ? 'held' : (kase === 'delayed' || kase === 'recover') ? 'changed' : kase);
+        if (kase === 'changed') {
+          await toggle();
+          const replays = p.locator('.ask-replay');
+          const target = replays.first().locator('.ask-task-step');
+          const number = await target.evaluate(el => el.value);
+          check(await replays.last().locator('.ask-task-step').count() === 2 &&
+            await p.innerText('#ask-review-expiry') === `Review step ${number}`, 'review follows the last replay advanced, even after a successful refresh');
+          await p.keyboard.press('Shift+Tab');
+          await p.keyboard.press('Enter');
+          check(await target.locator('.ask-earlier').evaluate(el => el === document.activeElement),
+            'focus returns to the matching draft in the first answer');
+          await press('.ask-replay-close');
+          await press('.ask-replay-close');
+        }
         if (kase === 'delayed') {
           await p.evaluate(() => window.release());
           await toggle();
@@ -108,6 +148,27 @@ window.sg = {
           const ok = (await cards.count()) > 0 && (await cards.last().innerText()).includes('org-task0002.json');
           check(ok, 'after a good read, the new proposal takes the next free ID');
           if (ok) {
+            if (kase === 'changed') {
+              await press('.ask-replay-btn');
+              await p.keyboard.press('Tab');
+              const steps = p.locator('.ask-replay .ask-task-step');
+              for (let i = 1; i <= 3; i++) {
+                await p.keyboard.press('Enter');
+                check(await steps.count() === i && (await p.innerText('.ask-replay [role=status]')).includes(`Task draft ${i} of 3`),
+                  `jump reaches task draft ${i} in order`);
+              }
+              check(await p.isDisabled('.ask-replay-draft') && await p.$eval('.ask-replay-next', el => el === document.activeElement),
+                'the next step remains reachable after the final task draft');
+              const previous = await steps.nth(1).evaluate(el => [...el.parentElement.children].indexOf(el) + 1);
+              const warning = steps.last().locator('.ask-reused-path');
+              check(await steps.count() === 3 && await steps.locator('.ask-reused-path').count() === 1 &&
+                (await warning.innerText()).includes(`Step ${previous} suggested the same path`),
+                'only the later suggestion points back to the earlier step');
+              check(await steps.filter({ hasText: 'Suggested ID org-task0002' }).count() === 2 &&
+                await steps.nth(1).locator('.ask-earlier').count() === 1 && await steps.last().locator('.ask-earlier').count() === 0,
+                'expiry belongs to the read even when the path repeats');
+              await press('.ask-replay-close');
+            }
             await confirm();
             await refresh('one');
             check((await copies.count()) === 0, 'the copy text goes when the tasks are read again');
@@ -120,6 +181,28 @@ window.sg = {
             await p.evaluate(() => window.resume());
           }
           await toggle();
+          if (kase === 'one') {
+            const review = p.locator('#ask-review-expiry');
+            const row = p.locator('.ask-replay .ask-task-step');
+            const number = await row.evaluate(el => el.value);
+            check(await p.locator('#ask-q').evaluate(el => el === document.activeElement &&
+              el.getAttribute('aria-describedby') === 'ask-expiry-warning' && el.value === 'Keep this question') &&
+              await p.innerText('#ask-expiry-warning') === 'Draft source expired.' &&
+              await review.innerText() === `Review step ${number}`, 'reopening describes the expired step without losing the question');
+            await p.keyboard.press('Shift+Tab');
+            check(await review.evaluate(el => el === document.activeElement && el.offsetHeight >= 44 &&
+              getComputedStyle(el).outlineStyle !== 'none'), 'Shift+Tab reaches the review shortcut with visible focus');
+            await p.keyboard.press('Enter');
+            check(await row.locator('.ask-earlier').evaluate(el => el === document.activeElement &&
+              el.textContent.includes('check for a saved copy')) && await review.isHidden() &&
+              !await p.locator('#ask-q').getAttribute('aria-describedby'), 'review focuses the save check and clears the reminder');
+            const notes = await p.locator('.ask-task-step').allTextContents();
+            check(notes.length === 2 && notes.every(s => s.includes('Source expired')), 'the original and open replay both show expiry after a failed read');
+            await press('.ask-replay-close');
+            await replayAll();
+            check((await p.locator('.ask-replay .ask-task-step').innerText()).includes('Source expired'), 'a new replay also shows expiry');
+            await press('.ask-replay-close');
+          }
           if (await p.locator('.ask-confirm:enabled').count()) await press('.ask-confirm:enabled');
           await ask();
           const ok = (await copies.count()) === 0 && (await cards.count()) === 1 && (await p.locator('.ask-confirm:enabled').count()) === 0;

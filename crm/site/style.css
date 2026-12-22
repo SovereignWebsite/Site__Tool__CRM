@@ -486,6 +486,11 @@ body.drawer-push main, body.drawer-push .bar, body.drawer-push .foot, body.drawe
 .ask-label { margin: 0 0 4px; }
 .ask .ok { color: var(--accent); }
 .ask-voice select { font: inherit; max-width: 100%; }
+.ask-agent-turn .ask-buttons { flex-wrap: wrap; }
+.ask-replay { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 6px; overflow-wrap: anywhere; }
+.ask-expiry:not([hidden]) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
+#ask-review-expiry, .ask-agent-turn > .ask-buttons button, .ask-replay button { min-height: 44px; }
+.ask-replay .ask-buttons { padding-block: 8px; }
 .ask [hidden] { display: none !important; }
 .send-key { display: flex; flex-wrap: wrap; gap: 8px; } .send-key a.button { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 8px; border: 2px solid var(--accent); background: var(--accent); color: var(--bg); text-decoration: none; font-weight: 600; } .send-key a.button.quiet { background: transparent; color: var(--accent); }
 .welcome { border: 2px solid var(--accent); border-radius: 12px; padding: 10px 16px; margin: 4px 0 16px; background: var(--accent-soft); } .welcome p { margin: 6px 0; } .welcome-ways { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .welcome-ways a.button { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 8px; background: var(--accent); color: var(--bg); text-decoration: none; font-weight: 700; }

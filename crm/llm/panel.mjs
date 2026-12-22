@@ -255,7 +255,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       label.textContent = `Written by a model with tools: ${models.join(', ') || 'unknown model'} via ${provider.label}, ${when}, ${calls} model call${calls === 1 ? '' : 's'}, ${formatCost(cost)}`;
       item.append(el('div', { class: 'ask-buttons' },
         el('button', { type: 'button', class: 'quiet small', onclick: () => speak(r.answer) }, 'Read aloud'),
-        el('button', { type: 'button', class: 'quiet small ask-replay-btn', onclick: () => replay(item) }, 'Replay'),
+        el('button', { type: 'button', class: 'quiet small ask-replay-btn', 'aria-expanded': 'false', onclick: () => replay(item) }, 'Replay session'),
         el('button', { type: 'button', class: 'quiet small ask-export-btn', onclick: () => exportLog(item) }, 'Export the log')));
     } catch (e) {
       text.textContent = e.name === 'AbortError' || e.code === 'EABORT' ? 'Stopped.' : e.code === 'ECONSENT' ? 'Not sent: you declined the host\'s consent prompt.' : 'No answer: ' + e.message;
@@ -268,9 +268,102 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
       total.textContent = line;
     }
   }
+  // A task read can expire while Ask is closed. Offer one way back to the
+  // affected evidence, even when several open replays show the same draft.
+  const warning = el('strong', { id: 'ask-expiry-warning' }, 'Draft source expired.');
+  const review = el('button', { type: 'button', class: 'quiet', id: 'ask-review-expiry' });
+  const reminder = el('div', { class: 'ask-expiry small', hidden: true }, warning, review);
+  panel.querySelector('.ask-form').before(reminder);
+  let reviewNote = null;
+  let advanceCount = 0;
+  function clearDescription() {
+    if (q.getAttribute('aria-describedby') === warning.id) q.removeAttribute('aria-describedby');
+  }
+  q.addEventListener('blur', clearDescription);
+  function clearReview() {
+    clearDescription();
+    reminder.hidden = true;
+    reviewNote = null;
+  }
+  function offerReview(key) {
+    if (!panel.hidden) return;
+    // Dev round 77: prefer navigation order over the order of answer cards.
+    // Within each replay only the last revealed draft from this read qualifies.
+    let latest = 0;
+    for (const box of answers.querySelectorAll('.ask-replay')) {
+      const order = Number(box.dataset.lastAdvance);
+      if (!(order > latest)) continue;
+      const notes = box.querySelectorAll(`.ask-task-step [data-task-read="${key}"]`);
+      if (!notes.length) continue;
+      reviewNote = notes[notes.length - 1];
+      latest = order;
+    }
+    if (!latest) return;
+    review.textContent = `Review step ${reviewNote.closest('li').value}`;
+    reminder.hidden = false;
+    // Describe the problem once on reentry. The adjacent button names the action.
+    q.setAttribute('aria-describedby', warning.id);
+  }
+  review.addEventListener('click', () => {
+    if (!reviewNote) return;
+    const note = reviewNote;
+    clearReview();
+    note.tabIndex = -1;
+    note.focus();
+    note.scrollIntoView({ block: 'center' });
+  });
+
+  // A suggestion can appear in several replays. Watch each task read once, without
+  // retaining closed replays or tying the source to a potentially reused task ID.
+  const taskReads = new WeakMap();
+  let readNumber = 0;
+  function taskStep(e) {
+    const heading = el('strong', {}, `Turn ${e.turn} · Task draft suggested`);
+    const note = el('p', { class: 'small' }, 'Check the task list to verify a save.');
+    const signal = agent.proposalSignal?.(e.proposal);
+    function markExpired(line) {
+      line.classList.add('ask-earlier');
+      line.textContent = 'Source expired. Refresh tasks and check for a saved copy before asking again.';
+    }
+    if (signal?.aborted) markExpired(note);
+    else if (signal) {
+      if (!taskReads.has(signal)) {
+        const key = String(++readNumber);
+        taskReads.set(signal, key);
+        signal.addEventListener('abort', () => {
+          for (const line of answers.querySelectorAll(`[data-task-read="${key}"]`)) markExpired(line);
+          offerReview(key);
+        }, { once: true });
+      }
+      note.setAttribute('data-task-read', taskReads.get(signal));
+    }
+    // Match only earlier suggestions in this session. A shared path says nothing
+    // about which read expired, which draft was reviewed or whether either was saved.
+    const log = agentInstance.log;
+    const index = log.indexOf(e);
+    const { path, after } = e.proposal;
+    const row = el('li', { class: 'ask-task-step' }, heading, ` by ${e.tool}${e.why ? ' · ' + e.why : ''}`);
+    if (index >= 0) {
+      const id = after?.id ? ` · Suggested ID ${after.id}` : '';
+      row.append(el('p', { class: 'small' }, `Step ${index + 1}${id}`));
+      const earlier = log.slice(0, index).findLastIndex(event =>
+        path && event.type === 'proposal' && event.proposal?.kind === 'task' && event.proposal.path === path);
+      if (earlier >= 0) {
+        row.append(el('p', { class: 'small ask-reused-path' },
+          el('strong', {}, `Step ${earlier + 1} suggested the same path. `),
+          'Compare the drafts before saving.'));
+      }
+    }
+    row.append(note);
+    return row;
+  }
   // One step, in words; a tool's step also holds the exact text that went back to the model, folded (show what is sent).
   function stepItem(e) {
-    const li = el('li', {}, (agent.describe || ((x) => x.type))(e));
+    const li = e.type === 'proposal' && e.proposal?.kind === 'task'
+      ? taskStep(e) : el('li', {}, (agent.describe || ((x) => x.type))(e));
+    // The live list omits questions and answers. Keep its markers aligned with the full replay.
+    const index = agentInstance.log.indexOf(e);
+    if (index >= 0) li.value = index + 1;
     if (e.type === 'tool' && typeof e.result === 'string') li.append(el('details', { class: 'ask-sent' }, el('summary', {}, 'What went to the model'), el('pre', { class: 'ask-context' }, e.result)));
     return li;
   }
@@ -328,13 +421,60 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   // Replay: the session's log again, one step per press, calling nothing.
   function replay(item) {
-    const log = agentInstance ? agentInstance.log.slice() : [];
+    const trigger = item.querySelector('.ask-replay-btn');
+    const open = item.querySelector('.ask-replay');
+    if (open) {
+      if (open.contains(reviewNote)) clearReview();
+      open.remove();
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+      trigger.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    // All answer buttons share one session. Freeze its steps at open, even if a turn is still running.
+    const log = agentInstance?.log?.slice() ?? [];
+    const questions = log.filter(event => event.type === 'question').length;
     let i = 0;
     const list = el('ol', { class: 'ask-steps small' });
+    const progress = el('p', { class: 'small', role: 'status' }, log.length
+      ? `${log.length} ${log.length === 1 ? 'step' : 'steps'} in this session.`
+      : 'No steps recorded yet.');
     const next = el('button', { type: 'button', class: 'quiet small ask-replay-next' }, 'Next step');
-    const box = el('div', { class: 'ask-replay' }, el('p', { class: 'small' }, `Replay of this session: ${log.length} steps. Nothing is sent.`), list, next);
-    next.addEventListener('click', () => { if (i < log.length) list.append(stepItem(log[i++])); if (i >= log.length) { next.disabled = true; next.textContent = 'End of the log'; } });
+    const closeReplay = el('button', { type: 'button', class: 'quiet small ask-replay-close', onclick: () => replay(item) }, 'Close replay');
+    const drafts = log.flatMap((event, index) =>
+      event.type === 'proposal' && event.proposal?.kind === 'task' ? [index] : []);
+    const jump = drafts.length ? el('button', { type: 'button', class: 'quiet small ask-replay-draft' }, 'Next task draft') : null;
+    const controls = el('div', { class: 'ask-buttons' }, next, jump, closeReplay);
+    const box = el('div', { class: 'ask-replay' },
+      log.length ? el('p', { class: 'small' },
+        `This replay covers the whole session up to the moment you opened it (${questions} ${questions === 1 ? 'question' : 'questions'}). Replay sends nothing and makes no changes.`) : null,
+      log.length ? list : null, progress, controls);
+    next.disabled = log.length === 0;
+    // Reveal intervening steps in order under their original numbers. Replay never runs a tool.
+    function advance(target) {
+      if (target == null || target < i || target >= log.length) return;
+      while (i <= target) list.append(stepItem(log[i++]));
+      box.dataset.lastAdvance = String(++advanceCount);
+      const last = i === log.length;
+      const draft = drafts.indexOf(target);
+      const position = draft < 0 ? '' : ` · Task draft ${draft + 1} of ${drafts.length}`;
+      progress.textContent = `Step ${i} of ${log.length}${position}` + (last ? ' · End of the log' : '');
+      // Move focus before disabling the active button so Escape stays in the drawer.
+      const active = doc.activeElement;
+      if (last && (active === next || active === jump)) closeReplay.focus();
+      if (jump && i > drafts.at(-1)) {
+        if (!last && active === jump) next.focus();
+        jump.disabled = true;
+      }
+      next.disabled = last;
+      controls.scrollIntoView({ block: 'nearest' });
+    }
+    next.addEventListener('click', () => advance(i));
+    jump?.addEventListener('click', () => advance(drafts.find(index => index >= i)));
     item.append(box);
+    trigger.setAttribute('aria-expanded', 'true');
+    (log.length ? next : closeReplay).focus();
+    controls.scrollIntoView({ block: 'nearest' });
   }
   // Export: the log as JSON (crm.agent-log/1), to copy into a board item or a bug report. Stays in the page.
   function exportLog(item) {
