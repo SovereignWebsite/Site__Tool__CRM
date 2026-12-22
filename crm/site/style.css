@@ -488,6 +488,7 @@ body.drawer-push main, body.drawer-push .bar, body.drawer-push .foot, body.drawe
 .ask-voice select { font: inherit; max-width: 100%; }
 .ask-agent-turn .ask-buttons { flex-wrap: wrap; }
 .ask-replay { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 6px; overflow-wrap: anywhere; }
+.ask-expiry:not([hidden]) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
 #ask-review-expiry, .ask-agent-turn > .ask-buttons button, .ask-replay button { min-height: 44px; }
 .ask-replay .ask-buttons { padding-block: 8px; }
 .ask [hidden] { display: none !important; }

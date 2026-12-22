@@ -270,26 +270,39 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
   }
   // A task read can expire while Ask is closed. Offer one way back to the
   // affected evidence, even when several open replays show the same draft.
-  const review = el('button', { type: 'button', class: 'quiet', id: 'ask-review-expiry', hidden: true });
-  panel.querySelector('.ask-form').before(review);
+  const warning = el('strong', { id: 'ask-expiry-warning' }, 'Draft source expired.');
+  const review = el('button', { type: 'button', class: 'quiet', id: 'ask-review-expiry' });
+  const reminder = el('div', { class: 'ask-expiry small', hidden: true }, warning, review);
+  panel.querySelector('.ask-form').before(reminder);
   let reviewNote = null;
+  let advanceCount = 0;
   function clearDescription() {
-    if (q.getAttribute('aria-describedby') === review.id) q.removeAttribute('aria-describedby');
+    if (q.getAttribute('aria-describedby') === warning.id) q.removeAttribute('aria-describedby');
   }
   q.addEventListener('blur', clearDescription);
   function clearReview() {
     clearDescription();
-    review.hidden = true;
+    reminder.hidden = true;
     reviewNote = null;
   }
   function offerReview(key) {
     if (!panel.hidden) return;
-    const notes = answers.querySelectorAll(`.ask-replay .ask-task-step [data-task-read="${key}"]`);
-    if (!notes.length) return;
-    reviewNote = notes[notes.length - 1];
-    review.textContent = `Draft source expired. Review step ${reviewNote.closest('li').value}`;
-    review.hidden = false;
-    q.setAttribute('aria-describedby', review.id);
+    // Dev round 77: prefer navigation order over the order of answer cards.
+    // Within each replay only the last revealed draft from this read qualifies.
+    let latest = 0;
+    for (const box of answers.querySelectorAll('.ask-replay')) {
+      const order = Number(box.dataset.lastAdvance);
+      if (!(order > latest)) continue;
+      const notes = box.querySelectorAll(`.ask-task-step [data-task-read="${key}"]`);
+      if (!notes.length) continue;
+      reviewNote = notes[notes.length - 1];
+      latest = order;
+    }
+    if (!latest) return;
+    review.textContent = `Review step ${reviewNote.closest('li').value}`;
+    reminder.hidden = false;
+    // Describe the problem once on reentry. The adjacent button names the action.
+    q.setAttribute('aria-describedby', warning.id);
   }
   review.addEventListener('click', () => {
     if (!reviewNote) return;
@@ -441,6 +454,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     function advance(target) {
       if (target == null || target < i || target >= log.length) return;
       while (i <= target) list.append(stepItem(log[i++]));
+      box.dataset.lastAdvance = String(++advanceCount);
       const last = i === log.length;
       const draft = drafts.indexOf(target);
       const position = draft < 0 ? '' : ` · Task draft ${draft + 1} of ${drafts.length}`;

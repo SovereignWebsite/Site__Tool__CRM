@@ -103,7 +103,17 @@ window.sg = {
         if (kase === 'delayed') await p.evaluate(() => { window.pause = new Promise((r) => { window.release = r; }); });
         await ask(kase === 'delayed');
         // A second suggestion before refresh and the first one after it both use org-task0002.
-        if (kase === 'changed') await ask();
+        if (kase === 'changed') {
+          await ask();
+          // Open the second answer first. Return to the first and stop at a different draft.
+          const triggers = p.locator('.ask-replay-btn');
+          for (const index of [1, 0]) {
+            await triggers.nth(index).press('Enter');
+            await p.keyboard.press('Tab');
+            await p.keyboard.press('Enter');
+            if (index === 1) await p.keyboard.press('Enter');
+          }
+        }
         if (kase === 'one') {
           await press('.ask-proposal button.quiet');
           await replayAll();
@@ -114,6 +124,20 @@ window.sg = {
         }
         if (kase === 'held' || kase === 'interrupted') await p.evaluate(() => { window.gate = new Promise((r) => { window.resume = r; }); });
         await refresh(kase === 'interrupted' ? 'held' : (kase === 'delayed' || kase === 'recover') ? 'changed' : kase);
+        if (kase === 'changed') {
+          await toggle();
+          const replays = p.locator('.ask-replay');
+          const target = replays.first().locator('.ask-task-step');
+          const number = await target.evaluate(el => el.value);
+          check(await replays.last().locator('.ask-task-step').count() === 2 &&
+            await p.innerText('#ask-review-expiry') === `Review step ${number}`, 'review follows the last replay advanced, even after a successful refresh');
+          await p.keyboard.press('Shift+Tab');
+          await p.keyboard.press('Enter');
+          check(await target.locator('.ask-earlier').evaluate(el => el === document.activeElement),
+            'focus returns to the matching draft in the first answer');
+          await press('.ask-replay-close');
+          await press('.ask-replay-close');
+        }
         if (kase === 'delayed') {
           await p.evaluate(() => window.release());
           await toggle();
@@ -162,8 +186,9 @@ window.sg = {
             const row = p.locator('.ask-replay .ask-task-step');
             const number = await row.evaluate(el => el.value);
             check(await p.locator('#ask-q').evaluate(el => el === document.activeElement &&
-              el.getAttribute('aria-describedby') === 'ask-review-expiry' && el.value === 'Keep this question') &&
-              await review.innerText() === `Draft source expired. Review step ${number}`, 'reopening describes the expired step without losing the question');
+              el.getAttribute('aria-describedby') === 'ask-expiry-warning' && el.value === 'Keep this question') &&
+              await p.innerText('#ask-expiry-warning') === 'Draft source expired.' &&
+              await review.innerText() === `Review step ${number}`, 'reopening describes the expired step without losing the question');
             await p.keyboard.press('Shift+Tab');
             check(await review.evaluate(el => el === document.activeElement && el.offsetHeight >= 44 &&
               getComputedStyle(el).outlineStyle !== 'none'), 'Shift+Tab reaches the review shortcut with visible focus');
