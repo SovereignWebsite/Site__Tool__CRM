@@ -131,6 +131,34 @@ window.sg={app:{writable:false},vfs:{
             }), `${at}: count ${index} obscured on ${forward ? 'Tab' : 'Shift+Tab'}`);
           }
           if (width === 320) await p.setViewportSize(size);
+          // A revision can change without changing any field shown in the task.
+          const revise = revision => p.evaluate(value => {
+            const path = 'crm/tasks/t-0043.json';
+            const task = JSON.parse(window.files[path]);
+            task.x_evidence = { source: 'synthetic-note', revision: value };
+            window.files[path] = JSON.stringify(task);
+          }, revision);
+          if (width === 320) await p.setViewportSize({ width, height: 568 });
+          await revise('r2');
+          await refresh('normal');
+          await key('Check agenda');
+          await revise('r3');
+          await refresh('normal');
+          const agenda = p.locator('.task-list details[data-path="crm/tasks/t-0043.json"]');
+          check(await agenda.locator('summary').evaluate(el => el === document.activeElement &&
+            el.innerText.includes('File changed') && !el.parentElement.open),
+            `${at}: changed file should be identified on the focused, collapsed task`);
+          await p.keyboard.press('Enter');
+          await waitFor(p, () => {
+            const row = document.querySelector('.task-list details[open]');
+            return row?.querySelector('.msg.warn')?.getBoundingClientRect().bottom <= innerHeight &&
+              row.querySelector('summary').getBoundingClientRect().top >= document.querySelector('nav').getBoundingClientRect().bottom;
+          });
+          if (width === 320) await p.setViewportSize(size);
+          check((await agenda.innerText()).includes('earlier draft') && !(await agenda.innerHTML()).includes('synthetic-note'),
+            `${at}: explain the change without copying custom evidence into the page`);
+          await refresh('normal');
+          check(!(await agenda.innerText()).includes('File changed'), `${at}: unchanged refresh retained an old warning`);
           await key('Check agenda');
           const list = await p.innerText('.task-list');
           check(list.includes('Confirm the review slot') && list.includes('crm/tasks/t-0043.json'), `${at}: the open task does not show its step and source`);
@@ -138,7 +166,9 @@ window.sg={app:{writable:false},vfs:{
             await refresh(mode); await verify(mode);
             check((await active()) === 'Refresh tasks', `${at} ${mode}: focus is "${await active()}"`);
           }
+          await revise('r4');
           await refresh('normal'); await verify('normal');
+          check(!(await agenda.innerText()).includes('File changed'), `${at}: a failed read cannot supply a baseline`);
           check((await active()) === 'Check agenda', `${at}: focus did not return to the open task ("${await active()}")`);
           check(!(await p.locator('.task-list details[open]').count()), `${at}: a task is open after refresh`);
           await p.keyboard.press('Enter');

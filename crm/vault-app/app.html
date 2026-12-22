@@ -628,6 +628,25 @@ function taskPanel(countHeading) {
       list.append(row);
     }
   }
+  // Evidence and formatting can change without a new title or timestamp.
+  function markChanged(row, summary) {
+    const note = h('p', { class: 'msg warn' },
+      'The task file changed in this copy. Check the source before using an earlier draft.');
+    summary.append(h('span', { class: 'badge warn' }, 'File changed'));
+    summary.after(note);
+    // On a short screen, reveal the note without hiding the title under the sticky menu.
+    row.addEventListener('toggle', () => {
+      if (!row.open || document.activeElement !== summary) return;
+      const overflow = note.getBoundingClientRect().bottom + 8 - innerHeight;
+      const room = summary.getBoundingClientRect().top - document.getElementById('nav').offsetHeight - 8;
+      if (overflow > 0 && room > 0) scrollBy(0, Math.min(overflow, room));
+    });
+    // A wrapped badge can displace a count focused during the read.
+    const active = document.activeElement;
+    if (active?.dataset?.statView && active.getBoundingClientRect().bottom > innerHeight) {
+      active.scrollIntoView({ block: 'center' });
+    }
+  }
   // Disabling Refresh usually leaves focus on the document. If the reader
   // has since moved to Ask or another control, leave their focus there.
   function restoreFocus(target) {
@@ -636,6 +655,9 @@ function taskPanel(countHeading) {
   }
   refresh.addEventListener('click', async () => {
     const selected = list.querySelector('details[open]')?.dataset.path || panel.dataset.restore;
+    // Compare the open file only, across two complete reads of the same path.
+    // Keep the old text local to this refresh. A retry restores focus, not a baseline.
+    const before = selected && !taskIssues ? RAWTEXT[selected] : null;
     refresh.disabled = true;
     list.replaceChildren();
     status.textContent = 'Reading the vault again…';
@@ -644,8 +666,13 @@ function taskPanel(countHeading) {
       const next = document.querySelector('.task-panel');
       if (!next) return;
       const row = Array.from(next.querySelectorAll('details')).find(el => el.dataset.path === selected);
-      if (row) restoreFocus(row.querySelector('summary'));
-      else {
+      if (row) {
+        const summary = row.querySelector('summary');
+        if (typeof before === 'string' && before !== RAWTEXT[selected]) {
+          markChanged(row, summary);
+        }
+        restoreFocus(summary);
+      } else {
         if (selected && taskIssues) next.dataset.restore = selected;
         restoreFocus(next.querySelector('.task-head button'));
       }
