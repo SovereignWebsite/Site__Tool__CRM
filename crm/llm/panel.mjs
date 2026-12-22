@@ -80,7 +80,13 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     if (doc.activeElement === go) focusQuestion();
     go.disabled = hello.disabled = true;
     stop.hidden = false;
-    waiting.append(el('p', {}, 'Waiting for a reply. You can edit your next question.'));
+    const message = el('p', {}, 'Waiting for a reply. You can edit your next question.');
+    waiting.append(message);
+    // An abort signal requests a stop. The provider can still be finishing the call.
+    controller.signal.addEventListener('abort', () => {
+      message.textContent = 'Stop requested. You can edit your draft while this request finishes.';
+      if (doc.activeElement === stop) focusQuestion();
+    }, { once: true });
   }
   function finishRequest() {
     controller = null;
@@ -211,7 +217,7 @@ export function mountAsk({ llm, provider, getView, noModelHint = '', usage = nul
     hello.disabled = !!controller;
     latest.hidden = !!controller || !answers.lastElementChild;
     hello.hidden = !(agent?.greet && state?.ok && !blocked && !greeted);
-    if (state?.ok) updateReadyNotice();
+    if (state?.ok && !controller) updateReadyNotice();
     go.textContent = state?.ok || !loaded().length ? 'Ask' : on.length === 1 ? `Search ${on[0].def.noun}` : on.length > 1 ? 'Search the site\'s data' : 'Search';
     return { view };
   }

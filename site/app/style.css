@@ -477,14 +477,12 @@ body.drawer-push main, body.drawer-push .bar, body.drawer-push .foot, body.drawe
 .ask-buttons { display: flex; gap: 8px; margin-top: 6px; }
 .ask-row { display: flex; gap: 8px; align-items: flex-end; } /* D1c: Send beside the box, on the drawer's first screen */
 .ask-row textarea { flex: 1 1 auto; min-width: 0; }
-#ask-hello, #ask-latest { min-height: 44px; margin-top: 8px; }
-#ask-latest { margin-right: 8px; }
 .ask-row .ask-buttons { margin-top: 0; flex-direction: column; }
 .ask-why summary { cursor: pointer; }
 .ask-answers { list-style: none; padding: 0; }
 .ask-answers li { border-top: 1px solid var(--line); padding: 8px 0; }
 .ask-q { font-weight: 600; margin: 0 0 4px; }
-.ask-text { white-space: pre-wrap; margin: 0 0 4px; scroll-margin-top: 12px; overflow-wrap: anywhere; }
+.ask-text { white-space: pre-wrap; margin: 0 0 4px; }
 .ask-label { margin: 0 0 4px; }
 .ask .ok { color: var(--accent); }
 .ask-voice select { font: inherit; max-width: 100%; }

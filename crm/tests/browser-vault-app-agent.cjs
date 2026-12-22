@@ -128,9 +128,20 @@ function mockVault(opts) {
     check(first, 'waiting is explained beside the draft', (await p.innerText('.ask-form')).includes('Waiting for a reply'));
     await p.keyboard.press('Enter');
     await p.locator('.ask-form').evaluate((form) => form.requestSubmit());
+    if (first === 'ask-go') {
+      await p.locator('#ask-stop').press('Enter');
+      check(first, 'Stop returns focus to the draft', await p.$eval('#ask-q', q => document.activeElement === q));
+      await p.keyboard.press('Escape');
+      await p.locator('#ask-toggle').press('Enter');
+      const message = await p.innerText('.ask-form');
+      check(first, 'reopening preserves the stop request while sending is locked',
+        message.includes('Stop requested') && !message.includes('Waiting for a reply') && await p.isDisabled('#ask-go'));
+      await p.keyboard.press('Enter');
+    }
     await p.locator('#ask-stop').focus();
     await p.evaluate(() => window.__llm.release());
     await p.waitForSelector('#ask-stop', { state: 'hidden' });
+    check(first, 'the stop notice clears after settlement', !(await p.innerText('.ask-form')).includes('Stop requested'));
     check(first, 'one request, next draft intact', (await p.evaluate(() => window.__llm.calls.length)) === 1 && (await p.inputValue('#ask-q')) === 'Next question');
     check(first, 'focus returns from Stop and sending resumes', await p.$eval('#ask-q', (q) => document.activeElement === q) && await p.isEnabled('#ask-go'));
     await p.keyboard.press('Tab'); // Ask
