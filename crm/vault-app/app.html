@@ -97,6 +97,10 @@ header{position:relative}
 .ask-export{max-height:200px}
 /* ---------- end of the Ask panel's CSS ---------- */
 .task-panel{overflow-wrap:anywhere}
+.vault-recovery{max-width:36rem;margin:6vh auto}
+.vault-recovery button[aria-disabled]{cursor:progress;color:var(--mute);border-color:var(--line)}
+.ask-toggle:disabled{visibility:hidden}
+nav:empty{display:none}
 .task-index{display:flex;align-items:center;justify-content:space-between;gap:0 16px;flex-wrap:wrap}
 .task-index p{flex:1 1 16rem}
 .task-index .link{min-height:44px;font-size:14px}
@@ -890,13 +894,19 @@ function pauseTasks() {
   taskIssues = -1;
   updateTaskNotice();
 }
+// An interrupted vault read must never mount a demo or skip task validation.
+function requireVault() {
+  if (!hasSg()) throw new Error('Vault disconnected');
+}
 async function start(trigger) {
   // Invalidate on intent, even if the next list fails or navigation interrupts it.
   pauseTasks();
   let files, listing;
-  if (hasSg()) {
+  if (openedInVault) {
+    requireVault();
     if (!trigger) setSub('Listing the vault…');
     listing = await listAll();
+    requireVault();
     const paths = listing.filter((f) => wanted(f.path) && !(f.size != null && f.size > 5 * 1024 * 1024)).map((f) => f.path);
     if (!trigger) setSub(`Reading ${paths.length} records…`);
     files = await readSome(paths, (d, n) => !trigger && setSub(`Reading records… ${d} of ${n}`));
@@ -906,6 +916,7 @@ async function start(trigger) {
     listing = Object.keys(files).map((path) => ({ path, size: files[path].length }));
   }
   if (trigger && !trigger.isConnected) return false;
+  if (openedInVault) requireVault();
   let issues = hasSg() ? taskReadIssues(listing, files) : 0;
   const records = Object.entries(files).filter(([path, t]) => t != null && !taskAttachment(path));
   const withoutTasks = () => CRM.readVault(Object.fromEntries(records.filter(([path]) => !taskFile(path))));
@@ -1040,7 +1051,42 @@ const AGENT_TOOLS = (() => {
   });
 })();
 // ---------- end of the Ask panel ----------
-start().catch((e) => { document.getElementById('main').replaceChildren(h('div', { class: 'msg bad' }, 'Could not read the vault: ' + (e && e.message || e))); setSub(''); ready(); });
+// The first read has no Overview or Refresh control yet. Report only what
+// the reader can act on. The host's exception can include private paths.
+const askToggle = document.getElementById('ask-toggle');
+askToggle.disabled = true;
+const openedInVault = !!hasSg();
+start().then(() => { askToggle.disabled = false; }).catch(() => {
+  pauseTasks();
+  setSub('');
+  const box = h('section', { class: 'card task-panel vault-recovery', 'aria-labelledby': 'read-heading' },
+    h('h2', { id: 'read-heading' }, 'Could not read the vault'));
+  document.getElementById('main').replaceChildren(box);
+  if (openedInVault) {
+    const message = 'Check your connection to the vault and try again. Records and Ask are unavailable until the read finishes.';
+    const status = h('p', { id: 'vault-read-status', role: 'status' }, message);
+    const retry = h('button', { type: 'button', 'aria-describedby': status.id }, 'Retry vault read');
+    box.append(status, h('div', { class: 'task-head' }, retry));
+    retry.addEventListener('click', async () => {
+      // Keep keyboard focus on Retry while a single read is in progress.
+      if (retry.hasAttribute('aria-disabled')) return;
+      retry.setAttribute('aria-disabled', 'true');
+      status.textContent = 'Reading the vault again…';
+      try {
+        if (await start(retry) === false) return;
+        askToggle.disabled = false;
+        if (document.activeElement === document.body) document.querySelector('.task-head button')?.focus();
+      } catch {
+        pauseTasks();
+        status.textContent = 'The read failed again. Check that the vault opens in SG/Vault, then retry.';
+        retry.removeAttribute('aria-disabled');
+      }
+    });
+  } else {
+    box.append(h('p', {}, 'Reopen the demo to try again.'));
+  }
+  ready();
+});
 </script>
 </body>
 </html>

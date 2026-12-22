@@ -64,7 +64,7 @@ window.sg={app:{writable:false},vfs:{
 (async () => {
   const b = await chromium.launch();
   for (const width of [390, 1366, 320]) {
-    for (const initial of ['normal', 'one', 'both', 'empty', 'nested']) {
+    for (const initial of ['normal', 'one', 'both', 'empty', 'nested', 'list error']) {
       const ctx = await b.newContext({ viewport: { width, height: width < 600 ? 844 : 900 } }), p = await ctx.newPage(), at = `${width} ${initial}`, pageErrors = [];
       p.setDefaultTimeout(4000);
       p.on('pageerror', (e) => pageErrors.push(e.message));
@@ -98,8 +98,37 @@ window.sg={app:{writable:false},vfs:{
         check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at} ${mode}: sideways scroll`);
       };
       try {
-        await status.waitFor();
-        await verify(initial);
+        if (initial === 'list error') {
+          const retry = p.getByRole('button', { name: 'Retry vault read' });
+          await retry.waitFor();
+          check(!await status.count() && !(await p.innerText('main')).includes('offline'), at + ': no count or host detail before recovery');
+          check(await p.locator('#ask-toggle').isDisabled(), at + ': Ask available before first read');
+          for (const v of (await new AxeBuilder({ page: p }).include('.vault-recovery').withTags(['wcag2a', 'wcag2aa']).analyze()).violations) errors.push(at + ': axe ' + v.id);
+
+          // Disconnect while a listing is pending. The result cannot authorize
+          // task drafts or send the reader to an empty Overview.
+          await p.evaluate(() => {
+            window.host = window.sg;
+            window.mode = 'normal';
+            window.calls = 0;
+            window.gate = new Promise(resolve => { window.resume = resolve; });
+            const list = host.vfs.list;
+            host.vfs.list = async prefix => { window.calls++; await window.gate; return list(prefix); };
+          });
+          await p.keyboard.press('Tab');
+          check((await active()) === 'Retry vault read', at + ': Retry should be the first Tab stop');
+          await p.keyboard.press('Enter');
+          await p.keyboard.press('Space');
+          check(await retry.getAttribute('aria-disabled') === 'true' && await p.evaluate(() => window.calls === 1), at + ': duplicate retry');
+          await p.evaluate(() => { delete window.sg; window.resume(); });
+          await p.locator('#main button:not([aria-disabled])').waitFor();
+          check((await active()) === 'Retry vault read' && await p.evaluate(() => !taskLoad && !DEMO_MODE), at + ': lost host should leave focus on Retry and drafts paused');
+          await p.evaluate(() => { window.sg = window.host; });
+          await p.keyboard.press('Enter');
+          await status.waitFor();
+          check((await active()) === 'Refresh tasks' && await p.locator('#ask-toggle').isEnabled(), at + ': recovery should focus Refresh and enable Ask');
+        } else await status.waitFor();
+        await verify(initial === 'list error' ? 'normal' : initial);
         for (const v of (await new AxeBuilder({ page: p }).include('.task-panel').withTags(['wcag2a', 'wcag2aa']).analyze()).violations) errors.push(`${at}: axe ${v.id} (${v.nodes.length})`);
         if (initial === 'nested') check(await p.evaluate(() => V.tasks.length) === 2, `${at}: nested files counted as tasks`);
         else if (initial !== 'normal') {
