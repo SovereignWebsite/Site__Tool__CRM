@@ -132,6 +132,10 @@ window.sg={app:{writable:false},vfs:{
           }
           // Walk back from the first count through both collapsed tasks and the shortcut.
           // Leave room for other controls between the summaries and Refresh.
+          const settle = () => p.evaluate(() => new Promise(done => {
+            // Allow the menu observer and the following focus check to run.
+            requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+          }));
           const stops = [];
           for (let i = 0; i < 10; i++) {
             await p.keyboard.press('Shift+Tab');
@@ -144,6 +148,29 @@ window.sg={app:{writable:false},vfs:{
             check(stop.gap >= 5 && stop.bottom <= p.viewportSize().height,
               `${at}: ${stop.label} obscured on Shift+Tab (gap ${stop.gap}px)`);
             if (['task', 'Skip to record counts', 'Refresh tasks'].includes(stop.label)) stops.push(stop.label);
+            if (stop.label === 'task' && stops.length === 1) {
+              const original = p.viewportSize();
+              const task = await p.evaluateHandle(() => document.activeElement);
+              const visible = async label => {
+                await settle();
+                check(await task.evaluate(el => {
+                  const box = el.getBoundingClientRect();
+                  return el === document.activeElement && box.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+                    && box.bottom <= innerHeight - 5;
+                }), at + ': focused task obscured after ' + label);
+              };
+              for (const viewport of [{ width: width === 320 ? 390 : 320, height: 360 }, original]) {
+                await p.setViewportSize(viewport);
+                await visible('resize to ' + viewport.width);
+              }
+              // Menu padding can change without resizing its content or the window.
+              const menu = p.locator('nav');
+              await menu.evaluate(el => el.style.paddingBottom = '64px');
+              await visible('menu growth');
+              await menu.evaluate(el => el.style.removeProperty('padding-bottom'));
+              await visible('menu reset');
+              await task.dispose();
+            }
             if (stop.label === 'Refresh tasks') break;
           }
           check(stops.join('|') === 'task|task|Skip to record counts|Refresh tasks', at + ': reverse task order');
@@ -179,6 +206,17 @@ window.sg={app:{writable:false},vfs:{
           check(await retry.evaluate((e) => document.activeElement === e), `${at}: the interrupted read took focus`);
           await verify('interrupted');
           await refresh('normal'); await verify('normal');
+
+          // A pointer click leaves focus on the summary while the reader scrolls elsewhere.
+          await rows.first().click();
+          await p.evaluate(() => scrollTo(0, 480));
+          await settle();
+          const reading = await p.evaluate(() => scrollY);
+          await p.setViewportSize({ width, height: size.height - 55 });
+          await settle();
+          check(reading > 0 && await p.evaluate(() => scrollY) === reading, at + ': resize returned to a clicked task');
+          await p.setViewportSize(size);
+          await rows.first().click();
 
           // Tab away while the second folder is pending. The reader's new
           // destination must survive both a rebuild and an in-place error.
