@@ -588,10 +588,12 @@ if (typeof ResizeObserver === 'function') {
   new ResizeObserver(() => document.documentElement.style.setProperty('--nav-h', `${menu.getBoundingClientRect().height}px`)).observe(menu);
 }
 // Chromium does not scroll a control into view on Shift+Tab when it is in the viewport but under
-// the sticky menu, so a count could take focus out of sight. Move it just below the menu instead.
+// the sticky menu. Keep the focus ring visible when returning from record counts to the task list.
 document.addEventListener('focusin', (e) => {
   const el = e.target;
-  if (!(el instanceof HTMLElement) || !el.matches('.record-counts + .grid .stat')) return;
+  if (!(el instanceof HTMLElement) || !el.matches(
+    '.record-counts + .grid .stat, .task-list summary, .task-index button, .task-head button'
+  )) return;
   const below = document.getElementById('nav').getBoundingClientRect().bottom + 8, box = el.getBoundingClientRect();
   if (box.top < below) scrollBy(0, box.top - below);
 });

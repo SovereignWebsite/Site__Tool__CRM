@@ -130,6 +130,23 @@ window.sg={app:{writable:false},vfs:{
               return el === document.activeElement && box.top >= top && box.bottom <= innerHeight;
             }), `${at}: count ${index} obscured on ${forward ? 'Tab' : 'Shift+Tab'}`);
           }
+          // Walk back from the first count through both collapsed tasks and the shortcut.
+          // Leave room for other controls between the summaries and Refresh.
+          const stops = [];
+          for (let i = 0; i < 10; i++) {
+            await p.keyboard.press('Shift+Tab');
+            const stop = await p.evaluate(() => {
+              const el = document.activeElement, box = el.getBoundingClientRect();
+              return { label: el.matches('summary') ? 'task' : el.innerText.trim(),
+                gap: box.top - document.querySelector('nav').getBoundingClientRect().bottom,
+                bottom: box.bottom };
+            });
+            check(stop.gap >= 5 && stop.bottom <= p.viewportSize().height,
+              `${at}: ${stop.label} obscured on Shift+Tab (gap ${stop.gap}px)`);
+            if (['task', 'Skip to record counts', 'Refresh tasks'].includes(stop.label)) stops.push(stop.label);
+            if (stop.label === 'Refresh tasks') break;
+          }
+          check(stops.join('|') === 'task|task|Skip to record counts|Refresh tasks', at + ': reverse task order');
           if (width === 320) await p.setViewportSize(size);
           await key('Check agenda');
           const list = await p.innerText('.task-list');
