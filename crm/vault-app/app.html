@@ -104,6 +104,8 @@ header{position:relative}
 .draft-check{margin-block:8px}
 .draft-check button{min-height:44px;font-size:15px}
 .draft-check textarea{display:block;width:100%;margin-block:6px;padding:8px;font:16px/1.4 monospace;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:6px}
+/* Leave room for the 44px action row, its gap and focus rings. Keep at least two lines. */
+.draft-check textarea{max-height:max(4rem,calc(100dvh - var(--nav-h,0px) - 68px))}
 .draft-check .draft-actions{display:flex;flex-wrap:wrap;gap:8px 16px}
 .draft-check .draft-actions button:first-child{font-weight:600;cursor:pointer;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);color:var(--accent-ink);background:var(--accent)}
 .draft-check [role=status]:not(:empty){background:var(--chip);padding:8px 12px;border-radius:6px}
@@ -591,7 +593,11 @@ function taskReadIssues(list, files) {
 // Keep --nav-h equal to the sticky menu's height, for the scroll margins on Overview.
 if (typeof ResizeObserver === 'function') {
   const menu = document.getElementById('nav');
-  new ResizeObserver(() => document.documentElement.style.setProperty('--nav-h', `${menu.getBoundingClientRect().height}px`)).observe(menu);
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--nav-h', `${menu.getBoundingClientRect().height}px`);
+    // Rotation can rewrap the menu after the viewport resize.
+    queueDraftReveal();
+  }).observe(menu);
 }
 // Chromium does not scroll a control into view on Shift+Tab when it is in the viewport but under
 // the sticky menu, so a count could take focus out of sight. Move it just below the menu instead.
@@ -625,6 +631,42 @@ function compareTaskText(selectedPath, paste) {
   return selectedPath ? verdict : unsecret(task.id) + ' · ' + stage + '. ' + verdict;
 }
 
+// The visible area may shrink after focus, including when a keyboard opens.
+// One listener per viewport. Never retain rows across a refresh.
+function revealDraft() {
+  const control = document.activeElement;
+  const box = control?.closest('.draft-check');
+  if (!box) return;
+
+  // Show the next action or the verdict alongside focus when both fit.
+  // On very short screens the focused control takes priority.
+  let end = control;
+  if (control.matches('textarea')) end = box.querySelector('.draft-actions');
+  if (control.getAttribute('aria-expanded') === 'false') {
+    const result = box.querySelector('[role=status]');
+    if (result.textContent) end = result;
+  }
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const bottom = top + (viewport?.height ?? innerHeight);
+  // Scrolling down pins the menu. Its current bottom may still include the page header.
+  const edge = Math.max(top, document.getElementById('nav').getBoundingClientRect().height);
+  const room = control.getBoundingClientRect().top - edge - 8;
+  const overflow = end.getBoundingClientRect().bottom + 8 - bottom;
+  if (room < 0 || overflow > 0) scrollBy(0, Math.min(room, Math.max(0, overflow)));
+}
+
+let draftFrame = null;
+function queueDraftReveal() {
+  if (draftFrame !== null || !document.activeElement?.closest('.draft-check')) return;
+  draftFrame = requestAnimationFrame(() => {
+    draftFrame = null;
+    revealDraft();
+  });
+}
+window.addEventListener('resize', queueDraftReveal);
+window.visualViewport?.addEventListener('resize', queueDraftReveal);
+
 function addDraftComparison(container, path, taskId, index) {
   const read = taskLoad?.signal;
   const id = 'draft-check-' + index;
@@ -644,12 +686,6 @@ function addDraftComparison(container, path, taskId, index) {
   const box = h('div', { class: 'draft-check' }, toggle, editor, result);
   container.append(box);
 
-  // Keep focus below the sticky menu, even when the input disappears.
-  function reveal(control, end = control) {
-    const room = control.getBoundingClientRect().top - document.getElementById('nav').getBoundingClientRect().bottom - 8;
-    const overflow = end.getBoundingClientRect().bottom + 8 - innerHeight;
-    if (room < 0 || overflow > 0) scrollBy(0, Math.min(room, Math.max(0, overflow)));
-  }
   function reset(message = '') {
     input.value = '';
     editor.hidden = true;
@@ -659,9 +695,9 @@ function addDraftComparison(container, path, taskId, index) {
   function finish(message) {
     reset(message);
     toggle.focus({ preventScroll: true });
-    reveal(toggle, message ? result : toggle);
+    revealDraft();
   }
-  box.addEventListener('focusin', e => reveal(e.target));
+  box.addEventListener('focusin', revealDraft);
   toggle.addEventListener('click', () => {
     if (!editor.hidden) return finish();
     result.textContent = '';

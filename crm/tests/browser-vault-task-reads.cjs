@@ -176,6 +176,31 @@ window.sg={app:{writable:false},vfs:{
           check(await toggle.evaluate(focused), at + ': Tab should reach comparison');
           // Use the current fixture, including any evidence revisions from earlier refreshes.
           const draft = file + '\n' + await p.evaluate(path => window.files[path], file);
+          // A software keyboard can shrink the viewport after focus has already moved.
+          const resizeEditor = async (button, input) => {
+            const original = p.viewportSize();
+            await button.press('Enter');
+            await input.fill(draft);
+            await input.evaluate(el => el.setSelectionRange(12, 19));
+            const short = { width, height: width === 320 ? 336 : width === 390 ? 400 : 460 };
+            const landscape = { width: 800, height: 320 };
+            for (const viewport of [short, landscape, original]) {
+              await p.setViewportSize(viewport);
+              // Wait for the sticky menu to rewrap and the next paint to reposition focus.
+              await p.evaluate(() => new Promise(done => {
+                requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+              }));
+              check(await input.evaluate(el => {
+                const actions = el.closest('.draft-check').querySelector('.draft-actions');
+                return document.activeElement === el && el.selectionStart === 12 && el.selectionEnd === 19 &&
+                  el.getBoundingClientRect().top >= document.querySelector('nav').getBoundingClientRect().bottom &&
+                  actions.getBoundingClientRect().bottom <= innerHeight;
+              }) && await input.inputValue() === draft, at + ': keep draft selection and actions visible at ' + viewport.height);
+            }
+            await p.keyboard.press('Escape');
+            check(await button.evaluate(focused) && !await input.inputValue(), at + ': Escape after resize');
+          };
+          await resizeEditor(toggle, field);
           for (const [text, expected] of [
             [draft + '\r\n', 'matches this copy'],
             [draft.replace('Dev', 'Design'), 'Text differs'],
@@ -224,6 +249,7 @@ window.sg={app:{writable:false},vfs:{
           await p.keyboard.press('Tab');
           await p.keyboard.press('Tab');
           check(await pathToggle.evaluate(focused), at + ': path comparison should precede the task rows');
+          await resizeEditor(pathToggle, paste);
           const record = JSON.parse(draft.slice(draft.indexOf('\n') + 1));
           for (const stage of ['done', 'parked']) {
             await refresh(stage === 'done' ? 'closed' : stage);
