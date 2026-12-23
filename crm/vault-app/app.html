@@ -585,16 +585,44 @@ function taskReadIssues(list, files) {
 // Keep --nav-h equal to the sticky menu's height, for the scroll margins on Overview.
 if (typeof ResizeObserver === 'function') {
   const menu = document.getElementById('nav');
-  new ResizeObserver(() => document.documentElement.style.setProperty('--nav-h', `${menu.getBoundingClientRect().height}px`)).observe(menu);
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--nav-h', `${menu.getBoundingClientRect().height}px`);
+    queueOverviewFocus();
+  }).observe(menu, { box: 'border-box' });
 }
 // Chromium does not scroll a control into view on Shift+Tab when it is in the viewport but under
-// the sticky menu, so a count could take focus out of sight. Move it just below the menu instead.
-document.addEventListener('focusin', (e) => {
-  const el = e.target;
-  if (!(el instanceof HTMLElement) || !el.matches('.record-counts + .grid .stat')) return;
-  const below = document.getElementById('nav').getBoundingClientRect().bottom + 8, box = el.getBoundingClientRect();
-  if (box.top < below) scrollBy(0, box.top - below);
-});
+// the sticky menu. Keep the focus ring visible when returning from record counts to the task list.
+function revealOverviewFocus(el, end = el) {
+  if (!(el instanceof HTMLElement) || !el.matches(
+    '.record-counts, .record-counts + .grid .stat, .task-list summary, .task-index button, .task-head button'
+  )) return;
+  const box = el.getBoundingClientRect();
+  const edge = document.getElementById('nav').getBoundingClientRect().height + 8;
+  const room = box.top - edge;
+  // On opening a task, show its details too, without scrolling the title under the menu.
+  const overflow = end.getBoundingClientRect().bottom + 8 - innerHeight;
+  // For a title taller than the available space, keep its first line in view.
+  if (room < 0) scrollBy(0, room);
+  else if (overflow > 0) scrollBy(0, Math.min(room, overflow));
+}
+document.addEventListener('focusin', e => revealOverviewFocus(e.target));
+
+// Focus may not change when the menu wraps or the window gets shorter.
+// Check the current control after layout, never a row saved before Refresh.
+let overviewFrame = null;
+function queueOverviewFocus() {
+  if (overviewFrame !== null) return;
+  overviewFrame = requestAnimationFrame(() => {
+    overviewFrame = null;
+    // A clicked summary can still have focus long after the reader scrolled away.
+    const current = document.activeElement;
+    if (current?.matches(':focus-visible')) {
+      const openTitle = current.matches('.task-list details[open] > summary');
+      revealOverviewFocus(current, openTitle ? current.parentElement : current);
+    }
+  });
+}
+window.addEventListener('resize', queueOverviewFocus);
 
 function taskPanel(countHeading) {
   const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
@@ -623,7 +651,13 @@ function taskPanel(countHeading) {
           ['Next step', unsecret(task.next_step || 'No next step recorded')], ['Updated', unsecret(when(task.updated_at))],
           ['Source', unsecret(path)]]));
       row.addEventListener('toggle', () => {
-        if (row.open) for (const other of list.children) if (row !== other) other.open = false;
+        if (row.open) {
+          for (const other of list.children) if (row !== other) other.open = false;
+        }
+        // Switching tasks can move the title. Closing after reading a long task
+        // can leave it off screen. Neither action necessarily changes focus.
+        const summary = row.querySelector('summary');
+        if (summary === document.activeElement) revealOverviewFocus(summary, row);
       });
       list.append(row);
     }

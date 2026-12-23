@@ -49,6 +49,7 @@ window.sg={app:{writable:false},vfs:{
    if(mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
    if(mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
    if(mode==='bad'&&path.includes('0042'))return '{'
+   if(mode==='long'&&path.includes('0042'))return JSON.stringify({...JSON.parse(files[path]),next_step:'Review the attached note. '.repeat(260)})
    if(mode==='late')await window.gate
    return files[path.replace('board/','crm/')]
  }
@@ -130,8 +131,82 @@ window.sg={app:{writable:false},vfs:{
               return el === document.activeElement && box.top >= top && box.bottom <= innerHeight;
             }), `${at}: count ${index} obscured on ${forward ? 'Tab' : 'Shift+Tab'}`);
           }
-          if (width === 320) await p.setViewportSize(size);
+          // Walk back from the first count through both collapsed tasks and the shortcut.
+          // Leave room for other controls between the summaries and Refresh.
+          const settle = () => p.evaluate(() => new Promise(done => {
+            // Allow the menu observer and the following focus check to run.
+            requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+          }));
+          const stops = [];
+          for (let i = 0; i < 10; i++) {
+            await p.keyboard.press('Shift+Tab');
+            const stop = await p.evaluate(() => {
+              const el = document.activeElement, box = el.getBoundingClientRect();
+              return { label: el.matches('summary') ? 'task' : el.innerText.trim(),
+                gap: box.top - document.querySelector('nav').getBoundingClientRect().bottom,
+                bottom: box.bottom };
+            });
+            check(stop.gap >= 5 && stop.bottom <= p.viewportSize().height,
+              `${at}: ${stop.label} obscured on Shift+Tab (gap ${stop.gap}px)`);
+            if (['task', 'Skip to record counts', 'Refresh tasks'].includes(stop.label)) stops.push(stop.label);
+            if (stop.label === 'task' && stops.length === 1) {
+              const original = p.viewportSize();
+              const task = await p.evaluateHandle(() => document.activeElement);
+              const visible = async label => {
+                await settle();
+                check(await task.evaluate(el => {
+                  const box = el.getBoundingClientRect();
+                  return el === document.activeElement && box.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+                    && box.bottom <= innerHeight - 5;
+                }), at + ': focused task obscured after ' + label);
+              };
+              for (const viewport of [{ width: width === 320 ? 390 : 320, height: 360 }, original]) {
+                await p.setViewportSize(viewport);
+                await visible('resize to ' + viewport.width);
+              }
+              // Menu padding can change without resizing its content or the window.
+              const menu = p.locator('nav');
+              await menu.evaluate(el => el.style.paddingBottom = '64px');
+              await visible('menu growth');
+              await menu.evaluate(el => el.style.removeProperty('padding-bottom'));
+              await visible('menu reset');
+              await task.dispose();
+            }
+            if (stop.label === 'Refresh tasks') break;
+          }
+          check(stops.join('|') === 'task|task|Skip to record counts|Refresh tasks', at + ': reverse task order');
+          // Opening the second task collapses the first above it. Check after
+          // toggle, when the focused title may have moved behind the menu.
+          await p.evaluate(() => scrollTo(0, 0));
+          await key('Offer two pilot dates');
+          const checkOpenTask = async action => {
+            await settle();
+            check(await rows.first().evaluate(el => {
+              const title = el.getBoundingClientRect();
+              const fields = el.parentElement.querySelector('dl').getBoundingClientRect();
+              return el === document.activeElement && el.parentElement.open
+                && title.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+                && fields.bottom <= innerHeight - 5;
+            }), at + ': task title or source off screen after ' + action);
+          };
+          await checkOpenTask('opening');
+          if (width > 320) {
+            // The title keeps focus as the fields wrap below it.
+            await p.setViewportSize({ width: 320, height: 568 });
+            await checkOpenTask('narrowing');
+            await p.setViewportSize(size);
+            await checkOpenTask('restoring the viewport');
+          }
           await key('Check agenda');
+          await settle();
+          check(await rows.nth(1).evaluate(el => {
+            const box = el.getBoundingClientRect();
+            return el === document.activeElement && el.parentElement.open
+              && document.querySelectorAll('.task-list details[open]').length === 1
+              && box.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+              && box.bottom <= innerHeight - 5;
+          }), at + ': switching tasks hid the focused title');
+          if (width === 320) await p.setViewportSize(size);
           const list = await p.innerText('.task-list');
           check(list.includes('Confirm the review slot') && list.includes('crm/tasks/t-0043.json'), `${at}: the open task does not show its step and source`);
           for (const mode of ['one', 'both', 'bad', 'duplicate', 'oversize', 'list error']) {
@@ -149,6 +224,27 @@ window.sg={app:{writable:false},vfs:{
           check((await p.innerText('.task-list')).includes('board/tasks/t-0043.json'), `${at}: board layout source not shown`);
           for (const mode of ['closed', 'deleted']) { await refresh(mode); await verify(mode); }
           await refresh('normal'); await verify('normal');
+          // Reading the source at the end of a long task leaves focus on its
+          // summary. Closing it from the keyboard should bring that title back.
+          await refresh('long');
+          for (const closeKey of ['Enter', 'Space']) {
+            await key('Offer two pilot dates');
+            await settle();
+            await rows.first().evaluate(el => el.parentElement.querySelector('dd:last-child').scrollIntoView({ block: 'end' }));
+            await settle();
+            check(await rows.first().evaluate(el => el === document.activeElement && el.parentElement.open
+              && el.getBoundingClientRect().bottom < document.querySelector('nav').getBoundingClientRect().bottom),
+              at + ': long task did not scroll past its title');
+            await p.keyboard.press(closeKey);
+            await settle();
+            check(await rows.first().evaluate(el => {
+              const box = el.getBoundingClientRect();
+              return el === document.activeElement && !el.parentElement.open
+                && box.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+                && box.bottom <= innerHeight - 5;
+            }), at + ': focused task hidden after closing with ' + closeKey);
+          }
+          await refresh('normal');
           // An interrupted read cannot restore an earlier total or take focus.
           await p.evaluate(() => { window.mode = 'late'; window.gate = new Promise((r) => { window.resume = r; }); });
           await key('Refresh tasks');
@@ -162,6 +258,17 @@ window.sg={app:{writable:false},vfs:{
           check(await retry.evaluate((e) => document.activeElement === e), `${at}: the interrupted read took focus`);
           await verify('interrupted');
           await refresh('normal'); await verify('normal');
+
+          // A pointer click leaves focus on the summary while the reader scrolls elsewhere.
+          await rows.first().click();
+          await p.evaluate(() => scrollTo(0, 480));
+          await settle();
+          const reading = await p.evaluate(() => scrollY);
+          await p.setViewportSize({ width, height: size.height - 55 });
+          await settle();
+          check(reading > 0 && await p.evaluate(() => scrollY) === reading, at + ': resize returned to a clicked task');
+          await p.setViewportSize(size);
+          await rows.first().click();
 
           // Tab away while the second folder is pending. The reader's new
           // destination must survive both a rebuild and an in-place error.
