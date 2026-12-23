@@ -176,8 +176,16 @@ window.sg={app:{writable:false},vfs:{
           check(stops.join('|') === 'task|task|Skip to record counts|Refresh tasks', at + ': reverse task order');
           // Opening the second task collapses the first above it. Check after
           // toggle, when the focused title may have moved behind the menu.
+          await p.evaluate(() => scrollTo(0, 0));
           await key('Offer two pilot dates');
           await settle();
+          check(await rows.first().evaluate(el => {
+            const title = el.getBoundingClientRect();
+            const fields = el.parentElement.querySelector('dl').getBoundingClientRect();
+            return el === document.activeElement && el.parentElement.open
+              && title.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+              && fields.bottom <= innerHeight - 5;
+          }), at + ': opening the task left its next step or source off screen');
           await key('Check agenda');
           await settle();
           check(await rows.nth(1).evaluate(el => {
