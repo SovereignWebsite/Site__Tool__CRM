@@ -197,6 +197,41 @@ window.sg={app:{writable:false},vfs:{
                   actions.getBoundingClientRect().bottom <= innerHeight;
               }) && await input.inputValue() === draft, at + ': keep draft selection and actions visible at ' + viewport.height);
             }
+            // Keep the layout viewport unchanged while a keyboard covers part of it.
+            const fits = await input.evaluate(async el => {
+              const actions = el.closest('.draft-check').querySelector('.draft-actions');
+              const menu = document.querySelector('nav');
+              const height = el.getBoundingClientRect().height;
+              const resize = async () => {
+                visualViewport.dispatchEvent(new Event('resize'));
+                await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+              };
+              try {
+                const offset = 36;
+                const bottom = menu.getBoundingClientRect().height + 144;
+                Object.defineProperties(visualViewport, {
+                  height: { configurable: true, value: bottom - offset },
+                  offsetTop: { configurable: true, value: offset }
+                });
+                el.style.marginBottom = '22px';
+                await resize();
+                const r = el.getBoundingClientRect();
+                const visible = r.top >= menu.getBoundingClientRect().bottom && r.height >= 64 &&
+                  actions.getBoundingClientRect().bottom <= bottom && el.selectionStart === 12 && el.selectionEnd === 19;
+                const refresh = document.querySelector('.task-head button');
+                refresh.focus({ preventScroll: true });
+                delete visualViewport.height;
+                delete visualViewport.offsetTop;
+                await resize();
+                return visible && document.activeElement === refresh && el.getBoundingClientRect().height === height;
+              } finally {
+                delete visualViewport.height;
+                delete visualViewport.offsetTop;
+                el.style.removeProperty('margin-bottom');
+                el.focus();
+              }
+            });
+            check(fits && await input.inputValue() === draft, at + ': fit actions and restore draft after keyboard dismissal');
             await p.keyboard.press('Escape');
             check(await button.evaluate(focused) && !await input.inputValue(), at + ': Escape after resize');
           };

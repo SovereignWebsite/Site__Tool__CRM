@@ -106,6 +106,10 @@ header{position:relative}
 .draft-check textarea{display:block;width:100%;margin-block:6px;padding:8px;font:16px/1.4 monospace;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:6px}
 /* Leave room for the 44px action row, its gap and focus rings. Keep at least two lines. */
 .draft-check textarea{max-height:max(4rem,calc(100dvh - var(--nav-h,0px) - 68px))}
+/* A keyboard may close after focus has left this editor. Discard its height limit on blur. */
+.draft-check:focus-within textarea{max-height:max(4rem,var(--draft-limit,100dvh))}
+/* A short page may run out of scroll space before the actions clear the keyboard. */
+body:has(.draft-check:focus-within)::after{content:"";display:block;height:var(--draft-tail,0px)}
 .draft-check .draft-actions{display:flex;flex-wrap:wrap;gap:8px 16px}
 .draft-check .draft-actions button:first-child{font-weight:600;cursor:pointer;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);color:var(--accent-ink);background:var(--accent)}
 .draft-check [role=status]:not(:empty){background:var(--chip);padding:8px 12px;border-radius:6px}
@@ -641,7 +645,8 @@ function revealDraft() {
   // Show the next action or the verdict alongside focus when both fit.
   // On very short screens the focused control takes priority.
   let end = control;
-  if (control.matches('textarea')) end = box.querySelector('.draft-actions');
+  const actions = box.querySelector('.draft-actions');
+  if (control.matches('textarea')) end = actions;
   if (control.getAttribute('aria-expanded') === 'false') {
     const result = box.querySelector('[role=status]');
     if (result.textContent) end = result;
@@ -651,6 +656,19 @@ function revealDraft() {
   const bottom = top + (viewport?.height ?? innerHeight);
   // Scrolling down pins the menu. Its current bottom may still include the page header.
   const edge = Math.max(top, document.getElementById('nav').getBoundingClientRect().height);
+  // A software keyboard can reduce the visible area without changing dvh.
+  // Measure the gap and both buttons together, including a wrapped second row.
+  const buttons = actions.getBoundingClientRect();
+  if (buttons.height) {
+    const field = box.querySelector('textarea').getBoundingClientRect();
+    const reserved = buttons.bottom - field.bottom;
+    box.style.setProperty('--draft-limit', (bottom - edge - reserved - 16) + 'px');
+  }
+  const target = end.getBoundingClientRect().bottom + 8;
+  // Count the content below the target before adding temporary scroll space.
+  const covered = Math.max(0, innerHeight - bottom);
+  const below = covered ? Math.max(0, document.querySelector('footer').getBoundingClientRect().bottom - target) : 0;
+  document.body.style.setProperty('--draft-tail', Math.ceil(Math.max(0, covered - below)) + 'px');
   const room = control.getBoundingClientRect().top - edge - 8;
   const overflow = end.getBoundingClientRect().bottom + 8 - bottom;
   if (room < 0 || overflow > 0) scrollBy(0, Math.min(room, Math.max(0, overflow)));
