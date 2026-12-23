@@ -49,6 +49,7 @@ window.sg={app:{writable:false},vfs:{
    if(mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
    if(mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
    if(mode==='bad'&&path.includes('0042'))return '{'
+   if(mode==='long'&&path.includes('0042'))return JSON.stringify({...JSON.parse(files[path]),next_step:'Review the attached note. '.repeat(260)})
    if(mode==='late')await window.gate
    return files[path.replace('board/','crm/')]
  }
@@ -223,6 +224,27 @@ window.sg={app:{writable:false},vfs:{
           check((await p.innerText('.task-list')).includes('board/tasks/t-0043.json'), `${at}: board layout source not shown`);
           for (const mode of ['closed', 'deleted']) { await refresh(mode); await verify(mode); }
           await refresh('normal'); await verify('normal');
+          // Reading the source at the end of a long task leaves focus on its
+          // summary. Closing it from the keyboard should bring that title back.
+          await refresh('long');
+          for (const closeKey of ['Enter', 'Space']) {
+            await key('Offer two pilot dates');
+            await settle();
+            await rows.first().evaluate(el => el.parentElement.querySelector('dd:last-child').scrollIntoView({ block: 'end' }));
+            await settle();
+            check(await rows.first().evaluate(el => el === document.activeElement && el.parentElement.open
+              && el.getBoundingClientRect().bottom < document.querySelector('nav').getBoundingClientRect().bottom),
+              at + ': long task did not scroll past its title');
+            await p.keyboard.press(closeKey);
+            await settle();
+            check(await rows.first().evaluate(el => {
+              const box = el.getBoundingClientRect();
+              return el === document.activeElement && !el.parentElement.open
+                && box.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+                && box.bottom <= innerHeight - 5;
+            }), at + ': focused task hidden after closing with ' + closeKey);
+          }
+          await refresh('normal');
           // An interrupted read cannot restore an earlier total or take focus.
           await p.evaluate(() => { window.mode = 'late'; window.gate = new Promise((r) => { window.resume = r; }); });
           await key('Refresh tasks');

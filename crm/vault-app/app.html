@@ -651,9 +651,11 @@ function taskPanel(countHeading) {
           ['Next step', unsecret(task.next_step || 'No next step recorded')], ['Updated', unsecret(when(task.updated_at))],
           ['Source', unsecret(path)]]));
       row.addEventListener('toggle', () => {
-        if (!row.open) return;
-        for (const other of list.children) if (row !== other) other.open = false;
-        // Closing a task above this one moves the title without another focus event.
+        if (row.open) {
+          for (const other of list.children) if (row !== other) other.open = false;
+        }
+        // Switching tasks can move the title. Closing after reading a long task
+        // can leave it off screen. Neither action necessarily changes focus.
         const summary = row.querySelector('summary');
         if (summary === document.activeElement) revealOverviewFocus(summary, row);
       });
