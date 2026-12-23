@@ -9,8 +9,8 @@ server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,dire
 Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
- for width in [1366,390,320]:
-  page=b.new_page(viewport={'width':width,'height':780})
+ for width,height in [(1366,780),(760,568),(390,844),(320,568)]:
+  page=b.new_page(viewport={'width':width,'height':height})
   page.set_default_timeout(2000)
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
@@ -25,9 +25,31 @@ with sync_playwright() as pw:
   check()
   click('3 people with replies due')
   assert page.locator('.rowlink').count()==3
+  replies=page.locator('.replies li')
+  assert replies.count()==2
+  assert 'Due 12:00' in replies.first.inner_text() and 'Due 16:00' in replies.last.inner_text()
+  def focus_visible():
+   assert page.evaluate('''() => {
+    const box = document.activeElement.getBoundingClientRect()
+    return box.top >= 0 && box.bottom <= innerHeight
+   }''')
+  def tab_to(selector):
+   for _ in range(8):
+    if page.evaluate('(s)=>document.activeElement.matches(s)',selector): return
+    page.keyboard.press('Tab')
+   raise AssertionError(selector)
+  tab_to('.reply[href="#thread/maya-agenda"]')
+  page.keyboard.press('Enter');check()
+  assert '08:50' in page.inner_text('main') and '08:42' not in page.inner_text('main')
+  click('Mark as read');click('← Back')
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya-agenda'
+  focus_visible()
+  assert replies.count()==2 and 'Unread' in replies.first.inner_text() and '· Read' in replies.last.inner_text()
   click('Open contact →')
   assert 'Share the workshop agenda' in page.inner_text('main')
   click('Briefing')
+  # Restore the original unread fixture for the independent briefing walkthrough.
+  page.reload();check()
   a=page.locator('a.rowlink[href="#thread/maya-agenda"]')
   a.focus()
   y=page.evaluate('scrollY')
@@ -46,5 +68,18 @@ with sync_playwright() as pw:
   assert 'Tuesday' in page.locator('main textarea').input_value()
   click('Mark as read');click('← Back');click('Mark complete');click('Briefing')
   assert '3 replies' in page.inner_text('main') and 'Leo' in page.locator('.lead').inner_text()
+  # Completing the first deadline moves Maya below Leo. Keep her remaining task selected.
+  click('Threads')
+  page.locator('a[href="#thread/maya"]').press('Enter');check()
+  click('Reopen');click('People')
+  tab_to('.reply[href="#thread/maya"]')
+  page.keyboard.press('Enter');check()
+  click('Mark complete');click('← Back')
+  assert page.evaluate('document.activeElement.hash')=='#people/mine/maya'
+  focus_visible()
+  assert replies.count()==1 and '16:00' in replies.first.inner_text()
+  assert '12:00' not in page.inner_text('main')
+  click('All people · 5')
+  assert 'Share the workshop agenda' in page.locator('.rowlink').first.inner_text()
   print(width,'pass')
   page.close()

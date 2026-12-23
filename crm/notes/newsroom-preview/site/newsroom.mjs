@@ -36,9 +36,9 @@ const badge = s => el('b', 'badge', s.name.split(' ').map(part => part[0]).join(
 const open = () => queue(stories, completed)
 const state = s => completed.has(s.id) ? 'Completed' : s.due ? 'Due ' + s.due : filters[s.group]
 const latest = s => s.messages.at(-1)
-const row = (s, route = 'thread/' + s.id) => link(el('div', 'row', badge(s),
+const row = (s, route = 'thread/' + s.id, count = 1) => link(el('div', 'row', badge(s),
   el('span', '', el('strong', '', s.name), el('br',''), s.company),
-  el('span', '', s.title, el('br',''), el('small','',read.has(revision(s)) ? 'Read' : 'Unread')), el('b', completed.has(s.id) || !s.due ? 'tag' : 'due', state(s))), route, "rowlink")
+  el('span', '', s.title, el('br',''), el('small','',count > 1 ? count + ' replies due' : read.has(revision(s)) ? 'Read' : 'Unread')), el('b', completed.has(s.id) || !s.due ? 'tag' : 'due', state(s))), route, "rowlink")
 function readButton(s) {
   const key = revision(s)
   return button(read.has(key) ? 'Mark as unread' : 'Mark as read', event => {
@@ -72,9 +72,22 @@ function briefing() {
   side.append(heading('Waiting on others'), ...stories.filter(s => s.group === 'waiting').map(s => row(s)))
   main.append(el('div', 'grid', centre, side))
 }
+function replyList(tasks) {
+  const list = el('ol', 'replies')
+  for (const task of tasks) {
+    const [time, who] = latest(task)
+    const status = read.has(revision(task)) ? 'Read' : 'Unread'
+    const title = link(el('b', 'due', state(task)), 'thread/' + task.id, 'reply')
+    title.append(el('span', '', task.title))
+    title.dataset.person = personId(task)
+    list.append(el('li', '', title, p(task.why), el('small', '', 'Email · ' + who + ' · ' + time + ' · ' + status)))
+  }
+  return list
+}
 function people(group, id) {
   if (!Object.hasOwn(filters, group)) group = 'mine'
-  const list = key => contacts(key === 'mine' ? open() : stories.filter(s => key === 'all' || s.group === key))
+  const due = open()
+  const list = key => contacts(key === 'mine' ? due : stories.filter(s => key === 'all' || s.group === key))
   const items = list(group)
   const selected = items.find(s => personId(s) === id) || items[0]
   main.append(el('h1', '', 'People'), actions(...Object.keys(filters).map(key =>
@@ -82,19 +95,28 @@ function people(group, id) {
   const left = el('section',''), side = el('aside','')
   if (!selected) left.append(p('No outstanding replies.'))
   for (const s of items) {
-    const a = row(s, 'people/' + group + '/' + personId(s))
+    const replies = group === 'mine' || group === 'all' ? due.filter(task => personId(task) === personId(s)) : []
+    const next = replies[0] || s
+    const a = row(next, 'people/' + group + '/' + personId(s), replies.length)
     left.append(a)
     if (s !== selected) continue
     a.firstChild.classList.add('selected')
     a.setAttribute('aria-current', 'true')
-    const preview = el('section', 'note', heading(s.name), p(s.role + ' · ' + s.company),
-      el('div','tag','Context'), p(s.why), el('blockquote','','“' + latest(s)[2] + '”'),
-      link('Email · ' + latest(s)[0], 'thread/' + s.id),
-      actions(link('Open contact →', 'contact/' + s.id + '/' + group, 'primary'), link('View thread', 'thread/' + s.id)))
+    const preview = el('section', 'note', heading(s.name), p(s.role + ' · ' + s.company))
+    if (replies.length) {
+      preview.append(el('h3', '', replies.length === 1 ? 'You owe one reply' : 'You owe ' + replies.length + ' replies'),
+        replyList(replies))
+    } else {
+      preview.append(el('div','tag','Context'), p(s.why), el('blockquote','','“' + latest(s)[2] + '”'),
+        link('Email · ' + latest(s)[0], 'thread/' + s.id))
+    }
+    const links = actions(link('Open contact →', 'contact/' + next.id + '/' + group, 'primary'))
+    if (!replies.length) links.append(link('View thread', 'thread/' + s.id))
+    preview.append(links)
     if (matchMedia('(max-width:759px)').matches) left.append(preview)
     else side.append(preview)
   }
-  main.append(el('div', 'grid', left, side))
+  main.append(el('div', 'grid people-grid', left, side))
 }
 function evidence(s) {
   return s.messages.map(([time, who, message]) => el('article','',
@@ -139,7 +161,7 @@ function render() {
   let [page, id, group] = location.hash.slice(1).split('/')
   const s = resolveTask(stories, id)
   main.replaceChildren()
-  if (page === 'people') people(id, group)
+  if (page === 'people') people(id, group || history.state?.person)
   else if (page === 'contact' && s) contact(s, group)
   else if (page === 'thread' && s) thread(s)
   else if (page === 'draft' && s) inspectDraft(s)
@@ -162,10 +184,14 @@ function render() {
   document.title = $('h1').textContent + ' | SGit CRM demo'
   const selected = main.querySelector('.rowlink[aria-current]')
   const saved = history.state
-  const origin = saved && main.querySelectorAll('a')[saved.index]
+  // A completed task can change both the order of people and the number of links.
+  const origin = saved?.person && saved.hash.startsWith('#thread/')
+    ? [...main.querySelectorAll('.reply')].find(a => a.hash === saved.hash)
+    : saved && main.querySelectorAll('a')[saved.index]
   if (origin && origin.hash === saved.hash) {
     origin.focus({preventScroll:true})
     scrollTo(0, saved.y)
+    if (saved.person) origin.scrollIntoView({ block: 'nearest' })
   } else if (selected) selected.focus()
   else main.focus()
 }
@@ -196,7 +222,8 @@ let navigating = false
 main.addEventListener('click', event => {
   const a = event.target.closest('a')
   if (!a || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.hash === location.hash) return
-  history.replaceState({ ...history.state, index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
+  const person = a.dataset.person || main.querySelector('.reply')?.dataset.person
+  history.replaceState({ ...history.state, person, index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
   navigating = true
 })
 function backLink(fallback) {

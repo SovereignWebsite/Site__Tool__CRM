@@ -14,11 +14,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 ## Review path
 
-1. Four replies are due from you to three people. Open the people count. Check that Maya appears once and her contact links to the other task.
-2. Return to Briefing. Open the workshop agenda with Enter. Inspect the draft and mark it read. Go Back twice. The queue should retain its scroll position and keyboard focus. All four replies remain due.
+1. Four replies are due from you to three people. Open the people count. Maya appears once. Her panel lists both deadlines, the reason for each and the latest email source. Tab to the 16:00 workshop reply, press Enter and mark it read. Back should return to that link. The noon reply remains unread.
+2. Return to Briefing and reload to reset the demo. Open the workshop agenda with Enter. Inspect the draft and mark it read. Go Back twice. The queue should retain its scroll position and keyboard focus. All four replies remain due.
 3. Review the lead. Maya’s pilot dates should still be unread. Inspect the draft, type two dates and go Back. Return to the draft to check your edit.
-4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open. Reopen the pilot via Threads.
-5. Enter feedback on the lead and reopen the same drawer. Escape returns focus. No feedback leaves the demo.
+4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open.
+5. Open People, select Maya and confirm her remaining reply is due at 16:00. All people should also show the workshop in her row. Reopen the pilot via Threads.
+6. Enter feedback on the lead and reopen the same drawer. Escape returns focus. No feedback leaves the demo.
 
 ## Scope
 

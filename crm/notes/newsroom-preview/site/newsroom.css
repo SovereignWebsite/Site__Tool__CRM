@@ -42,6 +42,7 @@ dialog { inset:0 0 0 auto; margin:0; border:0; padding:26px; background:var(--pa
 dialog::backdrop { background:#1115 }
 dialog button:first-child { float:right }
 :is(a,button,textarea,select):focus-visible { outline:3px solid #2363ac; outline-offset:3px }
+[role=status]:empty { margin:0 }
 [role=status]:not(:empty) { position:fixed; bottom:10px; left:5%; padding:10px; color:white; background:#153d39 }
 @media(max-width:759px) {
   nav { order:3; width:100%; justify-content:space-between; font-size:14px; gap:6px }
@@ -54,3 +55,18 @@ dialog button:first-child { float:right }
 }
 .rowlink { display:block; text-decoration:none; color:inherit }
 .rowlink:hover { text-decoration:none }
+.replies { margin:0; padding:0; list-style:none }
+.replies li { border-top:var(--rule); padding:10px 0 14px }
+.reply { display:block; min-height:44px; font-size:18px; line-height:1.35; text-decoration:none; scroll-margin:8px }
+.reply .due { display:block; font-variant-numeric:tabular-nums }
+.reply span { text-decoration:underline }
+.replies p { margin:6px 0 }
+
+@media (min-width:760px) {
+  .people-grid { grid-template-columns:minmax(0, 2fr) minmax(310px, 1fr) }
+}
+@media (max-width:480px) {
+  .row { display:grid; grid-template-columns:auto 1fr auto }
+  .row span:first-of-type { grid-column:2 / -1 }
+  .row span:last-of-type { grid-column:1 / 3 }
+}
