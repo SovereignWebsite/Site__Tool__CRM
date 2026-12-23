@@ -163,6 +163,48 @@ window.sg={app:{writable:false},vfs:{
           await verify('interrupted');
           await refresh('normal'); await verify('normal');
 
+          // A copied Ask draft is a path plus text. Never infer that it was saved.
+          if (width === 320) await p.setViewportSize({ width, height: 568 });
+          await key('Check agenda');
+          const file = 'crm/tasks/t-0043.json';
+          const editor = p.locator('.task-list details[open] .draft-check');
+          const toggle = editor.getByRole('button', { name: 'Compare a draft · t-0043' });
+          const field = editor.locator('textarea'), result = editor.getByRole('status');
+          await toggle.waitFor();
+          await p.keyboard.press('Tab');
+          const focused = el => el === document.activeElement;
+          check(await toggle.evaluate(focused), at + ': Tab should reach comparison');
+          const draft = file + '\n' + tasks[file];
+          for (const [text, expected] of [
+            [draft + '\r\n', 'matches this copy'],
+            [draft.replace('Dev', 'Design'), 'Text differs'],
+            [draft.replace('crm/', 'board/'), 'Different path'],
+            [file, 'Include the path']
+          ]) {
+            await p.keyboard.press('Enter');
+            check(await field.evaluate(focused) && !await field.inputValue(), at + ': focus empty draft field');
+            await field.fill(text);
+            await p.keyboard.press('Tab');
+            await p.keyboard.press('Enter');
+            check((await result.innerText()).includes(expected) && !await field.inputValue(), at + ': ' + expected);
+            check(await toggle.evaluate(el => el === document.activeElement &&
+              el.getBoundingClientRect().top >= document.querySelector('nav').getBoundingClientRect().bottom &&
+              document.getElementById(el.getAttribute('aria-describedby')).getBoundingClientRect().bottom <= innerHeight),
+              at + ': comparison result or focus obscured');
+          }
+          await p.keyboard.press('Enter');
+          await field.fill('synthetic-unsubmitted');
+          await p.keyboard.press('Shift+Tab');
+          await p.keyboard.press('Escape');
+          check(await toggle.evaluate(focused) && await field.isHidden() && !await field.inputValue() &&
+            !await result.textContent() && await p.evaluate(() => !JSON.stringify(window.__crmView).includes('synthetic-unsubmitted')),
+            at + ': Escape from the expanded toggle must clear the draft and result');
+          await p.keyboard.press('Enter');
+          await field.fill(draft);
+          await editor.getByRole('button', { name: 'Cancel' }).press('Enter');
+          check(await toggle.evaluate(focused) && !await field.inputValue(), at + ': cancel retains focus only');
+          if (width === 320) await p.setViewportSize(size);
+
           // Tab away while the second folder is pending. The reader's new
           // destination must survive both a rebuild and an in-place error.
           if (width === 320) await p.setViewportSize({ width, height: 360 });

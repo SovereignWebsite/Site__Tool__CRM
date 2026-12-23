@@ -101,6 +101,12 @@ header{position:relative}
 .task-index p{flex:1 1 16rem}
 .task-index .link{min-height:44px;font-size:14px}
 .task-panel:not(:has(.task-list details)) .task-index .link{display:none}
+.draft-check{margin-block:8px}
+.draft-check button{min-height:44px;font-size:15px}
+.draft-check textarea{display:block;width:100%;margin-block:6px;padding:8px;font:16px/1.4 monospace;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:6px}
+.draft-check .draft-actions{display:flex;flex-wrap:wrap;gap:8px 16px}
+.draft-check .draft-actions button:first-child{font-weight:600;cursor:pointer;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);color:var(--accent-ink);background:var(--accent)}
+.draft-check [role=status]:not(:empty){background:var(--chip);padding:8px 12px;border-radius:6px}
 /* --nav-h is the sticky menu's live height (set by a ResizeObserver), so the menu stays sticky and
    never covers the skip destination or a count reached by Tab or Shift+Tab, however far it wraps. */
 .record-counts{scroll-margin-top:calc(var(--nav-h,0px) + 8px)}
@@ -596,6 +602,74 @@ document.addEventListener('focusin', (e) => {
   if (box.top < below) scrollBy(0, box.top - below);
 });
 
+// Ask offers a relative path followed by the draft JSON. Compare text only,
+// without parsing, storing or publishing the paste to the Ask view.
+function compareTaskText(path, paste) {
+  const lines = text => text.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+  const first = paste.indexOf('\n'); // textarea.value uses LF
+  const body = paste.slice(first + 1);
+  if (first < 1 || !body.trim()) return 'Include the path on the first line and the task JSON below it.';
+  if (paste.slice(0, first) !== path) return 'Different path. Check which task the draft belongs to.';
+  const source = RAWTEXT[path];
+  if (typeof source !== 'string') return 'Source unavailable. Reopen the vault to check the task.';
+  return lines(source) === lines(body)
+    ? 'Draft text matches this copy. A remote save is still unverified.'
+    : 'Text differs. Check the source and its formatting before using this draft.';
+}
+
+function addDraftComparison(row, path, taskId, index) {
+  const id = 'draft-check-' + index;
+  const result = h('p', { id: id + '-result', role: 'status' });
+  const toggle = h('button', { type: 'button', class: 'link', 'aria-controls': id,
+    'aria-expanded': 'false', 'aria-describedby': result.id }, 'Compare a draft · ' + unsecret(taskId));
+  const hint = h('p', { id: id + '-hint' },
+    'Reopen the vault first. This compares only the open copy. Line endings and one final newline are ignored.');
+  const input = h('textarea', { rows: 4, 'aria-describedby': hint.id, spellcheck: 'false',
+    autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off' });
+  const compare = h('button', { type: 'button' }, 'Compare text');
+  const cancel = h('button', { type: 'button', class: 'link' }, 'Cancel');
+  const editor = h('div', { id, hidden: true }, hint,
+    h('label', {}, 'Paste the path from Ask on line 1 and the JSON below it', input),
+    h('div', { class: 'draft-actions' }, compare, cancel));
+  const box = h('div', { class: 'draft-check' }, toggle, editor, result);
+  row.append(box);
+
+  // Keep focus below the sticky menu, even when the input disappears.
+  function reveal(control, end = control) {
+    const room = control.getBoundingClientRect().top - document.getElementById('nav').getBoundingClientRect().bottom - 8;
+    const overflow = end.getBoundingClientRect().bottom + 8 - innerHeight;
+    if (room < 0 || overflow > 0) scrollBy(0, Math.min(room, Math.max(0, overflow)));
+  }
+  function reset(message = '') {
+    input.value = '';
+    editor.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    result.textContent = message;
+  }
+  function finish(message) {
+    reset(message);
+    toggle.focus({ preventScroll: true });
+    reveal(toggle, message ? result : toggle);
+  }
+  box.addEventListener('focusin', e => reveal(e.target));
+  toggle.addEventListener('click', () => {
+    if (!editor.hidden) return finish();
+    result.textContent = '';
+    editor.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    input.focus();
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.isComposing && !editor.hidden) {
+      e.preventDefault();
+      finish();
+    }
+  });
+  compare.addEventListener('click', () => finish(compareTaskText(path, input.value)));
+  cancel.addEventListener('click', () => finish());
+  row.addEventListener('toggle', () => { if (!row.open) reset(); });
+}
+
 function taskPanel(countHeading) {
   const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
   const status = h('p', { role: 'status', id: 'task-status' });
@@ -624,6 +698,10 @@ function taskPanel(countHeading) {
           ['Source', unsecret(path)]]));
       row.addEventListener('toggle', () => {
         if (row.open) for (const other of list.children) if (row !== other) other.open = false;
+      });
+      const index = list.childElementCount;
+      row.addEventListener('toggle', () => {
+        if (row.open && !row.querySelector('.draft-check')) addDraftComparison(row, path, task.id, index);
       });
       list.append(row);
     }
