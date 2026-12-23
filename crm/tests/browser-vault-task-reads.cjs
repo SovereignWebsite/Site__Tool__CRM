@@ -46,7 +46,7 @@ window.sg={app:{writable:false},vfs:{
  readText:async path=>{
    if(path.includes('/evidence/')||path.endsWith('extra.json'))return '{"label":"Evidence"}'
    if(['both','slow-both'].includes(mode)||['one','slow-one'].includes(mode)&&path.includes('0042'))throw Error('offline')
-   if(mode==='closed')return JSON.stringify({...JSON.parse(files[path]),stage:'done'})
+   if(mode==='closed'||mode==='parked')return JSON.stringify({...JSON.parse(files[path]),stage:mode==='closed'?'done':'parked'})
    if(mode==='deleted')return JSON.stringify({...JSON.parse(files[path]),deleted:{by:'Dev',at:'2026-12-16T09:20:00Z'}})
    if(mode==='bad'&&path.includes('0042'))return '{'
    if(mode==='late')await window.gate
@@ -205,6 +205,45 @@ window.sg={app:{writable:false},vfs:{
           await editor.getByRole('button', { name: 'Cancel' }).press('Enter');
           check(await toggle.evaluate(focused) && !await field.inputValue(), at + ': cancel retains focus only');
           if (width === 320) await p.setViewportSize(size);
+
+          // The path check stays near Refresh even when the task left the open list.
+          const byPath = p.locator('.task-list > .draft-check');
+          const pathToggle = byPath.getByRole('button', { name: 'Check a draft by path' });
+          const paste = byPath.locator('textarea');
+          const compare = async (text, expected) => {
+            await pathToggle.press('Enter');
+            await paste.fill(text);
+            await p.keyboard.press('Tab');
+            await p.keyboard.press('Enter');
+            check(await pathToggle.evaluate((el, wanted) => el === document.activeElement &&
+              document.getElementById(el.getAttribute('aria-describedby')).innerText.includes(wanted), expected)
+              && !await paste.inputValue(), at + ': ' + expected);
+          };
+          await refresh('normal');
+          await p.locator('.task-head button').focus();
+          await p.keyboard.press('Tab');
+          await p.keyboard.press('Tab');
+          check(await pathToggle.evaluate(focused), at + ': path comparison should precede the task rows');
+          const record = JSON.parse(draft.slice(draft.indexOf('\n') + 1));
+          for (const stage of ['done', 'parked']) {
+            await refresh(stage === 'done' ? 'closed' : stage);
+            check(await rows.count() === 0, at + ': inactive task in open list');
+            const text = file + '\n' + JSON.stringify({ ...record, stage });
+            const label = stage === 'done' ? 'Done' : 'Parked';
+            await compare(text, 't-0043 · ' + label + '. Draft text matches this copy');
+            await compare(text.replace('Dev', 'Design'), label + '. Text differs');
+            await compare(text.replace('crm/', 'board/'), 'No current task');
+          }
+          await compare('manifest.json\n{}', 'Use the task path');
+          await pathToggle.press('Enter');
+          await paste.fill('synthetic-unsubmitted');
+          const retained = await paste.elementHandle();
+          await refresh('one');
+          check(!await byPath.count() && await retained.evaluate(el => !el.isConnected && !el.value),
+            at + ': failed refresh should clear and remove the checker');
+          await refresh('deleted');
+          check(!await byPath.count(), at + ': no checker for deleted tasks alone');
+          await refresh('normal');
 
           // Tab away while the second folder is pending. The reader's new
           // destination must survive both a rebuild and an in-place error.

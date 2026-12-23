@@ -604,24 +604,34 @@ document.addEventListener('focusin', (e) => {
 
 // Ask offers a relative path followed by the draft JSON. Compare text only,
 // without parsing, storing or publishing the paste to the Ask view.
-function compareTaskText(path, paste) {
+function compareTaskText(selectedPath, paste) {
   const lines = text => text.replace(/\r\n?/g, '\n').replace(/\n$/, '');
   const first = paste.indexOf('\n'); // textarea.value uses LF
   const body = paste.slice(first + 1);
   if (first < 1 || !body.trim()) return 'Include the path on the first line and the task JSON below it.';
-  if (paste.slice(0, first) !== path) return 'Different path. Check which task the draft belongs to.';
+  const path = paste.slice(0, first);
+  if (selectedPath && selectedPath !== path) return 'Different path. Check which task the draft belongs to.';
+  // A pasted path can only select an already loaded task. Never fetch it or
+  // fall back to a matching ID in the other task folder.
+  if (!taskFile(path)) return 'Use the task path from Ask, including the folder and filename.';
+  const task = V.tasks.find(t => !t.deleted && V.board_paths.tasks.get(t.id) === path);
+  if (!task) return 'No current task at this path in this copy. Check the original source.';
   const source = RAWTEXT[path];
   if (typeof source !== 'string') return 'Source unavailable. Reopen the vault to check the task.';
-  return lines(source) === lines(body)
+  const stage = CRM.TASK_STAGES.find(s => s.id === task.stage).name;
+  const verdict = lines(source) === lines(body)
     ? 'Draft text matches this copy. A remote save is still unverified.'
     : 'Text differs. Check the source and its formatting before using this draft.';
+  return selectedPath ? verdict : unsecret(task.id) + ' · ' + stage + '. ' + verdict;
 }
 
-function addDraftComparison(row, path, taskId, index) {
+function addDraftComparison(container, path, taskId, index) {
+  const read = taskLoad?.signal;
   const id = 'draft-check-' + index;
   const result = h('p', { id: id + '-result', role: 'status' });
   const toggle = h('button', { type: 'button', class: 'link', 'aria-controls': id,
-    'aria-expanded': 'false', 'aria-describedby': result.id }, 'Compare a draft · ' + unsecret(taskId));
+    'aria-expanded': 'false', 'aria-describedby': result.id },
+    path ? 'Compare a draft · ' + unsecret(taskId) : 'Check a draft by path');
   const hint = h('p', { id: id + '-hint' },
     'Reopen the vault first. This compares only the open copy. Line endings and one final newline are ignored.');
   const input = h('textarea', { rows: 4, 'aria-describedby': hint.id, spellcheck: 'false',
@@ -632,7 +642,7 @@ function addDraftComparison(row, path, taskId, index) {
     h('label', {}, 'Paste the path from Ask on line 1 and the JSON below it', input),
     h('div', { class: 'draft-actions' }, compare, cancel));
   const box = h('div', { class: 'draft-check' }, toggle, editor, result);
-  row.append(box);
+  container.append(box);
 
   // Keep focus below the sticky menu, even when the input disappears.
   function reveal(control, end = control) {
@@ -665,9 +675,12 @@ function addDraftComparison(row, path, taskId, index) {
       finish();
     }
   });
-  compare.addEventListener('click', () => finish(compareTaskText(path, input.value)));
+  compare.addEventListener('click', () => {
+    if (!box.isConnected || !read || read.aborted || read !== taskLoad?.signal) return reset();
+    finish(compareTaskText(path, input.value));
+  });
   cancel.addEventListener('click', () => finish());
-  row.addEventListener('toggle', () => { if (!row.open) reset(); });
+  if (path) container.addEventListener('toggle', () => { if (!container.open) reset(); });
 }
 
 function taskPanel(countHeading) {
@@ -688,6 +701,9 @@ function taskPanel(countHeading) {
   } else {
     const tasks = CRM.taskBoard(V, NOW).filter(t => t.open);
     status.textContent = tasks.length === 1 ? '1 open task in the listed files.' : tasks.length + ' open tasks in the listed files.';
+    // Keep the count shortcut first. A done or parked task can still be
+    // checked here without tabbing through every open task.
+    if (V.tasks.length) addDraftComparison(list, null, null, 'path');
     for (const task of tasks) {
       const path = V.board_paths.tasks.get(task.id);
       const row = h('details', { 'data-path': path },
@@ -713,6 +729,7 @@ function taskPanel(countHeading) {
     if (!active || active === document.body || active === refresh) target.focus();
   }
   refresh.addEventListener('click', async () => {
+    list.querySelectorAll('.draft-check textarea').forEach(field => { field.value = ''; });
     const selected = list.querySelector('details[open]')?.dataset.path || panel.dataset.restore;
     refresh.disabled = true;
     list.replaceChildren();
