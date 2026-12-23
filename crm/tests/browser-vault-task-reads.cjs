@@ -174,8 +174,20 @@ window.sg={app:{writable:false},vfs:{
             if (stop.label === 'Refresh tasks') break;
           }
           check(stops.join('|') === 'task|task|Skip to record counts|Refresh tasks', at + ': reverse task order');
-          if (width === 320) await p.setViewportSize(size);
+          // Opening the second task collapses the first above it. Check after
+          // toggle, when the focused title may have moved behind the menu.
+          await key('Offer two pilot dates');
+          await settle();
           await key('Check agenda');
+          await settle();
+          check(await rows.nth(1).evaluate(el => {
+            const box = el.getBoundingClientRect();
+            return el === document.activeElement && el.parentElement.open
+              && document.querySelectorAll('.task-list details[open]').length === 1
+              && box.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+              && box.bottom <= innerHeight - 5;
+          }), at + ': switching tasks hid the focused title');
+          if (width === 320) await p.setViewportSize(size);
           const list = await p.innerText('.task-list');
           check(list.includes('Confirm the review slot') && list.includes('crm/tasks/t-0043.json'), `${at}: the open task does not show its step and source`);
           for (const mode of ['one', 'both', 'bad', 'duplicate', 'oversize', 'list error']) {
