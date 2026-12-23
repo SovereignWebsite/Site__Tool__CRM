@@ -178,14 +178,24 @@ window.sg={app:{writable:false},vfs:{
           // toggle, when the focused title may have moved behind the menu.
           await p.evaluate(() => scrollTo(0, 0));
           await key('Offer two pilot dates');
-          await settle();
-          check(await rows.first().evaluate(el => {
-            const title = el.getBoundingClientRect();
-            const fields = el.parentElement.querySelector('dl').getBoundingClientRect();
-            return el === document.activeElement && el.parentElement.open
-              && title.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
-              && fields.bottom <= innerHeight - 5;
-          }), at + ': opening the task left its next step or source off screen');
+          const checkOpenTask = async action => {
+            await settle();
+            check(await rows.first().evaluate(el => {
+              const title = el.getBoundingClientRect();
+              const fields = el.parentElement.querySelector('dl').getBoundingClientRect();
+              return el === document.activeElement && el.parentElement.open
+                && title.top >= document.querySelector('nav').getBoundingClientRect().bottom + 5
+                && fields.bottom <= innerHeight - 5;
+            }), at + ': task title or source off screen after ' + action);
+          };
+          await checkOpenTask('opening');
+          if (width > 320) {
+            // The title keeps focus as the fields wrap below it.
+            await p.setViewportSize({ width: 320, height: 568 });
+            await checkOpenTask('narrowing');
+            await p.setViewportSize(size);
+            await checkOpenTask('restoring the viewport');
+          }
           await key('Check agenda');
           await settle();
           check(await rows.nth(1).evaluate(el => {

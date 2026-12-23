@@ -616,7 +616,10 @@ function queueOverviewFocus() {
     overviewFrame = null;
     // A clicked summary can still have focus long after the reader scrolled away.
     const current = document.activeElement;
-    if (current?.matches(':focus-visible')) revealOverviewFocus(current);
+    if (current?.matches(':focus-visible')) {
+      const openTitle = current.matches('.task-list details[open] > summary');
+      revealOverviewFocus(current, openTitle ? current.parentElement : current);
+    }
   });
 }
 window.addEventListener('resize', queueOverviewFocus);
