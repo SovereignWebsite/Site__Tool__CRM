@@ -174,7 +174,8 @@ window.sg={app:{writable:false},vfs:{
           await p.keyboard.press('Tab');
           const focused = el => el === document.activeElement;
           check(await toggle.evaluate(focused), at + ': Tab should reach comparison');
-          const draft = file + '\n' + tasks[file];
+          // Use the current fixture, including any evidence revisions from earlier refreshes.
+          const draft = file + '\n' + await p.evaluate(path => window.files[path], file);
           for (const [text, expected] of [
             [draft + '\r\n', 'matches this copy'],
             [draft.replace('Dev', 'Design'), 'Text differs'],
