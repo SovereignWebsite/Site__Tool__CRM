@@ -64,3 +64,9 @@ These images show the earlier three-reply fixture.
 Open **Try a briefing refresh** below the briefing. Choose **One thread missing** or **All reads failed**. The briefing shows the number of threads loaded and the last complete edition. It withholds the deadline and reply total until the source is complete. Press Tab and Enter to retry. **Empty list** shows a separate result and lets you restore the demo threads. Compare with completing every reply, which keeps the evidence and completed history available.
 
 These controls simulate a single briefing read in memory. Retry reads the original fixture with your current session changes. The other views still use the original fixture. No vault or network request is made.
+
+### Check the evidence behind a deadline
+
+On the briefing, open **Email from Maya · 16 Dec, 08:42**. The selected email should be the board pack request. Back returns to the citation. **Review thread** still opens the full discussion from the top. In People, follow the workshop citation at 08:50 to check the other commitment for the same person. Contact sources and waiting items also link to the quoted email.
+
+The citation uses the task and email IDs. A missing or ambiguous email ID leaves the date and direction visible with an unavailable notice. The reader can still open the thread. Opening a citation does not mark it read or close a commitment.

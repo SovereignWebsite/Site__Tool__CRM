@@ -41,6 +41,19 @@ with sync_playwright() as pw:
     if page.evaluate('(s)=>document.activeElement.matches(s)',selector): return
     page.keyboard.press('Tab')
    raise AssertionError(selector)
+  def follow_source(route,words):
+   selector='main a.email-link[href="#thread/'+route+'"]'
+   page.locator(selector).press('Enter');check()
+   target=page.locator('article.email-target')
+   assert target.evaluate('el=>el===document.activeElement')
+   assert words in target.inner_text()
+   focus_visible()
+   page.go_back();check()
+   assert page.locator(selector).evaluate('el=>el===document.activeElement')
+   focus_visible()
+  follow_source('maya-agenda/email/agenda-request','workshop agenda')
+  assert 'Unread' in replies.last.inner_text()
+  page.locator('.reply[href="#thread/maya"]').focus()
   tab_to('.reply[href="#thread/maya-agenda"]')
   page.keyboard.press('Enter');check()
   assert '08:50' in page.inner_text('main') and '08:42' not in page.inner_text('main')
@@ -51,6 +64,9 @@ with sync_playwright() as pw:
   click('Open contact →')
   assert 'Share the workshop agenda' in page.inner_text('main')
   click('Briefing')
+  follow_source('maya/email/pilot-request','board pack')
+  assert page.locator('a.primary').first.get_attribute('href')=='#thread/maya'
+  assert '4 replies due today' in page.inner_text('main')
   # Restore the original unread fixture for the independent briefing walkthrough.
   page.reload();check()
   a=page.locator('a.rowlink[href="#thread/maya-agenda"]')
@@ -308,6 +324,17 @@ with sync_playwright() as pw:
   assert events.count()==11 and len(set(events.all_inner_texts()))==11
   page.locator('a[href="#thread/maya/email/second-request"]').press('Enter');check()
   assert 'Second request' in email.inner_text() and 'board pack' not in email.inner_text()
+  # The latest source can share a minute with another message in this task.
+  click('Briefing')
+  follow_source('maya/email/second-request','Second request')
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0].messages.at(-1)[3]='pilot-request'
+   location.hash='contact/maya'
+  }""");check()
+  assert 'Email link unavailable' in page.inner_text('main')
+  assert not page.locator('main .email-link').count()
+  assert page.locator('main .note a').first.get_attribute('href')=='#thread/maya'
   # Clear the queue, review a separate update, then reopen a commitment.
   click('Briefing')
   page.reload();check()

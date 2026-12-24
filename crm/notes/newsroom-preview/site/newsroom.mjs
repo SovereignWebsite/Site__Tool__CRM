@@ -51,6 +51,16 @@ function readButton(s) {
 // Dates in this synthetic inbox are all in December, with bare times for today.
 const demoDate = time => time.includes('Dec') ? time : '16 Dec, ' + time
 
+// Link only to a unique source within this task. The thread has its own action.
+function latestEmail(task) {
+  const [time, who, , id] = latest(task)
+  const direction = who === 'You' ? 'to ' + task.name : 'from ' + who
+  const label = 'Email ' + direction + ' · ' + demoDate(time)
+  return resolveEmail(task, id)
+    ? link(label, 'thread/' + task.id + '/email/' + id, 'email-link')
+    : el('small', '', label + ' · Email link unavailable')
+}
+
 function afterReplies() {
   const centre = el('section', 'after-replies')
   const side = el('aside', '', heading('Waiting on others'),
@@ -139,7 +149,7 @@ function readyBriefing() {
     el('h2', 'lead', labelFor(lead) + ' for ' + lead.name),
     el('p', 'intro', lead.why),
     el('div', 'line', badge(lead), link(lead.name + ' · ' + lead.company, 'contact/' + lead.id),
-      link('Email · ' + latest(lead)[0], 'thread/' + lead.id)),
+      latestEmail(lead)),
     actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
       noteButton(lead)))
   if (rest.length) centre.append(heading('Also due today'), ...rest.map(s => row(s)))
@@ -153,13 +163,13 @@ function readyBriefing() {
 function replyList(tasks) {
   const list = el('ol', 'replies')
   for (const task of tasks) {
-    const [time, who, message] = latest(task)
+    const message = latest(task)[2]
     const status = read.has(revision(task)) ? 'Read' : 'Unread'
     const title = link(el('b', 'due', state(task)), 'thread/' + task.id, 'reply')
     title.append(el('span', '', labelFor(task)))
     title.dataset.person = personId(task)
     const source = el('figure', '', el('blockquote', '', '“' + message + '”'),
-      el('figcaption', '', who + ' · Email · ' + time + ' · ' + status))
+      el('figcaption', '', latestEmail(task), ' · ' + status))
     list.append(el('li', '', title, p(task.why), source))
   }
   return list
@@ -188,7 +198,7 @@ function people(group, id) {
         replyList(replies))
     } else {
       preview.append(el('div','tag','Context'), p(s.why), el('blockquote','','“' + latest(s)[2] + '”'),
-        link('Email · ' + latest(s)[0], 'thread/' + s.id))
+        latestEmail(s))
     }
     const links = actions(link('Open contact →', 'contact/' + next.id + '/' + group, 'primary'))
     if (!replies.length) links.append(link('View thread', 'thread/' + s.id))
@@ -251,7 +261,7 @@ function contact(s, group) {
       ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
       heading('Other tasks'),
       ...stories.filter(t => personId(t) === personId(s) && t.id !== s.id).map(t => row(t)),
-      heading('Sources'), link('Email thread · ' + latest(s)[0], 'thread/' + s.id))))
+      heading('Sources'), latestEmail(s))))
 }
 function inspectDraft(s, notice) {
   // Keep the original email snapshot until the reader reviews a changed thread.
@@ -351,7 +361,7 @@ function render(notice) {
     main.focus()
     return
   }
-  if (saved?.hash && (page === 'activity' || cleared)) {
+  if (saved?.hash && (page === 'activity' || cleared || saved.hash.includes('/email/'))) {
     // New mail can move a link. Reading an update can remove it altogether.
     const entry = [...main.querySelectorAll('a')].find(a => a.hash === saved.hash)
     if (entry) {
