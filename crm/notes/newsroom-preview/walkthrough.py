@@ -130,12 +130,60 @@ with sync_playwright() as pw:
   open_panel(feedback)
   assert 'Public' in page.inner_text('#destination') and 'Maya' not in page.inner_text('dialog')
   assert field.input_value()=='' and not earlier.count()
+  def review_feedback():
+   page.keyboard.press('Tab')
+   assert page.locator('#proceed').evaluate('e=>e===document.activeElement')
+   page.keyboard.press('Enter');check()
+   assert page.evaluate('document.activeElement.id')=='panel'
+   assert page.locator('#review').is_visible() and not page.locator('#past').is_visible()
+   focus_visible()
+  def confirm_feedback():
+   page.keyboard.press('Tab')
+   assert page.evaluate('document.activeElement.id')=='edit-feedback'
+   page.keyboard.press('Tab')
+   assert page.evaluate('document.activeElement.value')=='confirm'
+   focus_visible()
+   page.keyboard.press('Enter');check()
   page.locator('dialog select').select_option('Page design')
-  field.fill('Move the heading')
-  close_panel(feedback,True)
+  public='  Move <header>\nKeep both lines.  '
+  field.fill(public)
+  review_feedback()
+  assert page.text_content('#review-text')==public
+  assert page.inner_text('#review-category')=='Page design'
+  assert not page.locator('#review-text *').count()
+  assert all(s not in page.inner_text('dialog') for s in ('Maya','maya-agenda','08:50','Agenda only'))
+  close_panel(feedback)
   open_panel(feedback)
-  assert earlier.all_text_contents()==['Move the heading']
+  assert field.input_value()==public and not earlier.count()
+  assert page.locator('dialog select').input_value()=='Page design'
+  review_feedback()
+  page.keyboard.press('Tab')
+  page.keyboard.press('Enter');check()
+  assert field.evaluate('e=>e===document.activeElement') and field.input_value()==public
+  field.fill('Move the heading')
+  review_feedback()
+  # If the text disappears, validation must return to the visible editor.
+  field.evaluate("e=>e.value=''")
+  confirm_feedback()
+  assert field.is_visible() and field.evaluate('e=>e===document.activeElement')
+  assert not earlier.count()
+  field.fill('Move the heading')
+  review_feedback()
+  # A changed form value cannot be silently confirmed against a stale preview.
+  field.evaluate("e=>e.value='Move the heading up'")
+  confirm_feedback()
+  assert page.text_content('#review-text')=='Move the heading up'
+  assert not earlier.count() and page.evaluate('document.activeElement.id')=='panel'
+  confirm_feedback()
+  assert feedback.evaluate('e=>e===document.activeElement')
+  open_panel(feedback)
+  assert earlier.all_text_contents()==['Move the heading up']
   assert page.inner_text('#earlier strong')=='Page design'
+  field.fill('   ')
+  page.keyboard.press('Tab')
+  page.keyboard.press('Enter');check()
+  assert not page.locator('#review').is_visible() and earlier.count()==1
+  field.fill('')
   close_panel(feedback)
   open_panel(private)
   assert field.input_value()==words and not earlier.count()

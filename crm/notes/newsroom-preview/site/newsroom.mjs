@@ -307,12 +307,32 @@ function showPanel(task) {
   const draft = entry.draft
   const current = task && { version: revision(task), time: latest(task)[0] }
   const source = draft?.source || current
-  $('#panel').textContent = task ? 'Private note' : 'Product feedback'
   $('#destination').textContent = task ? 'Private · Contacts vault (demo)' : 'Public · CRM feedback vault (demo)'
-  $('#context').textContent = task
+  const context = task
     ? task.name + ' · ' + labelFor(task) + ' · Email ' + source.time
       + (source.version === current.version ? '' : ' · Draft from an earlier revision')
     : 'Describe the product only. Leave out names, messages and contact details.'
+  // Only the category and exact words belong in the public preview.
+  let reviewed
+  function step(snapshot) {
+    reviewed = snapshot
+    // Hidden, required fields must not trap validation on the review screen.
+    field.disabled = category.disabled = Boolean(snapshot)
+    $('#compose').hidden = $('#past').hidden = Boolean(snapshot)
+    $('#review').hidden = !snapshot
+    $('#review-category').textContent = snapshot?.category ?? ''
+    $('#review-text').textContent = snapshot?.words ?? ''
+    $('#panel').textContent = snapshot ? 'Review feedback' : task ? 'Private note' : 'Product feedback'
+    $('#context').textContent = snapshot
+      ? 'Check for names, messages and contact details. Only the category and text below would be public.'
+      : context
+    panel.scrollTop = 0
+    if (panel.open) (snapshot ? $('#panel') : field).focus()
+  }
+  step()
+  $('#edit-feedback').onclick = () => step()
+  $('#proceed').value = task ? 'save' : 'review'
+  $('#proceed').textContent = task ? 'Save in demo' : 'Review feedback'
   $('#category').hidden = Boolean(task)
   $('#prompt').textContent = task ? 'Note about this task' : 'Your feedback'
   $('#history').textContent = task ? 'Notes on this task' : 'Earlier feedback here'
@@ -323,23 +343,43 @@ function showPanel(task) {
     return el('article', '', el('strong', '', label), p(note.words))
   })
   $('#earlier').replaceChildren(...(history.length ? history : [p(task ? 'No notes yet.' : 'No feedback yet.')]))
-  // Capture the fields before another dialog can open, including on Escape.
-  function finish(save) {
-    const note = task ? { source, words: field.value } : { category: category.value, words: field.value }
-    if (save) {
-      entry.saved.unshift(note)
+  const feedback = () => ({ category: category.value, words: field.value })
+  function finish(saved) {
+    if (saved) {
+      entry.saved.unshift(saved)
       entry.draft = null
       announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.')
     } else {
-      entry.draft = field.value ? note : null
+      entry.draft = !field.value ? null : task ? { source, words: field.value } : feedback()
     }
     store.set(key, entry)
     field.value = ''
+    field.setCustomValidity('')
+    $('#review-text').textContent = ''
+    $('#review-category').textContent = ''
     $('#context').textContent = ''
     $('#earlier').replaceChildren()
   }
-  panel.querySelector('form').onsubmit = event => finish(event.submitter?.value === 'save')
-  panel.oncancel = () => finish(false)
+  field.oninput = () => field.setCustomValidity('')
+  panel.querySelector('form').onsubmit = event => {
+    const action = event.submitter?.value
+    if (action === 'cancel') return finish()
+    if (task && action === 'save') return finish({ source, words: field.value })
+    if (!task && action === 'confirm' && reviewed &&
+        reviewed.words === field.value && reviewed.category === category.value) {
+      return finish(reviewed)
+    }
+    event.preventDefault()
+    if (task) return
+    if (!field.value.trim()) {
+      step()
+      field.setCustomValidity('Enter feedback before reviewing.')
+      field.reportValidity()
+      return
+    }
+    step(feedback())
+  }
+  panel.oncancel = () => finish()
   panel.showModal()
   panel.scrollTop = 0
   field.focus()
