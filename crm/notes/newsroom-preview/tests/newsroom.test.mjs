@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stories, queue, revision, contacts, resolveTask, taskLabel } from '../site/newsroom-model.mjs'
+import { stories, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
 
 test('one row per confirmed promise, earliest deadline first', () => {
   const captures = [...stories, stories[0]].reverse()
@@ -45,4 +45,19 @@ test('distinct accents and separate contacts keep their plain titles', () => {
   const b = { ...stories[3], title: 'Review cafe' }
   const c = { ...stories[1], title: a.title }
   for (const item of [a,b,c]) assert.equal(taskLabel(item, [a,b,c]), item.title)
+})
+
+test('email links survive reordering and corrections without crossing tasks', () => {
+  const task = { messages: stories[0].messages.map(row => [...row]).reverse() }
+  const email = resolveEmail(task, 'pilot-request')
+  assert.equal(email[0], '08:42')
+  email[2] = 'Corrected text'
+  assert.equal(resolveEmail(task, 'pilot-request')[2], 'Corrected text')
+  assert.equal(resolveEmail(stories[3], 'pilot-request'), undefined)
+})
+
+test('missing and duplicate email IDs never select a substitute', () => {
+  const message = stories[0].messages[0]
+  const task = { messages: [message, [...message], ['08:20', 'You', 'No ID']] }
+  for (const id of [message[3], 'unknown', '', undefined]) assert.equal(resolveEmail(task, id), undefined)
 })

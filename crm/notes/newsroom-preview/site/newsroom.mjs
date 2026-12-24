@@ -1,4 +1,4 @@
-import { stories, queue, revision, contacts, personId, resolveTask, taskLabel } from './newsroom-model.mjs'
+import { stories, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
 
 const $ = selector => document.querySelector(selector)
 const main = $('main')
@@ -121,9 +121,47 @@ function people(group, id) {
   }
   main.append(el('div', 'grid people-grid', left, side))
 }
-function evidence(s) {
-  return s.messages.map(([time, who, message]) => el('article','',
-    el('strong','',who), ' · Email · ' + time, el('blockquote','', '“' + message + '”')))
+function evidence(s, emailId) {
+  const selected = resolveEmail(s, emailId)
+  const entries = s.messages.map(message => {
+    const [time, who, words] = message
+    const item = el('article','', el('strong','',who), ' · Email · ' + time,
+      el('blockquote','', '“' + words + '”'))
+    if (message === selected) {
+      item.className = 'email-target note'
+      item.prepend(el('div','tag','Selected email'))
+      item.setAttribute('aria-label', 'Selected email · ' + who + ' · ' + time)
+      item.lastChild.id = 'email-quote'
+      item.setAttribute('aria-describedby', 'email-quote')
+      item.tabIndex = -1
+    }
+    return item
+  })
+  if (emailId !== undefined && !selected) {
+    const missing = el('p', 'email-target note', 'Selected email unavailable. Showing the current thread.')
+    missing.tabIndex = -1
+    entries.unshift(missing)
+  }
+  return entries
+}
+function activity() {
+  main.append(el('h1','','Activity'), el('p','intro','Email history · London time'))
+  // Fixed December demo dates. Show the full date even for today's messages.
+  const events = stories.flatMap(task => task.messages.map(([time, who, words, id]) =>
+    ({ task, who, words, id, date: time.includes('Dec') ? time : '16 Dec, ' + time })))
+  for (const { task, who, words, id, date } of events.sort((a,b) => b.date.localeCompare(a.date))) {
+    const address = (who === 'You' ? 'To ' : 'From ') + task.name
+    const route = 'thread/' + task.id
+    const source = resolveEmail(task, id)
+    const sameMinute = events.some(other => other.task === task && other.date === date &&
+      other.who === who && other.id !== id)
+    const title = labelFor(task) + (source && sameMinute ? ' · ' + id : '')
+    const headline = source ? link('', route + '/email/' + id, 'event-link') : el('div','event-link')
+    headline.append(el('span','',date), el('strong','',address), el('span','',title))
+    const next = task.group === 'mine' && !completed.has(task.id) ? 'Your reply · ' : ''
+    const info = el('small','',next + state(task) + (source ? '' : ' · Email link unavailable'))
+    main.append(el('article','event',headline, el('blockquote','', '“' + words + '”'), info))
+  }
 }
 function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
@@ -182,7 +220,7 @@ function inspectDraft(s, notice) {
   } else if (s.id === 'maya' && current.message[0] === '08:42') {
     source.append(button('Simulate new email', () => {
       if (revision(s) === current.version) {
-        s.messages.push(['09:10', 'Maya', 'Thursday is no longer possible.'])
+        s.messages.push(['09:10', 'Maya', 'Thursday is no longer possible.', 'pilot-change'])
       }
       render()
       $('#reply-status').focus()
@@ -195,7 +233,7 @@ function inspectDraft(s, notice) {
   main.append(backLink('thread/' + s.id), el('h1','',labelFor(s)), context,
     el('div','grid reply-review',source,form))
 }
-function thread(s) {
+function thread(s, emailId) {
   const side = el('aside','',heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
     p(state(s)),p(s.why))
   if (s.group === 'mine') side.append(button(completed.has(s.id) ? 'Reopen' : 'Mark complete', () => {
@@ -204,30 +242,23 @@ function thread(s) {
     announce(completed.has(s.id) ? 'Completed in demo. No email sent.' : 'Reopened')
   }))
   side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
-  main.append(backLink('briefing'),el('h1','',labelFor(s)),
+  main.append(backLink(emailId === undefined ? 'briefing' : 'activity'),el('h1','',labelFor(s)),
     actions(el('b','due',state(s)), readButton(s), noteButton(s)),
-    el('div','grid',el('section','',heading('The conversation'),...evidence(s),
+    el('div','grid',el('section','',heading('The conversation'),...evidence(s, emailId),
       actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
 }
 function render(notice) {
-  let [page, id, group] = location.hash.slice(1).split('/')
+  let [page, id, group, emailId] = location.hash.slice(1).split('/')
   const s = resolveTask(stories, id)
   main.replaceChildren()
   if (page === 'people') people(id, group || history.state?.person)
   else if (page === 'contact' && s) contact(s, group)
-  else if (page === 'thread' && s) thread(s)
+  else if (page === 'thread' && s) thread(s, group === 'email' ? emailId || '' : undefined)
   else if (page === 'draft' && s) inspectDraft(s, notice)
   else if (['draft','thread','contact'].includes(page)) main.append(el('h1','','Record unavailable'), link('Briefing','briefing'))
   else if (page === 'threads') main.append(el('h1','','Threads'), ...stories.map(item => row(item)))
-  else if (page === 'activity') {
-    main.append(el('h1','','Activity'))
-    // Fixed demo days, newest first.
-    const events = stories.flatMap(item => item.messages.map(([time, who, message]) =>
-      ({ item, time, who, message, sort: time.includes('Dec') ? time : '16 Dec, ' + time })))
-    for (const e of events.sort((a,b) => b.sort.localeCompare(a.sort))) {
-      main.append(el('article','',link(e.item.name, 'thread/' + e.item.id), ' · ' + e.time, p(e.who + ' wrote “' + e.message + '”')))
-    }
-  } else { page = 'briefing'; briefing() }
+  else if (page === 'activity') activity()
+  else { page = 'briefing'; briefing() }
   const section = ({contact:'people', thread:'threads', draft:'threads'})[page] || page
   for (const a of document.querySelectorAll('nav a')) {
     if (a.hash === '#' + section) a.setAttribute('aria-current','page')
@@ -236,6 +267,17 @@ function render(notice) {
   document.title = $('h1').textContent + ' | SGit CRM demo'
   const selected = main.querySelector('.rowlink[aria-current]')
   const saved = history.state
+  const email = main.querySelector('.email-target')
+  if (page === 'activity' && saved?.hash) {
+    // New mail can move the original link to a different position.
+    const entry = [...main.querySelectorAll('.event-link')].find(a => a.hash === saved.hash)
+    if (entry) {
+      entry.focus({preventScroll:true})
+      scrollTo(0, saved.y)
+      entry.scrollIntoView({block:'nearest'})
+    } else main.focus()
+    return
+  }
   // A completed task can change both the order of people and the number of links.
   const origin = saved?.person && saved.hash.startsWith('#thread/')
     ? [...main.querySelectorAll('.reply')].find(a => a.hash === saved.hash)
@@ -244,6 +286,9 @@ function render(notice) {
     origin.focus({preventScroll:true})
     scrollTo(0, saved.y)
     if (saved.person) origin.scrollIntoView({ block: 'nearest' })
+  } else if (email) {
+    email.focus({preventScroll:true})
+    email.scrollIntoView({block:'center'})
   } else if (selected) selected.focus()
   else main.focus()
 }

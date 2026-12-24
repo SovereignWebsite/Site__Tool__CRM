@@ -24,6 +24,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 The vault labels illustrate intended destinations. This preview keeps private notes by task and product feedback by page in separate in-memory lists. Nothing is sent or written to a vault.
 
+## Follow a message from Activity
+
+Open Activity and tab to Maya’s 08:42 pilot request. Press Enter. Focus should land on the original email in the thread. Choose **Inspect draft**, then **Simulate new email**. Go back twice. The 09:10 message now leads the list, and focus should stay on 08:42. Try the 15 December promise in the same thread to check the other direction.
+
+The preview uses a synthetic email ID within each task. A link opens the current text for that ID. Missing or duplicate IDs cannot select a different message. Opening evidence leaves read and completion decisions to the reader.
+
 ## Review a changed email
 
 Reload the briefing. Choose **Review thread →** on Maya’s pilot task, then **Inspect draft**. Edit the reply. From the editor press Shift+Tab and Enter on **Simulate new email**. The 09:10 update rules out Thursday. Compare it with the 08:42 request and open **Full conversation** with Space. Your words should remain intact.

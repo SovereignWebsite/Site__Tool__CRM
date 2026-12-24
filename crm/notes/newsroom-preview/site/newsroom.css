@@ -95,3 +95,18 @@ dialog .notice { margin:0 }
   .reply-source button { margin-bottom:16px }
   .reply-source blockquote { margin-bottom:10px }
 }
+
+.event { --when:9rem; --person:13rem; display:grid; grid-template-columns:var(--when) var(--person) minmax(0,1fr); column-gap:16px }
+.event-link { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:baseline; align-content:center; min-height:44px; scroll-margin:8px; text-decoration:none }
+.event-link span:first-child { color:#47524f; font-size:14px; font-variant-numeric:tabular-nums }
+.event-link strong { color:#191918 }
+.event-link span:last-child { font: bold 22px/1.25 Georgia,serif; text-decoration:underline }
+.event blockquote { grid-column:3; margin:4px 0 10px; font-size:1.2rem; white-space:pre-wrap }
+.event small { grid-column:3 }
+.email-target:focus { outline:3px solid #2363ac; outline-offset:3px }
+@media(max-width:759px) {
+  .event,.event-link { display:block }
+  .event-link span,.event-link strong { display:block }
+  .event-link strong { margin:4px 0 }
+  .event blockquote { margin-top:10px }
+}

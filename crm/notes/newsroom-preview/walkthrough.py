@@ -219,5 +219,46 @@ with sync_playwright() as pw:
   assert 'An earlier message changed' in page.inner_text('main') and reply.input_value()==sample
   page.reload();check()
   assert 'Tuesday or Thursday suit' in reply.input_value() and '09:10' not in page.inner_text('main')
+  # Activity links must land on one email, even within a shared thread.
+  click('Activity')
+  events=page.locator('.event-link')
+  assert events.count()==9
+  assert len(set(events.all_inner_texts()))==9
+  assert 'From Maya Chen' in events.nth(1).inner_text()
+  assert '16:00' in page.locator('.event').nth(1).inner_text()
+  request='.event-link[href="#thread/maya/email/pilot-request"]'
+  tab_to(request)
+  page.keyboard.press('Enter');check()
+  email=page.locator('article.email-target')
+  assert email.evaluate('e => e===document.activeElement')
+  assert 'board pack' in email.inner_text() and '08:42' in email.inner_text()
+  assert 'Mark as read' in page.inner_text('main') and 'Mark complete' in page.inner_text('main')
+  focus_visible()
+  # Add a new message, then go back twice. The old list index points elsewhere.
+  click('Inspect draft')
+  click('Simulate new email')
+  click('← Back')
+  assert page.evaluate('document.activeElement.textContent')=='Inspect draft'
+  page.go_back();check()
+  assert events.count()==10 and '09:10' in events.first.inner_text()
+  assert page.locator(request).evaluate('e=>e===document.activeElement')
+  focus_visible()
+  promise=page.locator('a[href="#thread/maya/email/pilot-promise"]')
+  assert 'To Maya Chen' in promise.inner_text()
+  promise.press('Enter');check()
+  assert 'tomorrow' in email.inner_text() and 'board pack' not in email.inner_text()
+  assert '15 Dec' in email.inner_text()
+  page.evaluate("location.hash='thread/maya-agenda/email/pilot-promise'");check()
+  assert 'Selected email unavailable' in page.inner_text('main') and not email.count()
+  assert page.evaluate('document.activeElement.matches("p.email-target")')
+  page.evaluate("""async () => {
+   const {stories} = await import('./newsroom-model.mjs')
+   const pilot=stories.find(s=>s.id==='maya')
+   pilot.messages.push(['08:42','Maya','Second request','second-request'])
+   location.hash='activity'
+  }""");check()
+  assert events.count()==11 and len(set(events.all_inner_texts()))==11
+  page.locator('a[href="#thread/maya/email/second-request"]').press('Enter');check()
+  assert 'Second request' in email.inner_text() and 'board pack' not in email.inner_text()
   print(width,'pass')
   page.close()
