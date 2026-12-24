@@ -39,6 +39,21 @@ export const stories = [
   }
 ]
 
+// Each expected thread has one slot. An unreadable slot cannot count as a closed reply.
+export function briefingCoverage(records) {
+  const total = records.length
+  const present = value => typeof value === 'string' && value.trim().length > 0
+  const loaded = records.filter(item => {
+    if (!item || ![item.id, item.title, item.name].every(present)) return false
+    if (!['mine','waiting','check'].includes(item.group)) return false
+    if (item.group === 'mine' && !present(item.due)) return false
+    if (!Array.isArray(item.messages) || !item.messages.length) return false
+    return item.messages.every(email => Array.isArray(email) && [0,1,2,3].every(i => present(email[i]))) &&
+      records.filter(other => other?.id === item.id).length === 1
+  }).length
+  return { total, loaded, kind: !total ? 'empty' : loaded === total ? 'ready' : 'incomplete' }
+}
+
 export function queue(records, completed) {
   const unique = new Map(records.map(item => [item.id, item]))
   return [...unique.values()].filter(item => item.group === 'mine' && !completed.has(item.id))

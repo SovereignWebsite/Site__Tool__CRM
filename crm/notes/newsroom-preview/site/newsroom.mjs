@@ -1,4 +1,4 @@
-import { stories, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
+import { stories, briefingCoverage, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
 
 const $ = selector => document.querySelector(selector)
 const main = $('main')
@@ -71,7 +71,7 @@ function afterReplies() {
     if (rest.length) centre.append(heading('More updates'), ...rest.map(s => row(s)))
   } else {
     centre.append(el('h2','lead','Nothing new in Check first'),
-      p('Review earlier messages in Activity or open a completed thread below.'))
+      p(completed.size ? 'Review earlier messages in Activity or open a completed thread below.' : 'Review earlier messages in Activity.'))
   }
   centre.append(actions(link('Browse all people','people/all',first ? 'tab' : 'primary'),
     link('View activity','activity','tab')))
@@ -82,13 +82,55 @@ function afterReplies() {
   main.append(el('div','grid',centre,side))
 }
 
-function briefing() {
+const edition = 'Wednesday 16 December 2026 · 09:10 London'
+let lastComplete
+
+function clearNotice() {
+  clearTimeout(timer)
+  $('[role=status]').textContent = ''
+}
+
+function refreshBriefing(snapshot) {
+  clearNotice()
+  main.replaceChildren()
+  briefing(snapshot)
+  const title = main.querySelector('h1')
+  document.title = title.textContent + ' | SGit CRM demo'
+  title.tabIndex = -1
+  title.focus()
+  window.scrollTo(0, 0)
+}
+
+function briefing(snapshot = stories) {
+  const { kind, loaded, total } = briefingCoverage(snapshot)
+  if (kind !== 'ready') {
+    const empty = kind === 'empty'
+    const title = el('h1', '', empty ? 'No threads found' : 'Reply total unavailable')
+    const detail = el('p', 'intro', empty ? 'The briefing loaded an empty list. Your reply status is unchanged.'
+      : loaded + ' of ' + total + ' threads loaded. The earliest deadline may be missing.')
+    detail.id = 'coverage'
+    title.setAttribute('aria-describedby', detail.id)
+    main.append(el('div', 'tag', 'Briefing · Demo refresh'), title, detail,
+      button(empty ? 'Restore demo threads' : 'Retry briefing', () => refreshBriefing(stories), 'primary'),
+      el('p', 'notice', lastComplete ? 'Last complete briefing · ' + lastComplete : 'No complete briefing yet.'))
+    return
+  }
+  lastComplete = edition
+  readyBriefing()
+  main.append(el('details', 'demo-checks', el('summary', '', 'Try a briefing refresh'),
+    p('Simulate a result for this view only. Your demo threads and drafts stay intact.'),
+    actions(button('One thread missing', () => refreshBriefing(stories.map((item,i) => i ? item : null))),
+      button('All reads failed', () => refreshBriefing(stories.map(() => null))),
+      button('Empty list', () => refreshBriefing([])))))
+}
+
+function readyBriefing() {
   const due = open()
   const [lead, ...rest] = due
   const count = due.length
-  main.append(el('div', 'tag', 'Wednesday 16 December 2026 · 09:10 London'),
+  main.append(el('div', 'tag', edition),
     el('h1', '', 'Good morning, Dinis.'),
-    el('p', 'intro', count ? count + (count === 1 ? ' reply' : ' replies') + ' due today. Next by ' + lead.due + '.' : 'All replies complete for today.'))
+    el('p', 'intro', count ? count + (count === 1 ? ' reply' : ' replies') + ' due today. Next by ' + lead.due + '.' : stories.some(s => s.group === 'mine') ? 'All replies complete for today.' : 'No replies due today.'))
   if (!lead) return afterReplies()
   const peopleCount = contacts(due).length
   main.append(link(peopleCount + (peopleCount === 1 ? ' person' : ' people') + ' with replies due', 'people/mine'))
@@ -284,7 +326,7 @@ function thread(s, emailId) {
 }
 function render(notice) {
   let [page, id, group, emailId] = location.hash.slice(1).split('/')
-  const s = resolveTask(stories, id)
+  const s = id && resolveTask(stories, id)
   main.replaceChildren()
   if (page === 'people') people(id, group || history.state?.person)
   else if (page === 'contact' && s) contact(s, group)
@@ -442,8 +484,7 @@ function backLink(fallback) {
 }
 window.onhashchange = () => {
   // The previous screen's confirmation can obscure the next action on phones.
-  clearTimeout(timer)
-  $('[role=status]').textContent = ''
+  clearNotice()
   if (navigating) history.replaceState({ internal:true }, '')
   navigating = false
   if (panel.open) panel.querySelector('[value=cancel]').click()

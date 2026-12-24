@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stories, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
+import { stories, briefingCoverage, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
 
 test('one row per confirmed promise, earliest deadline first', () => {
   const captures = [...stories, stories[0]].reverse()
@@ -60,4 +60,17 @@ test('missing and duplicate email IDs never select a substitute', () => {
   const message = stories[0].messages[0]
   const task = { messages: [message, [...message], ['08:20', 'You', 'No ID']] }
   for (const id of [message[3], 'unknown', '', undefined]) assert.equal(resolveEmail(task, id), undefined)
+})
+
+test('an empty list and unreadable threads are distinct from a completed queue', () => {
+  const [one, two] = stories
+  assert.deepEqual(briefingCoverage([]), { total:0, loaded:0, kind:'empty' })
+  assert.deepEqual(briefingCoverage([null,null]), { total:2, loaded:0, kind:'incomplete' })
+  for (const missing of [null, { ...one, messages:[] }, { ...one, messages:undefined },
+    { ...one, messages:[['09:00']] }, { ...one, due:'' }]) {
+    assert.deepEqual(briefingCoverage([missing,two]), { total:2, loaded:1, kind:'incomplete' })
+  }
+  assert.equal(briefingCoverage([one,one]).kind, 'incomplete')
+  assert.deepEqual(queue([one], new Set([one.id])), [])
+  assert.deepEqual(briefingCoverage([one]), { total:1, loaded:1, kind:'ready' })
 })

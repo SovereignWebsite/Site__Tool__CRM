@@ -58,3 +58,9 @@ These images show the earlier three-reply fixture.
 ![Desktop briefing](desktop.webp)
 
 [Phone briefing](phone.webp)
+
+### Check briefing coverage
+
+Open **Try a briefing refresh** below the briefing. Choose **One thread missing** or **All reads failed**. The briefing shows the number of threads loaded and the last complete edition. It withholds the deadline and reply total until the source is complete. Press Tab and Enter to retry. **Empty list** shows a separate result and lets you restore the demo threads. Compare with completing every reply, which keeps the evidence and completed history available.
+
+These controls simulate a single briefing read in memory. Retry reads the original fixture with your current session changes. The other views still use the original fixture. No vault or network request is made.
