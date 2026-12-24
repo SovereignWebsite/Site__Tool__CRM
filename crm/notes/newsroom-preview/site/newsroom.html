@@ -12,19 +12,21 @@
 <header>
 <a class="brand" href="#briefing">SGit CRM</a>
 <nav aria-label="Primary"><a href="#briefing">Briefing</a><a href="#people">People</a><a href="#threads">Threads</a><a href="#activity">Activity</a></nav>
-<button id="feedback">Feedback</button>
+<button id="feedback">Product feedback</button>
 </header>
 <div class="notice">Synthetic demo · Changes reset on reload · Nothing is sent</div>
 <main tabindex="-1"></main>
 <p role="status"></p>
-<dialog aria-labelledby="panel"><form method="dialog">
+<dialog aria-labelledby="panel" aria-describedby="destination context notice"><form method="dialog" autocomplete="off">
 <button value="cancel" formnovalidate>Close</button>
-<h2 id="panel">Feedback</h2>
+<h2 id="panel"></h2>
+<p id="destination"></p>
 <p id="context"></p>
-<label>What needs changing?
+<label id="category">What needs changing?
 <select><option>Priority</option><option>Facts</option><option>Page design</option></select></label>
-<label>Your feedback<textarea required rows="4"></textarea></label>
+<label><span id="prompt"></span><textarea required rows="4"></textarea></label>
 <button class="primary" value="save">Save in demo</button>
-<h3>Earlier feedback here</h3><div id="earlier"></div>
+<p id="notice" class="notice">Only in this tab until reload. Nothing is sent or written to a vault.</p>
+<h3 id="history"></h3><div id="earlier"></div>
 </form></dialog>
 </body></html>

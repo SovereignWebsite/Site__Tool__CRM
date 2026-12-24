@@ -103,5 +103,70 @@ with sync_playwright() as pw:
   page.keyboard.press('Enter');check()
   assert page.locator('h1').inner_text().endswith(' · maya-agenda')
   assert '08:50' in page.inner_text('main') and '08:42' not in page.inner_text('main')
+  # An unfinished note belongs to the task and original email revision.
+  private=page.get_by_role('button',name='Private note',exact=True)
+  feedback=page.locator('#feedback')
+  field=page.locator('dialog textarea')
+  earlier=page.locator('#earlier article p')
+  def open_panel(button):
+   button.press('Enter');check()
+   assert field.evaluate('e => e === document.activeElement')
+   focus_visible()
+  def close_panel(button,save=False):
+   if save:
+    page.keyboard.press('Tab')
+    assert page.locator('dialog [value=save]').evaluate('e => e === document.activeElement')
+    page.keyboard.press('Enter')
+   else:
+    page.keyboard.press('Escape')
+   check()
+   assert button.evaluate('e => e === document.activeElement')
+   focus_visible()
+  open_panel(private)
+  assert 'maya-agenda' in page.inner_text('#context') and '08:50' in page.inner_text('#context')
+  words='  Agenda only\nSecond line  '
+  field.fill(words)
+  close_panel(private)
+  open_panel(feedback)
+  assert 'Public' in page.inner_text('#destination') and 'Maya' not in page.inner_text('dialog')
+  assert field.input_value()=='' and not earlier.count()
+  page.locator('dialog select').select_option('Page design')
+  field.fill('Move the heading')
+  close_panel(feedback,True)
+  open_panel(feedback)
+  assert earlier.all_text_contents()==['Move the heading']
+  assert page.inner_text('#earlier strong')=='Page design'
+  close_panel(feedback)
+  open_panel(private)
+  assert field.input_value()==words and not earlier.count()
+  close_panel(private,True)
+  page.evaluate("location.hash='contact/maya'");check()
+  open_panel(private)
+  assert field.input_value()=='' and not earlier.count()
+  field.fill('Pilot only')
+  close_panel(private)
+  page.evaluate("location.hash='contact/maya-agenda'");check()
+  open_panel(private)
+  assert field.input_value()=='' and earlier.all_text_contents()==[words]
+  field.fill('Check agenda')
+  close_panel(private)
+  page.evaluate("""async () => {
+   const {stories} = await import('./newsroom-model.mjs')
+   stories.find(t=>t.id==='maya-agenda').messages.push(['09:09','Maya','New example'])
+   location.hash='thread/maya-agenda'
+  }""");check()
+  open_panel(private)
+  assert field.input_value()=='Check agenda'
+  assert '08:50 · Draft from an earlier revision' in page.inner_text('#context')
+  assert '08:50 · Earlier revision' in page.inner_text('#earlier')
+  close_panel(private,True)
+  open_panel(private)
+  assert '09:09' in page.inner_text('#context') and field.input_value()==''
+  assert page.inner_text('#earlier').count('Earlier revision')==2
+  close_panel(private)
+  page.reload();check()
+  open_panel(private)
+  assert not earlier.count() and field.input_value()==''
+  close_panel(private)
   print(width,'pass')
   page.close()

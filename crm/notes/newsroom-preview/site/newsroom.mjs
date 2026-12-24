@@ -3,9 +3,9 @@ import { stories, queue, revision, contacts, personId, resolveTask, taskLabel } 
 const $ = selector => document.querySelector(selector)
 const main = $('main')
 const read = new Set(), completed = new Set(), drafts = new Map()
-const feedback = new Map(), pending = new Map()
+const productFeedback = new Map(), taskNotes = new Map()
 const filters = { mine: 'I owe a reply', waiting: 'Waiting on them', check: 'Check first', all: 'All people' }
-let context, timer
+let timer
 
 // Use text nodes for messages, drafts and reader feedback.
 function el(tag, cls, ...children) {
@@ -63,7 +63,7 @@ function briefing() {
       el('div', 'line', badge(lead), link(lead.name + ' · ' + lead.company, 'contact/' + lead.id),
         link('Email · ' + latest(lead)[0], 'thread/' + lead.id)),
       actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
-        button('Feedback', () => showFeedback('Briefing / ' + lead.name))))
+        noteButton(lead)))
     if (rest.length) centre.append(heading('Also due today'), ...rest.map(s => row(s)))
   } else centre.append(link('Browse people', 'people'))
   const side = el('aside','', heading('What changed'))
@@ -129,7 +129,7 @@ function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
   main.append(link('← People', 'people/' + back + '/' + personId(s)),
     el('div','line',badge(s),el('h1','',s.name)), el('p','intro',s.role + ' · ' + s.company),
-    el('div','note line',el('b','',state(s)),labelFor(s),link('Review thread →','thread/' + s.id)),
+    el('div','note line',el('b','',state(s)),labelFor(s),link('Review thread →','thread/' + s.id),noteButton(s)),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
       heading('Recent activity'), ...evidence(s)),
     el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
@@ -144,7 +144,7 @@ function inspectDraft(s) {
   draft.value = drafts.get(s.id) ?? s.draft ?? ''
   draft.oninput = () => drafts.set(s.id, draft.value)
   main.append(backLink('thread/' + s.id), el('h1','',labelFor(s)),
-    p(s.name + ' · ' + state(s)), el('label','note','Draft reply · demo only',draft), readButton(s))
+    p(s.name + ' · ' + state(s)), el('label','note','Draft reply · demo only',draft), actions(readButton(s), noteButton(s)))
 }
 function thread(s) {
   const side = el('aside','',heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
@@ -156,7 +156,7 @@ function thread(s) {
   }))
   side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
   main.append(backLink('briefing'),el('h1','',labelFor(s)),
-    actions(el('b','due',state(s)), readButton(s)),
+    actions(el('b','due',state(s)), readButton(s), noteButton(s)),
     el('div','grid',el('section','',heading('The conversation'),...evidence(s),
       actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
 }
@@ -199,26 +199,58 @@ function render() {
   else main.focus()
 }
 const panel = $('dialog')
-function showFeedback(key) {
-  context = key
-  $('#context').textContent = key
-  $('select').value = pending.get(key)?.category || 'Priority'
-  $('dialog textarea').value = pending.get(key)?.words || ''
-  const notes = feedback.get(key) || []
-  $('#earlier').replaceChildren(...(notes.length ? notes.map(note =>
-    el('article','',el('strong','',note.category + ' · Demo only'), p(note.words))) : [p('No feedback yet.')]))
-  panel.returnValue = ''
+function noteButton(task) {
+  return button('Private note', () => showPanel(task))
+}
+
+function showPanel(task) {
+  // The local lookup key stays outside the product feedback entry.
+  const store = task ? taskNotes : productFeedback
+  const key = task ? task.id : location.hash || '#briefing'
+  const entry = store.get(key) || { saved: [] }
+  const field = panel.querySelector('textarea')
+  const category = panel.querySelector('select')
+  const draft = entry.draft
+  const current = task && { version: revision(task), time: latest(task)[0] }
+  const source = draft?.source || current
+  $('#panel').textContent = task ? 'Private note' : 'Product feedback'
+  $('#destination').textContent = task ? 'Private · Contacts vault (demo)' : 'Public · CRM feedback vault (demo)'
+  $('#context').textContent = task
+    ? task.name + ' · ' + labelFor(task) + ' · Email ' + source.time
+      + (source.version === current.version ? '' : ' · Draft from an earlier revision')
+    : 'Describe the product only. Leave out names, messages and contact details.'
+  $('#category').hidden = Boolean(task)
+  $('#prompt').textContent = task ? 'Note about this task' : 'Your feedback'
+  $('#history').textContent = task ? 'Notes on this task' : 'Earlier feedback here'
+  category.value = draft?.category || 'Priority'
+  field.value = draft?.words || ''
+  const history = entry.saved.map(note => {
+    const label = task ? 'Email ' + note.source.time + (note.source.version === current.version ? '' : ' · Earlier revision') : note.category
+    return el('article', '', el('strong', '', label), p(note.words))
+  })
+  $('#earlier').replaceChildren(...(history.length ? history : [p(task ? 'No notes yet.' : 'No feedback yet.')]))
+  // Capture the fields before another dialog can open, including on Escape.
+  function finish(save) {
+    const note = task ? { source, words: field.value } : { category: category.value, words: field.value }
+    if (save) {
+      entry.saved.unshift(note)
+      entry.draft = null
+      announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.')
+    } else {
+      entry.draft = field.value ? note : null
+    }
+    store.set(key, entry)
+    field.value = ''
+    $('#context').textContent = ''
+    $('#earlier').replaceChildren()
+  }
+  panel.querySelector('form').onsubmit = event => finish(event.submitter?.value === 'save')
+  panel.oncancel = () => finish(false)
   panel.showModal()
-  $('dialog textarea').focus()
+  panel.scrollTop = 0
+  field.focus()
 }
-$('#feedback').onclick = () => showFeedback($('h1').textContent)
-panel.onclose = () => {
-  const note = { category: $('select').value, words: $('dialog textarea').value }
-  if (panel.returnValue !== 'save') { pending.set(context, note); return }
-  pending.delete(context)
-  feedback.set(context, [note, ...(feedback.get(context) || [])])
-  announce('Feedback kept until reload')
-}
+$('#feedback').onclick = () => showPanel()
 // Store the exact queue link, including when several links target the same task.
 history.scrollRestoration = 'manual'
 let navigating = false
@@ -235,7 +267,7 @@ function backLink(fallback) {
 window.onhashchange = () => {
   if (navigating) history.replaceState({ internal:true }, '')
   navigating = false
-  if (panel.open) panel.close()
+  if (panel.open) panel.querySelector('[value=cancel]').click()
   render()
 }
 render()

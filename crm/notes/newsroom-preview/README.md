@@ -19,7 +19,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 3. Review the lead. Maya’s pilot dates should still be unread. Inspect the draft, type two dates and go Back. Return to the draft to check your edit.
 4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open.
 5. Open People, select Maya and confirm her remaining reply is due at 16:00. All people should also show the workshop in her row. Reopen the pilot via Threads.
-6. Enter feedback on the lead and reopen the same drawer. Escape returns focus. No feedback leaves the demo.
+6. Open the pilot thread, choose Private note, type a sample and press Escape. Focus returns to Private note. Check that the workshop thread has an empty note. Return to the pilot and save the draft in the demo. Open the pilot contact from the thread to verify the note and source time. An older email revision is flagged when you reopen a draft or review a saved note.
+7. Open Product feedback. Check that the form contains no contact or task details. Choose Page design, describe a layout change and save. Reopen on the same page to verify the category and text. Reload to clear both histories.
+
+The vault labels illustrate intended destinations. This preview keeps private notes by task and product feedback by page in separate in-memory lists. Nothing is sent or written to a vault.
 
 ## Scope
 
