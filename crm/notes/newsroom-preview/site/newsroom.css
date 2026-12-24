@@ -136,3 +136,6 @@ dialog .notice { margin:0 }
 .person-return h2 { font-size:26px; margin:0 }
 .person-return a { display:inline-block; min-height:44px; padding:10px 0 }
 .person-return:focus { outline:3px solid #2363ac; outline-offset:3px }
+
+.contact-email { padding:6px 0 16px }
+.contact-email blockquote { border-left:3px solid var(--teal); padding-left:14px; margin:4px 0; white-space:pre-wrap }

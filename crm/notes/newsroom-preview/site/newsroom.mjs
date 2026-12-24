@@ -52,10 +52,13 @@ function readButton(s) {
 const demoDate = time => time.includes('Dec') ? time : '16 Dec, ' + time
 
 // Link only to a unique source within this task. The thread has its own action.
-function latestEmail(task) {
-  const [time, who, , id] = latest(task)
+function emailSource(task, message = latest(task)) {
+  const [time, who, , id] = message
   const direction = who === 'You' ? 'to ' + task.name : 'from ' + who
-  const label = 'Email ' + direction + ' · ' + demoDate(time)
+  // A minute can contain more than one message from the same sender.
+  const peers = task.messages.filter(([at, sender]) => sender === who && demoDate(at) === demoDate(time))
+  const position = peers.length > 1 ? ' · ' + (peers.indexOf(message) + 1) + ' of ' + peers.length : ''
+  const label = 'Email ' + direction + ' · ' + demoDate(time) + position
   return resolveEmail(task, id)
     ? link(label, 'thread/' + task.id + '/email/' + id, 'email-link')
     : el('small', '', label + ' · Email link unavailable')
@@ -149,7 +152,7 @@ function readyBriefing() {
     el('h2', 'lead', labelFor(lead) + ' for ' + lead.name),
     el('p', 'intro', lead.why),
     el('div', 'line', badge(lead), link(lead.name + ' · ' + lead.company, 'contact/' + lead.id),
-      latestEmail(lead)),
+      emailSource(lead)),
     actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
       noteButton(lead)))
   if (rest.length) centre.append(heading('Also due today'), ...rest.map(s => row(s)))
@@ -169,7 +172,7 @@ function replyList(tasks) {
     title.append(el('span', '', labelFor(task)))
     title.dataset.person = personId(task)
     const source = el('figure', '', el('blockquote', '', '“' + message + '”'),
-      el('figcaption', '', latestEmail(task), ' · ' + status))
+      el('figcaption', '', emailSource(task), ' · ' + status))
     list.append(el('li', '', title, p(task.why), source))
   }
   return list
@@ -216,7 +219,7 @@ function people(group, id) {
         replyList(replies))
     } else {
       preview.append(el('div','tag','Context'), p(s.why), el('blockquote','','“' + latest(s)[2] + '”'),
-        latestEmail(s))
+        emailSource(s))
     }
     const links = actions(link('Open contact →', 'contact/' + next.id + '/' + group, 'primary'))
     if (!replies.length) links.append(link('View thread', 'thread/' + s.id))
@@ -274,12 +277,13 @@ function contact(s, group) {
     el('div','line',badge(s),el('h1','',s.name)), el('p','intro',s.role + ' · ' + s.company),
     el('div','note line',el('b','',state(s)),labelFor(s),link('Review thread →','thread/' + s.id),noteButton(s)),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
-      heading('Recent activity'), ...evidence(s)),
+      heading('Recent activity'), ...s.messages.map(message =>
+        el('article', 'contact-email', emailSource(s, message),
+          el('blockquote', '', '“' + message[2] + '”')))),
     el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
       ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
       heading('Other tasks'),
-      ...stories.filter(t => personId(t) === personId(s) && t.id !== s.id).map(t => row(t)),
-      heading('Sources'), latestEmail(s))))
+      ...stories.filter(t => personId(t) === personId(s) && t.id !== s.id).map(t => row(t)))))
 }
 function inspectDraft(s, notice) {
   // Keep the original email snapshot until the reader reviews a changed thread.

@@ -366,6 +366,14 @@ with sync_playwright() as pw:
   open_panel(private)
   assert field.input_value()=='Second only'
   close_panel(private)
+  # Contact citations must distinguish two messages from the same minute.
+  page.evaluate("location.hash='contact/maya'");check()
+  citations=page.locator('.contact-email a')
+  assert citations.count()==4
+  assert citations.nth(1).inner_text().endswith('08:42 · 1 of 2')
+  assert citations.last.inner_text().endswith('08:42 · 2 of 2')
+  follow_source('maya/email/pilot-request','board pack')
+  follow_source('maya/email/second-request','Second request')
   # The latest source can share a minute with another message in this task.
   click('Briefing')
   follow_source('maya/email/second-request','Second request')
@@ -375,7 +383,9 @@ with sync_playwright() as pw:
    location.hash='contact/maya'
   }""");check()
   assert 'Email link unavailable' in page.inner_text('main')
-  assert not page.locator('main .email-link').count()
+  assert page.locator('.contact-email small').count()==2
+  assert page.locator('main .email-link').all_text_contents()==['Email to Maya Chen · 15 Dec, 16:20', 'Email from Maya · 16 Dec, 09:10']
+  follow_source('maya/email/pilot-promise','two possible dates')
   assert page.locator('main .note a').first.get_attribute('href')=='#thread/maya'
   # Completion must not send keyboard users back to the selected email.
   page.reload();check()

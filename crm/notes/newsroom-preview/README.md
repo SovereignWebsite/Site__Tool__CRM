@@ -88,3 +88,9 @@ The completion message applies to this tab until reload. It does not indicate th
 In People, select Leo Ortiz. Switch to **All people** and back to **I owe a reply**. Leo stays selected. Open his reply, mark it complete and go back. Focus lands on a message explaining that no replies are due to Leo. The remaining queue is still available without another person's details opening.
 
 Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.
+
+### Check an earlier promise from a contact
+
+Open Maya Chen’s pilot contact and find **Recent activity**. Choose **Email to Maya Chen · 15 Dec, 16:20** to see the promise in its thread. Back returns focus to that citation. The next link opens Maya’s request about the board pack.
+
+Messages from the same sender in the same minute show their position in that minute. Each link uses the email ID. Missing or repeated IDs leave the quote visible with **Email link unavailable**. Other verified links still work.
