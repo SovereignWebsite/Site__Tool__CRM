@@ -59,3 +59,13 @@ export function resolveTask(items, id) {
   const matches = items.filter(item => item.id === id)
   return matches.length === 1 ? matches[0] : undefined
 }
+
+// Use the same label throughout the demo, including after a task is completed.
+// Only the comparison key changes. Links and read state still use the original task.
+export function taskLabel(item, records) {
+  const key = title => title.normalize('NFC').trim().replace(/\s+/g, ' ')
+  const title = key(item.title)
+  const shared = records.some(other => other.id !== item.id &&
+    personId(other) === personId(item) && key(other.title) === title)
+  return shared ? item.title + ' · ' + item.id : item.title
+}

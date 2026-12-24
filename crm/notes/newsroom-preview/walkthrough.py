@@ -28,6 +28,9 @@ with sync_playwright() as pw:
   replies=page.locator('.replies li')
   assert replies.count()==2
   assert 'Due 12:00' in replies.first.inner_text() and 'Due 16:00' in replies.last.inner_text()
+  assert 'board pack' in replies.first.locator('blockquote').inner_text()
+  assert 'workshop agenda' in replies.last.locator('blockquote').inner_text()
+  assert '08:50' in replies.last.locator('figcaption').inner_text()
   def focus_visible():
    assert page.evaluate('''() => {
     const box = document.activeElement.getBoundingClientRect()
@@ -81,5 +84,24 @@ with sync_playwright() as pw:
   assert '12:00' not in page.inner_text('main')
   click('All people · 5')
   assert 'Share the workshop agenda' in page.locator('.rowlink').first.inner_text()
+  # Equivalent titles and equal deadlines should still lead to distinct evidence.
+  page.evaluate("""async () => {
+   const {stories} = await import('./newsroom-model.mjs')
+   for (const task of stories.filter(t => t.name === 'Maya Chen')) {
+    task.title = 'Review café'.normalize(task.id === 'maya' ? 'NFC' : 'NFD')
+    task.due = '12:00'
+   }
+   location.hash = 'threads'
+  }""")
+  page.locator('h1',has_text='Threads').wait_for()
+  page.locator('a[href="#thread/maya"]').press('Enter');check()
+  click('Reopen');click('People')
+  assert replies.count()==2
+  assert replies.first.locator('.reply').inner_text().endswith(' · maya')
+  assert replies.last.locator('.reply').inner_text().endswith(' · maya-agenda')
+  tab_to('.reply[href="#thread/maya-agenda"]')
+  page.keyboard.press('Enter');check()
+  assert page.locator('h1').inner_text().endswith(' · maya-agenda')
+  assert '08:50' in page.inner_text('main') and '08:42' not in page.inner_text('main')
   print(width,'pass')
   page.close()

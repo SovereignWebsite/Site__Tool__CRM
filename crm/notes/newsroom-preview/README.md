@@ -14,7 +14,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 ## Review path
 
-1. Four replies are due from you to three people. Open the people count. Maya appears once. Her panel lists both deadlines, the reason for each and the latest email source. Tab to the 16:00 workshop reply, press Enter and mark it read. Back should return to that link. The noon reply remains unread.
+1. Four replies are due from you to three people. Open the people count. Maya appears once. Her panel lists both deadlines, the reason for each and the latest email quote with its sender and time. Tab to the 16:00 workshop reply, press Enter and mark it read. Back should return to that link. The noon reply remains unread.
 2. Return to Briefing and reload to reset the demo. Open the workshop agenda with Enter. Inspect the draft and mark it read. Go Back twice. The queue should retain its scroll position and keyboard focus. All four replies remain due.
 3. Review the lead. Maya’s pilot dates should still be unread. Inspect the draft, type two dates and go Back. Return to the draft to check your edit.
 4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open.
@@ -23,7 +23,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 ## Scope
 
-One synthetic dataset, one thread per task and same-day London deadlines. Read marks apply to a thread revision. Completion applies to a task. People groups tasks by contact. Missing or ambiguous task links show an unavailable record. A live client would also need dataset identity, verified source records and permission checks. There is no live binding, sending, calendar, assignment or persistence.
+One synthetic dataset, one thread per task and same-day London deadlines. Read marks apply to a thread revision. Completion applies to a task. When two tasks for one person share a title, the preview adds their IDs so the links remain distinct even with the same deadline. The comparison ignores equivalent Unicode spellings and extra spaces. The original titles, messages and links stay intact. People groups tasks by contact. Missing or ambiguous task links show an unavailable record. A live client would also need dataset identity, verified source records and permission checks. There is no live binding, sending, calendar, assignment or persistence.
 
 The separate vault briefing currently has one task and a text count with a Browse people button. Its existing walkthrough passes at the same widths. It cannot yet demonstrate two tasks for one contact.
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stories, queue, revision, contacts, resolveTask } from '../site/newsroom-model.mjs'
+import { stories, queue, revision, contacts, resolveTask, taskLabel } from '../site/newsroom-model.mjs'
 
 test('one row per confirmed promise, earliest deadline first', () => {
   const captures = [...stories, stories[0]].reverse()
@@ -28,4 +28,21 @@ test('two tasks belong to one person and keep independent state', () => {
 test('missing and ambiguous task references stay unresolved', () => {
   assert.equal(resolveTask(stories, 'missing'), undefined)
   assert.equal(resolveTask([...stories, stories[0]], 'maya'), undefined)
+})
+
+test('equivalent titles for one person have distinct labels without changing the evidence', () => {
+  const a = { ...stories[0], title: 'Review café' }
+  const b = { ...stories[3], title: 'Review  café'.normalize('NFD'), due: a.due }
+  const items = [a, b]
+  const original = JSON.stringify(items)
+  assert.equal(taskLabel(a, items), a.title + ' · maya')
+  assert.equal(taskLabel(b, items), b.title + ' · maya-agenda')
+  assert.equal(JSON.stringify(items), original)
+})
+
+test('distinct accents and separate contacts keep their plain titles', () => {
+  const a = { ...stories[0], title: 'Review café' }
+  const b = { ...stories[3], title: 'Review cafe' }
+  const c = { ...stories[1], title: a.title }
+  for (const item of [a,b,c]) assert.equal(taskLabel(item, [a,b,c]), item.title)
 })

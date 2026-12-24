@@ -60,7 +60,10 @@ dialog button:first-child { float:right }
 .reply { display:block; min-height:44px; font-size:18px; line-height:1.35; text-decoration:none; scroll-margin:8px }
 .reply .due { display:block; font-variant-numeric:tabular-nums }
 .reply span { text-decoration:underline }
-.replies p { margin:6px 0 }
+.replies p { margin:6px 0 10px }
+.replies figure { margin:0; padding-left:12px; border-left:2px solid var(--teal) }
+.replies blockquote { margin:0 0 4px; font-size:1.125rem }
+.replies figcaption { font-size:14px; color:#47524f }
 
 @media (min-width:760px) {
   .people-grid { grid-template-columns:minmax(0, 2fr) minmax(310px, 1fr) }

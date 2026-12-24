@@ -1,4 +1,4 @@
-import { stories, queue, revision, contacts, personId, resolveTask } from './newsroom-model.mjs'
+import { stories, queue, revision, contacts, personId, resolveTask, taskLabel } from './newsroom-model.mjs'
 
 const $ = selector => document.querySelector(selector)
 const main = $('main')
@@ -35,10 +35,11 @@ const actions = (...nodes) => el('div', 'actions', ...nodes)
 const badge = s => el('b', 'badge', s.name.split(' ').map(part => part[0]).join(''))
 const open = () => queue(stories, completed)
 const state = s => completed.has(s.id) ? 'Completed' : s.due ? 'Due ' + s.due : filters[s.group]
+const labelFor = task => taskLabel(task, stories)
 const latest = s => s.messages.at(-1)
 const row = (s, route = 'thread/' + s.id, count = 1) => link(el('div', 'row', badge(s),
   el('span', '', el('strong', '', s.name), el('br',''), s.company),
-  el('span', '', s.title, el('br',''), el('small','',count > 1 ? count + ' replies due' : read.has(revision(s)) ? 'Read' : 'Unread')), el('b', completed.has(s.id) || !s.due ? 'tag' : 'due', state(s))), route, "rowlink")
+  el('span', '', labelFor(s), el('br',''), el('small','',count > 1 ? count + ' replies due' : read.has(revision(s)) ? 'Read' : 'Unread')), el('b', completed.has(s.id) || !s.due ? 'tag' : 'due', state(s))), route, "rowlink")
 function readButton(s) {
   const key = revision(s)
   return button(read.has(key) ? 'Mark as unread' : 'Mark as read', event => {
@@ -57,7 +58,7 @@ function briefing() {
   const centre = el('section','')
   if (lead) {
     centre.append(el('div', 'due', '● REPLY BY ' + lead.due + ' · Earliest deadline'),
-      el('h2', 'lead', lead.title + ' for ' + lead.name),
+      el('h2', 'lead', labelFor(lead) + ' for ' + lead.name),
       el('p', 'intro', lead.why),
       el('div', 'line', badge(lead), link(lead.name + ' · ' + lead.company, 'contact/' + lead.id),
         link('Email · ' + latest(lead)[0], 'thread/' + lead.id)),
@@ -67,7 +68,7 @@ function briefing() {
   } else centre.append(link('Browse people', 'people'))
   const side = el('aside','', heading('What changed'))
   for (const s of stories.filter(s => s.group === 'check')) {
-    side.append(el('article','', link(s.title, 'thread/' + s.id), p(s.name + ' · ' + latest(s)[0]), readButton(s)))
+    side.append(el('article','', link(labelFor(s), 'thread/' + s.id), p(s.name + ' · ' + latest(s)[0]), readButton(s)))
   }
   side.append(heading('Waiting on others'), ...stories.filter(s => s.group === 'waiting').map(s => row(s)))
   main.append(el('div', 'grid', centre, side))
@@ -75,12 +76,14 @@ function briefing() {
 function replyList(tasks) {
   const list = el('ol', 'replies')
   for (const task of tasks) {
-    const [time, who] = latest(task)
+    const [time, who, message] = latest(task)
     const status = read.has(revision(task)) ? 'Read' : 'Unread'
     const title = link(el('b', 'due', state(task)), 'thread/' + task.id, 'reply')
-    title.append(el('span', '', task.title))
+    title.append(el('span', '', labelFor(task)))
     title.dataset.person = personId(task)
-    list.append(el('li', '', title, p(task.why), el('small', '', 'Email · ' + who + ' · ' + time + ' · ' + status)))
+    const source = el('figure', '', el('blockquote', '', '“' + message + '”'),
+      el('figcaption', '', who + ' · Email · ' + time + ' · ' + status))
+    list.append(el('li', '', title, p(task.why), source))
   }
   return list
 }
@@ -126,7 +129,7 @@ function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
   main.append(link('← People', 'people/' + back + '/' + personId(s)),
     el('div','line',badge(s),el('h1','',s.name)), el('p','intro',s.role + ' · ' + s.company),
-    el('div','note line',el('b','',state(s)),s.title,link('Review thread →','thread/' + s.id)),
+    el('div','note line',el('b','',state(s)),labelFor(s),link('Review thread →','thread/' + s.id)),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
       heading('Recent activity'), ...evidence(s)),
     el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
@@ -140,7 +143,7 @@ function inspectDraft(s) {
   draft.rows = 6
   draft.value = drafts.get(s.id) ?? s.draft ?? ''
   draft.oninput = () => drafts.set(s.id, draft.value)
-  main.append(backLink('thread/' + s.id), el('h1','',s.title),
+  main.append(backLink('thread/' + s.id), el('h1','',labelFor(s)),
     p(s.name + ' · ' + state(s)), el('label','note','Draft reply · demo only',draft), readButton(s))
 }
 function thread(s) {
@@ -152,7 +155,7 @@ function thread(s) {
     announce(completed.has(s.id) ? 'Completed in demo. No email sent.' : 'Reopened')
   }))
   side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
-  main.append(backLink('briefing'),el('h1','',s.title),
+  main.append(backLink('briefing'),el('h1','',labelFor(s)),
     actions(el('b','due',state(s)), readButton(s)),
     el('div','grid',el('section','',heading('The conversation'),...evidence(s),
       actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
