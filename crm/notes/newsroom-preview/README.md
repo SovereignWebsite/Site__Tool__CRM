@@ -76,3 +76,9 @@ The citation uses the task and email IDs. A missing or ambiguous email ID leaves
 From Activity open the 15 December promise to Maya and choose **Private note**. Check the quoted promise, type a synthetic note and press Escape. Open the 08:42 request in the same thread. Its note field starts empty. Return to the promise and save the retained draft in the demo.
 
 Reopen either message and expand **Original email** under the saved note. The quote is the one captured with the note, even if the conversation later changes. Notes share a task history. Unfinished notes on individual emails stay separate from each other and from the general task draft. An unavailable citation cannot start a note against another email. All changes disappear on reload.
+
+### Move through the reply queue
+
+Open the pilot thread and activate **Mark complete**. Focus stays on **Reopen** so Space can undo the change. Tab reaches the earliest remaining reply, with the person, promise and deadline. After the last reply, Tab leads to the briefing. Completing a task from a cited email keeps the selected evidence and read state intact.
+
+The completion message applies to this tab until reload. It does not indicate that a message was sent or that a vault was updated.

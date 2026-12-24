@@ -320,17 +320,47 @@ function inspectDraft(s, notice) {
   main.append(backLink('thread/' + s.id), el('h1','',labelFor(s)), context,
     el('div','grid reply-review',source,form))
 }
+function nextReply() {
+  if (briefingCoverage(stories).kind !== 'ready') {
+    return link('Check briefing coverage', 'briefing', 'next-reply')
+  }
+  const [next] = open()
+  if (!next) return link('All replies complete · View briefing →', 'briefing', 'next-reply')
+  return link(el('span', '', el('b', 'tag', 'Next reply · Due ' + next.due),
+    el('br', ''), labelFor(next) + ' for ' + next.name + ' →'), 'thread/' + next.id, 'next-reply')
+}
+
 function thread(s, emailId) {
+  const badge = el('b', 'due', state(s))
+  const status = p(state(s))
   const side = el('aside','',heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
-    p(state(s)),p(s.why))
-  if (s.group === 'mine') side.append(button(completed.has(s.id) ? 'Reopen' : 'Mark complete', () => {
-    if (!completed.delete(s.id)) completed.add(s.id)
-    render()
-    announce(completed.has(s.id) ? 'Completed in demo. No email sent.' : 'Reopened')
-  }))
+    status,p(s.why))
+  if (s.group === 'mine') {
+    const result = el('div', 'commitment-result')
+    result.setAttribute('aria-live', 'polite')
+    result.setAttribute('aria-atomic', 'true')
+    const toggle = button('', () => {
+      clearNotice()
+      if (!completed.delete(s.id)) completed.add(s.id)
+      update()
+      // Keep the same control in place, including on an email deep link.
+      toggle.focus({preventScroll:true})
+      toggle.scrollIntoView({block:'nearest'})
+    }, 'commitment-toggle')
+    function update() {
+      const done = completed.has(s.id)
+      badge.textContent = status.textContent = state(s)
+      badge.className = done ? 'tag' : 'due'
+      toggle.textContent = done ? 'Reopen' : 'Mark complete'
+      if (done) result.replaceChildren(p('Completed in this demo. No email sent.'), nextReply())
+      else result.replaceChildren()
+    }
+    update()
+    side.append(toggle, result)
+  }
   side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
   main.append(backLink(emailId === undefined ? 'briefing' : 'activity'),el('h1','',labelFor(s)),
-    actions(el('b','due',state(s)), readButton(s), noteButton(s, emailId)),
+    actions(badge, readButton(s), noteButton(s, emailId)),
     el('div','grid',el('section','',heading('The conversation'),...evidence(s, emailId),
       actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
 }
