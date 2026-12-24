@@ -27,6 +27,12 @@ The review is a manual privacy check. It does not detect or remove personal info
 
 The vault labels illustrate intended destinations. This preview keeps private notes by task and product feedback by page in separate in-memory lists. Nothing is sent or written to a vault.
 
+## After the last reply
+
+Reload the briefing. Open **Review thread →**, mark the reply complete and return to Briefing. Repeat until all four are complete. Asha’s unread agreement now leads the page with the original quote, sender and time. It adds no reply obligation. Sam remains under **Waiting on others**.
+
+Open **Review email →**. Back returns to the same link until you explicitly mark the message read. Mark it read and return. **Browse all people** opens five contacts. The completed list keeps each thread available independently. Reopen the workshop agenda and return to the briefing to see one reply due at 16:00.
+
 ## Follow a message from Activity
 
 Open Activity and tab to Maya’s 08:42 pilot request. Press Enter. Focus should land on the original email in the thread. Choose **Inspect draft**, then **Simulate new email**. Go back twice. The 09:10 message now leads the list, and focus should stay on 08:42. Try the 15 December promise in the same thread to check the other direction.

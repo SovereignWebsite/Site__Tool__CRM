@@ -48,24 +48,59 @@ function readButton(s) {
     announce(read.has(key) ? 'Read status updated. Commitment unchanged.' : 'Marked unread')
   })
 }
+// Dates in this synthetic inbox are all in December, with bare times for today.
+const demoDate = time => time.includes('Dec') ? time : '16 Dec, ' + time
+
+function afterReplies() {
+  const centre = el('section', 'after-replies')
+  const side = el('aside', '', heading('Waiting on others'),
+    ...stories.filter(s => s.group === 'waiting').map(s => row(s)))
+  const changes = stories.filter(s => s.group === 'check' && !read.has(revision(s)))
+    .sort((a,b) => demoDate(latest(b)[0]).localeCompare(demoDate(latest(a)[0])))
+  const [first, ...rest] = changes
+  if (first) {
+    const [time, who, words, id] = latest(first)
+    const thread = 'thread/' + first.id
+    const source = resolveEmail(first, id)
+    centre.append(el('div','tag','Unread update'),
+      el('h2','lead',labelFor(first)), p(first.why),
+      el('figure','',el('blockquote','', '“' + words + '”'),
+        el('figcaption','',who + ' · Email · ' + demoDate(time))),
+      actions(source ? link('Review email →',thread + '/email/' + id,'primary')
+        : link('Review thread →',thread,'primary')))
+    if (rest.length) centre.append(heading('More updates'), ...rest.map(s => row(s)))
+  } else {
+    centre.append(el('h2','lead','Nothing new in Check first'),
+      p('Review earlier messages in Activity or open a completed thread below.'))
+  }
+  centre.append(actions(link('Browse all people','people/all',first ? 'tab' : 'primary'),
+    link('View activity','activity','tab')))
+  const history = [...completed].reverse().map(id => resolveTask(stories,id)).filter(Boolean)
+  if (history.length) centre.append(el('section','completed',heading('Completed replies'),
+    p('Open a thread to review the evidence or reopen the commitment.'),
+    ...history.map(s => row(s))))
+  main.append(el('div','grid',centre,side))
+}
+
 function briefing() {
-  const [lead, ...rest] = open()
-  const count = open().length
+  const due = open()
+  const [lead, ...rest] = due
+  const count = due.length
   main.append(el('div', 'tag', 'Wednesday 16 December 2026 · 09:10 London'),
     el('h1', '', 'Good morning, Dinis.'),
     el('p', 'intro', count ? count + (count === 1 ? ' reply' : ' replies') + ' due today. Next by ' + lead.due + '.' : 'All replies complete for today.'))
-  main.append(link(contacts(open()).length + (contacts(open()).length === 1 ? ' person' : ' people') + ' with replies due', 'people/mine'))
+  if (!lead) return afterReplies()
+  const peopleCount = contacts(due).length
+  main.append(link(peopleCount + (peopleCount === 1 ? ' person' : ' people') + ' with replies due', 'people/mine'))
   const centre = el('section','')
-  if (lead) {
-    centre.append(el('div', 'due', '● REPLY BY ' + lead.due + ' · Earliest deadline'),
-      el('h2', 'lead', labelFor(lead) + ' for ' + lead.name),
-      el('p', 'intro', lead.why),
-      el('div', 'line', badge(lead), link(lead.name + ' · ' + lead.company, 'contact/' + lead.id),
-        link('Email · ' + latest(lead)[0], 'thread/' + lead.id)),
-      actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
-        noteButton(lead)))
-    if (rest.length) centre.append(heading('Also due today'), ...rest.map(s => row(s)))
-  } else centre.append(link('Browse people', 'people'))
+  centre.append(el('div', 'due', '● REPLY BY ' + lead.due + ' · Earliest deadline'),
+    el('h2', 'lead', labelFor(lead) + ' for ' + lead.name),
+    el('p', 'intro', lead.why),
+    el('div', 'line', badge(lead), link(lead.name + ' · ' + lead.company, 'contact/' + lead.id),
+      link('Email · ' + latest(lead)[0], 'thread/' + lead.id)),
+    actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
+      noteButton(lead)))
+  if (rest.length) centre.append(heading('Also due today'), ...rest.map(s => row(s)))
   const side = el('aside','', heading('What changed'))
   for (const s of stories.filter(s => s.group === 'check')) {
     side.append(el('article','', link(labelFor(s), 'thread/' + s.id), p(s.name + ' · ' + latest(s)[0]), readButton(s)))
@@ -148,7 +183,7 @@ function activity() {
   main.append(el('h1','','Activity'), el('p','intro','Email history · London time'))
   // Fixed December demo dates. Show the full date even for today's messages.
   const events = stories.flatMap(task => task.messages.map(([time, who, words, id]) =>
-    ({ task, who, words, id, date: time.includes('Dec') ? time : '16 Dec, ' + time })))
+    ({ task, who, words, id, date: demoDate(time) })))
   for (const { task, who, words, id, date } of events.sort((a,b) => b.date.localeCompare(a.date))) {
     const address = (who === 'You' ? 'To ' : 'From ') + task.name
     const route = 'thread/' + task.id
@@ -268,9 +303,15 @@ function render(notice) {
   const selected = main.querySelector('.rowlink[aria-current]')
   const saved = history.state
   const email = main.querySelector('.email-target')
-  if (page === 'activity' && saved?.hash) {
-    // New mail can move the original link to a different position.
-    const entry = [...main.querySelectorAll('.event-link')].find(a => a.hash === saved.hash)
+  const cleared = Boolean(main.querySelector('.after-replies'))
+  if (saved?.hash && cleared !== saved.cleared && (page === 'briefing' || !page)) {
+    // When the last reply closes or a task reopens, start at the new briefing.
+    main.focus()
+    return
+  }
+  if (saved?.hash && (page === 'activity' || cleared)) {
+    // New mail can move a link. Reading an update can remove it altogether.
+    const entry = [...main.querySelectorAll('a')].find(a => a.hash === saved.hash)
     if (entry) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
@@ -392,13 +433,17 @@ main.addEventListener('click', event => {
   const a = event.target.closest('a')
   if (!a || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.hash === location.hash) return
   const person = a.dataset.person || main.querySelector('.reply')?.dataset.person
-  history.replaceState({ ...history.state, person, index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
+  const cleared = Boolean(main.querySelector('.after-replies'))
+  history.replaceState({ ...history.state, person, cleared, index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
   navigating = true
 })
 function backLink(fallback) {
   return history.state?.internal ? button('← Back', () => history.back()) : link('← Back',fallback)
 }
 window.onhashchange = () => {
+  // The previous screen's confirmation can obscure the next action on phones.
+  clearTimeout(timer)
+  $('[role=status]').textContent = ''
   if (navigating) history.replaceState({ internal:true }, '')
   navigating = false
   if (panel.open) panel.querySelector('[value=cancel]').click()

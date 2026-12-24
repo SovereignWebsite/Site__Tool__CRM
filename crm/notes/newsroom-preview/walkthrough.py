@@ -308,5 +308,48 @@ with sync_playwright() as pw:
   assert events.count()==11 and len(set(events.all_inner_texts()))==11
   page.locator('a[href="#thread/maya/email/second-request"]').press('Enter');check()
   assert 'Second request' in email.inner_text() and 'board pack' not in email.inner_text()
+  # Clear the queue, review a separate update, then reopen a commitment.
+  click('Briefing')
+  page.reload();check()
+  for n in range(4):
+   page.locator('main .primary').press('Enter');check()
+   page.get_by_role('button',name='Mark complete',exact=True).press('Enter');check()
+   page.go_back();check()
+  assert 'All replies complete for today.' in page.inner_text('main')
+  assert not page.locator('main [href="#people/mine"]').count()
+  assert page.locator('.completed a').count()==4
+  assert page.locator('[role=status]').inner_text()==''
+  assert 'Waiting on others' in page.inner_text('aside') and 'Sam Reed' in page.inner_text('aside')
+  assert page.locator('.lead').count()==1 and 'Asha' in page.locator('.lead').inner_text()
+  assert 'No explicit request' in page.inner_text('main')
+  assert page.evaluate('document.activeElement.tagName')=='MAIN'
+  tab_to('a[href="#thread/asha/email/signed"]')
+  focus_visible()
+  page.keyboard.press('Enter');check()
+  assert email.evaluate('e => e===document.activeElement')
+  assert 'signed agreement' in email.inner_text() and 'Mark complete' not in page.inner_text('main')
+  page.go_back();check()
+  assert page.evaluate('document.activeElement.hash')=='#thread/asha/email/signed'
+  focus_visible()
+  page.keyboard.press('Enter');check()
+  page.get_by_role('button',name='Mark as read',exact=True).press('Enter');check()
+  page.go_back();check()
+  assert page.evaluate('document.activeElement.tagName')=='MAIN'
+  assert 'Nothing new in Check first' in page.inner_text('main')
+  assert page.locator('.completed a').count()==4
+  tab_to('a[href="#people/all"]')
+  page.keyboard.press('Enter');check()
+  assert page.locator('.rowlink').count()==5
+  page.go_back();check()
+  assert page.evaluate('document.activeElement.hash')=='#people/all'
+  focus_visible()
+  tab_to('.completed a[href="#thread/maya-agenda"]')
+  page.keyboard.press('Enter');check()
+  page.get_by_role('button',name='Reopen',exact=True).press('Enter');check()
+  page.go_back();check()
+  assert page.evaluate('document.activeElement.tagName')=='MAIN'
+  assert '1 reply due today' in page.inner_text('main')
+  assert 'workshop agenda' in page.locator('.lead').inner_text()
+  assert '1 person with replies due' in page.inner_text('main')
   print(width,'pass')
   page.close()
