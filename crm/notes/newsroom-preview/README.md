@@ -82,3 +82,9 @@ Reopen either message and expand **Original email** under the saved note. The qu
 Open the pilot thread and activate **Mark complete**. Focus stays on **Reopen** so Space can undo the change. Tab reaches the earliest remaining reply, with the person, promise and deadline. After the last reply, Tab leads to the briefing. Completing a task from a cited email keeps the selected evidence and read state intact.
 
 The completion message applies to this tab until reload. It does not indicate that a message was sent or that a vault was updated.
+
+### Return to a person after completing their last reply
+
+In People, select Leo Ortiz. Switch to **All people** and back to **I owe a reply**. Leo stays selected. Open his reply, mark it complete and go back. Focus lands on a message explaining that no replies are due to Leo. The remaining queue is still available without another person's details opening.
+
+Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.

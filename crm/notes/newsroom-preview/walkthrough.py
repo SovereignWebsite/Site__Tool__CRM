@@ -458,5 +458,28 @@ with sync_playwright() as pw:
    assert page.evaluate('document.activeElement.tagName')=='H1'
    assert '1 reply due today' in page.inner_text('main')
    assert 'workshop agenda' in page.locator('.lead').inner_text()
+  # A person leaving the queue must not silently select someone else.
+  page.reload();check()
+  page.evaluate("location.hash='people/mine/leo'");check()
+  for label in ['All people · 5','I owe a reply · 3']:
+   page.get_by_role('link',name=label,exact=True).press('Enter');check()
+   assert page.locator('.rowlink[aria-current]').get_attribute('href').endswith('/leo')
+   assert 'Leo Ortiz' in page.inner_text('.people-grid h2')
+  page.locator('.reply').press('Enter');check()
+  done.press('Enter');check()
+  page.go_back();check()
+  assert page.locator('.person-return').evaluate('el=>el===document.activeElement')
+  focus_visible()
+  assert 'No replies due to Leo Ortiz' in page.inner_text('.person-return')
+  assert page.locator('.rowlink').count()==2 and not page.locator('.rowlink[aria-current]').count()
+  assert not page.locator('.people-grid .note').count()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#people/all/leo'
+  page.keyboard.press('Enter');check()
+  assert 'Leo Ortiz' in page.inner_text('.people-grid h2')
+  assert page.locator('.rowlink[aria-current] b.tag').inner_text().casefold()=='completed'
+  page.evaluate("location.hash='people/all/unknown'");check()
+  assert 'Person unavailable' in page.inner_text('.person-return')
+  assert not page.locator('.rowlink[aria-current]').count()
   print(width,'pass')
   page.close()

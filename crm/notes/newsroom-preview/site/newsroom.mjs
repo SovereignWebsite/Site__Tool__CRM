@@ -179,11 +179,29 @@ function people(group, id) {
   const due = open()
   const list = key => contacts(key === 'mine' ? due : stories.filter(s => key === 'all' || s.group === key))
   const items = list(group)
-  const selected = items.find(s => personId(s) === id) || items[0]
-  main.append(el('h1', '', 'People'), actions(...Object.keys(filters).map(key =>
-    link(filters[key] + ' · ' + list(key).length, 'people/' + key, group === key ? 'primary' : 'tab'))))
+  // A saved person may have left this queue since their thread was opened.
+  const selected = id ? items.find(s => personId(s) === id) : items[0]
+  const person = selected || list('all').find(s => personId(s) === id)
+  const tabs = Object.keys(filters).map(key => {
+    const rows = list(key)
+    const keep = person && rows.some(s => personId(s) === personId(person))
+    const route = 'people/' + key + (keep ? '/' + personId(person) : '')
+    return link(filters[key] + ' · ' + rows.length, route, group === key ? 'primary' : 'tab')
+  })
+  main.append(el('h1', '', 'People'), actions(...tabs))
+  if (id && !selected) {
+    const title = !person ? 'Person unavailable' : group === 'mine'
+      ? 'No replies due to ' + person.name : person.name + ' is outside this filter'
+    const notice = el('section', 'note person-return', heading(title),
+      person ? link('View ' + person.name + ' in All people', 'people/all/' + personId(person))
+        : link('Browse all people', 'people/all'))
+    notice.tabIndex = -1
+    notice.firstChild.id = 'return-title'
+    notice.setAttribute('aria-labelledby', 'return-title')
+    main.append(notice)
+  }
   const left = el('section',''), side = el('aside','')
-  if (!selected) left.append(p('No outstanding replies.'))
+  if (!items.length && !id) left.append(p('No outstanding replies.'))
   for (const s of items) {
     const replies = group === 'mine' || group === 'all' ? due.filter(task => personId(task) === personId(s)) : []
     const next = replies[0] || s
@@ -382,6 +400,12 @@ function render(notice) {
     else a.removeAttribute('aria-current')
   }
   document.title = $('h1').textContent + ' | SGit CRM demo'
+  const returned = main.querySelector('.person-return')
+  if (returned) {
+    returned.focus()
+    returned.scrollIntoView({block:'nearest'})
+    return
+  }
   const selected = main.querySelector('.rowlink[aria-current]')
   const saved = history.state
   const email = main.querySelector('.email-target')
