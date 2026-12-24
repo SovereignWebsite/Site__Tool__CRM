@@ -70,3 +70,9 @@ These controls simulate a single briefing read in memory. Retry reads the origin
 On the briefing, open **Email from Maya · 16 Dec, 08:42**. The selected email should be the board pack request. Back returns to the citation. **Review thread** still opens the full discussion from the top. In People, follow the workshop citation at 08:50 to check the other commitment for the same person. Contact sources and waiting items also link to the quoted email.
 
 The citation uses the task and email IDs. A missing or ambiguous email ID leaves the date and direction visible with an unavailable notice. The reader can still open the thread. Opening a citation does not mark it read or close a commitment.
+
+### Keep a private note with its email
+
+From Activity open the 15 December promise to Maya and choose **Private note**. Check the quoted promise, type a synthetic note and press Escape. Open the 08:42 request in the same thread. Its note field starts empty. Return to the promise and save the retained draft in the demo.
+
+Reopen either message and expand **Original email** under the saved note. The quote is the one captured with the note, even if the conversation later changes. Notes share a task history. Unfinished notes on individual emails stay separate from each other and from the general task draft. An unavailable citation cannot start a note against another email. All changes disappear on reload.

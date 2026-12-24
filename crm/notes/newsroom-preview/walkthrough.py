@@ -232,6 +232,36 @@ with sync_playwright() as pw:
   open_panel(private)
   assert not earlier.count() and field.input_value()==''
   close_panel(private)
+  # Two citations in one thread must not share an unfinished note.
+  def visit_email(key):
+   page.evaluate("key=>location.hash='thread/maya/email/'+key",key);check()
+  visit_email('pilot-promise')
+  open_panel(private)
+  assert '15 Dec, 16:20' in page.inner_text('#context')
+  assert 'tomorrow' in page.inner_text('#context q')
+  field.fill('Promise only')
+  close_panel(private)
+  visit_email('pilot-request')
+  open_panel(private)
+  assert field.input_value()=='' and 'board pack' in page.inner_text('#context q')
+  field.fill('Request only')
+  close_panel(private)
+  visit_email('pilot-promise')
+  open_panel(private)
+  assert field.input_value()=='Promise only'
+  close_panel(private,True)
+  visit_email('pilot-request')
+  open_panel(private)
+  assert field.input_value()=='Request only' and earlier.all_text_contents()==['Promise only']
+  page.locator('#earlier summary').press('Enter');check()
+  assert 'tomorrow' in page.inner_text('#earlier q')
+  assert page.inner_text('#earlier small')=='pilot-promise'
+  close_panel(private)
+  open_panel(feedback)
+  assert 'Promise only' not in page.inner_text('dialog') and not page.locator('dialog q').count()
+  close_panel(feedback)
+  visit_email('missing')
+  assert not private.count() and 'Private note unavailable' in page.inner_text('main')
   # An updated email must not silently change the basis of a private reply.
   page.evaluate("location.hash='thread/maya'");check()
   click('Inspect draft')
@@ -324,6 +354,18 @@ with sync_playwright() as pw:
   assert events.count()==11 and len(set(events.all_inner_texts()))==11
   page.locator('a[href="#thread/maya/email/second-request"]').press('Enter');check()
   assert 'Second request' in email.inner_text() and 'board pack' not in email.inner_text()
+  open_panel(private)
+  assert page.inner_text('#context q')=='Second request'
+  field.fill('Second only')
+  close_panel(private)
+  visit_email('pilot-request')
+  open_panel(private)
+  assert 'board pack' in page.inner_text('#context q') and field.input_value()==''
+  close_panel(private)
+  visit_email('second-request')
+  open_panel(private)
+  assert field.input_value()=='Second only'
+  close_panel(private)
   # The latest source can share a minute with another message in this task.
   click('Briefing')
   follow_source('maya/email/second-request','Second request')

@@ -44,6 +44,9 @@ dialog form > button:first-child { float:right; margin-left:12px }
 dialog [hidden] { display:none }
 #destination { clear:both; border-top:var(--rule); padding-top:14px; font-weight:700; color:var(--teal) }
 #category:not([hidden]) ~ label { margin-top:0 }
+.note-source { display:block; margin:8px 0 14px; padding-left:12px; border-left:3px solid var(--teal); color:#47524f; font-size:14px }
+.note-source q { display:block; color:#191918; font:18px/1.35 Georgia,serif; white-space:pre-wrap }
+.note-source summary { min-height:44px; padding:10px 0; color:var(--teal); font-weight:650; cursor:pointer }
 #earlier p,#review-text { white-space:pre-wrap }
 #review-text { margin:8px 0 0; overflow-wrap:anywhere }
 #review .actions { margin-bottom:0 }

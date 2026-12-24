@@ -330,7 +330,7 @@ function thread(s, emailId) {
   }))
   side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
   main.append(backLink(emailId === undefined ? 'briefing' : 'activity'),el('h1','',labelFor(s)),
-    actions(el('b','due',state(s)), readButton(s), noteButton(s)),
+    actions(el('b','due',state(s)), readButton(s), noteButton(s, emailId)),
     el('div','grid',el('section','',heading('The conversation'),...evidence(s, emailId),
       actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
 }
@@ -386,23 +386,31 @@ function render(notice) {
   else main.focus()
 }
 const panel = $('dialog')
-function noteButton(task) {
-  return button('Private note', () => showPanel(task))
+function noteButton(task, emailId) {
+  if (emailId !== undefined && !resolveEmail(task, emailId)) {
+    return el('small', '', 'Private note unavailable for this email.')
+  }
+  return button('Private note', () => showPanel(task, emailId))
 }
 
-function showPanel(task) {
+function showPanel(task, emailId) {
+  const selected = emailId !== undefined
+  const message = task && (selected ? resolveEmail(task, emailId) : latest(task))
+  if (task && !message) return announce('Email unavailable. Reopen the thread to check the source.')
   // The local lookup key stays outside the product feedback entry.
   const store = task ? taskNotes : productFeedback
   const key = task ? task.id : location.hash || '#briefing'
-  const entry = store.get(key) || { saved: [] }
+  // One history per task. A note started on a citation stays with that email.
+  const entry = store.get(key) || { saved: [], drafts: new Map() }
   const field = panel.querySelector('textarea')
   const category = panel.querySelector('select')
-  const draft = entry.draft
-  const current = task && { version: revision(task), time: latest(task)[0] }
+  const draft = entry.drafts.get(emailId)
+  const current = task && { version: revision(task), time: message[0], who: message[1],
+    quote: message[2], id: message[3] }
   const source = draft?.source || current
   $('#destination').textContent = task ? 'Private · Contacts vault (demo)' : 'Public · CRM feedback vault (demo)'
   const context = task
-    ? task.name + ' · ' + labelFor(task) + ' · Email ' + source.time
+    ? task.name + ' · ' + labelFor(task) + (selected ? '' : ' · Email ' + source.time)
       + (source.version === current.version ? '' : ' · Draft from an earlier revision')
     : 'Describe the product only. Leave out names, messages and contact details.'
   // Only the category and exact words belong in the public preview.
@@ -419,6 +427,10 @@ function showPanel(task) {
     $('#context').textContent = snapshot
       ? 'Check for names, messages and contact details. Only the category and text below would be public.'
       : context
+    if (selected) {
+      $('#context').append(el('span', 'note-source', source.who + ' · Email · ' + demoDate(source.time),
+        el('q', '', source.quote)))
+    }
     panel.scrollTop = 0
     if (panel.open) (snapshot ? $('#panel') : field).focus()
   }
@@ -427,25 +439,36 @@ function showPanel(task) {
   $('#proceed').value = task ? 'save' : 'review'
   $('#proceed').textContent = task ? 'Save in demo' : 'Review feedback'
   $('#category').hidden = Boolean(task)
-  $('#prompt').textContent = task ? 'Note about this task' : 'Your feedback'
+  $('#prompt').textContent = selected ? 'Note about this email' : task ? 'Note about this task' : 'Your feedback'
   $('#history').textContent = task ? 'Notes on this task' : 'Earlier feedback here'
   category.value = draft?.category || 'Priority'
   field.value = draft?.words || ''
   const history = entry.saved.map(note => {
     const label = task ? 'Email ' + note.source.time + (note.source.version === current.version ? '' : ' · Earlier revision') : note.category
-    return el('article', '', el('strong', '', label), p(note.words))
+    const item = el('article', '', el('strong', '', label), p(note.words))
+    if (task) {
+      const { who, time, quote, id } = note.source
+      item.append(el('details', 'note-source',
+        el('summary', '', 'Original email · ' + who + ' · ' + demoDate(time)),
+        el('q', '', quote), el('small', '', id || 'Email ID unavailable')))
+    }
+    return item
   })
   $('#earlier').replaceChildren(...(history.length ? history : [p(task ? 'No notes yet.' : 'No feedback yet.')]))
   const feedback = () => ({ category: category.value, words: field.value })
   function finish(saved) {
     if (saved) {
       entry.saved.unshift(saved)
-      entry.draft = null
-      announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.')
+      entry.drafts.delete(emailId)
+    } else if (field.value) {
+      entry.drafts.set(emailId, task ? { source, words: field.value } : feedback())
     } else {
-      entry.draft = !field.value ? null : task ? { source, words: field.value } : feedback()
+      entry.drafts.delete(emailId)
     }
     store.set(key, entry)
+    if (saved) {
+      announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.')
+    }
     field.value = ''
     field.setCustomValidity('')
     $('#review-text').textContent = ''
