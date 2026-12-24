@@ -138,13 +138,62 @@ function contact(s, group) {
       ...stories.filter(t => personId(t) === personId(s) && t.id !== s.id).map(t => row(t)),
       heading('Sources'), link('Email thread · ' + latest(s)[0], 'thread/' + s.id))))
 }
-function inspectDraft(s) {
-  const draft = el('textarea','')
-  draft.rows = 6
-  draft.value = drafts.get(s.id) ?? s.draft ?? ''
-  draft.oninput = () => drafts.set(s.id, draft.value)
-  main.append(backLink('thread/' + s.id), el('h1','',labelFor(s)),
-    p(s.name + ' · ' + state(s)), el('label','note','Draft reply · demo only',draft), actions(readButton(s), noteButton(s)))
+function inspectDraft(s, notice) {
+  // Keep the original email snapshot until the reader reviews a changed thread.
+  const snapshot = () => ({ version: revision(s), message: [...latest(s)] })
+  const entry = drafts.get(s.id) ?? { words: s.draft ?? '', source: snapshot() }
+  drafts.set(s.id, entry)
+  const current = snapshot()
+  const changed = entry.source.version !== current.version
+  const editor = el('textarea', '')
+  editor.rows = 6
+  editor.id = 'reply'
+  editor.value = entry.words
+  editor.oninput = () => { entry.words = editor.value }
+  editor.setAttribute('aria-describedby', 'reply-context reply-status reply-notice')
+  const label = el('label', '', 'Private reply draft')
+  label.htmlFor = editor.id
+  const actor = completed.has(s.id) ? 'Completed' :
+    s.group === 'mine' ? 'Your reply · ' + state(s) : state(s)
+  const context = p(s.name + ' · ' + actor)
+  context.id = 'reply-context'
+  const status = el('p', changed ? 'due' : 'tag',
+    changed ? 'Email changed · Review before replying' : 'Latest email')
+  status.id = 'reply-status'
+  status.tabIndex = -1
+  if (changed && notice) status.setAttribute('aria-describedby', 'reply-notice')
+  const quote = ([time, who, words]) => el('figure', '',
+    el('figcaption', '', who + ' · Email · ' + time), el('blockquote', '', '“' + words + '”'))
+  const source = el('section', 'reply-source', status, quote(current.message))
+  if (changed) {
+    if (JSON.stringify(current.message) !== JSON.stringify(entry.source.message)) {
+      source.append(el('p', 'tag', 'Previous email reference'), quote(entry.source.message))
+    } else {
+      source.append(p('An earlier message changed. The latest email is the same.'))
+    }
+    source.append(el('details', '', el('summary', '', 'Full conversation'), ...evidence(s)),
+      button('I reviewed the thread', () => {
+        // A second change during review must not be acknowledged sight unseen.
+        const unchanged = revision(s) === current.version
+        if (unchanged) entry.source = current
+        render(unchanged ? 'Review recorded in this tab. Draft kept.' : 'Email changed again. Check the latest version.')
+        $(unchanged ? '#reply' : '#reply-status').focus()
+      }))
+  } else if (s.id === 'maya' && current.message[0] === '08:42') {
+    source.append(button('Simulate new email', () => {
+      if (revision(s) === current.version) {
+        s.messages.push(['09:10', 'Maya', 'Thursday is no longer possible.'])
+      }
+      render()
+      $('#reply-status').focus()
+    }))
+  }
+  const form = el('section', 'reply-editor', label, editor,
+    el('small', '', notice || 'Only in this tab until reload. Nothing is sent.'),
+    actions(readButton(s), noteButton(s)))
+  form.querySelector('small').id = 'reply-notice'
+  main.append(backLink('thread/' + s.id), el('h1','',labelFor(s)), context,
+    el('div','grid reply-review',source,form))
 }
 function thread(s) {
   const side = el('aside','',heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
@@ -160,14 +209,14 @@ function thread(s) {
     el('div','grid',el('section','',heading('The conversation'),...evidence(s),
       actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
 }
-function render() {
+function render(notice) {
   let [page, id, group] = location.hash.slice(1).split('/')
   const s = resolveTask(stories, id)
   main.replaceChildren()
   if (page === 'people') people(id, group || history.state?.person)
   else if (page === 'contact' && s) contact(s, group)
   else if (page === 'thread' && s) thread(s)
-  else if (page === 'draft' && s) inspectDraft(s)
+  else if (page === 'draft' && s) inspectDraft(s, notice)
   else if (['draft','thread','contact'].includes(page)) main.append(el('h1','','Record unavailable'), link('Briefing','briefing'))
   else if (page === 'threads') main.append(el('h1','','Threads'), ...stories.map(item => row(item)))
   else if (page === 'activity') {

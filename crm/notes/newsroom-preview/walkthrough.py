@@ -168,5 +168,56 @@ with sync_playwright() as pw:
   open_panel(private)
   assert not earlier.count() and field.input_value()==''
   close_panel(private)
+  # An updated email must not silently change the basis of a private reply.
+  page.evaluate("location.hash='thread/maya'");check()
+  click('Inspect draft')
+  reply=page.get_by_role('textbox',name='Private reply draft')
+  sample='  Tuesday or Thursday?\nSecond line  '
+  reply.fill(sample)
+  page.keyboard.press('Shift+Tab')
+  assert page.evaluate('document.activeElement.textContent')=='Simulate new email'
+  page.keyboard.press('Enter');check()
+  assert page.evaluate('document.activeElement.id')=='reply-status'
+  focus_visible()
+  assert 'Email changed' in page.inner_text('#reply-status')
+  assert 'Maya Chen · Your reply · Due 12:00' in page.inner_text('#reply-context')
+  assert page.locator('.reply-source figcaption').all_text_contents()==['Maya · Email · 09:10','Maya · Email · 08:42']
+  assert reply.input_value()==sample
+  tab_to('summary')
+  page.keyboard.press('Space');check()
+  assert 'Thursday is no longer possible.' in page.inner_text('details')
+  assert 'board pack' in page.inner_text('details')
+  tab_to('.reply-source button')
+  # A change during review needs another check, even at the same timestamp.
+  page.evaluate("""async () => {
+   const {stories} = await import('./newsroom-model.mjs')
+   stories.find(s=>s.id==='maya').messages.at(-1)[2]='Tuesday works.'
+  }""")
+  page.keyboard.press('Enter');check()
+  assert page.evaluate('document.activeElement.id')=='reply-status'
+  assert 'Tuesday works.' in page.inner_text('.reply-source')
+  assert '08:42' in page.inner_text('.reply-source')
+  assert reply.input_value()==sample
+  tab_to('.reply-source button')
+  page.keyboard.press('Enter');check()
+  assert reply.evaluate('e => e===document.activeElement')
+  focus_visible()
+  assert reply.input_value()==sample and page.locator('.reply-source figure').count()==1
+  assert page.get_by_role('button',name='Mark as read',exact=True).count()==1
+  click('← Back')
+  assert page.evaluate('document.activeElement.textContent')=='Inspect draft'
+  assert 'Mark complete' in page.inner_text('main')
+  click('Inspect draft')
+  assert reply.input_value()==sample and 'Email changed' not in page.inner_text('main')
+  page.evaluate("""async () => {
+   const {stories} = await import('./newsroom-model.mjs')
+   stories.find(s=>s.id==='maya').messages[0][2]='Earlier correction'
+   location.hash='draft/maya-agenda'
+  }""");check()
+  assert 'workshop' in reply.input_value() and 'Tuesday works.' not in page.inner_text('main')
+  page.go_back();check()
+  assert 'An earlier message changed' in page.inner_text('main') and reply.input_value()==sample
+  page.reload();check()
+  assert 'Tuesday or Thursday suit' in reply.input_value() and '09:10' not in page.inner_text('main')
   print(width,'pass')
   page.close()

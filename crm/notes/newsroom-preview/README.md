@@ -24,6 +24,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 The vault labels illustrate intended destinations. This preview keeps private notes by task and product feedback by page in separate in-memory lists. Nothing is sent or written to a vault.
 
+## Review a changed email
+
+Reload the briefing. Choose **Review thread →** on Maya’s pilot task, then **Inspect draft**. Edit the reply. From the editor press Shift+Tab and Enter on **Simulate new email**. The 09:10 update rules out Thursday. Compare it with the 08:42 request and open **Full conversation** with Space. Your words should remain intact.
+
+Choose **I reviewed the thread**. Focus returns to the editor so you can revise the dates. This acknowledges the displayed email revision only. It leaves read status, completion and the workshop draft alone. If another message changes before acknowledgement, review the new version first. All edits and the simulated email disappear on reload.
+
 ## Scope
 
 One synthetic dataset, one thread per task and same-day London deadlines. Read marks apply to a thread revision. Completion applies to a task. When two tasks for one person share a title, the preview adds their IDs so the links remain distinct even with the same deadline. The comparison ignores equivalent Unicode spellings and extra spaces. The original titles, messages and links stay intact. People groups tasks by contact. Missing or ambiguous task links show an unavailable record. A live client would also need dataset identity, verified source records and permission checks. There is no live binding, sending, calendar, assignment or persistence.
