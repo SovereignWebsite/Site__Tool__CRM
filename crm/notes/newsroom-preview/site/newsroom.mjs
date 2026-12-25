@@ -162,6 +162,17 @@ function briefing(snapshot = stories) {
       button('Empty list', () => refreshBriefing([])))))
 }
 
+function laterReply(task) {
+  const summary = el('summary', '', 'Why it’s due')
+  summary.setAttribute('aria-label', 'Why it’s due · ' + task.name + ' · ' + labelFor(task))
+  const details = el('details', 'deadline-evidence', summary, p(task.why),
+    el('figure', '', el('blockquote', '', '“' + latest(task)[2] + '”'),
+      el('figcaption', '', emailSource(task))))
+  details.dataset.task = task.id
+  details.open = history.state?.expandedDeadlines?.includes(task.id) ?? false
+  return el('li', '', row(task), details)
+}
+
 function readyBriefing() {
   const due = open()
   const [lead, ...rest] = due
@@ -180,7 +191,7 @@ function readyBriefing() {
       emailSource(lead)),
     actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
       noteButton(lead)))
-  if (rest.length) centre.append(heading('Also due today'), ...rest.map(s => row(s)))
+  if (rest.length) centre.append(heading('Also due today'), el('ol', 'later-replies', ...rest.map(laterReply)))
   appendCompleted(centre)
   const side = el('aside','', heading('What changed'))
   side.append(...stories.filter(s => s.group === 'check').map(briefingUpdate), waitingSection())
@@ -458,7 +469,10 @@ function render(notice) {
   const briefingThread = page === 'briefing' && saved?.hash?.startsWith('#thread/')
   if (saved?.hash && (briefingThread || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
     // New mail can move a link. Reading an update can remove it altogether.
-    const entry = [...main.querySelectorAll('a')].find(a => a.hash === saved.hash)
+    const links = [...main.querySelectorAll('a')]
+    // A cited deadline can move to Completed or acquire a newer email.
+    const entry = links.find(a => a.hash === saved.hash) ??
+      (saved.deadline && links.find(a => a.hash === '#thread/' + saved.deadline))
     if (entry) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
@@ -638,7 +652,10 @@ main.addEventListener('click', event => {
   if (!a || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.hash === location.hash) return
   const person = a.dataset.person || main.querySelector('.reply')?.dataset.person
   const cleared = Boolean(main.querySelector('.after-replies'))
-  history.replaceState({ ...history.state, person, cleared, index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
+  const expandedDeadlines = [...main.querySelectorAll('.deadline-evidence[open]')].map(d => d.dataset.task)
+  const deadline = a.closest('.deadline-evidence')?.dataset.task
+  history.replaceState({ ...history.state, person, cleared, deadline, expandedDeadlines,
+    index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
   navigating = true
 })
 function backLink(fallback) {

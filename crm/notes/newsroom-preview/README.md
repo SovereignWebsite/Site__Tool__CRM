@@ -124,3 +124,9 @@ Go Back and press Tab to reach **Mark as read**. Press Space. The status changes
 Under **Waiting on others**, Sam Reed’s email of 12 December explains who will review the price. Open the dated citation to check the exact words or use **Pricing approval** to see the thread. Mark the update as read. Four replies are still due and Asha’s update stays unread.
 
 Complete your four replies and return to the briefing. Sam’s promise, citation and read state stay visible. Reading the message cannot complete a commitment for Sam.
+
+### Check a later deadline
+
+Under **Also due today**, expand **Why it’s due** for Leo at 14:00 and Maya at 16:00. The first quotes your promise to Leo. The second quotes Maya’s request for the workshop agenda. Follow the dated email and go Back. Both explanations stay open and focus returns to the citation. Reading the evidence leaves all four replies due.
+
+Open the workshop email again and choose **Mark complete**. Go Back. Focus follows the workshop thread to **Completed replies**. Maya’s noon pilot deadline stays in the lead.

@@ -157,3 +157,11 @@ main a.rowlink, main a.primary { scroll-margin-block:8px }
 .briefing-update blockquote { margin:0; font-size:1.16rem; white-space:pre-wrap }
 .briefing-update .line { justify-content:space-between; gap:8px }
 .update-state { font-size:14px; font-weight:650; color:var(--teal) }
+
+.later-replies { list-style:none; margin:0; padding:0 }
+.later-replies li { border-bottom:var(--rule); padding-bottom:6px }
+.later-replies .row { border:0; padding-bottom:6px }
+.deadline-evidence summary { cursor:pointer; color:var(--teal); font-weight:650; padding:10px 0; min-height:44px; scroll-margin:8px }
+.deadline-evidence p { margin:4px 0 10px }
+.deadline-evidence figure { margin:0 0 12px; padding-left:12px; border-left:3px solid var(--teal) }
+.deadline-evidence blockquote { margin:0; font-size:1.16rem; white-space:pre-wrap }
