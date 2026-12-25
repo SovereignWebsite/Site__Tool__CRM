@@ -237,13 +237,15 @@ function people(group, id) {
     notice.setAttribute('aria-labelledby', 'return-title')
     main.append(notice)
   }
-  const left = el('section',''), side = el('aside','')
-  if (!items.length && !id) left.append(p('No outstanding replies.'))
+  // Keep the preview next in reading and tab order at every width.
+  let rows = el('div','')
+  const grid = el('div', 'grid people-grid', rows)
+  if (!items.length && !id) rows.append(p('No outstanding replies.'))
   for (const s of items) {
     const replies = group === 'mine' || group === 'all' ? due.filter(task => personId(task) === personId(s)) : []
     const next = replies[0] || s
     const a = row(next, 'people/' + group + '/' + personId(s), replies.length)
-    left.append(a)
+    rows.append(a)
     if (s !== selected) continue
     a.firstChild.classList.add('selected')
     a.setAttribute('aria-current', 'true')
@@ -258,11 +260,18 @@ function people(group, id) {
     const links = actions(link('Open contact →', 'contact/' + next.id + '/' + group, 'primary'))
     if (!replies.length) links.append(link('View thread', 'thread/' + s.id))
     preview.append(links)
-    if (matchMedia('(max-width:759px)').matches) left.append(preview)
-    else side.append(preview)
+    grid.append(el('aside', '', preview))
+    rows = el('div','')
+    if (s !== items.at(-1)) grid.append(rows)
   }
-  main.append(el('div', 'grid people-grid', left, side))
+  main.append(grid)
 }
+
+// Crossing the column breakpoint can move a focused citation off screen.
+matchMedia('(min-width:760px)').addEventListener('change', () => {
+  const current = document.activeElement
+  if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
+})
 function evidence(s, emailId) {
   const selected = resolveEmail(s, emailId)
   const entries = s.messages.map(message => {

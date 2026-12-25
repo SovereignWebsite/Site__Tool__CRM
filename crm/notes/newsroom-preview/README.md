@@ -142,3 +142,7 @@ Open the workshop, mark it read and go Back. It stays due. Open it again, choose
 Open Maya’s pilot thread, inspect the draft and return to **Threads**. The untouched suggestion has no shortcut. Edit the draft, choose **Simulate new email** and return to **Threads**. **Resume a draft** lists the person, task, deadline and email change without showing your words.
 
 Open the shortcut, compare the emails and choose **I reviewed the thread**. Back returns to the shortcut with the warning cleared. Restoring the original suggestion removes the shortcut and Back focuses the pilot thread. Edits disappear on reload. Nothing is sent or saved to a vault.
+
+### Keep a citation in view when rotating
+
+Open People with Maya selected. Tab from her row to the pilot reply, then continue to the workshop email at 08:50. Rotate from 390 × 844 to 844 × 390 and back. The preview sits directly below Maya on the phone and beside the list in landscape. The same citation should stay focused and visible. Press Enter to check the workshop request, then go back to that citation.

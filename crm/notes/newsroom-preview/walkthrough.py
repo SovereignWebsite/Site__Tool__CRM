@@ -51,6 +51,24 @@ with sync_playwright() as pw:
    page.go_back();check()
    assert page.locator(selector).evaluate('el=>el===document.activeElement')
    focus_visible()
+  # Keep the same citation focused when People switches between one and two columns.
+  page.locator('.rowlink[aria-current]').focus()
+  page.keyboard.press('Tab')
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya'
+  tab_to('.replies a[href$="/agenda-request"]')
+  opposite=(844,390) if width<760 else (320,568)
+  for w,h in [opposite,(width,height)]:
+   page.set_viewport_size({'width':w,'height':h})
+   check()
+   assert page.evaluate('document.activeElement.hash')=='#thread/maya-agenda/email/agenda-request'
+   focus_visible()
+   selected,following=page.locator('.rowlink').nth(0).bounding_box(),page.locator('.rowlink').nth(1).bounding_box()
+   preview=page.locator('.people-grid .note').bounding_box()
+   if w<760:
+    assert selected['y']+selected['height']<=preview['y']+1
+    assert preview['y']+preview['height']<=following['y']+1
+   else:
+    assert preview['x']>selected['x']+selected['width']
   follow_source('maya-agenda/email/agenda-request','workshop agenda')
   assert 'Unread' in replies.last.inner_text()
   page.locator('.reply[href="#thread/maya"]').focus()
