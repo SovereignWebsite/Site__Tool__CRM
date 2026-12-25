@@ -91,7 +91,7 @@ Press Tab and Enter to find Leo in **All people** and review the completed threa
 
 ### Check an earlier promise from a contact
 
-Open Maya Chen’s pilot contact and find **Recent activity**. Choose **Email to Maya Chen · 15 Dec, 16:20** to see the promise in its thread. Back returns focus to that citation. The next link opens Maya’s request about the board pack.
+Open Maya Chen’s pilot contact and find **Recent activity**. Her 08:50 workshop request appears above the 08:42 board pack request and the earlier promise. Each quotation names its thread and shows the current reply status. Follow the workshop citation, then go Back. Focus returns to the citation while **Review thread** and **Private note** at the top still refer to the pilot. Choose **Email to Maya Chen · 15 Dec, 16:20** to check the original promise.
 
 Messages from the same sender in the same minute show their position in that minute. Each link uses the email ID. Missing or repeated IDs leave the quote visible with **Email link unavailable**. Other verified links still work.
 

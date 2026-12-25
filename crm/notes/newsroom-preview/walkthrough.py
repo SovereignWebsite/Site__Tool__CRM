@@ -438,9 +438,16 @@ with sync_playwright() as pw:
   # Contact citations must distinguish two messages from the same minute.
   page.evaluate("location.hash='contact/maya'");check()
   citations=page.locator('.contact-email a')
-  assert citations.count()==4
-  assert citations.nth(1).inner_text().endswith('08:42 · 1 of 2')
-  assert citations.last.inner_text().endswith('08:42 · 2 of 2')
+  assert citations.count()==5
+  assert citations.first.inner_text().endswith('09:10')
+  workshop=page.locator('.contact-email').nth(1)
+  assert 'Share the workshop agenda' in workshop.inner_text() and 'Due 16:00' in workshop.inner_text()
+  assert citations.nth(1).inner_text().endswith('08:50')
+  assert citations.nth(2).inner_text().endswith('08:42 · 1 of 2')
+  assert citations.nth(3).inner_text().endswith('08:42 · 2 of 2')
+  assert citations.last.inner_text().endswith('15 Dec, 16:20')
+  follow_source('maya-agenda/email/agenda-request','workshop agenda')
+  assert page.locator('main .note a').first.get_attribute('href')=='#thread/maya'
   follow_source('maya/email/pilot-request','board pack')
   follow_source('maya/email/second-request','Second request')
   # The latest source can share a minute with another message in this task.
@@ -453,7 +460,7 @@ with sync_playwright() as pw:
   }""");check()
   assert 'Email link unavailable' in page.inner_text('main')
   assert page.locator('.contact-email small').count()==2
-  assert page.locator('main .email-link').all_text_contents()==['Email to Maya Chen · 15 Dec, 16:20', 'Email from Maya · 16 Dec, 09:10']
+  assert page.locator('main .email-link').all_text_contents()==['Email from Maya · 16 Dec, 09:10', 'Email from Maya · 16 Dec, 08:50', 'Email to Maya Chen · 15 Dec, 16:20']
   follow_source('maya/email/pilot-promise','two possible dates')
   assert page.locator('main .note a').first.get_attribute('href')=='#thread/maya'
   # Completion must not send keyboard users back to the selected email.
@@ -697,5 +704,18 @@ with sync_playwright() as pw:
   reply.fill(suggestion)
   page.go_back();check();focus_visible()
   assert not resume.count() and thread.evaluate('a=>a===document.activeElement')
+  # Same sender, minute and email ID in two threads must still identify the right one.
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories.find(s=>s.id==='maya').messages.push(['08:50','Maya','Pilot clarification','agenda-request'])
+   location.hash='contact/maya-agenda'
+  }""");check()
+  for name,route,words in [('Offer two pilot dates','maya','Pilot clarification'),
+                           ('Share the workshop agenda','maya-agenda','workshop agenda')]:
+   label='Email from Maya · 16 Dec, 08:50 · '+name
+   citation=page.get_by_role('link',name=label,exact=True)
+   assert citation.get_attribute('href')=='#thread/'+route+'/email/agenda-request'
+   follow_source(route+'/email/agenda-request',words)
+  assert page.locator('main .note a').first.get_attribute('href')=='#thread/maya-agenda'
   print(width,'pass')
   page.close()

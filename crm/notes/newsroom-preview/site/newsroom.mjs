@@ -286,17 +286,23 @@ function evidence(s, emailId) {
   }
   return entries
 }
+// All demo timestamps are in December. Retain the original message for same-minute citations.
+function emailHistory(tasks) {
+  return tasks.flatMap(task => task.messages.map(message =>
+    ({task, message, date: demoDate(message[0])})))
+    .sort((a,b) => b.date.localeCompare(a.date, 'en-GB', {numeric:true}))
+}
+
 function activity() {
   main.append(el('h1','','Activity'), el('p','intro','Email history · London time'))
-  // Fixed December demo dates. Show the full date even for today's messages.
-  const events = stories.flatMap(task => task.messages.map(([time, who, words, id]) =>
-    ({ task, who, words, id, date: demoDate(time) })))
-  for (const { task, who, words, id, date } of events.sort((a,b) => b.date.localeCompare(a.date))) {
+  const events = emailHistory(stories)
+  for (const {task, message, date} of events) {
+    const [, who, words, id] = message
     const address = (who === 'You' ? 'To ' : 'From ') + task.name
     const route = 'thread/' + task.id
     const source = resolveEmail(task, id)
     const sameMinute = events.some(other => other.task === task && other.date === date &&
-      other.who === who && other.id !== id)
+      other.message[1] === who && other.message[3] !== id)
     const title = labelFor(task) + (source && sameMinute ? ' · ' + id : '')
     const headline = source ? link('', route + '/email/' + id, 'event-link') : el('div','event-link')
     headline.append(el('span','',date), el('strong','',address), el('span','',title))
@@ -305,19 +311,29 @@ function activity() {
     main.append(el('article','event',headline, el('blockquote','', '“' + words + '”'), info))
   }
 }
+function contactEmail({task, message}) {
+  const title = labelFor(task)
+  const citation = emailSource(task, message)
+  // A contact can send messages to different threads in the same minute.
+  if (citation.matches('a')) citation.setAttribute('aria-label', citation.textContent + ' · ' + title)
+  const status = el('b', task.due && !completed.has(task.id) ? 'due' : 'tag', state(task))
+  return el('article', 'contact-email', el('h3', '', title),
+    el('div', 'line', status, citation),
+    el('blockquote', '', '“' + message[2] + '”'))
+}
+
 function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
+  const related = stories.filter(task => personId(task) === personId(s))
+  const others = related.filter(task => task.id !== s.id)
   main.append(link('← People', 'people/' + back + '/' + personId(s)),
     el('div','line',badge(s),el('h1','',s.name)), el('p','intro',s.role + ' · ' + s.company),
     el('div','note line',el('b','',state(s)),labelFor(s),link('Review thread →','thread/' + s.id),noteButton(s)),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
-      heading('Recent activity'), ...s.messages.map(message =>
-        el('article', 'contact-email', emailSource(s, message),
-          el('blockquote', '', '“' + message[2] + '”')))),
+      heading('Recent activity'), ...emailHistory(related).map(contactEmail)),
     el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
       ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
-      heading('Other tasks'),
-      ...stories.filter(t => personId(t) === personId(s) && t.id !== s.id).map(t => row(t)))))
+      ...(others.length ? [heading('Other tasks'), ...others.map(t => row(t))] : []))))
 }
 function inspectDraft(s, notice) {
   // Keep the original email snapshot until the reader reviews a changed thread.
