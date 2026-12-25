@@ -1,4 +1,4 @@
-import { stories, briefingCoverage, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
+import { changedRange, stories, briefingCoverage, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
 
 const $ = selector => document.querySelector(selector)
 const main = $('main')
@@ -287,7 +287,7 @@ function contact(s, group) {
 }
 function inspectDraft(s, notice) {
   // Keep the original email snapshot until the reader reviews a changed thread.
-  const snapshot = () => ({ version: revision(s), message: [...latest(s)] })
+  const snapshot = () => ({ version: revision(s), messages: s.messages.map(message => [...message]) })
   const entry = drafts.get(s.id) ?? { words: s.draft ?? '', source: snapshot() }
   drafts.set(s.id, entry)
   const current = snapshot()
@@ -311,12 +311,16 @@ function inspectDraft(s, notice) {
   if (changed && notice) status.setAttribute('aria-describedby', 'reply-notice')
   const quote = ([time, who, words]) => el('figure', '',
     el('figcaption', '', who + ' · Email · ' + time), el('blockquote', '', '“' + words + '”'))
-  const source = el('section', 'reply-source', status, quote(current.message))
+  const source = el('section', 'reply-source', status, quote(current.messages.at(-1)))
   if (changed) {
-    if (JSON.stringify(current.message) !== JSON.stringify(entry.source.message)) {
-      source.append(el('p', 'tag', 'Previous email reference'), quote(entry.source.message))
+    if (JSON.stringify(current.messages.at(-1)) !== JSON.stringify(entry.source.messages.at(-1))) {
+      source.append(el('p', 'tag', 'Previous email reference'), quote(entry.source.messages.at(-1)))
     } else {
-      source.append(p('An earlier message changed. The latest email is the same.'))
+      const range = changedRange(entry.source.messages, current.messages)
+      const group = (label, messages) => el('div', 'revision-group', el('b', '', label),
+        ...(messages.length ? messages.map(quote) : [p('No email here in this version.')]))
+      source.append(p('An earlier message changed. The latest email is the same.'),
+        group('Current version', range.after), group('Previous version', range.before))
     }
     source.append(el('details', '', el('summary', '', 'Full conversation'), ...evidence(s)),
       button('I reviewed the thread', () => {
@@ -326,7 +330,15 @@ function inspectDraft(s, notice) {
         render(unchanged ? 'Review recorded in this tab. Draft kept.' : 'Email changed again. Check the latest version.')
         $(unchanged ? '#reply' : '#reply-status').focus()
       }))
-  } else if (s.id === 'maya' && current.message[0] === '08:42') {
+  } else if (s.id === 'maya' && current.messages.at(-1)[0] === '08:42') {
+    const promise = resolveEmail(s, 'pilot-promise')
+    if (promise && promise[2].includes('two possible dates')) {
+      source.append(button('Simulate earlier correction', () => {
+        if (revision(s) === current.version) promise[2] = 'I’ll send one possible date tomorrow.'
+        render()
+        $('#reply-status').focus()
+      }))
+    }
     source.append(button('Simulate new email', () => {
       if (revision(s) === current.version) {
         s.messages.push(['09:10', 'Maya', 'Thursday is no longer possible.', 'pilot-change'])

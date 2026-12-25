@@ -94,3 +94,9 @@ Press Tab and Enter to find Leo in **All people** and review the completed threa
 Open Maya Chen’s pilot contact and find **Recent activity**. Choose **Email to Maya Chen · 15 Dec, 16:20** to see the promise in its thread. Back returns focus to that citation. The next link opens Maya’s request about the board pack.
 
 Messages from the same sender in the same minute show their position in that minute. Each link uses the email ID. Missing or repeated IDs leave the quote visible with **Email link unavailable**. Other verified links still work.
+
+### Compare an earlier correction
+
+In a fresh pilot draft, type a reply and press Shift+Tab twice. Activate **Simulate earlier correction**. The latest board pack request stays the same. Compare **Current version** (one possible date) with **Previous version** (two). Open **Full conversation** for context. Choose **I reviewed the thread** to return to your draft with your words intact.
+
+The comparison shows the changed part of the conversation, including any messages between two edits. It uses snapshots in this tab and makes no vault writes.

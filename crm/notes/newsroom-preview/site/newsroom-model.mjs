@@ -91,3 +91,17 @@ export function resolveEmail(task, id) {
   const matches = task.messages.filter(message => message[3] === id)
   return matches.length === 1 ? matches[0] : undefined
 }
+
+// Compare runs of messages, without assuming that a time or sender identifies a message.
+// Keep intervening context if several changes happened between reviews.
+export function changedRange(before, after) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  const limit = Math.min(before.length, after.length)
+  let start = 0, end = 0
+  while (start < limit && same(before[start], after[start])) start++
+  while (end < limit - start && same(before.at(-1 - end), after.at(-1 - end))) end++
+  return {
+    before: before.slice(start, before.length - end),
+    after: after.slice(start, after.length - end)
+  }
+}

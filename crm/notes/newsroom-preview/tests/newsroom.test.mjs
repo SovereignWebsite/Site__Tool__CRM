@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stories, briefingCoverage, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
+import { changedRange, stories, briefingCoverage, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
 
 test('one row per confirmed promise, earliest deadline first', () => {
   const captures = [...stories, stories[0]].reverse()
@@ -73,4 +73,17 @@ test('an empty list and unreadable threads are distinct from a completed queue',
   assert.equal(briefingCoverage([one,one]).kind, 'incomplete')
   assert.deepEqual(queue([one], new Set([one.id])), [])
   assert.deepEqual(briefingCoverage([one]), { total:1, loaded:1, kind:'ready' })
+})
+
+test('a correction in the same minute keeps its previous wording and excludes unchanged neighbours', () => {
+  const [a,b] = stories[0].messages
+  const updated = [a[0], a[1], 'Revised', a[3]]
+  assert.deepEqual(changedRange([b,a,b], [b,updated,b]), {before:[a], after:[updated]})
+  assert.deepEqual(changedRange([a,b], [a,b]), {before:[], after:[]})
+})
+
+test('insertion and removal leave one side empty without substituting an adjacent quote', () => {
+  const [a,b] = stories[0].messages
+  assert.deepEqual(changedRange([b], [a,b]), {before:[], after:[a]})
+  assert.deepEqual(changedRange([a,b], [b]), {before:[a], after:[]})
 })

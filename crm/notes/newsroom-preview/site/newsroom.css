@@ -139,3 +139,8 @@ dialog .notice { margin:0 }
 
 .contact-email { padding:6px 0 16px }
 .contact-email blockquote { border-left:3px solid var(--teal); padding-left:14px; margin:4px 0; white-space:pre-wrap }
+
+.revision-group { padding:12px 16px; margin:12px 0; border-left:3px solid #cbc9c0 }
+.revision-group:first-of-type { background:var(--mint); border-color:var(--teal) }
+.revision-group figure,.revision-group p { margin:8px 0 0 }
+.revision-group blockquote { margin:4px 0 0 }

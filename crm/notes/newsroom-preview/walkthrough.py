@@ -311,6 +311,21 @@ with sync_playwright() as pw:
   assert 'workshop' in reply.input_value() and 'Tuesday works.' not in page.inner_text('main')
   page.go_back();check()
   assert 'An earlier message changed' in page.inner_text('main') and reply.input_value()==sample
+  versions=page.locator('.revision-group')
+  assert 'Earlier correction' in versions.first.inner_text() and 'two possible dates' in versions.last.inner_text()
+  assert 'Tuesday works.' not in versions.first.inner_text()
+  page.reload();check()
+  reply.fill(sample)
+  page.keyboard.press('Shift+Tab')
+  page.keyboard.press('Shift+Tab')
+  assert page.evaluate('document.activeElement.textContent')=='Simulate earlier correction'
+  page.keyboard.press('Enter');check();focus_visible()
+  assert page.evaluate('document.activeElement.id')=='reply-status'
+  assert 'one possible date' in versions.first.inner_text() and 'two possible dates' in versions.last.inner_text()
+  tab_to('.reply-source button')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert reply.input_value()==sample and not versions.count()
+  assert reply.evaluate('e=>e===document.activeElement')
   page.reload();check()
   assert 'Tuesday or Thursday suit' in reply.input_value() and '09:10' not in page.inner_text('main')
   # Activity links must land on one email, even within a shared thread.
