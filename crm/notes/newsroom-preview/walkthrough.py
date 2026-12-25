@@ -223,7 +223,13 @@ with sync_playwright() as pw:
   assert field.input_value()=='Check agenda'
   assert '08:50 · Draft from an earlier revision' in page.inner_text('#context')
   assert '08:50 · Earlier revision' in page.inner_text('#earlier')
-  close_panel(private,True)
+  page.keyboard.press('Tab')
+  assert page.inner_text('#proceed')=='Review note'
+  page.keyboard.press('Enter');check();focus_visible()
+  assert 'This email is unchanged' in page.inner_text('#context')
+  assert page.inner_text('#review-text')=='Check agenda'
+  confirm_feedback()
+  assert private.evaluate('e=>e===document.activeElement')
   open_panel(private)
   assert '09:09' in page.inner_text('#context') and field.input_value()==''
   assert page.inner_text('#earlier').count('Earlier revision')==2
@@ -232,6 +238,40 @@ with sync_playwright() as pw:
   open_panel(private)
   assert not earlier.count() and field.input_value()==''
   close_panel(private)
+  # An email can change while the note or its review is open.
+  page.evaluate("location.hash='thread/maya/email/pilot-promise'");check()
+  open_panel(private)
+  field.fill(words)
+  def correct_promise(text):
+   page.evaluate("""async text=>{
+    const {stories}=await import('./newsroom-model.mjs')
+    stories[0].messages[0][2]=text
+   }""",text)
+  correct_promise('One date')
+  page.keyboard.press('Tab')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert page.evaluate('document.activeElement.id')=='panel'
+  assert page.inner_text('#panel')=='Review private note'
+  assert page.text_content('#review-text')==words and not earlier.count()
+  assert 'two possible dates' in page.locator('#context q').first.inner_text()
+  assert page.inner_text('.current-email q')=='One date'
+  page.keyboard.press('Tab')
+  page.keyboard.press('Enter');check()
+  assert page.inner_text('#proceed')=='Review note' and field.input_value()==words
+  assert 'Draft from an earlier revision' in page.inner_text('#context')
+  page.keyboard.press('Tab')
+  page.keyboard.press('Enter');check()
+  correct_promise('Another correction')
+  confirm_feedback()
+  assert page.inner_text('.current-email q')=='Another correction' and not earlier.count()
+  confirm_feedback()
+  assert private.evaluate('e=>e===document.activeElement')
+  open_panel(private)
+  assert earlier.all_text_contents()==[words]
+  page.locator('#earlier summary').press('Enter');check()
+  assert 'two possible dates' in page.inner_text('#earlier q')
+  close_panel(private)
+  page.reload();check()
   # Two citations in one thread must not share an unfinished note.
   def visit_email(key):
    page.evaluate("key=>location.hash='thread/maya/email/'+key",key);check()

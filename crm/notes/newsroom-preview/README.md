@@ -100,3 +100,9 @@ Messages from the same sender in the same minute show their position in that min
 In a fresh pilot draft, type a reply and press Shift+Tab twice. Activate **Simulate earlier correction**. The latest board pack request stays the same. Compare **Current version** (one possible date) with **Previous version** (two). Open **Full conversation** for context. Choose **I reviewed the thread** to return to your draft with your words intact.
 
 The comparison shows the changed part of the conversation, including any messages between two edits. It uses snapshots in this tab and makes no vault writes.
+
+### Check a private note after a correction
+
+Open Maya’s pilot thread. Start a private note, press Escape, then choose **Inspect draft** and **Simulate earlier correction**. Go back to the thread and reopen the note. Choose **Review note**. The thread changed, but the note’s original email is unchanged.
+
+If the cited email itself changes, compare **Original** and **Current** before choosing **Save with original email**. A further edit during review requires another check. Escape retains the draft in this tab. Reopen the saved note and expand **Original email** to verify its wording. Nothing is published or written to a vault.

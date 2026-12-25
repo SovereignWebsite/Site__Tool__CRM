@@ -144,3 +144,5 @@ dialog .notice { margin:0 }
 .revision-group:first-of-type { background:var(--mint); border-color:var(--teal) }
 .revision-group figure,.revision-group p { margin:8px 0 0 }
 .revision-group blockquote { margin:4px 0 0 }
+
+.note-source.current-email { border-color:#47524f }

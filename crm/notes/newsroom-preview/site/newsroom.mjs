@@ -479,12 +479,26 @@ function showPanel(task, emailId) {
     quote: message[2], id: message[3] }
   const source = draft?.source || current
   $('#destination').textContent = task ? 'Private · Contacts vault (demo)' : 'Public · CRM feedback vault (demo)'
-  const context = task
-    ? task.name + ' · ' + labelFor(task) + (selected ? '' : ' · Email ' + source.time)
-      + (source.version === current.version ? '' : ' · Draft from an earlier revision')
-    : 'Describe the product only. Leave out names, messages and contact details.'
-  // Only the category and exact words belong in the public preview.
   let reviewed
+  const confirm = panel.querySelector('[value=confirm]')
+  confirm.setAttribute('aria-describedby', (task ? 'context ' : '') + 'destination review-category review-text notice')
+  confirm.textContent = task ? 'Save with original email' : 'Confirm in demo'
+  $('#edit-feedback').textContent = task ? 'Edit note' : 'Edit feedback'
+  function reviewSource() {
+    const now = resolveEmail(task, source.id)
+    const context = $('#context')
+    context.textContent = 'The thread changed. This note will keep the original email shown below.'
+    context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
+      el('q', '', source.quote)))
+    if (!now) {
+      context.append('The current email cannot be identified.')
+    } else if (now[0] === source.time && now[1] === source.who && now[2] === source.quote) {
+      context.append('This email is unchanged.')
+    } else {
+      context.append(el('span', 'note-source current-email', 'Current · ' + now[1] + ' · ' + demoDate(now[0]),
+        el('q', '', now[2])))
+    }
+  }
   function step(snapshot) {
     reviewed = snapshot
     // Hidden, required fields must not trap validation on the review screen.
@@ -493,13 +507,25 @@ function showPanel(task, emailId) {
     $('#review').hidden = !snapshot
     $('#review-category').textContent = snapshot?.category ?? ''
     $('#review-text').textContent = snapshot?.words ?? ''
-    $('#panel').textContent = snapshot ? 'Review feedback' : task ? 'Private note' : 'Product feedback'
-    $('#context').textContent = snapshot
-      ? 'Check for names, messages and contact details. Only the category and text below would be public.'
-      : context
-    if (selected) {
-      $('#context').append(el('span', 'note-source', source.who + ' · Email · ' + demoDate(source.time),
-        el('q', '', source.quote)))
+    if (!task) {
+      $('#panel').textContent = snapshot ? 'Review feedback' : 'Product feedback'
+      $('#context').textContent = snapshot
+        ? 'Check for names, messages and contact details. Only the category and text below would be public.'
+        : 'Describe the product only. Leave out names, messages and contact details.'
+      $('#proceed').textContent = 'Review feedback'
+    } else if (snapshot) {
+      $('#panel').textContent = 'Review private note'
+      reviewSource()
+    } else {
+      const stale = source.version !== revision(task)
+      $('#panel').textContent = 'Private note'
+      $('#proceed').textContent = stale ? 'Review note' : 'Save in demo'
+      $('#context').textContent = task.name + ' · ' + labelFor(task) + (selected ? '' : ' · Email ' + source.time)
+        + (stale ? ' · Draft from an earlier revision' : '')
+      if (selected) {
+        $('#context').append(el('span', 'note-source', source.who + ' · Email · ' + demoDate(source.time),
+          el('q', '', source.quote)))
+      }
     }
     panel.scrollTop = 0
     if (panel.open) (snapshot ? $('#panel') : field).focus()
@@ -507,7 +533,6 @@ function showPanel(task, emailId) {
   step()
   $('#edit-feedback').onclick = () => step()
   $('#proceed').value = task ? 'save' : 'review'
-  $('#proceed').textContent = task ? 'Save in demo' : 'Review feedback'
   $('#category').hidden = Boolean(task)
   $('#prompt').textContent = selected ? 'Note about this email' : task ? 'Note about this task' : 'Your feedback'
   $('#history').textContent = task ? 'Notes on this task' : 'Earlier feedback here'
@@ -550,16 +575,25 @@ function showPanel(task, emailId) {
   panel.querySelector('form').onsubmit = event => {
     const action = event.submitter?.value
     if (action === 'cancel') return finish()
-    if (task && action === 'save') return finish({ source, words: field.value })
+    if (task && field.value.trim()) {
+      const version = revision(task)
+      const words = field.value
+      if (action === 'save' && version === source.version) return finish({ source, words })
+      if (action === 'confirm' && reviewed?.version === version && reviewed.words === words) {
+        return finish({ source, words })
+      }
+      event.preventDefault()
+      step({ version, words, category: 'Your private note' })
+      return
+    }
     if (!task && action === 'confirm' && reviewed &&
         reviewed.words === field.value && reviewed.category === category.value) {
       return finish(reviewed)
     }
     event.preventDefault()
-    if (task) return
     if (!field.value.trim()) {
       step()
-      field.setCustomValidity('Enter feedback before reviewing.')
+      field.setCustomValidity(task ? 'Enter a note before saving.' : 'Enter feedback before reviewing.')
       field.reportValidity()
       return
     }
