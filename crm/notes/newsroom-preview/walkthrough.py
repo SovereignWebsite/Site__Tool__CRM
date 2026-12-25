@@ -87,6 +87,20 @@ with sync_playwright() as pw:
   assert 'Tuesday' in page.locator('main textarea').input_value()
   click('Mark as read');click('← Back');click('Mark complete');click('Briefing')
   assert '3 replies' in page.inner_text('main') and 'Leo' in page.locator('.lead').inner_text()
+  # Recover a completed reply before the queue is empty.
+  pilot=page.locator('.completed a[href="#thread/maya"]')
+  assert pilot.count()==1 and 'pilot dates' in pilot.inner_text()
+  assert page.locator('main a[href="#thread/maya"]').count()==1
+  pilot.press('Enter');check()
+  assert 'board pack' in page.inner_text('main')
+  page.get_by_role('button',name='Reopen',exact=True).press('Enter');check()
+  page.go_back();check();focus_visible()
+  assert page.locator('main .primary').evaluate('el=>el===document.activeElement && el.hash==="#thread/maya"')
+  assert not page.locator('.completed').count() and '4 replies' in page.inner_text('main')
+  page.keyboard.press('Enter');check()
+  click('Mark complete')
+  page.go_back();check();focus_visible()
+  assert pilot.evaluate('el=>el===document.activeElement')
   # Completing the first deadline moves Maya below Leo. Keep her remaining task selected.
   click('Threads')
   page.locator('a[href="#thread/maya"]').press('Enter');check()
@@ -469,6 +483,10 @@ with sync_playwright() as pw:
    page.keyboard.press('Tab');check();focus_visible()
    assert page.evaluate('document.activeElement.hash')==['#thread/leo','#thread/maya-agenda','#thread/nina','#briefing'][n]
    page.go_back();check()
+   assert page.locator('.completed a').count()==n+1
+   if n<3:
+    assert page.locator('.completed a').first.evaluate('el=>el===document.activeElement')
+    focus_visible()
   assert 'All replies complete for today.' in page.inner_text('main')
   assert not page.locator('main [href="#people/mine"]').count()
   assert page.locator('.completed a').count()==4

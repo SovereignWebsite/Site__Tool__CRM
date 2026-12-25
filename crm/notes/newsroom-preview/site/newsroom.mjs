@@ -64,6 +64,13 @@ function emailSource(task, message = latest(task)) {
     : el('small', '', label + ' · Email link unavailable')
 }
 
+function appendCompleted(centre) {
+  const history = [...completed].reverse().map(id => resolveTask(stories,id)).filter(Boolean)
+  if (history.length) centre.append(el('section','completed',heading('Completed replies · ' + history.length),
+    p('Open a thread to review the evidence or reopen the commitment.'),
+    ...history.map(s => row(s))))
+}
+
 function afterReplies() {
   const centre = el('section', 'after-replies')
   const side = el('aside', '', heading('Waiting on others'),
@@ -88,10 +95,7 @@ function afterReplies() {
   }
   centre.append(actions(link('Browse all people','people/all',first ? 'tab' : 'primary'),
     link('View activity','activity','tab')))
-  const history = [...completed].reverse().map(id => resolveTask(stories,id)).filter(Boolean)
-  if (history.length) centre.append(el('section','completed',heading('Completed replies'),
-    p('Open a thread to review the evidence or reopen the commitment.'),
-    ...history.map(s => row(s))))
+  appendCompleted(centre)
   main.append(el('div','grid',centre,side))
 }
 
@@ -156,6 +160,7 @@ function readyBriefing() {
     actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
       noteButton(lead)))
   if (rest.length) centre.append(heading('Also due today'), ...rest.map(s => row(s)))
+  appendCompleted(centre)
   const side = el('aside','', heading('What changed'))
   for (const s of stories.filter(s => s.group === 'check')) {
     side.append(el('article','', link(labelFor(s), 'thread/' + s.id), p(s.name + ' · ' + latest(s)[0]), readButton(s)))
@@ -431,7 +436,9 @@ function render(notice) {
     main.focus()
     return
   }
-  if (saved?.hash && (page === 'activity' || cleared || saved.hash.includes('/email/'))) {
+  // A thread can move between the lead, remaining deadlines and completed replies.
+  const briefingThread = page === 'briefing' && saved?.hash?.startsWith('#thread/')
+  if (saved?.hash && (briefingThread || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
     // New mail can move a link. Reading an update can remove it altogether.
     const entry = [...main.querySelectorAll('a')].find(a => a.hash === saved.hash)
     if (entry) {

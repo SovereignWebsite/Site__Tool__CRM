@@ -18,7 +18,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 2. Return to Briefing and reload to reset the demo. Open the workshop agenda with Enter. Inspect the draft and mark it read. Go Back twice. The queue should retain its scroll position and keyboard focus. All four replies remain due.
 3. Review the lead. Maya’s pilot dates should still be unread. Inspect the draft, type two dates and go Back. Return to the draft to check your edit.
 4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open.
-5. Open People, select Maya and confirm her remaining reply is due at 16:00. All people should also show the workshop in her row. Reopen the pilot via Threads.
+5. Open People, select Maya and confirm her remaining reply is due at 16:00. All people should also show the workshop in her row. Return to Briefing and reopen the pilot from **Completed replies**.
 6. Open the pilot thread, choose Private note, type a sample and press Escape. Focus returns to Private note. Check that the workshop thread has an empty note. Return to the pilot and save the draft in the demo. Open the pilot contact from the thread to verify the note and source time. An older email revision is flagged when you reopen a draft or review a saved note.
 7. Open Product feedback. Check that the form contains no contact or task details. Choose Page design, describe a layout change and select **Review feedback**. Check the category and exact words. Press Escape. Reopen to verify the draft is still editable and no history was added.
 8. Choose **Review feedback** again. Tab to **Edit feedback** to correct the text, then review the new version. **Confirm in demo** adds only the reviewed category and words to this page’s local history. Reopen to verify both. Reload to clear both histories.
@@ -106,3 +106,9 @@ The comparison shows the changed part of the conversation, including any message
 Open Maya’s pilot thread. Start a private note, press Escape, then choose **Inspect draft** and **Simulate earlier correction**. Go back to the thread and reopen the note. Choose **Review note**. The thread changed, but the note’s original email is unchanged.
 
 If the cited email itself changes, compare **Original** and **Current** before choosing **Save with original email**. A further edit during review requires another check. Escape retains the draft in this tab. Reopen the saved note and expand **Original email** to verify its wording. Nothing is published or written to a vault.
+
+### Recover a completed reply while others are still due
+
+Complete the pilot reply and go Back. Leo now has the earliest deadline. The pilot thread keeps keyboard focus under **Completed replies** while Maya’s separate workshop reply stays due. Press Enter to check the original promise, choose **Reopen**, then go Back. The pilot returns to the lead and the completed section disappears.
+
+Completed replies appear once, most recent first. When the last open reply closes or the first one reopens, focus returns to the new briefing so the reader can check the changed totals.
