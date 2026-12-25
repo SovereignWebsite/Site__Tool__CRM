@@ -564,5 +564,27 @@ with sync_playwright() as pw:
   page.evaluate("location.hash='people/all/unknown'");check()
   assert 'Person unavailable' in page.inner_text('.person-return')
   assert not page.locator('.rowlink[aria-current]').count()
+  # A check-first update has its own source and read state, separate from replies.
+  page.evaluate("location.hash='briefing'");check()
+  page.reload();check()
+  update=page.locator('.briefing-update')
+  assert 'No explicit request' in update.inner_text()
+  assert 'signed agreement' in update.locator('blockquote').inner_text()
+  assert update.locator('.update-state').inner_text()=='Unread'
+  follow_source('asha/email/signed','signed agreement')
+  page.keyboard.press('Tab');check();focus_visible()
+  assert update.locator('button').evaluate('el=>el===document.activeElement')
+  page.keyboard.press('Space');check();focus_visible()
+  assert update.locator('.update-state').inner_text()=='Read'
+  assert '4 replies due' in page.inner_text('main')
+  page.keyboard.press('Shift+Tab');check()
+  page.keyboard.press('Enter');check()
+  assert page.get_by_role('button',name='Mark as unread',exact=True).count()==1
+  assert not done.count()
+  page.go_back();check();focus_visible()
+  assert update.locator('.update-state').inner_text()=='Read'
+  page.keyboard.press('Tab')
+  page.keyboard.press('Enter');check()
+  assert update.locator('.update-state').inner_text()=='Unread'
   print(width,'pass')
   page.close()

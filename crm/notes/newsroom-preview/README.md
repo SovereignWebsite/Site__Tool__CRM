@@ -112,3 +112,9 @@ If the cited email itself changes, compare **Original** and **Current** before c
 Complete the pilot reply and go Back. Leo now has the earliest deadline. The pilot thread keeps keyboard focus under **Completed replies** while Maya’s separate workshop reply stays due. Press Enter to check the original promise, choose **Reopen**, then go Back. The pilot returns to the lead and the completed section disappears.
 
 Completed replies appear once, most recent first. When the last open reply closes or the first one reopens, focus returns to the new briefing so the reader can check the changed totals.
+
+### Check an update without adding a reply
+
+In a fresh briefing, find **What changed**. Read why Asha’s signed agreement has no reply deadline. The headline opens the whole thread. The dated email link takes you to the quoted message.
+
+Go Back and press Tab to reach **Mark as read**. Press Space. The status changes in place and four replies remain due. Return to the thread to verify the read state or choose **Mark as unread** to undo it. A new email revision starts unread.

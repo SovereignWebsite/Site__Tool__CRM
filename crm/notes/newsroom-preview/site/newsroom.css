@@ -148,3 +148,12 @@ dialog .notice { margin:0 }
 .note-source.current-email { border-color:#47524f }
 /* Leave space for the focus outline when a reply moves between sections. */
 main a.rowlink, main a.primary { scroll-margin-block:8px }
+
+.briefing-update :is(a,button) { scroll-margin-block:8px }
+.briefing-update h3 { margin:0 }
+.briefing-update h3 a { display:block; min-height:44px; padding:8px 0; color:var(--ink) }
+.briefing-update p { margin:4px 0 14px }
+.briefing-update figure { margin:0 0 12px; padding-left:12px; border-left:3px solid var(--teal) }
+.briefing-update blockquote { margin:0; font-size:1.16rem; white-space:pre-wrap }
+.briefing-update .line { justify-content:space-between; gap:8px }
+.update-state { font-size:14px; font-weight:650; color:var(--teal) }

@@ -40,12 +40,13 @@ const latest = s => s.messages.at(-1)
 const row = (s, route = 'thread/' + s.id, count = 1) => link(el('div', 'row', badge(s),
   el('span', '', el('strong', '', s.name), el('br',''), s.company),
   el('span', '', labelFor(s), el('br',''), el('small','',count > 1 ? count + ' replies due' : read.has(revision(s)) ? 'Read' : 'Unread')), el('b', completed.has(s.id) || !s.due ? 'tag' : 'due', state(s))), route, "rowlink")
-function readButton(s) {
+function readButton(s, indicator) {
   const key = revision(s)
   return button(read.has(key) ? 'Mark as unread' : 'Mark as read', event => {
     if (!read.delete(key)) read.add(key)
     event.currentTarget.textContent = read.has(key) ? 'Mark as unread' : 'Mark as read'
-    announce(read.has(key) ? 'Read status updated. Commitment unchanged.' : 'Marked unread')
+    if (indicator) indicator.textContent = read.has(key) ? 'Read' : 'Unread'
+    else announce(read.has(key) ? 'Read status updated. Commitment unchanged.' : 'Marked unread')
   })
 }
 // Dates in this synthetic inbox are all in December, with bare times for today.
@@ -163,7 +164,14 @@ function readyBriefing() {
   appendCompleted(centre)
   const side = el('aside','', heading('What changed'))
   for (const s of stories.filter(s => s.group === 'check')) {
-    side.append(el('article','', link(labelFor(s), 'thread/' + s.id), p(s.name + ' · ' + latest(s)[0]), readButton(s)))
+    const indicator = el('span', 'update-state', read.has(revision(s)) ? 'Read' : 'Unread')
+    indicator.setAttribute('aria-live', 'polite')
+    side.append(el('article', 'briefing-update',
+      el('h3', '', link(labelFor(s), 'thread/' + s.id)),
+      p(s.why),
+      el('figure', '', el('blockquote', '', '“' + latest(s)[2] + '”'),
+        el('figcaption', '', emailSource(s))),
+      el('div', 'line', indicator, readButton(s, indicator))))
   }
   side.append(heading('Waiting on others'), ...stories.filter(s => s.group === 'waiting').map(s => row(s)))
   main.append(el('div', 'grid', centre, side))
