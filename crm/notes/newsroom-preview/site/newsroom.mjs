@@ -72,10 +72,30 @@ function appendCompleted(centre) {
     ...history.map(s => row(s))))
 }
 
+function briefingUpdate(s) {
+  const indicator = el('span', 'update-state', read.has(revision(s)) ? 'Read' : 'Unread')
+  indicator.setAttribute('aria-live', 'polite')
+  const title = el('h3', '', link(labelFor(s), 'thread/' + s.id))
+  title.id = 'update-' + s.id
+  const toggle = readButton(s, indicator)
+  toggle.setAttribute('aria-describedby', title.id)
+  const article = el('article', 'briefing-update', title)
+  if (s.group === 'waiting') article.append(el('strong', '', s.name + ' · ' + s.company))
+  article.append(p(s.why),
+    el('figure', '', el('blockquote', '', '“' + latest(s)[2] + '”'),
+      el('figcaption', '', emailSource(s))),
+    el('div', 'line', indicator, toggle))
+  return article
+}
+
+function waitingSection() {
+  return el('section', 'waiting', heading('Waiting on others'),
+    ...stories.filter(s => s.group === 'waiting').map(briefingUpdate))
+}
+
 function afterReplies() {
   const centre = el('section', 'after-replies')
-  const side = el('aside', '', heading('Waiting on others'),
-    ...stories.filter(s => s.group === 'waiting').map(s => row(s)))
+  const side = el('aside', '', waitingSection())
   const changes = stories.filter(s => s.group === 'check' && !read.has(revision(s)))
     .sort((a,b) => demoDate(latest(b)[0]).localeCompare(demoDate(latest(a)[0])))
   const [first, ...rest] = changes
@@ -163,17 +183,7 @@ function readyBriefing() {
   if (rest.length) centre.append(heading('Also due today'), ...rest.map(s => row(s)))
   appendCompleted(centre)
   const side = el('aside','', heading('What changed'))
-  for (const s of stories.filter(s => s.group === 'check')) {
-    const indicator = el('span', 'update-state', read.has(revision(s)) ? 'Read' : 'Unread')
-    indicator.setAttribute('aria-live', 'polite')
-    side.append(el('article', 'briefing-update',
-      el('h3', '', link(labelFor(s), 'thread/' + s.id)),
-      p(s.why),
-      el('figure', '', el('blockquote', '', '“' + latest(s)[2] + '”'),
-        el('figcaption', '', emailSource(s))),
-      el('div', 'line', indicator, readButton(s, indicator))))
-  }
-  side.append(heading('Waiting on others'), ...stories.filter(s => s.group === 'waiting').map(s => row(s)))
+  side.append(...stories.filter(s => s.group === 'check').map(briefingUpdate), waitingSection())
   main.append(el('div', 'grid', centre, side))
 }
 function replyList(tasks) {

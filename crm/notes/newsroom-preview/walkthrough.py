@@ -567,7 +567,7 @@ with sync_playwright() as pw:
   # A check-first update has its own source and read state, separate from replies.
   page.evaluate("location.hash='briefing'");check()
   page.reload();check()
-  update=page.locator('.briefing-update')
+  update=page.locator('article:has([href="#thread/asha"])')
   assert 'No explicit request' in update.inner_text()
   assert 'signed agreement' in update.locator('blockquote').inner_text()
   assert update.locator('.update-state').inner_text()=='Unread'
@@ -586,5 +586,28 @@ with sync_playwright() as pw:
   page.keyboard.press('Tab')
   page.keyboard.press('Enter');check()
   assert update.locator('.update-state').inner_text()=='Unread'
+  # A promise from someone else stays separate from both updates and my queue.
+  waiting=page.locator('.waiting')
+  assert 'Sam Reed · River' in waiting.inner_text()
+  assert 'Sam is reviewing the price.' in waiting.inner_text()
+  assert '12 Dec, 11:30' in waiting.locator('figcaption').inner_text()
+  follow_source('sam/email/price-review','review the price')
+  page.keyboard.press('Tab');check();focus_visible()
+  assert waiting.locator('button').evaluate('el=>el===document.activeElement')
+  page.keyboard.press('Space');check();focus_visible()
+  assert waiting.locator('.update-state').inner_text()=='Read'
+  assert update.locator('.update-state').inner_text()=='Unread'
+  assert '4 replies due today' in page.inner_text('main')
+  for _ in range(4):
+   page.locator('main .primary').press('Enter');check()
+   done.press('Enter');check()
+   page.go_back();check()
+  assert 'All replies complete' in page.inner_text('main')
+  assert waiting.locator('.update-state').inner_text()=='Read'
+  follow_source('sam/email/price-review','review the price')
+  waiting.locator('h3 a').press('Enter');check()
+  assert not done.count() and not page.locator('.email-target').count()
+  page.go_back();check();focus_visible()
+  assert waiting.locator('h3 a').evaluate('el=>el===document.activeElement')
   print(width,'pass')
   page.close()

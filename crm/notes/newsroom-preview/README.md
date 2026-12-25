@@ -118,3 +118,9 @@ Completed replies appear once, most recent first. When the last open reply close
 In a fresh briefing, find **What changed**. Read why Asha’s signed agreement has no reply deadline. The headline opens the whole thread. The dated email link takes you to the quoted message.
 
 Go Back and press Tab to reach **Mark as read**. Press Space. The status changes in place and four replies remain due. Return to the thread to verify the read state or choose **Mark as unread** to undo it. A new email revision starts unread.
+
+### Check who promised the next step
+
+Under **Waiting on others**, Sam Reed’s email of 12 December explains who will review the price. Open the dated citation to check the exact words or use **Pricing approval** to see the thread. Mark the update as read. Four replies are still due and Asha’s update stays unread.
+
+Complete your four replies and return to the briefing. Sam’s promise, citation and read state stay visible. Reading the message cannot complete a commitment for Sam.
