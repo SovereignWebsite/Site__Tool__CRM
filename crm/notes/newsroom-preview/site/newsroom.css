@@ -149,6 +149,7 @@ dialog .notice { margin:0 }
 .revision-group figure,.revision-group p { margin:8px 0 0 }
 .revision-group blockquote { margin:4px 0 0 }
 
+.note-source .source-status { display:block; color:#191918 }
 .note-source.current-email { border-color:#47524f }
 /* Leave space for the focus outline when a reply moves between sections. */
 main a.rowlink, main a.primary { scroll-margin-block:8px }

@@ -599,20 +599,24 @@ function showPanel(task, emailId) {
   confirm.setAttribute('aria-describedby', (task ? 'context ' : '') + 'destination review-category review-text notice')
   confirm.textContent = task ? 'Save with original email' : 'Confirm in demo'
   $('#edit-feedback').textContent = task ? 'Edit note' : 'Edit feedback'
+  // A thread revision alone cannot tell us whether the cited email changed.
+  function compareEmail(original) {
+    const now = resolveEmail(task, original.id)
+    if (!now) return { status: 'The current email cannot be identified.' }
+    const [time, who, words] = now
+    if (time === original.time && who === original.who && words === original.quote) {
+      return { status: 'This email is unchanged.' }
+    }
+    return { status: 'Email changed', comparison:
+      el('span', 'note-source current-email', 'Current · ' + who + ' · ' + demoDate(time),
+        el('q', '', words)) }
+  }
   function reviewSource() {
-    const now = resolveEmail(task, source.id)
+    const { status, comparison } = compareEmail(source)
     const context = $('#context')
     context.textContent = 'The thread changed. This note will keep the original email shown below.'
     context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
-      el('q', '', source.quote)))
-    if (!now) {
-      context.append('The current email cannot be identified.')
-    } else if (now[0] === source.time && now[1] === source.who && now[2] === source.quote) {
-      context.append('This email is unchanged.')
-    } else {
-      context.append(el('span', 'note-source current-email', 'Current · ' + now[1] + ' · ' + demoDate(now[0]),
-        el('q', '', now[2])))
-    }
+      el('q', '', source.quote)), comparison || status)
   }
   function step(snapshot) {
     reviewed = snapshot
@@ -658,9 +662,15 @@ function showPanel(task, emailId) {
     const item = el('article', '', el('strong', '', label), p(note.words))
     if (task) {
       const { who, time, quote, id } = note.source
-      item.append(el('details', 'note-source',
-        el('summary', '', 'Original email · ' + who + ' · ' + demoDate(time)),
-        el('q', '', quote), el('small', '', id || 'Email ID unavailable')))
+      const summary = el('summary', '', 'Original email · ' + who + ' · ' + demoDate(time))
+      const details = el('details', 'note-source', summary,
+        el('q', '', quote), el('small', '', id || 'Email ID unavailable'))
+      if (note.source.version !== current.version) {
+        const { status, comparison } = compareEmail(note.source)
+        summary.append(el('span', 'source-status', status))
+        if (comparison) details.append(comparison)
+      }
+      item.append(details)
     }
     return item
   })

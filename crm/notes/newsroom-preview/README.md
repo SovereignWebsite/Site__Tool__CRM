@@ -107,6 +107,8 @@ Open Maya’s pilot thread. Start a private note, press Escape, then choose **In
 
 If the cited email itself changes, compare **Original** and **Current** before choosing **Save with original email**. A further edit during review requires another check. Escape retains the draft in this tab. Reopen the saved note and expand **Original email** to verify its wording. Nothing is published or written to a vault.
 
+To check a note you already saved, open the 15 Dec pilot promise from Maya’s contact and save a private note. Choose **Inspect draft**, then **Simulate earlier correction**. Go back and reopen **Private note**. Under **Notes on this task**, expand **Email changed** to compare the original two dates with the current one. If only another email changed, the summary says this email is unchanged. Missing or duplicate IDs leave the original available without guessing a match.
+
 ### Recover a completed reply while others are still due
 
 Complete the pilot reply and go Back. Leo now has the earliest deadline. The pilot thread keeps keyboard focus under **Completed replies** while Maya’s separate workshop reply stays due. Press Enter to check the original promise, choose **Reopen**, then go Back. The pilot returns to the lead and the completed section disappears.

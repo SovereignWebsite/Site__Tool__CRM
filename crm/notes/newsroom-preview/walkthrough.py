@@ -255,6 +255,8 @@ with sync_playwright() as pw:
   assert field.input_value()=='Check agenda'
   assert '08:50 · Draft from an earlier revision' in page.inner_text('#context')
   assert '08:50 · Earlier revision' in page.inner_text('#earlier')
+  assert 'This email is unchanged.' in page.inner_text('#earlier summary')
+  assert not page.locator('#earlier .current-email').count()
   page.keyboard.press('Tab')
   assert page.inner_text('#proceed')=='Review note'
   page.keyboard.press('Enter');check();focus_visible()
@@ -300,9 +302,35 @@ with sync_playwright() as pw:
   assert private.evaluate('e=>e===document.activeElement')
   open_panel(private)
   assert earlier.all_text_contents()==[words]
-  page.locator('#earlier summary').press('Enter');check()
-  assert 'two possible dates' in page.inner_text('#earlier q')
+  # A newer thread revision can change the specific email used for a saved note.
+  tab_to('#earlier summary')
+  focus_visible()
+  assert 'Email changed' in page.inner_text('#earlier summary')
+  page.keyboard.press('Enter');check()
+  assert 'two possible dates' in page.locator('#earlier q').first.inner_text()
+  assert page.inner_text('#earlier .current-email q')=='Another correction'
+  assert earlier.all_text_contents()==[words]
   close_panel(private)
+  # Never use a similar email as a replacement for missing or ambiguous evidence.
+  page.evaluate("location.hash='thread/maya'");check()
+  for duplicate in [True,False]:
+   page.evaluate("""async duplicate => {
+    const {stories}=await import('./newsroom-model.mjs')
+    const task=stories[0]
+    if (duplicate) task.messages.push(['15 Dec, 16:20','You','Wrong promise','pilot-promise'])
+    else task.messages=task.messages.filter(m=>m[3]!=='pilot-promise')
+   }""",duplicate)
+   open_panel(private)
+   tab_to('#earlier summary')
+   assert 'cannot be identified' in page.inner_text('#earlier summary')
+   page.keyboard.press('Enter');check()
+   assert page.locator('#earlier q').count()==1
+   assert 'two possible dates' in page.inner_text('#earlier q')
+   assert earlier.all_text_contents()==[words]
+   close_panel(private)
+  open_panel(feedback)
+  assert not earlier.count() and not page.locator('dialog .note-source').count()
+  close_panel(feedback)
   page.reload();check()
   # Two citations in one thread must not share an unfinished note.
   def visit_email(key):
