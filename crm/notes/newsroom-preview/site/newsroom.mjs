@@ -272,12 +272,23 @@ matchMedia('(min-width:760px)').addEventListener('change', () => {
   const current = document.activeElement
   if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
-function evidence(s, emailId) {
+function evidence(s, emailId, { inlineNotes = false } = {}) {
   const selected = resolveEmail(s, emailId)
-  const entries = s.messages.map(message => {
-    const [time, who, words] = message
+  const entries = s.messages.map((message, index) => {
+    const [time, who, words, id] = message
     const item = el('article','', el('strong','',who), ' · Email · ' + time,
       el('blockquote','', '“' + words + '”'))
+    if (inlineNotes) {
+      // A missing ID must never fall through to a task-level note.
+      if (resolveEmail(s, id) === message) {
+        const note = button('Private note on this email', () => showPanel(s, id), 'email-note')
+        note.setAttribute('aria-label', note.textContent + ' · ' + who + ' · ' + demoDate(time)
+          + ' · ' + (index + 1) + ' of ' + s.messages.length)
+        item.append(note)
+      } else {
+        item.append(el('small', '', 'Private note unavailable for this email.'))
+      }
+    }
     if (message === selected) {
       item.className = 'email-target note'
       item.prepend(el('div','tag','Selected email'))
@@ -502,7 +513,8 @@ function thread(s, emailId) {
   side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
   main.append(backLink(emailId === undefined ? 'briefing' : 'activity'),el('h1','',labelFor(s)),
     actions(badge, readButton(s), noteButton(s, emailId)),
-    el('div','grid',el('section','',heading('The conversation'),...evidence(s, emailId),
+    el('div','grid',el('section','',heading('The conversation'),
+      ...evidence(s, emailId, { inlineNotes: emailId === undefined }),
       actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
 }
 function render(notice) {

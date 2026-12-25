@@ -73,6 +73,8 @@ The citation uses the task and email IDs. A missing or ambiguous email ID leaves
 
 ### Keep a private note with its email
 
+Open **Offer two pilot dates** from Threads. Choose **Private note on this email** under the earlier promise. Check the quote, type a note and press Escape. Open the same action under the later request. The field should be empty. Return to the promise to resume the note. The **Private note** button above the full conversation keeps a separate task draft. Each saved note retains its source in the task history until reload.
+
 From Activity open the 15 December promise to Maya and choose **Private note**. Check the quoted promise, type a synthetic note and press Escape. Open the 08:42 request in the same thread. Its note field starts empty. Return to the promise and save the retained draft in the demo.
 
 Reopen either message and expand **Original email** under the saved note. The quote is the one captured with the note, even if the conversation later changes. Notes share a task history. Unfinished notes on individual emails stay separate from each other and from the general task draft. An unavailable citation cannot start a note against another email. All changes disappear on reload.

@@ -114,6 +114,7 @@ dialog .notice { margin:0 }
 .event small { grid-column:3 }
 .email-link { display:inline-block; padding:10px 0; min-height:44px; scroll-margin:8px; font-variant-numeric:tabular-nums }
 .email-target:focus { outline:3px solid #2363ac; outline-offset:3px }
+.email-note { color:var(--teal); border:0; padding:10px 4px; text-decoration:underline; text-underline-offset:4px; scroll-margin:10px }
 @media(max-width:759px) {
   .event,.event-link { display:block }
   .event-link span,.event-link strong { display:block }

@@ -763,5 +763,43 @@ with sync_playwright() as pw:
    assert citation.get_attribute('href')=='#thread/'+route+'/email/agenda-request'
    follow_source(route+'/email/agenda-request',words)
   assert page.locator('main .note a').first.get_attribute('href')=='#thread/maya-agenda'
+  # Notes started from a whole thread follow the email ID across entry points.
+  page.reload();check()
+  page.evaluate("location.hash='thread/maya'");check()
+  notes=page.locator('article .email-note')
+  assert notes.count()==2
+  private.focus()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert notes.first.evaluate('e=>e===document.activeElement')
+  open_panel(notes.first)
+  assert 'tomorrow' in page.inner_text('#context q')
+  field.fill('Promise from thread')
+  close_panel(notes.first)
+  page.keyboard.press('Tab');check();focus_visible()
+  assert notes.last.evaluate('e=>e===document.activeElement')
+  open_panel(notes.last)
+  assert not field.input_value() and 'board pack' in page.inner_text('#context q')
+  close_panel(notes.last)
+  open_panel(private)
+  assert not field.input_value() and page.inner_text('#prompt')=='Note about this task'
+  close_panel(private)
+  visit_email('pilot-promise')
+  assert not notes.count()
+  open_panel(private)
+  assert field.input_value()=='Promise from thread'
+  close_panel(private,True)
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0].messages.push(['08:42','Maya','A second request','second'],
+     ['08:42','Maya','Missing ID'],['08:42','Maya','Duplicate ID','pilot-promise'])
+   location.hash='thread/maya'
+  }""");check()
+  assert page.inner_text('main').count('Private note unavailable')==3
+  assert notes.count()==2
+  assert notes.first.get_attribute('aria-label')!=notes.last.get_attribute('aria-label')
+  open_panel(notes.last)
+  assert page.inner_text('#context q')=='A second request'
+  assert earlier.all_text_contents()==['Promise from thread']
+  close_panel(notes.last)
   print(width,'pass')
   page.close()
