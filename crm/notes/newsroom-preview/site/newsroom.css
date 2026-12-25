@@ -165,3 +165,11 @@ main a.rowlink, main a.primary { scroll-margin-block:8px }
 .deadline-evidence p { margin:4px 0 10px }
 .deadline-evidence figure { margin:0 0 12px; padding-left:12px; border-left:3px solid var(--teal) }
 .deadline-evidence blockquote { margin:0; font-size:1.16rem; white-space:pre-wrap }
+
+.edited-drafts { border-top:var(--rule); padding:12px 0 }
+.edited-drafts h2 { margin:0; font-size:26px }
+.edited-drafts p { margin:4px 0; color:#47524f; font-size:14px }
+.draft-links { margin:0; padding:0; list-style:none }
+.draft-links a { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; min-height:44px; padding:10px 0; scroll-margin:8px; text-decoration:none }
+.draft-links a:hover { background:var(--mint) }
+.draft-links span { text-decoration:underline; text-underline-offset:4px }

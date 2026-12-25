@@ -407,6 +407,22 @@ function threadSummary(s) {
     'thread/' + s.id, 'rowlink')
 }
 
+function appendEditedDrafts() {
+  const list = el('ul', 'draft-links')
+  for (const task of stories) {
+    const entry = drafts.get(task.id)
+    // Opening a suggested reply alone does not make it the reader's draft.
+    if (!entry || entry.words === (task.draft ?? '')) continue
+    const changed = entry.source.version !== revision(task)
+    const resume = link(el('span', '', task.name + ' · ' + labelFor(task)), 'draft/' + task.id)
+    resume.append(el('small', changed ? 'due' : '',
+      state(task) + (changed ? ' · Email changed' : '')))
+    list.append(el('li', '', resume))
+  }
+  if (list.childElementCount) main.append(el('section', 'edited-drafts',
+    heading('Resume a draft'), p('Edits stay in this tab until reload. Nothing is sent.'), list))
+}
+
 function threads() {
   main.append(el('h1', '', 'Threads'))
   if (briefingCoverage(stories).kind !== 'ready') {
@@ -414,6 +430,7 @@ function threads() {
       link('View briefing', 'briefing'))
     return
   }
+  appendEditedDrafts()
   const due = open()
   const people = contacts(due).length
   const replies = el('section', 'thread-queue', heading('I owe a reply · ' + due.length),
@@ -498,12 +515,15 @@ function render(notice) {
   }
   // A thread can move between the lead, remaining deadlines and completed replies.
   const returningThread = (page === 'briefing' || page === 'threads') && saved?.hash?.startsWith('#thread/')
-  if (saved?.hash && (returningThread || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
+  // Restoring the suggested wording removes the shortcut. Keep the same task in view.
+  const returningDraft = page === 'threads' && saved?.hash?.startsWith('#draft/')
+  if (saved?.hash && (returningThread || returningDraft || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
     // New mail can move a link. Reading an update can remove it altogether.
     const links = [...main.querySelectorAll('a')]
     // A cited deadline can move to Completed or acquire a newer email.
     const entry = links.find(a => a.hash === saved.hash) ??
-      (saved.deadline && links.find(a => a.hash === '#thread/' + saved.deadline))
+      (returningDraft ? links.find(a => a.hash === saved.hash.replace('#draft/', '#thread/'))
+        : saved.deadline && links.find(a => a.hash === '#thread/' + saved.deadline))
     if (entry) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)

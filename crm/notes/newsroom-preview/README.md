@@ -136,3 +136,9 @@ Open the workshop email again and choose **Mark complete**. Go Back. Focus follo
 Open **Threads**. Four replies to three people appear in deadline order. Maya’s 16:00 workshop comes before Nina’s 17:00 speaker confirmation. **Waiting on them** and **Check first** show the latest email time and read state separately.
 
 Open the workshop, mark it read and go Back. It stays due. Open it again, choose **Mark complete** and go Back. Focus follows the workshop into **Completed replies**. Reopen it and go Back to return to the same thread at 16:00. Maya’s noon pilot stays independent throughout.
+
+### Resume an edited reply
+
+Open Maya’s pilot thread, inspect the draft and return to **Threads**. The untouched suggestion has no shortcut. Edit the draft, choose **Simulate new email** and return to **Threads**. **Resume a draft** lists the person, task, deadline and email change without showing your words.
+
+Open the shortcut, compare the emails and choose **I reviewed the thread**. Back returns to the shortcut with the warning cleared. Restoring the original suggestion removes the shortcut and Back focuses the pilot thread. Edits disappear on reload. Nothing is sent or saved to a vault.
