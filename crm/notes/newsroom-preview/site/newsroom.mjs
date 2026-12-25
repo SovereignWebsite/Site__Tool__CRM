@@ -398,6 +398,37 @@ function nextReply() {
     el('br', ''), labelFor(next) + ' for ' + next.name + ' →'), 'thread/' + next.id, 'next-reply')
 }
 
+function threadSummary(s) {
+  const stamp = 'Latest email · ' + demoDate(latest(s)[0])
+  const status = read.has(revision(s)) ? 'Read' : 'Unread'
+  return link(el('div', 'row', badge(s),
+    el('span', '', el('strong', '', s.name), ' · ' + s.company, el('br', ''),
+      labelFor(s), el('br', ''), el('small', '', stamp + ' · ' + status))),
+    'thread/' + s.id, 'rowlink')
+}
+
+function threads() {
+  main.append(el('h1', '', 'Threads'))
+  if (briefingCoverage(stories).kind !== 'ready') {
+    main.append(p('Thread list unavailable. Check the briefing before relying on reply totals.'),
+      link('View briefing', 'briefing'))
+    return
+  }
+  const due = open()
+  const people = contacts(due).length
+  const replies = el('section', 'thread-queue', heading('I owe a reply · ' + due.length),
+    p(people ? people + (people === 1 ? ' person' : ' people') + ' · Earliest deadline first' : 'No replies due today.'),
+    ...due.map(s => row(s)))
+  appendCompleted(replies)
+  const side = el('aside', '')
+  for (const group of ['waiting', 'check']) {
+    const items = stories.filter(s => s.group === group)
+    if (items.length) side.append(el('section', '', heading(filters[group] + ' · ' + items.length),
+      ...items.map(threadSummary)))
+  }
+  main.append(el('div', 'grid', replies, side))
+}
+
 function thread(s, emailId) {
   const badge = el('b', 'due', state(s))
   const status = p(state(s))
@@ -441,7 +472,7 @@ function render(notice) {
   else if (page === 'thread' && s) thread(s, group === 'email' ? emailId || '' : undefined)
   else if (page === 'draft' && s) inspectDraft(s, notice)
   else if (['draft','thread','contact'].includes(page)) main.append(el('h1','','Record unavailable'), link('Briefing','briefing'))
-  else if (page === 'threads') main.append(el('h1','','Threads'), ...stories.map(item => row(item)))
+  else if (page === 'threads') threads()
   else if (page === 'activity') activity()
   else { page = 'briefing'; briefing() }
   const section = ({contact:'people', thread:'threads', draft:'threads'})[page] || page
@@ -466,8 +497,8 @@ function render(notice) {
     return
   }
   // A thread can move between the lead, remaining deadlines and completed replies.
-  const briefingThread = page === 'briefing' && saved?.hash?.startsWith('#thread/')
-  if (saved?.hash && (briefingThread || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
+  const returningThread = (page === 'briefing' || page === 'threads') && saved?.hash?.startsWith('#thread/')
+  if (saved?.hash && (returningThread || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
     // New mail can move a link. Reading an update can remove it altogether.
     const links = [...main.querySelectorAll('a')]
     // A cited deadline can move to Completed or acquire a newer email.

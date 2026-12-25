@@ -633,5 +633,40 @@ with sync_playwright() as pw:
   assert later.count()==2 and '3 replies due today' in page.inner_text('main')
   assert later.first.locator('blockquote').is_visible()
   assert 'pilot dates' in page.locator('.lead').inner_text()
+  # Threads follows deadline order and restores focus by task after a move.
+  page.reload();check()
+  page.locator('nav a[href="#threads"]').press('Enter');check()
+  pending=page.locator('.thread-queue > .rowlink')
+  assert pending.evaluate_all('rows=>rows.map(a=>a.hash)')==[
+   '#thread/maya','#thread/leo','#thread/maya-agenda','#thread/nina']
+  assert '3 people' in page.locator('.thread-queue > p').inner_text()
+  assert page.locator('aside .rowlink').count()==2
+  assert page.locator('main .rowlink').count()==6
+  tab_to('a[href="#thread/maya-agenda"]')
+  page.keyboard.press('Enter');check()
+  page.get_by_role('button',name='Mark as read',exact=True).press('Space');check()
+  page.go_back();check();focus_visible()
+  assert 'Read' in pending.nth(2).inner_text() and pending.count()==4
+  assert 'Unread' in pending.first.inner_text()
+  page.keyboard.press('Enter');check()
+  done.press('Space');check()
+  page.go_back();check();focus_visible()
+  assert pending.count()==3
+  assert page.locator('.completed a').evaluate('a=>a===document.activeElement && a.hash==="#thread/maya-agenda"')
+  page.keyboard.press('Enter');check()
+  undo.press('Enter');check()
+  page.go_back();check();focus_visible()
+  assert pending.nth(2).evaluate('a=>a===document.activeElement && a.hash==="#thread/maya-agenda"')
+  assert not page.locator('.completed').count()
+  sam=page.locator('aside a[href="#thread/sam"]')
+  assert 'Latest email · 12 Dec, 11:30 · Unread' in sam.inner_text()
+  sam.press('Enter');check()
+  assert not done.count()
+  page.get_by_role('button',name='Mark as read',exact=True).press('Space');check()
+  page.go_back();check();focus_visible()
+  assert sam.evaluate('a=>a===document.activeElement')
+  assert 'Latest email · 12 Dec, 11:30 · Read' in sam.inner_text()
+  assert '16 Dec, 08:56 · Unread' in page.locator('aside a[href="#thread/asha"]').inner_text()
+  assert pending.count()==4
   print(width,'pass')
   page.close()

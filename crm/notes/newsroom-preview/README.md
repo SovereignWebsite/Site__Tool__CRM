@@ -130,3 +130,9 @@ Complete your four replies and return to the briefing. Sam’s promise, citation
 Under **Also due today**, expand **Why it’s due** for Leo at 14:00 and Maya at 16:00. The first quotes your promise to Leo. The second quotes Maya’s request for the workshop agenda. Follow the dated email and go Back. Both explanations stay open and focus returns to the citation. Reading the evidence leaves all four replies due.
 
 Open the workshop email again and choose **Mark complete**. Go Back. Focus follows the workshop thread to **Completed replies**. Maya’s noon pilot deadline stays in the lead.
+
+### Find the next reply in Threads
+
+Open **Threads**. Four replies to three people appear in deadline order. Maya’s 16:00 workshop comes before Nina’s 17:00 speaker confirmation. **Waiting on them** and **Check first** show the latest email time and read state separately.
+
+Open the workshop, mark it read and go Back. It stays due. Open it again, choose **Mark complete** and go Back. Focus follows the workshop into **Completed replies**. Reopen it and go Back to return to the same thread at 16:00. Maya’s noon pilot stays independent throughout.
