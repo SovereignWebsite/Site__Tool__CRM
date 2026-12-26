@@ -370,7 +370,9 @@ function activity() {
   search.id = 'email-search'
   search.autocomplete = 'off'
   const visit = history.state?.activityVisit ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
-  search.value = activityQueries.get(visit) ?? ''
+  const saved = activityQueries.get(visit)
+  search.value = saved?.query ?? ''
+  let direction = saved?.direction ?? 'all'
   search.placeholder = 'Name, thread, date or email text'
   const label = el('label', '', 'Find an email')
   label.htmlFor = search.id
@@ -380,7 +382,22 @@ function activity() {
   search.setAttribute('aria-describedby', count.id)
   const clear = button('Clear search', reset)
   const results = el('div', '')
-  main.append(el('div', 'email-search', label, search, clear, count), results)
+  const options = el('div', 'mail-direction')
+  options.setAttribute('role', 'radiogroup')
+  options.setAttribute('aria-label', 'Email direction')
+  for (const name of ['All', 'Received', 'Sent']) {
+    const radio = el('input', '')
+    radio.type = 'radio'
+    radio.name = 'direction'
+    radio.value = name.toLowerCase()
+    radio.checked = radio.value === direction
+    radio.onchange = () => {
+      direction = radio.value
+      updateSearch()
+    }
+    options.append(el('label', '', radio, name))
+  }
+  main.append(el('div', 'email-search', label, search, clear), options, count, results)
   const events = emailHistory(stories)
   const rows = []
   for (const {task, message, date} of events) {
@@ -396,17 +413,21 @@ function activity() {
     const next = task.group === 'mine' && !completed.has(task.id) ? 'Your reply · ' : ''
     const info = el('small','',next + state(task) + (source ? '' : ' · Email link unavailable'))
     rows.push({
+      direction: who === 'You' ? 'sent' : 'received',
       text: [date, address, title, words].join(' ').normalize('NFC').toLowerCase(),
       article: el('article','event',headline, el('blockquote','', '“' + words + '”'), info)
     })
   }
   function filter() {
     const terms = search.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
-    const matches = rows.filter(row => terms.every(term => row.text.includes(term)))
+    const scope = direction === 'all' ? rows : rows.filter(row => row.direction === direction)
+    const matches = scope.filter(row => terms.every(term => row.text.includes(term)))
     results.replaceChildren(...matches.map(row => row.article))
     clear.disabled = !search.value
-    count.textContent = matches.length ? matches.length + ' of ' + rows.length + ' emails'
-      : 'No matching emails. Try fewer words or clear the search.'
+    const kind = direction === 'all' ? 'emails' : direction + ' emails'
+    count.textContent = matches.length ? matches.length + ' of ' + scope.length + ' ' + kind
+      : direction === 'all' ? 'No matching emails. Try fewer words or clear the search.'
+      : 'No matching ' + kind + '. Try All or clear the search.'
   }
   function updateSearch() {
     // Editing after Back retires the old selection. A later visit must not
@@ -414,7 +435,7 @@ function activity() {
     if (history.state?.activityVisit !== visit || history.state?.hash) {
       history.replaceState({ internal:history.state?.internal, activityVisit:visit }, '')
     }
-    if (search.value) activityQueries.set(visit, search.value)
+    if (search.value || direction !== 'all') activityQueries.set(visit, { query:search.value, direction })
     else activityQueries.delete(visit)
     filter()
   }
@@ -715,7 +736,7 @@ function render(notice) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
       entry.scrollIntoView({block:'nearest'})
-    } else if (page === 'activity' && $('#email-search').value) {
+    } else if (page === 'activity' && activityQueries.has(saved.activityVisit)) {
       $('#email-count').prepend('The selected email is no longer in these results. ')
       $('#email-search').focus()
     } else main.focus()

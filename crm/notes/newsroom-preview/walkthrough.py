@@ -492,6 +492,27 @@ with sync_playwright() as pw:
   # Match terms within a single message and return to the exact citation.
   search=page.get_by_role('searchbox',name='Find an email')
   tab_to('#email-search')
+  # Search words alone can match both directions, even in one thread.
+  search.fill('To Maya Chen');check()
+  assert events.count()==2
+  tab_to('.mail-direction input:checked')
+  page.keyboard.press('ArrowRight');check();focus_visible()
+  assert events.count()==1 and 'From Maya Chen' in events.first.inner_text()
+  page.keyboard.press('ArrowRight');check();focus_visible()
+  assert events.count()==1 and 'To Maya Chen' in events.first.inner_text()
+  assert page.inner_text('#email-count')=='1 of 3 sent emails'
+  page.keyboard.press('Tab');page.keyboard.press('Enter');check()
+  assert 'two possible dates' in page.inner_text('article.email-target')
+  page.go_back();check();focus_visible()
+  assert events.first.evaluate('e=>e===document.activeElement')
+  assert search.input_value()=='To Maya Chen' and page.get_by_role('radio',name='Sent').is_checked()
+  search.press('Escape');check()
+  assert events.count()==3 and all('To ' in t for t in events.all_inner_texts())
+  search.fill('signed agreement');check()
+  assert events.count()==0 and 'No matching sent emails' in page.inner_text('#email-count')
+  tab_to('.mail-direction input:checked')
+  page.keyboard.press('ArrowRight');check()
+  assert events.count()==1 and 'From Asha' in events.first.inner_text()
   search.fill('  PACK  Maya board  ');check()
   assert events.count()==1 and '1 of 9 emails' in page.inner_text('#email-count')
   assert page.evaluate('location.hash')=='#activity'

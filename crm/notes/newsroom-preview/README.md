@@ -39,6 +39,12 @@ Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 
 
 Each word must match the same email’s date, direction and contact, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
 
+### Find a promise you sent
+
+In **Activity**, search for **Maya Chen**. Tab past **Clear search** to **All**, then press Right twice to choose **Sent**. The 15 December promise is the only match. Open it and go back. Both the search and direction stay in place, with focus on the original citation.
+
+**Clear search** and Escape in the search field clear only the words. **Sent** still shows the three outgoing emails. Choose **Received** to see six incoming emails or **All** for the full timeline. Direction comes from the sender of each email, independently of who owes the next reply.
+
 ### Return to separate searches
 
 Search for **Maya board pack**, open the request and use the Activity navigation link to start a fresh search. All nine emails appear. Search for **Leo shorten** and open the result. Use browser Back once to return to Leo’s result, then twice more to return to Maya’s. Each visit keeps its own search and selected email. Forward restores Leo’s search. Clearing it leaves Maya’s earlier search intact. Reload clears both searches.
