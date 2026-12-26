@@ -428,6 +428,40 @@ with sync_playwright() as pw:
   assert reply.evaluate('e=>e===document.activeElement')
   page.reload();check()
   assert 'Tuesday or Thursday suit' in reply.input_value() and '09:10' not in page.inner_text('main')
+  # Review changed drafts beside the correct deadline, including two tasks for one person.
+  warning=page.locator('.draft-warning a')
+  page.get_by_text('Simulate new email',exact=True).press('Enter');check()
+  page.locator('nav a[href="#briefing"]').press('Enter');check()
+  assert not warning.count()  # Untouched suggestion
+  for task in ['maya','maya-agenda']:
+   page.evaluate("task=>location.hash='draft/'+task",task);check()
+   reply.fill(sample+task)
+   page.evaluate('''async task=>{
+    const {stories}=await import('./newsroom-model.mjs')
+    stories.find(s=>s.id===task).messages[0][2]+=' Corrected.'
+    location.hash='briefing'
+   }''',task);check()
+  assert warning.count()==2 and 'Second line' not in page.inner_text('main')
+  page.locator('.demo-checks summary').press('Enter');check()
+  page.get_by_text('Threads changed during refresh',exact=True).press('Enter');check()
+  assert not warning.count()
+  page.keyboard.press('Tab');page.keyboard.press('Enter');check()
+  assert warning.count()==2
+  for task in ['maya-agenda','maya']:
+   shortcut=page.locator('.draft-warning a[href="#draft/'+task+'"]')
+   assert 'Maya Chen' in shortcut.get_attribute('aria-label')
+   shortcut.press('Enter');check()
+   assert reply.input_value()==sample+task and 'Email changed' in page.inner_text('#reply-status')
+   page.go_back();check();focus_visible()
+   assert shortcut.evaluate('e=>e===document.activeElement')
+   page.keyboard.press('Enter');check()
+   page.get_by_text('I reviewed the thread',exact=True).press('Enter');check()
+   assert reply.input_value()==sample+task
+   page.get_by_text('← Back',exact=True).press('Enter');check();focus_visible()
+   assert not shortcut.count() and page.evaluate('document.activeElement.hash')=='#thread/'+task
+   assert '4 replies due today' in page.inner_text('main')
+  assert not warning.count()
+  page.reload();check()
   # Activity links must land on one email, even within a shared thread.
   click('Activity')
   events=page.locator('.event-link')

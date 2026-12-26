@@ -67,6 +67,12 @@ Choose **Threads changed during refresh** to simulate a read that starts at r2 a
 
 These controls simulate a single briefing read in memory. Retry reads the original fixture with your current session changes. The other views still use the original fixture. No vault or network request is made.
 
+### Review a draft from the briefing
+
+Open **Offer two pilot dates**, choose **Inspect draft**, edit the wording and select **Simulate new email**. Return to **Briefing**. The due reply now offers **Review draft** without printing your draft on the briefing. Try **Threads changed during refresh**, then **Retry briefing**. The link returns when the full list is available.
+
+Open the link to compare the email with the earlier reference. Go back without reviewing and the warning stays. Choose **I reviewed the thread** and go back to return focus to the same thread. Your wording stays in this tab. The deadline, unread state and obligation remain unchanged. Simply viewing a suggestion does not create a draft warning.
+
 ### Check the evidence behind a deadline
 
 On the briefing, open **Email from Maya · 16 Dec, 08:42**. The selected email should be the board pack request. Back returns to the citation. **Review thread** still opens the full discussion from the top. In People, follow the workshop citation at 08:50 to check the other commitment for the same person. Contact sources and waiting items also link to the quoted email.

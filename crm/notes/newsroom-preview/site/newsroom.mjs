@@ -171,6 +171,20 @@ function briefing(snapshot = stories, revisions) {
       button('Empty list', () => refreshBriefing([])))))
 }
 
+function editedDraft(task) {
+  const entry = drafts.get(task.id)
+  // Opening a suggestion alone does not make it the reader's draft.
+  return entry && entry.words !== (task.draft ?? '') ? entry : null
+}
+
+function appendDraftWarning(container, task) {
+  const entry = editedDraft(task)
+  if (!entry || entry.source.version === revision(task)) return
+  const review = link('Review draft', 'draft/' + task.id)
+  review.setAttribute('aria-label', 'Review draft · Email changed · ' + task.name + ' · ' + labelFor(task))
+  container.append(el('div', 'draft-warning', el('strong', 'due', 'Email changed since you drafted'), review))
+}
+
 function laterReply(task) {
   const summary = el('summary', '', 'Why it’s due')
   summary.setAttribute('aria-label', 'Why it’s due · ' + task.name + ' · ' + labelFor(task))
@@ -179,7 +193,10 @@ function laterReply(task) {
       el('figcaption', '', emailSource(task))))
   details.dataset.task = task.id
   details.open = history.state?.expandedDeadlines?.includes(task.id) ?? false
-  return el('li', '', row(task), details)
+  const item = el('li', '', row(task))
+  appendDraftWarning(item, task)
+  item.append(details)
+  return item
 }
 
 function readyBriefing() {
@@ -200,6 +217,7 @@ function readyBriefing() {
       emailSource(lead)),
     actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
       noteButton(lead)))
+  appendDraftWarning(centre, lead)
   if (rest.length) centre.append(heading('Also due today'), el('ol', 'later-replies', ...rest.map(laterReply)))
   appendCompleted(centre)
   const side = el('aside','', heading('What changed'))
@@ -476,9 +494,8 @@ function threadSummary(s) {
 function appendEditedDrafts() {
   const list = el('ul', 'draft-links')
   for (const task of stories) {
-    const entry = drafts.get(task.id)
-    // Opening a suggested reply alone does not make it the reader's draft.
-    if (!entry || entry.words === (task.draft ?? '')) continue
+    const entry = editedDraft(task)
+    if (!entry) continue
     const changed = entry.source.version !== revision(task)
     const resume = link(el('span', '', task.name + ' · ' + labelFor(task)), 'draft/' + task.id)
     resume.append(el('small', changed ? 'due' : '',
@@ -622,8 +639,8 @@ function render(notice) {
   }
   // A thread can move between the lead, remaining deadlines and completed replies.
   const returningThread = (page === 'briefing' || page === 'threads') && saved?.hash?.startsWith('#thread/')
-  // Restoring the suggested wording removes the shortcut. Keep the same task in view.
-  const returningDraft = page === 'threads' && saved?.hash?.startsWith('#draft/')
+  // Reviewing the change or restoring the suggestion removes the shortcut. Keep focus on its thread.
+  const returningDraft = (page === 'threads' || page === 'briefing') && saved?.hash?.startsWith('#draft/')
   if (saved?.hash && (returningThread || returningDraft || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
     // New mail can move a link. Reading an update can remove it altogether.
     const links = [...main.querySelectorAll('a')]
