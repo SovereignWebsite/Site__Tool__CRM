@@ -420,14 +420,28 @@ function activity() {
   }
   function filter() {
     const terms = search.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
-    const scope = direction === 'all' ? rows : rows.filter(row => row.direction === direction)
-    const matches = scope.filter(row => terms.every(term => row.text.includes(term)))
+    const inScope = row => direction === 'all' || row.direction === direction
+    const total = rows.filter(inScope).length
+    const found = rows.filter(row => terms.every(term => row.text.includes(term)))
+    const matches = found.filter(inScope)
     results.replaceChildren(...matches.map(row => row.article))
     clear.disabled = !search.value
     const kind = direction === 'all' ? 'emails' : direction + ' emails'
-    count.textContent = matches.length ? matches.length + ' of ' + scope.length + ' ' + kind
-      : direction === 'all' ? 'No matching emails. Try fewer words or clear the search.'
-      : 'No matching ' + kind + '. Try All or clear the search.'
+    if (matches.length) {
+      count.textContent = matches.length + ' of ' + total + ' ' + kind
+    } else if (found.length) {
+      // Every match is in the other direction. Keep the query and let the reader switch.
+      const other = direction === 'sent' ? 'received' : 'sent'
+      const summary = found.length + ' ' + other + (found.length === 1 ? ' email' : ' emails')
+      count.textContent = 'No matching ' + kind + '. ' + summary + ' found.'
+      results.append(button('Show ' + summary, () => {
+        const radio = options.querySelector('input[value="' + other + '"]')
+        radio.click()
+        radio.focus()
+      }, 'show-matches'))
+    } else {
+      count.textContent = 'No matching emails. Try fewer words or clear the search.'
+    }
   }
   function updateSearch() {
     // Editing after Back retires the old selection. A later visit must not

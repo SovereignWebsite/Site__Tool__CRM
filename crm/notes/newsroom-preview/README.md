@@ -39,6 +39,12 @@ Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 
 
 Each word must match the same email’s date, direction and contact, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
 
+### Recover an email hidden by direction
+
+In **Activity**, choose **Sent** and search for **signed agreement**. The only match is incoming. Choose **Show 1 received email** to keep the search and move focus to **Received**. Press Tab and Enter to read Asha’s email. Back restores the matching citation and the new direction.
+
+Try **missing phrase**. Neither direction has a match, so the page suggests changing the words. It only offers to switch direction when that would reveal a match.
+
 ### Find a promise you sent
 
 In **Activity**, search for **Maya Chen**. Tab past **Clear search** to **All**, then press Right twice to choose **Sent**. The 15 December promise is the only match. Open it and go back. Both the search and direction stay in place, with focus on the original citation.

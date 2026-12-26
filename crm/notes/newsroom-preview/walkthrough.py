@@ -510,7 +510,23 @@ with sync_playwright() as pw:
   assert events.count()==3 and all('To ' in t for t in events.all_inner_texts())
   search.fill('signed agreement');check()
   assert events.count()==0 and 'No matching sent emails' in page.inner_text('#email-count')
+  tab_to('.show-matches');focus_visible()
+  assert page.inner_text('.show-matches')=='Show 1 received email'
+  page.keyboard.press('Enter');check();focus_visible()
+  assert page.evaluate("document.activeElement.matches('.mail-direction input:checked') && document.activeElement.value==='received'")
+  assert search.input_value()=='signed agreement'
+  page.keyboard.press('Tab');page.keyboard.press('Enter');check()
+  assert 'signed agreement' in page.inner_text('article.email-target')
+  page.go_back();check();focus_visible()
+  assert events.first.evaluate('e=>e===document.activeElement')
+  assert page.get_by_role('radio',name='Received').is_checked()
+  search.fill('missing phrase');check()
+  assert not events.count() and not page.locator('.show-matches').count()
+  assert 'Try fewer words' in page.inner_text('#email-count')
+  search.fill('signed agreement');check()
   tab_to('.mail-direction input:checked')
+  page.keyboard.press('ArrowRight');check()
+  assert events.count()==0
   page.keyboard.press('ArrowRight');check()
   assert events.count()==1 and 'From Asha' in events.first.inner_text()
   search.fill('  PACK  Maya board  ');check()
