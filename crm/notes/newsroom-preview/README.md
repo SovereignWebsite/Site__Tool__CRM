@@ -39,6 +39,12 @@ Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 
 
 Each word must match the same email’s date, direction and contact, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
 
+### Check a corrected promise
+
+Search **Activity** for **two possible dates** and open the promise to Maya. Choose **Inspect draft**, then **Simulate earlier correction**. Go Back twice. The same citation still matches because the thread title contains “two” and “dates”. Compare the earlier promise with the current email, which now offers one date.
+
+Open the citation again to read the current text. Back now compares against the version you just opened. A new message elsewhere in the thread leaves the original citation unchanged. The earlier quote stays in memory for this visit and is excluded from search, the URL and browser history state.
+
 ### Recover an email hidden by direction
 
 In **Activity**, choose **Sent** and search for **signed agreement**. The only match is incoming. Choose **Show 1 received email** to keep the search and move focus to **Received**. Press Tab and Enter to read Asha’s email. Back restores the matching citation and the new direction.

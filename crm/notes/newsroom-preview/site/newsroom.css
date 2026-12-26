@@ -132,6 +132,9 @@ dialog .notice { margin:0 }
 .event-link span:last-child { font: bold 22px/1.25 Georgia,serif; text-decoration:underline }
 .event blockquote { grid-column:3; margin:4px 0 10px; font-size:1.2rem; white-space:pre-wrap }
 .event small { grid-column:3 }
+.email-change { grid-column:3; margin:10px 0 4px; padding:8px 12px; border-left:3px solid var(--teal); background:var(--mint) }
+.email-change small { display:block; margin-top:6px }
+.email-change blockquote { color:#47524f; font-size:1.1rem }
 .email-link { display:inline-block; padding:10px 0; min-height:44px; scroll-margin:8px; font-variant-numeric:tabular-nums }
 .email-target:focus { outline:3px solid #2363ac; outline-offset:3px }
 .email-note { color:var(--teal); border:0; padding:10px 4px; text-align:left; scroll-margin:10px }

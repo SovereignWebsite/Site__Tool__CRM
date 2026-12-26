@@ -492,6 +492,22 @@ with sync_playwright() as pw:
   # Match terms within a single message and return to the exact citation.
   search=page.get_by_role('searchbox',name='Find an email')
   tab_to('#email-search')
+  # A corrected promise can still match words from the thread title.
+  search.fill('two possible dates');check()
+  tab_to('.event-link');page.keyboard.press('Enter');check()
+  click('Inspect draft');click('Simulate earlier correction')
+  page.go_back();check();page.go_back();check();focus_visible()
+  assert events.count()==1 and events.first.evaluate('e=>e===document.activeElement')
+  assert 'two possible dates' in page.inner_text('#email-change')
+  assert 'one possible date' in page.inner_text('#current-quote')
+  assert page.evaluate('document.querySelector("#current-quote").getBoundingClientRect().bottom <= innerHeight')
+  assert page.evaluate("!JSON.stringify(history.state).includes('possible')")
+  page.keyboard.press('Enter');check()
+  assert 'one possible date' in page.inner_text('article.email-target')
+  page.go_back();check()
+  assert not page.locator('.email-change').count()
+  page.reload();check()
+  assert not search.input_value() and not page.locator('.email-change').count()
   # Search words alone can match both directions, even in one thread.
   search.fill('To Maya Chen');check()
   assert events.count()==2
@@ -583,6 +599,7 @@ with sync_playwright() as pw:
   assert page.evaluate('document.activeElement.textContent')=='Inspect draft'
   page.go_back();check()
   assert events.count()==10 and '09:10' in events.first.inner_text()
+  assert not page.locator('.email-change').count()
   assert page.locator(request).evaluate('e=>e===document.activeElement')
   focus_visible()
   promise=page.locator('a[href="#thread/maya/email/pilot-promise"]')

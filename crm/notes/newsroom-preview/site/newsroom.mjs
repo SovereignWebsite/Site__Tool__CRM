@@ -362,7 +362,9 @@ function emailHistory(tasks) {
 }
 
 // Each Activity visit has its own search. Only an opaque key survives in history.
-const activityQueries = new Map()
+const activityVisits = new Map()
+// Capture the citation as displayed, even if the data changes before the click.
+const activitySources = new WeakMap()
 function activity() {
   main.append(el('h1','','Activity'), el('p','intro','Email history · London time'))
   const search = el('input', '')
@@ -370,7 +372,7 @@ function activity() {
   search.id = 'email-search'
   search.autocomplete = 'off'
   const visit = history.state?.activityVisit ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
-  const saved = activityQueries.get(visit)
+  const saved = activityVisits.get(visit)
   search.value = saved?.query ?? ''
   let direction = saved?.direction ?? 'all'
   search.placeholder = 'Name, thread, date or email text'
@@ -412,10 +414,28 @@ function activity() {
     headline.append(el('span','',date), el('strong','',address), el('span','',title))
     const next = task.group === 'mine' && !completed.has(task.id) ? 'Your reply · ' : ''
     const info = el('small','',next + state(task) + (source ? '' : ' · Email link unavailable'))
+    const quote = el('blockquote','', '“' + words + '”')
+    const article = el('article','event',headline, quote, info)
+    if (source && resolveTask(stories, task.id) === task) {
+      activitySources.set(headline, { visit, date, address, words })
+      const prior = saved?.source
+      if (prior && history.state?.hash === headline.hash &&
+          (prior.words !== words || prior.date !== date || prior.address !== address)) {
+        const change = el('div', 'email-change',
+          el('strong', 'due', 'Email changed since you opened it'),
+          el('small', '', 'Earlier · ' + prior.address + ' · ' + prior.date),
+          el('blockquote', '', '“' + prior.words + '”'),
+          el('strong', '', 'Current email'))
+        change.id = 'email-change'
+        quote.id = 'current-quote'
+        headline.setAttribute('aria-describedby', 'email-change current-quote')
+        quote.before(change)
+      }
+    }
     rows.push({
       direction: who === 'You' ? 'sent' : 'received',
       text: [date, address, title, words].join(' ').normalize('NFC').toLowerCase(),
-      article: el('article','event',headline, el('blockquote','', '“' + words + '”'), info)
+      article
     })
   }
   function filter() {
@@ -449,8 +469,8 @@ function activity() {
     if (history.state?.activityVisit !== visit || history.state?.hash) {
       history.replaceState({ internal:history.state?.internal, activityVisit:visit }, '')
     }
-    if (search.value || direction !== 'all') activityQueries.set(visit, { query:search.value, direction })
-    else activityQueries.delete(visit)
+    if (search.value || direction !== 'all') activityVisits.set(visit, { query:search.value, direction })
+    else activityVisits.delete(visit)
     filter()
   }
   function reset() {
@@ -750,7 +770,11 @@ function render(notice) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
       entry.scrollIntoView({block:'nearest'})
-    } else if (page === 'activity' && activityQueries.has(saved.activityVisit)) {
+      const current = entry.closest('.event')?.querySelector('#current-quote')
+      if (current && current.getBoundingClientRect().bottom > innerHeight) {
+        entry.scrollIntoView({block:'start'})
+      }
+    } else if (page === 'activity' && activityVisits.has(saved.activityVisit)) {
       $('#email-count').prepend('The selected email is no longer in these results. ')
       $('#email-search').focus()
     } else main.focus()
@@ -963,11 +987,13 @@ let navigating = false
 main.addEventListener('click', event => {
   const a = event.target.closest('a')
   if (!a || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.hash === location.hash) return
+  const source = activitySources.get(a)
+  if (source) activityVisits.set(source.visit, { ...activityVisits.get(source.visit), source })
   const person = a.dataset.person || main.querySelector('.reply')?.dataset.person
   const cleared = Boolean(main.querySelector('.after-replies'))
   const expandedDeadlines = [...main.querySelectorAll('.deadline-evidence[open]')].map(d => d.dataset.task)
   const deadline = a.closest('.deadline-evidence')?.dataset.task
-  history.replaceState({ ...history.state, person, cleared, deadline, expandedDeadlines,
+  history.replaceState({ ...history.state, activityVisit:source?.visit, person, cleared, deadline, expandedDeadlines,
     index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
   navigating = true
 })
