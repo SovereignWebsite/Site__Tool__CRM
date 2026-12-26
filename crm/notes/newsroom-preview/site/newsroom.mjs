@@ -361,15 +361,16 @@ function emailHistory(tasks) {
     .sort((a,b) => b.date.localeCompare(a.date, 'en-GB', {numeric:true}))
 }
 
-// Keep the search in this tab. Query text never enters the URL or history state.
-let activityQuery = ''
+// Each Activity visit has its own search. Only an opaque key survives in history.
+const activityQueries = new Map()
 function activity() {
   main.append(el('h1','','Activity'), el('p','intro','Email history · London time'))
   const search = el('input', '')
   search.type = 'search'
   search.id = 'email-search'
   search.autocomplete = 'off'
-  search.value = activityQuery
+  const visit = history.state?.activityVisit ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
+  search.value = activityQueries.get(visit) ?? ''
   search.placeholder = 'Name, thread, date or email text'
   const label = el('label', '', 'Find an email')
   label.htmlFor = search.id
@@ -400,20 +401,29 @@ function activity() {
     })
   }
   function filter() {
-    activityQuery = search.value
-    const terms = activityQuery.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
+    const terms = search.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
     const matches = rows.filter(row => terms.every(term => row.text.includes(term)))
     results.replaceChildren(...matches.map(row => row.article))
-    clear.disabled = !activityQuery
+    clear.disabled = !search.value
     count.textContent = matches.length ? matches.length + ' of ' + rows.length + ' emails'
       : 'No matching emails. Try fewer words or clear the search.'
   }
+  function updateSearch() {
+    // Editing after Back retires the old selection. A later visit must not
+    // mistake an intentional filter change for a missing email.
+    if (history.state?.activityVisit !== visit || history.state?.hash) {
+      history.replaceState({ internal:history.state?.internal, activityVisit:visit }, '')
+    }
+    if (search.value) activityQueries.set(visit, search.value)
+    else activityQueries.delete(visit)
+    filter()
+  }
   function reset() {
     search.value = ''
-    filter()
+    updateSearch()
     search.focus()
   }
-  search.oninput = filter
+  search.oninput = updateSearch
   search.onkeydown = event => {
     if (event.key === 'Escape' && !event.isComposing) {
       event.preventDefault()
@@ -705,7 +715,7 @@ function render(notice) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
       entry.scrollIntoView({block:'nearest'})
-    } else if (page === 'activity' && activityQuery) {
+    } else if (page === 'activity' && $('#email-search').value) {
       $('#email-count').prepend('The selected email is no longer in these results. ')
       $('#email-search').focus()
     } else main.focus()

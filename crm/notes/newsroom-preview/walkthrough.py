@@ -500,6 +500,30 @@ with sync_playwright() as pw:
   page.go_back();check();focus_visible()
   assert page.locator(request).evaluate('e=>e===document.activeElement')
   assert search.input_value()=='  PACK  Maya board  ' and events.count()==1
+  # A new Activity visit must not overwrite a previous search or its citation.
+  page.keyboard.press('Enter');check()
+  page.locator('nav a[href="#activity"]').press('Enter');check()
+  assert search.input_value()=='' and events.count()==9
+  search.fill('Leo shorten');check()
+  scope='.event-link[href="#thread/leo/email/scope-request"]'
+  tab_to(scope);page.keyboard.press('Enter');check()
+  assert 'shorten the scope' in page.inner_text('article.email-target')
+  def check_visit(query,selector):
+   assert search.input_value()==query and events.count()==1
+   assert page.locator(selector).evaluate('e=>e===document.activeElement')
+   assert 'no longer' not in page.inner_text('#email-count')
+   assert page.evaluate('q=>location.hash==="#activity" && !JSON.stringify(history.state).includes(q)',query)
+   focus_visible()
+  page.go_back();check()
+  check_visit('Leo shorten',scope)
+  page.go_back();check();page.go_back();check()
+  check_visit('  PACK  Maya board  ',request)
+  page.go_forward();check();page.go_forward();check()
+  check_visit('Leo shorten',scope)
+  search.press('Escape');check()
+  assert events.count()==9
+  page.go_back();check();page.go_back();check()
+  check_visit('  PACK  Maya board  ',request)
   search.fill('workshop pilot');check()
   assert not events.count() and 'No matching emails' in page.inner_text('#email-count')
   page.keyboard.press('Escape');check()

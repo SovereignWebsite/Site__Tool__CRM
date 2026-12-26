@@ -39,6 +39,10 @@ Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 
 
 Each word must match the same email’s date, direction and contact, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
 
+### Return to separate searches
+
+Search for **Maya board pack**, open the request and use the Activity navigation link to start a fresh search. All nine emails appear. Search for **Leo shorten** and open the result. Use browser Back once to return to Leo’s result, then twice more to return to Maya’s. Each visit keeps its own search and selected email. Forward restores Leo’s search. Clearing it leaves Maya’s earlier search intact. Reload clears both searches.
+
 ## Follow a message from Activity
 
 Open Activity and tab to Maya’s 08:42 pilot request. Press Enter. Focus should land on the original email in the thread. Choose **Inspect draft**, then **Simulate new email**. Go back twice. The 09:10 message now leads the list, and focus should stay on 08:42. Try the 15 December promise in the same thread to check the other direction.
