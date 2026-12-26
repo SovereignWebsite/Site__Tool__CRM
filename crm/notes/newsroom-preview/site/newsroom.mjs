@@ -1,0 +1,950 @@
+import { changedRange, stories, briefingCoverage, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
+
+const $ = selector => document.querySelector(selector)
+const main = $('main')
+const read = new Set(), completed = new Set(), drafts = new Map()
+const productFeedback = new Map(), taskNotes = new Map()
+const filters = { mine: 'I owe a reply', waiting: 'Waiting on them', check: 'Check first', all: 'All people' }
+let timer
+
+// Use text nodes for messages, drafts and reader feedback.
+function el(tag, cls, ...children) {
+  const node = document.createElement(tag)
+  node.className = cls
+  node.append(...children)
+  return node
+}
+function link(label, route, cls = '') {
+  const a = el('a', cls, label)
+  a.href = '#' + route
+  return a
+}
+function button(label, action, cls = '') {
+  const b = el('button', cls, label)
+  b.onclick = action
+  return b
+}
+function announce(message, { inline = false } = {}) {
+  clearTimeout(timer)
+  // The persistent email count already confirms the save beside the action.
+  $('[role=status]').classList.toggle('spoken-only', inline)
+  $('[role=status]').textContent = message
+  timer = setTimeout(() => { $('[role=status]').textContent = '' }, 2800)
+}
+const p = text => el('p', '', text)
+const heading = text => el('h2', '', text)
+const actions = (...nodes) => el('div', 'actions', ...nodes)
+const badge = s => el('b', 'badge', s.name.split(' ').map(part => part[0]).join(''))
+const open = () => queue(stories, completed)
+const state = s => completed.has(s.id) ? 'Completed' : s.due ? 'Due ' + s.due : filters[s.group]
+const labelFor = task => taskLabel(task, stories)
+const latest = s => s.messages.at(-1)
+const row = (s, route = 'thread/' + s.id, count = 1) => link(el('div', 'row', badge(s),
+  el('span', '', el('strong', '', s.name), el('br',''), s.company),
+  el('span', '', labelFor(s), el('br',''), el('small','',count > 1 ? count + ' replies due' : read.has(revision(s)) ? 'Read' : 'Unread')), el('b', completed.has(s.id) || !s.due ? 'tag' : 'due', state(s))), route, "rowlink")
+function readButton(s, indicator) {
+  const key = revision(s)
+  return button(read.has(key) ? 'Mark as unread' : 'Mark as read', event => {
+    if (!read.delete(key)) read.add(key)
+    event.currentTarget.textContent = read.has(key) ? 'Mark as unread' : 'Mark as read'
+    if (indicator) indicator.textContent = read.has(key) ? 'Read' : 'Unread'
+    else announce(read.has(key) ? 'Read status updated. Commitment unchanged.' : 'Marked unread')
+  })
+}
+// Dates in this synthetic inbox are all in December, with bare times for today.
+const demoDate = time => time.includes('Dec') ? time : '16 Dec, ' + time
+
+// Link only to a unique source within this task. The thread has its own action.
+function emailSource(task, message = latest(task)) {
+  const [time, who, , id] = message
+  const direction = who === 'You' ? 'to ' + task.name : 'from ' + who
+  // A minute can contain more than one message from the same sender.
+  const peers = task.messages.filter(([at, sender]) => sender === who && demoDate(at) === demoDate(time))
+  const position = peers.length > 1 ? ' · ' + (peers.indexOf(message) + 1) + ' of ' + peers.length : ''
+  const label = 'Email ' + direction + ' · ' + demoDate(time) + position
+  return resolveEmail(task, id)
+    ? link(label, 'thread/' + task.id + '/email/' + id, 'email-link')
+    : el('small', '', label + ' · Email link unavailable')
+}
+
+function appendCompleted(centre) {
+  const history = [...completed].reverse().map(id => resolveTask(stories,id)).filter(Boolean)
+  if (history.length) centre.append(el('section','completed',heading('Completed replies · ' + history.length),
+    p('Open a thread to review the evidence or reopen the commitment.'),
+    ...history.map(s => row(s))))
+}
+
+function briefingUpdate(s) {
+  const indicator = el('span', 'update-state', read.has(revision(s)) ? 'Read' : 'Unread')
+  indicator.setAttribute('aria-live', 'polite')
+  const title = el('h3', '', link(labelFor(s), 'thread/' + s.id))
+  title.id = 'update-' + s.id
+  const toggle = readButton(s, indicator)
+  toggle.setAttribute('aria-describedby', title.id)
+  const article = el('article', 'briefing-update', title)
+  if (s.group === 'waiting') article.append(el('strong', '', s.name + ' · ' + s.company))
+  article.append(p(s.why),
+    el('figure', '', el('blockquote', '', '“' + latest(s)[2] + '”'),
+      el('figcaption', '', emailSource(s))),
+    el('div', 'line', indicator, toggle))
+  return article
+}
+
+function waitingSection() {
+  return el('section', 'waiting', heading('Waiting on others'),
+    ...stories.filter(s => s.group === 'waiting').map(briefingUpdate))
+}
+
+function afterReplies() {
+  const centre = el('section', 'after-replies')
+  const side = el('aside', '', waitingSection())
+  const changes = stories.filter(s => s.group === 'check' && !read.has(revision(s)))
+    .sort((a,b) => demoDate(latest(b)[0]).localeCompare(demoDate(latest(a)[0])))
+  const [first, ...rest] = changes
+  if (first) {
+    const [time, who, words, id] = latest(first)
+    const thread = 'thread/' + first.id
+    const source = resolveEmail(first, id)
+    centre.append(el('div','tag','Unread update'),
+      el('h2','lead',labelFor(first)), p(first.why),
+      el('figure','',el('blockquote','', '“' + words + '”'),
+        el('figcaption','',who + ' · Email · ' + demoDate(time))),
+      actions(source ? link('Review email →',thread + '/email/' + id,'primary')
+        : link('Review thread →',thread,'primary')))
+    if (rest.length) centre.append(heading('More updates'), ...rest.map(s => row(s)))
+  } else {
+    centre.append(el('h2','lead','Nothing new in Check first'),
+      p(completed.size ? 'Review earlier messages in Activity or open a completed thread below.' : 'Review earlier messages in Activity.'))
+  }
+  centre.append(actions(link('Browse all people','people/all',first ? 'tab' : 'primary'),
+    link('View activity','activity','tab')))
+  appendCompleted(centre)
+  main.append(el('div','grid',centre,side))
+}
+
+const edition = 'Wednesday 16 December 2026 · 09:10 London'
+let lastComplete
+
+function clearNotice() {
+  clearTimeout(timer)
+  $('[role=status]').textContent = ''
+}
+
+// A demo refresh brackets the read with two synthetic revision labels.
+function refreshBriefing(snapshot, before = 'r3', after = 'r3') {
+  clearNotice()
+  main.replaceChildren()
+  briefing(snapshot, { before, after })
+  const title = main.querySelector('h1')
+  document.title = title.textContent + ' | SGit CRM demo'
+  title.tabIndex = -1
+  title.focus()
+  window.scrollTo(0, 0)
+}
+
+function briefing(snapshot = stories, revisions) {
+  const { kind, loaded, total } = briefingCoverage(snapshot, revisions)
+  if (kind !== 'ready') {
+    const empty = kind === 'empty'
+    const title = el('h1', '', empty ? 'No threads found' : 'Reply total unavailable')
+    const reasons = {
+      empty: 'The briefing loaded an empty list. Your reply status is unchanged.',
+      changed: 'Threads changed while the briefing loaded. Retry to check all deadlines together. Your drafts are still here.',
+      unverified: 'We could not check the thread revision. Retry to check all deadlines together.'
+    }
+    const detail = el('p', 'intro', reasons[kind] ??
+      (loaded + ' of ' + total + ' threads loaded. The earliest deadline may be missing.'))
+    detail.id = 'coverage'
+    title.setAttribute('aria-describedby', detail.id)
+    main.append(el('div', 'tag', 'Briefing · Demo refresh'), title, detail,
+      button(empty ? 'Restore demo threads' : 'Retry briefing', () => refreshBriefing(stories), 'primary'),
+      el('p', 'notice', lastComplete ? 'Last complete briefing · ' + lastComplete : 'No complete briefing yet.'))
+    return
+  }
+  lastComplete = edition
+  readyBriefing()
+  main.append(el('details', 'demo-checks', el('summary', '', 'Try a briefing refresh'),
+    p('Simulate a result for this view only. Your demo threads and drafts stay intact.'),
+    actions(button('One thread missing', () => refreshBriefing(stories.map((item,i) => i ? item : null))),
+      button('All reads failed', () => refreshBriefing(stories.map(() => null))),
+      button('Threads changed during refresh', () => refreshBriefing(stories, 'r2', 'r3')),
+      button('Empty list', () => refreshBriefing([])))))
+}
+
+function editedDraft(task) {
+  const entry = drafts.get(task.id)
+  // Opening a suggestion alone does not make it the reader's draft.
+  return entry && entry.words !== (task.draft ?? '') ? entry : null
+}
+
+function appendDraftWarning(container, task) {
+  const entry = editedDraft(task)
+  if (!entry || entry.source.version === revision(task)) return
+  const review = link('Review draft', 'draft/' + task.id)
+  review.setAttribute('aria-label', 'Review draft · Email changed · ' + task.name + ' · ' + labelFor(task))
+  container.append(el('div', 'draft-warning', el('strong', 'due', 'Email changed since you drafted'), review))
+}
+
+function laterReply(task) {
+  const summary = el('summary', '', 'Why it’s due')
+  summary.setAttribute('aria-label', 'Why it’s due · ' + task.name + ' · ' + labelFor(task))
+  const details = el('details', 'deadline-evidence', summary, p(task.why),
+    el('figure', '', el('blockquote', '', '“' + latest(task)[2] + '”'),
+      el('figcaption', '', emailSource(task))))
+  details.dataset.task = task.id
+  details.open = history.state?.expandedDeadlines?.includes(task.id) ?? false
+  const item = el('li', '', row(task))
+  appendDraftWarning(item, task)
+  item.append(details)
+  return item
+}
+
+function readyBriefing() {
+  const due = open()
+  const [lead, ...rest] = due
+  const count = due.length
+  main.append(el('div', 'tag', edition),
+    el('h1', '', 'Good morning, Dinis.'),
+    el('p', 'intro', count ? count + (count === 1 ? ' reply' : ' replies') + ' due today. Next by ' + lead.due + '.' : stories.some(s => s.group === 'mine') ? 'All replies complete for today.' : 'No replies due today.'))
+  if (!lead) return afterReplies()
+  const peopleCount = contacts(due).length
+  main.append(link(peopleCount + (peopleCount === 1 ? ' person' : ' people') + ' with replies due', 'people/mine'))
+  const centre = el('section','')
+  centre.append(el('div', 'due', '● REPLY BY ' + lead.due + ' · Earliest deadline'),
+    el('h2', 'lead', labelFor(lead) + ' for ' + lead.name),
+    el('p', 'intro', lead.why),
+    el('div', 'line', badge(lead), link(lead.name + ' · ' + lead.company, 'contact/' + lead.id),
+      emailSource(lead)),
+    actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
+      noteButton(lead)))
+  appendDraftWarning(centre, lead)
+  if (rest.length) centre.append(heading('Also due today'), el('ol', 'later-replies', ...rest.map(laterReply)))
+  appendCompleted(centre)
+  const side = el('aside','', heading('What changed'))
+  side.append(...stories.filter(s => s.group === 'check').map(briefingUpdate), waitingSection())
+  main.append(el('div', 'grid', centre, side))
+}
+function replyList(tasks) {
+  const list = el('ol', 'replies')
+  for (const task of tasks) {
+    const message = latest(task)[2]
+    const status = read.has(revision(task)) ? 'Read' : 'Unread'
+    const title = link(el('b', 'due', state(task)), 'thread/' + task.id, 'reply')
+    title.append(el('span', '', labelFor(task)))
+    title.dataset.person = personId(task)
+    const source = el('figure', '', el('blockquote', '', '“' + message + '”'),
+      el('figcaption', '', emailSource(task), ' · ' + status))
+    list.append(el('li', '', title, p(task.why), source))
+  }
+  return list
+}
+function people(group, id) {
+  if (!Object.hasOwn(filters, group)) group = 'mine'
+  const due = open()
+  const list = key => contacts(key === 'mine' ? due : stories.filter(s => key === 'all' || s.group === key))
+  const items = list(group)
+  // A saved person may have left this queue since their thread was opened.
+  const selected = id ? items.find(s => personId(s) === id) : items[0]
+  const person = selected || list('all').find(s => personId(s) === id)
+  const tabs = Object.keys(filters).map(key => {
+    const rows = list(key)
+    const keep = person && rows.some(s => personId(s) === personId(person))
+    const route = 'people/' + key + (keep ? '/' + personId(person) : '')
+    return link(filters[key] + ' · ' + rows.length, route, group === key ? 'primary' : 'tab')
+  })
+  main.append(el('h1', '', 'People'), actions(...tabs))
+  if (id && !selected) {
+    const title = !person ? 'Person unavailable' : group === 'mine'
+      ? 'No replies due to ' + person.name : person.name + ' is outside this filter'
+    const notice = el('section', 'note person-return', heading(title),
+      person ? link('View ' + person.name + ' in All people', 'people/all/' + personId(person))
+        : link('Browse all people', 'people/all'))
+    notice.tabIndex = -1
+    notice.firstChild.id = 'return-title'
+    notice.setAttribute('aria-labelledby', 'return-title')
+    main.append(notice)
+  }
+  // Keep the preview next in reading and tab order at every width.
+  let rows = el('div','')
+  const grid = el('div', 'grid people-grid', rows)
+  if (!items.length && !id) rows.append(p('No outstanding replies.'))
+  for (const s of items) {
+    const replies = group === 'mine' || group === 'all' ? due.filter(task => personId(task) === personId(s)) : []
+    const next = replies[0] || s
+    const a = row(next, 'people/' + group + '/' + personId(s), replies.length)
+    rows.append(a)
+    if (s !== selected) continue
+    a.firstChild.classList.add('selected')
+    a.setAttribute('aria-current', 'true')
+    const preview = el('section', 'note', heading(s.name), p(s.role + ' · ' + s.company))
+    if (replies.length) {
+      preview.append(el('h3', '', replies.length === 1 ? 'You owe one reply' : 'You owe ' + replies.length + ' replies'),
+        replyList(replies))
+    } else {
+      preview.append(el('div','tag','Context'), p(s.why), el('blockquote','','“' + latest(s)[2] + '”'),
+        emailSource(s))
+    }
+    const links = actions(link('Open contact →', 'contact/' + next.id + '/' + group, 'primary'))
+    if (!replies.length) links.append(link('View thread', 'thread/' + s.id))
+    preview.append(links)
+    grid.append(el('aside', '', preview))
+    rows = el('div','')
+    if (s !== items.at(-1)) grid.append(rows)
+  }
+  main.append(grid)
+}
+
+// Crossing the column breakpoint can move a focused citation off screen.
+matchMedia('(min-width:760px)').addEventListener('change', () => {
+  const current = document.activeElement
+  if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
+})
+function emailNoteButton(task, id, description) {
+  const note = button('', () => {
+    showPanel(task, id, refresh)
+    // A new count can make the button taller while the dialog has focus.
+    if (panel.open) panel.addEventListener('close', () => {
+      if (document.activeElement === note) note.scrollIntoView({block:'nearest'})
+    }, {once:true})
+  }, 'email-note')
+  function refresh() {
+    const entry = taskNotes.get(task.id)
+    const draft = entry?.drafts.get(id)
+    // A task note also quotes an email, but belongs to the task alone.
+    const count = entry?.saved.filter(item => item.emailId === id).length ?? 0
+    const label = draft ? 'Resume private note' : 'Private note on this email'
+    const saved = count ? count + (count === 1 ? ' note' : ' notes') + ' saved in this tab' : ''
+    note.replaceChildren(el('span', '', label))
+    if (saved) note.append(el('small', '', saved))
+    note.setAttribute('aria-label', [label, saved, description].filter(Boolean).join(' · '))
+  }
+  refresh()
+  return note
+}
+
+function evidence(s, emailId, { inlineNotes = false } = {}) {
+  const selected = resolveEmail(s, emailId)
+  const entries = s.messages.map((message, index) => {
+    const [time, who, words, id] = message
+    const item = el('article','', el('strong','',who), ' · Email · ' + time,
+      el('blockquote','', '“' + words + '”'))
+    if (inlineNotes) {
+      // A missing ID must never fall through to a task-level note.
+      if (resolveEmail(s, id) === message) {
+        item.append(emailNoteButton(s, id, who + ' · ' + demoDate(time)
+          + ' · ' + (index + 1) + ' of ' + s.messages.length))
+      } else {
+        item.append(el('small', '', 'Private note unavailable for this email.'))
+      }
+    }
+    if (message === selected) {
+      item.className = 'email-target note'
+      item.prepend(el('div','tag','Selected email'))
+      item.setAttribute('aria-label', 'Selected email · ' + who + ' · ' + time)
+      item.lastChild.id = 'email-quote'
+      item.setAttribute('aria-describedby', 'email-quote')
+      item.tabIndex = -1
+    }
+    return item
+  })
+  if (emailId !== undefined && !selected) {
+    const missing = el('p', 'email-target note', 'Selected email unavailable. Showing the current thread.')
+    missing.tabIndex = -1
+    entries.unshift(missing)
+  }
+  return entries
+}
+// All demo timestamps are in December. Retain the original message for same-minute citations.
+function emailHistory(tasks) {
+  return tasks.flatMap(task => task.messages.map(message =>
+    ({task, message, date: demoDate(message[0])})))
+    .sort((a,b) => b.date.localeCompare(a.date, 'en-GB', {numeric:true}))
+}
+
+// Each Activity visit has its own search. Only an opaque key survives in history.
+const activityQueries = new Map()
+function activity() {
+  main.append(el('h1','','Activity'), el('p','intro','Email history · London time'))
+  const search = el('input', '')
+  search.type = 'search'
+  search.id = 'email-search'
+  search.autocomplete = 'off'
+  const visit = history.state?.activityVisit ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
+  search.value = activityQueries.get(visit) ?? ''
+  search.placeholder = 'Name, thread, date or email text'
+  const label = el('label', '', 'Find an email')
+  label.htmlFor = search.id
+  const count = el('output', 'notice')
+  count.id = 'email-count'
+  count.setAttribute('aria-live', 'polite')
+  search.setAttribute('aria-describedby', count.id)
+  const clear = button('Clear search', reset)
+  const results = el('div', '')
+  main.append(el('div', 'email-search', label, search, clear, count), results)
+  const events = emailHistory(stories)
+  const rows = []
+  for (const {task, message, date} of events) {
+    const [, who, words, id] = message
+    const address = (who === 'You' ? 'To ' : 'From ') + task.name
+    const route = 'thread/' + task.id
+    const source = resolveEmail(task, id)
+    const sameMinute = events.some(other => other.task === task && other.date === date &&
+      other.message[1] === who && other.message[3] !== id)
+    const title = labelFor(task) + (source && sameMinute ? ' · ' + id : '')
+    const headline = source ? link('', route + '/email/' + id, 'event-link') : el('div','event-link')
+    headline.append(el('span','',date), el('strong','',address), el('span','',title))
+    const next = task.group === 'mine' && !completed.has(task.id) ? 'Your reply · ' : ''
+    const info = el('small','',next + state(task) + (source ? '' : ' · Email link unavailable'))
+    rows.push({
+      text: [date, address, title, words].join(' ').normalize('NFC').toLowerCase(),
+      article: el('article','event',headline, el('blockquote','', '“' + words + '”'), info)
+    })
+  }
+  function filter() {
+    const terms = search.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
+    const matches = rows.filter(row => terms.every(term => row.text.includes(term)))
+    results.replaceChildren(...matches.map(row => row.article))
+    clear.disabled = !search.value
+    count.textContent = matches.length ? matches.length + ' of ' + rows.length + ' emails'
+      : 'No matching emails. Try fewer words or clear the search.'
+  }
+  function updateSearch() {
+    // Editing after Back retires the old selection. A later visit must not
+    // mistake an intentional filter change for a missing email.
+    if (history.state?.activityVisit !== visit || history.state?.hash) {
+      history.replaceState({ internal:history.state?.internal, activityVisit:visit }, '')
+    }
+    if (search.value) activityQueries.set(visit, search.value)
+    else activityQueries.delete(visit)
+    filter()
+  }
+  function reset() {
+    search.value = ''
+    updateSearch()
+    search.focus()
+  }
+  search.oninput = updateSearch
+  search.onkeydown = event => {
+    if (event.key === 'Escape' && !event.isComposing) {
+      event.preventDefault()
+      reset()
+    }
+  }
+  filter()
+}
+function contactEmail({task, message}) {
+  const title = labelFor(task)
+  const citation = emailSource(task, message)
+  // A contact can send messages to different threads in the same minute.
+  if (citation.matches('a')) citation.setAttribute('aria-label', citation.textContent + ' · ' + title)
+  const status = el('b', task.due && !completed.has(task.id) ? 'due' : 'tag', state(task))
+  return el('article', 'contact-email', el('h3', '', title),
+    el('div', 'line', status, citation),
+    el('blockquote', '', '“' + message[2] + '”'))
+}
+
+function contact(s, group) {
+  const back = Object.hasOwn(filters, group) ? group : 'all'
+  const related = stories.filter(task => personId(task) === personId(s))
+  const others = related.filter(task => task.id !== s.id)
+  main.append(link('← People', 'people/' + back + '/' + personId(s)),
+    el('div','line',badge(s),el('h1','',s.name)), el('p','intro',s.role + ' · ' + s.company),
+    el('div','note line',el('b','',state(s)),labelFor(s),link('Review thread →','thread/' + s.id),noteButton(s)),
+    el('div','grid',el('section','',heading('Where we left off'),p(s.why),
+      heading('Recent activity'), ...emailHistory(related).map(contactEmail)),
+    el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
+      ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
+      ...(others.length ? [heading('Other tasks'), ...others.map(t => row(t))] : []))))
+}
+function inspectDraft(s, notice) {
+  // Keep the original email snapshot until the reader reviews a changed thread.
+  const snapshot = () => ({ version: revision(s), messages: s.messages.map(message => [...message]) })
+  const entry = drafts.get(s.id) ?? { words: s.draft ?? '', source: snapshot() }
+  drafts.set(s.id, entry)
+  const current = snapshot()
+  const changed = entry.source.version !== current.version
+  const editor = el('textarea', '')
+  editor.rows = 6
+  editor.id = 'reply'
+  editor.value = entry.words
+  editor.oninput = () => { entry.words = editor.value }
+  editor.setAttribute('aria-describedby', 'reply-context reply-status reply-notice')
+  const label = el('label', '', 'Private reply draft')
+  label.htmlFor = editor.id
+  const actor = completed.has(s.id) ? 'Completed' :
+    s.group === 'mine' ? 'Your reply · ' + state(s) : state(s)
+  const context = p(s.name + ' · ' + actor)
+  context.id = 'reply-context'
+  const status = el('p', changed ? 'due' : 'tag',
+    changed ? 'Email changed · Review before replying' : 'Latest email')
+  status.id = 'reply-status'
+  status.tabIndex = -1
+  if (changed && notice) status.setAttribute('aria-describedby', 'reply-notice')
+  const quote = ([time, who, words]) => el('figure', '',
+    el('figcaption', '', who + ' · Email · ' + time), el('blockquote', '', '“' + words + '”'))
+  const source = el('section', 'reply-source', status)
+  if (!changed) source.append(quote(current.messages.at(-1)))
+  if (changed) {
+    const previous = entry.source.messages
+    const range = changedRange(previous, current.messages)
+    const latestChanged = JSON.stringify(current.messages.at(-1)) !== JSON.stringify(previous.at(-1))
+    // Only a single edit at the end can be explained by the two latest quotes alone.
+    if (latestChanged && range.before.length <= 1 && range.after.length <= 1) {
+      source.append(quote(current.messages.at(-1)),
+        el('p', 'tag', 'Previous email reference'), quote(previous.at(-1)))
+    } else {
+      const group = (label, messages) => el('div', 'revision-group', el('b', '', label),
+        ...(messages.length ? messages.map(quote) : [p('No email here in this version.')]))
+      if (latestChanged) {
+        status.textContent = 'Email changed · Review multiple changes before replying'
+        source.append(p('Compare both versions. Emails between changes are included for context.'))
+      } else {
+        source.append(quote(current.messages.at(-1)), p('An earlier message changed. The latest email is the same.'))
+      }
+      source.append(group('Current version', range.after), group('Previous version', range.before))
+    }
+    source.append(el('details', '', el('summary', '', 'Full conversation'), ...evidence(s)),
+      button('I reviewed the thread', () => {
+        // A second change during review must not be acknowledged sight unseen.
+        const unchanged = revision(s) === current.version
+        if (unchanged) entry.source = current
+        render(unchanged ? 'Review recorded in this tab. Draft kept.' : 'Email changed again. Check the latest version.')
+        $(unchanged ? '#reply' : '#reply-status').focus()
+      }))
+  } else if (s.id === 'maya' && current.messages.at(-1)[0] === '08:42') {
+    const promise = resolveEmail(s, 'pilot-promise')
+    function simulate({ correct, incoming }) {
+      if (revision(s) === current.version) {
+        if (correct) promise[2] = 'I’ll send one possible date tomorrow.'
+        if (incoming) s.messages.push(['09:10', 'Maya', 'Thursday is no longer possible.', 'pilot-change'])
+      }
+      render()
+      $('#reply-status').focus()
+    }
+    if (promise && promise[2].includes('two possible dates')) {
+      source.append(
+        button('Simulate correction and new email', () => simulate({ correct:true, incoming:true })),
+        button('Simulate earlier correction', () => simulate({ correct:true })))
+    }
+    source.append(button('Simulate new email', () => simulate({ incoming:true })))
+  }
+  const form = el('section', 'reply-editor', label, editor,
+    el('small', '', notice || 'Only in this tab until reload. Nothing is sent.'),
+    actions(readButton(s), noteButton(s)))
+  form.querySelector('small').id = 'reply-notice'
+  main.append(backLink('thread/' + s.id), el('h1','',labelFor(s)), context,
+    el('div','grid reply-review',source,form))
+}
+function nextReply() {
+  if (briefingCoverage(stories).kind !== 'ready') {
+    return link('Check briefing coverage', 'briefing', 'next-reply')
+  }
+  const [next] = open()
+  if (!next) return link('All replies complete · View briefing →', 'briefing', 'next-reply')
+  return link(el('span', '', el('b', 'tag', 'Next reply · Due ' + next.due),
+    el('br', ''), labelFor(next) + ' for ' + next.name + ' →'), 'thread/' + next.id, 'next-reply')
+}
+
+function threadSummary(s) {
+  const stamp = 'Latest email · ' + demoDate(latest(s)[0])
+  const status = read.has(revision(s)) ? 'Read' : 'Unread'
+  return link(el('div', 'row', badge(s),
+    el('span', '', el('strong', '', s.name), ' · ' + s.company, el('br', ''),
+      labelFor(s), el('br', ''), el('small', '', stamp + ' · ' + status))),
+    'thread/' + s.id, 'rowlink')
+}
+
+function appendEditedDrafts() {
+  const list = el('ul', 'draft-links')
+  for (const task of stories) {
+    const entry = editedDraft(task)
+    if (!entry) continue
+    const changed = entry.source.version !== revision(task)
+    const resume = link(el('span', '', task.name + ' · ' + labelFor(task)), 'draft/' + task.id)
+    resume.append(el('small', changed ? 'due' : '',
+      state(task) + (changed ? ' · Email changed' : '')))
+    list.append(el('li', '', resume))
+  }
+  if (list.childElementCount) main.append(el('section', 'edited-drafts',
+    heading('Resume a draft'), p('Edits stay in this tab until reload. Nothing is sent.'), list))
+}
+
+function appendUnfinishedNotes() {
+  const list = el('ul', 'draft-links')
+  const section = el('section', 'edited-drafts unfinished-notes',
+    heading('Resume a private note'), p('Unfinished notes stay in this tab until reload.'), list)
+  for (const task of stories) {
+    const entry = taskNotes.get(task.id)
+    if (!entry) continue
+    for (const [id, draft] of entry.drafts) {
+      const email = id !== undefined
+      const title = task.name + ' · ' + labelFor(task)
+      if (email && !resolveEmail(task, id)) {
+        list.append(el('li', '', title + ' · Cannot identify the original email.'))
+        continue
+      }
+      const { time, who, version } = draft.source
+      const sameMinute = email && task.messages.filter(([at, sender]) =>
+        sender === who && demoDate(at) === demoDate(time)).length > 1
+      const source = email ? who + ' · ' + demoDate(time) + (sameMinute ? ' · ' + id : '') : 'Task note'
+      const resume = button('', () => {
+        showPanel(task, id)
+        if (!panel.open) return
+        // Wait for native dialog focus restoration before removing the shortcut.
+        panel.addEventListener('close', () => {
+          if (!resume.isConnected || entry.drafts.has(id)) return
+          resume.parentElement.remove()
+          if (!list.childElementCount) section.remove()
+          const row = [...main.querySelectorAll('.rowlink')].find(a => a.hash === '#thread/' + task.id)
+          row?.focus({preventScroll:true})
+          row?.scrollIntoView({block:'center'})
+        }, {once:true})
+      })
+      resume.append(el('span', '', title), el('small', '', source))
+      if (version !== revision(task)) resume.append(el('small', 'due', 'Thread changed'))
+      list.append(el('li', '', resume))
+    }
+  }
+  if (list.childElementCount) main.append(section)
+}
+
+function threads() {
+  main.append(el('h1', '', 'Threads'))
+  if (briefingCoverage(stories).kind !== 'ready') {
+    main.append(p('Thread list unavailable. Check the briefing before relying on reply totals.'),
+      link('View briefing', 'briefing'))
+    return
+  }
+  appendEditedDrafts()
+  appendUnfinishedNotes()
+  const due = open()
+  const people = contacts(due).length
+  const replies = el('section', 'thread-queue', heading('I owe a reply · ' + due.length),
+    p(people ? people + (people === 1 ? ' person' : ' people') + ' · Earliest deadline first' : 'No replies due today.'),
+    ...due.map(s => row(s)))
+  appendCompleted(replies)
+  const side = el('aside', '')
+  for (const group of ['waiting', 'check']) {
+    const items = stories.filter(s => s.group === group)
+    if (items.length) side.append(el('section', '', heading(filters[group] + ' · ' + items.length),
+      ...items.map(threadSummary)))
+  }
+  main.append(el('div', 'grid', replies, side))
+}
+
+function thread(s, emailId) {
+  const badge = el('b', 'due', state(s))
+  const status = p(state(s))
+  const side = el('aside','',heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
+    status,p(s.why))
+  if (s.group === 'mine') {
+    const result = el('div', 'commitment-result')
+    result.setAttribute('aria-live', 'polite')
+    result.setAttribute('aria-atomic', 'true')
+    const toggle = button('', () => {
+      clearNotice()
+      if (!completed.delete(s.id)) completed.add(s.id)
+      update()
+      // Keep the same control in place, including on an email deep link.
+      toggle.focus({preventScroll:true})
+      toggle.scrollIntoView({block:'nearest'})
+    }, 'commitment-toggle')
+    function update() {
+      const done = completed.has(s.id)
+      badge.textContent = status.textContent = state(s)
+      badge.className = done ? 'tag' : 'due'
+      toggle.textContent = done ? 'Reopen' : 'Mark complete'
+      if (done) result.replaceChildren(p('Completed in this demo. No email sent.'), nextReply())
+      else result.replaceChildren()
+    }
+    update()
+    side.append(toggle, result)
+  }
+  side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
+  main.append(backLink(emailId === undefined ? 'briefing' : 'activity'),el('h1','',labelFor(s)),
+    actions(badge, readButton(s), noteButton(s, emailId)),
+    el('div','grid',el('section','',heading('The conversation'),
+      ...evidence(s, emailId, { inlineNotes: emailId === undefined }),
+      actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
+}
+function render(notice) {
+  let [page, id, group, emailId] = location.hash.slice(1).split('/')
+  const s = id && resolveTask(stories, id)
+  main.replaceChildren()
+  if (page === 'people') people(id, group || history.state?.person)
+  else if (page === 'contact' && s) contact(s, group)
+  else if (page === 'thread' && s) thread(s, group === 'email' ? emailId || '' : undefined)
+  else if (page === 'draft' && s) inspectDraft(s, notice)
+  else if (['draft','thread','contact'].includes(page)) main.append(el('h1','','Record unavailable'), link('Briefing','briefing'))
+  else if (page === 'threads') threads()
+  else if (page === 'activity') activity()
+  else { page = 'briefing'; briefing() }
+  const section = ({contact:'people', thread:'threads', draft:'threads'})[page] || page
+  for (const a of document.querySelectorAll('nav a')) {
+    if (a.hash === '#' + section) a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  }
+  document.title = $('h1').textContent + ' | SGit CRM demo'
+  const returned = main.querySelector('.person-return')
+  if (returned) {
+    returned.focus()
+    returned.scrollIntoView({block:'nearest'})
+    return
+  }
+  const selected = main.querySelector('.rowlink[aria-current]')
+  const saved = history.state
+  const email = main.querySelector('.email-target')
+  const cleared = Boolean(main.querySelector('.after-replies'))
+  if (saved?.hash && cleared !== saved.cleared && (page === 'briefing' || !page)) {
+    // When the last reply closes or a task reopens, start at the new briefing.
+    main.focus()
+    return
+  }
+  // A thread can move between the lead, remaining deadlines and completed replies.
+  const returningThread = (page === 'briefing' || page === 'threads') && saved?.hash?.startsWith('#thread/')
+  // Reviewing the change or restoring the suggestion removes the shortcut. Keep focus on its thread.
+  const returningDraft = (page === 'threads' || page === 'briefing') && saved?.hash?.startsWith('#draft/')
+  if (saved?.hash && (returningThread || returningDraft || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
+    // New mail can move a link. Reading an update can remove it altogether.
+    const links = [...main.querySelectorAll('a')]
+    // A cited deadline can move to Completed or acquire a newer email.
+    const entry = links.find(a => a.hash === saved.hash) ??
+      (returningDraft ? links.find(a => a.hash === saved.hash.replace('#draft/', '#thread/'))
+        : saved.deadline && links.find(a => a.hash === '#thread/' + saved.deadline))
+    if (entry) {
+      entry.focus({preventScroll:true})
+      scrollTo(0, saved.y)
+      entry.scrollIntoView({block:'nearest'})
+    } else if (page === 'activity' && $('#email-search').value) {
+      $('#email-count').prepend('The selected email is no longer in these results. ')
+      $('#email-search').focus()
+    } else main.focus()
+    return
+  }
+  // A completed task can change both the order of people and the number of links.
+  const origin = saved?.person && saved.hash.startsWith('#thread/')
+    ? [...main.querySelectorAll('.reply')].find(a => a.hash === saved.hash)
+    : saved && main.querySelectorAll('a')[saved.index]
+  if (origin && origin.hash === saved.hash) {
+    origin.focus({preventScroll:true})
+    scrollTo(0, saved.y)
+    if (saved.person) origin.scrollIntoView({ block: 'nearest' })
+  } else if (email) {
+    email.focus({preventScroll:true})
+    email.scrollIntoView({block:'center'})
+  } else if (selected) selected.focus()
+  else main.focus()
+}
+const panel = $('dialog')
+function noteButton(task, emailId) {
+  if (emailId !== undefined && !resolveEmail(task, emailId)) {
+    return el('small', '', 'Private note unavailable for this email.')
+  }
+  return button('Private note', () => showPanel(task, emailId))
+}
+
+function showPanel(task, emailId, onFinish) {
+  clearNotice()
+  const selected = emailId !== undefined
+  const message = task && (selected ? resolveEmail(task, emailId) : latest(task))
+  if (task && !message) return announce('Email unavailable. Reopen the thread to check the source.')
+  // The local lookup key stays outside the product feedback entry.
+  const store = task ? taskNotes : productFeedback
+  const key = task ? task.id : location.hash || '#briefing'
+  // One history per task. A note started on a citation stays with that email.
+  const entry = store.get(key) || { saved: [], drafts: new Map() }
+  const field = panel.querySelector('textarea')
+  const category = panel.querySelector('select')
+  const draft = entry.drafts.get(emailId)
+  const current = task && { version: revision(task), time: message[0], who: message[1],
+    quote: message[2], id: message[3] }
+  const source = draft?.source || current
+  $('#destination').textContent = task ? 'Private · Contacts vault (demo)' : 'Public · CRM feedback vault (demo)'
+  let reviewed
+  const confirm = panel.querySelector('[value=confirm]')
+  confirm.setAttribute('aria-describedby', (task ? 'context ' : '') + 'destination review-category review-text notice')
+  confirm.textContent = task ? 'Save with original email' : 'Confirm in demo'
+  $('#edit-feedback').textContent = task ? 'Edit note' : 'Edit feedback'
+  // A thread revision alone cannot tell us whether the cited email changed.
+  function compareEmail(original) {
+    const now = resolveEmail(task, original.id)
+    if (!now) return { status: 'The current email cannot be identified.' }
+    const [time, who, words] = now
+    if (time === original.time && who === original.who && words === original.quote) {
+      return { status: 'This email is unchanged.' }
+    }
+    return { status: 'Email changed', comparison:
+      el('span', 'note-source current-email', 'Current · ' + who + ' · ' + demoDate(time),
+        el('q', '', words)) }
+  }
+  function reviewSource() {
+    const { status, comparison } = compareEmail(source)
+    const context = $('#context')
+    context.textContent = 'The thread changed. This note will keep the original email shown below.'
+    context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
+      el('q', '', source.quote)), comparison || status)
+  }
+  function step(snapshot) {
+    reviewed = snapshot
+    // Hidden, required fields must not trap validation on the review screen.
+    field.disabled = category.disabled = Boolean(snapshot)
+    $('#compose').hidden = $('#past').hidden = Boolean(snapshot)
+    $('#review').hidden = !snapshot
+    $('#review-category').textContent = snapshot?.category ?? ''
+    $('#review-text').textContent = snapshot?.words ?? ''
+    if (!task) {
+      $('#panel').textContent = snapshot ? 'Review feedback' : 'Product feedback'
+      $('#context').textContent = snapshot
+        ? 'Check for names, messages and contact details. Only the category and text below would be public.'
+        : 'Describe the product only. Leave out names, messages and contact details.'
+      $('#proceed').textContent = 'Review feedback'
+    } else if (snapshot) {
+      $('#panel').textContent = 'Review private note'
+      reviewSource()
+    } else {
+      const stale = source.version !== revision(task)
+      $('#panel').textContent = 'Private note'
+      $('#proceed').textContent = stale ? 'Review note' : 'Save in demo'
+      $('#context').textContent = task.name + ' · ' + labelFor(task) + (selected ? '' : ' · Email ' + source.time)
+        + (stale ? ' · Draft from an earlier revision' : '')
+      if (selected) {
+        $('#context').append(el('span', 'note-source', source.who + ' · Email · ' + demoDate(source.time),
+          el('q', '', source.quote)))
+      }
+    }
+    panel.scrollTop = 0
+    if (panel.open) (snapshot ? $('#panel') : field).focus()
+  }
+  step()
+  $('#edit-feedback').onclick = () => step()
+  $('#proceed').value = task ? 'save' : 'review'
+  $('#category').hidden = Boolean(task)
+  $('#prompt').textContent = selected ? 'Note about this email' : task ? 'Note about this task' : 'Your feedback'
+  $('#history').textContent = task ? 'Notes on this task' : 'Earlier feedback here'
+  category.value = draft?.category || 'Priority'
+  field.value = draft?.words || ''
+  const history = entry.saved.map(note => {
+    const label = task
+      ? (note.emailId === undefined ? 'Task note' : 'Email note · ' + note.source.who)
+        + ' · ' + demoDate(note.source.time) + (note.source.version === current.version ? '' : ' · Earlier revision')
+      : note.category
+    const item = el('article', '', el('strong', '', label), p(note.words))
+    if (task) {
+      const { who, time, quote, id } = note.source
+      const summary = el('summary', '', 'Original email · ' + who + ' · ' + demoDate(time))
+      const details = el('details', 'note-source', summary,
+        el('q', '', quote), el('small', '', id || 'Email ID unavailable'))
+      if (note.source.version !== current.version) {
+        const { status, comparison } = compareEmail(note.source)
+        summary.append(el('span', 'source-status', status))
+        if (comparison) details.append(comparison)
+      }
+      item.append(details)
+    }
+    return item
+  })
+  $('#earlier').replaceChildren(...(history.length ? history : [p(task ? 'No notes yet.' : 'No feedback yet.')]))
+  // A task note can quote the very same message as an email note. Match the
+  // saved attachment, never the quote, timestamp or position in the thread.
+  if (task && entry.saved.some(note => note.emailId !== emailId)) {
+    const count = el('span', 'note-count')
+    count.setAttribute('aria-live', 'polite')
+    const toggle = button(selected ? 'Only this email' : 'Task notes only', () => {
+      update(toggle.getAttribute('aria-pressed') !== 'true')
+    }, 'note-filter')
+    toggle.type = 'button'
+    function update(filtered) {
+      toggle.setAttribute('aria-pressed', String(filtered))
+      let shown = 0
+      history.forEach((item, i) => {
+        item.hidden = filtered && entry.saved[i].emailId !== emailId
+        if (!item.hidden) shown++
+      })
+      count.textContent = shown + ' of ' + history.length + (history.length === 1 ? ' note' : ' notes')
+    }
+    update(false)
+    $('#earlier').prepend(el('div', 'line', toggle, count))
+  }
+  const feedback = () => ({ category: category.value, words: field.value })
+  function finish(saved) {
+    if (saved) {
+      entry.saved.unshift(selected ? { ...saved, emailId } : saved)
+      entry.drafts.delete(emailId)
+    } else if (field.value) {
+      entry.drafts.set(emailId, task ? { source, words: field.value } : feedback())
+    } else {
+      entry.drafts.delete(emailId)
+    }
+    store.set(key, entry)
+    onFinish?.()
+    if (saved) {
+      announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.',
+        { inline: Boolean(onFinish) })
+    }
+    field.value = ''
+    field.setCustomValidity('')
+    $('#review-text').textContent = ''
+    $('#review-category').textContent = ''
+    $('#context').textContent = ''
+    $('#earlier').replaceChildren()
+  }
+  field.oninput = () => field.setCustomValidity('')
+  panel.querySelector('form').onsubmit = event => {
+    const action = event.submitter?.value
+    if (action === 'cancel') return finish()
+    if (task && field.value.trim()) {
+      const version = revision(task)
+      const words = field.value
+      if (action === 'save' && version === source.version) return finish({ source, words })
+      if (action === 'confirm' && reviewed?.version === version && reviewed.words === words) {
+        return finish({ source, words })
+      }
+      event.preventDefault()
+      step({ version, words, category: 'Your private note' })
+      return
+    }
+    if (!task && action === 'confirm' && reviewed &&
+        reviewed.words === field.value && reviewed.category === category.value) {
+      return finish(reviewed)
+    }
+    event.preventDefault()
+    if (!field.value.trim()) {
+      step()
+      field.setCustomValidity(task ? 'Enter a note before saving.' : 'Enter feedback before reviewing.')
+      field.reportValidity()
+      return
+    }
+    step(feedback())
+  }
+  panel.oncancel = () => finish()
+  panel.showModal()
+  panel.scrollTop = 0
+  field.focus()
+}
+$('#feedback').onclick = () => showPanel()
+// Store the exact queue link, including when several links target the same task.
+history.scrollRestoration = 'manual'
+let navigating = false
+main.addEventListener('click', event => {
+  const a = event.target.closest('a')
+  if (!a || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.hash === location.hash) return
+  const person = a.dataset.person || main.querySelector('.reply')?.dataset.person
+  const cleared = Boolean(main.querySelector('.after-replies'))
+  const expandedDeadlines = [...main.querySelectorAll('.deadline-evidence[open]')].map(d => d.dataset.task)
+  const deadline = a.closest('.deadline-evidence')?.dataset.task
+  history.replaceState({ ...history.state, person, cleared, deadline, expandedDeadlines,
+    index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
+  navigating = true
+})
+function backLink(fallback) {
+  return history.state?.internal ? button('← Back', () => history.back()) : link('← Back',fallback)
+}
+window.onhashchange = () => {
+  // The previous screen's confirmation can obscure the next action on phones.
+  clearNotice()
+  if (navigating) history.replaceState({ internal:true }, '')
+  navigating = false
+  if (panel.open) panel.querySelector('[value=cancel]').click()
+  render()
+}
+render()

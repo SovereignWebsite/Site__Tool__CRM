@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<title>Briefing | SGit CRM preview</title>
+<link rel="stylesheet" href="newsroom.css">
+<script type="module" src="newsroom.mjs"></script>
+</head>
+<body>
+<header>
+<a class="brand" href="#briefing">SGit CRM</a>
+<nav aria-label="Primary"><a href="#briefing">Briefing</a><a href="#people">People</a><a href="#threads">Threads</a><a href="#activity">Activity</a></nav>
+<button id="feedback">Product feedback</button>
+</header>
+<div class="notice">Synthetic demo · Changes reset on reload · Nothing is sent</div>
+<main tabindex="-1"></main>
+<p role="status"></p>
+<dialog aria-labelledby="panel" aria-describedby="destination context notice"><form method="dialog" autocomplete="off">
+<button value="cancel" formnovalidate>Close</button>
+<h2 id="panel" tabindex="-1" aria-describedby="destination context notice"></h2>
+<p id="destination"></p>
+<p id="context"></p>
+<div id="compose">
+<label id="category">What needs changing?
+<select><option>Priority</option><option>Facts</option><option>Page design</option></select></label>
+<label><span id="prompt"></span><textarea required rows="4"></textarea></label>
+<button class="primary" id="proceed" value="save">Save in demo</button>
+</div>
+<div id="review" hidden>
+<div class="note">
+<strong id="review-category"></strong>
+<p id="review-text"></p>
+</div>
+<div class="actions">
+<button type="button" id="edit-feedback">Edit feedback</button>
+<button class="primary" value="confirm" aria-describedby="destination review-category review-text notice">Confirm in demo</button>
+</div>
+</div>
+<p id="notice" class="notice">Only in this tab until reload. Nothing is sent or written to a vault.</p>
+<div id="past"><h3 id="history"></h3><div id="earlier"></div></div>
+</form></dialog>
+</body></html>

@@ -1,0 +1,178 @@
+# Personal newsroom | Web review
+
+[Design proposal #7](https://github.com/SovereignWebsite/Site__Tool__CRM/pull/7)
+
+The preview lives entirely under the review notes, outside both site directories. Run from the repository root with Node and Python 3.
+
+```sh
+cd crm/notes/newsroom-preview
+node --test tests/newsroom.test.mjs
+python3 -m http.server 8000 --bind 127.0.0.1 --directory site
+```
+
+[Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
+
+## Review path
+
+1. Four replies are due from you to three people. Open the people count. Maya appears once. Her panel lists both deadlines, the reason for each and the latest email quote with its sender and time. Tab to the 16:00 workshop reply, press Enter and mark it read. Back should return to that link. The noon reply remains unread.
+2. Return to Briefing and reload to reset the demo. Open the workshop agenda with Enter. Inspect the draft and mark it read. Go Back twice. The queue should retain its scroll position and keyboard focus. All four replies remain due.
+3. Review the lead. Maya’s pilot dates should still be unread. Inspect the draft, type two dates and go Back. Return to the draft to check your edit.
+4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open.
+5. Open People, select Maya and confirm her remaining reply is due at 16:00. All people should also show the workshop in her row. Return to Briefing and reopen the pilot from **Completed replies**.
+6. Open the pilot thread, choose Private note, type a sample and press Escape. Focus returns to Private note. Check that the workshop thread has an empty note. Return to the pilot and save the draft in the demo. Open the pilot contact from the thread to verify the note and source time. An older email revision is flagged when you reopen a draft or review a saved note.
+7. Open Product feedback. Check that the form contains no contact or task details. Choose Page design, describe a layout change and select **Review feedback**. Check the category and exact words. Press Escape. Reopen to verify the draft is still editable and no history was added.
+8. Choose **Review feedback** again. Tab to **Edit feedback** to correct the text, then review the new version. **Confirm in demo** adds only the reviewed category and words to this page’s local history. Reopen to verify both. Reload to clear both histories.
+
+The review is a manual privacy check. It does not detect or remove personal information. Use only synthetic examples.
+
+The vault labels illustrate intended destinations. This preview keeps private notes by task and product feedback by page in separate in-memory lists. Nothing is sent or written to a vault.
+
+## After the last reply
+
+Reload the briefing. Open **Review thread →**, mark the reply complete and return to Briefing. Repeat until all four are complete. Asha’s unread agreement now leads the page with the original quote, sender and time. It adds no reply obligation. Sam remains under **Waiting on others**.
+
+Open **Review email →**. Back returns to the same link until you explicitly mark the message read. Mark it read and return. **Browse all people** opens five contacts. The completed list keeps each thread available independently. Reopen the workshop agenda and return to the briefing to see one reply due at 16:00.
+
+## Find an email in Activity
+
+Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 pilot request matches. Open it and go back. The search and focus stay on that request. If the source changes and drops out of the results, focus returns to the search field with an explanation. Press Escape or **Clear search** to restore the timeline.
+
+Each word must match the same email’s date, direction and contact, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
+
+### Return to separate searches
+
+Search for **Maya board pack**, open the request and use the Activity navigation link to start a fresh search. All nine emails appear. Search for **Leo shorten** and open the result. Use browser Back once to return to Leo’s result, then twice more to return to Maya’s. Each visit keeps its own search and selected email. Forward restores Leo’s search. Clearing it leaves Maya’s earlier search intact. Reload clears both searches.
+
+## Follow a message from Activity
+
+Open Activity and tab to Maya’s 08:42 pilot request. Press Enter. Focus should land on the original email in the thread. Choose **Inspect draft**, then **Simulate new email**. Go back twice. The 09:10 message now leads the list, and focus should stay on 08:42. Try the 15 December promise in the same thread to check the other direction.
+
+The preview uses a synthetic email ID within each task. A link opens the current text for that ID. Missing or duplicate IDs cannot select a different message. Opening evidence leaves read and completion decisions to the reader.
+
+## Review a changed email
+
+Reload the briefing. Choose **Review thread →** on Maya’s pilot task, then **Inspect draft**. Edit the reply. From the editor press Shift+Tab and Enter on **Simulate new email**. The 09:10 update rules out Thursday. Compare it with the 08:42 request and open **Full conversation** with Space. Your words should remain intact.
+
+Choose **I reviewed the thread**. Focus returns to the editor so you can revise the dates. This acknowledges the displayed email revision only. It leaves read status, completion and the workshop draft alone. If another message changes before acknowledgement, review the new version first. All edits and the simulated email disappear on reload.
+
+## Scope
+
+One synthetic dataset, one thread per task and same-day London deadlines. Read marks apply to a thread revision. Completion applies to a task. When two tasks for one person share a title, the preview adds their IDs so the links remain distinct even with the same deadline. The comparison ignores equivalent Unicode spellings and extra spaces. The original titles, messages and links stay intact. People groups tasks by contact. Missing or ambiguous task links show an unavailable record. A live client would also need dataset identity, verified source records and permission checks. There is no live binding, sending, calendar, assignment or persistence.
+
+The separate vault briefing currently has one task and a text count with a Browse people button. Its existing walkthrough passes at the same widths. It cannot yet demonstrate two tasks for one contact.
+
+## Original layout references
+
+These images show the earlier three-reply fixture.
+
+![Desktop briefing](desktop.webp)
+
+[Phone briefing](phone.webp)
+
+### Check briefing coverage
+
+Open **Try a briefing refresh** below the briefing. Choose **One thread missing** or **All reads failed**. The briefing shows the number of threads loaded and the last complete edition. It withholds the deadline and reply total until the source is complete. Press Tab and Enter to retry. **Empty list** shows a separate result and lets you restore the demo threads. Compare with completing every reply, which keeps the evidence and completed history available.
+
+Choose **Threads changed during refresh** to simulate a read that starts at r2 and ends at r3. Even with all six threads present, the reply count and next deadline stay hidden. The time shown belongs to the last complete briefing. **Retry briefing** reads the list again at a stable r3 and keeps your completed replies and drafts.
+
+These controls simulate a single briefing read in memory. Retry reads the original fixture with your current session changes. The other views still use the original fixture. No vault or network request is made.
+
+### Review a draft from the briefing
+
+Open **Offer two pilot dates**, choose **Inspect draft**, edit the wording and select **Simulate new email**. Return to **Briefing**. The due reply now offers **Review draft** without printing your draft on the briefing. Try **Threads changed during refresh**, then **Retry briefing**. The link returns when the full list is available.
+
+Open the link to compare the email with the earlier reference. Go back without reviewing and the warning stays. Choose **I reviewed the thread** and go back to return focus to the same thread. Your wording stays in this tab. The deadline, unread state and obligation remain unchanged. Simply viewing a suggestion does not create a draft warning.
+
+### Check the evidence behind a deadline
+
+On the briefing, open **Email from Maya · 16 Dec, 08:42**. The selected email should be the board pack request. Back returns to the citation. **Review thread** still opens the full discussion from the top. In People, follow the workshop citation at 08:50 to check the other commitment for the same person. Contact sources and waiting items also link to the quoted email.
+
+The citation uses the task and email IDs. A missing or ambiguous email ID leaves the date and direction visible with an unavailable notice. The reader can still open the thread. Opening a citation does not mark it read or close a commitment.
+
+### Keep a private note with its email
+
+Save a task note and a separate email note on the latest message. Reopen the message’s note panel and choose **Only this email**. The task note stays out of the result even though it quotes that same message. Toggle again for the full history. From the task panel use **Task notes only**. Changing the filter preserves unfinished text and expanded sources. Reopening starts with the full history.
+
+Start a task note and a separate note on an email, pressing Escape after typing each one. Go to **Threads** and choose **Resume a private note**. The list identifies the task or email without quoting your notes. Escape keeps the shortcut. Saving or clearing the draft removes that shortcut and returns focus to its thread, even for a completed reply. Reload clears the demo.
+
+In a full thread, **Resume private note** marks an unfinished note on that email. The count below the action includes notes saved directly on that email, including from a citation. A task note stays separate even when it quotes the same email. Open the action to verify the exact wording in the task history. Reload clears all notes and drafts.
+
+Open **Offer two pilot dates** from Threads. Choose **Private note on this email** under the earlier promise. Check the quote, type a note and press Escape. Open the same action under the later request. The field should be empty. Return to the promise to resume the note. The **Private note** button above the full conversation keeps a separate task draft. Each saved note retains its source in the task history until reload.
+
+From Activity open the 15 December promise to Maya and choose **Private note**. Check the quoted promise, type a synthetic note and press Escape. Open the 08:42 request in the same thread. Its note field starts empty. Return to the promise and save the retained draft in the demo.
+
+Reopen either message and expand **Original email** under the saved note. The quote is the one captured with the note, even if the conversation later changes. Notes share a task history. Unfinished notes on individual emails stay separate from each other and from the general task draft. An unavailable citation cannot start a note against another email. All changes disappear on reload.
+
+### Move through the reply queue
+
+Open the pilot thread and activate **Mark complete**. Focus stays on **Reopen** so Space can undo the change. Tab reaches the earliest remaining reply, with the person, promise and deadline. After the last reply, Tab leads to the briefing. Completing a task from a cited email keeps the selected evidence and read state intact.
+
+The completion message applies to this tab until reload. It does not indicate that a message was sent or that a vault was updated.
+
+### Return to a person after completing their last reply
+
+In People, select Leo Ortiz. Switch to **All people** and back to **I owe a reply**. Leo stays selected. Open his reply, mark it complete and go back. Focus lands on a message explaining that no replies are due to Leo. The remaining queue is still available without another person's details opening.
+
+Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.
+
+### Check an earlier promise from a contact
+
+Open Maya Chen’s pilot contact and find **Recent activity**. Her 08:50 workshop request appears above the 08:42 board pack request and the earlier promise. Each quotation names its thread and shows the current reply status. Follow the workshop citation, then go Back. Focus returns to the citation while **Review thread** and **Private note** at the top still refer to the pilot. Choose **Email to Maya Chen · 15 Dec, 16:20** to check the original promise.
+
+Messages from the same sender in the same minute show their position in that minute. Each link uses the email ID. Missing or repeated IDs leave the quote visible with **Email link unavailable**. Other verified links still work.
+
+### Compare an earlier correction
+
+In a fresh pilot draft, type a reply and press Shift+Tab twice. Activate **Simulate earlier correction**. The latest board pack request stays the same. Compare **Current version** (one possible date) with **Previous version** (two). Open **Full conversation** for context. Choose **I reviewed the thread** to return to your draft with your words intact.
+
+To see two changes together, reload the pilot draft, edit your reply and choose **Simulate correction and new email**. The current version shows the corrected promise of one date and Maya’s new message about Thursday. The previous version preserves the promise of two dates. Both show the intervening board pack request. You can return through **Briefing** and **Review draft** before acknowledging the changes.
+
+The comparison shows the changed part of the conversation, including any messages between two edits. It uses snapshots in this tab and makes no vault writes.
+
+### Check a private note after a correction
+
+Open Maya’s pilot thread. Start a private note, press Escape, then choose **Inspect draft** and **Simulate earlier correction**. Go back to the thread and reopen the note. Choose **Review note**. The thread changed, but the note’s original email is unchanged.
+
+If the cited email itself changes, compare **Original** and **Current** before choosing **Save with original email**. A further edit during review requires another check. Escape retains the draft in this tab. Reopen the saved note and expand **Original email** to verify its wording. Nothing is published or written to a vault.
+
+To check a note you already saved, open the 15 Dec pilot promise from Maya’s contact and save a private note. Choose **Inspect draft**, then **Simulate earlier correction**. Go back and reopen **Private note**. Under **Notes on this task**, expand **Email changed** to compare the original two dates with the current one. If only another email changed, the summary says this email is unchanged. Missing or duplicate IDs leave the original available without guessing a match.
+
+### Recover a completed reply while others are still due
+
+Complete the pilot reply and go Back. Leo now has the earliest deadline. The pilot thread keeps keyboard focus under **Completed replies** while Maya’s separate workshop reply stays due. Press Enter to check the original promise, choose **Reopen**, then go Back. The pilot returns to the lead and the completed section disappears.
+
+Completed replies appear once, most recent first. When the last open reply closes or the first one reopens, focus returns to the new briefing so the reader can check the changed totals.
+
+### Check an update without adding a reply
+
+In a fresh briefing, find **What changed**. Read why Asha’s signed agreement has no reply deadline. The headline opens the whole thread. The dated email link takes you to the quoted message.
+
+Go Back and press Tab to reach **Mark as read**. Press Space. The status changes in place and four replies remain due. Return to the thread to verify the read state or choose **Mark as unread** to undo it. A new email revision starts unread.
+
+### Check who promised the next step
+
+Under **Waiting on others**, Sam Reed’s email of 12 December explains who will review the price. Open the dated citation to check the exact words or use **Pricing approval** to see the thread. Mark the update as read. Four replies are still due and Asha’s update stays unread.
+
+Complete your four replies and return to the briefing. Sam’s promise, citation and read state stay visible. Reading the message cannot complete a commitment for Sam.
+
+### Check a later deadline
+
+Under **Also due today**, expand **Why it’s due** for Leo at 14:00 and Maya at 16:00. The first quotes your promise to Leo. The second quotes Maya’s request for the workshop agenda. Follow the dated email and go Back. Both explanations stay open and focus returns to the citation. Reading the evidence leaves all four replies due.
+
+Open the workshop email again and choose **Mark complete**. Go Back. Focus follows the workshop thread to **Completed replies**. Maya’s noon pilot deadline stays in the lead.
+
+### Find the next reply in Threads
+
+Open **Threads**. Four replies to three people appear in deadline order. Maya’s 16:00 workshop comes before Nina’s 17:00 speaker confirmation. **Waiting on them** and **Check first** show the latest email time and read state separately.
+
+Open the workshop, mark it read and go Back. It stays due. Open it again, choose **Mark complete** and go Back. Focus follows the workshop into **Completed replies**. Reopen it and go Back to return to the same thread at 16:00. Maya’s noon pilot stays independent throughout.
+
+### Resume an edited reply
+
+Open Maya’s pilot thread, inspect the draft and return to **Threads**. The untouched suggestion has no shortcut. Edit the draft, choose **Simulate new email** and return to **Threads**. **Resume a draft** lists the person, task, deadline and email change without showing your words.
+
+Open the shortcut, compare the emails and choose **I reviewed the thread**. Back returns to the shortcut with the warning cleared. Restoring the original suggestion removes the shortcut and Back focuses the pilot thread. Edits disappear on reload. Nothing is sent or saved to a vault.
+
+### Keep a citation in view when rotating
+
+Open People with Maya selected. Tab from her row to the pilot reply, then continue to the workshop email at 08:50. Rotate from 390 × 844 to 844 × 390 and back. The preview sits directly below Maya on the phone and beside the list in landscape. The same citation should stay focused and visible. Press Enter to check the workshop request, then go back to that citation.
