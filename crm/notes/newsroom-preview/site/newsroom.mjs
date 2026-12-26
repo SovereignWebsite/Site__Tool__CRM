@@ -130,10 +130,11 @@ function clearNotice() {
   $('[role=status]').textContent = ''
 }
 
-function refreshBriefing(snapshot) {
+// A demo refresh brackets the read with two synthetic revision labels.
+function refreshBriefing(snapshot, before = 'r3', after = 'r3') {
   clearNotice()
   main.replaceChildren()
-  briefing(snapshot)
+  briefing(snapshot, { before, after })
   const title = main.querySelector('h1')
   document.title = title.textContent + ' | SGit CRM demo'
   title.tabIndex = -1
@@ -141,13 +142,18 @@ function refreshBriefing(snapshot) {
   window.scrollTo(0, 0)
 }
 
-function briefing(snapshot = stories) {
-  const { kind, loaded, total } = briefingCoverage(snapshot)
+function briefing(snapshot = stories, revisions) {
+  const { kind, loaded, total } = briefingCoverage(snapshot, revisions)
   if (kind !== 'ready') {
     const empty = kind === 'empty'
     const title = el('h1', '', empty ? 'No threads found' : 'Reply total unavailable')
-    const detail = el('p', 'intro', empty ? 'The briefing loaded an empty list. Your reply status is unchanged.'
-      : loaded + ' of ' + total + ' threads loaded. The earliest deadline may be missing.')
+    const reasons = {
+      empty: 'The briefing loaded an empty list. Your reply status is unchanged.',
+      changed: 'Threads changed while the briefing loaded. Retry to check all deadlines together. Your drafts are still here.',
+      unverified: 'We could not check the thread revision. Retry to check all deadlines together.'
+    }
+    const detail = el('p', 'intro', reasons[kind] ??
+      (loaded + ' of ' + total + ' threads loaded. The earliest deadline may be missing.'))
     detail.id = 'coverage'
     title.setAttribute('aria-describedby', detail.id)
     main.append(el('div', 'tag', 'Briefing · Demo refresh'), title, detail,
@@ -161,6 +167,7 @@ function briefing(snapshot = stories) {
     p('Simulate a result for this view only. Your demo threads and drafts stay intact.'),
     actions(button('One thread missing', () => refreshBriefing(stories.map((item,i) => i ? item : null))),
       button('All reads failed', () => refreshBriefing(stories.map(() => null))),
+      button('Threads changed during refresh', () => refreshBriefing(stories, 'r2', 'r3')),
       button('Empty list', () => refreshBriefing([])))))
 }
 

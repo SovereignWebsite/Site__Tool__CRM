@@ -62,6 +62,16 @@ test('missing and duplicate email IDs never select a substitute', () => {
   for (const id of [message[3], 'unknown', '', undefined]) assert.equal(resolveEmail(task, id), undefined)
 })
 
+test('a refresh needs matching revisions before it can report even an empty list', () => {
+  for (const list of [stories, [null], []]) {
+    assert.deepEqual(briefingCoverage(list, {before:'r2', after:'r3'}), {kind:'changed'})
+    for (const invalid of [null, {before:'r2'}, {before:' ', after:' '}]) {
+      assert.deepEqual(briefingCoverage(list, invalid), {kind:'unverified'})
+    }
+    assert.deepEqual(briefingCoverage(list, {before:'r3', after:'r3'}), briefingCoverage(list))
+  }
+})
+
 test('an empty list and unreadable threads are distinct from a completed queue', () => {
   const [one, two] = stories
   assert.deepEqual(briefingCoverage([]), { total:0, loaded:0, kind:'empty' })

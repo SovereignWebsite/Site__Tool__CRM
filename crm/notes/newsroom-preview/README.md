@@ -63,6 +63,8 @@ These images show the earlier three-reply fixture.
 
 Open **Try a briefing refresh** below the briefing. Choose **One thread missing** or **All reads failed**. The briefing shows the number of threads loaded and the last complete edition. It withholds the deadline and reply total until the source is complete. Press Tab and Enter to retry. **Empty list** shows a separate result and lets you restore the demo threads. Compare with completing every reply, which keeps the evidence and completed history available.
 
+Choose **Threads changed during refresh** to simulate a read that starts at r2 and ends at r3. Even with all six threads present, the reply count and next deadline stay hidden. The time shown belongs to the last complete briefing. **Retry briefing** reads the list again at a stable r3 and keeps your completed replies and drafts.
+
 These controls simulate a single briefing read in memory. Retry reads the original fixture with your current session changes. The other views still use the original fixture. No vault or network request is made.
 
 ### Check the evidence behind a deadline

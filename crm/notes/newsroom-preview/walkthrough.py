@@ -580,6 +580,7 @@ with sync_playwright() as pw:
   assert '1 person with replies due' in page.inner_text('main')
   for scenario,detail in [('One thread missing','5 of 6 threads loaded'),
                           ('All reads failed','0 of 6 threads loaded'),
+                          ('Threads changed during refresh','Threads changed while the briefing loaded'),
                           ('Empty list','No threads found')]:
    page.locator('.demo-checks summary').press('Enter');check()
    page.get_by_role('button',name=scenario,exact=True).press('Enter');check()
@@ -587,6 +588,11 @@ with sync_playwright() as pw:
    focus_visible()
    result=page.inner_text('main')
    assert detail in result and '09:10 London' in result
+   if scenario=='Threads changed during refresh':
+    assert page.locator('main h1').get_attribute('aria-describedby')=='coverage'
+    assert detail in page.inner_text('#coverage')
+    assert not any(word in result for word in ['threads loaded','reply due','No threads found','undefined'])
+    assert not page.locator('main a, main .reply').count()
    assert 'All replies complete' not in result and not page.locator('.lead').count()
    page.keyboard.press('Tab');check();focus_visible()
    assert page.evaluate('document.activeElement.textContent')==('Restore demo threads' if scenario=='Empty list' else 'Retry briefing')
