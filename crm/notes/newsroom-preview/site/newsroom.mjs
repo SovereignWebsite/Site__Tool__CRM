@@ -24,8 +24,10 @@ function button(label, action, cls = '') {
   b.onclick = action
   return b
 }
-function announce(message) {
+function announce(message, { inline = false } = {}) {
   clearTimeout(timer)
+  // The persistent email count already confirms the save beside the action.
+  $('[role=status]').classList.toggle('spoken-only', inline)
   $('[role=status]').textContent = message
   timer = setTimeout(() => { $('[role=status]').textContent = '' }, 2800)
 }
@@ -272,6 +274,23 @@ matchMedia('(min-width:760px)').addEventListener('change', () => {
   const current = document.activeElement
   if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
+function emailNoteButton(task, id, description) {
+  const note = button('', () => showPanel(task, id, refresh), 'email-note')
+  function refresh() {
+    const entry = taskNotes.get(task.id)
+    const draft = entry?.drafts.get(id)
+    // A task note also quotes an email, but belongs to the task alone.
+    const count = entry?.saved.filter(item => item.emailId === id).length ?? 0
+    const label = draft ? 'Resume private note' : 'Private note on this email'
+    const saved = count ? count + (count === 1 ? ' note' : ' notes') + ' saved in this tab' : ''
+    note.replaceChildren(el('span', '', label))
+    if (saved) note.append(el('small', '', saved))
+    note.setAttribute('aria-label', [label, saved, description].filter(Boolean).join(' · '))
+  }
+  refresh()
+  return note
+}
+
 function evidence(s, emailId, { inlineNotes = false } = {}) {
   const selected = resolveEmail(s, emailId)
   const entries = s.messages.map((message, index) => {
@@ -281,10 +300,8 @@ function evidence(s, emailId, { inlineNotes = false } = {}) {
     if (inlineNotes) {
       // A missing ID must never fall through to a task-level note.
       if (resolveEmail(s, id) === message) {
-        const note = button('Private note on this email', () => showPanel(s, id), 'email-note')
-        note.setAttribute('aria-label', note.textContent + ' · ' + who + ' · ' + demoDate(time)
-          + ' · ' + (index + 1) + ' of ' + s.messages.length)
-        item.append(note)
+        item.append(emailNoteButton(s, id, who + ' · ' + demoDate(time)
+          + ' · ' + (index + 1) + ' of ' + s.messages.length))
       } else {
         item.append(el('small', '', 'Private note unavailable for this email.'))
       }
@@ -590,7 +607,8 @@ function noteButton(task, emailId) {
   return button('Private note', () => showPanel(task, emailId))
 }
 
-function showPanel(task, emailId) {
+function showPanel(task, emailId, onFinish) {
+  clearNotice()
   const selected = emailId !== undefined
   const message = task && (selected ? resolveEmail(task, emailId) : latest(task))
   if (task && !message) return announce('Email unavailable. Reopen the thread to check the source.')
@@ -690,7 +708,7 @@ function showPanel(task, emailId) {
   const feedback = () => ({ category: category.value, words: field.value })
   function finish(saved) {
     if (saved) {
-      entry.saved.unshift(saved)
+      entry.saved.unshift(selected ? { ...saved, emailId } : saved)
       entry.drafts.delete(emailId)
     } else if (field.value) {
       entry.drafts.set(emailId, task ? { source, words: field.value } : feedback())
@@ -698,8 +716,10 @@ function showPanel(task, emailId) {
       entry.drafts.delete(emailId)
     }
     store.set(key, entry)
+    onFinish?.()
     if (saved) {
-      announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.')
+      announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.',
+        { inline: Boolean(onFinish) })
     }
     field.value = ''
     field.setCustomValidity('')

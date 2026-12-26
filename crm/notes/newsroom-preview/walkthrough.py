@@ -775,6 +775,10 @@ with sync_playwright() as pw:
   assert 'tomorrow' in page.inner_text('#context q')
   field.fill('Promise from thread')
   close_panel(notes.first)
+  assert notes.first.inner_text()=='Resume private note'
+  assert 'Resume private note' in notes.first.get_attribute('aria-label')
+  assert 'Promise from thread' not in page.inner_text('main')
+  assert notes.last.inner_text()=='Private note on this email'
   page.keyboard.press('Tab');check();focus_visible()
   assert notes.last.evaluate('e=>e===document.activeElement')
   open_panel(notes.last)
@@ -788,6 +792,21 @@ with sync_playwright() as pw:
   open_panel(private)
   assert field.input_value()=='Promise from thread'
   close_panel(private,True)
+  page.evaluate("location.hash='thread/maya'");check()
+  assert notes.first.locator('small').inner_text()=='1 note saved in this tab'
+  assert 'Resume' not in notes.first.inner_text()
+  assert '1 note saved in this tab' in notes.first.get_attribute('aria-label')
+  open_panel(notes.first)
+  field.fill('Another thought')
+  close_panel(notes.first)
+  assert 'Resume private note' in notes.first.inner_text()
+  assert notes.first.locator('small').inner_text()=='1 note saved in this tab'
+  open_panel(notes.first)
+  field.fill('')
+  close_panel(notes.first)
+  assert 'Resume' not in notes.first.inner_text()
+  assert notes.last.inner_text()=='Private note on this email'
+  visit_email('pilot-promise')
   page.evaluate("""async () => {
    const {stories}=await import('./newsroom-model.mjs')
    stories[0].messages.push(['08:42','Maya','A second request','second'],
