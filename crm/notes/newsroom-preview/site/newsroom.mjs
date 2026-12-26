@@ -429,16 +429,26 @@ function inspectDraft(s, notice) {
   if (changed && notice) status.setAttribute('aria-describedby', 'reply-notice')
   const quote = ([time, who, words]) => el('figure', '',
     el('figcaption', '', who + ' · Email · ' + time), el('blockquote', '', '“' + words + '”'))
-  const source = el('section', 'reply-source', status, quote(current.messages.at(-1)))
+  const source = el('section', 'reply-source', status)
+  if (!changed) source.append(quote(current.messages.at(-1)))
   if (changed) {
-    if (JSON.stringify(current.messages.at(-1)) !== JSON.stringify(entry.source.messages.at(-1))) {
-      source.append(el('p', 'tag', 'Previous email reference'), quote(entry.source.messages.at(-1)))
+    const previous = entry.source.messages
+    const range = changedRange(previous, current.messages)
+    const latestChanged = JSON.stringify(current.messages.at(-1)) !== JSON.stringify(previous.at(-1))
+    // Only a single edit at the end can be explained by the two latest quotes alone.
+    if (latestChanged && range.before.length <= 1 && range.after.length <= 1) {
+      source.append(quote(current.messages.at(-1)),
+        el('p', 'tag', 'Previous email reference'), quote(previous.at(-1)))
     } else {
-      const range = changedRange(entry.source.messages, current.messages)
       const group = (label, messages) => el('div', 'revision-group', el('b', '', label),
         ...(messages.length ? messages.map(quote) : [p('No email here in this version.')]))
-      source.append(p('An earlier message changed. The latest email is the same.'),
-        group('Current version', range.after), group('Previous version', range.before))
+      if (latestChanged) {
+        status.textContent = 'Email changed · Review multiple changes before replying'
+        source.append(p('Compare both versions. Emails between changes are included for context.'))
+      } else {
+        source.append(quote(current.messages.at(-1)), p('An earlier message changed. The latest email is the same.'))
+      }
+      source.append(group('Current version', range.after), group('Previous version', range.before))
     }
     source.append(el('details', '', el('summary', '', 'Full conversation'), ...evidence(s)),
       button('I reviewed the thread', () => {
@@ -450,20 +460,20 @@ function inspectDraft(s, notice) {
       }))
   } else if (s.id === 'maya' && current.messages.at(-1)[0] === '08:42') {
     const promise = resolveEmail(s, 'pilot-promise')
-    if (promise && promise[2].includes('two possible dates')) {
-      source.append(button('Simulate earlier correction', () => {
-        if (revision(s) === current.version) promise[2] = 'I’ll send one possible date tomorrow.'
-        render()
-        $('#reply-status').focus()
-      }))
-    }
-    source.append(button('Simulate new email', () => {
+    function simulate({ correct, incoming }) {
       if (revision(s) === current.version) {
-        s.messages.push(['09:10', 'Maya', 'Thursday is no longer possible.', 'pilot-change'])
+        if (correct) promise[2] = 'I’ll send one possible date tomorrow.'
+        if (incoming) s.messages.push(['09:10', 'Maya', 'Thursday is no longer possible.', 'pilot-change'])
       }
       render()
       $('#reply-status').focus()
-    }))
+    }
+    if (promise && promise[2].includes('two possible dates')) {
+      source.append(
+        button('Simulate correction and new email', () => simulate({ correct:true, incoming:true })),
+        button('Simulate earlier correction', () => simulate({ correct:true })))
+    }
+    source.append(button('Simulate new email', () => simulate({ incoming:true })))
   }
   const form = el('section', 'reply-editor', label, editor,
     el('small', '', notice || 'Only in this tab until reload. Nothing is sent.'),

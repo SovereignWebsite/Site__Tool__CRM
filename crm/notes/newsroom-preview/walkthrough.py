@@ -428,6 +428,25 @@ with sync_playwright() as pw:
   assert reply.evaluate('e=>e===document.activeElement')
   page.reload();check()
   assert 'Tuesday or Thursday suit' in reply.input_value() and '09:10' not in page.inner_text('main')
+  # A new email must not obscure a correction to an earlier promise.
+  reply.fill(sample)
+  for _ in range(3): page.keyboard.press('Shift+Tab')
+  assert page.evaluate('document.activeElement.textContent')=='Simulate correction and new email'
+  page.keyboard.press('Enter');check();focus_visible()
+  assert page.evaluate('document.activeElement.id')=='reply-status'
+  assert 'multiple changes' in page.inner_text('#reply-status')
+  assert versions.count()==2 and not page.locator('.reply-source details').evaluate('e=>e.open')
+  current=versions.first.locator('blockquote').all_text_contents()
+  previous=versions.last.locator('blockquote').all_text_contents()
+  assert len(current)==3 and len(previous)==2
+  assert 'one possible date' in current[0] and 'two possible dates' in previous[0]
+  assert current[1]==previous[1] and 'board pack' in current[1]
+  assert 'Thursday is no longer possible' in current[2]
+  tab_to('.reply-source button')
+  page.keyboard.press('Space');check();focus_visible()
+  assert not versions.count() and reply.input_value()==sample
+  assert reply.evaluate('e=>e===document.activeElement')
+  page.reload();check()
   # Review changed drafts beside the correct deadline, including two tasks for one person.
   warning=page.locator('.draft-warning a')
   page.get_by_text('Simulate new email',exact=True).press('Enter');check()

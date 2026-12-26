@@ -115,6 +115,8 @@ Messages from the same sender in the same minute show their position in that min
 
 In a fresh pilot draft, type a reply and press Shift+Tab twice. Activate **Simulate earlier correction**. The latest board pack request stays the same. Compare **Current version** (one possible date) with **Previous version** (two). Open **Full conversation** for context. Choose **I reviewed the thread** to return to your draft with your words intact.
 
+To see two changes together, reload the pilot draft, edit your reply and choose **Simulate correction and new email**. The current version shows the corrected promise of one date and Maya’s new message about Thursday. The previous version preserves the promise of two dates. Both show the intervening board pack request. You can return through **Briefing** and **Review draft** before acknowledging the changes.
+
 The comparison shows the changed part of the conversation, including any messages between two edits. It uses snapshots in this tab and makes no vault writes.
 
 ### Check a private note after a correction
