@@ -39,6 +39,12 @@ Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 
 
 Each word must match the same email’s date, direction and contact, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
 
+### Reopen a message that left the search
+
+The keyboard walkthrough gives Maya two emails at 08:42, then corrects the selected request to 08:43 while it is open. Back keeps the 08:42 search and focuses the search field. The one remaining result is a different email.
+
+Follow the separate 08:43 link to check the original request without clearing the search. Back returns to that link. Editing the search dismisses the shortcut. If the selected task or message is missing or ambiguous, Activity reports it as unavailable and offers no shortcut.
+
 ### Check a corrected promise
 
 Search **Activity** for **two possible dates** and open the promise to Maya. Choose **Inspect draft**, then **Simulate earlier correction**. Go Back twice. The same citation still matches because the thread title contains “two” and “dates”. Compare the earlier promise with the current email, which now offers one date.

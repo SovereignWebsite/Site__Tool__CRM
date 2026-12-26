@@ -643,7 +643,18 @@ with sync_playwright() as pw:
   page.go_back();check();focus_visible()
   assert events.count()==1 and search.evaluate('e=>e===document.activeElement')
   assert 'no longer in these results' in page.inner_text('#email-count')
-  page.keyboard.press('Escape');check()
+  recovered=page.locator('.outside-search a')
+  assert '08:43' in recovered.inner_text()
+  assert recovered.evaluate('el=>el.getBoundingClientRect().bottom<=innerHeight')
+  assert recovered.get_attribute('href')=='#thread/maya/email/pilot-request'
+  tab_to('.outside-search a');focus_visible()
+  page.keyboard.press('Enter');check()
+  assert 'board pack' in email.inner_text() and '08:43' in email.inner_text()
+  page.go_back();check();focus_visible()
+  assert recovered.evaluate('el=>el===document.activeElement')
+  assert search.input_value()=='08:42 Maya' and events.count()==1
+  search.press('Escape');check()
+  assert not recovered.count()
   assert events.count()==11 and 'no longer' not in page.inner_text('#email-count')
   page.evaluate('''async ()=>{
    const {stories}=await import('./newsroom-model.mjs')

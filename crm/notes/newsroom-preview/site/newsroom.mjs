@@ -402,11 +402,12 @@ function activity() {
   main.append(el('div', 'email-search', label, search, clear), options, count, results)
   const events = emailHistory(stories)
   const rows = []
+  let outside
   for (const {task, message, date} of events) {
     const [, who, words, id] = message
     const address = (who === 'You' ? 'To ' : 'From ') + task.name
     const route = 'thread/' + task.id
-    const source = resolveEmail(task, id)
+    const source = resolveTask(stories, task.id) === task && resolveEmail(task, id)
     const sameMinute = events.some(other => other.task === task && other.date === date &&
       other.message[1] === who && other.message[3] !== id)
     const title = labelFor(task) + (source && sameMinute ? ' · ' + id : '')
@@ -416,11 +417,12 @@ function activity() {
     const info = el('small','',next + state(task) + (source ? '' : ' · Email link unavailable'))
     const quote = el('blockquote','', '“' + words + '”')
     const article = el('article','event',headline, quote, info)
-    if (source && resolveTask(stories, task.id) === task) {
+    if (source) {
       activitySources.set(headline, { visit, date, address, words })
       const prior = saved?.source
-      if (prior && history.state?.hash === headline.hash &&
-          (prior.words !== words || prior.date !== date || prior.address !== address)) {
+      const returning = prior && history.state?.hash === headline.hash
+      if (returning) outside = { headline, task, message }
+      if (returning && (prior.words !== words || prior.date !== date || prior.address !== address)) {
         const change = el('div', 'email-change',
           el('strong', 'due', 'Email changed since you opened it'),
           el('small', '', 'Earlier · ' + prior.address + ' · ' + prior.date),
@@ -464,6 +466,7 @@ function activity() {
     }
   }
   function updateSearch() {
+    main.querySelector('.outside-search')?.remove()
     // Editing after Back retires the old selection. A later visit must not
     // mistake an intentional filter change for a missing email.
     if (history.state?.activityVisit !== visit || history.state?.hash) {
@@ -486,6 +489,14 @@ function activity() {
     }
   }
   filter()
+  // Keep a changed citation separate from the count and the matching rows.
+  if (outside && !outside.headline.isConnected) {
+    const citation = emailSource(outside.task, outside.message)
+    activitySources.set(citation, { ...activitySources.get(outside.headline), recovered:true })
+    count.prepend('The selected email is no longer in these results. ')
+    count.after(el('div', 'outside-search',
+      el('strong', '', 'Open the selected email outside this search'), citation))
+  }
 }
 function contactEmail({task, message}) {
   const title = labelFor(task)
@@ -766,7 +777,12 @@ function render(notice) {
     const entry = links.find(a => a.hash === saved.hash) ??
       (returningDraft ? links.find(a => a.hash === saved.hash.replace('#draft/', '#thread/'))
         : saved.deadline && links.find(a => a.hash === '#thread/' + saved.deadline))
-    if (entry) {
+    if (entry?.closest('.outside-search') && !activityVisits.get(saved.activityVisit)?.source?.recovered) {
+      $('#email-search').focus()
+      if (entry.getBoundingClientRect().bottom > innerHeight) {
+        $('.email-search').scrollIntoView({block:'start'})
+      }
+    } else if (entry) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
       entry.scrollIntoView({block:'nearest'})
@@ -775,7 +791,7 @@ function render(notice) {
         entry.scrollIntoView({block:'start'})
       }
     } else if (page === 'activity' && activityVisits.has(saved.activityVisit)) {
-      $('#email-count').prepend('The selected email is no longer in these results. ')
+      $('#email-count').prepend('The selected email is unavailable. ')
       $('#email-search').focus()
     } else main.focus()
     return

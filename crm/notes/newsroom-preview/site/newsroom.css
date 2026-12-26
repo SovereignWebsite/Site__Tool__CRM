@@ -124,6 +124,8 @@ dialog .notice { margin:0 }
 .mail-direction label:has(:checked) { background:var(--mint); color:var(--teal) }
 .mail-direction label:has(:focus-visible) { outline:3px solid #2363ac; outline-offset:1px }
 #email-count { display:block; padding:0 }
+.outside-search { margin:12px 0; padding:10px 14px 2px; border-left:3px solid var(--teal); background:var(--mint) }
+.outside-search strong { display:block }
 .show-matches { margin-top:10px; color:var(--teal) }
 .event { --when:9rem; --person:13rem; display:grid; grid-template-columns:var(--when) var(--person) minmax(0,1fr); column-gap:16px }
 .event-link { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:baseline; align-content:center; min-height:44px; scroll-margin:8px; text-decoration:none }
