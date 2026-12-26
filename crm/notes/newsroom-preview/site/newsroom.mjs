@@ -476,6 +476,45 @@ function appendEditedDrafts() {
     heading('Resume a draft'), p('Edits stay in this tab until reload. Nothing is sent.'), list))
 }
 
+function appendUnfinishedNotes() {
+  const list = el('ul', 'draft-links')
+  const section = el('section', 'edited-drafts unfinished-notes',
+    heading('Resume a private note'), p('Unfinished notes stay in this tab until reload.'), list)
+  for (const task of stories) {
+    const entry = taskNotes.get(task.id)
+    if (!entry) continue
+    for (const [id, draft] of entry.drafts) {
+      const email = id !== undefined
+      const title = task.name + ' · ' + labelFor(task)
+      if (email && !resolveEmail(task, id)) {
+        list.append(el('li', '', title + ' · Cannot identify the original email.'))
+        continue
+      }
+      const { time, who, version } = draft.source
+      const sameMinute = email && task.messages.filter(([at, sender]) =>
+        sender === who && demoDate(at) === demoDate(time)).length > 1
+      const source = email ? who + ' · ' + demoDate(time) + (sameMinute ? ' · ' + id : '') : 'Task note'
+      const resume = button('', () => {
+        showPanel(task, id)
+        if (!panel.open) return
+        // Wait for native dialog focus restoration before removing the shortcut.
+        panel.addEventListener('close', () => {
+          if (!resume.isConnected || entry.drafts.has(id)) return
+          resume.parentElement.remove()
+          if (!list.childElementCount) section.remove()
+          const row = [...main.querySelectorAll('.rowlink')].find(a => a.hash === '#thread/' + task.id)
+          row?.focus({preventScroll:true})
+          row?.scrollIntoView({block:'center'})
+        }, {once:true})
+      })
+      resume.append(el('span', '', title), el('small', '', source))
+      if (version !== revision(task)) resume.append(el('small', 'due', 'Thread changed'))
+      list.append(el('li', '', resume))
+    }
+  }
+  if (list.childElementCount) main.append(section)
+}
+
 function threads() {
   main.append(el('h1', '', 'Threads'))
   if (briefingCoverage(stories).kind !== 'ready') {
@@ -484,6 +523,7 @@ function threads() {
     return
   }
   appendEditedDrafts()
+  appendUnfinishedNotes()
   const due = open()
   const people = contacts(due).length
   const replies = el('section', 'thread-queue', heading('I owe a reply · ' + due.length),

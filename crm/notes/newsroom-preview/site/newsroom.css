@@ -179,6 +179,7 @@ main a.rowlink, main a.primary { scroll-margin-block:8px }
 .edited-drafts h2 { margin:0; font-size:26px }
 .edited-drafts p { margin:4px 0; color:#47524f; font-size:14px }
 .draft-links { margin:0; padding:0; list-style:none }
-.draft-links a { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; min-height:44px; padding:10px 0; scroll-margin:8px; text-decoration:none }
+.draft-links :is(a,button) { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; min-height:44px; padding:10px 0; scroll-margin:8px; text-decoration:none }
+.draft-links button { width:100%; color:var(--teal); text-align:left; border:0; border-bottom:var(--rule); border-radius:0 }
 .draft-links a:hover { background:var(--mint) }
 .draft-links span { text-decoration:underline; text-underline-offset:4px }

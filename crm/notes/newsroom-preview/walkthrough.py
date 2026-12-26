@@ -820,5 +820,43 @@ with sync_playwright() as pw:
   assert page.inner_text('#context q')=='A second request'
   assert earlier.all_text_contents()==['Promise from thread']
   close_panel(notes.last)
+  # Threads distinguishes task and email drafts without exposing the note text.
+  page.reload();check()
+  open_panel(private)
+  field.fill('Private task wording')
+  close_panel(private)
+  open_panel(notes.last)
+  field.fill('Private request wording')
+  close_panel(notes.last)
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0].messages.push(['08:42','Maya','Another request','second'])
+   location.hash='threads'
+  }""");check()
+  shortcuts=page.locator('.unfinished-notes button')
+  assert shortcuts.count()==2 and 'Task note' in shortcuts.first.inner_text()
+  assert 'pilot-request' in shortcuts.last.inner_text() and 'Thread changed' in shortcuts.last.inner_text()
+  assert 'wording' not in page.inner_text('main')
+  tab_to('.unfinished-notes button')
+  page.keyboard.press('Tab');check();focus_visible()
+  assert shortcuts.last.evaluate('e=>e===document.activeElement')
+  open_panel(shortcuts.last)
+  assert field.input_value()=='Private request wording' and 'board pack' in page.inner_text('#context q')
+  assert page.inner_text('#proceed')=='Review note'
+  close_panel(shortcuts.last)
+  open_panel(shortcuts.first)
+  assert field.input_value()=='Private task wording'
+  field.fill('')
+  page.keyboard.press('Escape');check();focus_visible()
+  assert shortcuts.count()==1 and page.evaluate('document.activeElement.hash')=='#thread/maya'
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0].messages.push(['08:42','Maya','Duplicate','pilot-request'])
+   location.hash='activity'
+  }""");check()
+  click('Threads')
+  assert not shortcuts.count() and 'Cannot identify' in page.inner_text('.unfinished-notes')
+  page.reload();check()
+  assert not page.locator('.unfinished-notes').count()
   print(width,'pass')
   page.close()

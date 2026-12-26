@@ -73,6 +73,8 @@ The citation uses the task and email IDs. A missing or ambiguous email ID leaves
 
 ### Keep a private note with its email
 
+Start a task note and a separate note on an email, pressing Escape after typing each one. Go to **Threads** and choose **Resume a private note**. The list identifies the task or email without quoting your notes. Escape keeps the shortcut. Saving or clearing the draft removes that shortcut and returns focus to its thread, even for a completed reply. Reload clears the demo.
+
 In a full thread, **Resume private note** marks an unfinished note on that email. The count below the action includes notes saved directly on that email, including from a citation. A task note stays separate even when it quotes the same email. Open the action to verify the exact wording in the task history. Reload clears all notes and drafts.
 
 Open **Offer two pilot dates** from Threads. Choose **Private note on this email** under the earlier promise. Check the quote, type a note and press Escape. Open the same action under the later request. The field should be empty. Return to the promise to resume the note. The **Private note** button above the full conversation keeps a separate task draft. Each saved note retains its source in the task history until reload.
