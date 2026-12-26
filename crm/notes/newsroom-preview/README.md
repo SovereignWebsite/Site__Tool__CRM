@@ -73,6 +73,8 @@ The citation uses the task and email IDs. A missing or ambiguous email ID leaves
 
 ### Keep a private note with its email
 
+Save a task note and a separate email note on the latest message. Reopen the message’s note panel and choose **Only this email**. The task note stays out of the result even though it quotes that same message. Toggle again for the full history. From the task panel use **Task notes only**. Changing the filter preserves unfinished text and expanded sources. Reopening starts with the full history.
+
 Start a task note and a separate note on an email, pressing Escape after typing each one. Go to **Threads** and choose **Resume a private note**. The list identifies the task or email without quoting your notes. Escape keeps the shortcut. Saving or clearing the draft removes that shortcut and returns focus to its thread, even for a completed reply. Reload clears the demo.
 
 In a full thread, **Resume private note** marks an unfinished note on that email. The count below the action includes notes saved directly on that email, including from a citation. A task note stays separate even when it quotes the same email. Open the action to verify the exact wording in the task history. Reload clears all notes and drafts.

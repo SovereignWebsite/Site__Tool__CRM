@@ -275,7 +275,13 @@ matchMedia('(min-width:760px)').addEventListener('change', () => {
   if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
 function emailNoteButton(task, id, description) {
-  const note = button('', () => showPanel(task, id, refresh), 'email-note')
+  const note = button('', () => {
+    showPanel(task, id, refresh)
+    // A new count can make the button taller while the dialog has focus.
+    if (panel.open) panel.addEventListener('close', () => {
+      if (document.activeElement === note) note.scrollIntoView({block:'nearest'})
+    }, {once:true})
+  }, 'email-note')
   function refresh() {
     const entry = taskNotes.get(task.id)
     const draft = entry?.drafts.get(id)
@@ -728,7 +734,10 @@ function showPanel(task, emailId, onFinish) {
   category.value = draft?.category || 'Priority'
   field.value = draft?.words || ''
   const history = entry.saved.map(note => {
-    const label = task ? 'Email ' + note.source.time + (note.source.version === current.version ? '' : ' · Earlier revision') : note.category
+    const label = task
+      ? (note.emailId === undefined ? 'Task note' : 'Email note · ' + note.source.who)
+        + ' · ' + demoDate(note.source.time) + (note.source.version === current.version ? '' : ' · Earlier revision')
+      : note.category
     const item = el('article', '', el('strong', '', label), p(note.words))
     if (task) {
       const { who, time, quote, id } = note.source
@@ -745,6 +754,27 @@ function showPanel(task, emailId, onFinish) {
     return item
   })
   $('#earlier').replaceChildren(...(history.length ? history : [p(task ? 'No notes yet.' : 'No feedback yet.')]))
+  // A task note can quote the very same message as an email note. Match the
+  // saved attachment, never the quote, timestamp or position in the thread.
+  if (task && entry.saved.some(note => note.emailId !== emailId)) {
+    const count = el('span', 'note-count')
+    count.setAttribute('aria-live', 'polite')
+    const toggle = button(selected ? 'Only this email' : 'Task notes only', () => {
+      update(toggle.getAttribute('aria-pressed') !== 'true')
+    }, 'note-filter')
+    toggle.type = 'button'
+    function update(filtered) {
+      toggle.setAttribute('aria-pressed', String(filtered))
+      let shown = 0
+      history.forEach((item, i) => {
+        item.hidden = filtered && entry.saved[i].emailId !== emailId
+        if (!item.hidden) shown++
+      })
+      count.textContent = shown + ' of ' + history.length + (history.length === 1 ? ' note' : ' notes')
+    }
+    update(false)
+    $('#earlier').prepend(el('div', 'line', toggle, count))
+  }
   const feedback = () => ({ category: category.value, words: field.value })
   function finish(saved) {
     if (saved) {

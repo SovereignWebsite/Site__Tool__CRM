@@ -858,5 +858,34 @@ with sync_playwright() as pw:
   assert not shortcuts.count() and 'Cannot identify' in page.inner_text('.unfinished-notes')
   page.reload();check()
   assert not page.locator('.unfinished-notes').count()
+  # Task and email notes may share the same source, sender and minute.
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0].messages.push(['08:42','Maya','Second request','second'])
+   location.hash='thread/maya'
+  }""");check()
+  for trigger,text in [(private,'General'),(notes.nth(1),'First'),(notes.last,'Second')]:
+   open_panel(trigger)
+   field.fill(text)
+   close_panel(trigger,True)
+  toggle=page.locator('.note-filter')
+  shown=page.locator('#earlier article:visible p')
+  for trigger,expected in [(notes.last,['Second']),(notes.first,[]),(private,['General'])]:
+   open_panel(trigger)
+   assert shown.all_text_contents()==['Second','First','General']
+   assert toggle.get_attribute('aria-pressed')=='false'
+   field.fill('Keep my draft')
+   tab_to('.note-filter')
+   page.keyboard.press('Space');check();focus_visible()
+   assert toggle.evaluate('el=>el===document.activeElement')
+   assert toggle.get_attribute('aria-pressed')=='true'
+   assert shown.all_text_contents()==expected
+   assert page.inner_text('.note-count')==str(len(expected))+' of 3 notes'
+   page.keyboard.press('Enter');check()
+   assert shown.count()==3 and field.input_value()=='Keep my draft'
+   close_panel(trigger)
+  open_panel(feedback)
+  assert not toggle.count() and not earlier.count()
+  close_panel(feedback)
   print(width,'pass')
   page.close()
