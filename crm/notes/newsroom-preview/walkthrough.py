@@ -489,6 +489,25 @@ with sync_playwright() as pw:
   assert 'From Maya Chen' in events.nth(1).inner_text()
   assert '16:00' in page.locator('.event').nth(1).inner_text()
   request='.event-link[href="#thread/maya/email/pilot-request"]'
+  # Match terms within a single message and return to the exact citation.
+  search=page.get_by_role('searchbox',name='Find an email')
+  tab_to('#email-search')
+  search.fill('  PACK  Maya board  ');check()
+  assert events.count()==1 and '1 of 9 emails' in page.inner_text('#email-count')
+  assert page.evaluate('location.hash')=='#activity'
+  tab_to(request);page.keyboard.press('Enter');check()
+  assert 'board pack' in page.inner_text('article.email-target')
+  page.go_back();check();focus_visible()
+  assert page.locator(request).evaluate('e=>e===document.activeElement')
+  assert search.input_value()=='  PACK  Maya board  ' and events.count()==1
+  search.fill('workshop pilot');check()
+  assert not events.count() and 'No matching emails' in page.inner_text('#email-count')
+  page.keyboard.press('Escape');check()
+  assert search.evaluate('e=>e===document.activeElement') and events.count()==9
+  search.fill('16:20');check()
+  assert events.count()==1 and 'To Maya Chen' in events.first.inner_text()
+  page.keyboard.press('Tab');page.keyboard.press('Space');check()
+  assert not search.input_value() and events.count()==9
   tab_to(request)
   page.keyboard.press('Enter');check()
   email=page.locator('article.email-target')
@@ -534,6 +553,24 @@ with sync_playwright() as pw:
   open_panel(private)
   assert field.input_value()=='Second only'
   close_panel(private)
+  # A corrected source can leave the search while another match remains.
+  click('Activity')
+  search.fill('08:42 Maya');check()
+  assert events.count()==2
+  page.locator(request).press('Enter');check()
+  page.evaluate('''async ()=>{
+   const {stories}=await import('./newsroom-model.mjs')
+   stories.find(s=>s.id==='maya').messages[1][0]='08:43'
+  }''')
+  page.go_back();check();focus_visible()
+  assert events.count()==1 and search.evaluate('e=>e===document.activeElement')
+  assert 'no longer in these results' in page.inner_text('#email-count')
+  page.keyboard.press('Escape');check()
+  assert events.count()==11 and 'no longer' not in page.inner_text('#email-count')
+  page.evaluate('''async ()=>{
+   const {stories}=await import('./newsroom-model.mjs')
+   stories.find(s=>s.id==='maya').messages[1][0]='08:42'
+  }''')
   # Contact citations must distinguish two messages from the same minute.
   page.evaluate("location.hash='contact/maya'");check()
   citations=page.locator('.contact-email a')

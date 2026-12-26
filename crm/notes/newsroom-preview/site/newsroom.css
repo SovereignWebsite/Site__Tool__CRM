@@ -108,6 +108,16 @@ dialog .notice { margin:0 }
   .reply-source blockquote { margin-bottom:10px }
 }
 
+.email-search { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; max-width:44rem }
+.email-search label,.email-search output { grid-column:1 / -1; margin:0; padding:0 }
+.email-search input { margin:0; min-width:0 }
+.email-search input:focus-visible { outline:3px solid #2363ac; outline-offset:2px }
+.email-search input::-webkit-search-cancel-button { display:none }
+.email-search button:disabled { color:#59615e; border-color:var(--rule); cursor:default }
+@media(max-width:480px) {
+  .email-search { display:flex; flex-wrap:wrap; align-items:center }
+  .email-search label { width:100% }
+}
 .event { --when:9rem; --person:13rem; display:grid; grid-template-columns:var(--when) var(--person) minmax(0,1fr); column-gap:16px }
 .event-link { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:baseline; align-content:center; min-height:44px; scroll-margin:8px; text-decoration:none }
 .event-link span:first-child { color:#47524f; font-size:14px; font-variant-numeric:tabular-nums }

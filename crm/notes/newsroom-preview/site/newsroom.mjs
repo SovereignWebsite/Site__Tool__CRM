@@ -361,9 +361,27 @@ function emailHistory(tasks) {
     .sort((a,b) => b.date.localeCompare(a.date, 'en-GB', {numeric:true}))
 }
 
+// Keep the search in this tab. Query text never enters the URL or history state.
+let activityQuery = ''
 function activity() {
   main.append(el('h1','','Activity'), el('p','intro','Email history · London time'))
+  const search = el('input', '')
+  search.type = 'search'
+  search.id = 'email-search'
+  search.autocomplete = 'off'
+  search.value = activityQuery
+  search.placeholder = 'Name, thread, date or email text'
+  const label = el('label', '', 'Find an email')
+  label.htmlFor = search.id
+  const count = el('output', 'notice')
+  count.id = 'email-count'
+  count.setAttribute('aria-live', 'polite')
+  search.setAttribute('aria-describedby', count.id)
+  const clear = button('Clear search', reset)
+  const results = el('div', '')
+  main.append(el('div', 'email-search', label, search, clear, count), results)
   const events = emailHistory(stories)
+  const rows = []
   for (const {task, message, date} of events) {
     const [, who, words, id] = message
     const address = (who === 'You' ? 'To ' : 'From ') + task.name
@@ -376,8 +394,33 @@ function activity() {
     headline.append(el('span','',date), el('strong','',address), el('span','',title))
     const next = task.group === 'mine' && !completed.has(task.id) ? 'Your reply · ' : ''
     const info = el('small','',next + state(task) + (source ? '' : ' · Email link unavailable'))
-    main.append(el('article','event',headline, el('blockquote','', '“' + words + '”'), info))
+    rows.push({
+      text: [date, address, title, words].join(' ').normalize('NFC').toLowerCase(),
+      article: el('article','event',headline, el('blockquote','', '“' + words + '”'), info)
+    })
   }
+  function filter() {
+    activityQuery = search.value
+    const terms = activityQuery.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
+    const matches = rows.filter(row => terms.every(term => row.text.includes(term)))
+    results.replaceChildren(...matches.map(row => row.article))
+    clear.disabled = !activityQuery
+    count.textContent = matches.length ? matches.length + ' of ' + rows.length + ' emails'
+      : 'No matching emails. Try fewer words or clear the search.'
+  }
+  function reset() {
+    search.value = ''
+    filter()
+    search.focus()
+  }
+  search.oninput = filter
+  search.onkeydown = event => {
+    if (event.key === 'Escape' && !event.isComposing) {
+      event.preventDefault()
+      reset()
+    }
+  }
+  filter()
 }
 function contactEmail({task, message}) {
   const title = labelFor(task)
@@ -662,6 +705,9 @@ function render(notice) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
       entry.scrollIntoView({block:'nearest'})
+    } else if (page === 'activity' && activityQuery) {
+      $('#email-count').prepend('The selected email is no longer in these results. ')
+      $('#email-search').focus()
     } else main.focus()
     return
   }

@@ -33,6 +33,12 @@ Reload the briefing. Open **Review thread →**, mark the reply complete and ret
 
 Open **Review email →**. Back returns to the same link until you explicitly mark the message read. Mark it read and return. **Browse all people** opens five contacts. The completed list keeps each thread available independently. Reopen the workshop agenda and return to the briefing to see one reply due at 16:00.
 
+## Find an email in Activity
+
+Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 pilot request matches. Open it and go back. The search and focus stay on that request. If the source changes and drops out of the results, focus returns to the search field with an explanation. Press Escape or **Clear search** to restore the timeline.
+
+Each word must match the same email’s date, direction and contact, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
+
 ## Follow a message from Activity
 
 Open Activity and tab to Maya’s 08:42 pilot request. Press Enter. Focus should land on the original email in the thread. Choose **Inspect draft**, then **Simulate new email**. Go back twice. The 09:10 message now leads the list, and focus should stay on 08:42. Try the 15 December promise in the same thread to check the other direction.
