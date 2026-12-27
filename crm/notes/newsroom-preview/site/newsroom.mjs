@@ -525,10 +525,23 @@ function contactEmail({task, message}) {
 function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
   const related = stories.filter(task => personId(task) === personId(s))
-  const others = related.filter(task => task.id !== s.id)
+  // Keep the selected thread and its private note together, even when another reply is due first.
+  const [next] = briefingCoverage(related).kind === 'ready' ? queue(related, completed) : []
+  const others = related.filter(task => task !== s && task !== next)
   main.append(link('← People', 'people/' + back + '/' + personId(s)),
-    el('div','line',badge(s),el('h1','',s.name)), el('p','intro',s.role + ' · ' + s.company),
-    el('div','note line',el('b','',state(s)),labelFor(s),link('Review thread →','thread/' + s.id),noteButton(s)),
+    el('div','line',badge(s),el('h1','',s.name)), el('p','intro',s.role + ' · ' + s.company))
+  if (next && next !== s) {
+    const reply = link(el('b', 'due', 'Your next reply · ' + state(next)), 'thread/' + next.id, 'contact-next')
+    reply.append(el('span', '', labelFor(next)))
+    main.append(reply)
+  }
+  const title = el('span', '', labelFor(s))
+  title.id = 'contact-thread'
+  const review = link('Review thread →', 'thread/' + s.id)
+  const note = noteButton(s)
+  for (const control of [review, note]) control.setAttribute('aria-describedby', title.id)
+  main.append(
+    el('div', 'note line', el('b', '', state(s)), title, review, note),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
       heading('Recent activity'), ...emailHistory(related).map(contactEmail)),
     el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
@@ -779,8 +792,8 @@ function render(notice) {
     main.focus()
     return
   }
-  // A thread can move between the lead, remaining deadlines and completed replies.
-  const returningThread = (page === 'briefing' || page === 'threads') && saved?.hash?.startsWith('#thread/')
+  // A thread can move between the lead, remaining deadlines, other contact tasks and completed replies.
+  const returningThread = (page === 'briefing' || page === 'threads' || page === 'contact') && saved?.hash?.startsWith('#thread/')
   // Reviewing the change or restoring the suggestion removes the shortcut. Keep focus on its thread.
   const returningDraft = (page === 'threads' || page === 'briefing') && saved?.hash?.startsWith('#draft/')
   if (saved?.hash && (returningThread || returningDraft || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
@@ -822,7 +835,10 @@ function render(notice) {
     email.focus({preventScroll:true})
     email.scrollIntoView({block:'center'})
   } else if (selected) selected.focus()
-  else main.focus()
+  else if (page === 'contact') {
+    main.focus({preventScroll:true})
+    main.scrollIntoView({block:'start'})
+  } else main.focus()
 }
 const panel = $('dialog')
 function noteButton(task, emailId) {

@@ -168,6 +168,9 @@ dialog .notice { margin:0 }
 .person-return a { display:inline-block; min-height:44px; padding:10px 0 }
 .person-return:focus { outline:3px solid #2363ac; outline-offset:3px }
 
+.contact-next { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 16px; border-top:var(--rule); padding:12px 0; scroll-margin:8px; text-decoration:none }
+.contact-next span { font:bold 21px/1.25 Georgia,serif; text-decoration:underline }
+.contact-next:hover { background:var(--mint) }
 .contact-email { padding:6px 0 16px }
 .contact-email h3 { font-size:21px; margin:10px 0 4px }
 .contact-email .line { gap:2px 16px }

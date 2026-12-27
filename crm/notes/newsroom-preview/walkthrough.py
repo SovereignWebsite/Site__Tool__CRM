@@ -85,6 +85,27 @@ with sync_playwright() as pw:
   follow_source('maya/email/pilot-request','board pack')
   assert page.locator('a.primary').first.get_attribute('href')=='#thread/maya'
   assert '4 replies due today' in page.inner_text('main')
+  # A contact can have an earlier reply than the thread we came from.
+  page.evaluate("location.hash='thread/maya-agenda'");check()
+  page.get_by_text('Maya Chen · Northstar Labs',exact=True).press('Enter');check()
+  for control in ['.note a','.note button']:
+   expect(page.locator(control)).to_have_accessible_description('Share the workshop agenda')
+  assert page.locator('.contact-next').evaluate('e=>e.getBoundingClientRect().top>=0 && e.getBoundingClientRect().bottom<=innerHeight')
+  pilot='main a[href="#thread/maya"]'
+  assert page.locator(pilot).count()==1
+  tab_to('.contact-next');focus_visible()
+  assert 'Due 12:00' in page.inner_text('.contact-next')
+  assert page.locator('.note a').get_attribute('href')=='#thread/maya-agenda'
+  for action,selector in [('Mark complete','aside .rowlink'),('Reopen','.contact-next')]:
+   page.keyboard.press('Enter');check()
+   assert 'board pack' in page.inner_text('main')
+   page.get_by_role('button',name=action,exact=True).press('Enter');check()
+   page.go_back();check();focus_visible()
+   assert page.locator(pilot).evaluate('(a,s)=>a===document.activeElement && a.matches(s)',selector)
+   assert page.locator('.note a').get_attribute('href')=='#thread/maya-agenda'
+  page.evaluate("location.hash='contact/maya'");check()
+  assert not page.locator('.contact-next').count() and 'Due 12:00' in page.inner_text('.note')
+  click('Briefing')
   # Restore the original unread fixture for the independent briefing walkthrough.
   page.reload();check()
   a=page.locator('a.rowlink[href="#thread/maya-agenda"]')
