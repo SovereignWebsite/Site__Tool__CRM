@@ -416,11 +416,21 @@ function activity() {
     const company = task.company?.trim()
     if (company) contact.append(el('small', '', company))
     headline.append(el('span','',date), contact, el('span','',title))
-    const next = task.group === 'mine' && !completed.has(task.id) ? 'Your reply · ' : ''
-    const info = el('small','',next + state(task) + (source ? '' : ' · Email link unavailable'))
+    const next = completed.has(task.id) ? 'Completed in this demo. No email sent.' :
+      task.group === 'mine' ? 'Your reply · ' + state(task) :
+      task.group === 'waiting' ? 'Waiting on ' + task.name :
+      [state(task), task.why].filter(Boolean).join(' · ')
+    const info = el('small', 'event-status', next + (source ? '' : ' · Email link unavailable'))
     const quote = el('blockquote','', '“' + words + '”')
-    const article = el('article','event',headline, quote, info)
+    const article = el('article','event',headline, info, quote)
     if (source) {
+      info.id = 'event-state-' + rows.length
+      headline.setAttribute('aria-describedby', info.id)
+      headline.onfocus = () => {
+        if (headline.matches(':focus-visible') && info.getBoundingClientRect().bottom > innerHeight) {
+          info.scrollIntoView({block:'nearest'})
+        }
+      }
       activitySources.set(headline, { visit, date, address, words })
       const prior = saved?.source
       const returning = prior && history.state?.hash === headline.hash
@@ -433,7 +443,7 @@ function activity() {
           el('strong', '', 'Current email'))
         change.id = 'email-change'
         quote.id = 'current-quote'
-        headline.setAttribute('aria-describedby', 'email-change current-quote')
+        headline.setAttribute('aria-describedby', info.id + ' email-change current-quote')
         quote.before(change)
       }
     }
@@ -789,7 +799,8 @@ function render(notice) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
       entry.scrollIntoView({block:'nearest'})
-      const current = entry.closest('.event')?.querySelector('#current-quote')
+      const event = entry.closest('.event')
+      const current = event?.querySelector('#current-quote') || event?.querySelector('.event-status')
       if (current && current.getBoundingClientRect().bottom > innerHeight) {
         entry.scrollIntoView({block:'start'})
       }

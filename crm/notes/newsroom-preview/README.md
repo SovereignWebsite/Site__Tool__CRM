@@ -39,6 +39,12 @@ Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 
 
 Each word must match the same email’s date, direction, contact, company, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
 
+### Check who replies next
+
+Tab through **Activity**. Each email link includes the current task status in its accessible description. Look below the title for your deadline, the person you are waiting on or the reason to check before replying.
+
+Search for **Northstar**, open the pilot request, choose **Mark complete** and go Back. Both pilot emails should say the task was completed in the demo without sending email. The workshop still needs your reply by 16:00. Reopen the pilot and go Back to restore its noon deadline.
+
 ### Find an email by company
 
 Search **Activity** for **Northstar Labs**. Three messages cover two threads. Choose **Received** and add **pack** to narrow the list to Maya’s board pack request. Open the request and go Back to return to the same result with the company search intact.

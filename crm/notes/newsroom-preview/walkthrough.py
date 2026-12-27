@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
@@ -489,12 +489,36 @@ with sync_playwright() as pw:
   assert 'From Maya Chen' in events.nth(1).inner_text()
   assert '16:00' in page.locator('.event').nth(1).inner_text()
   request='.event-link[href="#thread/maya/email/pilot-request"]'
+  promise='.event-link[href="#thread/maya/email/pilot-promise"]'
+  assert len(set(events.evaluate_all("els=>els.map(e=>e.getAttribute('aria-describedby'))")))==9
+  expect(page.locator('.event-link[href="#thread/sam/email/price-review"]')).to_have_accessible_description('Waiting on Sam Reed')
+  expect(page.locator('.event-link[href="#thread/asha/email/signed"]')).to_have_accessible_description('Check first · No explicit request for a reply.')
   # Match terms within a single message and return to the exact citation.
   search=page.get_by_role('searchbox',name='Find an email')
   tab_to('#email-search')
+  tab_to('.mail-direction input:checked')
+  for event in events.all():
+   page.keyboard.press('Tab')
+   assert event.evaluate('''e=>{
+    const status=document.getElementById(e.getAttribute('aria-describedby'))
+    return e===document.activeElement && e.getBoundingClientRect().top>=0 &&
+      status.getBoundingClientRect().bottom<=innerHeight
+   }''')
   # A company can have several threads. Keep matches within one email.
   search.fill('Northstar Labs');check()
   assert events.count()==3 and all('Northstar Labs' in t for t in events.all_inner_texts())
+  # Both citations follow the pilot task. The workshop has its own deadline.
+  tab_to(request);page.keyboard.press('Enter');check()
+  page.locator('.commitment-toggle').press('Enter');check()
+  page.go_back();check();focus_visible()
+  for selector in [request,promise]:
+   expect(page.locator(selector)).to_have_accessible_description('Completed in this demo. No email sent.')
+  expect(events.first).to_have_accessible_description('Your reply · Due 16:00')
+  assert page.locator(request).evaluate('e=>e===document.activeElement && e.nextElementSibling.getBoundingClientRect().bottom<=innerHeight')
+  page.keyboard.press('Enter');check()
+  page.locator('.commitment-toggle').press('Enter');check()
+  page.go_back();check()
+  expect(page.locator(promise)).to_have_accessible_description('Your reply · Due 12:00')
   search.fill('  PACK northSTAR ');check()
   assert events.count()==1
   tab_to(request);page.keyboard.press('Enter');check()
@@ -510,6 +534,7 @@ with sync_playwright() as pw:
   click('Inspect draft');click('Simulate earlier correction')
   page.go_back();check();page.go_back();check();focus_visible()
   assert events.count()==1 and events.first.evaluate('e=>e===document.activeElement')
+  assert events.first.get_attribute('aria-describedby').split()[1:]==['email-change','current-quote']
   assert 'two possible dates' in page.inner_text('#email-change')
   assert 'one possible date' in page.inner_text('#current-quote')
   assert page.evaluate('document.querySelector("#current-quote").getBoundingClientRect().bottom <= innerHeight')
@@ -563,7 +588,7 @@ with sync_playwright() as pw:
   tab_to(request);page.keyboard.press('Enter');check()
   assert 'board pack' in page.inner_text('article.email-target')
   page.go_back();check();focus_visible()
-  assert page.locator(request).evaluate('e=>e===document.activeElement')
+  assert page.locator(request).evaluate('e=>e===document.activeElement && e.nextElementSibling.getBoundingClientRect().bottom<=innerHeight')
   assert search.input_value()=='  PACK  Maya board  ' and events.count()==1
   # A new Activity visit must not overwrite a previous search or its citation.
   page.keyboard.press('Enter');check()
@@ -612,7 +637,7 @@ with sync_playwright() as pw:
   page.go_back();check()
   assert events.count()==10 and '09:10' in events.first.inner_text()
   assert not page.locator('.email-change').count()
-  assert page.locator(request).evaluate('e=>e===document.activeElement')
+  assert page.locator(request).evaluate('e=>e===document.activeElement && e.nextElementSibling.getBoundingClientRect().bottom<=innerHeight')
   focus_visible()
   promise=page.locator('a[href="#thread/maya/email/pilot-promise"]')
   assert 'To Maya Chen' in promise.inner_text()
