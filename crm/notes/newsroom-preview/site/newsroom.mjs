@@ -562,12 +562,19 @@ function activity(coverage = briefingCoverage(stories)) {
 function contactEmail({task, message}) {
   const title = labelFor(task)
   const citation = emailSource(task, message)
-  // A contact can send messages to different threads in the same minute.
-  if (citation.matches('a')) citation.setAttribute('aria-label', citation.textContent + ' · ' + title)
   const status = el('b', task.due && !completed.has(task.id) ? 'due' : 'tag', state(task))
-  return el('article', 'contact-email', el('h3', '', title),
+  const item = el('article', 'contact-email', el('h3', '', title),
     el('div', 'line', status, citation),
     el('blockquote', '', '“' + message[2] + '”'))
+  // Only a uniquely identified email can own a note. Never substitute the selected task.
+  if (citation.matches('a')) {
+    const description = citation.textContent + ' · ' + title
+    citation.setAttribute('aria-label', description)
+    item.append(emailNoteButton(task, message[3], description))
+  } else {
+    citation.append(' · Private note unavailable')
+  }
+  return item
 }
 
 function contactHistory(selected, related) {

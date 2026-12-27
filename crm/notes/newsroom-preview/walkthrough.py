@@ -132,7 +132,7 @@ with sync_playwright() as pw:
   tab_to('.contact-email a[href$="/pilot-promise"]')
   follow_source('maya/email/pilot-promise','two possible dates')
   assert only.is_checked() and page.locator('.contact-email').count()==2
-  page.keyboard.press('Shift+Tab');page.keyboard.press('Shift+Tab')
+  for _ in range(3): page.keyboard.press('Shift+Tab')
   assert only.evaluate('e=>e===document.activeElement')
   page.keyboard.press('Space');check();focus_visible()
   assert not only.is_checked() and page.locator('.contact-email').count()==3
@@ -842,7 +842,9 @@ with sync_playwright() as pw:
    location.hash='contact/maya'
   }""");check()
   assert 'Email link unavailable' in page.inner_text('main')
-  assert page.locator('.contact-email small').count()==2
+  assert page.locator('.contact-email .line small').count()==2
+  assert page.locator('.contact-email .email-note').count()==3
+  assert not page.locator('.contact-email:has(.line small) button').count()
   assert page.locator('main .email-link').all_text_contents()==['Email from Maya · 16 Dec, 09:10', 'Email from Maya · 16 Dec, 08:50', 'Email to Maya Chen · 15 Dec, 16:20']
   follow_source('maya/email/pilot-promise','two possible dates')
   assert page.locator('main .note a').first.get_attribute('href')=='#thread/maya'
@@ -1163,6 +1165,32 @@ with sync_playwright() as pw:
    assert citation.get_attribute('href')=='#thread/'+route+'/email/agenda-request'
    follow_source(route+'/email/agenda-request',words)
   assert page.locator('main .note a').first.get_attribute('href')=='#thread/maya-agenda'
+  # Same sender, minute and email ID on two different tasks. Keep notes separate.
+  pilot_note=page.get_by_role('button',name='Private note on this email · Email from Maya · 16 Dec, 08:50 · Offer two pilot dates',exact=True)
+  workshop_note=page.get_by_role('button',name='Private note on this email · Email from Maya · 16 Dec, 08:50 · Share the workshop agenda',exact=True)
+  pilot_note.focus()
+  # The visible name changes after a draft or save, so keep a stable locator.
+  control=page.locator('.contact-email:has(a[href="#thread/maya/email/agenda-request"]) .email-note')
+  open_panel(control)
+  assert page.inner_text('#context q')=='Pilot clarification'
+  field.fill('Check pilot timing')
+  close_panel(control)
+  assert control.inner_text()=='Resume private note'
+  open_panel(workshop_note)
+  assert not field.input_value() and 'workshop agenda' in page.inner_text('#context q')
+  close_panel(workshop_note)
+  only.press('Space');check()
+  assert not control.count() and workshop_note.is_visible()
+  only.press('Space');check()
+  open_panel(control)
+  assert field.input_value()=='Check pilot timing'
+  close_panel(control,True)
+  assert control.locator('small').inner_text()=='1 note saved in this tab'
+  assert 'Check pilot timing' not in page.inner_text('main')
+  assert not workshop_note.locator('small').count()
+  open_panel(control)
+  assert earlier.all_text_contents()==['Check pilot timing']
+  close_panel(control)
   # Notes started from a whole thread follow the email ID across entry points.
   page.reload();check()
   page.evaluate("location.hash='thread/maya'");check()

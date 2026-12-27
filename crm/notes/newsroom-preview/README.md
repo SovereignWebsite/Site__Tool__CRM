@@ -197,6 +197,12 @@ On Maya’s pilot contact, find **Recent activity** and check **Only this thread
 
 On Maya’s workshop contact the same filter shows one email. The earlier noon reply stays available above the history. Filtering changes neither the selected task nor its private note. A contact with just one thread has no checkbox.
 
+### Annotate an email from a contact
+
+Open Maya’s pilot contact. Under **Recent activity**, choose **Private note on this email** below the workshop request. Check the quoted email and workshop title. Type a note and press Escape. Turn **Only this thread** on and off. Resume the workshop note and choose **Save in demo**. The count appears only under that email. Reopen it to check the saved words and original source under **Notes on this task**.
+
+The same note is available in the workshop thread. The pilot task stays selected on the contact. If the email ID is missing or repeated within its thread, the quote stays visible and both the link and note action are unavailable. Notes stay in this tab until reload.
+
 ### Compare an earlier correction
 
 In a fresh pilot draft, type a reply and press Shift+Tab twice. Activate **Simulate earlier correction**. The latest board pack request stays the same. Compare **Current version** (one possible date) with **Previous version** (two). Open **Full conversation** for context. Choose **I reviewed the thread** to return to your draft with your words intact.
