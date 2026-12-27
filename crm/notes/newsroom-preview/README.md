@@ -195,13 +195,19 @@ Messages from the same sender in the same minute show their position in that min
 
 On Maya’s pilot contact, find **Recent activity** and check **Only this thread**. Two of three emails remain. Open the promise from 15 December and go Back. The filter stays checked and the citation regains focus. Clear the checkbox to bring back the workshop request.
 
-On Maya’s workshop contact the same filter shows one email. The earlier noon reply stays available above the history. Filtering changes neither the selected task nor its private note. A contact with just one thread has no checkbox.
+On Maya’s workshop contact the same filter shows one email. The earlier noon reply stays available above the history. Filtering changes neither the selected task nor its private note. A contact with one thread has no thread selector.
 
 ### Annotate an email from a contact
 
 Open Maya’s pilot contact. Under **Recent activity**, choose **Private note on this email** below the workshop request. Check the quoted email and workshop title. Type a note and press Escape. Turn **Only this thread** on and off. Resume the workshop note and choose **Save in demo**. The count appears only under that email. Reopen it to check the saved words and original source under **Notes on this task**.
 
 The same note is available in the workshop thread. The pilot task stays selected on the contact. If the email ID is missing or repeated within its thread, the quote stays visible and both the link and note action are unavailable. Notes stay in this tab until reload.
+
+### Find emails with saved notes
+
+After saving a note on the workshop request, check **With saved notes** in Maya’s Recent activity. One of three emails remains. Open the dated source and go Back. The filter stays checked and focus returns to the citation. On the pilot contact, add **Only this thread**. No emails match both filters. Clear the thread filter to recover the workshop email.
+
+The option appears when there are multiple emails and at least one identifiable email has a saved note. Several notes on the same email count once. Unfinished drafts and task notes do not qualify. The list shows counts and keeps note text in the private panel.
 
 ### Compare an earlier correction
 

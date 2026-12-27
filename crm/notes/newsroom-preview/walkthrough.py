@@ -1191,6 +1191,23 @@ with sync_playwright() as pw:
   open_panel(control)
   assert earlier.all_text_contents()==['Check pilot timing']
   close_panel(control)
+  # A saved email on a different thread can share both its timestamp and ID.
+  noted=page.get_by_role('checkbox',name='With saved notes',exact=True)
+  only.focus()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert noted.evaluate('e=>e===document.activeElement')
+  page.keyboard.press('Space');check()
+  assert page.inner_text('#contact-count')=='1 of 5 emails'
+  assert control.is_visible() and not workshop_note.count()
+  follow_source('maya/email/agenda-request','Pilot clarification')
+  assert noted.is_checked() and control.is_visible()
+  only.press('Space');check()
+  assert not page.locator('.contact-email').count()
+  assert 'Clear “Only this thread”' in page.inner_text('#contact-count')
+  only.press('Space');check()
+  assert control.is_visible() and 'Check pilot timing' not in page.inner_text('main')
+  noted.press('Space');check()
+  assert workshop_note.is_visible() and page.locator('.contact-email').count()==5
   # Notes started from a whole thread follow the email ID across entry points.
   page.reload();check()
   page.evaluate("location.hash='thread/maya'");check()

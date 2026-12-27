@@ -320,9 +320,12 @@ matchMedia('(min-width:760px)').addEventListener('change', () => {
   const current = document.activeElement
   if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
-function emailNoteButton(task, id, description) {
+function emailNoteButton(task, id, description, onSaved) {
   const note = button('', () => {
-    showPanel(task, id, refresh)
+    showPanel(task, id, saved => {
+      refresh()
+      if (saved) onSaved?.()
+    })
     // A new count can make the button taller while the dialog has focus.
     if (panel.open) panel.addEventListener('close', () => {
       if (document.activeElement === note) note.scrollIntoView({block:'nearest'})
@@ -559,7 +562,7 @@ function activity(coverage = briefingCoverage(stories)) {
       el('strong', '', 'Open the selected email outside this search'), citation))
   }
 }
-function contactEmail({task, message}) {
+function contactEmail({task, message}, onSaved) {
   const title = labelFor(task)
   const citation = emailSource(task, message)
   const status = el('b', task.due && !completed.has(task.id) ? 'due' : 'tag', state(task))
@@ -570,7 +573,7 @@ function contactEmail({task, message}) {
   if (citation.matches('a')) {
     const description = citation.textContent + ' · ' + title
     citation.setAttribute('aria-label', description)
-    item.append(emailNoteButton(task, message[3], description))
+    item.append(emailNoteButton(task, message[3], description, onSaved))
   } else {
     citation.append(' · Private note unavailable')
   }
@@ -580,29 +583,54 @@ function contactEmail({task, message}) {
 function contactHistory(selected, related) {
   const historyHeading = heading('Recent activity')
   const events = emailHistory(related)
-  if (related.length === 1) return [historyHeading, ...events.map(contactEmail)]
+  if (events.length < 2) return [historyHeading, ...events.map(event => contactEmail(event))]
 
+  const multiple = related.length > 1
   const only = el('input', '')
   only.type = 'checkbox'
-  only.checked = Boolean(history.state?.contactOnly)
-  const title = el('small', '', labelFor(selected))
+  only.checked = multiple && Boolean(history.state?.contactOnly)
+  const name = el('span', '', labelFor(selected))
+  name.id = 'contact-filter-name'
+  const title = el('small', '', 'Selected thread · ', name)
   title.id = 'contact-filter-title'
-  only.setAttribute('aria-describedby', title.id)
+  only.setAttribute('aria-describedby', name.id)
   const filter = el('label', 'contact-filter', only, 'Only this thread')
+  const noted = el('input', '')
+  noted.type = 'checkbox'
+  const notesFilter = el('label', 'contact-filter', noted, 'With saved notes')
   const count = el('output', 'notice')
   count.id = 'contact-count'
+  const controls = el('div', 'line contact-scope', ...(multiple ? [filter] : []), count)
   const list = el('div', '')
-  function update() {
-    const shown = only.checked ? events.filter(event => event.task === selected) : events
-    list.replaceChildren(...shown.map(contactEmail))
-    count.textContent = shown.length + ' of ' + events.length + ' emails'
+
+  function hasNote({task, message}) {
+    const id = message[3]
+    return resolveEmail(task, id) === message &&
+      taskNotes.get(task.id)?.saved.some(note => note.emailId === id)
   }
-  only.onchange = () => {
-    history.replaceState({ ...history.state, contactOnly: only.checked }, '')
+  count.hidden = !multiple
+  // Reveal the filter on first save without replacing the button that regains focus.
+  function offerNotes() {
+    count.hidden = false
+    if (!notesFilter.parentNode) count.before(notesFilter)
+  }
+  if (events.some(hasNote)) {
+    offerNotes()
+    noted.checked = Boolean(history.state?.contactNoted)
+  }
+  function update() {
+    const shown = events.filter(event => (!only.checked || event.task === selected) &&
+      (!noted.checked || hasNote(event)))
+    list.replaceChildren(...shown.map(event => contactEmail(event, offerNotes)))
+    count.textContent = shown.length + ' of ' + events.length + ' emails'
+    if (!shown.length) count.append('. Clear “Only this thread” to see notes on other threads.')
+  }
+  only.onchange = noted.onchange = () => {
+    history.replaceState({ ...history.state, contactOnly: only.checked, contactNoted: noted.checked }, '')
     update()
   }
   update()
-  return [historyHeading, el('div', 'line contact-scope', filter, count), title, list]
+  return [historyHeading, ...(multiple ? [title] : []), controls, list]
 }
 
 function contact(s, group) {
@@ -1111,7 +1139,7 @@ function showPanel(task, emailId, onFinish) {
     }
     store.set(key, entry)
     if (!task) updateFeedbackState()
-    onFinish?.()
+    onFinish?.(Boolean(saved))
     if (saved) {
       announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.',
         { inline: Boolean(onFinish) })
