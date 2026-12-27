@@ -386,8 +386,29 @@ function emailHistory(tasks) {
 const activityVisits = new Map()
 // Capture the citation as displayed, even if the data changes before the click.
 const activitySources = new WeakMap()
-function activity() {
-  main.append(el('h1','','Activity'), el('p','intro','Email history · London time'))
+function activity(coverage = briefingCoverage(stories)) {
+  main.append(el('h1','','Activity'))
+  if (coverage.kind !== 'ready') {
+    const { loaded, total } = coverage
+    const title = heading(total ? 'Email history incomplete' : 'No threads found')
+    title.id = 'activity-status'
+    const detail = p(total
+      ? loaded + ' of ' + total + ' threads verified. Search results may be missing.'
+      : 'The thread list came back empty. We cannot check your email history.')
+    detail.id = 'activity-detail'
+    const retry = button('Retry Activity', () => {
+      render()
+      // Keep the restored citation focused when returning from a thread.
+      if (document.activeElement === main) $('#email-search')?.focus()
+    }, 'primary')
+    const notice = el('section', 'note activity-return', title, detail, retry)
+    notice.tabIndex = -1
+    notice.setAttribute('aria-labelledby', title.id)
+    notice.setAttribute('aria-describedby', detail.id)
+    main.append(notice)
+    return
+  }
+  main.append(el('p','intro','Email history · London time'))
   const search = el('input', '')
   search.type = 'search'
   search.id = 'email-search'
@@ -420,7 +441,13 @@ function activity() {
     }
     options.append(el('label', '', radio, name))
   }
-  main.append(el('div', 'email-search', label, search, clear), options, count, results)
+  const simulate = records => render(undefined, briefingCoverage(records))
+  main.append(el('div', 'email-search', label, search, clear), options, count, results,
+    el('details', 'demo-checks', el('summary', '', 'Try an Activity refresh'),
+      p('Simulate a failed or empty read. Retry to recover your search.'),
+      actions(button('One thread missing', () => simulate(stories.map((s, i) => i ? s : null))),
+        button('All reads failed', () => simulate(stories.map(() => null))),
+        button('Empty list', () => simulate([])))))
   const events = emailHistory(stories)
   const rows = []
   let outside
@@ -795,19 +822,19 @@ function updateFeedbackState() {
   state.hidden = !labels.length
 }
 
-function render(notice, peopleCoverage) {
+function render(notice, coverage) {
   updateFeedbackState()
   let [page, id, group, emailId] = location.hash.slice(1).split('/')
   // In People the second route segment is a filter, not a task ID.
   const s = id && ['contact', 'thread', 'draft'].includes(page) && resolveTask(stories, id)
   main.replaceChildren()
-  if (page === 'people') people(id, group || history.state?.person, peopleCoverage)
+  if (page === 'people') people(id, group || history.state?.person, coverage)
   else if (page === 'contact' && s) contact(s, group)
   else if (page === 'thread' && s) thread(s, group === 'email' ? emailId || '' : undefined)
   else if (page === 'draft' && s) inspectDraft(s, notice)
   else if (['draft','thread','contact'].includes(page)) main.append(el('h1','','Record unavailable'), link('Briefing','briefing'))
   else if (page === 'threads') threads()
-  else if (page === 'activity') activity()
+  else if (page === 'activity') activity(coverage)
   else { page = 'briefing'; briefing() }
   const section = ({contact:'people', thread:'threads', draft:'threads'})[page] || page
   for (const a of document.querySelectorAll('nav a')) {
@@ -815,7 +842,7 @@ function render(notice, peopleCoverage) {
     else a.removeAttribute('aria-current')
   }
   document.title = $('h1').textContent + ' | SGit CRM demo'
-  const returned = main.querySelector('.person-return')
+  const returned = main.querySelector('.person-return, .activity-return')
   if (returned) {
     returned.focus()
     returned.scrollIntoView({block:'nearest'})

@@ -176,11 +176,11 @@ dialog .notice { margin:0 }
 .commitment-result p { margin:0 0 6px; font-size:14px }
 .next-reply { display:block; min-height:44px; padding:8px 0; scroll-margin:10px }
 
-.person-return { margin-bottom:18px; scroll-margin:10px }
+.person-return,.activity-return { margin-bottom:18px; scroll-margin:10px }
 .person-return .actions { gap:8px 16px }
-.person-return h2 { font-size:26px; margin:0 }
+.person-return h2,.activity-return h2 { font-size:26px; margin:0 }
 .person-return a { display:inline-block; min-height:44px; padding:10px 0 }
-.person-return:focus { outline:3px solid #2363ac; outline-offset:3px }
+.person-return:focus,.activity-return:focus { outline:3px solid #2363ac; outline-offset:3px }
 
 .contact-next { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 16px; border-top:var(--rule); padding:12px 0; scroll-margin:8px; text-decoration:none }
 .contact-next span { font:bold 21px/1.25 Georgia,serif; text-decoration:underline }

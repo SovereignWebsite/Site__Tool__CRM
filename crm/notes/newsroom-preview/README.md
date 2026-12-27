@@ -51,6 +51,12 @@ Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 
 
 Each word must match the same email’s date, direction, contact, company, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
 
+### Recover an Activity search
+
+Choose **Sent** and search for **Maya dates**. Below the result, open **Try an Activity refresh**. Choose **One thread missing**. Activity reports how many threads it could verify and withholds results. Tab to **Retry Activity** and press Enter. The same search and direction return with the original email.
+
+Repeat with **All reads failed** and **Empty list**. Neither result should suggest changing your search. A complete history with no matches still offers search advice. The demo checks the current in-memory threads on retry. If a read fails on the way back from a citation, recovery also restores focus to that email when available.
+
 ### Check who replies next
 
 Tab through **Activity**. Each email link includes the current task status in its accessible description. Look below the title for your deadline, the person you are waiting on or the reason to check before replying.

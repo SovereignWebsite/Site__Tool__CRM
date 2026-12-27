@@ -611,6 +611,44 @@ with sync_playwright() as pw:
   assert not page.locator('.email-change').count()
   page.reload();check()
   assert not search.input_value() and not page.locator('.email-change').count()
+  # A failed read on Back must not become an empty search or lose the citation.
+  search.fill('  Maya dates  ')
+  page.locator('input[value=sent]').check();check()
+  selected_email=page.locator('.event-link[href="#thread/maya/email/pilot-promise"]')
+  selected_email.press('Enter');check()
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   window.heldThread=stories[0]
+   stories[0]=null
+  }""")
+  page.go_back();check()
+  assert '5 of 6' in page.inner_text('#activity-detail')
+  assert not search.count() and not events.count()
+  retry=page.get_by_role('button',name='Retry Activity',exact=True)
+  retry.press('Enter');check()
+  assert page.locator('.activity-return').evaluate('e=>e===document.activeElement')
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0]=window.heldThread
+   delete window.heldThread
+  }""")
+  page.keyboard.press('Tab');check();focus_visible()
+  page.keyboard.press('Enter');check();focus_visible()
+  assert selected_email.evaluate('e=>e===document.activeElement')
+  assert search.input_value()=='  Maya dates  ' and page.locator('input[value=sent]').is_checked()
+  search.fill('Maya dates');check()
+  for fault,detail in [('One thread missing','5 of 6'),('All reads failed','0 of 6'),('Empty list','came back empty')]:
+   page.locator('.demo-checks summary').press('Enter');check()
+   page.get_by_role('button',name=fault,exact=True).press('Enter');check()
+   assert detail in page.inner_text('#activity-detail')
+   assert not page.locator('#email-count,.event').count()
+   page.keyboard.press('Tab');check();focus_visible()
+   assert retry.evaluate('e=>e===document.activeElement')
+   page.keyboard.press('Enter');check();focus_visible()
+   assert search.evaluate('e=>e===document.activeElement')
+   assert search.input_value()=='Maya dates' and page.locator('input[value=sent]').is_checked()
+   assert events.count()==1
+  page.reload();check()
   # Search words alone can match both directions, even in one thread.
   search.fill('To Maya Chen');check()
   assert events.count()==2
