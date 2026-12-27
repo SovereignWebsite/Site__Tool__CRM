@@ -492,6 +492,18 @@ with sync_playwright() as pw:
   # Match terms within a single message and return to the exact citation.
   search=page.get_by_role('searchbox',name='Find an email')
   tab_to('#email-search')
+  # A company can have several threads. Keep matches within one email.
+  search.fill('Northstar Labs');check()
+  assert events.count()==3 and all('Northstar Labs' in t for t in events.all_inner_texts())
+  search.fill('  PACK northSTAR ');check()
+  assert events.count()==1
+  tab_to(request);page.keyboard.press('Enter');check()
+  assert 'board pack' in page.inner_text('article.email-target')
+  page.go_back();check();focus_visible()
+  assert events.first.evaluate('el=>el===document.activeElement')
+  assert search.input_value()=='  PACK northSTAR '
+  search.fill('Northstar shorten');check()
+  assert events.count()==0
   # A corrected promise can still match words from the thread title.
   search.fill('two possible dates');check()
   tab_to('.event-link');page.keyboard.press('Enter');check()
@@ -1072,5 +1084,16 @@ with sync_playwright() as pw:
   open_panel(feedback)
   assert not toggle.count() and not earlier.count()
   close_panel(feedback)
+  # Names can coincide across companies. Search only the record's own company.
+  page.reload();check()
+  page.evaluate('''async () => {
+   const { stories } = await import('./newsroom-model.mjs')
+   stories.find(t=>t.id==='leo').name='Maya Chen'
+   location.hash='activity'
+  }''')
+  page.get_by_role('searchbox',name='Find an email').fill('Maya Fieldwork');check()
+  matches=page.locator('.event-link')
+  assert matches.count()==2
+  assert all('Fieldwork' in t and 'Northstar' not in t for t in matches.all_inner_texts())
   print(width,'pass')
   page.close()

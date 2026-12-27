@@ -37,7 +37,13 @@ Open **Review email →**. Back returns to the same link until you explicitly ma
 
 Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 pilot request matches. Open it and go back. The search and focus stay on that request. If the source changes and drops out of the results, focus returns to the search field with an explanation. Press Escape or **Clear search** to restore the timeline.
 
-Each word must match the same email’s date, direction and contact, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
+Each word must match the same email’s date, direction, contact, company, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
+
+### Find an email by company
+
+Search **Activity** for **Northstar Labs**. Three messages cover two threads. Choose **Received** and add **pack** to narrow the list to Maya’s board pack request. Open the request and go Back to return to the same result with the company search intact.
+
+The company below the contact name comes from the demo contact record. It helps identify the person and stays separate from the quoted email.
 
 ### Reopen a message that left the search
 

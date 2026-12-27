@@ -131,6 +131,7 @@ dialog .notice { margin:0 }
 .event-link { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:baseline; align-content:center; min-height:44px; scroll-margin:8px; text-decoration:none }
 .event-link span:first-child { color:#47524f; font-size:14px; font-variant-numeric:tabular-nums }
 .event-link strong { color:#191918 }
+.event-link strong small { display:block; font-weight:400 }
 .event-link span:last-child { font: bold 22px/1.25 Georgia,serif; text-decoration:underline }
 .event blockquote { grid-column:3; margin:4px 0 10px; font-size:1.2rem; white-space:pre-wrap }
 .event small { grid-column:3 }

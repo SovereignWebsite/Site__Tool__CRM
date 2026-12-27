@@ -375,7 +375,7 @@ function activity() {
   const saved = activityVisits.get(visit)
   search.value = saved?.query ?? ''
   let direction = saved?.direction ?? 'all'
-  search.placeholder = 'Name, thread, date or email text'
+  search.placeholder = 'Name, company, date or words'
   const label = el('label', '', 'Find an email')
   label.htmlFor = search.id
   const count = el('output', 'notice')
@@ -412,7 +412,10 @@ function activity() {
       other.message[1] === who && other.message[3] !== id)
     const title = labelFor(task) + (source && sameMinute ? ' · ' + id : '')
     const headline = source ? link('', route + '/email/' + id, 'event-link') : el('div','event-link')
-    headline.append(el('span','',date), el('strong','',address), el('span','',title))
+    const contact = el('strong', '', address)
+    const company = task.company?.trim()
+    if (company) contact.append(el('small', '', company))
+    headline.append(el('span','',date), contact, el('span','',title))
     const next = task.group === 'mine' && !completed.has(task.id) ? 'Your reply · ' : ''
     const info = el('small','',next + state(task) + (source ? '' : ' · Email link unavailable'))
     const quote = el('blockquote','', '“' + words + '”')
@@ -436,7 +439,7 @@ function activity() {
     }
     rows.push({
       direction: who === 'You' ? 'sent' : 'received',
-      text: [date, address, title, words].join(' ').normalize('NFC').toLowerCase(),
+      text: [date, address, company, title, words].join(' ').normalize('NFC').toLowerCase(),
       article
     })
   }
