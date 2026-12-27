@@ -760,7 +760,22 @@ function thread(s, emailId) {
     el('div','grid',el('section','',heading('The conversation'),
       ...evidence(s, emailId, { inlineNotes: emailId === undefined })),side))
 }
+function feedbackPage() {
+  return location.hash || '#briefing'
+}
+
+function updateFeedbackState() {
+  const entry = productFeedback.get(feedbackPage())
+  const state = $('#feedback-state')
+  const labels = []
+  if (entry?.drafts.get(undefined)?.words.trim()) labels.push('Draft')
+  if (entry?.saved.length) labels.push(entry.saved.length + ' saved')
+  state.textContent = labels.join(' · ')
+  state.hidden = !labels.length
+}
+
 function render(notice) {
+  updateFeedbackState()
   let [page, id, group, emailId] = location.hash.slice(1).split('/')
   const s = id && resolveTask(stories, id)
   main.replaceChildren()
@@ -856,7 +871,7 @@ function showPanel(task, emailId, onFinish) {
   if (task && !message) return announce('Email unavailable. Reopen the thread to check the source.')
   // The local lookup key stays outside the product feedback entry.
   const store = task ? taskNotes : productFeedback
-  const key = task ? task.id : location.hash || '#briefing'
+  const key = task ? task.id : feedbackPage()
   // One history per task. A note started on a citation stays with that email.
   const entry = store.get(key) || { saved: [], drafts: new Map() }
   const field = panel.querySelector('textarea')
@@ -1010,6 +1025,7 @@ function showPanel(task, emailId, onFinish) {
       entry.drafts.delete(emailId)
     }
     store.set(key, entry)
+    if (!task) updateFeedbackState()
     onFinish?.()
     if (saved) {
       announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.',

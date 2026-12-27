@@ -211,6 +211,8 @@ with sync_playwright() as pw:
   words='  Agenda only\nSecond line  '
   field.fill(words)
   close_panel(private)
+  state=page.locator('#feedback-state')
+  assert state.is_hidden()
   open_panel(feedback)
   assert 'Public' in page.inner_text('#destination') and 'Maya' not in page.inner_text('dialog')
   assert field.input_value()=='' and not earlier.count()
@@ -237,6 +239,12 @@ with sync_playwright() as pw:
   assert not page.locator('#review-text *').count()
   assert all(s not in page.inner_text('dialog') for s in ('Maya','maya-agenda','08:50','Agenda only'))
   close_panel(feedback)
+  expect(feedback).to_have_accessible_name('Product feedback Draft')
+  original=page.url
+  page.evaluate("location.hash='activity'");check()
+  assert state.is_hidden() and not state.text_content()
+  page.go_back();check()
+  assert page.url==original and state.inner_text()=='Draft'
   open_panel(feedback)
   assert field.input_value()==public and not earlier.count()
   assert page.locator('dialog select').input_value()=='Page design'
@@ -260,6 +268,7 @@ with sync_playwright() as pw:
   assert not earlier.count() and page.evaluate('document.activeElement.id')=='panel'
   confirm_feedback()
   assert feedback.evaluate('e=>e===document.activeElement')
+  expect(feedback).to_have_accessible_name('Product feedback 1 saved')
   open_panel(feedback)
   assert earlier.all_text_contents()==['Move the heading up']
   assert page.inner_text('#earlier strong')=='Page design'
@@ -268,6 +277,10 @@ with sync_playwright() as pw:
   assert saved.inner_text()=='Check saved feedback (1)'
   draft='  Still editing\nLine two  '
   field.fill(draft)
+  close_panel(feedback)
+  expect(feedback).to_have_accessible_name('Product feedback Draft · 1 saved')
+  open_panel(feedback)
+  assert field.input_value()==draft
   tab_to('#check-feedback');page.keyboard.press('Enter');check();focus_visible()
   receipt=page.locator('.feedback-entry')
   assert receipt.evaluate('e=>e===document.activeElement')
@@ -284,6 +297,7 @@ with sync_playwright() as pw:
   assert not page.locator('#review').is_visible() and earlier.count()==1
   field.fill('')
   close_panel(feedback)
+  assert state.inner_text()=='1 saved'
   open_panel(private)
   assert field.input_value()==words and not earlier.count()
   assert not saved.is_visible() and not receipt.count()

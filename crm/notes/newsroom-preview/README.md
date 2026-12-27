@@ -27,6 +27,12 @@ The review is a manual privacy check. It does not detect or remove personal info
 
 The vault labels illustrate intended destinations. This preview keeps private notes by task and product feedback by page in separate in-memory lists. Nothing is sent or written to a vault.
 
+### Find unfinished feedback
+
+Close **Product feedback** with a draft. The button now says **Draft** on this page. Visit Activity and return. Open the draft, review it and choose **Confirm in demo**. The button now shows **1 saved**. Start another draft and press Escape to see **Draft · 1 saved**. Clear the draft and close to keep just the saved count.
+
+The indicator never includes your words or counts private notes. It describes this tab only and clears on reload.
+
 ### Verify saved feedback
 
 Confirm feedback in the demo and reopen **Product feedback** on the same page. Start another draft. Choose **Check saved feedback** to focus the newest entry. Check its category, exact wording and local save status. Tab through older entries and choose **Return to editor**. The unfinished draft and category should still be there. Escape returns to the feedback button.
