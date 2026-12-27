@@ -1070,7 +1070,7 @@ with sync_playwright() as pw:
   # Threads follows deadline order and restores focus by task after a move.
   page.reload();check()
   page.locator('nav a[href="#threads"]').press('Enter');check()
-  pending=page.locator('.thread-queue > .rowlink')
+  pending=page.locator('.thread-queue > ol .rowlink')
   assert pending.evaluate_all('rows=>rows.map(a=>a.hash)')==[
    '#thread/maya','#thread/leo','#thread/maya-agenda','#thread/nina']
   assert '3 people' in page.locator('.thread-queue > p').inner_text()
@@ -1102,6 +1102,25 @@ with sync_playwright() as pw:
   assert 'Latest email · 12 Dec, 11:30 · Read' in sam.inner_text()
   assert '16 Dec, 08:56 · Unread' in page.locator('aside a[href="#thread/asha"]').inner_text()
   assert pending.count()==4
+  # Check both sides of a promise without changing read or completion state.
+  deadlines=page.locator('.thread-queue details')
+  assert deadlines.count()==4 and not page.locator('.thread-queue details[open]').count()
+  for i,words in [(0,'board pack'),(1,'by 14:00')]:
+   pending.nth(i).focus()
+   page.keyboard.press('Tab');check();focus_visible()
+   assert deadlines.nth(i).locator('summary').evaluate('e=>e===document.activeElement')
+   page.keyboard.press('Space');check()
+   assert words in deadlines.nth(i).locator('blockquote').inner_text()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#thread/leo/email/scope-promise'
+  follow_source('leo/email/scope-promise','by 14:00')
+  assert page.locator('.thread-queue details[open]').count()==2
+  assert pending.count()==4 and 'Unread' in pending.nth(1).inner_text()
+  page.keyboard.press('Enter');check()
+  done.press('Space');check()
+  page.go_back();check();focus_visible()
+  assert page.locator('.completed a[href="#thread/leo"]').evaluate('a=>a===document.activeElement')
+  assert pending.count()==3 and deadlines.first.locator('blockquote').is_visible()
   # An opened suggestion is not an edit. Returning to a draft keeps the exact task.
   page.reload();check()
   thread=page.locator('main a[href="#thread/maya"]')

@@ -185,7 +185,7 @@ function appendDraftWarning(container, task) {
   container.append(el('div', 'draft-warning', el('strong', 'due', 'Email changed since you drafted'), review))
 }
 
-function laterReply(task) {
+function deadlineItem(task, showDraftWarning) {
   const summary = el('summary', '', 'Why it’s due')
   summary.setAttribute('aria-label', 'Why it’s due · ' + task.name + ' · ' + labelFor(task))
   const details = el('details', 'deadline-evidence', summary, p(task.why),
@@ -194,7 +194,7 @@ function laterReply(task) {
   details.dataset.task = task.id
   details.open = history.state?.expandedDeadlines?.includes(task.id) ?? false
   const item = el('li', '', row(task))
-  appendDraftWarning(item, task)
+  if (showDraftWarning) appendDraftWarning(item, task)
   item.append(details)
   return item
 }
@@ -218,7 +218,7 @@ function readyBriefing() {
     actions(link('Review thread →', 'thread/' + lead.id, 'primary'), readButton(lead),
       noteButton(lead)))
   appendDraftWarning(centre, lead)
-  if (rest.length) centre.append(heading('Also due today'), el('ol', 'later-replies', ...rest.map(laterReply)))
+  if (rest.length) centre.append(heading('Also due today'), el('ol', 'later-replies', ...rest.map(task => deadlineItem(task, true))))
   appendCompleted(centre)
   const side = el('aside','', heading('What changed'))
   side.append(...stories.filter(s => s.group === 'check').map(briefingUpdate), waitingSection())
@@ -788,8 +788,9 @@ function threads() {
   const due = open()
   const people = contacts(due).length
   const replies = el('section', 'thread-queue', heading('I owe a reply · ' + due.length),
-    p(people ? people + (people === 1 ? ' person' : ' people') + ' · Earliest deadline first' : 'No replies due today.'),
-    ...due.map(s => row(s)))
+    p(people ? people + (people === 1 ? ' person' : ' people') + ' · Earliest deadline first' : 'No replies due today.'))
+  // Edited drafts already have a section above the queue.
+  if (due.length) replies.append(el('ol', 'later-replies', ...due.map(task => deadlineItem(task, false))))
   appendCompleted(replies)
   const side = el('aside', '')
   for (const group of ['waiting', 'check']) {

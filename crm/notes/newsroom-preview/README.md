@@ -241,6 +241,8 @@ Open the workshop email again and choose **Mark complete**. Go Back. Focus follo
 
 Open **Threads**. Four replies to three people appear in deadline order. Maya’s 16:00 workshop comes before Nina’s 17:00 speaker confirmation. **Waiting on them** and **Check first** show the latest email time and read state separately.
 
+Tab from a due thread to **Why it’s due** and press Space. Compare Maya’s request with your 08:14 promise to Leo. Open Leo’s dated email and go Back. Both explanations stay open, focus returns to the citation and checking the evidence leaves the read state and deadline unchanged. If you complete the reply from its email, Back takes you to the same thread under **Completed replies**.
+
 Open the workshop, mark it read and go Back. It stays due. Open it again, choose **Mark complete** and go Back. Focus follows the workshop into **Completed replies**. Reopen it and go Back to return to the same thread at 16:00. Maya’s noon pilot stays independent throughout.
 
 ### Resume an edited reply
