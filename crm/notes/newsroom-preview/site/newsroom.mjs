@@ -570,6 +570,34 @@ function contactEmail({task, message}) {
     el('blockquote', '', '“' + message[2] + '”'))
 }
 
+function contactHistory(selected, related) {
+  const historyHeading = heading('Recent activity')
+  const events = emailHistory(related)
+  if (related.length === 1) return [historyHeading, ...events.map(contactEmail)]
+
+  const only = el('input', '')
+  only.type = 'checkbox'
+  only.checked = Boolean(history.state?.contactOnly)
+  const title = el('small', '', labelFor(selected))
+  title.id = 'contact-filter-title'
+  only.setAttribute('aria-describedby', title.id)
+  const filter = el('label', 'contact-filter', only, 'Only this thread')
+  const count = el('output', 'notice')
+  count.id = 'contact-count'
+  const list = el('div', '')
+  function update() {
+    const shown = only.checked ? events.filter(event => event.task === selected) : events
+    list.replaceChildren(...shown.map(contactEmail))
+    count.textContent = shown.length + ' of ' + events.length + ' emails'
+  }
+  only.onchange = () => {
+    history.replaceState({ ...history.state, contactOnly: only.checked }, '')
+    update()
+  }
+  update()
+  return [historyHeading, el('div', 'line contact-scope', filter, count), title, list]
+}
+
 function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
   const related = stories.filter(task => personId(task) === personId(s))
@@ -591,7 +619,7 @@ function contact(s, group) {
   main.append(
     el('div', 'note line', el('b', '', state(s)), title, review, note),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
-      heading('Recent activity'), ...emailHistory(related).map(contactEmail)),
+      ...contactHistory(s, related)),
     el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
       ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
       ...(others.length ? [heading('Other tasks'), ...others.map(t => row(t))] : []))))

@@ -120,6 +120,23 @@ with sync_playwright() as pw:
    assert page.locator('.note a').get_attribute('href')=='#thread/maya-agenda'
   page.evaluate("location.hash='contact/maya'");check()
   assert not page.locator('.contact-next').count() and 'Due 12:00' in page.inner_text('.note')
+  # Narrow the contact history without changing the selected task or losing a citation.
+  only=page.get_by_role('checkbox',name='Only this thread',exact=True)
+  expect(only).to_have_accessible_description('Offer two pilot dates')
+  assert page.locator('.contact-email').count()==3
+  tab_to('.contact-filter input');focus_visible()
+  page.keyboard.press('Space');check();focus_visible()
+  assert only.is_checked() and page.inner_text('#contact-count')=='2 of 3 emails'
+  assert not page.locator('.contact-email a[href*="agenda"]').count()
+  assert page.locator('.note a').get_attribute('href')=='#thread/maya'
+  tab_to('.contact-email a[href$="/pilot-promise"]')
+  follow_source('maya/email/pilot-promise','two possible dates')
+  assert only.is_checked() and page.locator('.contact-email').count()==2
+  page.keyboard.press('Shift+Tab');page.keyboard.press('Shift+Tab')
+  assert only.evaluate('e=>e===document.activeElement')
+  page.keyboard.press('Space');check();focus_visible()
+  assert not only.is_checked() and page.locator('.contact-email').count()==3
+  assert 'agenda' in page.locator('.contact-email').first.inner_text()
   click('Briefing')
   # Restore the original unread fixture for the independent briefing walkthrough.
   page.reload();check()

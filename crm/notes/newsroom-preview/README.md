@@ -191,6 +191,12 @@ Open Maya Chen’s pilot contact and find **Recent activity**. Her 08:50 worksho
 
 Messages from the same sender in the same minute show their position in that minute. Each link uses the email ID. Missing or repeated IDs leave the quote visible with **Email link unavailable**. Other verified links still work.
 
+### Isolate one thread on a contact
+
+On Maya’s pilot contact, find **Recent activity** and check **Only this thread**. Two of three emails remain. Open the promise from 15 December and go Back. The filter stays checked and the citation regains focus. Clear the checkbox to bring back the workshop request.
+
+On Maya’s workshop contact the same filter shows one email. The earlier noon reply stays available above the history. Filtering changes neither the selected task nor its private note. A contact with just one thread has no checkbox.
+
 ### Compare an earlier correction
 
 In a fresh pilot draft, type a reply and press Shift+Tab twice. Activate **Simulate earlier correction**. The latest board pack request stays the same. Compare **Current version** (one possible date) with **Previous version** (two). Open **Full conversation** for context. Choose **I reviewed the thread** to return to your draft with your words intact.
