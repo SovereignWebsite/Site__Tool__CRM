@@ -326,7 +326,7 @@ function evidence(s, emailId, { inlineNotes = false } = {}) {
   const selected = resolveEmail(s, emailId)
   const entries = s.messages.map((message, index) => {
     const [time, who, words, id] = message
-    const item = el('article','', el('strong','',who), ' · Email · ' + time,
+    const item = el('article','', el('strong','',who), ' · Email · ' + demoDate(time),
       el('blockquote','', '“' + words + '”'))
     if (inlineNotes) {
       // A missing ID must never fall through to a task-level note.
@@ -340,7 +340,7 @@ function evidence(s, emailId, { inlineNotes = false } = {}) {
     if (message === selected) {
       item.className = 'email-target note'
       item.prepend(el('div','tag','Selected email'))
-      item.setAttribute('aria-label', 'Selected email · ' + who + ' · ' + time)
+      item.setAttribute('aria-label', 'Selected email · ' + who + ' · ' + demoDate(time))
       item.lastChild.id = 'email-quote'
       item.setAttribute('aria-describedby', 'email-quote')
       item.tabIndex = -1
@@ -725,10 +725,12 @@ function threads() {
 }
 
 function thread(s, emailId) {
-  const badge = el('b', 'due', state(s))
+  const badge = el('b', 'thread-status', s.group === 'waiting' ? 'Waiting on ' + s.name : state(s))
+  const context = el('div', 'thread-context',
+    el('div', 'line', link(s.name + ' · ' + s.company, 'contact/' + s.id), badge), p(s.why))
   const status = p(state(s))
-  const side = el('aside','',heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
-    status,p(s.why))
+  const side = el('aside', '', heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
+    status, actions(link('Inspect draft', 'draft/' + s.id, 'primary')))
   if (s.group === 'mine') {
     const result = el('div', 'commitment-result')
     result.setAttribute('aria-live', 'polite')
@@ -743,8 +745,9 @@ function thread(s, emailId) {
     }, 'commitment-toggle')
     function update() {
       const done = completed.has(s.id)
-      badge.textContent = status.textContent = state(s)
-      badge.className = done ? 'tag' : 'due'
+      status.textContent = state(s)
+      badge.textContent = done ? 'Completed' : 'Your reply · ' + state(s)
+      badge.className = done ? 'thread-status' : 'due'
       toggle.textContent = done ? 'Reopen' : 'Mark complete'
       if (done) result.replaceChildren(p('Completed in this demo. No email sent.'), nextReply())
       else result.replaceChildren()
@@ -752,12 +755,10 @@ function thread(s, emailId) {
     update()
     side.append(toggle, result)
   }
-  side.append(heading('People'), link(s.name + ' · ' + s.company,'contact/' + s.id))
   main.append(backLink(emailId === undefined ? 'briefing' : 'activity'),el('h1','',labelFor(s)),
-    actions(badge, readButton(s), noteButton(s, emailId)),
+    context, actions(readButton(s), noteButton(s, emailId)),
     el('div','grid',el('section','',heading('The conversation'),
-      ...evidence(s, emailId, { inlineNotes: emailId === undefined }),
-      actions(link('Inspect draft','draft/' + s.id,'primary'))),side))
+      ...evidence(s, emailId, { inlineNotes: emailId === undefined })),side))
 }
 function render(notice) {
   let [page, id, group, emailId] = location.hash.slice(1).split('/')
@@ -835,7 +836,7 @@ function render(notice) {
     email.focus({preventScroll:true})
     email.scrollIntoView({block:'center'})
   } else if (selected) selected.focus()
-  else if (page === 'contact') {
+  else if (page === 'contact' || page === 'thread') {
     main.focus({preventScroll:true})
     main.scrollIntoView({block:'start'})
   } else main.focus()

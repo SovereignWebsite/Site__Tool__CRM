@@ -139,6 +139,11 @@ dialog .notice { margin:0 }
 .email-change small { display:block; margin-top:6px }
 .email-change blockquote { color:#47524f; font-size:1.1rem }
 .email-link { display:inline-block; padding:10px 0; min-height:44px; scroll-margin:8px; font-variant-numeric:tabular-nums }
+.thread-status { font-size:14px; color:#47524f }
+.thread-context { border-top:var(--rule); padding-top:6px }
+.thread-context .line { gap:0 20px }
+.thread-context a { display:inline-block; padding:10px 0; min-height:44px; scroll-margin:8px }
+.thread-context p { max-width:65ch; margin:4px 0 0; font:1.2rem/1.4 Georgia,serif }
 .email-target:focus { outline:3px solid #2363ac; outline-offset:3px }
 .email-note { color:var(--teal); border:0; padding:10px 4px; text-align:left; scroll-margin:10px }
 .email-note span { text-decoration:underline; text-underline-offset:4px }

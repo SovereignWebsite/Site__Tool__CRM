@@ -85,6 +85,21 @@ with sync_playwright() as pw:
   follow_source('maya/email/pilot-request','board pack')
   assert page.locator('a.primary').first.get_attribute('href')=='#thread/maya'
   assert '4 replies due today' in page.inner_text('main')
+  # Establish who acts and why before drafting, even on a short phone.
+  for task,actor,reason in [('sam','Waiting on Sam Reed','reviewing the price'),
+                            ('asha','Check first','No explicit request'),
+                            ('maya','Your reply · Due 12:00','board pack')]:
+   page.evaluate('(s)=>location.hash="thread/"+s',task);check()
+   context=page.locator('.thread-context')
+   assert actor in context.inner_text() and reason in context.inner_text()
+   assert context.evaluate('e=>e.getBoundingClientRect().top>=0 && e.getBoundingClientRect().bottom<=innerHeight')
+   assert context.locator('a').get_attribute('href')=='#contact/'+task
+   assert page.locator('.commitment-toggle').count()==int(task=='maya')
+  assert '15 Dec, 16:20' in page.inner_text('section') and '16 Dec, 08:42' in page.inner_text('section')
+  tab_to('.thread-context a');page.keyboard.press('Enter');check()
+  assert page.inner_text('h1')=='Maya Chen'
+  page.go_back();check();focus_visible()
+  assert page.evaluate('document.activeElement.matches(".thread-context a")')
   # A contact can have an earlier reply than the thread we came from.
   page.evaluate("location.hash='thread/maya-agenda'");check()
   page.get_by_text('Maya Chen · Northstar Labs',exact=True).press('Enter');check()
@@ -756,12 +771,14 @@ with sync_playwright() as pw:
   focus_visible()
   assert 'No email sent' in page.inner_text('.commitment-result')
   assert 'tomorrow' in email.inner_text()
+  assert page.inner_text('.thread-context b')=='Completed'
   assert 'Mark as read' in page.inner_text('main')
   page.keyboard.press('Space');check()
   assert done.evaluate('el=>el===document.activeElement')
   focus_visible()
   assert not page.locator('.next-reply').count()
   assert 'Due 12:00' in page.inner_text('aside')
+  assert page.inner_text('.thread-context b')=='Your reply · Due 12:00'
   # Clear the queue, review a separate update, then reopen a commitment.
   click('Briefing')
   page.reload();check()

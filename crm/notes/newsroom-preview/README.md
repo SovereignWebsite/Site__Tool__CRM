@@ -151,6 +151,12 @@ In People, select Leo Ortiz. Switch to **All people** and back to **I owe a repl
 
 Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.
 
+### Check the commitment before drafting
+
+Open **Offer two pilot dates**. The heading names the task. Just below it, check the contact, your noon deadline and why the board pack matters. The contact link opens Maya’s record. Back returns to that same link. Each email shows its December date so yesterday’s promise and today’s request can be compared directly.
+
+Choose **Mark complete** and check the heading area again. It should say **Completed**. Reopen to restore the deadline. In **Pricing approval**, Sam is the next actor. The signed agreement asks you to check first. Neither is a confirmed reply from you.
+
 ### Find the next reply from a contact
 
 Open the workshop thread and follow **Maya Chen · Northstar Labs**. The noon pilot reply comes first. The 16:00 workshop keeps its own **Review thread** and **Private note**. Open the pilot from **Your next reply**, mark it complete and go Back. Focus follows the pilot to **Other tasks**. Press Enter, reopen it and go Back again. Focus returns to the noon link. The workshop stays selected throughout.
