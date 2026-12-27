@@ -27,6 +27,12 @@ The review is a manual privacy check. It does not detect or remove personal info
 
 The vault labels illustrate intended destinations. This preview keeps private notes by task and product feedback by page in separate in-memory lists. Nothing is sent or written to a vault.
 
+### Verify saved feedback
+
+Confirm feedback in the demo and reopen **Product feedback** on the same page. Start another draft. Choose **Check saved feedback** to focus the newest entry. Check its category, exact wording and local save status. Tab through older entries and choose **Return to editor**. The unfinished draft and category should still be there. Escape returns to the feedback button.
+
+Only confirmed entries on this page appear here. Private notes stay separate. Reloading clears the demo.
+
 ## After the last reply
 
 Reload the briefing. Open **Review thread →**, mark the reply complete and return to Briefing. Repeat until all four are complete. Asha’s unread agreement now leads the page with the original quote, sender and time. It adds no reply obligation. Sam remains under **Waiting on others**.

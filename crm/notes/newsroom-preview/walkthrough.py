@@ -263,6 +263,21 @@ with sync_playwright() as pw:
   open_panel(feedback)
   assert earlier.all_text_contents()==['Move the heading up']
   assert page.inner_text('#earlier strong')=='Page design'
+  # Check the saved wording without submitting or losing an unfinished draft.
+  saved=page.locator('#check-feedback')
+  assert saved.inner_text()=='Check saved feedback (1)'
+  draft='  Still editing\nLine two  '
+  field.fill(draft)
+  tab_to('#check-feedback');page.keyboard.press('Enter');check();focus_visible()
+  receipt=page.locator('.feedback-entry')
+  assert receipt.evaluate('e=>e===document.activeElement')
+  expect(receipt).to_have_accessible_description('Move the heading up')
+  assert 'Nothing published' in receipt.inner_text()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.evaluate('document.activeElement.textContent')=='Return to editor'
+  page.keyboard.press('Enter');check();focus_visible()
+  assert field.evaluate('e=>e===document.activeElement') and field.input_value()==draft
+  assert earlier.count()==1
   field.fill('   ')
   page.keyboard.press('Tab')
   page.keyboard.press('Enter');check()
@@ -271,6 +286,7 @@ with sync_playwright() as pw:
   close_panel(feedback)
   open_panel(private)
   assert field.input_value()==words and not earlier.count()
+  assert not saved.is_visible() and not receipt.count()
   close_panel(private,True)
   page.evaluate("location.hash='contact/maya'");check()
   open_panel(private)

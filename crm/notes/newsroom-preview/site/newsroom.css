@@ -48,6 +48,12 @@ dialog [hidden] { display:none }
 .note-source q { display:block; color:#191918; font:18px/1.35 Georgia,serif; white-space:pre-wrap }
 .note-source summary { min-height:44px; padding:10px 0; color:var(--teal); font-weight:650; cursor:pointer }
 #earlier p,#review-text { white-space:pre-wrap }
+#check-feedback { margin-top:10px }
+.feedback-entry { padding:14px 12px; scroll-margin:8px }
+.feedback-entry small { display:block; margin-bottom:6px }
+.feedback-entry:focus { outline:3px solid #2363ac; outline-offset:2px; background:var(--mint) }
+.feedback-entry p { margin-bottom:0 }
+.feedback-entry + button { margin-top:12px }
 .note-filter[aria-pressed=true] { color:white; background:var(--teal); border-color:var(--teal); text-decoration:underline; text-underline-offset:4px }
 .note-count { color:#47524f; font-size:14px; font-variant-numeric:tabular-nums }
 #review-text { margin:8px 0 0; overflow-wrap:anywhere }

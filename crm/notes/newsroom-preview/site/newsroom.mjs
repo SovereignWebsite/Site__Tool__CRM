@@ -929,7 +929,7 @@ function showPanel(task, emailId, onFinish) {
   $('#history').textContent = task ? 'Notes on this task' : 'Earlier feedback here'
   category.value = draft?.category || 'Priority'
   field.value = draft?.words || ''
-  const history = entry.saved.map(note => {
+  const history = entry.saved.map((note, index) => {
     const label = task
       ? (note.emailId === undefined ? 'Task note' : 'Email note · ' + note.source.who)
         + ' · ' + demoDate(note.source.time) + (note.source.version === current.version ? '' : ' · Earlier revision')
@@ -946,10 +946,38 @@ function showPanel(task, emailId, onFinish) {
         if (comparison) details.append(comparison)
       }
       item.append(details)
+    } else {
+      const position = (index + 1) + ' of ' + entry.saved.length
+      const receipt = 'Saved in this tab · Nothing published'
+      item.className = 'feedback-entry'
+      item.tabIndex = 0
+      // Long entries should open at their category, not halfway through the text.
+      item.onfocus = () => {
+        if (item.offsetHeight > panel.clientHeight) item.scrollIntoView({block:'start'})
+      }
+      item.setAttribute('aria-label', note.category + ' · ' + position + ' · ' + receipt)
+      item.lastChild.id = 'feedback-text-' + index
+      item.setAttribute('aria-describedby', item.lastChild.id)
+      item.prepend(el('small', '', position + ' · ' + receipt))
     }
     return item
   })
   $('#earlier').replaceChildren(...(history.length ? history : [p(task ? 'No notes yet.' : 'No feedback yet.')]))
+  const checkFeedback = $('#check-feedback')
+  checkFeedback.hidden = Boolean(task) || !history.length
+  if (!checkFeedback.hidden) {
+    checkFeedback.textContent = 'Check saved feedback (' + history.length + ')'
+    checkFeedback.onclick = () => {
+      history[0].focus({preventScroll:true})
+      history[0].scrollIntoView({block:'start'})
+    }
+    const resume = button('Return to editor', () => {
+      field.focus({ preventScroll: true })
+      field.scrollIntoView({ block: 'center' })
+    })
+    resume.type = 'button'
+    $('#earlier').append(resume)
+  }
   // A task note can quote the very same message as an email note. Match the
   // saved attachment, never the quote, timestamp or position in the thread.
   if (task && entry.saved.some(note => note.emailId !== emailId)) {
@@ -992,6 +1020,9 @@ function showPanel(task, emailId, onFinish) {
     $('#review-text').textContent = ''
     $('#review-category').textContent = ''
     $('#context').textContent = ''
+    checkFeedback.onclick = null
+    checkFeedback.textContent = ''
+    checkFeedback.hidden = true
     $('#earlier').replaceChildren()
   }
   field.oninput = () => field.setCustomValidity('')
