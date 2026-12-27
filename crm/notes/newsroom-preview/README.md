@@ -157,6 +157,12 @@ Open the pilot thread and activate **Mark complete**. Focus stays on **Reopen** 
 
 The completion message applies to this tab until reload. It does not indicate that a message was sent or that a vault was updated.
 
+### Check People after an incomplete read
+
+Select Leo in **I owe a reply**. Open **Try a People refresh** below the list and choose **One thread missing**. People shows how many threads it could verify and hides the counts and preview. Tab to **Retry People** and press Enter. Leo should still be selected with the same filter and deadline.
+
+Repeat with **All reads failed** and **Empty list**. The first reports zero of six verified. The second explains why an empty result cannot establish who needs a reply. Both simulations leave the original demo records intact. A complete list with all commitments closed can still show **No outstanding replies**.
+
 ### Return to a person after completing their last reply
 
 In People, select Leo Ortiz. Switch to **All people** and back to **I owe a reply**. Leo stays selected. Open his reply, mark it complete and go back. Focus lands on a message explaining that no replies are due to Leo. The remaining queue is still available without another person's details opening.

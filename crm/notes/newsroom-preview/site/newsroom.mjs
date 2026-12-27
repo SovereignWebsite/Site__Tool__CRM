@@ -238,7 +238,23 @@ function replyList(tasks) {
   }
   return list
 }
-function people(group, id) {
+function people(group, id, coverage = briefingCoverage(stories)) {
+  if (coverage.kind !== 'ready') {
+    const { loaded, total } = coverage
+    const title = heading(total ? 'Reply counts unavailable' : 'No threads found')
+    title.id = 'people-status'
+    const detail = p(total
+      ? loaded + ' of ' + total + ' threads verified. A person or deadline may be missing.'
+      : 'The list came back empty. We cannot tell who needs a reply.')
+    detail.id = 'people-detail'
+    const notice = el('section', 'note person-return', title, detail,
+      actions(button('Retry People', () => render(), 'primary'), link('View briefing', 'briefing')))
+    notice.tabIndex = -1
+    notice.setAttribute('aria-labelledby', title.id)
+    notice.setAttribute('aria-describedby', detail.id)
+    main.append(el('h1', '', 'People'), notice)
+    return
+  }
   if (!Object.hasOwn(filters, group)) group = 'mine'
   const due = open()
   const list = key => contacts(key === 'mine' ? due : stories.filter(s => key === 'all' || s.group === key))
@@ -291,7 +307,12 @@ function people(group, id) {
     rows = el('div','')
     if (s !== items.at(-1)) grid.append(rows)
   }
-  main.append(grid)
+  const simulate = records => render(undefined, briefingCoverage(records))
+  main.append(grid, el('details', 'demo-checks', el('summary', '', 'Try a People refresh'),
+    p('Simulate a failed or empty read. Retry to return to the same filter and person.'),
+    actions(button('One thread missing', () => simulate(stories.map((s, i) => i ? s : null))),
+      button('All reads failed', () => simulate(stories.map(() => null))),
+      button('Empty list', () => simulate([])))))
 }
 
 // Crossing the column breakpoint can move a focused citation off screen.
@@ -774,12 +795,13 @@ function updateFeedbackState() {
   state.hidden = !labels.length
 }
 
-function render(notice) {
+function render(notice, peopleCoverage) {
   updateFeedbackState()
   let [page, id, group, emailId] = location.hash.slice(1).split('/')
-  const s = id && resolveTask(stories, id)
+  // In People the second route segment is a filter, not a task ID.
+  const s = id && ['contact', 'thread', 'draft'].includes(page) && resolveTask(stories, id)
   main.replaceChildren()
-  if (page === 'people') people(id, group || history.state?.person)
+  if (page === 'people') people(id, group || history.state?.person, peopleCoverage)
   else if (page === 'contact' && s) contact(s, group)
   else if (page === 'thread' && s) thread(s, group === 'email' ? emailId || '' : undefined)
   else if (page === 'draft' && s) inspectDraft(s, notice)

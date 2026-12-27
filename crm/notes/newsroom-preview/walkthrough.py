@@ -886,7 +886,43 @@ with sync_playwright() as pw:
    assert 'workshop agenda' in page.locator('.lead').inner_text()
   # A person leaving the queue must not silently select someone else.
   page.reload();check()
-  page.evaluate("location.hash='people/mine/leo'");check()
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   window.originalThread=stories[0]
+   stories[0]=null
+   location.hash='people/mine/leo'
+  }""");check()
+  assert '5 of 6' in page.inner_text('#people-detail')
+  retry=page.get_by_role('button',name='Retry People',exact=True)
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0]=stories[1]
+  }""")
+  retry.press('Enter');check()
+  assert '4 of 6' in page.inner_text('#people-detail')
+  assert not page.locator('.rowlink').count()
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0]=window.originalThread
+   delete window.originalThread
+  }""")
+  retry.press('Enter');check()
+  assert page.evaluate('document.activeElement.hash')=='#people/mine/leo'
+  # Missing data must not turn into a zero count or a different person.
+  for scenario,detail in [('One thread missing','5 of 6'),('All reads failed','0 of 6'),('Empty list','list came back empty')]:
+   page.locator('.demo-checks summary').press('Enter');check()
+   page.get_by_role('button',name=scenario,exact=True).press('Enter');check()
+   notice=page.locator('.person-return')
+   assert notice.evaluate('e=>e===document.activeElement')
+   assert detail in notice.inner_text()
+   assert notice.get_attribute('aria-describedby')=='people-detail'
+   assert not page.locator('.rowlink,.people-grid,main .tab').count()
+   assert 'No outstanding replies' not in page.inner_text('main')
+   page.keyboard.press('Tab');check();focus_visible()
+   assert page.evaluate('document.activeElement.textContent')=='Retry People'
+   page.keyboard.press('Enter');check();focus_visible()
+   assert page.evaluate('document.activeElement.hash')=='#people/mine/leo'
+   assert 'Due 14:00' in page.inner_text('.replies')
   for label in ['All people · 5','I owe a reply · 3']:
    page.get_by_role('link',name=label,exact=True).press('Enter');check()
    assert page.locator('.rowlink[aria-current]').get_attribute('href').endswith('/leo')
