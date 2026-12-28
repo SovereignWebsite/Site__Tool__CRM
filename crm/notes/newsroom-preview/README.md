@@ -149,6 +149,12 @@ Open the pilot thread and save a **Private task note**. Its button shows one not
 
 Type a thought and press Escape. **Resume private email note** returns to that draft. Save and reopen it to verify the words and source. Each button counts only notes saved against its own task or email. A new draft leaves the previous count visible. Reload clears both drafts and counts.
 
+### Check a saved note while writing
+
+Save a private task note, then a note on the 08:42 email. Reopen the task note and start a new draft. Choose **Check saved task notes**. Focus moves to your latest task note, even if the email note is newer. Tab to **Original email** and expand it to verify the source. Choose **Return to editor** to continue your draft.
+
+On a specific email, **Check notes on this email** opens only that email’s saved notes. The shortcut appears once you have saved a note there. Use the filter above the results to see the full task history again.
+
 ### Keep a private note with its email
 
 Save a task note and a separate email note on the latest message. Reopen the message’s note panel and choose **Only this email**. The task note stays out of the result even though it quotes that same message. Toggle again for the full history. From the task panel use **Task notes only**. Changing the filter preserves unfinished text and expanded sources. Reopening starts with the full history.

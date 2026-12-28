@@ -1063,6 +1063,18 @@ function showPanel(task, emailId, onFinish) {
         + ' · ' + demoDate(note.source.time) + (note.source.version === current.version ? '' : ' · Earlier revision')
       : note.category
     const item = el('article', '', el('strong', '', label), p(note.words))
+    const position = (index + 1) + ' of ' + entry.saved.length
+    const receipt = task ? 'Saved in this tab' : position + ' · Saved in this tab · Nothing published'
+    const words = item.lastChild
+    words.id = 'saved-text-' + index
+    item.className = task ? 'note-entry' : 'feedback-entry'
+    item.tabIndex = 0
+    item.setAttribute('aria-label', label + ' · ' + receipt)
+    item.setAttribute('aria-describedby', words.id)
+    // Start at the heading even when the saved text fills the panel.
+    item.onfocus = () => {
+      if (item.offsetHeight > panel.clientHeight) item.scrollIntoView({block:'start'})
+    }
     if (task) {
       const { who, time, quote, id } = note.source
       const summary = el('summary', '', 'Original email · ' + who + ' · ' + demoDate(time))
@@ -1075,30 +1087,27 @@ function showPanel(task, emailId, onFinish) {
       }
       item.append(details)
     } else {
-      const position = (index + 1) + ' of ' + entry.saved.length
-      const receipt = 'Saved in this tab · Nothing published'
-      item.className = 'feedback-entry'
-      item.tabIndex = 0
-      // Long entries should open at their category, not halfway through the text.
-      item.onfocus = () => {
-        if (item.offsetHeight > panel.clientHeight) item.scrollIntoView({block:'start'})
-      }
-      item.setAttribute('aria-label', note.category + ' · ' + position + ' · ' + receipt)
-      item.lastChild.id = 'feedback-text-' + index
-      item.setAttribute('aria-describedby', item.lastChild.id)
-      item.prepend(el('small', '', position + ' · ' + receipt))
+      item.prepend(el('small', '', receipt))
     }
     return item
   })
   $('#earlier').replaceChildren(...(history.length ? history : [p(task ? 'No notes yet.' : 'No feedback yet.')]))
-  const checkFeedback = $('#check-feedback')
-  checkFeedback.hidden = Boolean(task) || !history.length
-  if (!checkFeedback.hidden) {
-    checkFeedback.textContent = 'Check saved feedback (' + history.length + ')'
-    checkFeedback.onclick = () => {
-      history[0].focus({preventScroll:true})
-      history[0].scrollIntoView({block:'start'})
+  const checkSaved = $('#check-feedback')
+  // Match the count on the button that opened this panel, even when the
+  // newest entry in the combined history belongs to another email.
+  const matching = history.filter((_, i) => !task || entry.saved[i].emailId === emailId)
+  let narrowHistory
+  checkSaved.hidden = !matching.length
+  if (matching.length) {
+    const action = !task ? 'Check saved feedback' : selected ? 'Check notes on this email' : 'Check saved task notes'
+    checkSaved.textContent = action + ' (' + matching.length + ')'
+    checkSaved.onclick = () => {
+      narrowHistory?.()
+      matching[0].focus({preventScroll:true})
+      matching[0].scrollIntoView({block:'start'})
     }
+  }
+  if (history.length) {
     const resume = button('Return to editor', () => {
       field.focus({ preventScroll: true })
       field.scrollIntoView({ block: 'center' })
@@ -1124,6 +1133,7 @@ function showPanel(task, emailId, onFinish) {
       })
       count.textContent = shown + ' of ' + history.length + (history.length === 1 ? ' note' : ' notes')
     }
+    narrowHistory = () => update(true)
     update(false)
     $('#earlier').prepend(el('div', 'line', toggle, count))
   }
@@ -1149,9 +1159,9 @@ function showPanel(task, emailId, onFinish) {
     $('#review-text').textContent = ''
     $('#review-category').textContent = ''
     $('#context').textContent = ''
-    checkFeedback.onclick = null
-    checkFeedback.textContent = ''
-    checkFeedback.hidden = true
+    checkSaved.onclick = null
+    checkSaved.textContent = ''
+    checkSaved.hidden = true
     $('#earlier').replaceChildren()
   }
   field.oninput = () => field.setCustomValidity('')

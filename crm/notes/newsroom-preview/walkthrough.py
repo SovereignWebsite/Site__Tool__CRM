@@ -1332,6 +1332,22 @@ with sync_playwright() as pw:
    assert shown.all_text_contents()==['Second','First','General']
    assert toggle.get_attribute('aria-pressed')=='false'
    field.fill('Keep my draft')
+   assert saved.is_visible()==bool(expected)
+   if expected:
+    tab_to('#check-feedback')
+    page.keyboard.press('Enter');check()
+    assert shown.all_text_contents()==expected
+    assert toggle.get_attribute('aria-pressed')=='true'
+    entry=page.locator('.note-entry:focus')
+    expect(entry).to_have_accessible_description(expected[0])
+    page.keyboard.press('Tab');check();focus_visible()
+    assert page.locator('summary:focus').count()==1
+    page.keyboard.press('Tab');check();focus_visible()
+    assert page.evaluate('document.activeElement.textContent')=='Return to editor'
+    page.keyboard.press('Enter');check();focus_visible()
+    assert field.evaluate('e=>e===document.activeElement') and field.input_value()=='Keep my draft'
+    tab_to('.note-filter')
+    page.keyboard.press('Space');check()
    tab_to('.note-filter')
    page.keyboard.press('Space');check();focus_visible()
    assert toggle.evaluate('el=>el===document.activeElement')
