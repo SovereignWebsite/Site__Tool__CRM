@@ -143,6 +143,12 @@ On the briefing, open **Email from Maya · 16 Dec, 08:42**. The selected email s
 
 The citation uses the task and email IDs. A missing or ambiguous email ID leaves the date and direction visible with an unavailable notice. The reader can still open the thread. Opening a citation does not mark it read or close a commitment.
 
+### Verify the email before saving a task note
+
+Open **Private task note** on the pilot thread. Start writing, then press Shift+Tab and Enter to expand **Original email**. Check Maya’s 08:42 request, its date and the reference below the quote. Tab returns to your words.
+
+Press Escape, choose **Inspect draft** and simulate a new email. Reopen the unfinished task note. The original request stays attached. Its summary tells you whether the cited message changed. Expand it to compare any correction before choosing **Review note**. The note belongs to the task even when it quotes the same message as an email note.
+
 ### Check where a private note belongs
 
 Open the pilot thread and save a **Private task note**. Its button shows one note saved in this tab. Follow the contact link to check the same count. Open the dated 08:42 request from Recent activity. **Private email note** starts empty even though the task note quotes that request.

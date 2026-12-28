@@ -1011,6 +1011,20 @@ function showPanel(task, emailId, onFinish) {
       el('span', 'note-source current-email', 'Current · ' + who + ' · ' + demoDate(time),
         el('q', '', words)) }
   }
+  // A task note keeps the email captured when writing began, even if the
+  // thread now has a newer message. Use the same evidence before and after save.
+  function originalEmail(original) {
+    const { who, time, quote, id } = original
+    const summary = el('summary', '', 'Original email · ' + who + ' · ' + demoDate(time))
+    const details = el('details', 'note-source', summary,
+      el('q', '', quote), el('small', '', id || 'Email ID unavailable'))
+    if (original.version !== revision(task)) {
+      const { status, comparison } = compareEmail(original)
+      summary.append(el('span', 'source-status', status))
+      if (comparison) details.append(comparison)
+    }
+    return details
+  }
   function reviewSource() {
     const { status, comparison } = compareEmail(source)
     const context = $('#context')
@@ -1039,11 +1053,13 @@ function showPanel(task, emailId, onFinish) {
       const stale = source.version !== revision(task)
       $('#panel').textContent = 'Private note'
       $('#proceed').textContent = stale ? 'Review note' : 'Save in demo'
-      $('#context').textContent = task.name + ' · ' + labelFor(task) + (selected ? '' : ' · Email ' + source.time)
+      $('#context').textContent = task.name + ' · ' + labelFor(task)
         + (stale ? ' · Draft from an earlier revision' : '')
       if (selected) {
         $('#context').append(el('span', 'note-source', source.who + ' · Email · ' + demoDate(source.time),
           el('q', '', source.quote)))
+      } else {
+        $('#context').append(originalEmail(source))
       }
     }
     panel.scrollTop = 0
@@ -1076,16 +1092,7 @@ function showPanel(task, emailId, onFinish) {
       if (item.offsetHeight > panel.clientHeight) item.scrollIntoView({block:'start'})
     }
     if (task) {
-      const { who, time, quote, id } = note.source
-      const summary = el('summary', '', 'Original email · ' + who + ' · ' + demoDate(time))
-      const details = el('details', 'note-source', summary,
-        el('q', '', quote), el('small', '', id || 'Email ID unavailable'))
-      if (note.source.version !== current.version) {
-        const { status, comparison } = compareEmail(note.source)
-        summary.append(el('span', 'source-status', status))
-        if (comparison) details.append(comparison)
-      }
-      item.append(details)
+      item.append(originalEmail(note.source))
     } else {
       item.prepend(el('small', '', receipt))
     }

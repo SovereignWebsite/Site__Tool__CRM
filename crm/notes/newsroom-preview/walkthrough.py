@@ -228,6 +228,15 @@ with sync_playwright() as pw:
   assert 'maya-agenda' in page.inner_text('#context') and '08:50' in page.inner_text('#context')
   words='  Agenda only\nSecond line  '
   field.fill(words)
+  source_toggle=page.locator('#context summary')
+  page.keyboard.press('Shift+Tab');check();focus_visible()
+  assert source_toggle.evaluate('e=>e===document.activeElement')
+  assert source_toggle.inner_text()=='Original email · Maya · 16 Dec, 08:50'
+  page.keyboard.press('Enter');check()
+  assert 'workshop agenda' in page.inner_text('#context q')
+  assert page.inner_text('#context small')=='agenda-request'
+  page.keyboard.press('Tab');check();focus_visible()
+  assert field.evaluate('e=>e===document.activeElement') and field.input_value()==words
   close_panel(private)
   expect(private).to_have_accessible_name('Resume private task note')
   state=page.locator('#feedback-state')
@@ -343,7 +352,12 @@ with sync_playwright() as pw:
   expect(private).to_have_accessible_name('Resume private task note · 1 note saved in this tab')
   open_panel(private)
   assert field.input_value()=='Check agenda'
-  assert '08:50 · Draft from an earlier revision' in page.inner_text('#context')
+  assert 'Draft from an earlier revision' in page.inner_text('#context')
+  assert '08:50' in source_toggle.inner_text() and 'This email is unchanged.' in source_toggle.inner_text()
+  assert not page.locator('#context details').evaluate('e=>e.open')
+  source_toggle.press('Space');check()
+  assert 'workshop agenda' in page.inner_text('#context q') and 'New example' not in page.inner_text('#context')
+  field.focus()
   assert '08:50 · Earlier revision' in page.inner_text('#earlier')
   assert 'This email is unchanged.' in page.inner_text('#earlier summary')
   assert not page.locator('#earlier .current-email').count()
