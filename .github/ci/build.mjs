@@ -24,6 +24,11 @@ const date = new Date().toISOString().slice(0, 10);
 const run = e.GITHUB_RUN_ID && e.SWS_GATE !== '1' ? `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` : '';
 rmSync('_site', { recursive: true, force: true });
 cpSync('site', '_site', { recursive: true });
+// Optional, a site's own: if tools/site-address.mjs exists, it writes the address in canonical, link preview, sitemap and
+// llms.txt from site/CNAME, so a fork on its own domain changes CNAME only (Site__Health__MyKneeScore 006b506; Dinis, 22 Dec 2026,
+// in its keeper's session). Same pattern as stamp-assets below.
+const addresser = resolve('tools/site-address.mjs');
+if (existsSync(addresser)) { const r = (await import(pathToFileURL(addresser).href)).siteAddress('_site'); if (r.links) console.log(`site address: ${r.links} addresses in ${r.files} files now name ${r.to}`); }
 writeFileSync('_site/version.json', JSON.stringify({ version, commit, date, run, built_at: new Date().toISOString() }, null, 1) + '\n');
 // What changed, from the git history (Dinis, 27 Nov 2026, relayed by conductor.c: "they should always have the version
 // number at the top of the website and a link to the JSON file with a description of what changed ... the top level,
