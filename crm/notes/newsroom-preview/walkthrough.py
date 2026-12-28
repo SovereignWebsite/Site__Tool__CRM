@@ -1195,6 +1195,28 @@ with sync_playwright() as pw:
   page.go_back();check();focus_visible()
   assert page.locator('.completed a[href="#thread/leo"]').evaluate('a=>a===document.activeElement')
   assert pending.count()==3 and deadlines.first.locator('blockquote').is_visible()
+  # Draft order follows the commitments, even with two replies to one person.
+  page.reload();check()
+  for task in ['nina','maya-agenda','maya','sam']:
+   page.locator('main a[href="#thread/'+task+'"]').press('Enter');check()
+   page.get_by_text('Inspect draft',exact=True).press('Enter');check()
+   reply.fill('Private wording for '+task)
+   page.locator('nav [href="#threads"]').press('Enter');check()
+  def draft_ids(title):
+   return page.locator('.edited-drafts').filter(has=page.get_by_role('heading',name=title,exact=True)).locator('a').evaluate_all(
+    'links=>links.map(a=>a.hash.slice(7))')
+  assert draft_ids('Resume a draft')==['maya','maya-agenda','nina']
+  assert draft_ids('Other drafts')==['sam']
+  assert 'Private wording' not in page.inner_text('main')
+  page.locator('main a[href="#thread/maya"]').press('Enter');check()
+  done.press('Space');check()
+  page.go_back();check();focus_visible()
+  assert draft_ids('Resume a draft')==['maya-agenda','nina']
+  assert draft_ids('Other drafts')==['maya','sam'] and pending.count()==3
+  page.locator('main a[href="#draft/maya"]').press('Enter');check()
+  assert reply.input_value()=='Private wording for maya'
+  page.go_back();check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#draft/maya'
   # An opened suggestion is not an edit. Returning to a draft keeps the exact task.
   page.reload();check()
   thread=page.locator('main a[href="#thread/maya"]')

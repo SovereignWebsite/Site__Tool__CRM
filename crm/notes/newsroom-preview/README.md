@@ -297,6 +297,12 @@ Under **Also due today**, expand **Why it’s due** for Leo at 14:00 and Maya at
 
 Open the workshop email again and choose **Mark complete**. Go Back. Focus follows the workshop thread to **Completed replies**. Maya’s noon pilot deadline stays in the lead.
 
+### Resume replies in deadline order
+
+Edit Nina’s speaker reply first, then Maya’s workshop agenda and pilot replies. Open **Threads**. **Resume a draft** puts the noon pilot first, followed by the 16:00 agenda and the 17:00 speaker reply. The shortcuts use the same deadlines as the reply queue. They keep your wording private.
+
+Mark the pilot commitment complete. Its draft moves to **Other drafts** below the queue, alongside any drafts for threads waiting on someone else or needing a check. Open it to verify the text. Returning keeps focus on that shortcut. Reopen the commitment to put the draft back in deadline order. Nothing is sent.
+
 ### Find the next reply in Threads
 
 Open **Threads**. Four replies to three people appear in deadline order. Maya’s 16:00 workshop comes before Nina’s 17:00 speaker confirmation. **Waiting on them** and **Check first** show the latest email time and read state separately.

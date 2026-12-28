@@ -831,9 +831,9 @@ function threadSummary(s) {
     'thread/' + s.id, 'rowlink')
 }
 
-function appendEditedDrafts() {
+function appendEditedDrafts(tasks, title, detail) {
   const list = el('ul', 'draft-links')
-  for (const task of stories) {
+  for (const task of tasks) {
     const entry = editedDraft(task)
     if (!entry) continue
     const check = draftCheck(task, entry)
@@ -843,7 +843,7 @@ function appendEditedDrafts() {
     list.append(el('li', '', resume))
   }
   if (list.childElementCount) main.append(el('section', 'edited-drafts',
-    heading('Resume a draft'), p('Edits stay in this tab until reload. Nothing is sent.'), list))
+    heading(title), p(detail + ' Edits stay in this tab until reload. Nothing is sent.'), list))
 }
 
 function appendUnfinishedNotes() {
@@ -892,9 +892,9 @@ function threads() {
       link('View briefing', 'briefing'))
     return
   }
-  appendEditedDrafts()
-  appendUnfinishedNotes()
   const due = open()
+  appendEditedDrafts(due, 'Resume a draft', 'Your replies, earliest deadline first.')
+  appendUnfinishedNotes()
   const people = contacts(due).length
   const replies = el('section', 'thread-queue', heading('I owe a reply · ' + due.length),
     p(people ? people + (people === 1 ? ' person' : ' people') + ' · Earliest deadline first' : 'No replies due today.'))
@@ -908,6 +908,10 @@ function threads() {
       ...items.map(threadSummary)))
   }
   main.append(el('div', 'grid', replies, side))
+  // Keep private wording available when a task leaves the reader's queue.
+  const dueIds = new Set(due.map(task => task.id))
+  appendEditedDrafts(stories.filter(task => !dueIds.has(task.id)), 'Other drafts',
+    'These threads are outside your reply queue.')
 }
 
 function thread(s, emailId) {
