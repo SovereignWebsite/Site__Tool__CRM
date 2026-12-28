@@ -165,6 +165,10 @@ On a specific email, **Check notes on this email** opens only that email’s sav
 
 Save a task note and a separate email note on the latest message. Reopen the message’s note panel and choose **Only this email**. The task note stays out of the result even though it quotes that same message. Toggle again for the full history. From the task panel use **Task notes only**. Changing the filter preserves unfinished text and expanded sources. Reopening starts with the full history.
 
+### Check where a private note will be saved
+
+On Maya’s pilot thread, type the same note on the task and on the latest email. Press Escape after each draft. Choose **Inspect draft**, then **Simulate new email**. In **Threads**, resume each draft and choose **Review note**. Both quote the original request. The review identifies **Task note** or **Email note · pilot-request** alongside Maya’s name and the task title. Choose **Edit note** to change the wording or **Save with original email** to keep the note on the indicated task or email in this tab.
+
 ### Check the source of an unfinished note
 
 On Maya’s pilot thread, start a note on the 15 December promise and another on the 16 December request. Press Escape after typing each one. Choose **Inspect draft**, then **Simulate earlier correction**. In **Threads**, the promise now shows **Email changed**. The request shows **Cited email unchanged** even though its thread changed. Open the promise note and choose **Review note** to compare the original two dates with the corrected single date. The list shows neither the quotes nor your private words.

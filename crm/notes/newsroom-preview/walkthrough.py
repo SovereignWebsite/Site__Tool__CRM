@@ -1405,10 +1405,21 @@ with sync_playwright() as pw:
   open_panel(shortcuts.last)
   assert field.input_value()=='Private request wording'
   page.locator('#proceed').press('Enter');check()
+  def check_target(target):
+   label=target+' · Maya Chen · Offer two pilot dates'
+   assert page.inner_text('#context strong')==label
+   for control in ['#panel','[value=confirm]']:
+    assert 'context' in page.locator(control).get_attribute('aria-describedby').split()
+  check_target('Email note · pilot-request')
   assert 'Corrected private request' in page.inner_text('#context')
   assert 'board pack' in page.inner_text('#context')
   close_panel(shortcuts.last)
   open_panel(shortcuts.first)
+  assert field.input_value()=='Private task wording'
+  page.locator('#proceed').press('Enter');check()
+  check_target('Task note')
+  assert 'board pack' in page.inner_text('#context')
+  page.locator('#edit-feedback').press('Enter');check()
   assert field.input_value()=='Private task wording'
   field.fill('')
   page.keyboard.press('Escape');check();focus_visible()

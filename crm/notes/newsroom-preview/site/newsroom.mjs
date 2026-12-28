@@ -1108,7 +1108,11 @@ function showPanel(task, emailId, onFinish) {
   function reviewSource() {
     const { status, current: changed } = compareEmail(task, source)
     const context = $('#context')
-    context.textContent = 'The thread changed. This note will keep the original email shown below.'
+    // A task note and an email note can cite the same original message.
+    const target = selected ? 'Email note · ' + emailId : 'Task note'
+    context.replaceChildren(
+      el('strong', 'note-source', target + ' · ' + task.name + ' · ' + labelFor(task)),
+      'The thread changed. This note will keep the original email shown below.')
     context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
       el('q', '', source.quote)), changed ? currentEmail(changed) : status)
   }
