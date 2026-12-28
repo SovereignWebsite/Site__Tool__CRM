@@ -193,6 +193,12 @@ In People, select Leo Ortiz. Switch to **All people** and back to **I owe a repl
 
 Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.
 
+### Undo a reply edit after reviewing new mail
+
+Write a private reply to Maya offering Thursday. Choose **Simulate new email** and **I reviewed the thread**. Type a different day, then use Undo to restore your original reply. **Check the wording** returns in the editor. **Briefing** and **Threads** still flag the draft without showing its text. Redo in the same editor clears the warning when it restores the revision.
+
+The editor compares the opening text with the current reply, ignoring spaces and line breaks at the edges. It keeps no separate history across editor visits. The warning tracks when the wording was written. It cannot assess whether a new reply answers the email.
+
 ### Find replies that still need editing
 
 On the pilot draft, change the proposed wording and choose **Simulate new email**. Open **Briefing**, choose **Review draft**, then **I reviewed the thread**. Return without editing. **Check wording** appears beside the deadline and under **Resume a draft** in Threads. Both links reopen the same private text.

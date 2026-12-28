@@ -603,10 +603,26 @@ with sync_playwright() as pw:
    page.get_by_text('← Back',exact=True).press('Enter');check();focus_visible()
    assert shortcut.evaluate('e=>e===document.activeElement')
    assert shortcut.inner_text()=='Check wording'
+   # Keep the focus ring clear of the reason when the action wraps on a phone.
+   assert shortcut.evaluate('''link=>{
+    const r=link.previousElementSibling.getBoundingClientRect(), a=link.getBoundingClientRect()
+    const style=getComputedStyle(link)
+    const clearance=parseFloat(style.outlineWidth)+parseFloat(style.outlineOffset)
+    return a.left-r.right>=clearance || a.top-r.bottom>=clearance
+   }''')
    assert 'Maya Chen' in shortcut.get_attribute('aria-label')
    assert 'Second line' not in page.inner_text('main')
    page.keyboard.press('Enter');check()
    assert reply.input_value()==sample+task and 'Check the wording' in page.inner_text('#reply-origin')
+   # Undo restores both the private wording and the revision it was based on.
+   reply.press('Control+End')
+   reply.press('x')
+   assert page.inner_text('#reply-origin')=='Your edits'
+   reply.press('ControlOrMeta+z')
+   assert reply.input_value()==sample+task and 'Check the wording' in page.inner_text('#reply-origin')
+   page.go_back();check();focus_visible()
+   assert shortcut.evaluate('e=>e===document.activeElement') and shortcut.inner_text()=='Check wording'
+   page.keyboard.press('Enter');check()
    reply.fill('Revised '+task)
    page.go_back();check();focus_visible()
    assert not shortcut.count() and page.evaluate('document.activeElement.hash')=='#thread/'+task

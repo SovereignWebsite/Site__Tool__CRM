@@ -685,6 +685,10 @@ function inspectDraft(s, notice) {
   drafts.set(s.id, entry)
   const current = snapshot()
   const changed = entry.source.version !== current.version
+  // Native Undo can restore the opening draft after a newer edit. Keep its
+  // provenance only for this editor's lifetime, without a draft history.
+  const openingWords = entry.words.trim()
+  const openingVersion = entry.words === s.draft ? suggestionVersions.get(s.id) : entry.wordsVersion
   const editor = el('textarea', '')
   editor.rows = 6
   editor.id = 'reply'
@@ -710,7 +714,8 @@ function inspectDraft(s, notice) {
   describeReply()
   editor.oninput = () => {
     entry.words = editor.value
-    entry.wordsVersion = current.version
+    entry.wordsVersion = openingWords && entry.words.trim() === openingWords
+      ? openingVersion : current.version
     describeReply()
   }
   editor.setAttribute('aria-describedby', 'reply-context reply-status reply-origin reply-notice')
