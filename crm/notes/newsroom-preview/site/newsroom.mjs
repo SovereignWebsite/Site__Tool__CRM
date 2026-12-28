@@ -846,6 +846,22 @@ function appendEditedDrafts(tasks, title, detail) {
     heading(title), p(detail + ' Edits stay in this tab until reload. Nothing is sent.'), list))
 }
 
+// Compare the captured email independently of the rest of its thread.
+function compareEmail(task, original) {
+  const now = resolveEmail(task, original.id)
+  if (!now) return { status: 'The current email cannot be identified.' }
+  const [time, who, words] = now
+  if (time === original.time && who === original.who && words === original.quote) {
+    return { status: 'This email is unchanged.', unchanged: true }
+  }
+  return { status: 'Email changed', current: now }
+}
+
+function currentEmail([time, who, words]) {
+  return el('span', 'note-source current-email', 'Current · ' + who + ' · ' + demoDate(time),
+    el('q', '', words))
+}
+
 function appendUnfinishedNotes() {
   const list = el('ul', 'draft-links')
   const section = el('section', 'edited-drafts unfinished-notes',
@@ -878,7 +894,12 @@ function appendUnfinishedNotes() {
         }, {once:true})
       })
       resume.append(el('span', '', title), el('small', '', source))
-      if (version !== revision(task)) resume.append(el('small', 'due', 'Thread changed'))
+      if (version !== revision(task)) {
+        const { status, unchanged } = compareEmail(task, draft.source)
+        resume.append(unchanged
+          ? el('small', '', 'Thread changed · Cited email unchanged')
+          : el('small', 'due', status))
+      }
       list.append(el('li', '', resume))
     }
   }
@@ -1070,18 +1091,6 @@ function showPanel(task, emailId, onFinish) {
   confirm.setAttribute('aria-describedby', (task ? 'context ' : '') + 'destination review-category review-text notice')
   confirm.textContent = task ? 'Save with original email' : 'Confirm in demo'
   $('#edit-feedback').textContent = task ? 'Edit note' : 'Edit feedback'
-  // A thread revision alone cannot tell us whether the cited email changed.
-  function compareEmail(original) {
-    const now = resolveEmail(task, original.id)
-    if (!now) return { status: 'The current email cannot be identified.' }
-    const [time, who, words] = now
-    if (time === original.time && who === original.who && words === original.quote) {
-      return { status: 'This email is unchanged.' }
-    }
-    return { status: 'Email changed', comparison:
-      el('span', 'note-source current-email', 'Current · ' + who + ' · ' + demoDate(time),
-        el('q', '', words)) }
-  }
   // A task note keeps the email captured when writing began, even if the
   // thread now has a newer message. Use the same evidence before and after save.
   function originalEmail(original) {
@@ -1090,18 +1099,18 @@ function showPanel(task, emailId, onFinish) {
     const details = el('details', 'note-source', summary,
       el('q', '', quote), el('small', '', id || 'Email ID unavailable'))
     if (original.version !== revision(task)) {
-      const { status, comparison } = compareEmail(original)
+      const { status, current: changed } = compareEmail(task, original)
       summary.append(el('span', 'source-status', status))
-      if (comparison) details.append(comparison)
+      if (changed) details.append(currentEmail(changed))
     }
     return details
   }
   function reviewSource() {
-    const { status, comparison } = compareEmail(source)
+    const { status, current: changed } = compareEmail(task, source)
     const context = $('#context')
     context.textContent = 'The thread changed. This note will keep the original email shown below.'
     context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
-      el('q', '', source.quote)), comparison || status)
+      el('q', '', source.quote)), changed ? currentEmail(changed) : status)
   }
   function step(snapshot) {
     reviewed = snapshot

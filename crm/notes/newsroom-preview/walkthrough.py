@@ -1385,6 +1385,7 @@ with sync_playwright() as pw:
   shortcuts=page.locator('.unfinished-notes button')
   assert shortcuts.count()==2 and 'Task note' in shortcuts.first.inner_text()
   assert 'pilot-request' in shortcuts.last.inner_text() and 'Thread changed' in shortcuts.last.inner_text()
+  assert all('Cited email unchanged' in text for text in shortcuts.all_inner_texts())
   assert 'wording' not in page.inner_text('main')
   tab_to('.unfinished-notes button')
   page.keyboard.press('Tab');check();focus_visible()
@@ -1392,6 +1393,20 @@ with sync_playwright() as pw:
   open_panel(shortcuts.last)
   assert field.input_value()=='Private request wording' and 'board pack' in page.inner_text('#context q')
   assert page.inner_text('#proceed')=='Review note'
+  close_panel(shortcuts.last)
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0].messages[1][2]='Corrected private request'
+   location.hash='activity'
+  }""");check()
+  click('Threads')
+  assert all('Email changed' in text for text in shortcuts.all_inner_texts())
+  assert 'Corrected private request' not in page.inner_text('.unfinished-notes')
+  open_panel(shortcuts.last)
+  assert field.input_value()=='Private request wording'
+  page.locator('#proceed').press('Enter');check()
+  assert 'Corrected private request' in page.inner_text('#context')
+  assert 'board pack' in page.inner_text('#context')
   close_panel(shortcuts.last)
   open_panel(shortcuts.first)
   assert field.input_value()=='Private task wording'
