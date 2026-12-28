@@ -320,7 +320,12 @@ matchMedia('(min-width:760px)').addEventListener('change', () => {
   const current = document.activeElement
   if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
-function emailNoteButton(task, id, description, onSaved) {
+function noteButton(task, id, { description, onSaved } = {}) {
+  if (id !== undefined && !resolveEmail(task, id)) {
+    return el('small', '', 'Private note unavailable for this email.')
+  }
+  const inline = Boolean(description)
+  const scope = id === undefined ? 'task' : 'email'
   const note = button('', () => {
     showPanel(task, id, saved => {
       refresh()
@@ -330,13 +335,15 @@ function emailNoteButton(task, id, description, onSaved) {
     if (panel.open) panel.addEventListener('close', () => {
       if (document.activeElement === note) note.scrollIntoView({block:'nearest'})
     }, {once:true})
-  }, 'email-note')
+  }, inline ? 'email-note' : 'private-note')
   function refresh() {
     const entry = taskNotes.get(task.id)
     const draft = entry?.drafts.get(id)
     // A task note also quotes an email, but belongs to the task alone.
     const count = entry?.saved.filter(item => item.emailId === id).length ?? 0
-    const label = draft ? 'Resume private note' : 'Private note on this email'
+    const label = inline
+      ? (draft ? 'Resume private note' : 'Private note on this email')
+      : (draft ? 'Resume private ' : 'Private ') + scope + ' note'
     const saved = count ? count + (count === 1 ? ' note' : ' notes') + ' saved in this tab' : ''
     note.replaceChildren(el('span', '', label))
     if (saved) note.append(el('small', '', saved))
@@ -355,8 +362,8 @@ function evidence(s, emailId, { inlineNotes = false } = {}) {
     if (inlineNotes) {
       // A missing ID must never fall through to a task-level note.
       if (resolveEmail(s, id) === message) {
-        item.append(emailNoteButton(s, id, who + ' · ' + demoDate(time)
-          + ' · ' + (index + 1) + ' of ' + s.messages.length))
+        const description = who + ' · ' + demoDate(time) + ' · ' + (index + 1) + ' of ' + s.messages.length
+        item.append(noteButton(s, id, { description }))
       } else {
         item.append(el('small', '', 'Private note unavailable for this email.'))
       }
@@ -573,7 +580,7 @@ function contactEmail({task, message}, onSaved) {
   if (citation.matches('a')) {
     const description = citation.textContent + ' · ' + title
     citation.setAttribute('aria-label', description)
-    item.append(emailNoteButton(task, message[3], description, onSaved))
+    item.append(noteButton(task, message[3], { description, onSaved }))
   } else {
     citation.append(' · Private note unavailable')
   }
@@ -970,13 +977,6 @@ function render(notice, coverage) {
   } else main.focus()
 }
 const panel = $('dialog')
-function noteButton(task, emailId) {
-  if (emailId !== undefined && !resolveEmail(task, emailId)) {
-    return el('small', '', 'Private note unavailable for this email.')
-  }
-  return button('Private note', () => showPanel(task, emailId))
-}
-
 function showPanel(task, emailId, onFinish) {
   clearNotice()
   const selected = emailId !== undefined

@@ -205,7 +205,8 @@ with sync_playwright() as pw:
   assert page.locator('h1').inner_text().endswith(' · maya-agenda')
   assert '08:50' in page.inner_text('main') and '08:42' not in page.inner_text('main')
   # An unfinished note belongs to the task and original email revision.
-  private=page.get_by_role('button',name='Private note',exact=True)
+  private=page.locator('main button.private-note')
+  expect(private).to_have_accessible_name('Private task note')
   feedback=page.locator('#feedback')
   field=page.locator('dialog textarea')
   earlier=page.locator('#earlier article p')
@@ -228,6 +229,7 @@ with sync_playwright() as pw:
   words='  Agenda only\nSecond line  '
   field.fill(words)
   close_panel(private)
+  expect(private).to_have_accessible_name('Resume private task note')
   state=page.locator('#feedback-state')
   assert state.is_hidden()
   open_panel(feedback)
@@ -319,7 +321,9 @@ with sync_playwright() as pw:
   assert field.input_value()==words and not earlier.count()
   assert not saved.is_visible() and not receipt.count()
   close_panel(private,True)
+  expect(private).to_have_accessible_name('Private task note · 1 note saved in this tab')
   page.evaluate("location.hash='contact/maya'");check()
+  expect(private).to_have_accessible_name('Private task note')
   open_panel(private)
   assert field.input_value()=='' and not earlier.count()
   field.fill('Pilot only')
@@ -329,11 +333,14 @@ with sync_playwright() as pw:
   assert field.input_value()=='' and earlier.all_text_contents()==[words]
   field.fill('Check agenda')
   close_panel(private)
+  expect(private).to_have_accessible_name('Resume private task note · 1 note saved in this tab')
+  assert 'Check agenda' not in page.inner_text('main')
   page.evaluate("""async () => {
    const {stories} = await import('./newsroom-model.mjs')
    stories.find(t=>t.id==='maya-agenda').messages.push(['09:09','Maya','New example'])
    location.hash='thread/maya-agenda'
   }""");check()
+  expect(private).to_have_accessible_name('Resume private task note · 1 note saved in this tab')
   open_panel(private)
   assert field.input_value()=='Check agenda'
   assert '08:50 · Draft from an earlier revision' in page.inner_text('#context')
@@ -347,6 +354,7 @@ with sync_playwright() as pw:
   assert page.inner_text('#review-text')=='Check agenda'
   confirm_feedback()
   assert private.evaluate('e=>e===document.activeElement')
+  expect(private).to_have_accessible_name('Private task note · 2 notes saved in this tab')
   open_panel(private)
   assert '09:09' in page.inner_text('#context') and field.input_value()==''
   assert page.inner_text('#earlier').count('Earlier revision')==2
@@ -433,7 +441,9 @@ with sync_playwright() as pw:
   open_panel(private)
   assert field.input_value()=='Promise only'
   close_panel(private,True)
+  expect(private).to_have_accessible_name('Private email note · 1 note saved in this tab')
   visit_email('pilot-request')
+  expect(private).to_have_accessible_name('Resume private email note')
   open_panel(private)
   assert field.input_value()=='Request only' and earlier.all_text_contents()==['Promise only']
   page.locator('#earlier summary').press('Enter');check()
@@ -1313,6 +1323,8 @@ with sync_playwright() as pw:
    open_panel(trigger)
    field.fill(text)
    close_panel(trigger,True)
+  expect(private).to_have_accessible_name('Private task note · 1 note saved in this tab')
+  assert notes.last.locator('small').inner_text()=='1 note saved in this tab'
   toggle=page.locator('.note-filter')
   shown=page.locator('#earlier article:visible p')
   for trigger,expected in [(notes.last,['Second']),(notes.first,[]),(private,['General'])]:

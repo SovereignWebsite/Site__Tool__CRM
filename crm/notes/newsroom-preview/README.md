@@ -19,7 +19,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 3. Review the lead. Maya’s pilot dates should still be unread. Inspect the draft, type two dates and go Back. Return to the draft to check your edit.
 4. Complete the pilot task. Leo becomes the lead and three replies remain. The workshop stays open.
 5. Open People, select Maya and confirm her remaining reply is due at 16:00. All people should also show the workshop in her row. Return to Briefing and reopen the pilot from **Completed replies**.
-6. Open the pilot thread, choose Private note, type a sample and press Escape. Focus returns to Private note. Check that the workshop thread has an empty note. Return to the pilot and save the draft in the demo. Open the pilot contact from the thread to verify the note and source time. An older email revision is flagged when you reopen a draft or review a saved note.
+6. Open the pilot thread, choose **Private task note**, type a sample and press Escape. Focus returns to **Resume private task note**. Check that the workshop thread has an empty note. Return to the pilot and save the draft in the demo. Open the pilot contact from the thread to verify the note and source time. An older email revision is flagged when you reopen a draft or review a saved note.
 7. Open Product feedback. Check that the form contains no contact or task details. Choose Page design, describe a layout change and select **Review feedback**. Check the category and exact words. Press Escape. Reopen to verify the draft is still editable and no history was added.
 8. Choose **Review feedback** again. Tab to **Edit feedback** to correct the text, then review the new version. **Confirm in demo** adds only the reviewed category and words to this page’s local history. Reopen to verify both. Reload to clear both histories.
 
@@ -143,6 +143,12 @@ On the briefing, open **Email from Maya · 16 Dec, 08:42**. The selected email s
 
 The citation uses the task and email IDs. A missing or ambiguous email ID leaves the date and direction visible with an unavailable notice. The reader can still open the thread. Opening a citation does not mark it read or close a commitment.
 
+### Check where a private note belongs
+
+Open the pilot thread and save a **Private task note**. Its button shows one note saved in this tab. Follow the contact link to check the same count. Open the dated 08:42 request from Recent activity. **Private email note** starts empty even though the task note quotes that request.
+
+Type a thought and press Escape. **Resume private email note** returns to that draft. Save and reopen it to verify the words and source. Each button counts only notes saved against its own task or email. A new draft leaves the previous count visible. Reload clears both drafts and counts.
+
 ### Keep a private note with its email
 
 Save a task note and a separate email note on the latest message. Reopen the message’s note panel and choose **Only this email**. The task note stays out of the result even though it quotes that same message. Toggle again for the full history. From the task panel use **Task notes only**. Changing the filter preserves unfinished text and expanded sources. Reopening starts with the full history.
@@ -151,9 +157,9 @@ Start a task note and a separate note on an email, pressing Escape after typing 
 
 In a full thread, **Resume private note** marks an unfinished note on that email. The count below the action includes notes saved directly on that email, including from a citation. A task note stays separate even when it quotes the same email. Open the action to verify the exact wording in the task history. Reload clears all notes and drafts.
 
-Open **Offer two pilot dates** from Threads. Choose **Private note on this email** under the earlier promise. Check the quote, type a note and press Escape. Open the same action under the later request. The field should be empty. Return to the promise to resume the note. The **Private note** button above the full conversation keeps a separate task draft. Each saved note retains its source in the task history until reload.
+Open **Offer two pilot dates** from Threads. Choose **Private note on this email** under the earlier promise. Check the quote, type a note and press Escape. Open the same action under the later request. The field should be empty. Return to the promise to resume the note. The **Private task note** button above the full conversation keeps a separate task draft. Each saved note retains its source in the task history until reload.
 
-From Activity open the 15 December promise to Maya and choose **Private note**. Check the quoted promise, type a synthetic note and press Escape. Open the 08:42 request in the same thread. Its note field starts empty. Return to the promise and save the retained draft in the demo.
+From Activity open the 15 December promise to Maya and choose **Private email note**. Check the quoted promise, type a synthetic note and press Escape. Open the 08:42 request in the same thread. Its note field starts empty. Return to the promise and save the retained draft in the demo.
 
 Reopen either message and expand **Original email** under the saved note. The quote is the one captured with the note, even if the conversation later changes. Notes share a task history. Unfinished notes on individual emails stay separate from each other and from the general task draft. An unavailable citation cannot start a note against another email. All changes disappear on reload.
 
@@ -183,11 +189,11 @@ Choose **Mark complete** and check the heading area again. It should say **Compl
 
 ### Find the next reply from a contact
 
-Open the workshop thread and follow **Maya Chen · Northstar Labs**. The noon pilot reply comes first. The 16:00 workshop keeps its own **Review thread** and **Private note**. Open the pilot from **Your next reply**, mark it complete and go Back. Focus follows the pilot to **Other tasks**. Press Enter, reopen it and go Back again. Focus returns to the noon link. The workshop stays selected throughout.
+Open the workshop thread and follow **Maya Chen · Northstar Labs**. The noon pilot reply comes first. The 16:00 workshop keeps its own **Review thread** and **Private task note**. Open the pilot from **Your next reply**, mark it complete and go Back. Focus follows the pilot to **Other tasks**. Press Enter, reopen it and go Back again. Focus returns to the noon link. The workshop stays selected throughout.
 
 ### Check an earlier promise from a contact
 
-Open Maya Chen’s pilot contact and find **Recent activity**. Her 08:50 workshop request appears above the 08:42 board pack request and the earlier promise. Each quotation names its thread and shows the current reply status. Follow the workshop citation, then go Back. Focus returns to the citation while **Review thread** and **Private note** at the top still refer to the pilot. Choose **Email to Maya Chen · 15 Dec, 16:20** to check the original promise.
+Open Maya Chen’s pilot contact and find **Recent activity**. Her 08:50 workshop request appears above the 08:42 board pack request and the earlier promise. Each quotation names its thread and shows the current reply status. Follow the workshop citation, then go Back. Focus returns to the citation while **Review thread** and **Private task note** at the top still refer to the pilot. Choose **Email to Maya Chen · 15 Dec, 16:20** to check the original promise.
 
 Messages from the same sender in the same minute show their position in that minute. Each link uses the email ID. Missing or repeated IDs leave the quote visible with **Email link unavailable**. Other verified links still work.
 
@@ -223,7 +229,7 @@ Open Maya’s pilot thread. Start a private note, press Escape, then choose **In
 
 If the cited email itself changes, compare **Original** and **Current** before choosing **Save with original email**. A further edit during review requires another check. Escape retains the draft in this tab. Reopen the saved note and expand **Original email** to verify its wording. Nothing is published or written to a vault.
 
-To check a note you already saved, open the 15 Dec pilot promise from Maya’s contact and save a private note. Choose **Inspect draft**, then **Simulate earlier correction**. Go back and reopen **Private note**. Under **Notes on this task**, expand **Email changed** to compare the original two dates with the current one. If only another email changed, the summary says this email is unchanged. Missing or duplicate IDs leave the original available without guessing a match.
+To check a note you already saved, open the 15 Dec pilot promise from Maya’s contact and save a private note. Choose **Inspect draft**, then **Simulate earlier correction**. Go back and reopen **Private email note**. Under **Notes on this task**, expand **Email changed** to compare the original two dates with the current one. If only another email changed, the summary says this email is unchanged. Missing or duplicate IDs leave the original available without guessing a match.
 
 ### Recover a completed reply while others are still due
 
