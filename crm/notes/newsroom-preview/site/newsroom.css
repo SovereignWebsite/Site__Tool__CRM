@@ -109,6 +109,10 @@ dialog .notice { margin:0 }
 .demo-checks { margin-top:2rem; padding-top:8px; border-top:var(--rule) }
 .demo-checks summary,.reply-source summary { min-height:44px; padding:10px 0; font-weight:650; cursor:pointer; color:var(--teal) }
 .reply-source button { margin-top:10px }
+.earlier-emails { border-block:var(--rule); padding-block:4px }
+.earlier-emails[open] { padding-bottom:16px }
+.earlier-emails article { padding:8px 0 12px }
+.earlier-emails blockquote { margin:6px 0 0 }
 .reply-editor textarea { display:block; margin-bottom:8px }
 @media(max-width:759px) {
   .reply-review { grid-template-columns:100% }

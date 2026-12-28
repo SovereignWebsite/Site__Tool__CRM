@@ -475,14 +475,30 @@ with sync_playwright() as pw:
   reply=page.get_by_role('textbox',name='Private reply draft')
   sample='  Tuesday or Thursday?\nSecond line  '
   reply.fill(sample)
+  # Verify the original promise in place, without losing the private reply.
+  past=page.locator('.earlier-emails')
+  assert past.locator('summary').inner_text()=='Earlier emails (1)'
+  assert not past.evaluate('e=>e.open')
+  assert '16 Dec, 08:42' in page.inner_text('.reply-source figcaption')
+  for _ in range(4): page.keyboard.press('Shift+Tab')
+  assert past.locator('summary').evaluate('e=>e===document.activeElement')
+  page.keyboard.press('Space');check();focus_visible()
+  assert 'You · Email · 15 Dec, 16:20' in past.inner_text()
+  assert 'two possible dates' in past.inner_text() and 'board pack' not in past.inner_text()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.evaluate('document.activeElement.textContent')=='Return to draft'
+  page.keyboard.press('Enter');check();focus_visible()
+  assert not past.evaluate('e=>e.open') and reply.evaluate('e=>e===document.activeElement')
+  assert reply.input_value()==sample
   page.keyboard.press('Shift+Tab')
   assert page.evaluate('document.activeElement.textContent')=='Simulate new email'
   page.keyboard.press('Enter');check()
   assert page.evaluate('document.activeElement.id')=='reply-status'
   focus_visible()
+  assert not past.count()
   assert 'Email changed' in page.inner_text('#reply-status')
   assert 'Maya Chen · Your reply · Due 12:00' in page.inner_text('#reply-context')
-  assert page.locator('.reply-source figcaption').all_text_contents()==['Maya · Email · 09:10','Maya · Email · 08:42']
+  assert page.locator('.reply-source figcaption').all_text_contents()==['Maya · Email · 16 Dec, 09:10','Maya · Email · 16 Dec, 08:42']
   assert reply.input_value()==sample
   tab_to('summary')
   page.keyboard.press('Space');check()
@@ -515,6 +531,7 @@ with sync_playwright() as pw:
    stories.find(s=>s.id==='maya').messages[0][2]='Earlier correction'
    location.hash='draft/maya-agenda'
   }""");check()
+  assert not past.count()
   assert 'workshop' in reply.input_value() and 'Tuesday works.' not in page.inner_text('main')
   page.go_back();check()
   assert 'An earlier message changed' in page.inner_text('main') and reply.input_value()==sample

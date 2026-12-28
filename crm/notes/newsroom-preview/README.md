@@ -193,6 +193,12 @@ In People, select Leo Ortiz. Switch to **All people** and back to **I owe a repl
 
 Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.
 
+### Verify a promise while drafting
+
+Choose **Inspect draft** on Maya’s pilot thread and edit the reply. Expand **Earlier emails (1)** under the latest request. Check the 15 December promise against the 16 December deadline. Select **Return to draft** to collapse the history and keep writing where you left off. The draft stays private in this tab.
+
+A single email needs no history control. When the thread changes, use **Full conversation** in the review instead. Checking the history leaves read and completion status alone.
+
 ### Check the commitment before drafting
 
 Open **Offer two pilot dates**. The heading names the task. Just below it, check the contact, your noon deadline and why the board pack matters. The contact link opens Maya’s record. Back returns to that same link. Each email shows its December date so yesterday’s promise and today’s request can be compared directly.

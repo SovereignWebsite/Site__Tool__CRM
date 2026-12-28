@@ -691,9 +691,23 @@ function inspectDraft(s, notice) {
   status.tabIndex = -1
   if (changed && notice) status.setAttribute('aria-describedby', 'reply-notice')
   const quote = ([time, who, words]) => el('figure', '',
-    el('figcaption', '', who + ' · Email · ' + time), el('blockquote', '', '“' + words + '”'))
+    el('figcaption', '', who + ' · Email · ' + demoDate(time)), el('blockquote', '', '“' + words + '”'))
   const source = el('section', 'reply-source', status)
-  if (!changed) source.append(quote(current.messages.at(-1)))
+  if (!changed) {
+    source.append(quote(current.messages.at(-1)))
+    // Keep the latest quote in sight and show the preceding conversation once.
+    if (current.messages.length > 1) {
+      const earlier = el('details', 'earlier-emails',
+        el('summary', '', 'Earlier emails (' + (current.messages.length - 1) + ')'),
+        ...evidence(s).slice(0, -1),
+        button('Return to draft', () => {
+          earlier.open = false
+          editor.focus({preventScroll:true})
+          editor.scrollIntoView({block:'center'})
+        }))
+      source.append(earlier)
+    }
+  }
   if (changed) {
     const previous = entry.source.messages
     const range = changedRange(previous, current.messages)
