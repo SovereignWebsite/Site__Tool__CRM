@@ -1170,7 +1170,10 @@ with sync_playwright() as pw:
   resume=page.locator('main a[href="#draft/maya"]')
   thread.press('Enter');check()
   page.get_by_text('Inspect draft',exact=True).press('Enter');check()
+  origin=page.locator('#reply-origin')
   suggestion=reply.input_value()
+  assert origin.inner_text()=='Suggested reply · Check before use.'
+  assert 'reply-origin' in reply.get_attribute('aria-describedby').split()
   page.locator('nav [href="#threads"]').press('Enter');check()
   assert not page.locator('.edited-drafts').count()
   thread.press('Enter');check()
@@ -1185,12 +1188,17 @@ with sync_playwright() as pw:
   assert resume.evaluate('a=>a===document.activeElement')
   page.keyboard.press('Enter');check()
   assert reply.input_value()==words and 'Thursday is no longer possible' in page.inner_text('.reply-source')
+  assert origin.inner_text()=='Your edits · The thread changed. Check the wording.'
   page.get_by_text('I reviewed the thread',exact=True).press('Enter');check()
   page.go_back();check();focus_visible()
   assert resume.evaluate('a=>a===document.activeElement') and 'Email changed' not in resume.inner_text()
   page.keyboard.press('Enter');check()
   assert reply.input_value()==words
+  assert 'Check the wording' in origin.inner_text()
+  reply.fill('Would Friday work?')
+  assert origin.inner_text()=='Your edits'
   reply.fill(suggestion)
+  assert origin.inner_text()=='Suggested reply · The thread changed. Check the wording.'
   page.go_back();check();focus_visible()
   assert not resume.count() and thread.evaluate('a=>a===document.activeElement')
   # Same sender, minute and email ID in two threads must still identify the right one.

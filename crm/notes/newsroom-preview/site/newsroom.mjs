@@ -3,6 +3,8 @@ import { changedRange, stories, briefingCoverage, queue, revision, contacts, per
 const $ = selector => document.querySelector(selector)
 const main = $('main')
 const read = new Set(), completed = new Set(), drafts = new Map()
+// The sample suggestions originate with the initial thread, even if first opened later.
+const suggestionVersions = new Map(stories.filter(s => s.draft).map(s => [s.id, revision(s)]))
 const productFeedback = new Map(), taskNotes = new Map()
 const filters = { mine: 'I owe a reply', waiting: 'Waiting on them', check: 'Check first', all: 'All people' }
 let timer
@@ -677,8 +679,31 @@ function inspectDraft(s, notice) {
   editor.rows = 6
   editor.id = 'reply'
   editor.value = entry.words
-  editor.oninput = () => { entry.words = editor.value }
-  editor.setAttribute('aria-describedby', 'reply-context reply-status reply-notice')
+  // Reviewing a thread updates the evidence snapshot, not the wording of a reply.
+  const origin = el('p', '')
+  origin.id = 'reply-origin'
+  origin.setAttribute('aria-live', 'polite')
+  function describeReply() {
+    const suggested = entry.words === s.draft
+    const version = suggested ? suggestionVersions.get(s.id) : entry.wordsVersion
+    const earlier = Boolean(entry.words.trim()) && version !== current.version
+    const wording = suggested ? 'Suggested reply' : 'Your edits'
+    const text = !entry.words.trim() ? 'Write your own reply' : earlier
+      ? wording + ' · The thread changed. Check the wording.'
+      : suggested ? 'Suggested reply · Check before use.' : wording
+    // Announce a change of status only, never the text being typed.
+    if (origin.textContent !== text) {
+      origin.className = earlier ? 'due' : 'reply-origin'
+      origin.textContent = text
+    }
+  }
+  describeReply()
+  editor.oninput = () => {
+    entry.words = editor.value
+    entry.wordsVersion = current.version
+    describeReply()
+  }
+  editor.setAttribute('aria-describedby', 'reply-context reply-status reply-origin reply-notice')
   const label = el('label', '', 'Private reply draft')
   label.htmlFor = editor.id
   const actor = completed.has(s.id) ? 'Completed' :
@@ -752,7 +777,7 @@ function inspectDraft(s, notice) {
     }
     source.append(button('Simulate new email', () => simulate({ incoming:true })))
   }
-  const form = el('section', 'reply-editor', label, editor,
+  const form = el('section', 'reply-editor', label, origin, editor,
     el('small', '', notice || 'Only in this tab until reload. Nothing is sent.'),
     actions(readButton(s), noteButton(s)))
   form.querySelector('small').id = 'reply-notice'

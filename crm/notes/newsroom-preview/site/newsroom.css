@@ -113,6 +113,8 @@ dialog .notice { margin:0 }
 .earlier-emails[open] { padding-bottom:16px }
 .earlier-emails article { padding:8px 0 12px }
 .earlier-emails blockquote { margin:6px 0 0 }
+#reply-origin { margin:0 0 8px; border-left:3px solid currentColor; padding-left:10px }
+.reply-origin { color:var(--teal); font-size:14px; font-weight:650 }
 .reply-editor textarea { display:block; margin-bottom:8px }
 @media(max-width:759px) {
   .reply-review { grid-template-columns:100% }

@@ -193,6 +193,12 @@ In People, select Leo Ortiz. Switch to **All people** and back to **I owe a repl
 
 Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.
 
+### Check the wording after a thread update
+
+Open Maya’s pilot draft. The proposed Tuesday or Thursday reply is labelled **Suggested reply**. Choose **Simulate new email** and read Maya’s message ruling out Thursday. Choose **I reviewed the thread**. The editor still warns you to check the wording because the suggestion predates that message.
+
+Edit your reply. The label changes to **Your edits**. Restoring the original suggestion brings back its warning. Your own draft also keeps its warning if you review a changed thread without revising your words. These labels track revisions. They cannot tell whether your reply is accurate.
+
 ### Verify a promise while drafting
 
 Choose **Inspect draft** on Maya’s pilot thread and edit the reply. Expand **Earlier emails (1)** under the latest request. Check the 15 December promise against the 16 December deadline. Select **Return to draft** to collapse the history and keep writing where you left off. The draft stays private in this tab.
