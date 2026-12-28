@@ -678,6 +678,12 @@ function contact(s, group) {
       ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
       ...(others.length ? [heading('Other tasks'), ...others.map(t => row(t))] : []))))
 }
+function focusReply() {
+  const editor = $('#reply')
+  editor.focus({preventScroll:true})
+  editor.scrollIntoView({block:'center'})
+}
+
 function inspectDraft(s, notice) {
   // Keep the original email snapshot until the reader reviews a changed thread.
   const snapshot = () => ({ version: revision(s), messages: s.messages.map(message => [...message]) })
@@ -718,12 +724,15 @@ function inspectDraft(s, notice) {
       ? openingVersion : current.version
     describeReply()
   }
-  editor.setAttribute('aria-describedby', 'reply-context reply-status reply-origin reply-notice')
+  editor.setAttribute('aria-describedby', 'reply-topic reply-context reply-status reply-origin reply-notice')
   const label = el('label', '', 'Private reply draft')
   label.htmlFor = editor.id
   const actor = completed.has(s.id) ? 'Completed' :
     s.group === 'mine' ? 'Your reply · ' + state(s) : state(s)
-  const context = p(s.name + ' · ' + actor)
+  const topic = el('h1', '', labelFor(s))
+  topic.id = 'reply-topic'
+  const recipient = [s.name, s.company].filter(Boolean).join(' · ')
+  const context = p(recipient + ' · ' + actor)
   context.id = 'reply-context'
   const status = el('p', changed ? 'due' : 'tag',
     changed ? 'Email changed · Review before replying' : 'Latest email')
@@ -742,8 +751,7 @@ function inspectDraft(s, notice) {
         ...evidence(s).slice(0, -1),
         button('Return to draft', () => {
           earlier.open = false
-          editor.focus({preventScroll:true})
-          editor.scrollIntoView({block:'center'})
+          focusReply()
         }))
       source.append(earlier)
     }
@@ -773,7 +781,8 @@ function inspectDraft(s, notice) {
         const unchanged = revision(s) === current.version
         if (unchanged) entry.source = current
         render(unchanged ? 'Review recorded in this tab. Draft kept.' : 'Email changed again. Check the latest version.')
-        $(unchanged ? '#reply' : '#reply-status').focus()
+        if (unchanged) focusReply()
+        else $('#reply-status').focus()
       }))
   } else if (s.id === 'maya' && current.messages.at(-1)[0] === '08:42') {
     const promise = resolveEmail(s, 'pilot-promise')
@@ -792,11 +801,15 @@ function inspectDraft(s, notice) {
     }
     source.append(button('Simulate new email', () => simulate({ incoming:true })))
   }
-  const form = el('section', 'reply-editor', label, origin, editor,
+  // When the evidence stacks above the editor, the heading can be far offscreen.
+  // The field already references the originals for assistive technology.
+  const reminder = el('p', 'reply-reminder', el('strong', '', recipient), el('br', ''), topic.textContent)
+  reminder.setAttribute('aria-hidden', 'true')
+  const form = el('section', 'reply-editor', label, reminder, origin, editor,
     el('small', '', notice || 'Only in this tab until reload. Nothing is sent.'),
     actions(readButton(s), noteButton(s)))
   form.querySelector('small').id = 'reply-notice'
-  main.append(backLink('thread/' + s.id), el('h1','',labelFor(s)), context,
+  main.append(backLink('thread/' + s.id), topic, context,
     el('div','grid reply-review',source,form))
 }
 function nextReply() {

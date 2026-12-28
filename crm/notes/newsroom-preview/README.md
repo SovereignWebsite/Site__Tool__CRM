@@ -193,6 +193,12 @@ In People, select Leo Ortiz. Switch to **All people** and back to **I owe a repl
 
 Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.
 
+### Check which reply you are editing
+
+Open Maya’s pilot draft, then her workshop agenda draft. On a phone, the editor repeats the person, organisation and task beside the private reply so you can check the thread after scrolling past the emails. On larger screens the heading and byline sit above the two columns.
+
+Focus the reply field in either layout. Its accessible description starts with the task and recipient, followed by the next actor, deadline when available and review status. When two tasks for the same person share a title, their task IDs distinguish them. The description leaves out your draft text.
+
 ### Undo a reply edit after reviewing new mail
 
 Write a private reply to Maya offering Thursday. Choose **Simulate new email** and **I reviewed the thread**. Type a different day, then use Undo to restore your original reply. **Check the wording** returns in the editor. **Briefing** and **Threads** still flag the draft without showing its text. Redo in the same editor clears the warning when it restores the revision.

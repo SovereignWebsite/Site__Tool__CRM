@@ -497,7 +497,7 @@ with sync_playwright() as pw:
   focus_visible()
   assert not past.count()
   assert 'Email changed' in page.inner_text('#reply-status')
-  assert 'Maya Chen · Your reply · Due 12:00' in page.inner_text('#reply-context')
+  assert 'Maya Chen · Northstar Labs · Your reply · Due 12:00' in page.inner_text('#reply-context')
   assert page.locator('.reply-source figcaption').all_text_contents()==['Maya · Email · 16 Dec, 09:10','Maya · Email · 16 Dec, 08:42']
   assert reply.input_value()==sample
   tab_to('summary')
@@ -595,6 +595,13 @@ with sync_playwright() as pw:
    assert 'Maya Chen' in shortcut.get_attribute('aria-label')
    shortcut.press('Enter');check()
    assert reply.input_value()==sample+task and 'Email changed' in page.inner_text('#reply-status')
+   title='Offer two pilot dates' if task=='maya' else 'Share the workshop agenda'
+   expect(reply).to_have_accessible_description(
+    ' '.join([title]+[page.locator('#reply-'+part).text_content() for part in ['context','status','origin','notice']]))
+   reminder=page.locator('.reply-reminder')
+   assert reminder.is_visible()==(width<760)
+   if width<760:
+    assert reminder.inner_text()=='Maya Chen · Northstar Labs\n'+title
    page.go_back();check();focus_visible()
    assert shortcut.evaluate('e=>e===document.activeElement')
    page.keyboard.press('Enter');check()

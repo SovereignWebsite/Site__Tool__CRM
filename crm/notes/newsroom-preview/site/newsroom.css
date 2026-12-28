@@ -115,9 +115,12 @@ dialog .notice { margin:0 }
 .earlier-emails blockquote { margin:6px 0 0 }
 #reply-origin { margin:0 0 8px; border-left:3px solid currentColor; padding-left:10px }
 .reply-origin { color:var(--teal); font-size:14px; font-weight:650 }
+.reply-reminder { display:none }
 .reply-editor textarea { display:block; margin-bottom:8px }
 @media(max-width:759px) {
   .reply-review { grid-template-columns:100% }
+  .reply-reminder { display:block; margin:0 0 10px; font-size:14px; color:#47524f }
+  .reply-editor label { margin-bottom:2px }
   .reply-source { border-right:0; padding:0; border-bottom:var(--rule) }
   .reply-source button { margin-bottom:16px }
   .reply-source blockquote { margin-bottom:10px }
