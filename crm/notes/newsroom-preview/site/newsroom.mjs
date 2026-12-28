@@ -179,12 +179,22 @@ function editedDraft(task) {
   return entry && entry.words !== (task.draft ?? '') ? entry : null
 }
 
+// Acknowledging an email and revising a reply are separate actions.
+function draftCheck(task, entry) {
+  if (!entry || !entry.words.trim()) return ''
+  const current = revision(task)
+  if (entry.source.version !== current) return 'Email changed'
+  return entry.wordsVersion !== current ? 'Check wording' : ''
+}
+
 function appendDraftWarning(container, task) {
-  const entry = editedDraft(task)
-  if (!entry || entry.source.version === revision(task)) return
-  const review = link('Review draft', 'draft/' + task.id)
-  review.setAttribute('aria-label', 'Review draft · Email changed · ' + task.name + ' · ' + labelFor(task))
-  container.append(el('div', 'draft-warning', el('strong', 'due', 'Email changed since you drafted'), review))
+  const check = draftCheck(task, editedDraft(task))
+  if (!check) return
+  const changed = check === 'Email changed'
+  const reason = changed ? 'Email changed since you drafted' : 'Draft predates the reviewed email change'
+  const review = link(changed ? 'Review draft' : check, 'draft/' + task.id)
+  review.setAttribute('aria-label', [review.textContent, reason, task.name, labelFor(task)].join(' · '))
+  container.append(el('div', 'draft-warning', el('strong', 'due', reason), review))
 }
 
 function deadlineItem(task, showDraftWarning) {
@@ -808,10 +818,10 @@ function appendEditedDrafts() {
   for (const task of stories) {
     const entry = editedDraft(task)
     if (!entry) continue
-    const changed = entry.source.version !== revision(task)
+    const check = draftCheck(task, entry)
     const resume = link(el('span', '', task.name + ' · ' + labelFor(task)), 'draft/' + task.id)
-    resume.append(el('small', changed ? 'due' : '',
-      state(task) + (changed ? ' · Email changed' : '')))
+    resume.append(el('small', check ? 'due' : '',
+      state(task) + (check ? ' · ' + check : '')))
     list.append(el('li', '', resume))
   }
   if (list.childElementCount) main.append(el('section', 'edited-drafts',
@@ -969,7 +979,7 @@ function render(notice, coverage) {
   }
   // A thread can move between the lead, remaining deadlines, other contact tasks and completed replies.
   const returningThread = (page === 'briefing' || page === 'threads' || page === 'contact') && saved?.hash?.startsWith('#thread/')
-  // Reviewing the change or restoring the suggestion removes the shortcut. Keep focus on its thread.
+  // If an edit removes the shortcut, keep focus on its thread.
   const returningDraft = (page === 'threads' || page === 'briefing') && saved?.hash?.startsWith('#draft/')
   if (saved?.hash && (returningThread || returningDraft || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
     // New mail can move a link. Reading an update can remove it altogether.

@@ -135,7 +135,7 @@ These controls simulate a single briefing read in memory. Retry reads the origin
 
 Open **Offer two pilot dates**, choose **Inspect draft**, edit the wording and select **Simulate new email**. Return to **Briefing**. The due reply now offers **Review draft** without printing your draft on the briefing. Try **Threads changed during refresh**, then **Retry briefing**. The link returns when the full list is available.
 
-Open the link to compare the email with the earlier reference. Go back without reviewing and the warning stays. Choose **I reviewed the thread** and go back to return focus to the same thread. Your wording stays in this tab. The deadline, unread state and obligation remain unchanged. Simply viewing a suggestion does not create a draft warning.
+Open the link to compare the email with the earlier reference. Go back without reviewing and the warning stays. Choose **I reviewed the thread** and go back. Focus returns to **Check wording** because your text predates the email change. Open it, revise the draft and go back again. The reminder clears and focus returns to that thread. The deadline, unread state and obligation remain unchanged. Simply viewing a suggestion does not create a draft warning.
 
 ### Check the evidence behind a deadline
 
@@ -192,6 +192,12 @@ Repeat with **All reads failed** and **Empty list**. The first reports zero of s
 In People, select Leo Ortiz. Switch to **All people** and back to **I owe a reply**. Leo stays selected. Open his reply, mark it complete and go back. Focus lands on a message explaining that no replies are due to Leo. The remaining queue is still available without another person's details opening.
 
 Press Tab and Enter to find Leo in **All people** and review the completed thread. A link to an unknown person shows an unavailable message and a way to browse the list.
+
+### Find replies that still need editing
+
+On the pilot draft, change the proposed wording and choose **Simulate new email**. Open **Briefing**, choose **Review draft**, then **I reviewed the thread**. Return without editing. **Check wording** appears beside the deadline and under **Resume a draft** in Threads. Both links reopen the same private text.
+
+A newer email takes priority over the wording reminder. An empty reply or untouched suggestion has no Briefing reminder. Editing the reply clears the wording reminder without marking the task complete or verifying the meaning of the text.
 
 ### Check the wording after a thread update
 
@@ -291,7 +297,7 @@ Open the workshop, mark it read and go Back. It stays due. Open it again, choose
 
 Open Maya’s pilot thread, inspect the draft and return to **Threads**. The untouched suggestion has no shortcut. Edit the draft, choose **Simulate new email** and return to **Threads**. **Resume a draft** lists the person, task, deadline and email change without showing your words.
 
-Open the shortcut, compare the emails and choose **I reviewed the thread**. Back returns to the shortcut with the warning cleared. Restoring the original suggestion removes the shortcut and Back focuses the pilot thread. Edits disappear on reload. Nothing is sent or saved to a vault.
+Open the shortcut, compare the emails and choose **I reviewed the thread**. Back returns to the shortcut. **Check wording** replaces **Email changed** until you revise the older text. Restoring the original suggestion removes the shortcut and Back focuses the pilot thread. Edits disappear on reload. Nothing is sent or saved to a vault.
 
 ### Keep a citation in view when rotating
 

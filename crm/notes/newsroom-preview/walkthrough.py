@@ -601,6 +601,14 @@ with sync_playwright() as pw:
    page.get_by_text('I reviewed the thread',exact=True).press('Enter');check()
    assert reply.input_value()==sample+task
    page.get_by_text('← Back',exact=True).press('Enter');check();focus_visible()
+   assert shortcut.evaluate('e=>e===document.activeElement')
+   assert shortcut.inner_text()=='Check wording'
+   assert 'Maya Chen' in shortcut.get_attribute('aria-label')
+   assert 'Second line' not in page.inner_text('main')
+   page.keyboard.press('Enter');check()
+   assert reply.input_value()==sample+task and 'Check the wording' in page.inner_text('#reply-origin')
+   reply.fill('Revised '+task)
+   page.go_back();check();focus_visible()
    assert not shortcut.count() and page.evaluate('document.activeElement.hash')=='#thread/'+task
    assert '4 replies due today' in page.inner_text('main')
   assert not warning.count()
@@ -1192,6 +1200,8 @@ with sync_playwright() as pw:
   page.get_by_text('I reviewed the thread',exact=True).press('Enter');check()
   page.go_back();check();focus_visible()
   assert resume.evaluate('a=>a===document.activeElement') and 'Email changed' not in resume.inner_text()
+  assert 'Check wording' in resume.inner_text() and 'Due 12:00' in resume.inner_text()
+  assert 'Second option' not in page.inner_text('main')
   page.keyboard.press('Enter');check()
   assert reply.input_value()==words
   assert 'Check the wording' in origin.inner_text()
