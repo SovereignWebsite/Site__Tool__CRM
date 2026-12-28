@@ -1450,6 +1450,13 @@ with sync_playwright() as pw:
   for trigger,expected in [(notes.last,['Second']),(notes.first,[]),(private,['General'])]:
    open_panel(trigger)
    assert shown.all_text_contents()==['Second','First','General']
+   if trigger is not private:
+    expected_id='second' if expected else 'pilot-promise'
+    assert page.inner_text('#context .note-source').startswith('Email note · '+expected_id+' · ')
+   labels=page.locator('.note-entry strong').all_text_contents()
+   for i,target in enumerate(['Email note · second · Maya','Email note · pilot-request · Maya','Task note']):
+    assert labels[i]==target+' · 16 Dec, 08:42'
+    expect(page.locator('.note-entry').nth(i)).to_have_accessible_name(labels[i]+' · Saved in this tab')
    assert toggle.get_attribute('aria-pressed')=='false'
    field.fill('Keep my draft')
    assert saved.is_visible()==bool(expected)

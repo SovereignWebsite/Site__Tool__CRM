@@ -1105,13 +1105,14 @@ function showPanel(task, emailId, onFinish) {
     }
     return details
   }
+  // Match the review and saved heading even when the sender and minute coincide.
+  const noteTarget = id => id === undefined ? 'Task note' : 'Email note · ' + id
   function reviewSource() {
     const { status, current: changed } = compareEmail(task, source)
     const context = $('#context')
     // A task note and an email note can cite the same original message.
-    const target = selected ? 'Email note · ' + emailId : 'Task note'
     context.replaceChildren(
-      el('strong', 'note-source', target + ' · ' + task.name + ' · ' + labelFor(task)),
+      el('strong', 'note-source', noteTarget(emailId) + ' · ' + task.name + ' · ' + labelFor(task)),
       'The thread changed. This note will keep the original email shown below.')
     context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
       el('q', '', source.quote)), changed ? currentEmail(changed) : status)
@@ -1140,7 +1141,7 @@ function showPanel(task, emailId, onFinish) {
       $('#context').textContent = task.name + ' · ' + labelFor(task)
         + (stale ? ' · Draft from an earlier revision' : '')
       if (selected) {
-        $('#context').append(el('span', 'note-source', source.who + ' · Email · ' + demoDate(source.time),
+        $('#context').append(el('span', 'note-source', noteTarget(emailId) + ' · ' + source.who + ' · ' + demoDate(source.time),
           el('q', '', source.quote)))
       } else {
         $('#context').append(originalEmail(source))
@@ -1159,7 +1160,7 @@ function showPanel(task, emailId, onFinish) {
   field.value = draft?.words || ''
   const history = entry.saved.map((note, index) => {
     const label = task
-      ? (note.emailId === undefined ? 'Task note' : 'Email note · ' + note.source.who)
+      ? noteTarget(note.emailId) + (note.emailId === undefined ? '' : ' · ' + note.source.who)
         + ' · ' + demoDate(note.source.time) + (note.source.version === current.version ? '' : ' · Earlier revision')
       : note.category
     const item = el('article', '', el('strong', '', label), p(note.words))
