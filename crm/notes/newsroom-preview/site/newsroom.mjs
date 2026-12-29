@@ -862,9 +862,20 @@ function currentEmail([time, who, words]) {
     el('q', '', words))
 }
 
+// A later reply alone does not invalidate the email a note cites.
+function sourceIssues(task, saved) {
+  const version = revision(task)
+  return saved.map(({source}) => {
+    if (source.version === version) return ''
+    const result = compareEmail(task, source)
+    if (result.unchanged) return ''
+    return result.current ? 'Changed email' : 'Unidentified email'
+  })
+}
+
 // Only the totals belong on Threads. Notes on a task can cite an email too.
-function updateSavedNotes(row, taskId) {
-  const saved = taskNotes.get(taskId)?.saved
+function updateSavedNotes(row, task) {
+  const saved = taskNotes.get(task?.id)?.saved
   if (!saved?.length) return
   const tasks = saved.filter(note => note.emailId === undefined).length
   const emails = saved.length - tasks
@@ -872,6 +883,11 @@ function updateSavedNotes(row, taskId) {
   const totals = [tasks && count(tasks, 'task'), emails && count(emails, 'email')].filter(Boolean)
   const receipt = row.querySelector('.saved-notes') || el('small', 'saved-notes')
   receipt.textContent = 'Saved in this tab · ' + totals.join(', ')
+  const issues = sourceIssues(task, saved)
+  for (const label of new Set(issues.filter(Boolean))) {
+    const n = issues.filter(issue => issue === label).length
+    receipt.append(el('small', 'due note-warning', label + ' · ' + n + (n === 1 ? ' note' : ' notes')))
+  }
   if (!receipt.parentNode) row.querySelector('.row span:last-of-type').append(receipt)
 }
 
@@ -896,7 +912,7 @@ function appendUnfinishedNotes() {
       const resume = button('', () => {
         const row = [...main.querySelectorAll('.rowlink')].find(a => a.hash === '#thread/' + task.id)
         showPanel(task, id, row && (saved => {
-          if (saved) updateSavedNotes(row, task.id)
+          if (saved) updateSavedNotes(row, task)
         }))
         if (!panel.open) return
         // Wait for native dialog focus restoration before removing the shortcut.
@@ -945,7 +961,7 @@ function threads() {
   }
   main.append(el('div', 'grid', replies, side))
   for (const row of main.querySelectorAll('.rowlink[href^="#thread/"]')) {
-    updateSavedNotes(row, row.hash.slice('#thread/'.length))
+    updateSavedNotes(row, resolveTask(stories, row.hash.slice('#thread/'.length)))
   }
   // Keep private wording available when a task leaves the reader's queue.
   const dueIds = new Set(due.map(task => task.id))
@@ -1227,25 +1243,37 @@ function showPanel(task, emailId, onFinish) {
   }
   // A task note can quote the very same message as an email note. Match the
   // saved attachment, never the quote, timestamp or position in the thread.
-  if (task && entry.saved.some(note => note.emailId !== emailId)) {
+  const otherTargets = task && entry.saved.some(note => note.emailId !== emailId)
+  const issues = task ? sourceIssues(task, entry.saved) : []
+  const affected = issues.filter(Boolean).length
+  if (otherTargets || affected) {
     const count = el('span', 'note-count')
     count.setAttribute('aria-live', 'polite')
-    const toggle = button(selected ? 'Only this email' : 'Task notes only', () => {
-      update(toggle.getAttribute('aria-pressed') !== 'true')
-    }, 'note-filter')
-    toggle.type = 'button'
-    function update(filtered) {
-      toggle.setAttribute('aria-pressed', String(filtered))
+    const controls = el('div', 'line')
+    const filters = new Map()
+    function addFilter(label, mode) {
+      const toggle = button(label, () => {
+        update(toggle.getAttribute('aria-pressed') === 'true' ? 'all' : mode)
+      }, mode === 'target' ? 'note-filter' : 'source-filter')
+      toggle.type = 'button'
+      filters.set(mode, toggle)
+      controls.append(toggle)
+    }
+    if (otherTargets) addFilter(selected ? 'Only this email' : 'Task notes only', 'target')
+    if (affected) addFilter('Check sources (' + affected + ')', 'sources')
+    function update(mode) {
+      for (const [key, toggle] of filters) toggle.setAttribute('aria-pressed', String(mode === key))
       let shown = 0
       history.forEach((item, i) => {
-        item.hidden = filtered && entry.saved[i].emailId !== emailId
+        item.hidden = mode === 'sources' ? !issues[i] : mode === 'target' && entry.saved[i].emailId !== emailId
         if (!item.hidden) shown++
       })
       count.textContent = shown + ' of ' + history.length + (history.length === 1 ? ' note' : ' notes')
     }
-    narrowHistory = () => update(true)
-    update(false)
-    $('#earlier').prepend(el('div', 'line', toggle, count))
+    narrowHistory = () => update('target')
+    update('all')
+    controls.append(count)
+    $('#earlier').prepend(controls)
   }
   const feedback = () => ({ category: category.value, words: field.value })
   function finish(saved) {

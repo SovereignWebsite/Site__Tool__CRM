@@ -57,7 +57,8 @@ dialog [hidden] { display:none }
 #earlier article:focus { outline:3px solid #2363ac; outline-offset:2px; background:var(--mint) }
 .feedback-entry p { margin-bottom:0 }
 #earlier > button { margin-top:12px }
-.note-filter[aria-pressed=true] { color:white; background:var(--teal); border-color:var(--teal); text-decoration:underline; text-underline-offset:4px }
+.note-warning { display:block }
+.note-filter[aria-pressed=true],.source-filter[aria-pressed=true] { color:white; background:var(--teal); border-color:var(--teal); text-decoration:underline; text-underline-offset:4px }
 .note-count { color:#47524f; font-size:14px; font-variant-numeric:tabular-nums }
 #review-text { margin:8px 0 0; overflow-wrap:anywhere }
 #review .actions { margin-bottom:0 }

@@ -165,6 +165,10 @@ On a specific email, **Check notes on this email** opens only that email’s sav
 
 Save a task note and a separate email note on the latest message. Reopen the message’s note panel and choose **Only this email**. The task note stays out of the result even though it quotes that same message. Toggle again for the full history. From the task panel use **Task notes only**. Changing the filter preserves unfinished text and expanded sources. Reopening starts with the full history.
 
+### Review notes after an email correction
+
+On Maya’s pilot thread, save a note on the promise to send two dates and another on the latest request. Choose **Inspect draft**, then **Simulate earlier correction**. In **Threads**, only one note is flagged. Reopen the thread, choose **Private task note**, then **Check sources (1)** in the history. Expand **Original email** to compare the two dates with the corrected single date. Toggle the filter off to see both notes. An email that cannot be identified gets a separate warning. An unrelated reply leaves the count unchanged.
+
 ### Find saved notes in Threads
 
 Save a private task note on Maya’s pilot thread and a note on the latest email. Open **Threads**. The pilot row shows **Saved in this tab · 1 task note, 1 email note** below its read state. The agenda row for the same person stays separate. Open the pilot thread to inspect the notes. Saving from **Resume a private note** updates the row as focus returns. The list keeps the wording private, and reload clears the demo.

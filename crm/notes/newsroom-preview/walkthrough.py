@@ -1500,6 +1500,16 @@ with sync_playwright() as pw:
   assert receipt.inner_text()=='Saved in this tab · 1 task note, 3 email notes'
   assert page.locator('[role=status].spoken-only').text_content()=='Note saved in this tab until reload.'
   assert 'Keep my draft' not in page.inner_text('main')
+  assert not page.locator('.note-warning').count()
+  page.evaluate("""async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories[0].messages[1][2]='Revised request'
+   stories[0].messages.pop()
+   location.hash='activity'
+  }""");check()
+  click('Threads')
+  assert sorted(receipt.locator('.note-warning').all_text_contents())==['Changed email · 1 note','Unidentified email · 3 notes']
+  assert 'Revised request' not in receipt.inner_text()
   page.reload();check()
   assert not page.locator('.saved-notes').count()
   # Names can coincide across companies. Search only the record's own company.
@@ -1513,5 +1523,28 @@ with sync_playwright() as pw:
   matches=page.locator('.event-link')
   assert matches.count()==2
   assert all('Fieldwork' in t and 'Northstar' not in t for t in matches.all_inner_texts())
+  # Only the changed promise needs review, even after another email arrives.
+  page.reload()
+  page.evaluate("location.hash='thread/maya'");check()
+  for i,words in enumerate(['Promise note','Request note']):
+   page.locator('.email-note').nth(i).press('Enter')
+   page.locator('dialog textarea').fill(words)
+   page.locator('#proceed').press('Enter');check()
+  click('Inspect draft')
+  click('Simulate correction and new email')
+  page.evaluate("location.hash='thread/maya'");check()
+  page.locator('.private-note').press('Enter')
+  page.locator('dialog textarea').fill('Keep writing')
+  affected=page.get_by_role('button',name='Check sources (1)',exact=True)
+  affected.press('Space');check()
+  assert affected.get_attribute('aria-pressed')=='true'
+  assert page.locator('#earlier article:visible p').all_text_contents()==['Promise note']
+  page.keyboard.press('Tab')
+  page.keyboard.press('Tab')
+  page.keyboard.press('Enter');check()
+  assert 'one possible date' in page.inner_text('#earlier .current-email q')
+  affected.press('Enter');check()
+  assert page.locator('#earlier article:visible').count()==2
+  assert page.locator('dialog textarea').input_value()=='Keep writing'
   print(width,'pass')
   page.close()
