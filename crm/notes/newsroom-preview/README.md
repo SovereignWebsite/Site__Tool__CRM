@@ -384,3 +384,9 @@ Open the shortcut, compare the emails and choose **I reviewed the thread**. Back
 ### Keep a citation in view when rotating
 
 Open People with Maya selected. Tab from her row to the pilot reply, then continue to the workshop email at 08:50. Rotate from 390 × 844 to 844 × 390 and back. The preview sits directly below Maya on the phone and beside the list in landscape. The same citation should stay focused and visible. Press Enter to check the workshop request, then go back to that citation.
+
+### Match a save to its note
+
+Open Maya’s pilot thread after reloading. Save “Review the date” on her request, save “Check the room” on the task, then save “Review the date” again on the same email. The email button shows two saves and identifies Note 3 as the latest. The task button still points to Note 2. Neither button reveals the wording.
+
+Reopen the email and choose **Check notes on this email**. Compare Note 3 with Note 1 and expand the original email. Save another task note. Its button now identifies Note 4 and the email button still identifies Note 3. The numbers belong to this task in this tab. Reload clears them.

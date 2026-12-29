@@ -330,7 +330,7 @@ with sync_playwright() as pw:
   assert field.input_value()==words and not earlier.count()
   assert not saved.is_visible() and not receipt.count()
   close_panel(private,True)
-  expect(private).to_have_accessible_name('Private task note · 1 note saved in this tab')
+  expect(private).to_have_accessible_name('Private task note 1 note saved in this tab · Latest is Note 1')
   page.evaluate("location.hash='contact/maya'");check()
   expect(private).to_have_accessible_name('Private task note')
   open_panel(private)
@@ -342,14 +342,14 @@ with sync_playwright() as pw:
   assert field.input_value()=='' and earlier.all_text_contents()==[words]
   field.fill('Check agenda')
   close_panel(private)
-  expect(private).to_have_accessible_name('Resume private task note · 1 note saved in this tab')
+  expect(private).to_have_accessible_name('Resume private task note 1 note saved in this tab · Latest is Note 1')
   assert 'Check agenda' not in page.inner_text('main')
   page.evaluate("""async () => {
    const {stories} = await import('./newsroom-model.mjs')
    stories.find(t=>t.id==='maya-agenda').messages.push(['09:09','Maya','New example'])
    location.hash='thread/maya-agenda'
   }""");check()
-  expect(private).to_have_accessible_name('Resume private task note · 1 note saved in this tab')
+  expect(private).to_have_accessible_name('Resume private task note 1 note saved in this tab · Latest is Note 1')
   open_panel(private)
   assert field.input_value()=='Check agenda'
   assert 'Draft from an earlier revision' in page.inner_text('#context')
@@ -368,7 +368,7 @@ with sync_playwright() as pw:
   assert page.inner_text('#review-text')=='Check agenda'
   confirm_feedback()
   assert private.evaluate('e=>e===document.activeElement')
-  expect(private).to_have_accessible_name('Private task note · 2 notes saved in this tab')
+  expect(private).to_have_accessible_name('Private task note 2 notes saved in this tab · Latest is Note 2')
   open_panel(private)
   assert '09:09' in page.inner_text('#context') and field.input_value()==''
   assert page.inner_text('#earlier').count('Earlier revision')==2
@@ -457,7 +457,7 @@ with sync_playwright() as pw:
   open_panel(private)
   assert field.input_value()=='Promise only'
   close_panel(private,True)
-  expect(private).to_have_accessible_name('Private email note · 1 note saved in this tab')
+  expect(private).to_have_accessible_name('Private email note 1 note saved in this tab · Latest is Note 1')
   visit_email('pilot-request')
   expect(private).to_have_accessible_name('Resume private email note')
   open_panel(private)
@@ -1328,7 +1328,7 @@ with sync_playwright() as pw:
   open_panel(control)
   assert field.input_value()=='Check pilot timing'
   close_panel(control,True)
-  assert control.locator('small').inner_text()=='1 note saved in this tab'
+  assert control.locator('small').inner_text()=='1 note saved in this tab · Latest is Note 1'
   assert 'Check pilot timing' not in page.inner_text('main')
   assert not workshop_note.locator('small').count()
   open_panel(control)
@@ -1381,14 +1381,14 @@ with sync_playwright() as pw:
   assert field.input_value()=='Promise from thread'
   close_panel(private,True)
   page.evaluate("location.hash='thread/maya'");check()
-  assert notes.first.locator('small').inner_text()=='1 note saved in this tab'
+  assert notes.first.locator('small').inner_text()=='1 note saved in this tab · Latest is Note 1'
   assert 'Resume' not in notes.first.inner_text()
-  assert '1 note saved in this tab' in notes.first.get_attribute('aria-label')
+  assert '1 note saved in this tab · Latest is Note 1' in notes.first.get_attribute('aria-label')
   open_panel(notes.first)
   field.fill('Another thought')
   close_panel(notes.first)
   assert 'Resume private note' in notes.first.inner_text()
-  assert notes.first.locator('small').inner_text()=='1 note saved in this tab'
+  assert notes.first.locator('small').inner_text()=='1 note saved in this tab · Latest is Note 1'
   open_panel(notes.first)
   field.fill('')
   close_panel(notes.first)
@@ -1499,8 +1499,8 @@ with sync_playwright() as pw:
    open_panel(trigger)
    field.fill(text)
    close_panel(trigger,True)
-  expect(private).to_have_accessible_name('Private task note · 1 note saved in this tab')
-  assert notes.last.locator('small').inner_text()=='1 note saved in this tab'
+  expect(private).to_have_accessible_name('Private task note 1 note saved in this tab · Latest is Note 1')
+  assert notes.last.locator('small').inner_text()=='1 note saved in this tab · Latest is Note 3'
   toggle=page.locator('.note-filter')
   shown=page.locator('#earlier article:visible p')
   for trigger,expected in [(notes.last,['Second']),(notes.first,[]),(private,['General'])]:
@@ -1554,7 +1554,7 @@ with sync_playwright() as pw:
   page.keyboard.press('Enter');check();focus_visible()
   assert page.evaluate('document.activeElement.hash')=='#thread/maya'
   assert receipt.inner_text()=='Saved in this tab · 1 task note, 3 email notes'
-  assert page.locator('[role=status].spoken-only').text_content()=='Note saved in this tab until reload.'
+  assert page.locator('[role=status].spoken-only').text_content()=='Note 4 saved in this tab until reload.'
   assert 'Keep my draft' not in page.inner_text('main')
   assert not page.locator('.note-warning').count()
   page.evaluate("""async () => {
@@ -1688,10 +1688,14 @@ with sync_playwright() as pw:
    open_panel(launcher)
    field.fill(text)
    close_panel(launcher,True)
+   assert page.locator('[role=status]').text_content()==f'Note {number} saved in this tab until reload.'
+   assert launcher.locator('small').inner_text().endswith(f'Latest is Note {number}')
    open_panel(launcher)
    note_receipts(*range(number,0,-1))
    assert earlier.first.text_content()==text
    close_panel(launcher)
+  assert task_button.locator('small').inner_text()=='1 note saved in this tab · Latest is Note 2'
+  assert email_button.locator('small').inner_text()=='2 notes saved in this tab · Latest is Note 3'
   open_panel(email_button)
   assert page.inner_text('.note-order')=='Newest first'
   field.fill('Keep editing')

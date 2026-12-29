@@ -351,6 +351,10 @@ matchMedia('(min-width:760px)').addEventListener('change', () => {
   const current = document.activeElement
   if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
+// All targets share one newest-first, append-only history per task.
+function noteNumber(history, index) {
+  return 'Note ' + (history.length - index)
+}
 function noteButton(task, id, { description, onSaved } = {}) {
   if (id !== undefined && !resolveEmail(task, id)) {
     return el('small', '', 'Private note unavailable for this email.')
@@ -371,14 +375,18 @@ function noteButton(task, id, { description, onSaved } = {}) {
     const entry = taskNotes.get(task.id)
     const draft = entry?.drafts.get(id)
     // A task note also quotes an email, but belongs to the task alone.
-    const count = entry?.saved.filter(item => item.emailId === id).length ?? 0
+    const history = entry?.saved ?? []
+    const matches = item => item.emailId === id
+    const count = history.filter(matches).length
     const label = inline
       ? (draft ? 'Resume private note' : 'Private note on this email')
       : (draft ? 'Resume private ' : 'Private ') + scope + ' note'
-    const saved = count ? count + (count === 1 ? ' note' : ' notes') + ' saved in this tab' : ''
+    // The latest save for this button can precede saves on other emails.
+    const saved = count ? count + (count === 1 ? ' note' : ' notes')
+      + ' saved in this tab · Latest is ' + noteNumber(history, history.findIndex(matches)) : ''
     note.replaceChildren(el('span', '', label))
-    if (saved) note.append(el('small', '', saved))
-    note.setAttribute('aria-label', [label, saved, description].filter(Boolean).join(' · '))
+    if (saved) note.append(' ', el('small', '', saved))
+    note.setAttribute('aria-label', [[label, saved].filter(Boolean).join(' '), description].filter(Boolean).join(' · '))
   }
   refresh()
   return note
@@ -1341,7 +1349,7 @@ function showPanel(task, emailId, onFinish) {
     const position = (index + 1) + ' of ' + entry.saved.length
     // The task history is append-only, displayed newest first. Keep the same
     // number when another note is saved or a filter hides intervening saves.
-    const receipt = task ? 'Note ' + (entry.saved.length - index) + ' · Saved in this tab'
+    const receipt = task ? noteNumber(entry.saved, index) + ' · Saved in this tab'
       : position + ' · Saved in this tab · Nothing published'
     const words = item.lastChild
     words.id = 'saved-text-' + index
@@ -1433,7 +1441,7 @@ function showPanel(task, emailId, onFinish) {
     if (!task) updateFeedbackState()
     onFinish?.(Boolean(saved))
     if (saved) {
-      announce(task ? 'Note saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.',
+      announce(task ? noteNumber(entry.saved, 0) + ' saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.',
         { inline: Boolean(onFinish) })
     }
     field.value = ''
