@@ -269,6 +269,12 @@ Open **Offer two pilot dates**. The heading names the task. Just below it, check
 
 Choose **Mark complete** and check the heading area again. It should say **Completed**. Reopen to restore the deadline. In **Pricing approval**, Sam is the next actor. The signed agreement asks you to check first. Neither is a confirmed reply from you.
 
+### Resume a draft from a contact
+
+In Threads, open **Offer two pilot dates**, choose **Inspect draft** and edit the suggestion. Repeat with **Share the workshop agenda** using different words. Return to the workshop thread and open **Maya Chen · Northstar Labs**.
+
+The noon pilot and the selected workshop each offer **Resume draft**. Neither shows the private text. Open the pilot draft, choose **Simulate new email** and go back. Only the pilot now says **Review draft**. Review the thread and go back again. **Check wording** remains until you revise the reply. Clearing a draft or restoring the original suggestion removes its shortcut. Back then focuses the matching thread link. All changes last only until reload.
+
 ### Find the next reply from a contact
 
 Open the workshop thread and follow **Maya Chen · Northstar Labs**. The noon pilot reply comes first. The 16:00 workshop keeps its own **Review thread** and **Private task note**. Open the pilot from **Your next reply**, mark it complete and go Back. Focus follows the pilot to **Other tasks**. Press Enter, reopen it and go Back again. Focus returns to the noon link. The workshop stays selected throughout.

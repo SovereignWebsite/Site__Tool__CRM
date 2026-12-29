@@ -1604,5 +1604,33 @@ with sync_playwright() as pw:
   affected.press('Enter');check()
   assert page.locator('#earlier article:visible').count()==2
   assert page.locator('dialog textarea').input_value()=='Keep writing'
+  # Two replies for one contact must return to the right draft, even after removal.
+  page.reload();check()
+  words='First line\nSecond option'
+  for task in ['maya','maya-agenda']:
+   page.evaluate("task=>location.hash='draft/'+task",task);check()
+   reply.fill(words+task)
+  page.evaluate("location.hash='contact/maya-agenda'");check()
+  assert page.locator('.contact-draft').count()==2
+  assert 'Second option' not in page.inner_text('main')
+  for task in ['maya','maya-agenda']:
+   shortcut=page.locator('.contact-draft[href="#draft/'+task+'"]')
+   assert shortcut.inner_text()=='Resume draft'
+   tab_to('.contact-draft[href="#draft/'+task+'"]');focus_visible()
+   page.keyboard.press('Enter');check()
+   assert reply.input_value()==words+task
+   if task=='maya':
+    page.get_by_text('Simulate new email',exact=True).press('Enter');check()
+    page.go_back();check();focus_visible()
+    assert shortcut.evaluate('e=>e===document.activeElement')
+    assert 'Email changed since you drafted' in shortcut.inner_text()
+    page.keyboard.press('Enter');check()
+    page.get_by_text('I reviewed the thread',exact=True).press('Enter');check()
+    page.go_back();check();focus_visible()
+    assert 'Check wording' in shortcut.inner_text()
+    page.keyboard.press('Enter');check()
+   reply.fill('')
+   page.go_back();check();focus_visible()
+   assert not shortcut.count() and page.evaluate('document.activeElement.hash')=='#thread/'+task
   print(width,'pass')
   page.close()

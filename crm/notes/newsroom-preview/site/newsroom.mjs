@@ -658,6 +658,17 @@ function contactHistory(selected, related) {
   return [historyHeading, ...(multiple ? [title] : []), controls, list]
 }
 
+// Keep each private reply beside the commitment it belongs to.
+function contactDraft(task) {
+  if (!editedDraft(task)?.words.trim()) return []
+  const { review, reason } = draftAction(task)
+  review.className = 'contact-draft'
+  review.replaceChildren(el('span', '', review.textContent))
+  if (reason) review.append(' ', el('small', 'due', reason))
+  review.setAttribute('aria-label', [review.textContent, labelFor(task), state(task)].join(' · '))
+  return [review]
+}
+
 function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
   const related = stories.filter(task => personId(task) === personId(s))
@@ -669,7 +680,7 @@ function contact(s, group) {
   if (next && next !== s) {
     const reply = link(el('b', 'due', 'Your next reply · ' + state(next)), 'thread/' + next.id, 'contact-next')
     reply.append(el('span', '', labelFor(next)))
-    main.append(reply)
+    main.append(reply, ...contactDraft(next))
   }
   const title = el('span', '', labelFor(s))
   title.id = 'contact-thread'
@@ -677,7 +688,7 @@ function contact(s, group) {
   const note = noteButton(s)
   for (const control of [review, note]) control.setAttribute('aria-describedby', title.id)
   main.append(
-    el('div', 'note line', el('b', '', state(s)), title, review, note),
+    el('div', 'note line', el('b', '', state(s)), title, review, ...contactDraft(s), note),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
       ...contactHistory(s, related)),
     el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
@@ -1163,7 +1174,7 @@ function render(notice, coverage) {
   // A thread can move between the lead, remaining deadlines, other contact tasks and completed replies.
   const returningThread = (page === 'briefing' || page === 'threads' || page === 'contact') && saved?.hash?.startsWith('#thread/')
   // If an edit removes the shortcut, keep focus on its thread.
-  const returningDraft = (page === 'threads' || page === 'briefing') && saved?.hash?.startsWith('#draft/')
+  const returningDraft = (page === 'threads' || page === 'briefing' || page === 'contact') && saved?.hash?.startsWith('#draft/')
   if (saved?.hash && (returningThread || returningDraft || page === 'activity' || cleared || saved.hash.includes('/email/'))) {
     // New mail can move a link. Reading an update can remove it altogether.
     const links = [...main.querySelectorAll('a')]
