@@ -1487,6 +1487,21 @@ with sync_playwright() as pw:
   open_panel(feedback)
   assert not toggle.count() and not earlier.count()
   close_panel(feedback)
+  # A saved shortcut updates the exact thread without disclosing the note.
+  click('Threads')
+  receipt=page.locator('.rowlink[href="#thread/maya"] .saved-notes')
+  assert page.locator('.saved-notes').count()==1
+  assert receipt.inner_text()=='Saved in this tab · 1 task note, 2 email notes'
+  open_panel(shortcuts.first)
+  assert field.input_value()=='Keep my draft'
+  page.keyboard.press('Tab')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya'
+  assert receipt.inner_text()=='Saved in this tab · 1 task note, 3 email notes'
+  assert page.locator('[role=status].spoken-only').text_content()=='Note saved in this tab until reload.'
+  assert 'Keep my draft' not in page.inner_text('main')
+  page.reload();check()
+  assert not page.locator('.saved-notes').count()
   # Names can coincide across companies. Search only the record's own company.
   page.reload();check()
   page.evaluate('''async () => {

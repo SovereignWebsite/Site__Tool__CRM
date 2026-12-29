@@ -28,7 +28,7 @@ function button(label, action, cls = '') {
 }
 function announce(message, { inline = false } = {}) {
   clearTimeout(timer)
-  // The persistent email count already confirms the save beside the action.
+  // The persistent note count already confirms the save beside the action.
   $('[role=status]').classList.toggle('spoken-only', inline)
   $('[role=status]').textContent = message
   timer = setTimeout(() => { $('[role=status]').textContent = '' }, 2800)
@@ -862,6 +862,19 @@ function currentEmail([time, who, words]) {
     el('q', '', words))
 }
 
+// Only the totals belong on Threads. Notes on a task can cite an email too.
+function updateSavedNotes(row, taskId) {
+  const saved = taskNotes.get(taskId)?.saved
+  if (!saved?.length) return
+  const tasks = saved.filter(note => note.emailId === undefined).length
+  const emails = saved.length - tasks
+  const count = (n, type) => n + ' ' + type + (n === 1 ? ' note' : ' notes')
+  const totals = [tasks && count(tasks, 'task'), emails && count(emails, 'email')].filter(Boolean)
+  const receipt = row.querySelector('.saved-notes') || el('small', 'saved-notes')
+  receipt.textContent = 'Saved in this tab · ' + totals.join(', ')
+  if (!receipt.parentNode) row.querySelector('.row span:last-of-type').append(receipt)
+}
+
 function appendUnfinishedNotes() {
   const list = el('ul', 'draft-links')
   const section = el('section', 'edited-drafts unfinished-notes',
@@ -881,14 +894,16 @@ function appendUnfinishedNotes() {
         sender === who && demoDate(at) === demoDate(time)).length > 1
       const source = email ? who + ' · ' + demoDate(time) + (sameMinute ? ' · ' + id : '') : 'Task note'
       const resume = button('', () => {
-        showPanel(task, id)
+        const row = [...main.querySelectorAll('.rowlink')].find(a => a.hash === '#thread/' + task.id)
+        showPanel(task, id, row && (saved => {
+          if (saved) updateSavedNotes(row, task.id)
+        }))
         if (!panel.open) return
         // Wait for native dialog focus restoration before removing the shortcut.
         panel.addEventListener('close', () => {
           if (!resume.isConnected || entry.drafts.has(id)) return
           resume.parentElement.remove()
           if (!list.childElementCount) section.remove()
-          const row = [...main.querySelectorAll('.rowlink')].find(a => a.hash === '#thread/' + task.id)
           row?.focus({preventScroll:true})
           row?.scrollIntoView({block:'center'})
         }, {once:true})
@@ -929,6 +944,9 @@ function threads() {
       ...items.map(threadSummary)))
   }
   main.append(el('div', 'grid', replies, side))
+  for (const row of main.querySelectorAll('.rowlink[href^="#thread/"]')) {
+    updateSavedNotes(row, row.hash.slice('#thread/'.length))
+  }
   // Keep private wording available when a task leaves the reader's queue.
   const dueIds = new Set(due.map(task => task.id))
   appendEditedDrafts(stories.filter(task => !dueIds.has(task.id)), 'Other drafts',
