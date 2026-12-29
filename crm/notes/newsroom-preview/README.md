@@ -165,6 +165,10 @@ On a specific email, **Check notes on this email** opens only that email’s sav
 
 Save a task note and a separate email note on the latest message. Reopen the message’s note panel and choose **Only this email**. The task note stays out of the result even though it quotes that same message. Toggle again for the full history. From the task panel use **Task notes only**. Changing the filter preserves unfinished text and expanded sources. Reopening starts with the full history.
 
+### Spot the corrected wording
+
+Save a note on Maya’s promise to send two dates. Choose **Inspect draft** and **Simulate earlier correction**. Reopen the note and expand **Original email**. The original and current quotes underline “two possible dates” and “one possible date” in context. The comparison names the fields that changed, including sender or time when applicable. The same comparison appears before saving an unfinished note after a correction. The underline spans the first through last changed words, so it can include unchanged words between edits.
+
 ### Review notes after an email correction
 
 On Maya’s pilot thread, save a note on the promise to send two dates and another on the latest request. Choose **Inspect draft**, then **Simulate earlier correction**. In **Threads**, only one note is flagged. Reopen the thread, choose **Private task note**, then **Check sources (1)** in the history. Expand **Original email** to compare the two dates with the corrected single date. Toggle the filter off to see both notes. An email that cannot be identified gets a separate warning. An unrelated reply leaves the count unchanged.

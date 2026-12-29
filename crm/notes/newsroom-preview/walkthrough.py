@@ -394,6 +394,8 @@ with sync_playwright() as pw:
   assert page.text_content('#review-text')==words and not earlier.count()
   assert 'two possible dates' in page.locator('#context q').first.inner_text()
   assert page.inner_text('.current-email q')=='One date'
+  assert page.inner_text('#context .changed-fields')=='Changed · wording'
+  assert page.inner_text('#context .current-email mark')=='One date'
   page.keyboard.press('Tab')
   page.keyboard.press('Enter');check()
   assert page.inner_text('#proceed')=='Review note' and field.input_value()==words
@@ -1543,6 +1545,8 @@ with sync_playwright() as pw:
   page.keyboard.press('Tab')
   page.keyboard.press('Enter');check()
   assert 'one possible date' in page.inner_text('#earlier .current-email q')
+  assert page.locator('#earlier article:visible mark').all_text_contents()==['two possible dates','one possible date']
+  assert page.inner_text('#earlier article:visible .changed-fields')=='Changed · wording'
   affected.press('Enter');check()
   assert page.locator('#earlier article:visible').count()==2
   assert page.locator('dialog textarea').input_value()=='Keep writing'

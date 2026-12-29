@@ -857,9 +857,33 @@ function compareEmail(task, original) {
   return { status: 'Email changed', current: now }
 }
 
-function currentEmail([time, who, words]) {
-  return el('span', 'note-source current-email', 'Current · ' + who + ' · ' + demoDate(time),
-    el('q', '', words))
+function currentEmail(original, [time, who, words], priorQuote) {
+  const fields = []
+  if (original.who !== who) fields.push('sender')
+  if (original.time !== time) fields.push('time')
+  const quote = el('q', '', words)
+  if (original.quote !== words) {
+    fields.push('wording')
+    // Keep complete quotes. Mark the span from the first to the last edit,
+    // including any intervening context, without splitting a word or emoji.
+    const before = original.quote.split(/(\s+)/u)
+    const after = words.split(/(\s+)/u)
+    const limit = Math.min(before.length, after.length)
+    let start = 0, end = 0
+    while (start < limit && before[start] === after[start]) start++
+    while (end < limit - start && before.at(-1 - end) === after.at(-1 - end)) end++
+    function highlight(node, parts) {
+      const stop = parts.length - end
+      if (start === stop) return
+      node.replaceChildren(parts.slice(0, start).join(''),
+        el('mark', '', parts.slice(start, stop).join('')), parts.slice(stop).join(''))
+    }
+    highlight(priorQuote, before)
+    highlight(quote, after)
+  }
+  return el('span', 'note-source current-email',
+    el('span', 'changed-fields', 'Changed · ' + fields.join(', ')),
+    'Current · ' + who + ' · ' + demoDate(time), quote)
 }
 
 // A later reply alone does not invalidate the email a note cites.
@@ -1130,12 +1154,13 @@ function showPanel(task, emailId, onFinish) {
   function originalEmail(original) {
     const { who, time, quote, id } = original
     const summary = el('summary', '', 'Original email · ' + who + ' · ' + demoDate(time))
+    const priorQuote = el('q', '', quote)
     const details = el('details', 'note-source', summary,
-      el('q', '', quote), el('small', '', id || 'Email ID unavailable'))
+      priorQuote, el('small', '', id || 'Email ID unavailable'))
     if (original.version !== revision(task)) {
       const { status, current: changed } = compareEmail(task, original)
       summary.append(el('span', 'source-status', status))
-      if (changed) details.append(currentEmail(changed))
+      if (changed) details.append(currentEmail(original, changed, priorQuote))
     }
     return details
   }
@@ -1148,8 +1173,9 @@ function showPanel(task, emailId, onFinish) {
     context.replaceChildren(
       el('strong', 'note-source', noteTarget(emailId) + ' · ' + task.name + ' · ' + labelFor(task)),
       'The thread changed. This note will keep the original email shown below.')
+    const priorQuote = el('q', '', source.quote)
     context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
-      el('q', '', source.quote)), changed ? currentEmail(changed) : status)
+      priorQuote), changed ? currentEmail(source, changed, priorQuote) : status)
   }
   function step(snapshot) {
     reviewed = snapshot

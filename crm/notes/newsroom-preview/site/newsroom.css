@@ -217,6 +217,8 @@ dialog .notice { margin:0 }
 
 .note-source .source-status { display:block; color:#191918 }
 .note-source.current-email { border-color:#47524f }
+.note-source .changed-fields { display:block; font-weight:700; margin-bottom:4px }
+.note-source mark { background:var(--mint); color:inherit; text-decoration:underline 2px var(--teal); text-underline-offset:3px }
 /* Leave space for the focus outline when a reply moves between sections. */
 main a.rowlink, main a.primary { scroll-margin-block:8px }
 
