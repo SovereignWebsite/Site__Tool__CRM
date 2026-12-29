@@ -111,6 +111,10 @@ dialog .notice { margin:0 }
 .demo-checks { margin-top:2rem; padding-top:8px; border-top:var(--rule) }
 .demo-checks summary,.reply-source summary { min-height:44px; padding:10px 0; font-weight:650; cursor:pointer; color:var(--teal) }
 .reply-source button { margin-top:10px }
+.reply-source .actions button { margin:0 }
+#reply-status { scroll-margin-block:12px }
+#reply-status:focus { outline:3px solid #2363ac; outline-offset:3px }
+.review-changes { display:block; margin:10px 0; color:var(--teal); scroll-margin:8px }
 .earlier-emails { border-block:var(--rule); padding-block:4px }
 .earlier-emails[open] { padding-bottom:16px }
 .earlier-emails article { padding:8px 0 12px }

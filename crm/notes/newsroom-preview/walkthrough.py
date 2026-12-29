@@ -573,9 +573,27 @@ with sync_playwright() as pw:
   assert versions.locator('.changed-fields').all_text_contents()==['Changed · wording']
   assert not versions.first.locator('figure').nth(1).locator('mark').count()
   assert not versions.first.locator('figure').last.locator('mark').count()
+  # Editing the wording must not hide an outstanding evidence review.
+  reply.press('Control+End')
+  reply.press('x')
+  assert page.inner_text('#reply-origin')=='Your edits'
+  reply.evaluate("e=>e.setSelectionRange(2,9,'backward')")
+  page.keyboard.press('Shift+Tab');check();focus_visible()
+  review=page.get_by_role('button',name='Review email changes',exact=True)
+  assert review.evaluate('e=>e===document.activeElement')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert page.evaluate("document.activeElement.id==='reply-status'")
+  tab_to('.reply-source .actions button:last-child')
+  assert page.evaluate('document.activeElement.textContent')=='Keep editing'
+  page.keyboard.press('Space');check();focus_visible()
+  assert reply.evaluate('e=>[e===document.activeElement,e.selectionStart,e.selectionEnd,e.selectionDirection]')==[True,2,9,'backward']
+  assert versions.count()==2 and review.is_visible() and reply.input_value()==sample+'x'
+  reply.press('ControlOrMeta+z');check()
+  assert reply.input_value()==sample
+  review.press('Space');check()
   tab_to('.reply-source button')
   page.keyboard.press('Space');check();focus_visible()
-  assert not versions.count() and reply.input_value()==sample
+  assert not versions.count() and reply.input_value()==sample and not review.count()
   assert reply.evaluate('e=>e===document.activeElement')
   page.reload();check()
   # Review changed drafts beside the correct deadline, including two tasks for one person.

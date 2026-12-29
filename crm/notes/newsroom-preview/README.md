@@ -165,6 +165,10 @@ On a specific email, **Check notes on this email** opens only that email’s sav
 
 Save a task note and a separate email note on the latest message. Reopen the message’s note panel and choose **Only this email**. The task note stays out of the result even though it quotes that same message. Toggle again for the full history. From the task panel use **Task notes only**. Changing the filter preserves unfinished text and expanded sources. Reopening starts with the full history.
 
+### Check email changes without losing your place
+
+On Maya’s pilot thread, choose **Inspect draft** and **Simulate correction and new email**. Edit the reply and select a few words. Press Shift+Tab and Enter on **Review email changes**. Read the comparison, then choose **Keep editing** to return to the same selection. The review stays open even if you rewrite the reply. Only **I reviewed the thread** records the review in this tab. Neither action sends a reply.
+
 ### Compare a correction while drafting
 
 On Maya’s pilot thread, choose **Inspect draft**. Edit the reply, then choose **Simulate correction and new email**. The comparison underlines “one possible date” in the current promise and “two possible dates” in the earlier one. The intervening request and the new email have no underline. The comparison names changed fields only when the two emails share a unique reference. **I reviewed the thread** returns you to your draft with your edits intact.

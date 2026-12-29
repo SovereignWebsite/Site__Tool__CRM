@@ -796,14 +796,14 @@ function inspectDraft(s, notice) {
         el('small', 'changed-fields', 'Changed · ' + fields.join(', ')))
     }
     source.append(el('details', '', el('summary', '', 'Full conversation'), ...evidence(s)),
-      button('I reviewed the thread', () => {
+      actions(button('I reviewed the thread', () => {
         // A second change during review must not be acknowledged sight unseen.
         const unchanged = revision(s) === current.version
         if (unchanged) entry.source = current
         render(unchanged ? 'Review recorded in this tab. Draft kept.' : 'Email changed again. Check the latest version.')
         if (unchanged) focusReply()
         else $('#reply-status').focus()
-      }))
+      }), button('Keep editing', focusReply)))
   } else if (s.id === 'maya' && current.messages.at(-1)[0] === '08:42') {
     const promise = resolveEmail(s, 'pilot-promise')
     function simulate({ correct, incoming }) {
@@ -828,6 +828,16 @@ function inspectDraft(s, notice) {
   const form = el('section', 'reply-editor', label, reminder, origin, editor,
     el('small', '', notice || 'Only in this tab until reload. Nothing is sent.'),
     actions(readButton(s), noteButton(s)))
+  // Editing changes the wording's provenance, but review is still pending.
+  // Move focus in place so the browser keeps the selection and undo history.
+  if (changed) {
+    const review = button('Review email changes', () => {
+      status.focus({preventScroll:true})
+      status.scrollIntoView({block:'start'})
+    }, 'review-changes')
+    review.setAttribute('aria-controls', status.id)
+    editor.before(review)
+  }
   form.querySelector('small').id = 'reply-notice'
   main.append(backLink('thread/' + s.id), topic, context,
     el('div','grid reply-review',source,form))
