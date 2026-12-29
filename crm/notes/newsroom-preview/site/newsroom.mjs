@@ -286,7 +286,13 @@ function people(group, id, coverage = briefingCoverage(stories)) {
     const route = 'people/' + key + (keep ? '/' + personId(person) : '')
     return link(filters[key] + ' · ' + rows.length, route, group === key ? 'primary' : 'tab')
   })
-  main.append(el('h1', '', 'People'), actions(...tabs))
+  const filterBar = actions(...tabs)
+  filterBar.setAttribute('role', 'group')
+  filterBar.setAttribute('aria-label', 'Filter people')
+  const currentFilter = filterBar.querySelector('.primary')
+  currentFilter.id = 'current-filter'
+  currentFilter.setAttribute('aria-current', 'true')
+  main.append(el('h1', '', 'People'), filterBar)
   if (id && !selected) {
     const title = !person ? 'Person unavailable' : group === 'mine'
       ? 'No replies due to ' + person.name : person.name + ' is outside this filter'
@@ -310,6 +316,7 @@ function people(group, id, coverage = briefingCoverage(stories)) {
     if (s !== selected) continue
     a.firstChild.classList.add('selected')
     a.setAttribute('aria-current', 'true')
+    a.setAttribute('aria-describedby', 'current-filter')
     const preview = el('section', 'note', heading(s.name), p(s.role + ' · ' + s.company))
     if (replies.length) {
       preview.append(el('h3', '', replies.length === 1 ? 'You owe one reply' : 'You owe ' + replies.length + ' replies'),
@@ -320,7 +327,13 @@ function people(group, id, coverage = briefingCoverage(stories)) {
     }
     const links = actions(link('Open contact →', 'contact/' + next.id + '/' + group, 'primary'))
     if (!replies.length) links.append(link('View thread', 'thread/' + s.id))
-    preview.append(links)
+    // Move within this view without changing the selected person or browser history.
+    const back = button('Back to filters', () => {
+      currentFilter.focus({preventScroll:true})
+      filterBar.scrollIntoView({block:'center'})
+    }, 'filter-return')
+    back.setAttribute('aria-describedby', 'current-filter')
+    preview.append(links, el('div', 'people-filter-return', el('small', '', filters[group]), back))
     grid.append(el('aside', '', preview))
     rows = el('div','')
     if (s !== items.at(-1)) grid.append(rows)

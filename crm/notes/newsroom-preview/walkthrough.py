@@ -1632,5 +1632,27 @@ with sync_playwright() as pw:
    reply.fill('')
    page.go_back();check();focus_visible()
    assert not shortcut.count() and page.evaluate('document.activeElement.hash')=='#thread/'+task
+  # Return from a long People preview without losing the selected person.
+  page.reload();check()
+  page.evaluate("location.hash='people/all/leo'");check()
+  current=page.get_by_role('group',name='Filter people').locator('[aria-current=true]')
+  selected_person=page.locator('.rowlink[aria-current]')
+  back_to_filters=page.get_by_role('button',name='Back to filters')
+  for label in ['All people · 5','I owe a reply · 3']:
+   assert current.inner_text()==label
+   expect(selected_person).to_have_accessible_description(label)
+   expect(back_to_filters).to_have_accessible_description(label)
+   selected_person.focus()
+   tab_to('.filter-return');focus_visible()
+   prior=page.evaluate('[location.hash,history.length,document.querySelector(".rowlink[aria-current]").href]')
+   page.keyboard.press('Enter');check();focus_visible()
+   assert current.evaluate('e=>e===document.activeElement')
+   assert prior==page.evaluate('[location.hash,history.length,document.querySelector(".rowlink[aria-current]").href]')
+   assert 'Leo Ortiz' in page.inner_text('.people-grid h2')
+   if label.startswith('All'):
+    for _ in range(3): page.keyboard.press('Shift+Tab')
+    page.keyboard.press('Enter');check()
+  page.go_back();check()
+  assert current.inner_text()=='All people · 5' and 'Leo Ortiz' in page.inner_text('.people-grid h2')
   print(width,'pass')
   page.close()

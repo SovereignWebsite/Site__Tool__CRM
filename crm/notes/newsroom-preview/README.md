@@ -221,6 +221,12 @@ Open the pilot thread and activate **Mark complete**. Focus stays on **Reopen** 
 
 The completion message applies to this tab until reload. It does not indicate that a message was sent or that a vault was updated.
 
+### Return to the current People filter
+
+In **All people**, select Leo Ortiz. From **Open contact**, press Tab and then Enter on **Back to filters**. Focus moves to **All people · 5** with the other filters in view. Leo stays selected. On a phone, the same control is at the foot of his preview.
+
+Choose **I owe a reply**. Leo’s preview now names that filter. Use **Back to filters** again, then use browser Back once. You should return to Leo in **All people**. Moving focus adds no history entry. The selected row and the return button both use the current filter and count as their accessible description.
+
 ### Check People after an incomplete read
 
 Select Leo in **I owe a reply**. Open **Try a People refresh** below the list and choose **One thread missing**. People shows how many threads it could verify and hides the counts and preview. Tab to **Retry People** and press Enter. Leo should still be selected with the same filter and deadline.

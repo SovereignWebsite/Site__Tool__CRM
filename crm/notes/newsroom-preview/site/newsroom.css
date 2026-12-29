@@ -97,6 +97,9 @@ dialog .notice { margin:0 }
 .replies figcaption { font-size:14px; color:#47524f }
 
 .people-grid { row-gap:0 }
+#current-filter { box-shadow:inset 0 -4px white; border-bottom-width:3px }
+.people-filter-return { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; border-top:var(--rule); padding-top:8px }
+.filter-return { border:0; padding-inline:0; text-decoration:underline; text-underline-offset:4px; color:var(--teal); scroll-margin:8px }
 @media (min-width:760px) {
   .people-grid { grid-template-columns:minmax(0, 2fr) minmax(310px, 1fr); grid-template-rows:auto 1fr }
   .people-grid > aside { grid-column:2; grid-row:1 / -1 }
