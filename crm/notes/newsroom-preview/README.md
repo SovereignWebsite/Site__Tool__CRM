@@ -193,6 +193,10 @@ On Maya’s pilot thread, open **Private note on this email** on the request for
 
 On Maya’s pilot thread, type the same note on the task and on the latest email. Press Escape after each draft. Choose **Inspect draft**, then **Simulate new email**. In **Threads**, resume each draft and choose **Review note**. Both quote the original request. The review identifies **Task note** or **Email note · pilot-request** alongside Maya’s name and the task title. Choose **Edit note** to change the wording or **Save with original email** to keep the note on the indicated task or email in this tab.
 
+### Recover a note when an email cannot be identified
+
+If the original email disappears or its reference matches multiple emails in a thread, **Threads** offers **View private note**. Open it to see the text you typed and expand **Original email** to check the captured quote. Choose **Select note text** and copy it before reloading the tab. The view is read only. Closing it keeps the draft separate from other messages and the task. The walkthrough simulates a repeated reference on Maya’s pilot request.
+
 ### Check the source of an unfinished note
 
 On Maya’s pilot thread, start a note on the 15 December promise and another on the 16 December request. Press Escape after typing each one. Choose **Inspect draft**, then **Simulate earlier correction**. In **Threads**, the promise now shows **Email changed**. The request shows **Cited email unchanged** even though its thread changed. Open the promise note and choose **Review note** to compare the original two dates with the corrected single date. The list shows neither the quotes nor your private words.

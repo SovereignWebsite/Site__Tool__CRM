@@ -1455,7 +1455,24 @@ with sync_playwright() as pw:
    location.hash='activity'
   }""");check()
   click('Threads')
-  assert not shortcuts.count() and 'Cannot identify' in page.inner_text('.unfinished-notes')
+  # An ambiguous ID must not strand the draft or attach it to a different email.
+  assert shortcuts.count()==1 and 'Cannot identify' in shortcuts.inner_text()
+  assert 'Private request wording' not in page.inner_text('main')
+  tab_to('.unfinished-notes button')
+  page.keyboard.press('Enter');check();focus_visible()
+  recovery=page.get_by_role('dialog',name='Private note · Read only')
+  recovered=recovery.locator('textarea')
+  assert recovered.evaluate('e=>e.readOnly') and recovered.input_value()=='Private request wording'
+  assert recovery.locator('button').all_text_contents()==['Close','Select note text']
+  tab_to('.unmatched-note button:last-of-type')
+  page.keyboard.press('Space');check();focus_visible()
+  assert recovered.evaluate('e=>e===document.activeElement && e.selectionStart===0 && e.selectionEnd===e.value.length')
+  tab_to('.unmatched-note summary')
+  page.keyboard.press('Enter');check()
+  assert 'board pack' in recovery.locator('q').inner_text()
+  assert 'Duplicate' not in recovery.inner_text() and 'Corrected private request' not in recovery.inner_text()
+  page.keyboard.press('Escape');check();focus_visible()
+  assert not page.locator('.unmatched-note').count() and shortcuts.evaluate('e=>e===document.activeElement')
   page.reload();check()
   assert not page.locator('.unfinished-notes').count()
   # Task and email notes may share the same source, sender and minute.

@@ -951,6 +951,33 @@ function updateSavedNotes(row, task) {
   if (!receipt.parentNode) row.querySelector('.row span:last-of-type').append(receipt)
 }
 
+// Only the captured draft belongs here. The live email may be gone or ambiguous.
+function viewUnmatchedNote(title, { source, words }) {
+  const dialog = el('dialog', 'unmatched-note')
+  const name = heading('Private note · Read only')
+  name.id = 'unmatched-title'
+  const warning = p('Cannot identify the original email. Copy your note before reloading this tab.')
+  warning.id = 'unmatched-warning'
+  dialog.setAttribute('aria-labelledby', name.id)
+  dialog.setAttribute('aria-describedby', warning.id)
+  const field = el('textarea', '')
+  field.readOnly = true
+  field.rows = 4
+  field.value = words
+  const select = button('Select note text', () => {
+    field.focus()
+    field.select()
+  })
+  const close = button('Close', () => dialog.close())
+  dialog.append(close, name, p(title), warning, el('label', '', 'Unfinished note', field), select,
+    el('details', 'note-source',
+      el('summary', '', 'Original email · ' + source.who + ' · ' + demoDate(source.time)),
+      el('q', '', source.quote), el('small', '', source.id)))
+  document.body.append(dialog)
+  dialog.addEventListener('close', () => dialog.remove(), {once:true})
+  dialog.showModal()
+}
+
 function appendUnfinishedNotes() {
   const list = el('ul', 'draft-links')
   const section = el('section', 'edited-drafts unfinished-notes',
@@ -962,7 +989,12 @@ function appendUnfinishedNotes() {
       const email = id !== undefined
       const title = task.name + ' · ' + labelFor(task)
       if (email && !resolveEmail(task, id)) {
-        list.append(el('li', '', title + ' · Cannot identify the original email.'))
+        const view = button('', () => viewUnmatchedNote(title, draft))
+        view.setAttribute('aria-haspopup', 'dialog')
+        view.append(el('span', '', 'View private note · ' + title),
+          el('small', '', draft.source.who + ' · ' + demoDate(draft.source.time) + ' · ' + id),
+          el('small', 'due', 'Cannot identify the original email · Read only'))
+        list.append(el('li', '', view))
         continue
       }
       const { time, who, version } = draft.source
