@@ -131,6 +131,10 @@ Choose **Threads changed during refresh** to simulate a read that starts at r2 a
 
 These controls simulate a single briefing read in memory. Retry reads the original fixture with your current session changes. The other views still use the original fixture. No vault or network request is made.
 
+### Resume a reply from its thread
+
+In Maya’s pilot thread, open **Inspect draft**, edit the reply and go back. **Resume draft** opens your edits. Simulate a new email and go back again. **Review draft** explains that an email changed. Choose **I reviewed the thread** and go back. **Check wording** remains until you revise the older text. Maya’s workshop thread has its own draft. Opening a suggestion alone leaves **Inspect draft** in place.
+
 ### Review a draft from the briefing
 
 Open **Offer two pilot dates**, choose **Inspect draft**, edit the wording and select **Simulate new email**. Return to **Briefing**. The due reply now offers **Review draft** without printing your draft on the briefing. Try **Threads changed during refresh**, then **Retry briefing**. The link returns when the full list is available.

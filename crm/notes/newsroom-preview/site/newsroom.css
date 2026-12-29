@@ -194,6 +194,9 @@ dialog .notice { margin:0 }
 .completed h2 { font-size:26px; margin-bottom:8px }
 .completed p { margin-top:0; color:#47524f }
 
+#thread-draft-warning { border-left:3px solid currentColor; padding-left:10px; margin-bottom:0 }
+#thread-draft-warning + .actions { margin-top:10px }
+#thread-draft-warning + .actions a.primary { scroll-margin-top:100px }
 .commitment-toggle { scroll-margin-block:12px min(200px,40vh) }
 .commitment-result:not(:empty) { margin-top:16px; padding:12px 16px; border-left:4px solid var(--teal); background:var(--mint) }
 .commitment-result p { margin:0 0 6px; font-size:14px }

@@ -187,12 +187,18 @@ function draftCheck(task, entry) {
   return entry.wordsVersion !== current ? 'Check wording' : ''
 }
 
-function appendDraftWarning(container, task) {
-  const check = draftCheck(task, editedDraft(task))
-  if (!check) return
+function draftAction(task) {
+  const entry = editedDraft(task)
+  const check = draftCheck(task, entry)
   const changed = check === 'Email changed'
-  const reason = changed ? 'Email changed since you drafted' : 'Draft predates the reviewed email change'
-  const review = link(changed ? 'Review draft' : check, 'draft/' + task.id)
+  const reason = !check ? '' : changed ? 'Email changed since you drafted' : 'Draft predates the reviewed email change'
+  const label = changed ? 'Review draft' : check || (entry?.words.trim() ? 'Resume draft' : 'Inspect draft')
+  return { review: link(label, 'draft/' + task.id), reason }
+}
+
+function appendDraftWarning(container, task) {
+  const { review, reason } = draftAction(task)
+  if (!reason) return
   review.setAttribute('aria-label', [review.textContent, reason, task.name, labelFor(task)].join(' · '))
   container.append(el('div', 'draft-warning', el('strong', 'due', reason), review))
 }
@@ -1066,8 +1072,16 @@ function thread(s, emailId) {
   const context = el('div', 'thread-context',
     el('div', 'line', link(s.name + ' · ' + s.company, 'contact/' + s.id), badge), p(s.why))
   const status = p(state(s))
-  const side = el('aside', '', heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'),
-    status, actions(link('Inspect draft', 'draft/' + s.id, 'primary')))
+  const { review, reason } = draftAction(s)
+  review.className = 'primary'
+  const side = el('aside', '', heading(s.group === 'mine' ? 'Your commitment' : 'Reply status'), status)
+  if (reason) {
+    const warning = el('p', 'due', reason)
+    warning.id = 'thread-draft-warning'
+    review.setAttribute('aria-describedby', warning.id)
+    side.append(warning)
+  }
+  side.append(actions(review))
   if (s.group === 'mine') {
     const result = el('div', 'commitment-result')
     result.setAttribute('aria-live', 'polite')
@@ -1184,7 +1198,10 @@ function render(notice, coverage) {
   if (origin && origin.hash === saved.hash) {
     origin.focus({preventScroll:true})
     scrollTo(0, saved.y)
-    if (saved.person) origin.scrollIntoView({ block: 'nearest' })
+    // New messages or a warning can push the action below a stacked conversation.
+    if (saved.person || (page === 'thread' && origin.hash.startsWith('#draft/'))) {
+      origin.scrollIntoView({ block: 'nearest' })
+    }
   } else if (email) {
     email.focus({preventScroll:true})
     email.scrollIntoView({block:'center'})

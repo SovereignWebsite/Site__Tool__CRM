@@ -525,9 +525,10 @@ with sync_playwright() as pw:
   assert reply.input_value()==sample and page.locator('.reply-source figure').count()==1
   assert page.get_by_role('button',name='Mark as read',exact=True).count()==1
   click('← Back')
-  assert page.evaluate('document.activeElement.textContent')=='Inspect draft'
+  assert page.evaluate('document.activeElement.textContent')=='Check wording'
+  expect(page.locator('aside a.primary')).to_have_accessible_description('Draft predates the reviewed email change')
   assert 'Mark complete' in page.inner_text('main')
-  click('Inspect draft')
+  click('Check wording')
   assert reply.input_value()==sample and 'Email changed' not in page.inner_text('main')
   page.evaluate("""async () => {
    const {stories} = await import('./newsroom-model.mjs')
@@ -1258,7 +1259,20 @@ with sync_playwright() as pw:
   page.get_by_text('Inspect draft',exact=True).press('Enter');check()
   words='Tuesday  at noon?\nSecond option — Friday.'
   reply.fill(words)
+  page.go_back();check();focus_visible()
+  thread_draft=page.locator('aside a.primary')
+  assert thread_draft.inner_text()=='Resume draft' and thread_draft.evaluate('a=>a===document.activeElement')
+  assert 'Second option' not in page.inner_text('main')
+  page.keyboard.press('Enter');check()
+  assert reply.input_value()==words
   page.get_by_text('Simulate new email',exact=True).press('Enter');check()
+  page.go_back();check();focus_visible()
+  assert thread_draft.inner_text()=='Review draft' and thread_draft.evaluate('a=>a===document.activeElement')
+  expect(thread_draft).to_have_accessible_description('Email changed since you drafted')
+  assert page.locator('#thread-draft-warning').evaluate('e=>e.getBoundingClientRect().top>=0')
+  assert 'Second option' not in page.inner_text('main')
+  page.keyboard.press('Enter');check()
+  assert reply.input_value()==words
   page.locator('nav [href="#threads"]').press('Enter');check()
   assert 'Email changed' in resume.inner_text() and 'Due 12:00' in resume.inner_text()
   assert 'Second option' not in page.inner_text('main') and pending.count()==4
