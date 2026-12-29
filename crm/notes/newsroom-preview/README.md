@@ -195,6 +195,12 @@ On Maya’s pilot thread, save a note on the promise to send two dates and anoth
 
 Save a private task note on Maya’s pilot thread and a note on the latest email. Open **Threads**. The pilot row shows **Saved in this tab · 1 task note, 1 email note** below its read state. The agenda row for the same person stays separate. Open the pilot thread to inspect the notes. Saving from **Resume a private note** updates the row as focus returns. The list keeps the wording private, and reload clears the demo.
 
+### Distinguish repeated notes on the same email
+
+On the pilot thread, save a private email note on the board pack request. Save a separate task note, then save the same wording again on the original request. Open the email note panel and choose **Check notes on this email (2)**.
+
+The latest save is **Note 3** and the first is **Note 1**. Expand the original email, then turn off **Only this email** to see **Note 2** between them. The draft and expanded source should stay in place. Each number indicates save order within this task in this tab. It is independent of the email time and resets with the demo on reload.
+
 ### Verify a saved email note
 
 On Maya’s pilot thread, open **Private note on this email** on the request for two dates. Look for **Email note · pilot-request** above the quote. Save a short note in the demo and reopen it. Choose **Check notes on this email**. The focused heading repeats the same reference, even when two emails share a sender and minute. Expand **Original email** to check the quote. Task notes keep their own heading even when they cite this request. Reload clears the demo.

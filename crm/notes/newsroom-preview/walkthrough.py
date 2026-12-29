@@ -1512,7 +1512,7 @@ with sync_playwright() as pw:
    labels=page.locator('.note-entry strong').all_text_contents()
    for i,target in enumerate(['Email note · second · Maya','Email note · pilot-request · Maya','Task note']):
     assert labels[i]==target+' · 16 Dec, 08:42'
-    expect(page.locator('.note-entry').nth(i)).to_have_accessible_name(labels[i]+' · Saved in this tab')
+    expect(page.locator('.note-entry').nth(i)).to_have_accessible_name(labels[i]+' · Note '+str(3-i)+' · Saved in this tab')
    assert toggle.get_attribute('aria-pressed')=='false'
    field.fill('Keep my draft')
    assert saved.is_visible()==bool(expected)
@@ -1677,5 +1677,34 @@ with sync_playwright() as pw:
    open_panel(launcher)
    assert earlier.all_text_contents()==[long_text]
    close_panel(launcher)
+  # Repeated saves against the same email keep their task-wide numbers.
+  page.reload();check()
+  task_button=page.locator('main button.private-note')
+  email_button=page.locator('main button.email-note').last
+  receipts=page.locator('.note-entry:visible .note-receipt')
+  def note_receipts(*numbers):
+   assert receipts.all_text_contents()==['Note '+str(i)+' · Saved in this tab' for i in numbers]
+  for number,(launcher,text) in enumerate([(email_button,'First reminder'),(task_button,'General'),(email_button,'Revised reminder')],1):
+   open_panel(launcher)
+   field.fill(text)
+   close_panel(launcher,True)
+   open_panel(launcher)
+   note_receipts(*range(number,0,-1))
+   assert earlier.first.text_content()==text
+   close_panel(launcher)
+  open_panel(email_button)
+  assert page.inner_text('.note-order')=='Newest first'
+  field.fill('Keep editing')
+  page.locator('#check-feedback').press('Enter');check()
+  note_receipts(3,1)
+  assert page.locator('.note-entry:focus p').text_content()=='Revised reminder'
+  assert receipts.first.evaluate('e=>e.getBoundingClientRect().top>=0 && e.getBoundingClientRect().bottom<=innerHeight')
+  page.locator('.note-filter').press('Space');check()
+  note_receipts(3,2,1)
+  assert field.input_value()=='Keep editing'
+  close_panel(email_button)
+  open_panel(feedback)
+  assert not page.locator('.note-order,.note-receipt').count()
+  close_panel(feedback)
   print(width,'pass')
   page.close()

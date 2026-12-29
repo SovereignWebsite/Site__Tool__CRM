@@ -1329,6 +1329,7 @@ function showPanel(task, emailId, onFinish) {
   $('#category').hidden = Boolean(task)
   $('#prompt').textContent = selected ? 'Note about this email' : task ? 'Note about this task' : 'Your feedback'
   $('#history').textContent = task ? 'Notes on this task' : 'Earlier feedback here'
+  if (task && entry.saved.length > 1) $('#history').append(el('small', 'note-order', 'Newest first'))
   category.value = draft?.category || 'Priority'
   field.value = draft?.words || ''
   const history = entry.saved.map((note, index) => {
@@ -1338,7 +1339,10 @@ function showPanel(task, emailId, onFinish) {
       : note.category
     const item = el('article', '', el('strong', '', label), p(note.words))
     const position = (index + 1) + ' of ' + entry.saved.length
-    const receipt = task ? 'Saved in this tab' : position + ' · Saved in this tab · Nothing published'
+    // The task history is append-only, displayed newest first. Keep the same
+    // number when another note is saved or a filter hides intervening saves.
+    const receipt = task ? 'Note ' + (entry.saved.length - index) + ' · Saved in this tab'
+      : position + ' · Saved in this tab · Nothing published'
     const words = item.lastChild
     words.id = 'saved-text-' + index
     item.className = task ? 'note-entry' : 'feedback-entry'
@@ -1350,6 +1354,7 @@ function showPanel(task, emailId, onFinish) {
       if (item.offsetHeight > panel.clientHeight) item.scrollIntoView({block:'start'})
     }
     if (task) {
+      item.prepend(el('span', 'note-receipt', receipt))
       item.append(originalEmail(note.source))
     } else {
       item.prepend(el('small', '', receipt))
