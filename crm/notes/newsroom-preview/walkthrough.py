@@ -1654,5 +1654,28 @@ with sync_playwright() as pw:
     page.keyboard.press('Enter');check()
   page.go_back();check()
   assert current.inner_text()=='All people · 5' and 'Leo Ortiz' in page.inner_text('.people-grid h2')
+  # The audience must travel with the final action even on a long review.
+  page.reload();check()
+  page.evaluate("location.hash='thread/maya'");check()
+  long_text='Review the layout.\n'*60+'Last line.'
+  for is_private in [True,False]:
+   launcher=page.locator('main button.private-note') if is_private else page.locator('#feedback')
+   open_panel(launcher)
+   field.fill(long_text)
+   if is_private: correct_promise('One corrected date')
+   page.locator('#proceed').press('Enter');check()
+   page.keyboard.press('Tab')
+   page.keyboard.press('Tab');check();focus_visible()
+   confirm=page.locator('[value=confirm]')
+   assert confirm.evaluate('e=>e===document.activeElement')
+   scope='Private note · This tab only' if is_private else 'Public feedback · Nothing published'
+   assert confirm.locator('.review-scope').inner_text()==scope
+   assert page.locator('#destination').evaluate('e=>e.getBoundingClientRect().bottom<0')
+   expect(confirm).to_have_accessible_name('Save with original email' if is_private else 'Confirm in demo')
+   assert page.text_content('#review-text')==long_text
+   page.keyboard.press('Enter');check()
+   open_panel(launcher)
+   assert earlier.all_text_contents()==[long_text]
+   close_panel(launcher)
   print(width,'pass')
   page.close()

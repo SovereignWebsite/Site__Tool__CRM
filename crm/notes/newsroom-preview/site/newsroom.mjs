@@ -1256,7 +1256,11 @@ function showPanel(task, emailId, onFinish) {
   let reviewed
   const confirm = panel.querySelector('[value=confirm]')
   confirm.setAttribute('aria-describedby', (task ? 'context ' : '') + 'destination review-category review-text notice')
-  confirm.textContent = task ? 'Save with original email' : 'Confirm in demo'
+  // Long reviews can scroll the destination out of view. The accessible
+  // description already includes the full destination and local-only notice.
+  const scope = el('small', 'review-scope', task ? 'Private note · This tab only' : 'Public feedback · Nothing published')
+  scope.setAttribute('aria-hidden', 'true')
+  confirm.replaceChildren(el('span', '', task ? 'Save with original email' : 'Confirm in demo'), scope)
   $('#edit-feedback').textContent = task ? 'Edit note' : 'Edit feedback'
   // A task note keeps the email captured when writing began, even if the
   // thread now has a newer message. Use the same evidence before and after save.

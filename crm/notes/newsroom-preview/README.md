@@ -33,6 +33,12 @@ Close **Product feedback** with a draft. The button now says **Draft** on this p
 
 The indicator never includes your words or counts private notes. It describes this tab only and clears on reload.
 
+### Check the audience before confirming
+
+Open **Product feedback** and enter enough synthetic text to fill several screens. Choose **Review feedback**. Tab past **Edit feedback**. Even with the destination above the screen, **Confirm in demo** shows **Public feedback · Nothing published**. Reopen the same page’s feedback to check the saved words.
+
+For comparison, start a private task note on the pilot thread and close it with Escape. Use **Inspect draft** and **Simulate new email**, then return to the thread. Resume the note, choose **Review note** and check the original email. The final button shows **Private note · This tab only**. Reopen the private note panel to verify the wording and source. Neither action writes to a vault.
+
 ### Verify saved feedback
 
 Confirm feedback in the demo and reopen **Product feedback** on the same page. Start another draft. Choose **Check saved feedback** to focus the newest entry. Check its category, exact wording and local save status. Tab through older entries and choose **Return to editor**. The unfinished draft and category should still be there. Escape returns to the feedback button.
