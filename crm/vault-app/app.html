@@ -97,6 +97,10 @@ header{position:relative}
 .ask-export{max-height:200px}
 /* ---------- end of the Ask panel's CSS ---------- */
 .task-panel{overflow-wrap:anywhere}
+.vault-recovery{max-width:36rem;margin:6vh auto}
+.vault-recovery button[aria-disabled]{cursor:progress;color:var(--mute);border-color:var(--line)}
+.ask-toggle:disabled{visibility:hidden}
+nav:empty{display:none}
 .task-index{display:flex;align-items:center;justify-content:space-between;gap:0 16px;flex-wrap:wrap}
 .task-index p{flex:1 1 16rem}
 .task-index .link{min-height:44px;font-size:14px}
@@ -111,6 +115,7 @@ header{position:relative}
 .task-panel p{margin:8px 0 12px}
 .task-head button,.task-list summary{min-height:44px;font:600 15px/1.45 system-ui;cursor:pointer;padding:10px 12px}
 .task-head button{border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:var(--panel)}
+.task-list .msg:not(.warn){background:var(--chip)}
 .task-list summary{border-top:1px solid var(--line);color:var(--accent)}
 .task-panel :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .task-panel :is(summary,button){scroll-margin-block:32vh}
@@ -143,11 +148,25 @@ const isDir = (e) => e && (e.dir === true || /dir|folder|tree/i.test(String(e.ty
 
 async function listAll() {
   const out = [], seen = new Set();
-  async function walk(prefix, depth) {
-    if (depth > 12) return;
+  // An empty array is a valid result. A missing listing cannot establish
+  // a task count or tell the reader whether the selected file is still open.
+  async function entriesFor(prefix) {
     let entries;
-    try { entries = await sg.vfs.list(prefix); } catch (e) { if (prefix === '') { entries = await sg.vfs.list('/'); } else throw e; }
-    for (const e of entries || []) {
+    try { entries = await sg.vfs.list(prefix); }
+    catch (e) {
+      if (prefix !== '') throw e;
+      entries = await sg.vfs.list('/');
+    }
+    if (!Array.isArray(entries)) throw new Error('Missing vault listing');
+    for (const entry of entries) {
+      const name = entry?.path || entry?.name;
+      if (typeof name !== 'string' || !name.trim()) throw new Error('Incomplete vault entry');
+    }
+    return entries;
+  }
+  async function walk(prefix, depth, entries) {
+    if (depth > 12) return;
+    for (const e of entries ?? await entriesFor(prefix)) {
       const p = norm(e.path || (prefix ? prefix.replace(/\/?$/, '/') : '') + e.name).replace(/\/$/, '');
       // not walked: the vault's own metadata, linked vaults (subvaults/: the CRM UI itself, under Vault of Vaults) and the
       // UI's fallback copy; they are not CRM data, and a linked vault's tree is its own
@@ -158,8 +177,8 @@ async function listAll() {
   }
   // The SG/App host's sg.vfs.list(prefix) is recursive (found 1 Dec 2026 on dev.vault.sgraph.ai: every entry under the
   // prefix, full paths, folders ending in '/'): one call gives the whole tree. A host that lists one level is walked.
-  const top = await sg.vfs.list('').catch(() => sg.vfs.list('/'));
-  if ((top || []).some((e) => norm(e.path || e.name).replace(/\/$/, '').includes('/'))) {
+  const top = await entriesFor('');
+  if (top.some((e) => norm(e.path || e.name).replace(/\/$/, '').includes('/'))) {
     for (const e of top) {
       const p = norm(e.path || e.name).replace(/\/$/, '');
       if (!p || seen.has(p) || /^(\.vault|\.sg_vault|subvaults|crm-ui-fallback)(\/|$)/.test(p)) continue;
@@ -167,7 +186,7 @@ async function listAll() {
     }
     return out;
   }
-  await walk('', 0);
+  await walk('', 0, top);
   return out;
 }
 async function readSome(paths, onProgress) {
@@ -628,6 +647,34 @@ function taskPanel(countHeading) {
       list.append(row);
     }
   }
+  // Evidence and formatting can change without a new title or timestamp.
+  function showComparison(row, summary, changed) {
+    // A text match in this copy says nothing about a remote save.
+    const note = h('p', { class: changed ? 'msg warn' : 'msg' },
+      changed ? 'The task file changed in this copy. Check the source before using an earlier draft.' :
+        'Refresh checked this copy only. To verify a save, reopen the vault and compare the source file with your draft.');
+    summary.append(h('span', { class: changed ? 'badge warn' : 'badge' },
+      changed ? 'File changed' : 'Same text in this copy'));
+    // Chromium omits descriptions inside a collapsed details element.
+    row.after(h('span', { id: 'task-comparison', hidden: true }, note.textContent));
+    summary.setAttribute('aria-describedby', 'task-status task-comparison');
+    summary.after(note);
+    // On a short screen, reveal the note without hiding the title under the sticky menu.
+    row.addEventListener('toggle', () => {
+      if (!row.open || document.activeElement !== summary) return;
+      const overflow = note.getBoundingClientRect().bottom + 8 - innerHeight;
+      const room = summary.getBoundingClientRect().top - document.getElementById('nav').offsetHeight - 8;
+      if (overflow > 0 && room > 0) scrollBy(0, Math.min(overflow, room));
+    });
+    keepCountVisible();
+  }
+  // A wrapped badge or a new notice can displace a count focused during the read.
+  function keepCountVisible() {
+    const active = document.activeElement;
+    if (active?.dataset?.statView && active.getBoundingClientRect().bottom > innerHeight) {
+      active.scrollIntoView({ block: 'center' });
+    }
+  }
   // Disabling Refresh usually leaves focus on the document. If the reader
   // has since moved to Ask or another control, leave their focus there.
   function restoreFocus(target) {
@@ -636,7 +683,12 @@ function taskPanel(countHeading) {
   }
   refresh.addEventListener('click', async () => {
     const selected = list.querySelector('details[open]')?.dataset.path || panel.dataset.restore;
+    // Compare the open file only, across two complete reads of the same path.
+    // Keep the old text local to this refresh. A retry restores focus, not a baseline.
+    const before = selected && !taskIssues ? RAWTEXT[selected] : null;
     refresh.disabled = true;
+    panel.querySelector('#task-selection')?.remove();
+    refresh.setAttribute('aria-describedby', 'task-status');
     list.replaceChildren();
     status.textContent = 'Reading the vault again…';
     try {
@@ -644,10 +696,24 @@ function taskPanel(countHeading) {
       const next = document.querySelector('.task-panel');
       if (!next) return;
       const row = Array.from(next.querySelectorAll('details')).find(el => el.dataset.path === selected);
-      if (row) restoreFocus(row.querySelector('summary'));
-      else {
+      if (row) {
+        const summary = row.querySelector('summary');
+        if (typeof before === 'string' && typeof RAWTEXT[selected] === 'string') {
+          showComparison(row, summary, before !== RAWTEXT[selected]);
+        }
+        restoreFocus(summary);
+      } else {
         if (selected && taskIssues) next.dataset.restore = selected;
-        restoreFocus(next.querySelector('.task-head button'));
+        const retry = next.querySelector('.task-head button');
+        if (selected && !taskIssues) {
+          // The path can disappear for several reasons. Describe only what this
+          // read shows, and keep the notice out of every other task's description.
+          next.querySelector('.task-head').after(h('p', { id: 'task-selection', class: 'msg warn' },
+            'No open task at the previous location. Check the source before using a draft.'));
+          retry.setAttribute('aria-describedby', 'task-status task-selection');
+          keepCountVisible();
+        }
+        restoreFocus(retry);
       }
     } catch {
       if (!refresh.isConnected) return;
@@ -657,11 +723,7 @@ function taskPanel(countHeading) {
       status.textContent = 'Task total unavailable. The read did not finish. Refresh to try again.';
       refresh.disabled = false;
       restoreFocus(refresh);
-      // A longer error can push the focused count below a short viewport.
-      const active = document.activeElement;
-      if (active?.dataset?.statView && active.getBoundingClientRect().bottom > innerHeight) {
-        active.scrollIntoView({ block: 'center' });
-      }
+      keepCountVisible();
     }
   });
   return panel;
@@ -839,13 +901,19 @@ function pauseTasks() {
   taskIssues = -1;
   updateTaskNotice();
 }
+// An interrupted vault read must never mount a demo or skip task validation.
+function requireVault() {
+  if (!hasSg()) throw new Error('Vault disconnected');
+}
 async function start(trigger) {
   // Invalidate on intent, even if the next list fails or navigation interrupts it.
   pauseTasks();
   let files, listing;
-  if (hasSg()) {
+  if (openedInVault) {
+    requireVault();
     if (!trigger) setSub('Listing the vault…');
     listing = await listAll();
+    requireVault();
     const paths = listing.filter((f) => wanted(f.path) && !(f.size != null && f.size > 5 * 1024 * 1024)).map((f) => f.path);
     if (!trigger) setSub(`Reading ${paths.length} records…`);
     files = await readSome(paths, (d, n) => !trigger && setSub(`Reading records… ${d} of ${n}`));
@@ -855,6 +923,7 @@ async function start(trigger) {
     listing = Object.keys(files).map((path) => ({ path, size: files[path].length }));
   }
   if (trigger && !trigger.isConnected) return false;
+  if (openedInVault) requireVault();
   let issues = hasSg() ? taskReadIssues(listing, files) : 0;
   const records = Object.entries(files).filter(([path, t]) => t != null && !taskAttachment(path));
   const withoutTasks = () => CRM.readVault(Object.fromEntries(records.filter(([path]) => !taskFile(path))));
@@ -989,7 +1058,42 @@ const AGENT_TOOLS = (() => {
   });
 })();
 // ---------- end of the Ask panel ----------
-start().catch((e) => { document.getElementById('main').replaceChildren(h('div', { class: 'msg bad' }, 'Could not read the vault: ' + (e && e.message || e))); setSub(''); ready(); });
+// The first read has no Overview or Refresh control yet. Report only what
+// the reader can act on. The host's exception can include private paths.
+const askToggle = document.getElementById('ask-toggle');
+askToggle.disabled = true;
+const openedInVault = !!hasSg();
+start().then(() => { askToggle.disabled = false; }).catch(() => {
+  pauseTasks();
+  setSub('');
+  const box = h('section', { class: 'card task-panel vault-recovery', 'aria-labelledby': 'read-heading' },
+    h('h2', { id: 'read-heading' }, 'Could not read the vault'));
+  document.getElementById('main').replaceChildren(box);
+  if (openedInVault) {
+    const message = 'Check your connection to the vault and try again. Records and Ask are unavailable until the read finishes.';
+    const status = h('p', { id: 'vault-read-status', role: 'status' }, message);
+    const retry = h('button', { type: 'button', 'aria-describedby': status.id }, 'Retry vault read');
+    box.append(status, h('div', { class: 'task-head' }, retry));
+    retry.addEventListener('click', async () => {
+      // Keep keyboard focus on Retry while a single read is in progress.
+      if (retry.hasAttribute('aria-disabled')) return;
+      retry.setAttribute('aria-disabled', 'true');
+      status.textContent = 'Reading the vault again…';
+      try {
+        if (await start(retry) === false) return;
+        askToggle.disabled = false;
+        if (document.activeElement === document.body) document.querySelector('.task-head button')?.focus();
+      } catch {
+        pauseTasks();
+        status.textContent = 'The read failed again. Check that the vault opens in SG/Vault, then retry.';
+        retry.removeAttribute('aria-disabled');
+      }
+    });
+  } else {
+    box.append(h('p', {}, 'Reopen the demo to try again.'));
+  }
+  ready();
+});
 </script>
 </body>
 </html>
