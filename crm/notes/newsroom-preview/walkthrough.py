@@ -499,6 +499,7 @@ with sync_playwright() as pw:
   focus_visible()
   assert not past.count()
   assert 'Email changed' in page.inner_text('#reply-status')
+  assert not page.locator('.reply-source mark, .reply-source .changed-fields').count()
   assert 'Maya Chen · Northstar Labs · Your reply · Due 12:00' in page.inner_text('#reply-context')
   assert page.locator('.reply-source figcaption').all_text_contents()==['Maya · Email · 16 Dec, 09:10','Maya · Email · 16 Dec, 08:42']
   assert reply.input_value()==sample
@@ -568,6 +569,10 @@ with sync_playwright() as pw:
   assert 'one possible date' in current[0] and 'two possible dates' in previous[0]
   assert current[1]==previous[1] and 'board pack' in current[1]
   assert 'Thursday is no longer possible' in current[2]
+  assert versions.locator('mark').all_text_contents()==['one possible date','two possible dates']
+  assert versions.locator('.changed-fields').all_text_contents()==['Changed · wording']
+  assert not versions.first.locator('figure').nth(1).locator('mark').count()
+  assert not versions.first.locator('figure').last.locator('mark').count()
   tab_to('.reply-source button')
   page.keyboard.press('Space');check();focus_visible()
   assert not versions.count() and reply.input_value()==sample

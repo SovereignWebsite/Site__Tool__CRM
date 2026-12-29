@@ -739,8 +739,15 @@ function inspectDraft(s, notice) {
   status.id = 'reply-status'
   status.tabIndex = -1
   if (changed && notice) status.setAttribute('aria-describedby', 'reply-notice')
-  const quote = ([time, who, words]) => el('figure', '',
-    el('figcaption', '', who + ' · Email · ' + demoDate(time)), el('blockquote', '', '“' + words + '”'))
+  const quotes = new Map()
+  function quote(message) {
+    const [time, who, words] = message
+    const text = el('span', '', words)
+    const figure = el('figure', '', el('figcaption', '', who + ' · Email · ' + demoDate(time)),
+      el('blockquote', '', '“', text, '”'))
+    quotes.set(message, { figure, text })
+    return figure
+  }
   const source = el('section', 'reply-source', status)
   if (!changed) {
     source.append(quote(current.messages.at(-1)))
@@ -774,6 +781,19 @@ function inspectDraft(s, notice) {
         source.append(quote(current.messages.at(-1)), p('An earlier message changed. The latest email is the same.'))
       }
       source.append(group('Current version', range.after), group('Previous version', range.before))
+    }
+    // Only compare a unique ID shown in both versions. Adjacent quotes can
+    // belong to different emails, even with the same sender and timestamp.
+    for (const message of current.messages) {
+      const id = message[3]
+      const prior = resolveEmail(entry.source, id)
+      if (!prior || resolveEmail(current, id) !== message) continue
+      const before = quotes.get(prior), after = quotes.get(message)
+      if (!before || !after) continue
+      const [time, who, words] = prior
+      const fields = markEmailChanges({ time, who, quote: words }, message, before.text, after.text)
+      if (fields.length) after.figure.querySelector('figcaption').after(
+        el('small', 'changed-fields', 'Changed · ' + fields.join(', ')))
     }
     source.append(el('details', '', el('summary', '', 'Full conversation'), ...evidence(s)),
       button('I reviewed the thread', () => {
@@ -857,11 +877,10 @@ function compareEmail(task, original) {
   return { status: 'Email changed', current: now }
 }
 
-function currentEmail(original, [time, who, words], priorQuote) {
+function markEmailChanges(original, [time, who, words], priorQuote, quote) {
   const fields = []
   if (original.who !== who) fields.push('sender')
   if (original.time !== time) fields.push('time')
-  const quote = el('q', '', words)
   if (original.quote !== words) {
     fields.push('wording')
     // Keep complete quotes. Mark the span from the first to the last edit,
@@ -881,6 +900,13 @@ function currentEmail(original, [time, who, words], priorQuote) {
     highlight(priorQuote, before)
     highlight(quote, after)
   }
+  return fields
+}
+
+function currentEmail(original, message, priorQuote) {
+  const [time, who, words] = message
+  const quote = el('q', '', words)
+  const fields = markEmailChanges(original, message, priorQuote, quote)
   return el('span', 'note-source current-email',
     el('span', 'changed-fields', 'Changed · ' + fields.join(', ')),
     'Current · ' + who + ' · ' + demoDate(time), quote)
