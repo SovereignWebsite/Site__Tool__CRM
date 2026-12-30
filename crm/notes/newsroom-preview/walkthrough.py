@@ -1869,5 +1869,29 @@ with sync_playwright() as pw:
   review_feedback()
   assert shortcut.is_hidden() and keep.is_hidden()
   close_panel(feedback)
+  # A search outside the selected category can be opened without editing the draft.
+  open_panel(feedback)
+  field.fill('Check dates')
+  page.locator('#category select').select_option('Facts')
+  field.focus()
+  review_feedback()
+  confirm_feedback()
+  open_panel(feedback)
+  field.fill('Keep this draft')
+  page.locator('#check-feedback').press('Enter');check()
+  history_filter.press('ArrowDown')
+  page.keyboard.press('Tab')
+  find_words.fill('dates');check()
+  assert page.inner_text('.feedback-count')=='No matches in Priority.'
+  broaden=page.get_by_role('button',name='Show 1 match across all categories')
+  page.keyboard.press('Tab')
+  page.keyboard.press('Tab');check();focus_visible()
+  assert broaden.evaluate('e=>e===document.activeElement')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert entries.first.evaluate('e=>e===document.activeElement')
+  assert find_words.input_value()=='dates' and history_filter.input_value()==''
+  assert page.inner_text('.feedback-count')=='1 of 4 saved entries'
+  assert field.input_value()=='Keep this draft' and page.locator('#category select').input_value()=='Priority'
+  close_panel(feedback)
   print(width,'pass')
   page.close()

@@ -62,6 +62,7 @@ dialog [hidden] { display:none }
 .saved-search input:focus-visible { outline:3px solid #2363ac; outline-offset:2px }
 .saved-search input::-webkit-search-cancel-button { display:none }
 .saved-search button:disabled { color:#59615e; border-color:var(--rule); cursor:default }
+.show-other-feedback { width:100%; margin:0 0 8px; color:var(--teal); scroll-margin-block:10px }
 .feedback-count { display:block; margin-bottom:8px; font-variant-numeric:tabular-nums }
 .feedback-entry small { display:block; margin-bottom:6px }
 #earlier article:focus { outline:3px solid #2363ac; outline-offset:2px; background:var(--mint) }

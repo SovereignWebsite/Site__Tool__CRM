@@ -451,6 +451,12 @@ Leave the filter on Facts while reviewing the same Priority draft. **View Feedba
 
 Save “Use larger headings” and “Check contrast” as Priority, then “Check dates” as Facts. Start a draft and choose **Check saved feedback**. Select Priority and enter “CHECK” in **Find saved words**. Press Enter to focus Feedback 2. The draft stays in the editor.
 
-Search for “dates” under Priority. The empty list suggests **All categories** because another category has a match. **Clear search** or Escape in a populated search clears just the words. Escape again closes the panel and keeps the draft. Reopening starts with all entries.
+Search for “dates” under Priority. Choose **Show 1 match across all categories** to open the matching Facts entry. **Clear search** or Escape in a populated search clears just the words. Escape again closes the panel and keeps the draft. Reopening starts with all entries.
 
 Search matches every word fragment in any order, ignoring case. It checks saved wording on this page only. A single save still opens directly. **View Feedback** from a duplicate warning resets both filters to reveal the exact match.
+
+### Open matches outside the selected category
+
+With “dates” in the search and Priority selected, Tab past **Clear search**. The next button gives the number of matches in other categories. Press Enter to switch to All categories and focus the newest match. The search stays in place, and the category and wording of your draft stay unchanged.
+
+When the current category already has a match, the list stays filtered. When no saved wording on this page matches, try fewer words. Neither case offers the shortcut.

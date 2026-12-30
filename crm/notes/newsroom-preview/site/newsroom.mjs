@@ -1467,6 +1467,14 @@ function showPanel(task, emailId, onFinish) {
     count.id = 'saved-count'
     count.setAttribute('aria-live', 'polite')
     search.setAttribute('aria-describedby', count.id)
+    // Broaden only the history search. Keep the draft and query intact.
+    const broaden = button('', () => {
+      categoryFilter.value = ''
+      filterHistory()
+      const first = history.find(item => !item.hidden)
+      focusEntry(first || search)
+    }, 'show-other-feedback')
+    broaden.type = 'button'
     const texts = entry.saved.map(note => note.words.normalize('NFC').toLowerCase())
     function filterHistory() {
       const terms = search.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
@@ -1480,8 +1488,12 @@ function showPanel(task, emailId, onFinish) {
       })
       clear.disabled = !search.value
       count.textContent = shown ? shown + ' of ' + history.length + ' saved entries'
-        : elsewhere ? 'No matches in ' + filter + '. Try All categories.'
+        : elsewhere ? 'No matches in ' + filter + '.'
         : 'No matches on this page. Try fewer words.'
+      broaden.hidden = shown > 0 || !elsewhere
+      if (!broaden.hidden) {
+        broaden.textContent = 'Show ' + elsewhere + (elsewhere === 1 ? ' match' : ' matches') + ' across all categories'
+      }
     }
     function resetSearch() {
       search.value = ''
@@ -1507,7 +1519,7 @@ function showPanel(task, emailId, onFinish) {
       filterHistory()
     }
     filterHistory()
-    controls.append(label, el('div', 'saved-search', search, clear), count)
+    controls.append(label, el('div', 'saved-search', search, clear), count, broaden)
     $('#earlier').prepend(controls)
   }
   checkSaved.hidden = !matching.length
