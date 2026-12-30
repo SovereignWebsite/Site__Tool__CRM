@@ -68,6 +68,7 @@ dialog [hidden] { display:none }
 .note-filter[aria-pressed=true],.source-filter[aria-pressed=true] { color:white; background:var(--teal); border-color:var(--teal); text-decoration:underline; text-underline-offset:4px }
 .note-count { color:#47524f; font-size:14px; font-variant-numeric:tabular-nums }
 #review-text { margin:8px 0 0; overflow-wrap:anywhere }
+#view-match { margin-bottom:12px; scroll-margin-block:10px }
 #review .actions { margin-bottom:0 }
 #review [value=keep] { scroll-margin-block:10px }
 #review [value=confirm] { scroll-margin-block:10px; text-align:left }

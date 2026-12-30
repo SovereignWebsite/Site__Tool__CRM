@@ -1766,6 +1766,10 @@ with sync_playwright() as pw:
     review_feedback()
     keep=page.locator('[value=keep]')
     page.keyboard.press('Tab');check();focus_visible()
+    shortcut=page.locator('#view-match')
+    expect(shortcut).to_have_accessible_name('View Feedback 1')
+    assert shortcut.evaluate('e=>e===document.activeElement')
+    page.keyboard.press('Tab');check();focus_visible()
     assert keep.evaluate('e=>e===document.activeElement')
     page.keyboard.press('Enter');check()
     assert feedback.evaluate('e=>e===document.activeElement')
@@ -1774,6 +1778,7 @@ with sync_playwright() as pw:
     assert field.input_value()=='' and earlier.all_text_contents()==['Use larger headings']
     field.fill('Use larger headings')
     review_feedback()
+    page.keyboard.press('Tab')
     page.keyboard.press('Tab')
     confirm_feedback()
    else:
@@ -1784,7 +1789,7 @@ with sync_playwright() as pw:
     field.focus()
     review_feedback()
     assert not page.locator('#context .note-warning').count()
-    assert keep.is_hidden()
+    assert keep.is_hidden() and shortcut.is_hidden()
     expect(confirm).to_have_accessible_name('Confirm in demo')
     close_panel(feedback)
   # A later save in another category must not renumber the earlier matches.
@@ -1802,11 +1807,23 @@ with sync_playwright() as pw:
   field.fill('Use larger headings')
   review_feedback()
   expect(confirm).to_have_accessible_description(re.compile('Latest match on this page · Feedback 2'))
-  page.locator('#edit-feedback').press('Enter');check()
-  saved.press('Enter');check();focus_visible()
+  # Go directly to the matching save, skipping the newer Facts entry.
   page.keyboard.press('Tab');check();focus_visible()
+  expect(shortcut).to_have_accessible_name('View Feedback 2')
+  assert shortcut.evaluate('e=>e===document.activeElement')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert entries.count()==3 and shortcut.is_hidden()
+  assert field.input_value()=='Use larger headings'
+  assert page.locator('dialog select').input_value()=='Priority'
   assert entries.nth(1).evaluate('e=>e===document.activeElement')
   expect(entries.nth(1)).to_have_accessible_name('Priority · Feedback 2 · Saved in this tab · Nothing published')
+  close_panel(feedback)
+  expect(feedback).to_have_accessible_name('Product feedback Draft · 3 saved')
+  open_panel(feedback)
+  assert field.input_value()=='Use larger headings'
+  review_feedback()
+  shortcut.press('Space');check()
+  assert entries.nth(1).evaluate('e=>e===document.activeElement')
   close_panel(feedback)
   print(width,'pass')
   page.close()

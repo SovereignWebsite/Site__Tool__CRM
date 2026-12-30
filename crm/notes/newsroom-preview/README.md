@@ -405,7 +405,7 @@ Changing the category, spacing or wording makes a distinct entry. Feedback on a 
 
 ### Clear a matching draft without saving again
 
-Review an exact repeat of saved feedback and press Escape. The feedback button shows a draft alongside the saved count. Reopen the draft, review it and press Tab. **Clear matching draft** closes the panel and returns focus to Product feedback. The saved count stays the same. Reopen to verify that the editor is empty and the saved wording is intact.
+Review an exact repeat of saved feedback and press Escape. The feedback button shows a draft alongside the saved count. Reopen the draft, review it and Tab past **View Feedback 1**. **Clear matching draft** closes the panel and returns focus to Product feedback. The saved count stays the same. Reopen to verify that the editor is empty and the saved wording is intact.
 
 This action appears only for the same category and exact text on this page. **Edit feedback** lets you revise the draft. **Save another copy** still adds a separate entry. Private notes are unaffected.
 
@@ -428,3 +428,9 @@ On Briefing, save “Use larger headings” as **Priority**. Check the confirmat
 Review those words again under **Priority**. The warning should report two copies and identify **Feedback 2** as the latest match. Feedback 3 belongs to a different category. Clearing the matching draft keeps all three entries.
 
 Numbers belong to one page in this tab. On Activity the first save starts at 1 again. Reload clears the demo. Nothing is published.
+
+### Open the matching feedback from review
+
+After the three saves above, review “Use larger headings” as **Priority**. Press Tab once and activate **View Feedback 2**. Focus lands on the latest Priority match in the saved list, skipping the newer Facts entry. Compare the category, wording and number. The draft stays in the editor and the saved count stays at three.
+
+Press Escape and reopen Product feedback to resume the same words and category. To clear the draft instead, review it and Tab past the match to **Clear matching draft**. The shortcut only appears for an exact category and wording match on this page.

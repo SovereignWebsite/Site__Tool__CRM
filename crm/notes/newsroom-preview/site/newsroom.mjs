@@ -1335,7 +1335,12 @@ function showPanel(task, emailId, onFinish) {
   }
   const sameFeedback = snapshot => item =>
     item.category === snapshot.category && item.words === snapshot.words
-  function step(snapshot) {
+  const viewMatch = $('#view-match')
+  function focusEntry(item) {
+    item.focus({preventScroll:true})
+    item.scrollIntoView({block:'start'})
+  }
+  function step(snapshot, target) {
     const previous = reviewed
     reviewed = snapshot
     // Hidden, required fields must not trap validation on the review screen.
@@ -1346,7 +1351,9 @@ function showPanel(task, emailId, onFinish) {
     $('#review-text').textContent = snapshot?.words ?? ''
     // Keep the shortcut out of private notes and ordinary feedback reviews.
     const matches = !task && snapshot ? entry.saved.filter(sameFeedback(snapshot)) : []
-    keep.hidden = !matches.length
+    viewMatch.hidden = keep.hidden = !matches.length
+    viewMatch.onclick = null
+    viewMatch.textContent = ''
     confirm.classList.toggle('primary', !matches.length)
     if (!task) {
       $('#panel').textContent = matches.length ? 'Already saved here' : snapshot ? 'Review feedback' : 'Product feedback'
@@ -1356,7 +1363,11 @@ function showPanel(task, emailId, onFinish) {
         : 'Describe the product only. Leave out names, messages and contact details.'
       if (matches.length) {
         const copies = matches.length === 1 ? 'one copy' : matches.length + ' copies'
-        const latest = feedbackNumber(entry.saved, entry.saved.indexOf(matches[0]))
+        // Match the newest exact save even if another category now heads the list.
+        const index = entry.saved.indexOf(matches[0])
+        const latest = feedbackNumber(entry.saved, index)
+        viewMatch.textContent = 'View ' + latest
+        viewMatch.onclick = () => step(undefined, history[index])
         $('#context').prepend(el('strong', 'due note-warning',
           'You already saved ' + copies + ' with this category and wording here. Latest match on this page · ' + latest + '. Clearing the draft keeps all saved feedback in this tab.'))
       }
@@ -1378,7 +1389,8 @@ function showPanel(task, emailId, onFinish) {
       }
     }
     panel.scrollTop = 0
-    if (panel.open) (snapshot ? $('#panel') : field).focus()
+    if (target) focusEntry(target)
+    else if (panel.open) (snapshot ? $('#panel') : field).focus()
   }
   step()
   $('#edit-feedback').onclick = () => step()
@@ -1431,8 +1443,7 @@ function showPanel(task, emailId, onFinish) {
     checkSaved.textContent = action + ' (' + matching.length + ')'
     checkSaved.onclick = () => {
       narrowHistory?.()
-      matching[0].focus({preventScroll:true})
-      matching[0].scrollIntoView({block:'start'})
+      focusEntry(matching[0])
     }
   }
   if (history.length) {
@@ -1500,6 +1511,9 @@ function showPanel(task, emailId, onFinish) {
     $('#review-text').textContent = ''
     $('#review-category').textContent = ''
     $('#context').textContent = ''
+    viewMatch.onclick = null
+    viewMatch.textContent = ''
+    viewMatch.hidden = true
     checkSaved.onclick = null
     checkSaved.textContent = ''
     checkSaved.hidden = true
