@@ -1262,6 +1262,7 @@ function showPanel(task, emailId, onFinish) {
   const source = draft?.source || current
   $('#destination').textContent = task ? 'Private · Contacts vault (demo)' : 'Public · CRM feedback vault (demo)'
   let reviewed
+  const keep = panel.querySelector('[value=keep]')
   const confirm = panel.querySelector('[value=confirm]')
   confirm.setAttribute('aria-describedby', 'context destination review-category review-text notice')
   // Long reviews can scroll the destination out of view. The accessible
@@ -1306,6 +1307,8 @@ function showPanel(task, emailId, onFinish) {
     context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
       priorQuote), changed ? currentEmail(source, changed, priorQuote) : status)
   }
+  const sameFeedback = snapshot => item =>
+    item.category === snapshot.category && item.words === snapshot.words
   function step(snapshot) {
     const previous = reviewed
     reviewed = snapshot
@@ -1315,10 +1318,11 @@ function showPanel(task, emailId, onFinish) {
     $('#review').hidden = !snapshot
     $('#review-category').textContent = snapshot?.category ?? ''
     $('#review-text').textContent = snapshot?.words ?? ''
+    // Keep the shortcut out of private notes and ordinary feedback reviews.
+    const matches = !task && snapshot ? entry.saved.filter(sameFeedback(snapshot)).length : 0
+    keep.hidden = !matches
+    confirm.classList.toggle('primary', !matches)
     if (!task) {
-      // Compare only this page's saved feedback. Keep exact spacing and line breaks.
-      const matches = snapshot ? entry.saved.filter(item =>
-        item.category === snapshot.category && item.words === snapshot.words).length : 0
       $('#panel').textContent = matches ? 'Already saved here' : snapshot ? 'Review feedback' : 'Product feedback'
       actionLabel.textContent = matches ? 'Save another copy' : 'Confirm in demo'
       $('#context').textContent = snapshot
@@ -1327,7 +1331,7 @@ function showPanel(task, emailId, onFinish) {
       if (matches) {
         const copies = matches === 1 ? 'one copy' : matches + ' copies'
         $('#context').prepend(el('strong', 'due note-warning',
-          'You already saved ' + copies + ' with this category and wording on this page in this tab.'))
+          'You already saved ' + copies + ' with this category and wording here. Clearing the draft keeps all saved feedback in this tab.'))
       }
       $('#proceed').textContent = 'Review feedback'
     } else if (snapshot) {
@@ -1487,9 +1491,15 @@ function showPanel(task, emailId, onFinish) {
       step({ version, words, category: 'Your private note' })
       return
     }
-    if (!task && action === 'confirm' && reviewed &&
-        reviewed.words === field.value && reviewed.category === category.value) {
-      return finish(reviewed)
+    if (!task && reviewed && sameFeedback(reviewed)(feedback())) {
+      if (action === 'confirm') return finish(reviewed)
+      // Recheck the exact page-local match before clearing the editor.
+      if (action === 'keep' && entry.saved.some(sameFeedback(reviewed))) {
+        field.value = ''
+        finish()
+        announce('Draft cleared. Saved feedback unchanged. Nothing published.')
+        return
+      }
     }
     event.preventDefault()
     if (!field.value.trim()) {

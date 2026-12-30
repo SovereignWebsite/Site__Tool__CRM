@@ -1746,14 +1746,27 @@ with sync_playwright() as pw:
     open_panel(feedback)
     assert field.input_value()=='Use larger headings' and earlier.count()==1
     review_feedback()
+    keep=page.locator('[value=keep]')
+    page.keyboard.press('Tab');check();focus_visible()
+    assert keep.evaluate('e=>e===document.activeElement')
+    page.keyboard.press('Enter');check()
+    assert feedback.evaluate('e=>e===document.activeElement')
+    expect(feedback).to_have_accessible_name('Product feedback 1 saved')
+    open_panel(feedback)
+    assert field.input_value()=='' and earlier.all_text_contents()==['Use larger headings']
+    field.fill('Use larger headings')
+    review_feedback()
+    page.keyboard.press('Tab')
     confirm_feedback()
    else:
+    assert keep.is_visible()
     page.locator('#edit-feedback').press('Enter');check()
     assert field.input_value()=='Use larger headings'
     page.locator('dialog select').select_option('Facts')
     field.focus()
     review_feedback()
     assert not page.locator('#context .note-warning').count()
+    assert keep.is_hidden()
     expect(confirm).to_have_accessible_name('Confirm in demo')
     close_panel(feedback)
   print(width,'pass')

@@ -402,3 +402,9 @@ Choose **Save with original email** after that second change. Focus returns to *
 Open **Product feedback**, enter “Use larger headings” and confirm it in the demo. Review the same category and wording on that page again. **Already saved here** reports how many copies match. **Edit feedback** returns to the draft. Escape keeps the draft without saving another entry. Choose **Save another copy** only if you want a second entry.
 
 Changing the category, spacing or wording makes a distinct entry. Feedback on a different page and private notes are excluded. The check uses only this tab’s history and resets on reload. Nothing is published.
+
+### Clear a matching draft without saving again
+
+Review an exact repeat of saved feedback and press Escape. The feedback button shows a draft alongside the saved count. Reopen the draft, review it and press Tab. **Clear matching draft** closes the panel and returns focus to Product feedback. The saved count stays the same. Reopen to verify that the editor is empty and the saved wording is intact.
+
+This action appears only for the same category and exact text on this page. **Edit feedback** lets you revise the draft. **Save another copy** still adds a separate entry. Private notes are unaffected.

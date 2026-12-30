@@ -69,6 +69,7 @@ dialog [hidden] { display:none }
 .note-count { color:#47524f; font-size:14px; font-variant-numeric:tabular-nums }
 #review-text { margin:8px 0 0; overflow-wrap:anywhere }
 #review .actions { margin-bottom:0 }
+#review [value=keep] { scroll-margin-block:10px }
 #review [value=confirm] { scroll-margin-block:10px; text-align:left }
 .review-scope { display:block; color:inherit; margin-top:2px; font-weight:400 }
 /* Keep the heading focus ring clear of the floating Close button. */
