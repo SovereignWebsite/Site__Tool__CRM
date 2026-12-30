@@ -101,6 +101,18 @@ header{position:relative}
 .task-index p{flex:1 1 16rem}
 .task-index .link{min-height:44px;font-size:14px}
 .task-panel:not(:has(.task-list details)) .task-index .link{display:none}
+.draft-check{margin-block:8px}
+.draft-check button{min-height:44px;font-size:15px}
+.draft-check textarea{display:block;width:100%;margin-block:6px;padding:8px;font:16px/1.4 monospace;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:6px}
+/* Leave room for the 44px action row, its gap and focus rings. Keep at least two lines. */
+.draft-check textarea{max-height:max(4rem,calc(100dvh - var(--nav-h,0px) - 68px))}
+/* A keyboard may close after focus has left this editor. Discard its height limit on blur. */
+.draft-check:focus-within textarea{max-height:max(4rem,var(--draft-limit,100dvh))}
+/* A short page may run out of scroll space before the actions clear the keyboard. */
+body:has(.draft-check:focus-within)::after{content:"";display:block;height:var(--draft-tail,0px)}
+.draft-check .draft-actions{display:flex;flex-wrap:wrap;gap:8px 16px}
+.draft-check .draft-actions button:first-child{font-weight:600;cursor:pointer;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);color:var(--accent-ink);background:var(--accent)}
+.draft-check [role=status]:not(:empty){background:var(--chip);padding:8px 12px;border-radius:6px}
 /* --nav-h is the sticky menu's live height (set by a ResizeObserver), so the menu stays sticky and
    never covers the skip destination or a count reached by Tab or Shift+Tab, however far it wraps. */
 .record-counts{scroll-margin-top:calc(var(--nav-h,0px) + 8px)}
@@ -585,7 +597,11 @@ function taskReadIssues(list, files) {
 // Keep --nav-h equal to the sticky menu's height, for the scroll margins on Overview.
 if (typeof ResizeObserver === 'function') {
   const menu = document.getElementById('nav');
-  new ResizeObserver(() => document.documentElement.style.setProperty('--nav-h', `${menu.getBoundingClientRect().height}px`)).observe(menu);
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--nav-h', `${menu.getBoundingClientRect().height}px`);
+    // Rotation can rewrap the menu after the viewport resize.
+    queueDraftReveal();
+  }).observe(menu);
 }
 // Chromium does not scroll a control into view on Shift+Tab when it is in the viewport but under
 // the sticky menu, so a count could take focus out of sight. Move it just below the menu instead.
@@ -595,6 +611,131 @@ document.addEventListener('focusin', (e) => {
   const below = document.getElementById('nav').getBoundingClientRect().bottom + 8, box = el.getBoundingClientRect();
   if (box.top < below) scrollBy(0, box.top - below);
 });
+
+// Ask offers a relative path followed by the draft JSON. Compare text only,
+// without parsing, storing or publishing the paste to the Ask view.
+function compareTaskText(selectedPath, paste) {
+  const lines = text => text.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+  const first = paste.indexOf('\n'); // textarea.value uses LF
+  const body = paste.slice(first + 1);
+  if (first < 1 || !body.trim()) return 'Include the path on the first line and the task JSON below it.';
+  const path = paste.slice(0, first);
+  if (selectedPath && selectedPath !== path) return 'Different path. Check which task the draft belongs to.';
+  // A pasted path can only select an already loaded task. Never fetch it or
+  // fall back to a matching ID in the other task folder.
+  if (!taskFile(path)) return 'Use the task path from Ask, including the folder and filename.';
+  const task = V.tasks.find(t => !t.deleted && V.board_paths.tasks.get(t.id) === path);
+  if (!task) return 'No current task at this path in this copy. Check the original source.';
+  const source = RAWTEXT[path];
+  if (typeof source !== 'string') return 'Source unavailable. Reopen the vault to check the task.';
+  const stage = CRM.TASK_STAGES.find(s => s.id === task.stage).name;
+  const verdict = lines(source) === lines(body)
+    ? 'Draft text matches this copy. A remote save is still unverified.'
+    : 'Text differs. Check the source and its formatting before using this draft.';
+  return selectedPath ? verdict : unsecret(task.id) + ' · ' + stage + '. ' + verdict;
+}
+
+// The visible area may shrink after focus, including when a keyboard opens.
+// One listener per viewport. Never retain rows across a refresh.
+function revealDraft() {
+  const control = document.activeElement;
+  const box = control?.closest('.draft-check');
+  if (!box) return;
+
+  // Show the next action or the verdict alongside focus when both fit.
+  // On very short screens the focused control takes priority.
+  let end = control;
+  const actions = box.querySelector('.draft-actions');
+  if (control.matches('textarea')) end = actions;
+  if (control.getAttribute('aria-expanded') === 'false') {
+    const result = box.querySelector('[role=status]');
+    if (result.textContent) end = result;
+  }
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const bottom = top + (viewport?.height ?? innerHeight);
+  // Scrolling down pins the menu. Its current bottom may still include the page header.
+  const edge = Math.max(top, document.getElementById('nav').getBoundingClientRect().height);
+  // A software keyboard can reduce the visible area without changing dvh.
+  // Measure the gap and both buttons together, including a wrapped second row.
+  const buttons = actions.getBoundingClientRect();
+  if (buttons.height) {
+    const field = box.querySelector('textarea').getBoundingClientRect();
+    const reserved = buttons.bottom - field.bottom;
+    box.style.setProperty('--draft-limit', (bottom - edge - reserved - 16) + 'px');
+  }
+  const target = end.getBoundingClientRect().bottom + 8;
+  // Count the content below the target before adding temporary scroll space.
+  const covered = Math.max(0, innerHeight - bottom);
+  const below = covered ? Math.max(0, document.querySelector('footer').getBoundingClientRect().bottom - target) : 0;
+  document.body.style.setProperty('--draft-tail', Math.ceil(Math.max(0, covered - below)) + 'px');
+  const room = control.getBoundingClientRect().top - edge - 8;
+  const overflow = end.getBoundingClientRect().bottom + 8 - bottom;
+  if (room < 0 || overflow > 0) scrollBy(0, Math.min(room, Math.max(0, overflow)));
+}
+
+let draftFrame = null;
+function queueDraftReveal() {
+  if (draftFrame !== null || !document.activeElement?.closest('.draft-check')) return;
+  draftFrame = requestAnimationFrame(() => {
+    draftFrame = null;
+    revealDraft();
+  });
+}
+window.addEventListener('resize', queueDraftReveal);
+window.visualViewport?.addEventListener('resize', queueDraftReveal);
+
+function addDraftComparison(container, path, taskId, index) {
+  const read = taskLoad?.signal;
+  const id = 'draft-check-' + index;
+  const result = h('p', { id: id + '-result', role: 'status' });
+  const toggle = h('button', { type: 'button', class: 'link', 'aria-controls': id,
+    'aria-expanded': 'false', 'aria-describedby': result.id },
+    path ? 'Compare a draft · ' + unsecret(taskId) : 'Check a draft by path');
+  const hint = h('p', { id: id + '-hint' },
+    'Reopen the vault first. This compares only the open copy. Line endings and one final newline are ignored.');
+  const input = h('textarea', { rows: 4, 'aria-describedby': hint.id, spellcheck: 'false',
+    autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off' });
+  const compare = h('button', { type: 'button' }, 'Compare text');
+  const cancel = h('button', { type: 'button', class: 'link' }, 'Cancel');
+  const editor = h('div', { id, hidden: true }, hint,
+    h('label', {}, 'Paste the path from Ask on line 1 and the JSON below it', input),
+    h('div', { class: 'draft-actions' }, compare, cancel));
+  const box = h('div', { class: 'draft-check' }, toggle, editor, result);
+  container.append(box);
+
+  function reset(message = '') {
+    input.value = '';
+    editor.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    result.textContent = message;
+  }
+  function finish(message) {
+    reset(message);
+    toggle.focus({ preventScroll: true });
+    revealDraft();
+  }
+  box.addEventListener('focusin', revealDraft);
+  toggle.addEventListener('click', () => {
+    if (!editor.hidden) return finish();
+    result.textContent = '';
+    editor.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    input.focus();
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.isComposing && !editor.hidden) {
+      e.preventDefault();
+      finish();
+    }
+  });
+  compare.addEventListener('click', () => {
+    if (!box.isConnected || !read || read.aborted || read !== taskLoad?.signal) return reset();
+    finish(compareTaskText(path, input.value));
+  });
+  cancel.addEventListener('click', () => finish());
+  if (path) container.addEventListener('toggle', () => { if (!container.open) reset(); });
+}
 
 function taskPanel(countHeading) {
   const panel = h('section', { class: 'task-panel card', 'aria-labelledby': 'task-heading' });
@@ -614,6 +755,9 @@ function taskPanel(countHeading) {
   } else {
     const tasks = CRM.taskBoard(V, NOW).filter(t => t.open);
     status.textContent = tasks.length === 1 ? '1 open task in the listed files.' : tasks.length + ' open tasks in the listed files.';
+    // Keep the count shortcut first. A done or parked task can still be
+    // checked here without tabbing through every open task.
+    if (V.tasks.length) addDraftComparison(list, null, null, 'path');
     for (const task of tasks) {
       const path = V.board_paths.tasks.get(task.id);
       const row = h('details', { 'data-path': path },
@@ -625,6 +769,10 @@ function taskPanel(countHeading) {
       row.addEventListener('toggle', () => {
         if (row.open) for (const other of list.children) if (row !== other) other.open = false;
       });
+      const index = list.childElementCount;
+      row.addEventListener('toggle', () => {
+        if (row.open && !row.querySelector('.draft-check')) addDraftComparison(row, path, task.id, index);
+      });
       list.append(row);
     }
   }
@@ -635,6 +783,7 @@ function taskPanel(countHeading) {
     if (!active || active === document.body || active === refresh) target.focus();
   }
   refresh.addEventListener('click', async () => {
+    list.querySelectorAll('.draft-check textarea').forEach(field => { field.value = ''; });
     const selected = list.querySelector('details[open]')?.dataset.path || panel.dataset.restore;
     refresh.disabled = true;
     list.replaceChildren();
