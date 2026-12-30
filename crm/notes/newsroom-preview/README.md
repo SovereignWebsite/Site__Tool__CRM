@@ -460,3 +460,9 @@ Search matches every word fragment in any order, ignoring case. It checks saved 
 With “dates” in the search and Priority selected, Tab past **Clear search**. The next button gives the number of matches in other categories. Press Enter to switch to All categories and focus the newest match. The search stays in place, and the category and wording of your draft stay unchanged.
 
 When the current category already has a match, the list stays filtered. When no saved wording on this page matches, try fewer words. Neither case offers the shortcut.
+
+### Reach the next deadline from Threads
+
+In Threads, open Nina’s thread, choose **Inspect draft**, edit the reply and return to Threads. **Next reply by 12:00** names Maya Chen and the commitment to offer two pilot dates. The earliest deadline comes from the open queue, even when you edited a later reply.
+
+Choose **View in queue** to focus Maya’s existing row. Tab to **Why it’s due** to check the source, or press Enter on the row to open the thread. The shortcut leaves read status and drafts alone. Complete Maya’s pilot reply and go back. Leo’s 14:00 reply comes next. The shortcut only appears when drafts or unfinished notes precede an open queue. If the only open reply draft is already the earliest, it keeps the first Tab instead.

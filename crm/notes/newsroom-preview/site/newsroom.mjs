@@ -1049,7 +1049,12 @@ function appendUnfinishedNotes() {
         panel.addEventListener('close', () => {
           if (!resume.isConnected || entry.drafts.has(id)) return
           resume.parentElement.remove()
-          if (!list.childElementCount) section.remove()
+          if (!list.childElementCount) {
+            // If notes were the only section above the queue, the shortcut goes too.
+            const previous = section.previousElementSibling
+            if (previous?.matches('.queue-jump')) previous.remove()
+            section.remove()
+          }
           row?.focus({preventScroll:true})
           row?.scrollIntoView({block:'center'})
         }, {once:true})
@@ -1082,6 +1087,23 @@ function threads() {
     p(people ? people + (people === 1 ? ' person' : ' people') + ' · Earliest deadline first' : 'No replies due today.'))
   // Edited drafts already have a section above the queue.
   if (due.length) replies.append(el('ol', 'later-replies', ...due.map(task => deadlineItem(task, false))))
+  // Drafts and private notes can push the first deadline several screens down.
+  const pendingWork = main.querySelector('.edited-drafts')
+  // Keep the first Tab on the editor when the only draft is already the lead.
+  const edited = due.filter(editedDraft)
+  const leadOnly = edited.length === 1 && edited[0] === due[0]
+  if (due.length && pendingWork && !leadOnly) {
+    const next = due[0]
+    const first = replies.querySelector('.rowlink')
+    const jump = button('', () => {
+      first.focus({preventScroll:true})
+      first.scrollIntoView({block:'center'})
+    }, 'queue-jump')
+    jump.append(el('strong', '', 'Next reply by ' + next.due),
+      el('span', '', next.name + ' · ' + labelFor(next)),
+      el('span', 'queue-action', 'View in queue'))
+    pendingWork.before(jump)
+  }
   appendCompleted(replies)
   const side = el('aside', '')
   for (const group of ['waiting', 'check']) {

@@ -277,6 +277,10 @@ main a.rowlink, main a.primary { scroll-margin-block:8px }
 .deadline-evidence figure { margin:0 0 12px; padding-left:12px; border-left:3px solid var(--teal) }
 .deadline-evidence blockquote { margin:0; font-size:1.16rem; white-space:pre-wrap }
 
+.queue-jump { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; width:100%; margin-bottom:16px; padding:12px 16px; border:0; border-left:4px solid var(--teal); border-radius:0; text-align:left; background:var(--mint); font-weight:400 }
+.queue-jump strong,.queue-action { color:var(--teal); font-weight:700 }
+.queue-action { margin-left:auto; text-decoration:underline; text-underline-offset:4px }
+.queue-jump:hover .queue-action { text-decoration-thickness:2px }
 .edited-drafts { border-top:var(--rule); padding:12px 0 }
 .edited-drafts h2 { margin:0; font-size:26px }
 .edited-drafts p { margin:4px 0; color:#47524f; font-size:14px }

@@ -1186,6 +1186,8 @@ with sync_playwright() as pw:
   page.reload();check()
   page.locator('nav a[href="#threads"]').press('Enter');check()
   pending=page.locator('.thread-queue > ol .rowlink')
+  jump=page.locator('.queue-jump')
+  assert not jump.count()
   assert pending.evaluate_all('rows=>rows.map(a=>a.hash)')==[
    '#thread/maya','#thread/leo','#thread/maya-agenda','#thread/nina']
   assert '3 people' in page.locator('.thread-queue > p').inner_text()
@@ -1248,11 +1250,21 @@ with sync_playwright() as pw:
     'links=>links.map(a=>a.hash.slice(7))')
   assert draft_ids('Resume a draft')==['maya','maya-agenda','nina']
   assert draft_ids('Other drafts')==['sam']
+  expect(jump).to_have_accessible_name('Next reply by 12:00 Maya Chen · Offer two pilot dates View in queue')
+  tab_to('.queue-jump')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert pending.first.evaluate('a=>a===document.activeElement && a.hash==="#thread/maya"')
+  assert page.url.endswith('#threads')
+  page.keyboard.press('Tab');check()
+  assert deadlines.first.locator('summary').evaluate('e=>e===document.activeElement')
   assert 'Private wording' not in page.inner_text('main')
   page.locator('main a[href="#thread/maya"]').press('Enter');check()
   done.press('Space');check()
   page.go_back();check();focus_visible()
   assert draft_ids('Resume a draft')==['maya-agenda','nina']
+  assert 'Next reply by 14:00' in jump.inner_text() and 'Leo Ortiz' in jump.inner_text()
+  jump.press('Space');check();focus_visible()
+  assert pending.first.evaluate('a=>a===document.activeElement && a.hash==="#thread/leo"')
   assert draft_ids('Other drafts')==['maya','sam'] and pending.count()==3
   page.locator('main a[href="#draft/maya"]').press('Enter');check()
   assert reply.input_value()=='Private wording for maya'
@@ -1291,6 +1303,7 @@ with sync_playwright() as pw:
   page.locator('nav [href="#threads"]').press('Enter');check()
   assert 'Email changed' in resume.inner_text() and 'Due 12:00' in resume.inner_text()
   assert 'Second option' not in page.inner_text('main') and pending.count()==4
+  assert not jump.count()
   page.keyboard.press('Tab');check();focus_visible()
   assert resume.evaluate('a=>a===document.activeElement')
   page.keyboard.press('Enter');check()
