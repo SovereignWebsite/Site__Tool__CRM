@@ -396,3 +396,9 @@ Reopen the email and choose **Check notes on this email**. Compare Note 3 with N
 The keyboard walkthrough opens Maya’s earlier pilot promise, starts a private note and changes the quoted wording while keeping the sender and time fixed. It corrects the email again while the review is open.
 
 Choose **Save with original email** after that second change. Focus returns to **Note not saved**. The message explains why you need to check the evidence again. Compare the original with the latest wording and check your note. Each further correction requires a fresh review. Confirm once the thread is stable, then reopen the note and expand **Original email**. There should be one entry with the original quote. The demo resets on reload.
+
+### Check for repeated feedback
+
+Open **Product feedback**, enter “Use larger headings” and confirm it in the demo. Review the same category and wording on that page again. **Already saved here** reports how many copies match. **Edit feedback** returns to the draft. Escape keeps the draft without saving another entry. Choose **Save another copy** only if you want a second entry.
+
+Changing the category, spacing or wording makes a distinct entry. Feedback on a different page and private notes are excluded. The check uses only this tab’s history and resets on reload. Nothing is published.

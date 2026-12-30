@@ -1725,5 +1725,36 @@ with sync_playwright() as pw:
   open_panel(feedback)
   assert not page.locator('.note-order,.note-receipt').count()
   close_panel(feedback)
+  # Identical feedback is a deliberate choice. A changed category is distinct.
+  page.reload();check()
+  for count in (0,1,2):
+   open_panel(feedback)
+   assert earlier.count()==count
+   field.fill('Use larger headings')
+   review_feedback()
+   if not count:
+    assert page.inner_text('#panel')=='Review feedback'
+    confirm_feedback()
+    continue
+   assert page.locator('#panel:focus').inner_text()=='Already saved here'
+   copies='one copy' if count==1 else '2 copies'
+   expect(confirm).to_have_accessible_description(re.compile('already saved '+copies))
+   expect(confirm).to_have_accessible_name('Save another copy')
+   assert earlier.count()==count
+   if count==1:
+    close_panel(feedback)
+    open_panel(feedback)
+    assert field.input_value()=='Use larger headings' and earlier.count()==1
+    review_feedback()
+    confirm_feedback()
+   else:
+    page.locator('#edit-feedback').press('Enter');check()
+    assert field.input_value()=='Use larger headings'
+    page.locator('dialog select').select_option('Facts')
+    field.focus()
+    review_feedback()
+    assert not page.locator('#context .note-warning').count()
+    expect(confirm).to_have_accessible_name('Confirm in demo')
+    close_panel(feedback)
   print(width,'pass')
   page.close()

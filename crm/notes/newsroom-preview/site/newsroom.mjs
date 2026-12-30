@@ -1263,12 +1263,13 @@ function showPanel(task, emailId, onFinish) {
   $('#destination').textContent = task ? 'Private · Contacts vault (demo)' : 'Public · CRM feedback vault (demo)'
   let reviewed
   const confirm = panel.querySelector('[value=confirm]')
-  confirm.setAttribute('aria-describedby', (task ? 'context ' : '') + 'destination review-category review-text notice')
+  confirm.setAttribute('aria-describedby', 'context destination review-category review-text notice')
   // Long reviews can scroll the destination out of view. The accessible
   // description already includes the full destination and local-only notice.
   const scope = el('small', 'review-scope', task ? 'Private note · This tab only' : 'Public feedback · Nothing published')
   scope.setAttribute('aria-hidden', 'true')
-  confirm.replaceChildren(el('span', '', task ? 'Save with original email' : 'Confirm in demo'), scope)
+  const actionLabel = el('span', '', task ? 'Save with original email' : 'Confirm in demo')
+  confirm.replaceChildren(actionLabel, scope)
   $('#edit-feedback').textContent = task ? 'Edit note' : 'Edit feedback'
   // A task note keeps the email captured when writing began, even if the
   // thread now has a newer message. Use the same evidence before and after save.
@@ -1315,10 +1316,19 @@ function showPanel(task, emailId, onFinish) {
     $('#review-category').textContent = snapshot?.category ?? ''
     $('#review-text').textContent = snapshot?.words ?? ''
     if (!task) {
-      $('#panel').textContent = snapshot ? 'Review feedback' : 'Product feedback'
+      // Compare only this page's saved feedback. Keep exact spacing and line breaks.
+      const matches = snapshot ? entry.saved.filter(item =>
+        item.category === snapshot.category && item.words === snapshot.words).length : 0
+      $('#panel').textContent = matches ? 'Already saved here' : snapshot ? 'Review feedback' : 'Product feedback'
+      actionLabel.textContent = matches ? 'Save another copy' : 'Confirm in demo'
       $('#context').textContent = snapshot
         ? 'Check for names, messages and contact details. Only the category and text below would be public.'
         : 'Describe the product only. Leave out names, messages and contact details.'
+      if (matches) {
+        const copies = matches === 1 ? 'one copy' : matches + ' copies'
+        $('#context').prepend(el('strong', 'due note-warning',
+          'You already saved ' + copies + ' with this category and wording on this page in this tab.'))
+      }
       $('#proceed').textContent = 'Review feedback'
     } else if (snapshot) {
       $('#panel').textContent = previous ? 'Note not saved' : 'Review private note'
