@@ -55,6 +55,8 @@ dialog [hidden] { display:none }
 #earlier .note-entry { margin-top:10px }
 .note-order,.feedback-order { display:block; margin-top:4px; font:400 14px/1.5 system-ui; letter-spacing:normal }
 .note-receipt { display:block; margin-bottom:6px; color:var(--teal); font-size:14px; font-weight:650; font-variant-numeric:tabular-nums }
+#earlier select { scroll-margin-top:3em }
+.feedback-count { display:block; margin-bottom:8px; font-variant-numeric:tabular-nums }
 .feedback-entry small { display:block; margin-bottom:6px }
 #earlier article:focus { outline:3px solid #2363ac; outline-offset:2px; background:var(--mint) }
 .feedback-entry p { margin-bottom:0 }

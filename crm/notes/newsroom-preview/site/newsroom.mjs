@@ -1394,6 +1394,8 @@ function showPanel(task, emailId, onFinish) {
     }
     panel.scrollTop = 0
     if (target) {
+      // An exact match can be outside the selected history category.
+      showAllFeedback?.()
       target.append(backToReview)
       focusEntry(target)
     } else if (panel.open) (snapshot ? $('#panel') : field).focus()
@@ -1442,14 +1444,41 @@ function showPanel(task, emailId, onFinish) {
   // Match the count on the button that opened this panel, even when the
   // newest entry in the combined history belongs to another email.
   const matching = history.filter((_, i) => !task || entry.saved[i].emailId === emailId)
-  let narrowHistory
+  let narrowHistory, showAllFeedback, historyFilter
+  if (!task && new Set(entry.saved.map(note => note.category)).size > 1) {
+    // Browsing previous saves must never edit the draft category.
+    historyFilter = el('select', '', new Option('All categories', ''))
+    for (const option of category.options) {
+      if (entry.saved.some(note => note.category === option.value)) {
+        historyFilter.add(new Option(option.text, option.value))
+      }
+    }
+    const count = el('small', 'feedback-count')
+    count.setAttribute('aria-live', 'polite')
+    function filterHistory() {
+      const filter = historyFilter.value
+      let shown = 0
+      history.forEach((item, i) => {
+        item.hidden = Boolean(filter && entry.saved[i].category !== filter)
+        if (!item.hidden) shown++
+      })
+      count.textContent = shown + ' of ' + history.length + ' saved entries'
+    }
+    historyFilter.onchange = filterHistory
+    showAllFeedback = () => {
+      historyFilter.value = ''
+      filterHistory()
+    }
+    filterHistory()
+    $('#earlier').prepend(el('label', '', 'Filter saved feedback', historyFilter), count)
+  }
   checkSaved.hidden = !matching.length
   if (matching.length) {
     const action = !task ? 'Check saved feedback' : selected ? 'Check notes on this email' : 'Check saved task notes'
     checkSaved.textContent = action + ' (' + matching.length + ')'
     checkSaved.onclick = () => {
       narrowHistory?.()
-      focusEntry(matching[0])
+      focusEntry(historyFilter || matching[0])
     }
   }
   if (history.length) {

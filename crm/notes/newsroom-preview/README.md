@@ -440,3 +440,9 @@ Press Escape and reopen Product feedback to resume the same words and category. 
 Choose **View Feedback 2** in the three-entry example above. After reading the saved entry, press Tab once. **Return to review** takes you back to the duplicate warning with the same category and exact wording. Focus returns to **Already saved here**. The saved count stays at three. Tab to inspect the match again or continue to the other review actions.
 
 Change the wording or category in the editor and the shortcut disappears. Choose **Review feedback** to check the revised draft. Opening saved history directly still offers **Return to editor**.
+
+### Filter saved feedback by category
+
+When a page has saves in multiple categories, choose **Check saved feedback**. Focus moves to **Filter saved feedback**. In the three-save example, choose Priority. The count reads “2 of 3 saved entries”. Tab reaches Feedback 2, then Feedback 1. Choose **All categories** to include Feedback 3 again.
+
+Leave the filter on Facts while reviewing the same Priority draft. **View Feedback 2** restores all categories and focuses the matching entry. Filtering never changes the draft or its category. Reopening the panel starts with all saves. A single category needs no filter.
