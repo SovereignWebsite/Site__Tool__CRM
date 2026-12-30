@@ -1147,6 +1147,11 @@ function feedbackPage() {
   return location.hash || '#briefing'
 }
 
+// Feedback is prepended and never reordered or removed within a page's tab history.
+function feedbackNumber(history, index) {
+  return 'Feedback ' + (history.length - index)
+}
+
 function updateFeedbackState() {
   const entry = productFeedback.get(feedbackPage())
   const state = $('#feedback-state')
@@ -1340,19 +1345,20 @@ function showPanel(task, emailId, onFinish) {
     $('#review-category').textContent = snapshot?.category ?? ''
     $('#review-text').textContent = snapshot?.words ?? ''
     // Keep the shortcut out of private notes and ordinary feedback reviews.
-    const matches = !task && snapshot ? entry.saved.filter(sameFeedback(snapshot)).length : 0
-    keep.hidden = !matches
-    confirm.classList.toggle('primary', !matches)
+    const matches = !task && snapshot ? entry.saved.filter(sameFeedback(snapshot)) : []
+    keep.hidden = !matches.length
+    confirm.classList.toggle('primary', !matches.length)
     if (!task) {
-      $('#panel').textContent = matches ? 'Already saved here' : snapshot ? 'Review feedback' : 'Product feedback'
-      actionLabel.textContent = matches ? 'Save another copy' : 'Confirm in demo'
+      $('#panel').textContent = matches.length ? 'Already saved here' : snapshot ? 'Review feedback' : 'Product feedback'
+      actionLabel.textContent = matches.length ? 'Save another copy' : 'Confirm in demo'
       $('#context').textContent = snapshot
         ? 'Check for names, messages and contact details. Only the category and text below would be public.'
         : 'Describe the product only. Leave out names, messages and contact details.'
-      if (matches) {
-        const copies = matches === 1 ? 'one copy' : matches + ' copies'
+      if (matches.length) {
+        const copies = matches.length === 1 ? 'one copy' : matches.length + ' copies'
+        const latest = feedbackNumber(entry.saved, entry.saved.indexOf(matches[0]))
         $('#context').prepend(el('strong', 'due note-warning',
-          'You already saved ' + copies + ' with this category and wording here. Clearing the draft keeps all saved feedback in this tab.'))
+          'You already saved ' + copies + ' with this category and wording here. Latest match on this page · ' + latest + '. Clearing the draft keeps all saved feedback in this tab.'))
       }
       $('#proceed').textContent = 'Review feedback'
     } else if (snapshot) {
@@ -1380,7 +1386,9 @@ function showPanel(task, emailId, onFinish) {
   $('#category').hidden = Boolean(task)
   $('#prompt').textContent = selected ? 'Note about this email' : task ? 'Note about this task' : 'Your feedback'
   $('#history').textContent = task ? 'Notes on this task' : 'Earlier feedback here'
-  if (task && entry.saved.length > 1) $('#history').append(el('small', 'note-order', 'Newest first'))
+  if (entry.saved.length > 1) {
+    $('#history').append(el('small', task ? 'note-order' : 'feedback-order', 'Newest first'))
+  }
   category.value = draft?.category || 'Priority'
   field.value = draft?.words || ''
   const history = entry.saved.map((note, index) => {
@@ -1389,11 +1397,10 @@ function showPanel(task, emailId, onFinish) {
         + ' · ' + demoDate(note.source.time) + (note.source.version === current.version ? '' : ' · Earlier revision')
       : note.category
     const item = el('article', '', el('strong', '', label), p(note.words))
-    const position = (index + 1) + ' of ' + entry.saved.length
     // The task history is append-only, displayed newest first. Keep the same
     // number when another note is saved or a filter hides intervening saves.
     const receipt = task ? noteNumber(entry.saved, index) + ' · Saved in this tab'
-      : position + ' · Saved in this tab · Nothing published'
+      : feedbackNumber(entry.saved, index) + ' · Saved in this tab · Nothing published'
     const words = item.lastChild
     words.id = 'saved-text-' + index
     item.className = task ? 'note-entry' : 'feedback-entry'
@@ -1484,7 +1491,8 @@ function showPanel(task, emailId, onFinish) {
     if (!task) updateFeedbackState()
     onFinish?.(Boolean(saved))
     if (saved) {
-      announce(task ? noteNumber(entry.saved, 0) + ' saved in this tab until reload.' : 'Feedback saved in this tab. Nothing published.',
+      announce(task ? noteNumber(entry.saved, 0) + ' saved in this tab until reload.'
+        : feedbackNumber(entry.saved, 0) + ' saved on this page in this tab. Nothing published.',
         { inline: Boolean(onFinish) })
     }
     field.value = ''

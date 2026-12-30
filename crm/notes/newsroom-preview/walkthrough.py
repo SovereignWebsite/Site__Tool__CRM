@@ -1787,5 +1787,26 @@ with sync_playwright() as pw:
     assert keep.is_hidden()
     expect(confirm).to_have_accessible_name('Confirm in demo')
     close_panel(feedback)
+  # A later save in another category must not renumber the earlier matches.
+  open_panel(feedback)
+  assert field.input_value()=='Use larger headings'
+  assert page.locator('dialog select').input_value()=='Facts'
+  review_feedback()
+  confirm_feedback()
+  assert page.locator('[role=status]').text_content()=='Feedback 3 saved on this page in this tab. Nothing published.'
+  open_panel(feedback)
+  assert page.inner_text('.feedback-order')=='Newest first'
+  entries=page.locator('.feedback-entry')
+  assert entries.locator('small').all_text_contents()==[
+   f'Feedback {n} · Saved in this tab · Nothing published' for n in (3,2,1)]
+  field.fill('Use larger headings')
+  review_feedback()
+  expect(confirm).to_have_accessible_description(re.compile('Latest match on this page · Feedback 2'))
+  page.locator('#edit-feedback').press('Enter');check()
+  saved.press('Enter');check();focus_visible()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert entries.nth(1).evaluate('e=>e===document.activeElement')
+  expect(entries.nth(1)).to_have_accessible_name('Priority · Feedback 2 · Saved in this tab · Nothing published')
+  close_panel(feedback)
   print(width,'pass')
   page.close()

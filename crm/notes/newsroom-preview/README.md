@@ -420,3 +420,11 @@ The keyboard walkthrough also changes the email behind a long private note. The 
 Start at 390 × 844. In Product feedback, repeat “Review the layout. ” 110 times, add “Last line.” and review it. Tab to **Confirm in demo**. Narrow the pane to 320 px without turning it. The wording wraps onto more lines. The focused action and **Public feedback · Nothing published** should still fit. Widen it again and check that focus stays on the same action.
 
 Scroll to the beginning of the review without moving focus, then narrow the pane again. The beginning should stay visible. Press Escape to keep the draft. Reopen and check the last line.
+
+### Match a feedback confirmation to its saved entry
+
+On Briefing, save “Use larger headings” as **Priority**. Check the confirmation for **Feedback 1**. Review it again and choose **Save another copy**. Save the same words once more as **Facts**. Open **Check saved feedback**. The entries run newest first, numbered 3, 2 and 1. Feedback 1 still identifies the first save.
+
+Review those words again under **Priority**. The warning should report two copies and identify **Feedback 2** as the latest match. Feedback 3 belongs to a different category. Clearing the matching draft keeps all three entries.
+
+Numbers belong to one page in this tab. On Activity the first save starts at 1 again. Reload clears the demo. Nothing is published.

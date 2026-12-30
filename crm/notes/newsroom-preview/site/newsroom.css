@@ -53,7 +53,7 @@ dialog [hidden] { display:none }
 #check-feedback { margin-top:10px }
 #earlier article { padding:14px 12px; scroll-margin:8px }
 #earlier .note-entry { margin-top:10px }
-.note-order { display:block; margin-top:4px; font:400 14px/1.5 system-ui; letter-spacing:normal }
+.note-order,.feedback-order { display:block; margin-top:4px; font:400 14px/1.5 system-ui; letter-spacing:normal }
 .note-receipt { display:block; margin-bottom:6px; color:var(--teal); font-size:14px; font-weight:650; font-variant-numeric:tabular-nums }
 .feedback-entry small { display:block; margin-bottom:6px }
 #earlier article:focus { outline:3px solid #2363ac; outline-offset:2px; background:var(--mint) }
