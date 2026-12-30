@@ -1340,7 +1340,11 @@ function showPanel(task, emailId, onFinish) {
     item.focus({preventScroll:true})
     item.scrollIntoView({block:'start'})
   }
+  // Only the entry opened from a duplicate review offers a way back.
+  const backToReview = button('Return to review', () => $('#proceed').click(), 'back-to-review')
+  backToReview.type = 'button'
   function step(snapshot, target) {
+    backToReview.remove()
     const previous = reviewed
     reviewed = snapshot
     // Hidden, required fields must not trap validation on the review screen.
@@ -1389,8 +1393,10 @@ function showPanel(task, emailId, onFinish) {
       }
     }
     panel.scrollTop = 0
-    if (target) focusEntry(target)
-    else if (panel.open) (snapshot ? $('#panel') : field).focus()
+    if (target) {
+      target.append(backToReview)
+      focusEntry(target)
+    } else if (panel.open) (snapshot ? $('#panel') : field).focus()
   }
   step()
   $('#edit-feedback').onclick = () => step()
@@ -1519,7 +1525,11 @@ function showPanel(task, emailId, onFinish) {
     checkSaved.hidden = true
     $('#earlier').replaceChildren()
   }
-  field.oninput = () => field.setCustomValidity('')
+  field.oninput = () => {
+    field.setCustomValidity('')
+    backToReview.remove()
+  }
+  category.onchange = () => backToReview.remove()
   panel.querySelector('form').onsubmit = event => {
     const action = event.submitter?.value
     if (action === 'cancel') return finish()

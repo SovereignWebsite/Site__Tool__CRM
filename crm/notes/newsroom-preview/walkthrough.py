@@ -1817,6 +1817,16 @@ with sync_playwright() as pw:
   assert page.locator('dialog select').input_value()=='Priority'
   assert entries.nth(1).evaluate('e=>e===document.activeElement')
   expect(entries.nth(1)).to_have_accessible_name('Priority · Feedback 2 · Saved in this tab · Nothing published')
+  # Return from the exact match without tabbing through older entries.
+  back_to_review=page.get_by_role('button',name='Return to review',exact=True)
+  page.keyboard.press('Tab');check();focus_visible()
+  assert back_to_review.evaluate('e=>e===document.activeElement')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert page.locator('#panel:focus').inner_text()=='Already saved here'
+  assert page.inner_text('#review-category')=='Priority'
+  assert page.text_content('#review-text')=='Use larger headings'
+  assert entries.count()==3 and not back_to_review.count()
+  expect(shortcut).to_have_accessible_name('View Feedback 2')
   close_panel(feedback)
   expect(feedback).to_have_accessible_name('Product feedback Draft · 3 saved')
   open_panel(feedback)
@@ -1824,6 +1834,17 @@ with sync_playwright() as pw:
   review_feedback()
   shortcut.press('Space');check()
   assert entries.nth(1).evaluate('e=>e===document.activeElement')
+  page.locator('dialog select').select_option('Facts')
+  assert not back_to_review.count()
+  field.focus()
+  review_feedback()
+  expect(shortcut).to_have_accessible_name('View Feedback 3')
+  shortcut.press('Enter');check()
+  assert entries.first.evaluate('e=>e===document.activeElement')
+  field.fill('New wording')
+  assert not back_to_review.count()
+  review_feedback()
+  assert shortcut.is_hidden() and keep.is_hidden()
   close_panel(feedback)
   print(width,'pass')
   page.close()

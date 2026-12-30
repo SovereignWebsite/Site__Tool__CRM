@@ -434,3 +434,9 @@ Numbers belong to one page in this tab. On Activity the first save starts at 1 a
 After the three saves above, review “Use larger headings” as **Priority**. Press Tab once and activate **View Feedback 2**. Focus lands on the latest Priority match in the saved list, skipping the newer Facts entry. Compare the category, wording and number. The draft stays in the editor and the saved count stays at three.
 
 Press Escape and reopen Product feedback to resume the same words and category. To clear the draft instead, review it and Tab past the match to **Clear matching draft**. The shortcut only appears for an exact category and wording match on this page.
+
+### Return from a saved match to the draft review
+
+Choose **View Feedback 2** in the three-entry example above. After reading the saved entry, press Tab once. **Return to review** takes you back to the duplicate warning with the same category and exact wording. Focus returns to **Already saved here**. The saved count stays at three. Tab to inspect the match again or continue to the other review actions.
+
+Change the wording or category in the editor and the shortcut disappears. Choose **Review feedback** to check the revised draft. Opening saved history directly still offers **Return to editor**.

@@ -58,6 +58,7 @@ dialog [hidden] { display:none }
 .feedback-entry small { display:block; margin-bottom:6px }
 #earlier article:focus { outline:3px solid #2363ac; outline-offset:2px; background:var(--mint) }
 .feedback-entry p { margin-bottom:0 }
+.back-to-review { margin-top:12px; scroll-margin-block:10px; color:var(--teal) }
 #earlier > button { margin-top:12px }
 .note-warning { display:block }
 .unmatched-note > button:first-child { float:right; margin-left:12px }
