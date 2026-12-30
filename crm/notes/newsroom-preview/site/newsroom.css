@@ -71,6 +71,8 @@ dialog [hidden] { display:none }
 #review .actions { margin-bottom:0 }
 #review [value=confirm] { scroll-margin-block:10px; text-align:left }
 .review-scope { display:block; color:inherit; margin-top:2px; font-weight:400 }
+/* Keep the heading focus ring clear of the floating Close button. */
+#panel { display:flow-root }
 #panel:focus-visible { outline:3px solid #2363ac; outline-offset:3px }
 dialog .notice { margin:0 }
 :is(a,button,textarea,select,summary,h1):focus-visible { outline:3px solid #2363ac; outline-offset:3px }

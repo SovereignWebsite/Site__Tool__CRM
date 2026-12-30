@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from pathlib import Path
 import os
+import re
 root=Path(__file__).resolve().parent
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root/'site')))
 Thread(target=server.serve_forever,daemon=True).start()
@@ -405,6 +406,20 @@ with sync_playwright() as pw:
   correct_promise('Another correction')
   confirm_feedback()
   assert page.inner_text('.current-email q')=='Another correction' and not earlier.count()
+  assert page.locator('#panel:focus').inner_text()=='Note not saved'
+  expect(page.locator('#panel')).to_have_accessible_description(
+   re.compile('The thread changed during review'))
+  assert page.text_content('#review-text')==words
+  assert page.locator('#context .note-warning').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight')
+  assert page.locator('#panel').evaluate('''e=>{
+   const title=e.getBoundingClientRect(), close=e.previousElementSibling.getBoundingClientRect()
+   return title.right+6<=close.left || title.top>=close.bottom+6
+  }''')
+  # A second correction with the same timestamp also needs a fresh review.
+  correct_promise('Final correction')
+  confirm_feedback()
+  assert page.inner_text('.current-email q')=='Final correction' and not earlier.count()
+  assert page.locator('#panel:focus').inner_text()=='Note not saved'
   confirm_feedback()
   assert private.evaluate('e=>e===document.activeElement')
   open_panel(private)
@@ -415,7 +430,7 @@ with sync_playwright() as pw:
   assert 'Email changed' in page.inner_text('#earlier summary')
   page.keyboard.press('Enter');check()
   assert 'two possible dates' in page.locator('#earlier q').first.inner_text()
-  assert page.inner_text('#earlier .current-email q')=='Another correction'
+  assert page.inner_text('#earlier .current-email q')=='Final correction'
   assert earlier.all_text_contents()==[words]
   close_panel(private)
   # Never use a similar email as a replacement for missing or ambiguous evidence.

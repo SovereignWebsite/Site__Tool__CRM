@@ -390,3 +390,9 @@ Open People with Maya selected. Tab from her row to the pilot reply, then contin
 Open Maya’s pilot thread after reloading. Save “Review the date” on her request, save “Check the room” on the task, then save “Review the date” again on the same email. The email button shows two saves and identifies Note 3 as the latest. The task button still points to Note 2. Neither button reveals the wording.
 
 Reopen the email and choose **Check notes on this email**. Compare Note 3 with Note 1 and expand the original email. Save another task note. Its button now identifies Note 4 and the email button still identifies Note 3. The numbers belong to this task in this tab. Reload clears them.
+
+### Check a change during note review
+
+The keyboard walkthrough opens Maya’s earlier pilot promise, starts a private note and changes the quoted wording while keeping the sender and time fixed. It corrects the email again while the review is open.
+
+Choose **Save with original email** after that second change. Focus returns to **Note not saved**. The message explains why you need to check the evidence again. Compare the original with the latest wording and check your note. Each further correction requires a fresh review. Confirm once the thread is stable, then reopen the note and expand **Original email**. There should be one entry with the original quote. The demo resets on reload.

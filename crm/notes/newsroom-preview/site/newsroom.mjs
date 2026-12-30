@@ -1287,18 +1287,26 @@ function showPanel(task, emailId, onFinish) {
   }
   // Match the review and saved heading even when the sender and minute coincide.
   const noteTarget = id => id === undefined ? 'Task note' : 'Email note · ' + id
-  function reviewSource() {
+  function reviewSource(previous) {
     const { status, current: changed } = compareEmail(task, source)
     const context = $('#context')
     // A task note and an email note can cite the same original message.
     context.replaceChildren(
       el('strong', 'note-source', noteTarget(emailId) + ' · ' + task.name + ' · ' + labelFor(task)),
-      'The thread changed. This note will keep the original email shown below.')
+      previous ? 'Saving keeps the original email shown below.'
+        : 'The thread changed. This note will keep the original email shown below.')
+    if (previous) {
+      const reason = previous.version !== reviewed.version
+        ? 'The thread changed during review. Check the evidence again before saving.'
+        : 'The note changed during review. Check your wording before saving.'
+      context.prepend(el('strong', 'due note-warning', reason))
+    }
     const priorQuote = el('q', '', source.quote)
     context.append(el('span', 'note-source', 'Original · ' + source.who + ' · ' + demoDate(source.time),
       priorQuote), changed ? currentEmail(source, changed, priorQuote) : status)
   }
   function step(snapshot) {
+    const previous = reviewed
     reviewed = snapshot
     // Hidden, required fields must not trap validation on the review screen.
     field.disabled = category.disabled = Boolean(snapshot)
@@ -1313,8 +1321,8 @@ function showPanel(task, emailId, onFinish) {
         : 'Describe the product only. Leave out names, messages and contact details.'
       $('#proceed').textContent = 'Review feedback'
     } else if (snapshot) {
-      $('#panel').textContent = 'Review private note'
-      reviewSource()
+      $('#panel').textContent = previous ? 'Note not saved' : 'Review private note'
+      reviewSource(previous)
     } else {
       const stale = source.version !== revision(task)
       $('#panel').textContent = 'Private note'
