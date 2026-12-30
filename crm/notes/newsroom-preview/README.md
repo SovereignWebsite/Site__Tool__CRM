@@ -41,7 +41,7 @@ For comparison, start a private task note on the pilot thread and close it with 
 
 ### Verify saved feedback
 
-Confirm feedback in the demo and reopen **Product feedback** on the same page. Start another draft. Choose **Check saved feedback** to focus the newest entry. Check its category, exact wording and local save status. Tab through older entries and choose **Return to editor**. The unfinished draft and category should still be there. Escape returns to the feedback button.
+Confirm feedback in the demo and reopen **Product feedback** on the same page. Start another draft. With one save, **Check saved feedback** focuses that entry. With several, it opens the history controls. Check its category, exact wording and local save status. Tab through older entries and choose **Return to editor**. The unfinished draft and category should still be there. Escape returns to the feedback button.
 
 Only confirmed entries on this page appear here. Private notes stay separate. Reloading clears the demo.
 
@@ -443,6 +443,14 @@ Change the wording or category in the editor and the shortcut disappears. Choose
 
 ### Filter saved feedback by category
 
-When a page has saves in multiple categories, choose **Check saved feedback**. Focus moves to **Filter saved feedback**. In the three-save example, choose Priority. The count reads “2 of 3 saved entries”. Tab reaches Feedback 2, then Feedback 1. Choose **All categories** to include Feedback 3 again.
+When a page has saves in multiple categories, choose **Check saved feedback**. Focus moves to **Filter saved feedback**. In the three-save example, choose Priority. The count reads “2 of 3 saved entries”. Tab past the empty search to reach Feedback 2, then Feedback 1. Choose **All categories** to include Feedback 3 again.
 
 Leave the filter on Facts while reviewing the same Priority draft. **View Feedback 2** restores all categories and focuses the matching entry. Filtering never changes the draft or its category. Reopening the panel starts with all saves. A single category needs no filter.
+
+### Find saved feedback by wording
+
+Save “Use larger headings” and “Check contrast” as Priority, then “Check dates” as Facts. Start a draft and choose **Check saved feedback**. Select Priority and enter “CHECK” in **Find saved words**. Press Enter to focus Feedback 2. The draft stays in the editor.
+
+Search for “dates” under Priority. The empty list suggests **All categories** because another category has a match. **Clear search** or Escape in a populated search clears just the words. Escape again closes the panel and keeps the draft. Reopening starts with all entries.
+
+Search matches every word fragment in any order, ignoring case. It checks saved wording on this page only. A single save still opens directly. **View Feedback** from a duplicate warning resets both filters to reveal the exact match.

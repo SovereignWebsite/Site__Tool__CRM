@@ -1813,6 +1813,15 @@ with sync_playwright() as pw:
   assert page.inner_text('.feedback-count')=='2 of 3 saved entries'
   assert entries.first.is_hidden() and entries.nth(1).is_visible()
   page.keyboard.press('Tab');check();focus_visible()
+  find_words=page.get_by_role('searchbox',name='Find saved words')
+  assert find_words.evaluate('e=>e===document.activeElement')
+  find_words.fill('missing')
+  page.keyboard.press('Enter');check()
+  assert 'No matches on this page' in page.inner_text('.feedback-count')
+  page.keyboard.press('Escape');check()
+  assert find_words.input_value()=='' and history_filter.input_value()=='Priority'
+  find_words.fill('HEADINGS  larger')
+  page.keyboard.press('Enter');check();focus_visible()
   assert entries.nth(1).evaluate('e=>e===document.activeElement')
   history_filter.select_option('Facts')
   assert page.inner_text('.feedback-count')=='1 of 3 saved entries'
@@ -1826,7 +1835,7 @@ with sync_playwright() as pw:
   assert shortcut.evaluate('e=>e===document.activeElement')
   page.keyboard.press('Enter');check();focus_visible()
   assert entries.count()==3 and shortcut.is_hidden()
-  assert history_filter.input_value()=='' and page.inner_text('.feedback-count')=='3 of 3 saved entries'
+  assert find_words.input_value()=='' and history_filter.input_value()=='' and page.inner_text('.feedback-count')=='3 of 3 saved entries'
   assert field.input_value()=='Use larger headings'
   assert page.locator('#category select').input_value()=='Priority'
   assert entries.nth(1).evaluate('e=>e===document.activeElement')

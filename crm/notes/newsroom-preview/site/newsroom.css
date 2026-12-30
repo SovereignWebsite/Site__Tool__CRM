@@ -55,7 +55,13 @@ dialog [hidden] { display:none }
 #earlier .note-entry { margin-top:10px }
 .note-order,.feedback-order { display:block; margin-top:4px; font:400 14px/1.5 system-ui; letter-spacing:normal }
 .note-receipt { display:block; margin-bottom:6px; color:var(--teal); font-size:14px; font-weight:650; font-variant-numeric:tabular-nums }
-#earlier select { scroll-margin-top:3em }
+#earlier select,#saved-words { scroll-margin-top:3em }
+.feedback-filters label { margin:10px 0 4px }
+.saved-search { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; margin-bottom:8px }
+.saved-search input { min-width:0; margin:0 }
+.saved-search input:focus-visible { outline:3px solid #2363ac; outline-offset:2px }
+.saved-search input::-webkit-search-cancel-button { display:none }
+.saved-search button:disabled { color:#59615e; border-color:var(--rule); cursor:default }
 .feedback-count { display:block; margin-bottom:8px; font-variant-numeric:tabular-nums }
 .feedback-entry small { display:block; margin-bottom:6px }
 #earlier article:focus { outline:3px solid #2363ac; outline-offset:2px; background:var(--mint) }

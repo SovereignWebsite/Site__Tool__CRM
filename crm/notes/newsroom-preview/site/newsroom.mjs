@@ -1445,32 +1445,70 @@ function showPanel(task, emailId, onFinish) {
   // newest entry in the combined history belongs to another email.
   const matching = history.filter((_, i) => !task || entry.saved[i].emailId === emailId)
   let narrowHistory, showAllFeedback, historyFilter
-  if (!task && new Set(entry.saved.map(note => note.category)).size > 1) {
-    // Browsing previous saves must never edit the draft category.
-    historyFilter = el('select', '', new Option('All categories', ''))
-    for (const option of category.options) {
-      if (entry.saved.some(note => note.category === option.value)) {
-        historyFilter.add(new Option(option.text, option.value))
+  if (!task && history.length > 1) {
+    // Search only this page's saved words, independently of the editor.
+    const controls = el('div', 'feedback-filters')
+    const categories = new Set(entry.saved.map(note => note.category))
+    const categoryFilter = el('select', '', new Option('All categories', ''))
+    if (categories.size > 1) {
+      for (const option of category.options) {
+        if (categories.has(option.value)) categoryFilter.add(new Option(option.text, option.value))
+      }
+      controls.append(el('label', '', 'Filter saved feedback', categoryFilter))
+    }
+    const search = el('input', '')
+    search.type = 'search'
+    search.id = 'saved-words'
+    const label = el('label', '', 'Find saved words')
+    label.htmlFor = search.id
+    const clear = button('Clear search', resetSearch)
+    clear.type = 'button'
+    const count = el('small', 'feedback-count')
+    count.id = 'saved-count'
+    count.setAttribute('aria-live', 'polite')
+    search.setAttribute('aria-describedby', count.id)
+    const texts = entry.saved.map(note => note.words.normalize('NFC').toLowerCase())
+    function filterHistory() {
+      const terms = search.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
+      const filter = categoryFilter.value
+      let shown = 0, elsewhere = 0
+      history.forEach((item, i) => {
+        const found = terms.every(term => texts[i].includes(term))
+        item.hidden = !found || Boolean(filter && entry.saved[i].category !== filter)
+        if (!item.hidden) shown++
+        else if (found) elsewhere++
+      })
+      clear.disabled = !search.value
+      count.textContent = shown ? shown + ' of ' + history.length + ' saved entries'
+        : elsewhere ? 'No matches in ' + filter + '. Try All categories.'
+        : 'No matches on this page. Try fewer words.'
+    }
+    function resetSearch() {
+      search.value = ''
+      filterHistory()
+      search.focus()
+    }
+    search.oninput = categoryFilter.onchange = filterHistory
+    search.onkeydown = event => {
+      if (event.isComposing) return
+      if (event.key === 'Escape' && search.value) {
+        event.preventDefault()
+        resetSearch()
+      } else if (event.key === 'Enter') {
+        // A search inside the editor form must never submit the draft.
+        event.preventDefault()
+        const first = history.find(item => !item.hidden)
+        if (first) focusEntry(first)
       }
     }
-    const count = el('small', 'feedback-count')
-    count.setAttribute('aria-live', 'polite')
-    function filterHistory() {
-      const filter = historyFilter.value
-      let shown = 0
-      history.forEach((item, i) => {
-        item.hidden = Boolean(filter && entry.saved[i].category !== filter)
-        if (!item.hidden) shown++
-      })
-      count.textContent = shown + ' of ' + history.length + ' saved entries'
-    }
-    historyFilter.onchange = filterHistory
+    historyFilter = categories.size > 1 ? categoryFilter : search
     showAllFeedback = () => {
-      historyFilter.value = ''
+      categoryFilter.value = search.value = ''
       filterHistory()
     }
     filterHistory()
-    $('#earlier').prepend(el('label', '', 'Filter saved feedback', historyFilter), count)
+    controls.append(label, el('div', 'saved-search', search, clear), count)
+    $('#earlier').prepend(controls)
   }
   checkSaved.hidden = !matching.length
   if (matching.length) {
