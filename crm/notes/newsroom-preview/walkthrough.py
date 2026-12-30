@@ -1672,7 +1672,7 @@ with sync_playwright() as pw:
   # The audience must travel with the final action even on a long review.
   page.reload();check()
   page.evaluate("location.hash='thread/maya'");check()
-  long_text='Review the layout.\n'*60+'Last line.'
+  long_text='Review the layout. '*110+'Last line.'
   for is_private in [True,False]:
    launcher=page.locator('main button.private-note') if is_private else page.locator('#feedback')
    open_panel(launcher)
@@ -1687,7 +1687,7 @@ with sync_playwright() as pw:
    assert confirm.locator('.review-scope').inner_text()==scope
    assert page.locator('#destination').evaluate('e=>e.getBoundingClientRect().bottom<0')
    expect(confirm).to_have_accessible_name('Save with original email' if is_private else 'Confirm in demo')
-   for w,h in [(height,width),(height,width-36),(width,height)]:
+   for w,h in [(480,844),(320,844),(390,844),(height,width),(height,width-36),(width,height)]:
     page.set_viewport_size({'width':w,'height':h})
     check()
     assert confirm.evaluate('''e=>{
@@ -1696,6 +1696,16 @@ with sync_playwright() as pw:
     }''')
     assert confirm.locator('.review-scope').inner_text()==scope
     assert page.text_content('#review-text')==long_text
+   # A reader who scrolled back to the wording should stay there.
+   dialog=page.locator('dialog')
+   dialog.evaluate('d=>d.scrollTop=0')
+   page.set_viewport_size({'width':360 if width==320 else 320,'height':height})
+   check()
+   assert dialog.evaluate('d=>d.scrollTop')==0
+   page.set_viewport_size({'width':width,'height':height})
+   page.keyboard.press('Shift+Tab')
+   page.keyboard.press('Tab');check();focus_visible()
+   assert confirm.evaluate('e=>e===document.activeElement')
    page.keyboard.press('Enter');check()
    open_panel(launcher)
    assert earlier.all_text_contents()==[long_text]

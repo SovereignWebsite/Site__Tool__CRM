@@ -1244,26 +1244,26 @@ function render(notice, coverage) {
   } else main.focus()
 }
 const panel = $('dialog')
-// A turn or a shorter viewport can hide a focused decision and its audience.
-// Scroll only the dialog. Respect readers who scrolled back to the wording.
-let reviewHeight = innerHeight
-let reviewLandscape = innerWidth > innerHeight
-window.addEventListener('resize', () => {
-  const previousHeight = reviewHeight
-  const landscape = innerWidth > innerHeight
-  const turned = landscape !== reviewLandscape
-  reviewHeight = innerHeight
-  reviewLandscape = landscape
-  if (!panel.open || (!turned && innerHeight >= previousHeight)) return
+// Reflow can move a focused decision and its audience off screen.
+// Remember the action's position in the dialog before the text wraps.
+let minimumReviewScroll = 0
+function rememberReview() {
   const action = panel.querySelector('#review button:focus')
-  if (!action) return
+  minimumReviewScroll = action ? action.getBoundingClientRect().bottom + panel.scrollTop - innerHeight : 0
+}
+panel.addEventListener('focusin', rememberReview)
+window.addEventListener('resize', () => {
+  const action = panel.querySelector('#review button:focus')
+  if (!panel.open || !action) return
   const { top, bottom } = action.getBoundingClientRect()
-  if (!turned && (top < 0 || bottom > previousHeight + 1)) return
   const bounds = panel.getBoundingClientRect()
   const gap = 10
   const delta = top < bounds.top + gap ? top - bounds.top - gap
     : Math.max(0, bottom - bounds.bottom + gap)
-  if (delta) panel.scrollTop += delta
+  // If the reader scrolled back to the wording, leave them there.
+  const reading = panel.scrollTop + 1 < minimumReviewScroll
+  minimumReviewScroll = bottom + panel.scrollTop - bounds.bottom
+  if (!reading && delta) panel.scrollTop += delta
 })
 function showPanel(task, emailId, onFinish) {
   clearNotice()

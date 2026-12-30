@@ -414,3 +414,9 @@ This action appears only for the same category and exact text on this page. **Ed
 Start a long feedback draft in portrait. Choose **Review feedback** and Tab to **Confirm in demo**. Turn to landscape, shorten the viewport by 36 px, then turn back. The focused button, its outline and **Public feedback · Nothing published** should remain visible. Check the wording before confirming or press Escape to keep the draft.
 
 The keyboard walkthrough also changes the email behind a long private note. The review keeps **Save with original email** and **Private note · This tab only** together through both turns. Turning alone saves nothing.
+
+### Keep the decision in view when a pane narrows
+
+Start at 390 × 844. In Product feedback, repeat “Review the layout. ” 110 times, add “Last line.” and review it. Tab to **Confirm in demo**. Narrow the pane to 320 px without turning it. The wording wraps onto more lines. The focused action and **Public feedback · Nothing published** should still fit. Widen it again and check that focus stays on the same action.
+
+Scroll to the beginning of the review without moving focus, then narrow the pane again. The beginning should stay visible. Press Escape to keep the draft. Reopen and check the last line.
