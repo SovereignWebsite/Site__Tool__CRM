@@ -404,8 +404,9 @@ function evidence(s, emailId, { inlineNotes = false } = {}) {
   const selected = resolveEmail(s, emailId)
   const entries = s.messages.map((message, index) => {
     const [time, who, words, id] = message
-    const item = el('article','', el('strong','',who), ' · Email · ' + demoDate(time),
-      el('blockquote','', '“' + words + '”'))
+    const byline = el('span', '', el('strong','',who), ' · Email · ' + demoDate(time))
+    const quote = el('blockquote','', '“' + words + '”')
+    const item = el('article', '', byline, quote)
     if (inlineNotes) {
       // A missing ID must never fall through to a task-level note.
       if (resolveEmail(s, id) === message) {
@@ -419,14 +420,20 @@ function evidence(s, emailId, { inlineNotes = false } = {}) {
       item.className = 'email-target note'
       item.prepend(el('div','tag','Selected email'))
       item.setAttribute('aria-label', 'Selected email · ' + who + ' · ' + demoDate(time))
-      item.lastChild.id = 'email-quote'
-      item.setAttribute('aria-describedby', 'email-quote')
+      quote.id = 'email-quote'
+      item.setAttribute('aria-describedby', quote.id)
       item.tabIndex = -1
+      // The citation receives focus on arrival. Tab goes straight to its note.
+      byline.id = 'email-byline'
+      const note = noteButton(s, id)
+      note.setAttribute('aria-describedby', byline.id)
+      item.append(note)
     }
     return item
   })
   if (emailId !== undefined && !selected) {
     const missing = el('p', 'email-target note', 'Selected email unavailable. Showing the current thread.')
+    missing.append(' ', noteButton(s, emailId))
     missing.tabIndex = -1
     entries.unshift(missing)
   }
@@ -1244,8 +1251,10 @@ function thread(s, emailId) {
     update()
     side.append(toggle, result)
   }
+  const controls = actions(readButton(s))
+  if (emailId === undefined) controls.append(noteButton(s))
   main.append(backLink(emailId === undefined ? 'briefing' : 'activity'),el('h1','',labelFor(s)),
-    context, actions(readButton(s), noteButton(s, emailId)),
+    context, controls,
     el('div','grid',el('section','',heading('The conversation'),
       ...evidence(s, emailId, { inlineNotes: emailId === undefined })),side))
 }

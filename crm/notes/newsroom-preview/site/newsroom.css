@@ -202,6 +202,8 @@ dialog .notice { margin:0 }
 .email-target:focus { outline:3px solid #2363ac; outline-offset:3px }
 .email-note { color:var(--teal); border:0; padding:10px 4px; text-align:left; scroll-margin:10px }
 .email-note span { text-decoration:underline; text-underline-offset:4px }
+.email-target .private-note { background:var(--paper); color:var(--teal); border-color:var(--teal); text-align:left }
+.email-target .private-note:hover { text-decoration:underline; text-underline-offset:4px }
 .private-note { max-width:100%; scroll-margin:10px }
 .private-note:has(small) { border-color:var(--teal); background:var(--mint) }
 .private-note small, .email-note small { display:block; color:#47524f; margin-top:4px; font-weight:400 }

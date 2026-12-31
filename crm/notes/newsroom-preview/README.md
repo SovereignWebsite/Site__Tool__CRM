@@ -514,3 +514,9 @@ Clear the search. The earlier promise and the workshop email have separate note 
 Start a private note on Maya’s board pack email. Press Escape and return to Activity. Clear the search and select **With private notes**. The list includes emails with unfinished or saved notes. Each email appears once, regardless of how many notes you saved. The count compares these results with all emails in the selected direction.
 
 Search for **workshop**. If the workshop has no note, choose **Include emails without notes** to keep the search and direction while widening the results. Only the email and its identifying details are searchable. The filter stays with this Activity visit when you open an email and go Back.
+
+### Open a private note beside the selected email
+
+In Activity, search for **Maya board pack**. Press Enter to focus the result and Enter again to read the email. Tab from the selected quote to **Private email note**. Type a synthetic reminder and press Escape. Focus returns to **Resume private email note** under the same quote.
+
+Open the note again and save it in the demo. Check the receipt under the quote. Tab moves to the reply draft. Go Back to return to the Activity result. An unavailable citation offers no note action. Opening the full thread still gives you a separate task note and an action for each identified email.

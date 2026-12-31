@@ -511,9 +511,17 @@ with sync_playwright() as pw:
   page.keyboard.press('Enter');check();focus_visible()
   assert draft_email.locator('a:focus').count()==1
   page.keyboard.press('Enter');check()
+  assert page.locator('article.email-target:focus').count()==1
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.locator('article.email-target .private-note:focus').count()==1
+  expect(private).to_have_accessible_name('Resume private email note')
+  expect(private).to_have_accessible_description('Maya · Email · 16 Dec, 08:42')
   open_panel(private)
   assert field.input_value()=='Request only'
   close_panel(private,True)
+  expect(private).to_have_accessible_name('Private email note 1 note saved in this tab · Latest is Note 2')
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.evaluate("document.activeElement.hash")=='#draft/maya'
   page.go_back();check();focus_visible()
   assert draft_email.locator('a:focus').count()==1
   assert with_notes.is_checked() and page.locator('#email-search').input_value()=='Maya board pack'
@@ -945,6 +953,9 @@ with sync_playwright() as pw:
   assert events.count()==11 and len(set(events.all_inner_texts()))==11
   page.locator('a[href="#thread/maya/email/second-request"]').press('Enter');check()
   assert 'Second request' in email.inner_text() and 'board pack' not in email.inner_text()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert email.locator('.private-note:focus').count()==1
+  assert private.count()==1
   open_panel(private)
   assert page.inner_text('#context q')=='Second request'
   field.fill('Second only')
