@@ -717,11 +717,17 @@ with sync_playwright() as pw:
   expect(page.locator(promise)).to_have_accessible_description('Your reply · Due 12:00')
   search.fill('  PACK northSTAR ');check()
   assert events.count()==1
+  assert page.locator('.event mark').all_text_contents()==['pack']
+  expect(events.first).to_have_accessible_description('Your reply · Due 12:00 “Could you send both options before noon? I’m putting the board pack together.”')
   tab_to(request);page.keyboard.press('Enter');check()
   assert 'board pack' in page.inner_text('article.email-target')
   page.go_back();check();focus_visible()
   assert events.first.evaluate('el=>el===document.activeElement')
   assert search.input_value()=='  PACK northSTAR '
+  assert page.locator('.event mark').all_text_contents()==['pack']
+  search.fill('northstar');check()
+  assert not page.locator('.event mark').count()
+  expect(page.locator(request)).to_have_accessible_description('Your reply · Due 12:00')
   search.fill('Northstar shorten');check()
   assert events.count()==0
   # A corrected promise can still match words from the thread title.
@@ -733,6 +739,8 @@ with sync_playwright() as pw:
   assert events.first.get_attribute('aria-describedby').split()[1:]==['email-change','current-quote']
   assert 'two possible dates' in page.inner_text('#email-change')
   assert 'one possible date' in page.inner_text('#current-quote')
+  assert not page.locator('#email-change mark').count()
+  assert page.locator('#current-quote mark').all_text_contents()==['possible']
   assert page.evaluate('document.querySelector("#current-quote").getBoundingClientRect().bottom <= innerHeight')
   assert page.evaluate("!JSON.stringify(history.state).includes('possible')")
   page.keyboard.press('Enter');check()

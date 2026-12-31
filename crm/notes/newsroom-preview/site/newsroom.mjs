@@ -527,15 +527,34 @@ function activity(coverage = briefingCoverage(stories)) {
       task.group === 'waiting' ? 'Waiting on ' + task.name :
       [state(task), task.why].filter(Boolean).join(' · ')
     const info = el('small', 'event-status', next + (source ? '' : ' · Email link unavailable'))
-    const quote = el('blockquote','', '“' + words + '”')
+    const quote = el('blockquote', '')
+    quote.id = 'event-quote-' + rows.length
+    // Match whole display tokens by substring so highlighting never splits
+    // original spelling, combining characters or emoji at a normalised offset.
+    const parts = words.split(/(\s+)/u)
+    function showEvidence(terms) {
+      let matched = false
+      const tokens = parts.map(part => {
+        const key = part.normalize('NFC').toLowerCase()
+        if (!terms.some(term => key.includes(term))) return part
+        matched = true
+        return el('mark', '', part)
+      })
+      quote.replaceChildren('“', ...tokens, '”')
+      // A changed citation already describes both versions in reading order.
+      if (source && quote.id !== 'current-quote') {
+        headline.setAttribute('aria-describedby', matched ? info.id + ' ' + quote.id : info.id)
+      }
+    }
     const article = el('article','event',headline, info, quote)
     if (source) {
       info.id = 'event-state-' + rows.length
       headline.setAttribute('aria-describedby', info.id)
       headline.onfocus = () => {
-        if (headline.matches(':focus-visible') && info.getBoundingClientRect().bottom > innerHeight) {
-          info.scrollIntoView({block:'nearest'})
-        }
+        if (!headline.matches(':focus-visible')) return
+        const fits = quote.getBoundingClientRect().bottom - headline.getBoundingClientRect().top <= innerHeight - 16
+        const end = fits && quote.querySelector('mark') ? quote : info
+        if (end.getBoundingClientRect().bottom > innerHeight) end.scrollIntoView({block:'nearest'})
       }
       activitySources.set(headline, { visit, date, address, words })
       const prior = saved?.source
@@ -556,7 +575,7 @@ function activity(coverage = briefingCoverage(stories)) {
     rows.push({
       direction: who === 'You' ? 'sent' : 'received',
       text: [date, address, company, title, words].join(' ').normalize('NFC').toLowerCase(),
-      article
+      article, showEvidence
     })
   }
   function filter() {
@@ -565,6 +584,7 @@ function activity(coverage = briefingCoverage(stories)) {
     const total = rows.filter(inScope).length
     const found = rows.filter(row => terms.every(term => row.text.includes(term)))
     const matches = found.filter(inScope)
+    for (const row of matches) row.showEvidence(terms)
     results.replaceChildren(...matches.map(row => row.article))
     clear.disabled = !search.value
     const kind = direction === 'all' ? 'emails' : direction + ' emails'

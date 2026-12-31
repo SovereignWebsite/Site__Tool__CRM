@@ -496,3 +496,9 @@ Return to the pilot draft and choose **I reviewed the thread**. People now shows
 Search Activity for **Northstar Labs**. Press Enter in the search field to focus the first available email link. Press Enter again to open that email, or Escape on a result to return to the search field with your words and direction intact. Escape in the field still clears the words.
 
 With **Sent** selected, search for **signed agreement**. There is no matching sent email, so Enter leaves focus in the field. Choose **Show 1 received email** to switch direction explicitly.
+
+### Check the words in a matching email
+
+In Activity, search for **Northstar board pack**. Press Enter. The link describes the reply deadline and the matching quote. The words **board pack** stand out in Maya’s email. Press Enter again to read the original, then go Back. The same words remain marked.
+
+Press Escape and change the search to **Northstar**. The company matches three emails. Their quotes are unmarked and the links describe the next action alone. Only words containing a search term in the current email are marked. An earlier version stays separate after a correction.

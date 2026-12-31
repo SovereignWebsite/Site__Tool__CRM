@@ -184,6 +184,8 @@ dialog .notice { margin:0 }
 .event-link strong small { display:block; font-weight:400 }
 .event-link span:last-child { font: bold 22px/1.25 Georgia,serif; text-decoration:underline }
 .event blockquote { grid-column:3; margin:4px 0 10px; font-size:1.2rem; white-space:pre-wrap }
+.event > blockquote { scroll-margin-bottom:8px }
+.event blockquote mark { background:#ffe59a; color:inherit; text-decoration:underline 2px #905510; text-underline-offset:3px }
 .event-status { grid-column:3; scroll-margin-bottom:8px; display:block; margin-top:6px; font-weight:600 }
 .email-change { grid-column:3; margin:10px 0 4px; padding:8px 12px; border-left:3px solid var(--teal); background:var(--mint) }
 .email-change small { display:block; margin-top:6px }
