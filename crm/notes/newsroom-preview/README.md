@@ -520,3 +520,9 @@ Search for **workshop**. If the workshop has no note, choose **Include emails wi
 In Activity, search for **Maya board pack**. Press Enter to focus the result and Enter again to read the email. Tab from the selected quote to **Private email note**. Type a synthetic reminder and press Escape. Focus returns to **Resume private email note** under the same quote.
 
 Open the note again and save it in the demo. Check the receipt under the quote. Tab moves to the reply draft. Go Back to return to the Activity result. An unavailable citation offers no note action. Opening the full thread still gives you a separate task note and an action for each identified email.
+
+### Recover a match hidden by both Activity filters
+
+Start a private note on the board pack email, press Escape and go Back to Activity. Search for **workshop** and select **Sent** and **With private notes**. The matching email was received and has no notes. Choose **Show 1 received email without notes**. The search stays in place, Received takes focus and the agenda appears.
+
+If changing just one filter reveals a match, Activity keeps the other filter. Private note text stays out of search.

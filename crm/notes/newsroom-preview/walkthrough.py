@@ -504,6 +504,20 @@ with sync_playwright() as pw:
   assert not with_notes.is_checked() and with_notes.evaluate('e=>e===document.activeElement')
   assert page.locator('#email-search').input_value()=='workshop'
   assert page.locator('.event').count()==1
+  # Neither filter alone reveals the workshop email. Offer a single recovery.
+  page.keyboard.press('Space');check()
+  page.get_by_role('radio',name='All',exact=True).press('ArrowLeft');check()
+  assert page.get_by_role('radio',name='Sent',exact=True).is_checked()
+  assert not page.locator('.event').count()
+  tab_to('.show-matches');focus_visible()
+  expect(page.locator('.show-matches')).to_have_accessible_name('Show 1 received email without notes')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert page.evaluate("document.activeElement.value==='received'")
+  assert not with_notes.is_checked() and page.locator('#email-search').input_value()=='workshop'
+  assert page.inner_text('#email-count')=='1 of 6 received emails'
+  assert 'workshop agenda' in page.inner_text('.event')
+  page.keyboard.press('ArrowLeft');check()
+  tab_to('.activity-notes input')
   page.keyboard.press('Space');check()
   page.locator('#email-search').fill('Request only');check()
   assert not page.locator('.event').count()

@@ -626,13 +626,18 @@ function activity(coverage = briefingCoverage(stories)) {
     const kind = direction === 'all' ? 'emails' : direction + ' emails'
     if (matches.length) {
       count.textContent = matches.length + ' of ' + total + ' ' + kind + (noted.checked ? ' · With private notes' : '')
-    } else if (found.length) {
-      // Every match is in the other direction. Keep the query and let the reader switch.
+    } else if (found.length || (byText.length && !byText.some(inScope))) {
+      // Prefer keeping private notes selected. Relax both filters only if
+      // neither change alone could reveal a matching email.
+      const includeUnnoted = !found.length
       const other = direction === 'sent' ? 'received' : 'sent'
-      const summary = found.length + ' ' + other + (found.length === 1 ? ' email' : ' emails')
+      const size = includeUnnoted ? byText.length : found.length
+      const summary = size + ' ' + other + (size === 1 ? ' email' : ' emails') +
+        (includeUnnoted ? ' without notes' : '')
       count.textContent = 'No matching ' + kind + (noted.checked ? ' with private notes' : '') + '. ' + summary + ' found.'
       results.append(button('Show ' + summary, () => {
         const radio = options.querySelector('input[value="' + other + '"]')
+        if (includeUnnoted) noted.checked = false
         radio.click()
         radio.focus()
       }, 'show-matches'))
