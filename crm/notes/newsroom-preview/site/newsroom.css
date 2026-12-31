@@ -187,6 +187,8 @@ dialog .notice { margin:0 }
 .event > blockquote { scroll-margin-bottom:8px }
 .event blockquote mark { background:#ffe59a; color:inherit; text-decoration:underline 2px #905510; text-underline-offset:3px }
 .event-status { grid-column:3; scroll-margin-bottom:8px; display:block; margin-top:6px; font-weight:600 }
+.event-notes,.event-notes .due { display:block; margin-top:4px }
+.event-notes { color:var(--teal); font-weight:500 }
 .email-change { grid-column:3; margin:10px 0 4px; padding:8px 12px; border-left:3px solid var(--teal); background:var(--mint) }
 .email-change small { display:block; margin-top:6px }
 .email-change blockquote { color:#47524f; font-size:1.1rem }

@@ -439,6 +439,24 @@ function emailHistory(tasks) {
     .sort((a,b) => b.date.localeCompare(a.date, 'en-GB', {numeric:true}))
 }
 
+// Show only the state of notes attached directly to this identified email.
+// A task note can quote the same message without belonging to it.
+function activityNoteStatus(task, id) {
+  const entry = taskNotes.get(task.id)
+  if (!entry) return
+  const draft = entry.drafts.get(id)
+  const saved = entry.saved.filter(note => note.emailId === id)
+  if (!draft && !saved.length) return
+  const parts = []
+  if (draft) parts.push('Unfinished private note')
+  if (saved.length) parts.push(saved.length + (saved.length === 1 ? ' private note' : ' private notes') + ' saved')
+  const status = el('span', 'event-notes', parts.join(' · ') + ' · This tab only')
+  if (sourceIssues(task, draft ? [draft, ...saved] : saved).some(Boolean)) {
+    status.append(el('span', 'due', 'Email changed · Check the original in your notes'))
+  }
+  return status
+}
+
 // Each Activity visit has its own search. Only an opaque key survives in history.
 const activityVisits = new Map()
 // Capture the citation as displayed, even if the data changes before the click.
@@ -527,6 +545,8 @@ function activity(coverage = briefingCoverage(stories)) {
       task.group === 'waiting' ? 'Waiting on ' + task.name :
       [state(task), task.why].filter(Boolean).join(' · ')
     const info = el('small', 'event-status', next + (source ? '' : ' · Email link unavailable'))
+    const notes = source && activityNoteStatus(task, id)
+    if (notes) info.append(notes)
     const quote = el('blockquote', '')
     quote.id = 'event-quote-' + rows.length
     // Match whole display tokens by substring so highlighting never splits
@@ -1296,7 +1316,8 @@ function render(notice, coverage) {
       scrollTo(0, saved.y)
       entry.scrollIntoView({block:'nearest'})
       const event = entry.closest('.event')
-      const current = event?.querySelector('#current-quote') || event?.querySelector('.event-status')
+      // A new note status can push the matching quote below the saved scroll position.
+      const current = event?.querySelector('#current-quote, blockquote:has(mark)') || event?.querySelector('.event-status')
       if (current && current.getBoundingClientRect().bottom > innerHeight) {
         entry.scrollIntoView({block:'start'})
       }

@@ -502,3 +502,9 @@ With **Sent** selected, search for **signed agreement**. There is no matching se
 In Activity, search for **Northstar board pack**. Press Enter. The link describes the reply deadline and the matching quote. The words **board pack** stand out in Maya’s email. Press Enter again to read the original, then go Back. The same words remain marked.
 
 Press Escape and change the search to **Northstar**. The company matches three emails. Their quotes are unmarked and the links describe the next action alone. Only words containing a search term in the current email are marked. An earlier version stays separate after a correction.
+
+### Find private notes from Activity
+
+In Activity, search for **Maya board pack**. Open the email and choose **Private email note**. Type a synthetic reminder and press Escape. Go Back. The result says **Unfinished private note**. Open the email again, resume the note and save it in the demo. Back now shows one private note saved in this tab.
+
+Clear the search. The earlier promise and the workshop email have separate note histories. Activity never displays or searches private wording. A task note does not count as an email note. If the email changes, check the original in the note panel. Reload clears the demo.

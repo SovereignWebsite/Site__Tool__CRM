@@ -484,6 +484,28 @@ with sync_playwright() as pw:
   open_panel(feedback)
   assert 'Promise only' not in page.inner_text('dialog') and not page.locator('dialog q').count()
   close_panel(feedback)
+  # Activity reports only the note state of the exact citation.
+  click('Activity')
+  saved_email=page.locator('.event:has(a[href="#thread/maya/email/pilot-promise"])')
+  draft_email=page.locator('.event:has(a[href="#thread/maya/email/pilot-request"])')
+  assert page.locator('.event-notes').count()==2
+  assert saved_email.locator('.event-notes').inner_text()=='1 private note saved · This tab only'
+  assert draft_email.locator('.event-notes').inner_text()=='Unfinished private note · This tab only'
+  assert 'Request only' not in page.inner_text('main') and 'Promise only' not in page.inner_text('main')
+  page.locator('#email-search').fill('Request only');check()
+  assert not page.locator('.event').count()
+  page.locator('#email-search').fill('Maya board pack');check()
+  page.keyboard.press('Enter');check();focus_visible()
+  assert draft_email.locator('a:focus').count()==1
+  page.keyboard.press('Enter');check()
+  open_panel(private)
+  assert field.input_value()=='Request only'
+  close_panel(private,True)
+  page.go_back();check();focus_visible()
+  assert draft_email.locator('a:focus').count()==1
+  assert draft_email.locator('.event-notes').inner_text()=='1 private note saved · This tab only'
+  assert draft_email.locator('blockquote').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight')
+  assert not page.locator('.event-notes .due').count()
   visit_email('missing')
   assert not private.count() and 'Private note unavailable' in page.inner_text('main')
   # An updated email must not silently change the basis of a private reply.
@@ -1669,6 +1691,10 @@ with sync_playwright() as pw:
    stories[0].messages.pop()
    location.hash='activity'
   }""");check()
+  # Removed, same-minute and task notes must not inflate this email's count.
+  assert page.locator('.event-notes .due').count()==1
+  assert '1 private note saved' in draft_email.locator('.event-notes').inner_text()
+  assert 'Email changed' in draft_email.locator('.event-notes .due').inner_text()
   click('Threads')
   assert sorted(receipt.locator('.note-warning').all_text_contents())==['Changed email · 1 note','Unidentified email · 3 notes']
   assert 'Revised request' not in receipt.inner_text()
