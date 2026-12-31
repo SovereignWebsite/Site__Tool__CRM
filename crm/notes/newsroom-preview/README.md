@@ -478,3 +478,9 @@ Open the pilot draft, choose **I reviewed the thread** and return. The cue chang
 Edit Maya’s pilot reply and choose **Simulate new email**. From Threads, open her separate workshop thread and choose **Mark complete**. Tab once from **Reopen**. The next reply link names the pilot commitment and warns **Draft · Email changed**. Enter opens the pilot thread for review. No draft text appears in the completion message.
 
 After acknowledging the email, return to the completed workshop thread. The link now says **Draft · Check wording** until you revise the pilot reply. Reopening the workshop removes the link and leaves the pilot draft alone.
+
+### Return to the next reply
+
+Open Maya’s pilot thread, choose **Mark complete**, then Tab to Leo’s reply and press Enter. Complete Leo’s reply and go Back. Focus returns to the next reply link in Maya’s thread. It now offers the workshop agenda at 16:00. Check the new name and commitment before pressing Enter.
+
+Repeat until all replies are complete. Back now focuses **View briefing** in the same place. Shift+Tab reaches **Reopen** for the pilot. The same sequence works when you start from a cited email.

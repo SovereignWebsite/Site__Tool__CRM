@@ -1222,6 +1222,14 @@ function render(notice, coverage) {
   }
   const selected = main.querySelector('.rowlink[aria-current]')
   const saved = history.state
+  // After another completion the same link can lead to a different reply or the briefing.
+  const next = page === 'thread' && saved?.nextReply && main.querySelector('.next-reply')
+  if (next) {
+    next.focus({preventScroll:true})
+    scrollTo(0, saved.y)
+    next.scrollIntoView({block:'nearest'})
+    return
+  }
   const email = main.querySelector('.email-target')
   const cleared = Boolean(main.querySelector('.after-replies'))
   if (saved?.hash && cleared !== saved.cleared && (page === 'briefing' || !page)) {
@@ -1693,6 +1701,7 @@ main.addEventListener('click', event => {
   const expandedDeadlines = [...main.querySelectorAll('.deadline-evidence[open]')].map(d => d.dataset.task)
   const deadline = a.closest('.deadline-evidence')?.dataset.task
   history.replaceState({ ...history.state, activityVisit:source?.visit, person, cleared, deadline, expandedDeadlines,
+    nextReply:a.matches('.next-reply'),
     index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
   navigating = true
 })

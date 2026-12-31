@@ -979,6 +979,21 @@ with sync_playwright() as pw:
   assert not page.locator('.next-reply').count()
   assert 'Due 12:00' in page.inner_text('aside')
   assert page.inner_text('.thread-context b')=='Your reply · Due 12:00'
+  # Back to the cited email should restore the changing next-reply link.
+  done.press('Space');check()
+  onward=page.locator('.next-reply')
+  page.keyboard.press('Tab');check();focus_visible()
+  assert onward.evaluate('a=>a===document.activeElement && a.hash==="#thread/leo"')
+  for target in ['#thread/maya-agenda','#thread/nina','#briefing']:
+   page.keyboard.press('Enter');check()
+   done.press('Space');check()
+   page.go_back();check();focus_visible()
+   assert page.url.endswith('#thread/maya/email/pilot-promise')
+   assert onward.evaluate('a=>a===document.activeElement') and onward.get_attribute('href')==target
+  page.keyboard.press('Shift+Tab');check();focus_visible()
+  assert undo.evaluate('el=>el===document.activeElement')
+  page.keyboard.press('Enter');check()
+  assert not onward.count()
   # Clear the queue, review a separate update, then reopen a commitment.
   click('Briefing')
   page.reload();check()
