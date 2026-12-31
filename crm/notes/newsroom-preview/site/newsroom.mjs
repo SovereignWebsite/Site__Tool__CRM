@@ -517,6 +517,10 @@ function activity(coverage = briefingCoverage(stories)) {
     }
     options.append(el('label', '', radio, name))
   }
+  const noted = el('input', '')
+  noted.type = 'checkbox'
+  noted.checked = Boolean(saved?.noted)
+  noted.onchange = updateSearch
   const simulate = records => render(undefined, briefingCoverage(records))
   main.append(el('div', 'email-search', label, search, clear), options, count, hint, results,
     el('details', 'demo-checks', el('summary', '', 'Try an Activity refresh'),
@@ -595,30 +599,41 @@ function activity(coverage = briefingCoverage(stories)) {
     rows.push({
       direction: who === 'You' ? 'sent' : 'received',
       text: [date, address, company, title, words].join(' ').normalize('NFC').toLowerCase(),
-      article, showEvidence
+      article, showEvidence, hasNote: Boolean(notes)
     })
+  }
+  // Keep the filter reachable if the last unfinished note was cleared while away.
+  if (noted.checked || rows.some(row => row.hasNote)) {
+    options.after(el('label', 'contact-filter activity-notes', noted, 'With private notes'))
   }
   function filter() {
     const terms = search.value.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
     const inScope = row => direction === 'all' || row.direction === direction
     const total = rows.filter(inScope).length
-    const found = rows.filter(row => terms.every(term => row.text.includes(term)))
+    const byText = rows.filter(row => terms.every(term => row.text.includes(term)))
+    const found = noted.checked ? byText.filter(row => row.hasNote) : byText
     const matches = found.filter(inScope)
     for (const row of matches) row.showEvidence(terms)
     results.replaceChildren(...matches.map(row => row.article))
     clear.disabled = !search.value
     const kind = direction === 'all' ? 'emails' : direction + ' emails'
     if (matches.length) {
-      count.textContent = matches.length + ' of ' + total + ' ' + kind
+      count.textContent = matches.length + ' of ' + total + ' ' + kind + (noted.checked ? ' · With private notes' : '')
     } else if (found.length) {
       // Every match is in the other direction. Keep the query and let the reader switch.
       const other = direction === 'sent' ? 'received' : 'sent'
       const summary = found.length + ' ' + other + (found.length === 1 ? ' email' : ' emails')
-      count.textContent = 'No matching ' + kind + '. ' + summary + ' found.'
+      count.textContent = 'No matching ' + kind + (noted.checked ? ' with private notes' : '') + '. ' + summary + ' found.'
       results.append(button('Show ' + summary, () => {
         const radio = options.querySelector('input[value="' + other + '"]')
         radio.click()
         radio.focus()
+      }, 'show-matches'))
+    } else if (noted.checked && byText.length) {
+      count.textContent = 'No matching emails with private notes.'
+      results.append(button('Include emails without notes', () => {
+        noted.click()
+        noted.focus()
       }, 'show-matches'))
     } else {
       count.textContent = 'No matching emails. Try fewer words or clear the search.'
@@ -643,8 +658,9 @@ function activity(coverage = briefingCoverage(stories)) {
     if (history.state?.activityVisit !== visit || history.state?.hash) {
       history.replaceState({ internal:history.state?.internal, activityVisit:visit }, '')
     }
-    if (search.value || direction !== 'all') activityVisits.set(visit, { query:search.value, direction })
-    else activityVisits.delete(visit)
+    if (search.value || direction !== 'all' || noted.checked) {
+      activityVisits.set(visit, { query:search.value, direction, noted: noted.checked })
+    } else activityVisits.delete(visit)
     filter()
   }
   function reset() {

@@ -492,6 +492,19 @@ with sync_playwright() as pw:
   assert saved_email.locator('.event-notes').inner_text()=='1 private note saved · This tab only'
   assert draft_email.locator('.event-notes').inner_text()=='Unfinished private note · This tab only'
   assert 'Request only' not in page.inner_text('main') and 'Promise only' not in page.inner_text('main')
+  # Only directly annotated emails qualify, including unfinished notes.
+  with_notes=page.get_by_role('checkbox',name='With private notes',exact=True)
+  tab_to('.activity-notes input')
+  page.keyboard.press('Space');check();focus_visible()
+  assert page.inner_text('#email-count')=='2 of 9 emails · With private notes'
+  assert saved_email.count()==draft_email.count()==1
+  page.locator('#email-search').fill('workshop');check()
+  assert not page.locator('.event').count()
+  page.get_by_role('button',name='Include emails without notes').press('Enter');check();focus_visible()
+  assert not with_notes.is_checked() and with_notes.evaluate('e=>e===document.activeElement')
+  assert page.locator('#email-search').input_value()=='workshop'
+  assert page.locator('.event').count()==1
+  page.keyboard.press('Space');check()
   page.locator('#email-search').fill('Request only');check()
   assert not page.locator('.event').count()
   page.locator('#email-search').fill('Maya board pack');check()
@@ -503,6 +516,7 @@ with sync_playwright() as pw:
   close_panel(private,True)
   page.go_back();check();focus_visible()
   assert draft_email.locator('a:focus').count()==1
+  assert with_notes.is_checked() and page.locator('#email-search').input_value()=='Maya board pack'
   assert draft_email.locator('.event-notes').inner_text()=='1 private note saved · This tab only'
   assert draft_email.locator('blockquote').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight')
   assert not page.locator('.event-notes .due').count()

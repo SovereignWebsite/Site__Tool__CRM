@@ -508,3 +508,9 @@ Press Escape and change the search to **Northstar**. The company matches three e
 In Activity, search for **Maya board pack**. Open the email and choose **Private email note**. Type a synthetic reminder and press Escape. Go Back. The result says **Unfinished private note**. Open the email again, resume the note and save it in the demo. Back now shows one private note saved in this tab.
 
 Clear the search. The earlier promise and the workshop email have separate note histories. Activity never displays or searches private wording. A task note does not count as an email note. If the email changes, check the original in the note panel. Reload clears the demo.
+
+### Filter Activity by private notes
+
+Start a private note on Maya’s board pack email. Press Escape and return to Activity. Clear the search and select **With private notes**. The list includes emails with unfinished or saved notes. Each email appears once, regardless of how many notes you saved. The count compares these results with all emails in the selected direction.
+
+Search for **workshop**. If the workshop has no note, choose **Include emails without notes** to keep the search and direction while widening the results. Only the email and its identifying details are searchable. The filter stays with this Activity visit when you open an email and go Back.
