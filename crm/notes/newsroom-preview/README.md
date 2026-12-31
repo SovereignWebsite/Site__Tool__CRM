@@ -472,3 +472,9 @@ Choose **View in queue** to focus Maya’s existing row. Tab to **Why it’s due
 Edit Nina’s reply, then edit Maya’s pilot reply. Choose **Simulate new email** and return to Threads. Both **View in queue** and the pilot row show **Draft · Email changed**. The workshop reply to Maya stays unchanged. Tab from the pilot row to **Why it’s due** for the latest email.
 
 Open the pilot draft, choose **I reviewed the thread** and return. The cue changes to **Draft · Check wording** because the draft still predates the update. Revise the wording and return again. Both cues clear. These labels never include your private draft.
+
+### Check the next draft after completing a thread
+
+Edit Maya’s pilot reply and choose **Simulate new email**. From Threads, open her separate workshop thread and choose **Mark complete**. Tab once from **Reopen**. The next reply link names the pilot commitment and warns **Draft · Email changed**. Enter opens the pilot thread for review. No draft text appears in the completion message.
+
+After acknowledging the email, return to the completed workshop thread. The link now says **Draft · Check wording** until you revise the pilot reply. Reopening the workshop removes the link and leaves the pilot draft alone.

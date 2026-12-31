@@ -203,7 +203,7 @@ function appendDraftWarning(container, task) {
   container.append(el('div', 'draft-warning', el('strong', 'due', reason), review))
 }
 
-// The queue shortcut can skip the draft list. Repeat its status, never its text.
+// Reply shortcuts can skip the draft list. Repeat its status, never its text.
 function appendDraftStatus(container, task) {
   const check = draftCheck(task, editedDraft(task))
   if (check) container.append(el('small', 'queue-draft-status due', 'Draft · ' + check))
@@ -893,8 +893,10 @@ function nextReply() {
   }
   const [next] = open()
   if (!next) return link('All replies complete · View briefing →', 'briefing', 'next-reply')
-  return link(el('span', '', el('b', 'tag', 'Next reply · Due ' + next.due),
-    el('br', ''), labelFor(next) + ' for ' + next.name + ' →'), 'thread/' + next.id, 'next-reply')
+  const summary = el('span', '', el('b', 'tag', 'Next reply · Due ' + next.due),
+    el('br', ''), labelFor(next) + ' for ' + next.name + ' →')
+  appendDraftStatus(summary, next)
+  return link(summary, 'thread/' + next.id, 'next-reply')
 }
 
 function threadSummary(s) {
