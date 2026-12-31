@@ -1258,10 +1258,23 @@ with sync_playwright() as pw:
   page.keyboard.press('Tab');check()
   assert deadlines.first.locator('summary').evaluate('e=>e===document.activeElement')
   assert 'Private wording' not in page.inner_text('main')
+  assert not page.locator('.queue-draft-status').count()
+  page.locator('main a[href="#draft/maya"]').press('Enter');check()
+  page.get_by_text('Simulate new email',exact=True).press('Enter');check()
+  page.locator('nav [href="#threads"]').press('Enter');check()
+  expect(jump).to_have_accessible_name(re.compile('Draft · Email changed'))
+  jump.press('Enter');check();focus_visible()
+  assert pending.first.evaluate('a=>a===document.activeElement')
+  expect(pending.first).to_have_accessible_name(re.compile('Draft · Email changed'))
+  assert pending.locator('.queue-draft-status').count()==1
+  assert 'Private wording' not in page.inner_text('main')
+  page.keyboard.press('Tab');check()
+  assert deadlines.first.locator('summary').evaluate('e=>e===document.activeElement')
   page.locator('main a[href="#thread/maya"]').press('Enter');check()
   done.press('Space');check()
   page.go_back();check();focus_visible()
   assert draft_ids('Resume a draft')==['maya-agenda','nina']
+  assert not page.locator('.queue-draft-status').count()
   assert 'Next reply by 14:00' in jump.inner_text() and 'Leo Ortiz' in jump.inner_text()
   jump.press('Space');check();focus_visible()
   assert pending.first.evaluate('a=>a===document.activeElement && a.hash==="#thread/leo"')
@@ -1313,6 +1326,7 @@ with sync_playwright() as pw:
   page.go_back();check();focus_visible()
   assert resume.evaluate('a=>a===document.activeElement') and 'Email changed' not in resume.inner_text()
   assert 'Check wording' in resume.inner_text() and 'Due 12:00' in resume.inner_text()
+  expect(thread).to_have_accessible_name(re.compile('Draft · Check wording'))
   assert 'Second option' not in page.inner_text('main')
   page.keyboard.press('Enter');check()
   assert reply.input_value()==words
@@ -1323,6 +1337,7 @@ with sync_playwright() as pw:
   assert origin.inner_text()=='Suggested reply · The thread changed. Check the wording.'
   page.go_back();check();focus_visible()
   assert not resume.count() and thread.evaluate('a=>a===document.activeElement')
+  assert not thread.locator('.queue-draft-status').count()
   # Same sender, minute and email ID in two threads must still identify the right one.
   page.evaluate("""async () => {
    const {stories}=await import('./newsroom-model.mjs')

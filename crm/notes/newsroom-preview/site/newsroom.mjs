@@ -203,6 +203,12 @@ function appendDraftWarning(container, task) {
   container.append(el('div', 'draft-warning', el('strong', 'due', reason), review))
 }
 
+// The queue shortcut can skip the draft list. Repeat its status, never its text.
+function appendDraftStatus(container, task) {
+  const check = draftCheck(task, editedDraft(task))
+  if (check) container.append(el('small', 'queue-draft-status due', 'Draft · ' + check))
+}
+
 function deadlineItem(task, showDraftWarning) {
   const summary = el('summary', '', 'Why it’s due')
   summary.setAttribute('aria-label', 'Why it’s due · ' + task.name + ' · ' + labelFor(task))
@@ -213,6 +219,7 @@ function deadlineItem(task, showDraftWarning) {
   details.open = history.state?.expandedDeadlines?.includes(task.id) ?? false
   const item = el('li', '', row(task))
   if (showDraftWarning) appendDraftWarning(item, task)
+  else appendDraftStatus(item.querySelector('.row span:last-of-type'), task)
   item.append(details)
   return item
 }
@@ -1099,8 +1106,9 @@ function threads() {
       first.focus({preventScroll:true})
       first.scrollIntoView({block:'center'})
     }, 'queue-jump')
-    jump.append(el('strong', '', 'Next reply by ' + next.due),
-      el('span', '', next.name + ' · ' + labelFor(next)),
+    const commitment = el('span', '', next.name + ' · ' + labelFor(next))
+    appendDraftStatus(commitment, next)
+    jump.append(el('strong', '', 'Next reply by ' + next.due), commitment,
       el('span', 'queue-action', 'View in queue'))
     pendingWork.before(jump)
   }

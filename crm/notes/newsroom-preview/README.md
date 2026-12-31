@@ -466,3 +466,9 @@ When the current category already has a match, the list stays filtered. When no 
 In Threads, open Nina’s thread, choose **Inspect draft**, edit the reply and return to Threads. **Next reply by 12:00** names Maya Chen and the commitment to offer two pilot dates. The earliest deadline comes from the open queue, even when you edited a later reply.
 
 Choose **View in queue** to focus Maya’s existing row. Tab to **Why it’s due** to check the source, or press Enter on the row to open the thread. The shortcut leaves read status and drafts alone. Complete Maya’s pilot reply and go back. Leo’s 14:00 reply comes next. The shortcut only appears when drafts or unfinished notes precede an open queue. If the only open reply draft is already the earliest, it keeps the first Tab instead.
+
+### Check for changed email on the way to a reply
+
+Edit Nina’s reply, then edit Maya’s pilot reply. Choose **Simulate new email** and return to Threads. Both **View in queue** and the pilot row show **Draft · Email changed**. The workshop reply to Maya stays unchanged. Tab from the pilot row to **Why it’s due** for the latest email.
+
+Open the pilot draft, choose **I reviewed the thread** and return. The cue changes to **Draft · Check wording** because the draft still predates the update. Revise the wording and return again. Both cues clear. These labels never include your private draft.
