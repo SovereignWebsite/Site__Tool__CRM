@@ -1350,8 +1350,23 @@ with sync_playwright() as pw:
   assert resume.evaluate('a=>a===document.activeElement')
   page.keyboard.press('Enter');check()
   assert reply.input_value()==words and 'Thursday is no longer possible' in page.inner_text('.reply-source')
+  # People keeps the warning on the affected commitment, next to its evidence.
+  def check_people_draft(label):
+   page.locator('nav [href="#people"]').press('Enter');check()
+   pilot=page.locator('.reply[href="#thread/maya"]')
+   expect(pilot).to_have_accessible_name(re.compile('Draft · '+label))
+   assert page.locator('.replies .queue-draft-status').count()==1
+   assert 'Second option' not in page.inner_text('main')
+   pilot.focus()
+   page.keyboard.press('Tab');check();focus_visible()
+   assert page.evaluate('document.activeElement.hash').startswith('#thread/maya/email/')
+   assert 'Thursday is no longer possible' in replies.first.locator('blockquote').inner_text()
+   page.go_back();check()
+   assert reply.input_value()==words
+  check_people_draft('Email changed')
   assert origin.inner_text()=='Your edits · The thread changed. Check the wording.'
   page.get_by_text('I reviewed the thread',exact=True).press('Enter');check()
+  check_people_draft('Check wording')
   page.go_back();check();focus_visible()
   assert resume.evaluate('a=>a===document.activeElement') and 'Email changed' not in resume.inner_text()
   assert 'Check wording' in resume.inner_text() and 'Due 12:00' in resume.inner_text()

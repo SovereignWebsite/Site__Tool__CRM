@@ -256,6 +256,7 @@ function replyList(tasks) {
     const status = read.has(revision(task)) ? 'Read' : 'Unread'
     const title = link(el('b', 'due', state(task)), 'thread/' + task.id, 'reply')
     title.append(el('span', '', labelFor(task)))
+    appendDraftStatus(title, task)
     title.dataset.person = personId(task)
     const source = el('figure', '', el('blockquote', '', '“' + message + '”'),
       el('figcaption', '', emailSource(task), ' · ' + status))

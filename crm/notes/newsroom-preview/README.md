@@ -484,3 +484,9 @@ After acknowledging the email, return to the completed workshop thread. The link
 Open Maya’s pilot thread, choose **Mark complete**, then Tab to Leo’s reply and press Enter. Complete Leo’s reply and go Back. Focus returns to the next reply link in Maya’s thread. It now offers the workshop agenda at 16:00. Check the new name and commitment before pressing Enter.
 
 Repeat until all replies are complete. Back now focuses **View briefing** in the same place. Shift+Tab reaches **Reopen** for the pilot. The same sequence works when you start from a cited email.
+
+### Check a draft against the email in People
+
+Edit Maya’s pilot reply and choose **Simulate new email**. Open **People**. The noon pilot link now says **Draft · Email changed** above the latest quote. The workshop agenda stays separate. Tab from the pilot link to its dated email to check what changed.
+
+Return to the pilot draft and choose **I reviewed the thread**. People now shows **Draft · Check wording** until you revise the reply. The preview never includes your private wording.
