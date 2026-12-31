@@ -58,7 +58,7 @@ with sync_playwright() as pw:
   assert page.evaluate('document.activeElement.hash')=='#thread/maya'
   tab_to('.replies a[href$="/agenda-request"]')
   opposite=(844,390) if width<760 else (320,568)
-  for w,h in [opposite,(width,height)]:
+  for w,h in [opposite,(320,568),(568,320),(width,height)]:
    page.set_viewport_size({'width':w,'height':h})
    check()
    assert page.evaluate('document.activeElement.hash')=='#thread/maya-agenda/email/agenda-request'
@@ -1835,6 +1835,24 @@ with sync_playwright() as pw:
     page.keyboard.press('Enter');check()
   page.go_back();check()
   assert current.inner_text()=='All people · 5' and 'Leo Ortiz' in page.inner_text('.people-grid h2')
+  # Same sender, time and message ID in two commitments on one People preview.
+  page.evaluate('''async () => {
+   const {stories}=await import('./newsroom-model.mjs')
+   stories.find(s=>s.id==='maya').messages.push(['08:50','Maya','Pilot clarification','agenda-request'])
+   location.hash='people/mine/maya'
+  }''');check()
+  for task,title,words in [('maya','Offer two pilot dates','Pilot clarification'),
+                           ('maya-agenda','Share the workshop agenda','Can you share the workshop agenda by four?')]:
+   source=page.get_by_role('link',name='Email from Maya · 16 Dec, 08:50 · '+title,exact=True)
+   expect(source).to_have_accessible_description('“'+words+'”')
+   source.focus()
+   page.keyboard.press('Enter');check()
+   assert page.url.endswith('#thread/'+task+'/email/agenda-request')
+   assert words in page.inner_text('article.email-target')
+   page.go_back();check();focus_visible()
+   assert source.evaluate('a=>a===document.activeElement')
+   assert source.evaluate('a=>{const r=a.closest("figure").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}')
+  page.evaluate("location.hash='people/all/leo'");check()
   # The audience must travel with the final action even on a long review.
   page.reload();check()
   page.evaluate("location.hash='thread/maya'");check()

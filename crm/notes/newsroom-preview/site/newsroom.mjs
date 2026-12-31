@@ -249,6 +249,13 @@ function readyBriefing() {
   side.append(...stories.filter(s => s.group === 'check').map(briefingUpdate), waitingSection())
   main.append(el('div', 'grid', centre, side))
 }
+// Keep the evidence with its focused citation when the pair fits.
+function revealPeopleSource(link) {
+  const figure = link.closest('.replies figure')
+  if (figure && figure.getBoundingClientRect().height + 16 <= innerHeight) {
+    figure.scrollIntoView({block:'nearest'})
+  } else link.scrollIntoView({block:'nearest'})
+}
 function replyList(tasks) {
   const list = el('ol', 'replies')
   for (const task of tasks) {
@@ -258,8 +265,18 @@ function replyList(tasks) {
     title.append(el('span', '', labelFor(task)))
     appendDraftStatus(title, task)
     title.dataset.person = personId(task)
-    const source = el('figure', '', el('blockquote', '', '“' + message + '”'),
-      el('figcaption', '', emailSource(task), ' · ' + status))
+    const quote = el('blockquote', '', '“' + message + '”')
+    const citation = emailSource(task)
+    if (citation.matches('a')) {
+      // A contact can send requests on different threads in the same minute.
+      quote.id = 'reply-quote-' + list.childElementCount
+      citation.setAttribute('aria-label', citation.textContent + ' · ' + labelFor(task))
+      citation.setAttribute('aria-describedby', quote.id)
+      citation.onfocus = () => {
+        if (citation.matches(':focus-visible')) revealPeopleSource(citation)
+      }
+    }
+    const source = el('figure', '', quote, el('figcaption', '', citation, ' · ' + status))
     list.append(el('li', '', title, p(task.why), source))
   }
   return list
@@ -354,10 +371,15 @@ function people(group, id, coverage = briefingCoverage(stories)) {
       button('Empty list', () => simulate([])))))
 }
 
-// Crossing the column breakpoint can move a focused citation off screen.
-matchMedia('(min-width:760px)').addEventListener('change', () => {
+// A phone can rotate without crossing the column breakpoint.
+let peopleWidth = innerWidth
+window.addEventListener('resize', () => {
+  const crossed = (peopleWidth < 760) !== (innerWidth < 760)
+  const changed = peopleWidth !== innerWidth
+  peopleWidth = innerWidth
   const current = document.activeElement
-  if (current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
+  if (changed && current.matches('.replies .email-link:focus-visible')) revealPeopleSource(current)
+  else if (crossed && current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
 // All targets share one newest-first, append-only history per task.
 function noteNumber(history, index) {
@@ -1356,7 +1378,8 @@ function render(notice, coverage) {
     } else if (entry) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
-      entry.scrollIntoView({block:'nearest'})
+      if (entry.matches('.replies .email-link')) revealPeopleSource(entry)
+      else entry.scrollIntoView({block:'nearest'})
       const event = entry.closest('.event')
       // A new note status can push the matching quote below the saved scroll position.
       const current = event?.querySelector('#current-quote, blockquote:has(mark)') || event?.querySelector('.event-status')

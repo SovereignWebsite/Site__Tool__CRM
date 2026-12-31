@@ -110,7 +110,8 @@ dialog .notice { margin:0 }
 .reply .due { display:block; font-variant-numeric:tabular-nums }
 .reply span { text-decoration:underline }
 .replies p { margin:6px 0 10px }
-.replies figure { margin:0; padding-left:12px; border-left:2px solid var(--teal) }
+.replies figure:has(a:focus-visible) { border-color:#2363ac; background:var(--paper) }
+.replies figure { scroll-margin-block:8px; margin:0; padding-left:12px; border-left:2px solid var(--teal) }
 .replies blockquote { margin:0 0 4px; font-size:1.125rem }
 .replies figcaption { font-size:14px; color:#47524f }
 

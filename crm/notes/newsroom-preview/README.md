@@ -532,3 +532,9 @@ If changing just one filter reveals a match, Activity keeps the other filter. Pr
 On Maya’s pilot contact, save a private note on the workshop email under **Recent activity**. Select **With saved notes** and **Only this thread**. The pilot has no email with a saved note. Choose **Show 1 email with saved notes across threads** to focus the workshop citation. Open it and go Back. The citation regains focus and **With saved notes** stays selected.
 
 The button counts emails, so saving two notes on one email still counts as one match. Unfinished notes and task notes stay out of the count. The pilot remains the selected thread.
+
+### Check an email against the right reply in People
+
+Open Maya in **I owe a reply**. Tab through the two deadlines and their email links. Each link’s accessible name includes the commitment, so even two emails from Maya at the same time are distinct. The link description quotes that email.
+
+A blue rule marks the focused quote. When space permits, the quote and citation stay together on screen, including after opening the email and going Back. On shorter screens the link takes priority.
