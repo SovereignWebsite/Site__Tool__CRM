@@ -490,3 +490,9 @@ Repeat until all replies are complete. Back now focuses **View briefing** in the
 Edit Maya’s pilot reply and choose **Simulate new email**. Open **People**. The noon pilot link now says **Draft · Email changed** above the latest quote. The workshop agenda stays separate. Tab from the pilot link to its dated email to check what changed.
 
 Return to the pilot draft and choose **I reviewed the thread**. People now shows **Draft · Check wording** until you revise the reply. The preview never includes your private wording.
+
+### Move between Activity search and its results
+
+Search Activity for **Northstar Labs**. Press Enter in the search field to focus the first available email link. Press Enter again to open that email, or Escape on a result to return to the search field with your words and direction intact. Escape in the field still clears the words.
+
+With **Sent** selected, search for **signed agreement**. There is no matching sent email, so Enter leaves focus in the field. Choose **Show 1 received email** to switch direction explicitly.

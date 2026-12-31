@@ -480,7 +480,8 @@ function activity(coverage = briefingCoverage(stories)) {
   const count = el('output', 'notice')
   count.id = 'email-count'
   count.setAttribute('aria-live', 'polite')
-  search.setAttribute('aria-describedby', count.id)
+  const hint = el('small', 'notice', 'Enter moves to the first email link. Escape returns to search.')
+  hint.id = 'email-hint'
   const clear = button('Clear search', reset)
   const results = el('div', '')
   const options = el('div', 'mail-direction')
@@ -499,7 +500,7 @@ function activity(coverage = briefingCoverage(stories)) {
     options.append(el('label', '', radio, name))
   }
   const simulate = records => render(undefined, briefingCoverage(records))
-  main.append(el('div', 'email-search', label, search, clear), options, count, results,
+  main.append(el('div', 'email-search', label, search, clear), options, count, hint, results,
     el('details', 'demo-checks', el('summary', '', 'Try an Activity refresh'),
       p('Simulate a failed or empty read. Retry to recover your search.'),
       actions(button('One thread missing', () => simulate(stories.map((s, i) => i ? s : null))),
@@ -582,6 +583,18 @@ function activity(coverage = briefingCoverage(stories)) {
     } else {
       count.textContent = 'No matching emails. Try fewer words or clear the search.'
     }
+    hint.hidden = !results.querySelector('a.event-link')
+    search.setAttribute('aria-describedby', hint.hidden ? count.id : count.id + ' ' + hint.id)
+  }
+  // Move focus without opening a message or changing the current search.
+  results.onkeydown = event => {
+    if (event.isComposing || !event.target.matches('a.event-link')) return
+    // Holding Enter in the field should not also open the newly focused email.
+    if (event.key === 'Enter' && event.repeat) event.preventDefault()
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      search.focus()
+    }
   }
   function updateSearch() {
     main.querySelector('.outside-search')?.remove()
@@ -601,9 +614,13 @@ function activity(coverage = briefingCoverage(stories)) {
   }
   search.oninput = updateSearch
   search.onkeydown = event => {
-    if (event.key === 'Escape' && !event.isComposing) {
+    if (event.isComposing) return
+    if (event.key === 'Enter' && !event.repeat) {
       event.preventDefault()
-      reset()
+      results.querySelector('a.event-link')?.focus()
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      if (!event.repeat) reset()
     }
   }
   filter()

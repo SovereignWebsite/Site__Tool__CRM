@@ -788,6 +788,14 @@ with sync_playwright() as pw:
   page.keyboard.press('ArrowRight');check();focus_visible()
   assert events.count()==1 and 'To Maya Chen' in events.first.inner_text()
   assert page.inner_text('#email-count')=='1 of 3 sent emails'
+  # Jump to the filtered citation without opening it or losing the query.
+  search.press('Enter');check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya/email/pilot-promise'
+  assert page.url.endswith('#activity')
+  page.keyboard.press('Escape');check();focus_visible()
+  assert search.evaluate('e=>e===document.activeElement')
+  assert search.input_value()=='To Maya Chen' and page.get_by_role('radio',name='Sent').is_checked()
+  tab_to('.mail-direction input:checked')
   page.keyboard.press('Tab');page.keyboard.press('Enter');check()
   assert 'two possible dates' in page.inner_text('article.email-target')
   page.go_back();check();focus_visible()
@@ -797,6 +805,9 @@ with sync_playwright() as pw:
   assert events.count()==3 and all('To ' in t for t in events.all_inner_texts())
   search.fill('signed agreement');check()
   assert events.count()==0 and 'No matching sent emails' in page.inner_text('#email-count')
+  search.press('Enter');check()
+  assert search.evaluate('e=>e===document.activeElement')
+  assert page.locator('#email-hint').is_hidden()
   tab_to('.show-matches');focus_visible()
   assert page.inner_text('.show-matches')=='Show 1 received email'
   page.keyboard.press('Enter');check();focus_visible()
