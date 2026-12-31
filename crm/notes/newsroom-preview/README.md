@@ -526,3 +526,9 @@ Open the note again and save it in the demo. Check the receipt under the quote. 
 Start a private note on the board pack email, press Escape and go Back to Activity. Search for **workshop** and select **Sent** and **With private notes**. The matching email was received and has no notes. Choose **Show 1 received email without notes**. The search stays in place, Received takes focus and the agenda appears.
 
 If changing just one filter reveals a match, Activity keeps the other filter. Private note text stays out of search.
+
+### Find saved notes across a person’s threads
+
+On Maya’s pilot contact, save a private note on the workshop email under **Recent activity**. Select **With saved notes** and **Only this thread**. The pilot has no email with a saved note. Choose **Show 1 email with saved notes across threads** to focus the workshop citation. Open it and go Back. The citation regains focus and **With saved notes** stays selected.
+
+The button counts emails, so saving two notes on one email still counts as one match. Unfinished notes and task notes stay out of the count. The pilot remains the selected thread.

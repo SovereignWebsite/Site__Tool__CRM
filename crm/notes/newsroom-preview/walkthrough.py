@@ -1513,8 +1513,18 @@ with sync_playwright() as pw:
   assert noted.is_checked() and control.is_visible()
   only.press('Space');check()
   assert not page.locator('.contact-email').count()
-  assert 'Clear “Only this thread”' in page.inner_text('#contact-count')
-  only.press('Space');check()
+  assert page.inner_text('#contact-count')=='No emails with saved notes in this thread.'
+  tab_to('.show-matches');focus_visible()
+  expect(page.locator('.show-matches')).to_have_accessible_name('Show 1 email with saved notes across threads')
+  page.keyboard.press('Enter');check();focus_visible()
+  assert not only.is_checked() and noted.is_checked()
+  assert page.inner_text('#contact-count')=='1 of 5 emails'
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya/email/agenda-request'
+  page.keyboard.press('Enter');check()
+  assert 'Pilot clarification' in page.inner_text('article.email-target')
+  page.go_back();check();focus_visible()
+  assert not only.is_checked() and noted.is_checked()
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya/email/agenda-request'
   assert control.is_visible() and 'Check pilot timing' not in page.inner_text('main')
   noted.press('Space');check()
   assert workshop_note.is_visible() and page.locator('.contact-email').count()==5

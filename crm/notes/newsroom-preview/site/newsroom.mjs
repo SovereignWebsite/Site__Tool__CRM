@@ -758,11 +758,23 @@ function contactHistory(selected, related) {
     noted.checked = Boolean(history.state?.contactNoted)
   }
   function update() {
-    const shown = events.filter(event => (!only.checked || event.task === selected) &&
-      (!noted.checked || hasNote(event)))
+    const matches = noted.checked ? events.filter(hasNote) : events
+    const shown = only.checked ? matches.filter(event => event.task === selected) : matches
     list.replaceChildren(...shown.map(event => contactEmail(event, offerNotes)))
     count.textContent = shown.length + ' of ' + events.length + ' emails'
-    if (!shown.length) count.append('. Clear “Only this thread” to see notes on other threads.')
+    if (!shown.length && only.checked && matches.length) {
+      const scope = noted.checked ? ' with saved notes' : ''
+      count.textContent = 'No emails' + scope + ' in this thread.'
+      const label = 'Show ' + matches.length + (matches.length === 1 ? ' email' : ' emails') +
+        scope + ' across threads'
+      list.append(button(label, () => {
+        // Use the same history update as the checkbox. Keep the notes filter.
+        only.click()
+        const first = list.querySelector('a.email-link')
+        if (first) first.focus()
+        else only.focus()
+      }, 'show-matches'))
+    }
   }
   only.onchange = noted.onchange = () => {
     history.replaceState({ ...history.state, contactOnly: only.checked, contactNoted: noted.checked }, '')
