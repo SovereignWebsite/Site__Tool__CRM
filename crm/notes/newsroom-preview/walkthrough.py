@@ -646,14 +646,15 @@ with sync_playwright() as pw:
    visualViewport.dispatchEvent(new Event('resize'))
   }''')
   check_draft_view()
-  # A single selected character can span multiple UTF-16 code units.
-  for ending in ['e\u0301','👩🏽‍💻']:
+  # Select one word or a single character spanning several UTF-16 code units.
+  for ending,shortcut in [('Example','Control+Shift+ArrowLeft'),
+                          ('e\u0301','Shift+ArrowLeft'),('👩🏽‍💻','Shift+ArrowLeft')]:
    page.set_viewport_size({'width':390,'height':844})
-   reply.fill(long_reply+ending)
+   reply.fill(long_reply+' '+ending)
    page.keyboard.press('Control+End')
-   page.keyboard.press('Shift+ArrowLeft');check()
+   page.keyboard.press(shortcut);check()
    page.set_viewport_size({'width':320,'height':240});check()
-   assert reply.input_value()==long_reply+ending
+   assert reply.input_value()==long_reply+' '+ending
    assert reply.evaluate('''(q,ending)=>q===document.activeElement &&
     q.selectionDirection==='backward' && q.selectionEnd===q.value.length &&
     q.value.slice(q.selectionStart)===ending &&

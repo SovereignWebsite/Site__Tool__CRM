@@ -912,14 +912,18 @@ function contact(s, group) {
 const replySizes = new WeakMap()
 let replyFrame
 
-// Shift+Left can select several code units as one visible character.
+// Shift+Left and Ctrl+Shift+Left can select a final character or word.
+// Keep longer backward selections anchored at the reader’s active end.
 function atReplyEnd(editor) {
   const { value, selectionStart, selectionEnd, selectionDirection } = editor
   if (!value || selectionEnd !== value.length) return false
   if (selectionDirection !== 'backward' || selectionStart === selectionEnd) return true
   if (!Intl.Segmenter) return selectionStart === selectionEnd - 1
   const characters = new Intl.Segmenter(undefined, { granularity:'grapheme' }).segment(value)
-  return characters.containing(selectionEnd - 1).index === selectionStart
+  if (characters.containing(selectionEnd - 1).index === selectionStart) return true
+  const words = new Intl.Segmenter(undefined, { granularity:'word' }).segment(value)
+  const last = words.containing(selectionEnd - 1)
+  return last.isWordLike && last.index === selectionStart
 }
 
 function scheduleReplyView() {
