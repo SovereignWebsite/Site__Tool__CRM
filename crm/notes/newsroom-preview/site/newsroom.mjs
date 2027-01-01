@@ -933,9 +933,19 @@ function atReplyEnd(editor) {
   if (!Intl.Segmenter) return selectionStart === selectionEnd - 1
   const characters = new Intl.Segmenter(undefined, { granularity:'grapheme' }).segment(value)
   if (characters.containing(selectionEnd - 1).index === selectionStart) return true
+  // Ctrl+Shift+Left also selects trailing spaces. Exclude line breaks and
+  // keep the active end in place if a single long reference wraps over lines.
   const words = new Intl.Segmenter(undefined, { granularity:'word' }).segment(value)
-  const last = words.containing(selectionEnd - 1)
-  return last.isWordLike && last.index === selectionStart
+  const first = words.containing(selectionStart)
+  if (!first.isWordLike || first.index !== selectionStart) return false
+  const selected = value.slice(selectionStart)
+  if (/[^ ]/.test(selected.slice(first.segment.length))) return false
+  const style = getComputedStyle(editor)
+  const available = editor.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const context = document.createElement('canvas').getContext('2d')
+  if (!context || !style.font) return false
+  context.font = style.font
+  return context.measureText(selected).width <= available
 }
 
 function scheduleReplyView() {

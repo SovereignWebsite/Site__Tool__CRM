@@ -28,6 +28,8 @@ Open Maya’s pilot draft at 390 px wide. Type a paragraph that wraps over sever
 
 Repeat with a final word such as **Example**. Press Ctrl+End, then Ctrl+Shift+Left to select the word in Chromium. Narrow the window again. You should still see the selected word without having to scroll to find it.
 
+Try again with a space after **Example**. The selected word and space should remain visible. For the opposite case, type **Ref** followed by a space and paste 800 consecutive W characters. Select the reference backwards with Ctrl+Shift+Left, scroll to its first line, then narrow the window. The first line should stay in view even though the reference is one word.
+
 Press Ctrl+End and scroll the field back to its first line. Increase the window height from 240 to 300 px without changing its width. The first line should stay in view. A longer selection made backwards from the end should also keep its beginning visible when the field narrows.
 
 ## Keep a draft in view

@@ -655,7 +655,7 @@ with sync_playwright() as pw:
   }''')
   check_draft_view()
   # Select one word or a single character spanning several UTF-16 code units.
-  for ending,shortcut in [('Example','Control+Shift+ArrowLeft'),
+  for ending,shortcut in [('Example','Control+Shift+ArrowLeft'),('Example ','Control+Shift+ArrowLeft'),
                           ('e\u0301','Shift+ArrowLeft'),('👩🏽‍💻','Shift+ArrowLeft')]:
    page.set_viewport_size({'width':390,'height':844})
    reply.fill(long_reply+' '+ending)
@@ -667,6 +667,18 @@ with sync_playwright() as pw:
     q.selectionDirection==='backward' && q.selectionEnd===q.value.length &&
     q.value.slice(q.selectionStart)===ending &&
     q.scrollHeight-q.clientHeight-q.scrollTop<=10''',ending)
+  # A single reference can be longer than the entire field.
+  page.set_viewport_size({'width':390,'height':844})
+  reference='Ref: '+'W'*800
+  reply.fill(reference)
+  page.keyboard.press('Control+End')
+  page.keyboard.press('Control+Shift+ArrowLeft');check()
+  reply.evaluate('q=>q.scrollTop=0')
+  page.set_viewport_size({'width':320,'height':240});check()
+  assert reply.input_value()==reference
+  assert reply.evaluate('''q=>q===document.activeElement && q.selectionDirection==='backward' &&
+   q.selectionStart===5 && q.selectionEnd===q.value.length && q.scrollTop===0''')
+  reply.fill(long_reply)
   # Rereading the beginning should survive a height change outside the field.
   page.keyboard.press('Control+End')
   reply.evaluate('q=>q.scrollTop=0')
