@@ -1261,7 +1261,20 @@ with sync_playwright() as pw:
   assert 'No explicit request' in update.inner_text()
   assert 'signed agreement' in update.locator('blockquote').inner_text()
   assert update.locator('.update-state').inner_text()=='Unread'
+  def check_quotation():
+   source=page.locator('figure .email-link:focus')
+   quote=source.locator('xpath=ancestor::figure').locator('blockquote')
+   expect(source).to_have_accessible_description(quote.inner_text())
+   box=quote.bounding_box()
+   assert box['y']>=0 and box['y']+box['height']<=height
+   focus_visible()
+  # Start with the citation at the top edge, then move back from Mark as read.
+  update.locator('button').focus()
+  update.locator('.email-link').evaluate("a=>a.scrollIntoView({block:'start'})")
+  page.keyboard.press('Shift+Tab');check()
+  check_quotation()
   follow_source('asha/email/signed','signed agreement')
+  check_quotation()
   page.keyboard.press('Tab');check();focus_visible()
   assert update.locator('button').evaluate('el=>el===document.activeElement')
   page.keyboard.press('Space');check();focus_visible()
@@ -1282,6 +1295,7 @@ with sync_playwright() as pw:
   assert 'Sam is reviewing the price.' in waiting.inner_text()
   assert '12 Dec, 11:30' in waiting.locator('figcaption').inner_text()
   follow_source('sam/email/price-review','review the price')
+  check_quotation()
   page.keyboard.press('Tab');check();focus_visible()
   assert waiting.locator('button').evaluate('el=>el===document.activeElement')
   page.keyboard.press('Space');check();focus_visible()
@@ -1295,6 +1309,7 @@ with sync_playwright() as pw:
   assert 'All replies complete' in page.inner_text('main')
   assert waiting.locator('.update-state').inner_text()=='Read'
   follow_source('sam/email/price-review','review the price')
+  check_quotation()
   waiting.locator('h3 a').press('Enter');check()
   assert not done.count() and not page.locator('.email-target').count()
   page.go_back();check();focus_visible()
@@ -1321,6 +1336,7 @@ with sync_playwright() as pw:
   page.keyboard.press('Tab');check();focus_visible()
   assert page.evaluate('document.activeElement.hash')=='#thread/maya-agenda/email/agenda-request'
   follow_source('maya-agenda/email/agenda-request','workshop agenda')
+  check_quotation()
   assert page.locator('.deadline-evidence[open]').count()==2
   assert '4 replies due today' in page.inner_text('main') and 'Unread' in later.nth(1).inner_text()
   page.keyboard.press('Enter');check()
@@ -1342,6 +1358,7 @@ with sync_playwright() as pw:
   page.keyboard.press('Tab');check();focus_visible()
   assert history.locator('.email-link:focus').count()==1
   follow_source('maya-agenda/email/agenda-request','workshop agenda')
+  check_quotation()
   assert 'Unread' in history.inner_text() and later.count()==2
   # Threads follows deadline order and restores focus by task after a move.
   page.reload();check()

@@ -85,6 +85,14 @@ function appendCompleted(centre) {
     el('ol', 'completed-list', ...items)))
 }
 
+function latestEvidence(task) {
+  const message = latest(task)
+  const quote = el('blockquote', '', '“' + message[2] + '”')
+  const citation = emailSource(task, message)
+  if (citation.matches('a')) describeSource(citation, quote, 'latest-quote-' + task.id)
+  return el('figure', 'latest-evidence', quote, el('figcaption', '', citation))
+}
+
 function briefingUpdate(s) {
   const indicator = el('span', 'update-state', read.has(revision(s)) ? 'Read' : 'Unread')
   indicator.setAttribute('aria-live', 'polite')
@@ -95,8 +103,7 @@ function briefingUpdate(s) {
   const article = el('article', 'briefing-update', title)
   if (s.group === 'waiting') article.append(el('strong', '', s.name + ' · ' + s.company))
   article.append(p(s.why),
-    el('figure', '', el('blockquote', '', '“' + latest(s)[2] + '”'),
-      el('figcaption', '', emailSource(s))),
+    latestEvidence(s),
     el('div', 'line', indicator, toggle))
   return article
 }
@@ -224,8 +231,7 @@ function threadEvidence(task, question) {
   // A past deadline explains the request, not why the reader closed it.
   const done = completed.has(task.id)
   const details = el('details', 'deadline-evidence', summary,
-    el('figure', '', el('blockquote', '', '“' + latest(task)[2] + '”'),
-      el('figcaption', '', emailSource(task))))
+    latestEvidence(task))
   if (!done) summary.after(p(task.why))
   details.dataset.task = task.id
   details.dataset.view = (done ? 'completed/' : 'active/') + task.id
@@ -273,7 +279,7 @@ function readyBriefing() {
 }
 // Keep the evidence with its focused citation when the pair fits.
 function revealSource(link) {
-  const evidence = link.closest('.replies figure, .contact-email')
+  const evidence = link.closest('figure, .contact-email')
   if (evidence && evidence.getBoundingClientRect().height + 16 <= innerHeight) {
     evidence.scrollIntoView({block:'nearest'})
   } else {
@@ -283,7 +289,8 @@ function revealSource(link) {
 }
 function describeSource(citation, quote, id, label) {
   quote.id = id
-  citation.setAttribute('aria-label', label)
+  citation.classList.add('quoted-source')
+  if (label) citation.setAttribute('aria-label', label)
   citation.setAttribute('aria-describedby', id)
   citation.onfocus = () => {
     if (citation.matches(':focus-visible')) revealSource(citation)
@@ -418,7 +425,7 @@ window.addEventListener('resize', () => {
   const changed = peopleWidth !== innerWidth
   peopleWidth = innerWidth
   const current = document.activeElement
-  if (changed && current.matches(':is(.contact-email, .replies) .email-link:focus-visible')) revealSource(current)
+  if (changed && current.matches('.quoted-source:focus-visible')) revealSource(current)
   else if (crossed && current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
 // All targets share one newest-first, append-only history per task.
@@ -1423,7 +1430,7 @@ function render(notice, coverage) {
     } else if (entry) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
-      if (entry.matches('.replies .email-link, .contact-email .email-link')) revealSource(entry)
+      if (entry.matches('.quoted-source')) revealSource(entry)
       else entry.scrollIntoView({block:'nearest'})
       const event = entry.closest('.event')
       // A new note status can push the matching quote below the saved scroll position.

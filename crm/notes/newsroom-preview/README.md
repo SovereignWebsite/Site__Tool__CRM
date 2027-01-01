@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Check the quoted update
+
+In **What changed**, Tab to **Mark as read** under Asha’s update. Scroll until the date is at the top edge, then press Shift+Tab. The date and the words it cites should be visible together when they fit. Open the email and go Back. The same link should regain focus, with the quotation as its accessible description.
+
+Try Sam’s update in **Waiting on others** and an expanded **Why it’s due** in the briefing or Threads. Checking evidence leaves read status and the reply queue unchanged.
+
 ## Read a contact’s email in context
 
 Open Maya’s contact and Tab from **Only this thread** to the first dated email in **Recent activity**. Even near the bottom of the screen, the thread title, status, email, quotation and note action should be visible together when they fit. The highlighted quotation describes the focused link. Longer messages start just below the link.
