@@ -107,6 +107,8 @@ dialog .notice { margin:0 }
 .replies { margin:0; padding:0; list-style:none }
 .replies li { border-top:var(--rule); padding:10px 0 14px }
 .reply { display:block; min-height:44px; font-size:18px; line-height:1.35; text-decoration:none; scroll-margin:8px }
+.reply .tag { display:block; color:#47524f }
+.reply:has(.tag) { margin-bottom:10px }
 .reply .due { display:block; font-variant-numeric:tabular-nums }
 .reply span { text-decoration:underline }
 .replies p { margin:6px 0 10px }

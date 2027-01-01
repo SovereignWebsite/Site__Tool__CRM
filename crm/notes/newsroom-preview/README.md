@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Review one person’s completed replies
+
+In People, choose **All people** and open Maya’s pilot thread. Mark it complete and go Back. The workshop reply stays due at 16:00. The pilot appears below it under **Completed replies**, with its own dated email. The **I owe a reply** filter still shows only outstanding work.
+
+Complete the workshop reply and go Back again. Both threads remain available, most recently completed first. Tab from the workshop thread to its email, open it and choose **Reopen**. Go Back. Focus returns to that email under the active reply, while the pilot stays complete.
+
 ## Check a completed reply
 
 In Threads, open Leo’s scope request and mark it complete. Go Back. Under **Completed replies**, Tab from Leo’s thread to **Latest email · 16 Dec, 08:14**. Press Space to read your promise and Tab to its dated source. Completion sends no email and leaves the read state alone.

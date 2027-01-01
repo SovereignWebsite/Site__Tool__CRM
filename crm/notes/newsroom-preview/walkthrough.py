@@ -186,6 +186,30 @@ with sync_playwright() as pw:
   assert '12:00' not in page.inner_text('main')
   click('All people · 5')
   assert 'Share the workshop agenda' in page.locator('.rowlink').first.inner_text()
+  # All people keeps each completed thread and its own evidence, even for one person.
+  assert replies.count()==2 and 'Due 16:00' in replies.first.inner_text()
+  assert 'Completed replies · 1' in page.inner_text('.people-grid .note')
+  assert 'board pack' in replies.last.inner_text() and 'You promised' not in replies.last.inner_text()
+  assert replies.evaluate_all('''rows=>rows.every(row=>{
+    const source=row.querySelector('.email-link')
+    return document.getElementById(source.getAttribute('aria-describedby'))===row.querySelector('blockquote')
+  })''')
+  replies.first.locator('.reply').press('Enter');check()
+  click('Mark complete')
+  page.go_back();check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya-agenda'
+  assert 'Completed replies · 2' in page.inner_text('.people-grid .note')
+  assert not page.locator('.replies .due').count()
+  assert 'Maya needs the outline' not in page.inner_text('.people-grid .note')
+  assert replies.evaluate_all("rows=>rows.map(r=>r.querySelector('.reply').hash)")==['#thread/maya-agenda','#thread/maya']
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya-agenda/email/agenda-request'
+  follow_source('maya-agenda/email/agenda-request','workshop agenda')
+  page.keyboard.press('Enter');check()
+  click('Reopen')
+  page.go_back();check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya-agenda/email/agenda-request'
+  assert 'Due 16:00' in replies.first.inner_text() and 'board pack' in replies.last.inner_text()
   # Equivalent titles and equal deadlines should still lead to distinct evidence.
   page.evaluate("""async () => {
    const {stories} = await import('./newsroom-model.mjs')

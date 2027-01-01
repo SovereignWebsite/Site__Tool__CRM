@@ -69,8 +69,12 @@ function emailSource(task, message = latest(task)) {
     : el('small', '', label + ' · Email link unavailable')
 }
 
+function completedTasks() {
+  return [...completed].reverse().map(id => resolveTask(stories,id)).filter(Boolean)
+}
+
 function appendCompleted(centre) {
-  const history = [...completed].reverse().map(id => resolveTask(stories,id)).filter(Boolean)
+  const history = completedTasks()
   if (!history.length) return
   const items = history.map(task => {
     const evidence = threadEvidence(task, 'Latest email · ' + demoDate(latest(task)[0]))
@@ -279,15 +283,16 @@ function replyList(tasks) {
   for (const task of tasks) {
     const message = latest(task)[2]
     const status = read.has(revision(task)) ? 'Read' : 'Unread'
-    const title = link(el('b', 'due', state(task)), 'thread/' + task.id, 'reply')
+    const done = completed.has(task.id)
+    const title = link(el('b', done ? 'tag' : 'due', state(task)), 'thread/' + task.id, 'reply')
     title.append(el('span', '', labelFor(task)))
-    appendDraftStatus(title, task)
+    if (!done) appendDraftStatus(title, task)
     title.dataset.person = personId(task)
     const quote = el('blockquote', '', '“' + message + '”')
     const citation = emailSource(task)
     if (citation.matches('a')) {
       // A contact can send requests on different threads in the same minute.
-      quote.id = 'reply-quote-' + list.childElementCount
+      quote.id = (done ? 'completed-quote-' : 'reply-quote-') + list.childElementCount
       citation.setAttribute('aria-label', citation.textContent + ' · ' + labelFor(task))
       citation.setAttribute('aria-describedby', quote.id)
       citation.onfocus = () => {
@@ -295,7 +300,10 @@ function replyList(tasks) {
       }
     }
     const source = el('figure', '', quote, el('figcaption', '', citation, ' · ' + status))
-    list.append(el('li', '', title, p(task.why), source))
+    const item = el('li', '', title)
+    if (!done) item.append(p(task.why))
+    item.append(source)
+    list.append(item)
   }
   return list
 }
@@ -351,9 +359,11 @@ function people(group, id, coverage = briefingCoverage(stories)) {
   let rows = el('div','')
   const grid = el('div', 'grid people-grid', rows)
   if (!items.length && !id) rows.append(p('No outstanding replies.'))
+  const history = group === 'all' ? completedTasks() : []
   for (const s of items) {
     const replies = group === 'mine' || group === 'all' ? due.filter(task => personId(task) === personId(s)) : []
-    const next = replies[0] || s
+    const finished = history.filter(task => personId(task) === personId(s))
+    const next = replies[0] || finished[0] || s
     const a = row(next, 'people/' + group + '/' + personId(s), replies.length)
     rows.append(a)
     if (s !== selected) continue
@@ -364,12 +374,16 @@ function people(group, id, coverage = briefingCoverage(stories)) {
     if (replies.length) {
       preview.append(el('h3', '', replies.length === 1 ? 'You owe one reply' : 'You owe ' + replies.length + ' replies'),
         replyList(replies))
-    } else {
+    }
+    if (finished.length) {
+      preview.append(el('h3', '', 'Completed replies · ' + finished.length),
+        p('Marking a reply complete sends no email.'), replyList(finished))
+    } else if (!replies.length) {
       preview.append(el('div','tag','Context'), p(s.why), el('blockquote','','“' + latest(s)[2] + '”'),
         emailSource(s))
     }
     const links = actions(link('Open contact →', 'contact/' + next.id + '/' + group, 'primary'))
-    if (!replies.length) links.append(link('View thread', 'thread/' + s.id))
+    if (!replies.length && !finished.length) links.append(link('View thread', 'thread/' + s.id))
     // Move within this view without changing the selected person or browser history.
     const back = button('Back to filters', () => {
       currentFilter.focus({preventScroll:true})
