@@ -144,7 +144,7 @@ with sync_playwright() as pw:
   assert not meeting.evaluate('e=>e.open')
   # A dated link at the viewport edge should also reveal its exact quotation.
   first_source=page.locator('.contact-email .email-link').first
-  page.locator('.contact-filter input').first.focus()
+  page.get_by_role('checkbox',name='Only this thread',exact=True).focus()
   first_source.evaluate("a=>a.scrollIntoView({block:'end'})")
   page.keyboard.press('Tab');check()
   def check_contact_source():
@@ -181,6 +181,15 @@ with sync_playwright() as pw:
   page.keyboard.press('Space');check();focus_visible()
   assert not only.is_checked() and page.locator('.contact-email').count()==3
   assert 'agenda' in page.locator('.contact-email').first.inner_text()
+  sent=page.get_by_role('checkbox',name='Emails I sent',exact=True)
+  page.keyboard.press('Shift+Tab');check();focus_visible()
+  assert sent.evaluate('e=>e===document.activeElement')
+  page.keyboard.press('Space');check()
+  assert page.inner_text('#contact-count')=='1 of 3 emails'
+  assert 'two possible dates' in page.locator('.contact-email').inner_text()
+  follow_source('maya/email/pilot-promise','two possible dates')
+  assert sent.is_checked() and not only.is_checked()
+  sent.press('Space');check()
   click('Briefing')
   # Restore the original unread fixture for the independent briefing walkthrough.
   page.reload();check()
@@ -1725,6 +1734,11 @@ with sync_playwright() as pw:
   assert control.is_visible() and not workshop_note.count()
   follow_source('maya/email/agenda-request','Pilot clarification')
   assert noted.is_checked() and control.is_visible()
+  sent.press('Space');check()
+  assert page.inner_text('#contact-count')=='No sent emails with saved notes.'
+  page.get_by_role('button',name='Show 1 received email with saved notes').press('Enter');check()
+  assert noted.is_checked() and not sent.is_checked()
+  assert page.evaluate('document.activeElement.hash')=='#thread/maya/email/agenda-request'
   only.press('Space');check()
   assert not page.locator('.contact-email').count()
   assert page.inner_text('#contact-count')=='No emails with saved notes in this thread.'

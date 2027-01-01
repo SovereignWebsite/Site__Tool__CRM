@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Find what you promised
+
+Open Maya Chen’s contact from the workshop agenda. In **Recent activity**, select **Emails I sent** to find your promise to send two pilot dates. Open the dated email and use Back. The same filter and email should retain your place.
+
+Select **Only this thread** as well. The agenda has no outgoing email. Use **Show 1 sent email across threads** to reach the original promise without changing the selected task. **With saved notes** also works alongside these filters. If only received emails have saved notes, the recovery button keeps that notes filter active.
+
 ## Follow an introduction in both directions
 
 On Leo Ortiz’s profile, look under **Introductions by Leo Ortiz**. Read the original Web Summit note and follow **View Maya Chen**. Maya has two threads and one introduction. Use Back to return to the link on Leo’s profile. The note is separate from both email histories.

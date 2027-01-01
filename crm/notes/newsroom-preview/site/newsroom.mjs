@@ -794,6 +794,12 @@ function contactHistory(selected, related) {
   if (events.length < 2) return [historyHeading, ...events.map(event => contactEmail(event))]
 
   const multiple = related.length > 1
+  const outgoing = event => event.message[1] === 'You'
+  const mixed = events.some(outgoing) && events.some(event => !outgoing(event))
+  const sent = el('input', '')
+  sent.type = 'checkbox'
+  sent.checked = mixed && Boolean(history.state?.contactSent)
+  const sentFilter = el('label', 'contact-filter', sent, 'Emails I sent')
   const only = el('input', '')
   only.type = 'checkbox'
   only.checked = multiple && Boolean(history.state?.contactOnly)
@@ -808,7 +814,7 @@ function contactHistory(selected, related) {
   const notesFilter = el('label', 'contact-filter', noted, 'With saved notes')
   const count = el('output', 'notice')
   count.id = 'contact-count'
-  const controls = el('div', 'line contact-scope', ...(multiple ? [filter] : []), count)
+  const controls = el('div', 'line contact-scope', ...(mixed ? [sentFilter] : []), ...(multiple ? [filter] : []), count)
   const list = el('div', '')
 
   function hasNote({task, message}) {
@@ -816,7 +822,7 @@ function contactHistory(selected, related) {
     return resolveEmail(task, id) === message &&
       taskNotes.get(task.id)?.saved.some(note => note.emailId === id)
   }
-  count.hidden = !multiple
+  count.hidden = !multiple && !mixed
   // Reveal the filter on first save without replacing the button that regains focus.
   function offerNotes() {
     count.hidden = false
@@ -827,26 +833,37 @@ function contactHistory(selected, related) {
     noted.checked = Boolean(history.state?.contactNoted)
   }
   function update() {
-    const matches = noted.checked ? events.filter(hasNote) : events
-    const shown = only.checked ? matches.filter(event => event.task === selected) : matches
+    const candidates = noted.checked ? events.filter(hasNote) : events
+    const matches = sent.checked ? candidates.filter(outgoing) : candidates
+    const withinThread = rows => only.checked ? rows.filter(event => event.task === selected) : rows
+    const shown = withinThread(matches)
     list.replaceChildren(...shown.map((event, index) => contactEmail(event, offerNotes, index)))
     count.textContent = shown.length + ' of ' + events.length + ' emails'
-    if (!shown.length && only.checked && matches.length) {
-      const scope = noted.checked ? ' with saved notes' : ''
-      count.textContent = 'No emails' + scope + ' in this thread.'
-      const label = 'Show ' + matches.length + (matches.length === 1 ? ' email' : ' emails') +
-        scope + ' across threads'
-      list.append(button(label, () => {
-        // Use the same history update as the checkbox. Keep the notes filter.
-        only.click()
-        const first = list.querySelector('a.email-link')
-        if (first) first.focus()
-        else only.focus()
-      }, 'show-matches'))
-    }
+    if (shown.length) return
+
+    // Widen the thread first when a sent match exists elsewhere. Keep saved notes in scope.
+    const clearSent = sent.checked && !matches.length
+    const available = clearSent ? candidates : matches
+    const across = only.checked && !withinThread(available).length
+    const total = across ? available.length : withinThread(available).length
+    const direction = sent.checked ? ' sent' : ''
+    const scope = noted.checked ? ' with saved notes' : ''
+    count.textContent = 'No' + direction + ' emails' + scope + (only.checked ? ' in this thread.' : '.')
+    const label = 'Show ' + total + (clearSent ? ' received' : direction) +
+      (total === 1 ? ' email' : ' emails') + scope + (across ? ' across threads' : '')
+    list.append(button(label, () => {
+      if (clearSent) sent.checked = false
+      if (across) only.checked = false
+      applyFilters()
+      const first = list.querySelector('a.email-link')
+      if (first) first.focus()
+      else (clearSent ? sent : only).focus()
+    }, 'show-matches'))
   }
-  only.onchange = noted.onchange = () => {
-    history.replaceState({ ...history.state, contactOnly: only.checked, contactNoted: noted.checked }, '')
+  only.onchange = noted.onchange = sent.onchange = applyFilters
+  function applyFilters() {
+    history.replaceState({ ...history.state, contactOnly: only.checked, contactNoted: noted.checked,
+      contactSent: sent.checked }, '')
     update()
   }
   update()
