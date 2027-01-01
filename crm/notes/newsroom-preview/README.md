@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Return to the selected words after review
+
+In Maya’s private pilot draft, select part of your reply. Use Shift+Tab and Enter to simulate new email. Review the new evidence, narrow the window, then choose **I reviewed the thread**. Focus should return with the same words selected. If you were reading the first line of a long draft, the field should stay there. If you were editing the last word, it should stay visible.
+
+The position is kept during that review only. The draft remains private to this tab and the review does not send a reply.
+
 ## Find what you promised
 
 Open Maya Chen’s contact from the workshop agenda. In **Recent activity**, select **Emails I sent** to find your promise to send two pilot dates. Open the dated email and use Back. The same filter and email should retain your place.

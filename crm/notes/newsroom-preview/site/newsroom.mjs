@@ -939,6 +939,8 @@ function contact(s, group) {
 }
 // A keyboard can cover the page without changing its layout viewport.
 const replySizes = new WeakMap()
+// A review can resize the draft before the reader returns to it.
+const reviewingEnd = new WeakMap()
 let replyFrame
 
 // Shift+Left and Ctrl+Shift+Left can select a final character or word.
@@ -983,6 +985,14 @@ function scheduleReplyView() {
     const prior = replySizes.get(editor)
     const size = { width:editor.clientWidth, height:editor.clientHeight }
     replySizes.set(editor, size)
+    if (reviewingEnd.has(editor)) {
+      // Stop following the ending if the reader scrolled away during review.
+      if (editor.scrollTop === reviewingEnd.get(editor)) {
+        editor.scrollTop = editor.scrollHeight
+        reviewingEnd.set(editor, editor.scrollTop)
+      } else reviewingEnd.delete(editor)
+      if (document.activeElement === editor) reviewingEnd.delete(editor)
+    }
     if (document.activeElement !== editor) return
     // Preserve the reader’s scroll position when only the surrounding page changes.
     if (prior && (size.width < prior.width || size.height < prior.height) && atReplyEnd(editor)) {
@@ -1021,6 +1031,19 @@ function inspectDraft(s, notice) {
   editor.id = 'reply'
   editor.onfocus = scheduleReplyView
   editor.value = entry.words
+  // Carry only the position across a review of this draft. Navigation to
+  // another task and a reload must never inherit the previous selection.
+  function refreshDraft(message) {
+    const { selectionStart, selectionEnd, selectionDirection, scrollTop } = editor
+    const gap = editor.scrollHeight - editor.clientHeight - scrollTop
+    const follow = gap <= parseFloat(getComputedStyle(editor).lineHeight) / 2 && atReplyEnd(editor)
+    render(message)
+    const next = $('#reply')
+    if (!next || next.value !== editor.value) return
+    next.setSelectionRange(selectionStart, selectionEnd, selectionDirection)
+    next.scrollTop = follow ? next.scrollHeight : scrollTop
+    if (follow) reviewingEnd.set(next, next.scrollTop)
+  }
   // Reviewing a thread updates the evidence snapshot, not the wording of a reply.
   const origin = el('p', '')
   origin.id = 'reply-origin'
@@ -1123,7 +1146,7 @@ function inspectDraft(s, notice) {
         // A second change during review must not be acknowledged sight unseen.
         const unchanged = revision(s) === current.version
         if (unchanged) entry.source = current
-        render(unchanged ? 'Review recorded in this tab. Draft kept.' : 'Email changed again. Check the latest version.')
+        refreshDraft(unchanged ? 'Review recorded in this tab. Draft kept.' : 'Email changed again. Check the latest version.')
         if (unchanged) focusReply()
         else $('#reply-status').focus()
       }), button('Keep editing', focusReply)))
@@ -1134,7 +1157,7 @@ function inspectDraft(s, notice) {
         if (correct) promise[2] = 'I’ll send one possible date tomorrow.'
         if (incoming) s.messages.push(['09:10', 'Maya', 'Thursday is no longer possible.', 'pilot-change'])
       }
-      render()
+      refreshDraft()
       $('#reply-status').focus()
     }
     if (promise && promise[2].includes('two possible dates')) {

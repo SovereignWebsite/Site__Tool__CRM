@@ -714,12 +714,15 @@ with sync_playwright() as pw:
   page.keyboard.press('Enter');check();focus_visible()
   assert not past.evaluate('e=>e.open') and reply.evaluate('e=>e===document.activeElement')
   assert reply.input_value()==sample
+  # A new message and a second change during review must preserve the selection.
+  reply.evaluate("e=>e.setSelectionRange(2,9,'backward')")
   page.keyboard.press('Shift+Tab')
   assert page.evaluate('document.activeElement.textContent')=='Simulate new email'
   page.keyboard.press('Enter');check()
   assert page.evaluate('document.activeElement.id')=='reply-status'
   focus_visible()
   assert not past.count()
+  assert reply.evaluate('e=>[e.selectionStart,e.selectionEnd,e.selectionDirection]')==[2,9,'backward']
   assert 'Email changed' in page.inner_text('#reply-status')
   assert not page.locator('.reply-source mark, .reply-source .changed-fields').count()
   assert 'Maya Chen · Northstar Labs · Your reply · Due 12:00' in page.inner_text('#reply-context')
@@ -745,6 +748,7 @@ with sync_playwright() as pw:
   assert reply.evaluate('e => e===document.activeElement')
   focus_visible()
   assert reply.input_value()==sample and page.locator('.reply-source figure').count()==1
+  assert reply.evaluate('e=>[e.selectionStart,e.selectionEnd,e.selectionDirection]')==[2,9,'backward']
   assert page.get_by_role('button',name='Mark as read',exact=True).count()==1
   click('← Back')
   assert page.evaluate('document.activeElement.textContent')=='Check wording'
