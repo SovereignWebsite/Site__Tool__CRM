@@ -1322,7 +1322,15 @@ with sync_playwright() as pw:
    item.locator('.rowlink').focus()
    page.keyboard.press('Tab');check();focus_visible()
    assert item.locator('summary:focus').inner_text()==question
+   # Opening a question at the foot of the viewport must expose the reason
+   # before Tab can scroll to the email and hide a regression.
+   item.locator('summary').evaluate("s=>s.scrollIntoView({block:'end'})")
    page.keyboard.press('Space');check()
+   assert item.locator('summary:focus').count()==1
+   assert item.locator('details').evaluate("""d=>{
+     const {top,bottom,height}=d.getBoundingClientRect()
+     return top>=4 && (height+16<=innerHeight ? bottom<=innerHeight-4 : top<=9)
+   }""")
    assert reason in item.locator('details p').inner_text()
    assert words in item.locator('blockquote').inner_text()
    page.keyboard.press('Tab');check();focus_visible()

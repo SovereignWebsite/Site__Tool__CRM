@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Read the evidence in place
+
+In Threads, scroll until “Why it’s due” sits at the bottom of the screen. Tap it or focus it and press Space. The reason, quoted message and source link should come into view together. If the text is too tall, reading starts at the question. Keyboard focus stays on the question.
+
+Tab to the source, open it and go Back. The question stays open and focus returns to the source. Try “Why you’re waiting” and “Why check first” too. Opening a question leaves read status and the reply count alone.
+
 ## Review path
 
 1. Four replies are due from you to three people. Open the people count. Maya appears once. Her panel lists both deadlines, the reason for each and the latest email quote with its sender and time. Tab to the 16:00 workshop reply, press Enter and mark it read. Back should return to that link. The noon reply remains unread.

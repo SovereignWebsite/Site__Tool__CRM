@@ -217,6 +217,12 @@ function threadEvidence(task, question) {
       el('figcaption', '', emailSource(task))))
   details.dataset.task = task.id
   details.open = history.state?.expandedDeadlines?.includes(task.id) ?? false
+  // Only a direct activation should move the page. Back may restore several open items.
+  summary.addEventListener('click', () => requestAnimationFrame(() => {
+    if (!details.isConnected || !details.open) return
+    const { height } = details.getBoundingClientRect()
+    details.scrollIntoView({ block: height + 16 <= innerHeight ? 'nearest' : 'start' })
+  }))
   return details
 }
 function deadlineItem(task, showDraftWarning) {
