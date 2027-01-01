@@ -71,9 +71,14 @@ function emailSource(task, message = latest(task)) {
 
 function appendCompleted(centre) {
   const history = [...completed].reverse().map(id => resolveTask(stories,id)).filter(Boolean)
-  if (history.length) centre.append(el('section','completed',heading('Completed replies · ' + history.length),
-    p('Open a thread to review the evidence or reopen the commitment.'),
-    ...history.map(s => row(s))))
+  if (!history.length) return
+  const items = history.map(task => {
+    const evidence = threadEvidence(task, 'Latest email · ' + demoDate(latest(task)[0]))
+    return el('li', '', row(task), evidence)
+  })
+  centre.append(el('section','completed',heading('Completed replies · ' + history.length),
+    p('Marking a reply complete sends no email. To reopen a reply, select its thread.'),
+    el('ol', 'completed-list', ...items)))
 }
 
 function briefingUpdate(s) {
@@ -212,11 +217,15 @@ function appendDraftStatus(container, task) {
 function threadEvidence(task, question) {
   const summary = el('summary', '', question)
   summary.setAttribute('aria-label', question + ' · ' + task.name + ' · ' + labelFor(task))
-  const details = el('details', 'deadline-evidence', summary, p(task.why),
+  // A past deadline explains the request, not why the reader closed it.
+  const done = completed.has(task.id)
+  const details = el('details', 'deadline-evidence', summary,
     el('figure', '', el('blockquote', '', '“' + latest(task)[2] + '”'),
       el('figcaption', '', emailSource(task))))
+  if (!done) summary.after(p(task.why))
   details.dataset.task = task.id
-  details.open = history.state?.expandedDeadlines?.includes(task.id) ?? false
+  details.dataset.view = (done ? 'completed/' : 'active/') + task.id
+  details.open = history.state?.expandedDeadlines?.includes(details.dataset.view) ?? false
   // Only a direct activation should move the page. Back may restore several open items.
   summary.addEventListener('click', () => requestAnimationFrame(() => {
     if (!details.isConnected || !details.open) return
@@ -1378,7 +1387,10 @@ function render(notice, coverage) {
     // New mail can move a link. Reading an update can remove it altogether.
     const links = [...main.querySelectorAll('a')]
     // A cited deadline can move to Completed or acquire a newer email.
-    const entry = links.find(a => a.hash === saved.hash) ??
+    const match = links.find(a => a.hash === saved.hash)
+    // A source that moved into a closed disclosure cannot receive focus.
+    const hidden = match?.closest('.deadline-evidence:not([open])')
+    const entry = hidden?.closest('li')?.querySelector('.rowlink') ?? match ??
       (returningDraft ? links.find(a => a.hash === saved.hash.replace('#draft/', '#thread/'))
         : saved.deadline && links.find(a => a.hash === '#thread/' + saved.deadline))
     if (entry?.closest('.outside-search') && !activityVisits.get(saved.activityVisit)?.source?.recovered) {
@@ -1833,7 +1845,7 @@ main.addEventListener('click', event => {
   if (source) activityVisits.set(source.visit, { ...activityVisits.get(source.visit), source })
   const person = a.dataset.person || main.querySelector('.reply')?.dataset.person
   const cleared = Boolean(main.querySelector('.after-replies'))
-  const expandedDeadlines = [...main.querySelectorAll('.deadline-evidence[open]')].map(d => d.dataset.task)
+  const expandedDeadlines = [...main.querySelectorAll('.deadline-evidence[open]')].map(d => d.dataset.view)
   const deadline = a.closest('.deadline-evidence')?.dataset.task
   history.replaceState({ ...history.state, activityVisit:source?.visit, person, cleared, deadline, expandedDeadlines,
     nextReply:a.matches('.next-reply'),

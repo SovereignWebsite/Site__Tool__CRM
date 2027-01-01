@@ -1085,13 +1085,13 @@ with sync_playwright() as pw:
    page.keyboard.press('Tab');check();focus_visible()
    assert page.evaluate('document.activeElement.hash')==['#thread/leo','#thread/maya-agenda','#thread/nina','#briefing'][n]
    page.go_back();check()
-   assert page.locator('.completed a').count()==n+1
+   assert page.locator('.completed .rowlink').count()==n+1
    if n<3:
-    assert page.locator('.completed a').first.evaluate('el=>el===document.activeElement')
+    assert page.locator('.completed .rowlink').first.evaluate('el=>el===document.activeElement')
     focus_visible()
   assert 'All replies complete for today.' in page.inner_text('main')
   assert not page.locator('main [href="#people/mine"]').count()
-  assert page.locator('.completed a').count()==4
+  assert page.locator('.completed .rowlink').count()==4
   assert page.locator('[role=status]').inner_text()==''
   assert 'Waiting on others' in page.inner_text('aside') and 'Sam Reed' in page.inner_text('aside')
   assert page.locator('.lead').count()==1 and 'Asha' in page.locator('.lead').inner_text()
@@ -1110,7 +1110,7 @@ with sync_playwright() as pw:
   page.go_back();check()
   assert page.evaluate('document.activeElement.tagName')=='MAIN'
   assert 'Nothing new in Check first' in page.inner_text('main')
-  assert page.locator('.completed a').count()==4
+  assert page.locator('.completed .rowlink').count()==4
   tab_to('a[href="#people/all"]')
   page.keyboard.press('Enter');check()
   assert page.locator('.rowlink').count()==5
@@ -1253,6 +1253,13 @@ with sync_playwright() as pw:
   assert not done.count() and not page.locator('.email-target').count()
   page.go_back();check();focus_visible()
   assert waiting.locator('h3 a').evaluate('el=>el===document.activeElement')
+  # The lead citation can also move into a collapsed completed row.
+  page.reload();check()
+  page.locator('main a[href="#thread/maya/email/pilot-request"]').press('Enter');check()
+  done.press('Space');check()
+  page.go_back();check();focus_visible()
+  assert page.locator('.completed .rowlink:focus').get_attribute('href')=='#thread/maya'
+  assert not page.locator('.completed details[open]').count()
   # Inspect two deadlines, follow the second citation and complete it.
   page.reload();check()
   later=page.locator('.later-replies li')
@@ -1277,6 +1284,19 @@ with sync_playwright() as pw:
   assert later.count()==2 and '3 replies due today' in page.inner_text('main')
   assert later.first.locator('blockquote').is_visible()
   assert 'pilot dates' in page.locator('.lead').inner_text()
+  # Closing a reply should not reuse its open deadline or present a sent receipt.
+  history=page.locator('.completed')
+  assert 'sends no email' in history.inner_text()
+  assert not history.locator('details[open]').count()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert history.locator('summary:focus').inner_text()=='Latest email · 16 Dec, 08:50'
+  page.keyboard.press('Space');check()
+  assert 'workshop agenda' in history.locator('blockquote').inner_text()
+  assert 'Maya needs the outline' not in history.inner_text()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert history.locator('.email-link:focus').count()==1
+  follow_source('maya-agenda/email/agenda-request','workshop agenda')
+  assert 'Unread' in history.inner_text() and later.count()==2
   # Threads follows deadline order and restores focus by task after a move.
   page.reload();check()
   page.locator('nav a[href="#threads"]').press('Enter');check()
@@ -1298,7 +1318,7 @@ with sync_playwright() as pw:
   done.press('Space');check()
   page.go_back();check();focus_visible()
   assert pending.count()==3
-  assert page.locator('.completed a').evaluate('a=>a===document.activeElement && a.hash==="#thread/maya-agenda"')
+  assert page.locator('.completed .rowlink').evaluate('a=>a===document.activeElement && a.hash==="#thread/maya-agenda"')
   page.keyboard.press('Enter');check()
   undo.press('Enter');check()
   page.go_back();check();focus_visible()
@@ -1358,6 +1378,18 @@ with sync_playwright() as pw:
   page.go_back();check();focus_visible()
   assert page.locator('.completed a[href="#thread/leo"]').evaluate('a=>a===document.activeElement')
   assert pending.count()==3 and deadlines.first.locator('blockquote').is_visible()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.locator('.completed summary:focus').inner_text()=='Latest email · 16 Dec, 08:14'
+  page.keyboard.press('Enter');check()
+  page.keyboard.press('Tab');check();focus_visible()
+  assert 'Email to Leo' in page.locator('.completed .email-link:focus').inner_text()
+  follow_source('leo/email/scope-promise','by 14:00')
+  page.keyboard.press('Enter');check()
+  undo.press('Space');check()
+  page.go_back();check();focus_visible()
+  assert pending.nth(1).evaluate('a=>a===document.activeElement')
+  assert not deadlines.nth(1).evaluate('d=>d.open')
+  assert pending.count()==4 and 'Unread' in pending.nth(1).inner_text()
   # Draft order follows the commitments, even with two replies to one person.
   page.reload();check()
   for task in ['nina','maya-agenda','maya','sam']:

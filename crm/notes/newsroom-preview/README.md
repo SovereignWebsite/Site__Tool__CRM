@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Check a completed reply
+
+In Threads, open Leo’s scope request and mark it complete. Go Back. Under **Completed replies**, Tab from Leo’s thread to **Latest email · 16 Dec, 08:14**. Press Space to read your promise and Tab to its dated source. Completion sends no email and leaves the read state alone.
+
+Open the source and go Back to return to the same link. Open it again and choose **Reopen**, then go Back. Focus follows Leo to the active queue. The latest email is also available under **Completed replies** in Briefing.
+
 ## Read the evidence in place
 
 In Threads, scroll until “Why it’s due” sits at the bottom of the screen. Tap it or focus it and press Space. The reason, quoted message and source link should come into view together. If the text is too tall, reading starts at the question. Keyboard focus stays on the question.
