@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { introductionFor, changedRange, stories, briefingCoverage, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
+import { introductionFor, introductionsBy, changedRange, stories, briefingCoverage, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
 
 test('one row per confirmed promise, earliest deadline first', () => {
   const captures = [...stories, stories[0]].reverse()
@@ -117,5 +117,22 @@ test('incomplete evidence and ambiguous profiles never create a guessed introduc
     const record = introductionFor(maya, records)
     assert.equal(record.source.note, maya.introduction.note)
     assert.equal(record.introducer, undefined)
+  }
+})
+
+test('reverse links use the contact ID once even when a second thread comes first', () => {
+  const [maya, leo] = stories
+  const agenda = resolveTask(stories, 'maya-agenda')
+  const other = { ...leo, id:'other' }
+  assert.deepEqual(introductionsBy(leo, [agenda, other, maya, leo]), [maya])
+  assert.deepEqual(introductionsBy(other, [other, ...stories]), [])
+  assert.deepEqual(introductionsBy({ ...leo, person:'leo', id:'scope' }, stories), [maya])
+})
+
+test('reverse links require a unique profile on both sides and a complete note', () => {
+  const [maya, leo] = stories
+  for (const records of [[leo, maya, maya], [leo, leo, maya], [leo, { ...maya, name:' ' }],
+    [leo, { ...maya, introduction:{ ...maya.introduction, note:'' } }], [leo, { ...maya, person:'leo' }]]) {
+    assert.deepEqual(introductionsBy(leo, records), [])
   }
 })

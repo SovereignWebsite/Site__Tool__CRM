@@ -1,4 +1,4 @@
-import { introductionFor, changedRange, stories, briefingCoverage, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
+import { introductionFor, introductionsBy, changedRange, stories, briefingCoverage, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
 
 const $ = selector => document.querySelector(selector)
 const main = $('main')
@@ -864,13 +864,25 @@ function contactDraft(task) {
   return [review]
 }
 
+function meetingQuote(source) {
+  return el('figure', '', el('blockquote', '', '“' + source.note + '”'),
+    el('figcaption', '', 'Your note · ' + source.event + ' · ' + source.date))
+}
+
+function connections(task) {
+  const people = introductionsBy(task, stories)
+  if (!people.length) return []
+  return [heading('Introductions by ' + task.name), ...people.map(person =>
+    el('div', 'introduction', meetingQuote(person.introduction),
+      link('View ' + person.name, 'contact/' + person.id)))]
+}
+
 function introduction(task) {
   const record = introductionFor(task, stories)
-  if (!record) return p('No introduction on record.')
+  if (!record) return p('No note about how you met ' + task.name + '.')
   const { source, introducer } = record
   const summary = el('summary', '', 'Meeting note · ' + source.date)
-  const note = el('details', '', summary, el('figure', '',
-    el('blockquote', '', '“' + source.note + '”'), el('figcaption', '', 'Your note · ' + source.event)))
+  const note = el('details', '', summary, meetingQuote(source))
   note.open = Boolean(history.state?.introductionOpen)
   summary.onclick = () => requestAnimationFrame(() => {
     if (note.isConnected && note.open) {
@@ -905,7 +917,7 @@ function contact(s, group) {
     el('div', 'note line', el('b', '', state(s)), title, review, ...contactDraft(s), note),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
       ...contactHistory(s, related)),
-    el('aside','', heading('How you met'), introduction(s),
+    el('aside','', heading('How you met'), introduction(s), ...connections(s),
       ...(others.length ? [heading('Other tasks'), ...others.map(t => row(t))] : []))))
 }
 // A keyboard can cover the page without changing its layout viewport.

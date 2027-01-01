@@ -12,6 +12,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Follow an introduction in both directions
+
+On Leo Ortiz’s profile, look under **Introductions by Leo Ortiz**. Read the original Web Summit note and follow **View Maya Chen**. Maya has two threads and one introduction. Use Back to return to the link on Leo’s profile. The note is separate from both email histories.
+
 ## Check an introduction
 
 On either of Maya’s contact pages, open **Meeting note** under **How you met** with Space or Enter. Read the dated synthetic note, then Tab to **View Leo Ortiz**. Go Back to return to the link with the note still open. The note belongs to the contact and stays separate from the email count.

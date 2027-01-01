@@ -129,7 +129,15 @@ with sync_playwright() as pw:
   page.keyboard.press('Tab');check();focus_visible()
   assert page.evaluate('document.activeElement.hash')=='#contact/leo'
   page.keyboard.press('Enter');check()
-  assert page.inner_text('h1')=='Leo Ortiz' and 'No introduction on record.' in page.inner_text('aside')
+  assert page.inner_text('h1')=='Leo Ortiz' and 'No note about how you met Leo Ortiz.' in page.inner_text('aside')
+  # The reverse path uses the same note once, despite Maya’s two threads.
+  connection=page.locator('aside .introduction')
+  assert connection.count()==1 and 'Web Summit · 12 Nov 2026' in connection.inner_text()
+  assert 'introduced me to Maya Chen' in connection.inner_text()
+  connection.get_by_role('link',name='View Maya Chen').press('Enter');check()
+  assert page.inner_text('h1')=='Maya Chen' and not meeting.evaluate('e=>e.open')
+  page.go_back();check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#contact/maya'
   page.go_back();check();focus_visible()
   assert meeting.evaluate('e=>e.open') and page.evaluate('document.activeElement.hash')=='#contact/leo'
   page.keyboard.press('Shift+Tab');page.keyboard.press('Enter');check()

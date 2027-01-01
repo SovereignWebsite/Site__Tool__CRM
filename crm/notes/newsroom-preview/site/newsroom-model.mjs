@@ -95,6 +95,15 @@ export function introductionFor(task, records) {
   return { source, introducer }
 }
 
+// Only the primary contact owns the note. Other threads can appear first.
+export function introductionsBy(task, records) {
+  const id = personId(task)
+  if (!id) return []
+  return records.filter(contact =>
+    contact.id === personId(contact) && typeof contact.name === 'string' && contact.name.trim() &&
+    introductionFor(contact, records)?.introducer?.id === id)
+}
+
 // Use the same label throughout the demo, including after a task is completed.
 // Only the comparison key changes. Links and read state still use the original task.
 export function taskLabel(item, records) {
