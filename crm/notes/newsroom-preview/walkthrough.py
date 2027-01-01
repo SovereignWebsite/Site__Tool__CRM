@@ -633,6 +633,28 @@ with sync_playwright() as pw:
    visualViewport.dispatchEvent(new Event('resize'))
   }''')
   check_draft_view()
+  # A single selected character can span multiple UTF-16 code units.
+  for ending in ['e\u0301','👩🏽‍💻']:
+   page.set_viewport_size({'width':390,'height':844})
+   reply.fill(long_reply+ending)
+   page.keyboard.press('Control+End')
+   page.keyboard.press('Shift+ArrowLeft');check()
+   page.set_viewport_size({'width':320,'height':240});check()
+   assert reply.input_value()==long_reply+ending
+   assert reply.evaluate('''(q,ending)=>q===document.activeElement &&
+    q.selectionDirection==='backward' && q.selectionEnd===q.value.length &&
+    q.value.slice(q.selectionStart)===ending &&
+    q.scrollHeight-q.clientHeight-q.scrollTop<=10''',ending)
+  # Rereading the beginning should survive a height change outside the field.
+  page.keyboard.press('Control+End')
+  reply.evaluate('q=>q.scrollTop=0')
+  page.set_viewport_size({'width':320,'height':300});check()
+  assert reply.evaluate('q=>q.scrollTop===0 && q.selectionStart===q.value.length')
+  page.set_viewport_size({'width':width,'height':height});check()
+  reply.evaluate("q=>{q.setSelectionRange(12,q.value.length,'backward');q.scrollTop=0}")
+  page.set_viewport_size({'width':320,'height':240});check()
+  assert reply.evaluate("q=>q.scrollTop===0 && q.selectionStart===12 && q.selectionDirection==='backward'")
+  page.set_viewport_size({'width':width,'height':height});check()
   reply.fill(sample)
   # Verify the original promise in place, without losing the private reply.
   past=page.locator('.earlier-emails')

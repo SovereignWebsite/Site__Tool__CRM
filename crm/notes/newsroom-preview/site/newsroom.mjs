@@ -891,7 +891,19 @@ function contact(s, group) {
       ...(others.length ? [heading('Other tasks'), ...others.map(t => row(t))] : []))))
 }
 // A keyboard can cover the page without changing its layout viewport.
+const replySizes = new WeakMap()
 let replyFrame
+
+// Shift+Left can select several code units as one visible character.
+function atReplyEnd(editor) {
+  const { value, selectionStart, selectionEnd, selectionDirection } = editor
+  if (!value || selectionEnd !== value.length) return false
+  if (selectionDirection !== 'backward' || selectionStart === selectionEnd) return true
+  if (!Intl.Segmenter) return selectionStart === selectionEnd - 1
+  const characters = new Intl.Segmenter(undefined, { granularity:'grapheme' }).segment(value)
+  return characters.containing(selectionEnd - 1).index === selectionStart
+}
+
 function scheduleReplyView() {
   if (replyFrame || !$('#reply')) return
   replyFrame = requestAnimationFrame(() => {
@@ -907,11 +919,12 @@ function scheduleReplyView() {
     const top = view?.offsetTop ?? 0
     const height = view?.height ?? innerHeight
     form.style.setProperty('--reply-height', height + 'px')
+    const prior = replySizes.get(editor)
+    const size = { width:editor.clientWidth, height:editor.clientHeight }
+    replySizes.set(editor, size)
     if (document.activeElement !== editor) return
-    // Wrapping on a narrower phone can hide the selected ending inside the field.
-    // Respect a backward selection that starts further up the draft.
-    const caret = editor.selectionDirection === 'backward' ? editor.selectionStart : editor.selectionEnd
-    if (editor.selectionEnd === editor.value.length && caret >= editor.value.length - 1) {
+    // Preserve the reader’s scroll position when only the surrounding page changes.
+    if (prior && (size.width < prior.width || size.height < prior.height) && atReplyEnd(editor)) {
       editor.scrollTop = editor.scrollHeight
     }
     const box = editor.getBoundingClientRect()

@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Reread a long draft
+
+Open Maya’s pilot draft at 390 px wide. Type a paragraph that wraps over several lines and finish with an emoji such as 👩🏽‍💻. Press Shift+Left and narrow the window to 320 px. The whole selected emoji should stay visible at the end of the draft.
+
+Press Ctrl+End and scroll the field back to its first line. Increase the window height from 240 to 300 px without changing its width. The first line should stay in view. A longer selection made backwards from the end should also keep its beginning visible when the field narrows.
+
 ## Keep a draft in view
 
 Open Maya’s pilot thread and choose **Inspect draft**. Tab into the private reply, type a short example and select its last letter with Shift+Left. Reduce the window height to 320 px, then restore it. The field and focus outline should stay in view with the same words and selection. Tab away to read the evidence.
