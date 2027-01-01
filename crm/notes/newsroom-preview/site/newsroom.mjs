@@ -890,6 +890,41 @@ function contact(s, group) {
       ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
       ...(others.length ? [heading('Other tasks'), ...others.map(t => row(t))] : []))))
 }
+// A keyboard can cover the page without changing its layout viewport.
+let replyFrame
+function scheduleReplyView() {
+  if (replyFrame || !$('#reply')) return
+  replyFrame = requestAnimationFrame(() => {
+    replyFrame = null
+    const editor = $('#reply')
+    if (!editor) return
+    const view = window.visualViewport
+    const form = editor.closest('.reply-editor')
+    if (view && view.scale !== 1) {
+      form.style.removeProperty('--reply-height')
+      return
+    }
+    const top = view?.offsetTop ?? 0
+    const height = view?.height ?? innerHeight
+    form.style.setProperty('--reply-height', height + 'px')
+    if (document.activeElement !== editor) return
+    // Wrapping on a narrower phone can hide the selected ending inside the field.
+    // Respect a backward selection that starts further up the draft.
+    const caret = editor.selectionDirection === 'backward' ? editor.selectionStart : editor.selectionEnd
+    if (editor.selectionEnd === editor.value.length && caret >= editor.value.length - 1) {
+      editor.scrollTop = editor.scrollHeight
+    }
+    const box = editor.getBoundingClientRect()
+    // Include the focus outline and leave already-visible drafts in place.
+    if (box.top < top + 8 || box.bottom > top + height - 8) {
+      scrollBy(0, box.top + box.height / 2 - top - height / 2)
+    }
+  })
+}
+window.addEventListener('resize', scheduleReplyView)
+window.visualViewport?.addEventListener('resize', scheduleReplyView)
+window.visualViewport?.addEventListener('scroll', scheduleReplyView)
+
 function focusReply() {
   const editor = $('#reply')
   editor.focus({preventScroll:true})
@@ -910,6 +945,7 @@ function inspectDraft(s, notice) {
   const editor = el('textarea', '')
   editor.rows = 6
   editor.id = 'reply'
+  editor.onfocus = scheduleReplyView
   editor.value = entry.words
   // Reviewing a thread updates the evidence snapshot, not the wording of a reply.
   const origin = el('p', '')
@@ -927,6 +963,7 @@ function inspectDraft(s, notice) {
     if (origin.textContent !== text) {
       origin.className = earlier ? 'due' : 'reply-origin'
       origin.textContent = text
+      if (document.activeElement === editor) scheduleReplyView()
     }
   }
   describeReply()

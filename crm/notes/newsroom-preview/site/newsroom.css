@@ -151,7 +151,9 @@ dialog .notice { margin:0 }
 #reply-origin { margin:0 0 8px; border-left:3px solid currentColor; padding-left:10px }
 .reply-origin { color:var(--teal); font-size:14px; font-weight:650 }
 .reply-reminder { display:none }
-.reply-editor textarea { display:block; margin-bottom:8px }
+/* Allow scrolling past an overlay keyboard, including on short threads. */
+.reply-editor { padding-bottom:max(0px, 100dvh - var(--reply-height, 100dvh)) }
+.reply-editor textarea { display:block; margin-bottom:8px; max-height:calc(var(--reply-height, 100dvh) - 20px) }
 @media(max-width:759px) {
   .reply-review { grid-template-columns:100% }
   .reply-reminder { display:block; margin:0 0 10px; font-size:14px; color:#47524f }

@@ -595,6 +595,44 @@ with sync_playwright() as pw:
   click('Inspect draft')
   reply=page.get_by_role('textbox',name='Private reply draft')
   sample='  Tuesday or Thursday?\nSecond line  '
+  long_reply='A long paragraph that wraps on a phone. '*45+'Last letter'
+  reply.fill(long_reply)
+  # Keep the real selection and focus ring when a keyboard reduces the visible area.
+  page.keyboard.press('Control+End')
+  page.keyboard.press('Shift+ArrowLeft')
+  def check_draft_view():
+   check()
+   assert reply.input_value()==long_reply
+   assert reply.evaluate('''q=>{
+    const v=visualViewport, box=q.getBoundingClientRect(), style=getComputedStyle(q)
+    const ring=parseFloat(style.outlineWidth)+parseFloat(style.outlineOffset)
+    return q===document.activeElement && q.selectionStart===q.value.length-1 &&
+     q.selectionEnd===q.value.length && box.top-ring>=v.offsetTop &&
+     q.scrollHeight-q.scrollTop-q.clientHeight<=parseFloat(style.paddingBottom)+1 &&
+     box.bottom+ring<=v.offsetTop+v.height
+   }''')
+  check_draft_view()
+  page.set_viewport_size({'width':320,'height':320})
+  check_draft_view()
+  page.set_viewport_size({'width':width,'height':320})
+  check_draft_view()
+  page.set_viewport_size({'width':width,'height':height})
+  check_draft_view()
+  # Simulate a keyboard overlay without changing the layout viewport.
+  for offset in [0,48]:
+   page.evaluate('''top=>{
+    Object.defineProperties(visualViewport,{
+     height:{value:160,configurable:true},offsetTop:{value:top,configurable:true}
+    })
+    visualViewport.dispatchEvent(new Event(top?'scroll':'resize'))
+   }''',offset)
+   check_draft_view()
+  page.evaluate('''()=>{
+   delete visualViewport.height
+   delete visualViewport.offsetTop
+   visualViewport.dispatchEvent(new Event('resize'))
+  }''')
+  check_draft_view()
   reply.fill(sample)
   # Verify the original promise in place, without losing the private reply.
   past=page.locator('.earlier-emails')

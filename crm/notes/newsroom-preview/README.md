@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Keep a draft in view
+
+Open Maya’s pilot thread and choose **Inspect draft**. Tab into the private reply, type a short example and select its last letter with Shift+Left. Reduce the window height to 320 px, then restore it. The field and focus outline should stay in view with the same words and selection. Tab away to read the evidence.
+
+The Chromium walkthrough also simulates a keyboard covering the page without resizing the layout. Physical keyboards, phone software keyboards and VoiceOver still need device checks.
+
 ## Check the quoted update
 
 In **What changed**, Tab to **Mark as read** under Asha’s update. Scroll until the date is at the top edge, then press Shift+Tab. The date and the words it cites should be visible together when they fit. Open the email and go Back. The same link should regain focus, with the quotation as its accessible description.
