@@ -1,4 +1,4 @@
-import { changedRange, stories, briefingCoverage, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
+import { introductionFor, changedRange, stories, briefingCoverage, queue, revision, contacts, personId, resolveTask, resolveEmail, taskLabel } from './newsroom-model.mjs'
 
 const $ = selector => document.querySelector(selector)
 const main = $('main')
@@ -864,6 +864,25 @@ function contactDraft(task) {
   return [review]
 }
 
+function introduction(task) {
+  const record = introductionFor(task, stories)
+  if (!record) return p('No introduction on record.')
+  const { source, introducer } = record
+  const summary = el('summary', '', 'Meeting note · ' + source.date)
+  const note = el('details', '', summary, el('figure', '',
+    el('blockquote', '', '“' + source.note + '”'), el('figcaption', '', 'Your note · ' + source.event)))
+  note.open = Boolean(history.state?.introductionOpen)
+  summary.onclick = () => requestAnimationFrame(() => {
+    if (note.isConnected && note.open) {
+      note.scrollIntoView({block:note.offsetHeight + 16 <= innerHeight ? 'nearest' : 'start'})
+    }
+  })
+  const caption = introducer ? introducer.name + ' introduced you at ' + source.event + '.' : source.event
+  return el('div', 'introduction', p(caption), note,
+    introducer ? link('View ' + introducer.name, 'contact/' + introducer.id)
+      : el('small', '', 'Introducer profile unavailable'))
+}
+
 function contact(s, group) {
   const back = Object.hasOwn(filters, group) ? group : 'all'
   const related = stories.filter(task => personId(task) === personId(s))
@@ -886,8 +905,7 @@ function contact(s, group) {
     el('div', 'note line', el('b', '', state(s)), title, review, ...contactDraft(s), note),
     el('div','grid',el('section','',heading('Where we left off'),p(s.why),
       ...contactHistory(s, related)),
-    el('aside','', heading('How you met'),p(stories.find(t => t.id === personId(s))?.met || 'No introduction on record.'),
-      ...(personId(s) === 'maya' ? [link('View Leo Ortiz','contact/leo')] : []),
+    el('aside','', heading('How you met'), introduction(s),
       ...(others.length ? [heading('Other tasks'), ...others.map(t => row(t))] : []))))
 }
 // A keyboard can cover the page without changing its layout viewport.
@@ -1502,7 +1520,7 @@ function render(notice, coverage) {
     origin.focus({preventScroll:true})
     scrollTo(0, saved.y)
     // New messages or a warning can push the action below a stacked conversation.
-    if (saved.person || (page === 'thread' && origin.hash.startsWith('#draft/'))) {
+    if (saved.person || origin.closest('.introduction') || (page === 'thread' && origin.hash.startsWith('#draft/'))) {
       origin.scrollIntoView({ block: 'nearest' })
     }
   } else if (email) {
@@ -1927,6 +1945,7 @@ main.addEventListener('click', event => {
   const expandedDeadlines = [...main.querySelectorAll('.deadline-evidence[open]')].map(d => d.dataset.view)
   const deadline = a.closest('.deadline-evidence')?.dataset.task
   history.replaceState({ ...history.state, activityVisit:source?.visit, person, cleared, deadline, expandedDeadlines,
+    introductionOpen:Boolean(main.querySelector('.introduction details[open]')),
     nextReply:a.matches('.next-reply'),
     index:[...main.querySelectorAll('a')].indexOf(a), hash:a.hash, y:scrollY }, '')
   navigating = true

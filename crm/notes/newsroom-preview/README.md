@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Check an introduction
+
+On either of Maya’s contact pages, open **Meeting note** under **How you met** with Space or Enter. Read the dated synthetic note, then Tab to **View Leo Ortiz**. Go Back to return to the link with the note still open. The note belongs to the contact and stays separate from the email count.
+
+If the introducer’s profile is missing or ambiguous, the note remains readable and the link is unavailable. Without a complete note, the page makes no introduction claim.
+
 ## Reread a long draft
 
 Open Maya’s pilot draft at 390 px wide. Type a paragraph that wraps over several lines and finish with an emoji such as 👩🏽‍💻. Press Shift+Left and narrow the window to 320 px. The whole selected emoji should stay visible at the end of the draft.

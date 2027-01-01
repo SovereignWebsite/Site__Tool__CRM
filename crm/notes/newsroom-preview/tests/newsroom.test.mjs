@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { changedRange, stories, briefingCoverage, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
+import { introductionFor, changedRange, stories, briefingCoverage, queue, revision, contacts, resolveTask, resolveEmail, taskLabel } from '../site/newsroom-model.mjs'
 
 test('one row per confirmed promise, earliest deadline first', () => {
   const captures = [...stories, stories[0]].reverse()
@@ -96,4 +96,26 @@ test('insertion and removal leave one side empty without substituting an adjacen
   const [a,b] = stories[0].messages
   assert.deepEqual(changedRange([b], [a,b]), {before:[], after:[a]})
   assert.deepEqual(changedRange([a,b], [b]), {before:[a], after:[]})
+})
+
+test('both threads cite the same meeting note without adding an email', () => {
+  const first = introductionFor(stories[0], stories)
+  const second = introductionFor(resolveTask(stories, 'maya-agenda'), stories)
+  assert.equal(first.source, second.source)
+  assert.equal(first.introducer.id, 'leo')
+  assert.equal(introductionFor(first.introducer, stories), undefined)
+})
+
+test('incomplete evidence and ambiguous profiles never create a guessed introduction link', () => {
+  const [maya, leo] = stories
+  assert.equal(introductionFor(maya, [maya, maya, leo]), undefined)
+  for (const field of ['date','event','note']) {
+    const copy = { ...maya, introduction:{ ...maya.introduction, [field]:' ' } }
+    assert.equal(introductionFor(copy, [copy, leo]), undefined)
+  }
+  for (const records of [[maya], [maya, leo, leo], [maya, { ...leo, person:'maya' }]]) {
+    const record = introductionFor(maya, records)
+    assert.equal(record.source.note, maya.introduction.note)
+    assert.equal(record.introducer, undefined)
+  }
 })

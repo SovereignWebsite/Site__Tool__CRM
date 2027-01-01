@@ -4,7 +4,10 @@ export const stories = [
     id: 'maya', draft: 'Would Tuesday or Thursday suit the pilot?', name: 'Maya Chen', company: 'Northstar Labs', role: 'COO',
     title: 'Offer two pilot dates', due: '12:00', group: 'mine',
     why: 'You promised two options yesterday. Her board pack closes at noon.',
-    met: 'Leo Ortiz introduced you at Web Summit in November.',
+    introduction: {
+      by: 'leo', date: '12 Nov 2026', event: 'Web Summit',
+      note: 'Leo Ortiz introduced me to Maya Chen after the session. We discussed a pilot.'
+    },
     messages: [['15 Dec, 16:20', 'You', 'I’ll send two possible dates tomorrow.', 'pilot-promise'],
       ['08:42', 'Maya', 'Could you send both options before noon? I’m putting the board pack together.', 'pilot-request']]
   },
@@ -77,6 +80,19 @@ export function contacts(items) {
 export function resolveTask(items, id) {
   const matches = items.filter(item => item.id === id)
   return matches.length === 1 ? matches[0] : undefined
+}
+
+// An introduction belongs to the contact across all their threads.
+// Keep the original note even if the introducer's profile is no longer available.
+export function introductionFor(task, records) {
+  const id = personId(task)
+  const contact = resolveTask(records, id)
+  const source = contact?.introduction
+  if (!source || personId(contact) !== id ||
+      ![source.date, source.event, source.note].every(s => typeof s === 'string' && s.trim())) return
+  const by = source.by && source.by !== id ? resolveTask(records, source.by) : undefined
+  const introducer = by?.name && personId(by) === source.by ? by : undefined
+  return { source, introducer }
 }
 
 // Use the same label throughout the demo, including after a task is completed.

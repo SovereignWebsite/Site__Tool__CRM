@@ -121,6 +121,19 @@ with sync_playwright() as pw:
    assert page.locator('.note a').get_attribute('href')=='#thread/maya-agenda'
   page.evaluate("location.hash='contact/maya'");check()
   assert not page.locator('.contact-next').count() and 'Due 12:00' in page.inner_text('.note')
+  # The introduction comes from a meeting note, outside the email timeline.
+  meeting=page.locator('.introduction details')
+  meeting.locator('summary').press('Space');check()
+  assert '12 Nov 2026' in meeting.inner_text() and 'introduced me to Maya Chen' in meeting.inner_text()
+  assert meeting.evaluate('e=>{const b=e.getBoundingClientRect();return b.top>=0 && b.bottom<=innerHeight}')
+  page.keyboard.press('Tab');check();focus_visible()
+  assert page.evaluate('document.activeElement.hash')=='#contact/leo'
+  page.keyboard.press('Enter');check()
+  assert page.inner_text('h1')=='Leo Ortiz' and 'No introduction on record.' in page.inner_text('aside')
+  page.go_back();check();focus_visible()
+  assert meeting.evaluate('e=>e.open') and page.evaluate('document.activeElement.hash')=='#contact/leo'
+  page.keyboard.press('Shift+Tab');page.keyboard.press('Enter');check()
+  assert not meeting.evaluate('e=>e.open')
   # A dated link at the viewport edge should also reveal its exact quotation.
   first_source=page.locator('.contact-email .email-link').first
   page.locator('.contact-filter input').first.focus()
