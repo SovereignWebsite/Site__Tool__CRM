@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 [Open the local briefing](http://127.0.0.1:8000/newsroom.html). Use made-up text only. Changes last until reload. For the automated walkthrough, run `python3 walkthrough.py` in the same directory with Playwright and Chromium installed. Optionally set CHROMIUM to the executable path.
 
+## Read a contact’s email in context
+
+Open Maya’s contact and Tab from **Only this thread** to the first dated email in **Recent activity**. Even near the bottom of the screen, the thread title, status, email, quotation and note action should be visible together when they fit. The highlighted quotation describes the focused link. Longer messages start just below the link.
+
+Open the workshop email, then go Back and rotate the phone. The same citation should keep focus. Select **Only this thread** on the pilot contact and check that each remaining date still describes its own quotation.
+
 ## Review one person’s completed replies
 
 In People, choose **All people** and open Maya’s pilot thread. Mark it complete and go Back. The workshop reply stays due at 16:00. The pilot appears below it under **Completed replies**, with its own dated email. The **I owe a reply** filter still shows only outstanding work.

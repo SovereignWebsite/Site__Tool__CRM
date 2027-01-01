@@ -121,6 +121,26 @@ with sync_playwright() as pw:
    assert page.locator('.note a').get_attribute('href')=='#thread/maya-agenda'
   page.evaluate("location.hash='contact/maya'");check()
   assert not page.locator('.contact-next').count() and 'Due 12:00' in page.inner_text('.note')
+  # A dated link at the viewport edge should also reveal its exact quotation.
+  first_source=page.locator('.contact-email .email-link').first
+  page.locator('.contact-filter input').first.focus()
+  first_source.evaluate("a=>a.scrollIntoView({block:'end'})")
+  page.keyboard.press('Tab');check()
+  def check_contact_source():
+   focus_visible()
+   assert first_source.evaluate('''a=>{
+     const card=a.closest('article'), box=card.getBoundingClientRect()
+     return document.activeElement===a &&
+       document.getElementById(a.getAttribute('aria-describedby'))===card.querySelector('blockquote') &&
+       (box.height+16>innerHeight || (box.top>=4 && box.bottom<=innerHeight-4))
+   }''')
+  check_contact_source()
+  for w,h in [(568,320),(320,568),(width,height)]:
+   page.set_viewport_size({'width':w,'height':h});check()
+   check_contact_source()
+  follow_source('maya-agenda/email/agenda-request','workshop agenda')
+  check_contact_source()
+  page.keyboard.press('Shift+Tab');check()
   # Narrow the contact history without changing the selected task or losing a citation.
   only=page.get_by_role('checkbox',name='Only this thread',exact=True)
   expect(only).to_have_accessible_description('Offer two pilot dates')
@@ -128,6 +148,8 @@ with sync_playwright() as pw:
   tab_to('.contact-filter input');focus_visible()
   page.keyboard.press('Space');check();focus_visible()
   assert only.is_checked() and page.inner_text('#contact-count')=='2 of 3 emails'
+  assert page.locator('.contact-email .email-link').evaluate_all('''links=>links.every(a=>
+    document.getElementById(a.getAttribute('aria-describedby'))===a.closest('article').querySelector('blockquote'))''')
   assert not page.locator('.contact-email a[href*="agenda"]').count()
   assert page.locator('.note a').get_attribute('href')=='#thread/maya'
   tab_to('.contact-email a[href$="/pilot-promise"]')

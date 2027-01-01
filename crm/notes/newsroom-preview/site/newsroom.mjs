@@ -272,12 +272,24 @@ function readyBriefing() {
   main.append(el('div', 'grid', centre, side))
 }
 // Keep the evidence with its focused citation when the pair fits.
-function revealPeopleSource(link) {
-  const figure = link.closest('.replies figure')
-  if (figure && figure.getBoundingClientRect().height + 16 <= innerHeight) {
-    figure.scrollIntoView({block:'nearest'})
-  } else link.scrollIntoView({block:'nearest'})
+function revealSource(link) {
+  const evidence = link.closest('.replies figure, .contact-email')
+  if (evidence && evidence.getBoundingClientRect().height + 16 <= innerHeight) {
+    evidence.scrollIntoView({block:'nearest'})
+  } else {
+    // A long contact quotation follows the link. Leave room to start reading.
+    link.scrollIntoView({block:evidence?.matches('.contact-email') ? 'start' : 'nearest'})
+  }
 }
+function describeSource(citation, quote, id, label) {
+  quote.id = id
+  citation.setAttribute('aria-label', label)
+  citation.setAttribute('aria-describedby', id)
+  citation.onfocus = () => {
+    if (citation.matches(':focus-visible')) revealSource(citation)
+  }
+}
+
 function replyList(tasks) {
   const list = el('ol', 'replies')
   for (const task of tasks) {
@@ -292,12 +304,8 @@ function replyList(tasks) {
     const citation = emailSource(task)
     if (citation.matches('a')) {
       // A contact can send requests on different threads in the same minute.
-      quote.id = (done ? 'completed-quote-' : 'reply-quote-') + list.childElementCount
-      citation.setAttribute('aria-label', citation.textContent + ' · ' + labelFor(task))
-      citation.setAttribute('aria-describedby', quote.id)
-      citation.onfocus = () => {
-        if (citation.matches(':focus-visible')) revealPeopleSource(citation)
-      }
+      const id = (done ? 'completed-quote-' : 'reply-quote-') + list.childElementCount
+      describeSource(citation, quote, id, citation.textContent + ' · ' + labelFor(task))
     }
     const source = el('figure', '', quote, el('figcaption', '', citation, ' · ' + status))
     const item = el('li', '', title)
@@ -410,7 +418,7 @@ window.addEventListener('resize', () => {
   const changed = peopleWidth !== innerWidth
   peopleWidth = innerWidth
   const current = document.activeElement
-  if (changed && current.matches('.replies .email-link:focus-visible')) revealPeopleSource(current)
+  if (changed && current.matches(':is(.contact-email, .replies) .email-link:focus-visible')) revealSource(current)
   else if (crossed && current.matches('.people-grid :focus-visible')) current.scrollIntoView({block:'nearest'})
 })
 // All targets share one newest-first, append-only history per task.
@@ -755,17 +763,17 @@ function activity(coverage = briefingCoverage(stories)) {
       el('strong', '', 'Open the selected email outside this search'), citation))
   }
 }
-function contactEmail({task, message}, onSaved) {
+function contactEmail({task, message}, onSaved, index = 0) {
   const title = labelFor(task)
   const citation = emailSource(task, message)
   const status = el('b', task.due && !completed.has(task.id) ? 'due' : 'tag', state(task))
+  const quote = el('blockquote', '', '“' + message[2] + '”')
   const item = el('article', 'contact-email', el('h3', '', title),
-    el('div', 'line', status, citation),
-    el('blockquote', '', '“' + message[2] + '”'))
+    el('div', 'line', status, citation), quote)
   // Only a uniquely identified email can own a note. Never substitute the selected task.
   if (citation.matches('a')) {
     const description = citation.textContent + ' · ' + title
-    citation.setAttribute('aria-label', description)
+    describeSource(citation, quote, 'contact-quote-' + index, description)
     item.append(noteButton(task, message[3], { description, onSaved }))
   } else {
     citation.append(' · Private note unavailable')
@@ -814,7 +822,7 @@ function contactHistory(selected, related) {
   function update() {
     const matches = noted.checked ? events.filter(hasNote) : events
     const shown = only.checked ? matches.filter(event => event.task === selected) : matches
-    list.replaceChildren(...shown.map(event => contactEmail(event, offerNotes)))
+    list.replaceChildren(...shown.map((event, index) => contactEmail(event, offerNotes, index)))
     count.textContent = shown.length + ' of ' + events.length + ' emails'
     if (!shown.length && only.checked && matches.length) {
       const scope = noted.checked ? ' with saved notes' : ''
@@ -1415,7 +1423,7 @@ function render(notice, coverage) {
     } else if (entry) {
       entry.focus({preventScroll:true})
       scrollTo(0, saved.y)
-      if (entry.matches('.replies .email-link')) revealPeopleSource(entry)
+      if (entry.matches('.replies .email-link, .contact-email .email-link')) revealSource(entry)
       else entry.scrollIntoView({block:'nearest'})
       const event = entry.closest('.event')
       // A new note status can push the matching quote below the saved scroll position.
