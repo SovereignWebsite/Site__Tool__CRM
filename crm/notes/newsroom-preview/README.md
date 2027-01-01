@@ -538,3 +538,9 @@ The button counts emails, so saving two notes on one email still counts as one m
 Open Maya in **I owe a reply**. Tab through the two deadlines and their email links. Each link’s accessible name includes the commitment, so even two emails from Maya at the same time are distinct. The link description quotes that email.
 
 A blue rule marks the focused quote. When space permits, the quote and citation stay together on screen, including after opening the email and going Back. On shorter screens the link takes priority.
+
+### Check the evidence before deciding to reply
+
+In Threads, open **Why you’re waiting** under Sam’s pricing review. The reason and the dated email show who is reviewing the price. Open **Why check first** under Asha’s agreement to see whether she asked for a reply.
+
+Use Tab and Space to expand each explanation. Tab to its source and press Enter to open the cited email. Go Back to return to that link with both explanations still open. Inspecting the evidence keeps the read markers and reply queue unchanged.

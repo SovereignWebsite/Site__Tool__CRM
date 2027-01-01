@@ -209,18 +209,21 @@ function appendDraftStatus(container, task) {
   if (check) container.append(el('small', 'queue-draft-status due', 'Draft · ' + check))
 }
 
-function deadlineItem(task, showDraftWarning) {
-  const summary = el('summary', '', 'Why it’s due')
-  summary.setAttribute('aria-label', 'Why it’s due · ' + task.name + ' · ' + labelFor(task))
+function threadEvidence(task, question) {
+  const summary = el('summary', '', question)
+  summary.setAttribute('aria-label', question + ' · ' + task.name + ' · ' + labelFor(task))
   const details = el('details', 'deadline-evidence', summary, p(task.why),
     el('figure', '', el('blockquote', '', '“' + latest(task)[2] + '”'),
       el('figcaption', '', emailSource(task))))
   details.dataset.task = task.id
   details.open = history.state?.expandedDeadlines?.includes(task.id) ?? false
+  return details
+}
+function deadlineItem(task, showDraftWarning) {
   const item = el('li', '', row(task))
   if (showDraftWarning) appendDraftWarning(item, task)
   else appendDraftStatus(item.querySelector('.row span:last-of-type'), task)
-  item.append(details)
+  item.append(threadEvidence(task, 'Why it’s due'))
   return item
 }
 
@@ -1022,10 +1025,12 @@ function nextReply() {
 function threadSummary(s) {
   const stamp = 'Latest email · ' + demoDate(latest(s)[0])
   const status = read.has(revision(s)) ? 'Read' : 'Unread'
-  return link(el('div', 'row', badge(s),
+  const thread = link(el('div', 'row', badge(s),
     el('span', '', el('strong', '', s.name), ' · ' + s.company, el('br', ''),
       labelFor(s), el('br', ''), el('small', '', stamp + ' · ' + status))),
     'thread/' + s.id, 'rowlink')
+  const question = s.group === 'waiting' ? 'Why you’re waiting' : 'Why check first'
+  return el('article', '', thread, threadEvidence(s, question))
 }
 
 function appendEditedDrafts(tasks, title, detail) {

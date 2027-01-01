@@ -1314,6 +1314,23 @@ with sync_playwright() as pw:
   assert 'Latest email · 12 Dec, 11:30 · Read' in sam.inner_text()
   assert '16 Dec, 08:56 · Unread' in page.locator('aside a[href="#thread/asha"]').inner_text()
   assert pending.count()==4
+  # Inspect the source without implying that a reply is due.
+  for task,question,reason,email_id,words in [
+    ('sam','Why you’re waiting','reviewing the price','price-review','review the price'),
+    ('asha','Why check first','No explicit request','signed','signed agreement')]:
+   item=page.locator('aside article:has(a[href="#thread/'+task+'"])')
+   item.locator('.rowlink').focus()
+   page.keyboard.press('Tab');check();focus_visible()
+   assert item.locator('summary:focus').inner_text()==question
+   page.keyboard.press('Space');check()
+   assert reason in item.locator('details p').inner_text()
+   assert words in item.locator('blockquote').inner_text()
+   page.keyboard.press('Tab');check();focus_visible()
+   assert item.locator('a.email-link:focus').count()==1
+   follow_source(task+'/email/'+email_id,words)
+   assert pending.count()==4
+  assert page.locator('aside details[open]').count()==2
+  assert '· Read' in sam.inner_text() and '· Unread' in page.locator('aside a[href="#thread/asha"]').inner_text()
   # Check both sides of a promise without changing read or completion state.
   deadlines=page.locator('.thread-queue details')
   assert deadlines.count()==4 and not page.locator('.thread-queue details[open]').count()
