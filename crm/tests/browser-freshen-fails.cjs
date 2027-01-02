@@ -12,7 +12,7 @@
 // By cl-2.crm.qa@dinis, 8 Dec 2026 (Site__Agent__QA 633e7af); the note's wording updated to patch O by cl-2.crm.llm-dev.
 // Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs');
+const { go, settle, waitFor } = require('./lib/go.cjs');
 const { fakeVaultService } = require('./lib/fake-vault-service.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
@@ -86,7 +86,7 @@ const text = async (p, sel) => ((await p.textContent(sel).catch(() => '')) || ''
       };
       await ctx.route(/^https:\/\/dev\.send\.sgraph\.ai\//, fail);
       await P.click('#w-go');
-      await P.waitForFunction(() => /^(Not saved|Saved)/.test((document.querySelector('#w-status')?.textContent || '').trim()), null, { timeout: 30000 }).catch(() => {});
+      await waitFor(P, () => /^(Not saved|Saved)/.test((document.querySelector('#w-status')?.textContent || '').trim()), undefined, { timeout: 30000 }).catch(() => {});
       const status = await text(P, '#w-status');
       await ctx.unroute(/^https:\/\/dev\.send\.sgraph\.ai\//, fail);
       if (variant === 'c') console.log(`${width} c. the request refused: ${first}`);

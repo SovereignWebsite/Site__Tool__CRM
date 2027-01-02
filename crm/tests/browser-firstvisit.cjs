@@ -6,7 +6,7 @@
 //   node crm/tests/browser-firstvisit.cjs [out-folder]   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
+const { go, waitFor } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const path = require('path');
 const fs = require('fs');
 const BASE = 'http://localhost:8765/';
@@ -81,7 +81,7 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
     nfy = await deepText(p, '.next-for-you');
     check(!/Look at the lead board/.test(nfy) && /Read the four rules/.test(nfy), `${width} Next for you: the visited item did not finish: ${nfy.slice(0, 260)}`);
     await p.click('.next-for-you [data-next-act]');
-    await p.waitForFunction(() => location.hash.startsWith('#/company/'), null, { timeout: 5000 }).catch(() => {});
+    await waitFor(p, () => location.hash.startsWith('#/company/'), undefined, { timeout: 5000 }).catch(() => {});
     check(/#\/company\/o03$/.test(p.url()), `${width} Next for you: Decide went to ${p.url()}`);
 
     // Decisions: cards with plain titles, ids turned into words; the challenged slot only when there is one.
@@ -116,7 +116,7 @@ const task = (id, title, done_when) => JSON.stringify({ schema: 'crm.task/1', id
 
     // People with no team, agents or synthetic users: Contacts, straight away (F4, Dinis 15 Dec 2026; was org-task0068's button).
     await go(p, BASE + '#/people');
-    await p.waitForFunction(() => document.querySelector('main h1')?.textContent.trim() === 'Contacts', null, { timeout: 10000 }).catch(() => {});
+    await waitFor(p, () => document.querySelector('main h1')?.textContent.trim() === 'Contacts', undefined, { timeout: 10000 }).catch(() => {});
     check((await p.textContent('main h1')).trim() === 'Contacts' && !/None yet\./.test(await p.textContent('main')), `${width} People: did not show Contacts straight away`);
     await go(p, BASE + '#/contacts');
     // What Contacts is, beside People, in one line (cl-1.crm.design, 21:45 UTC).

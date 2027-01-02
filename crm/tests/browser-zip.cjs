@@ -2,7 +2,7 @@
 // chosen together; then the Paste QR code button with a QR picture on the clipboard.
 //   node crm/tests/browser-zip.cjs <folder with .testcrm-vault, .crm-vault and .sign.pkcs8>   (built site at :8765)
 // By crm.dev.a@AgentiCCells.dinis, 2026-11-25. Apache-2.0.
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const { execFileSync } = require('child_process');
+const { chromium } = require('playwright'); const { waitFor } = require('./lib/go.cjs'); const fs = require('fs'); const path = require('path'); const { execFileSync } = require('child_process');
 if (!process.argv[2] || !require('fs').existsSync(process.argv[2])) { console.log('NOT RUN (local only): needs a folder with test vault keys'); process.exit(2); }
 const S = process.argv[2], T = 'http://localhost:8765/', TMP = fs.mkdtempSync(path.join(S, 'zip-'));
 (async () => {
@@ -21,7 +21,7 @@ const S = process.argv[2], T = 'http://localhost:8765/', TMP = fs.mkdtempSync(pa
   // The Paste button: put the first QR picture on the clipboard, then click.
   const png = fs.readFileSync(path.join(TMP, 'one.png')).toString('base64');
   await p.evaluate(async (b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([u], { type: 'image/png' }) })]); }, png);
-  await p.click('details.add summary'); await p.click('#pasteqr'); await p.waitForFunction(() => document.querySelector('section.added') && /Test CRM added/.test(document.querySelector('section.added h2').textContent), null, { timeout: 120000 }).catch(() => {});
+  await p.click('details.add summary'); await p.click('#pasteqr'); await waitFor(p, () => document.querySelector('section.added') && /Test CRM added/.test(document.querySelector('section.added h2').textContent), undefined, { timeout: 120000 }).catch(() => {});
   console.log('paste:', ((await p.textContent('section.added h2').catch(() => '')) || (await p.textContent('#rc-status'))).trim());
   // A picture pasted into the text box (press and hold, Paste on an iPad) goes through as a picture.
   await p.click('details.add summary').catch(() => {}); await p.evaluate(async (b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -31,7 +31,7 @@ const S = process.argv[2], T = 'http://localhost:8765/', TMP = fs.mkdtempSync(pa
   console.log('paste in the box:', ((await p.textContent('section.added h2').catch(() => '')) || (await p.textContent('#rc-status'))).trim());
   // A zip inside a zip is refused (security.b review 036, M2).
   execFileSync('python3', ['-c', 'import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],"w")\nz.write(sys.argv[2],"inner.zip")\nz.close()', path.join(TMP, 'nested.zip'), path.join(TMP, 'codes.zip')]);
-  await p.setInputFiles('#qrfile', path.join(TMP, 'nested.zip')); await p.waitForFunction(() => /Not opened/.test(document.querySelector('#rc-status')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
+  await p.setInputFiles('#qrfile', path.join(TMP, 'nested.zip')); await waitFor(p, () => /Not opened/.test(document.querySelector('#rc-status')?.textContent || ''), undefined, { timeout: 30000 }).catch(() => {});
   console.log('nested:', (await p.textContent('#rc-status')).trim());
   await p.screenshot({ path: path.join(S, 'shots', 'you-zip.png') }).catch(() => {});
   console.log('errors:', errs); await b.close(); fs.rmSync(TMP, { recursive: true, force: true });

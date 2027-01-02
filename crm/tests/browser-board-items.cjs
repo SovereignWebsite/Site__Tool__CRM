@@ -5,7 +5,7 @@
 //   node crm/tests/browser-board-items.cjs   (built site at http://localhost:8765)
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
+const { go, waitFor } = require('./lib/go.cjs'); // waits for the page asked for, not the previous page's heading
 const path = require('path');
 const fs = require('fs');
 const BASE = 'http://localhost:8765/';
@@ -58,9 +58,9 @@ async function read(b, layout) {
   out.decisionForm = !!(await p.$('#decide'));
   await go(p, BASE + '#/task/org-task0001');
   out.task = ((await p.textContent('main')) || '').replace(/←[^\n]*\n/, '').replace(/\s+/g, ' ').trim();
-  await p.goto(BASE + '#/company/org-dec00001'); await p.waitForFunction(() => location.hash.startsWith('#/decision/'), null, { timeout: 5000 }).catch(() => {});
+  await p.goto(BASE + '#/company/org-dec00001'); await waitFor(p, () => location.hash.startsWith('#/decision/'), undefined, { timeout: 5000 }).catch(() => {});
   out.companyDec = new URL(p.url()).hash;
-  await p.goto(BASE + '#/company/org-task0001'); await p.waitForFunction(() => location.hash.startsWith('#/task/'), null, { timeout: 5000 }).catch(() => {});
+  await p.goto(BASE + '#/company/org-task0001'); await waitFor(p, () => location.hash.startsWith('#/task/'), undefined, { timeout: 5000 }).catch(() => {});
   out.companyTask = new URL(p.url()).hash;
   await go(p, BASE + '#/today');
   out.next = ((await p.textContent('.next-for-you').catch(() => '')) || '').replace(/\s+/g, ' ').trim();

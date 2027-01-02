@@ -7,7 +7,7 @@
 //   node crm/tests/browser-tasks-board.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-2.crm.llm-dev@dinis gen 12, 16 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs');
+const { go, settle, waitFor } = require('./lib/go.cjs');
 const { fakeVaultService } = require('./lib/fake-vault-service.cjs');
 let AxeBuilder; try { ({ AxeBuilder } = require('@axe-core/playwright')); } catch { console.log('NOT RUN: @axe-core/playwright@4.10.1 is not on NODE_PATH'); process.exit(2); }
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
@@ -72,11 +72,11 @@ function setup() {
     check(/#\/tasks\?show=list$/.test(await P.evaluate(() => location.hash)), `${width}: the List tab opens ?show=list`);
     check(await P.locator('.kb-list tbody tr').count() === 4 && /Showing 4 of 5/.test(await P.textContent('#main')), `${width}: the list shows the 4 open tasks of 5`);
     await P.fill('#kb-filter input[name=q]', 'agenda'); await P.click('#kb-filter button[type=submit]');
-    await P.waitForFunction(() => /q=agenda/.test(location.hash), null, { timeout: 5000 }).catch(() => {}); await settle(P, '#kb-filter');
+    await waitFor(P, () => /q=agenda/.test(location.hash), undefined, { timeout: 5000 }).catch(() => {}); await settle(P, '#kb-filter');
     check(await P.locator('.kb-list tbody tr').count() === 1 && await P.locator('.kb-list a[href="#/task/task0002"]').count() === 1, `${width}: a search finds the one task`);
     await go(P, BASE + '#/tasks?show=list'); await settle(P, '#kb-filter');
     await P.selectOption('#kb-filter select[name=stage]', 'done');
-    await P.waitForFunction(() => /stage=done/.test(location.hash), null, { timeout: 5000 }).catch(() => {}); await settle(P, '#kb-filter');
+    await waitFor(P, () => /stage=done/.test(location.hash), undefined, { timeout: 5000 }).catch(() => {}); await settle(P, '#kb-filter');
     check(await P.locator('.kb-list tbody tr').count() === 1 && await P.locator('.kb-list a[href="#/task/task0004"]').count() === 1, `${width}: choosing a stage filters at once`);
     const wideL = await P.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(wideL <= 0, `${width}: the list does not scroll sideways (${wideL} px over)`);

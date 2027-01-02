@@ -5,7 +5,7 @@
 //   node crm/tests/browser-vault-app-link.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-2.crm.llm-dev@dinis gen 11, 15 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs');
+const { go, settle, waitFor } = require('./lib/go.cjs');
 const { fakeVaultService } = require('./lib/fake-vault-service.cjs');
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
 const errors = [];
@@ -38,7 +38,7 @@ function setup() {
     await go(P, BASE + '#/me'); await settle(P, `[data-openv="${vid}"]`);
     await P.click(`[data-openv="${vid}"]`); await P.waitForSelector('#vh-app', { timeout: 30000 });
     check(await P.locator('#vh-app').isVisible(), `${width}: the vault header shows "Open in the vault app"`);
-    await P.click('#vh-app'); await P.waitForFunction(() => window.__opened.length > 0, null, { timeout: 10000 }).catch(() => {});
+    await P.click('#vh-app'); await waitFor(P, () => window.__opened.length > 0, undefined, { timeout: 10000 }).catch(() => {});
     const o = (await P.evaluate(() => window.__opened))[0] || {};
     const u = (() => { try { return new URL(o.url); } catch { return null; } })();
     check(!!u && u.origin === 'https://dev.vault.sgraph.ai' && u.pathname === '/en-gb/' && !u.search, `${width}: opens the vault app's page (${o.url ? o.url.split('#')[0] : 'nothing'})`);

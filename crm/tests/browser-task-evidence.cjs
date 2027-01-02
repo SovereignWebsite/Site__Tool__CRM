@@ -7,7 +7,7 @@
 //   node crm/tests/browser-task-evidence.cjs   (built site at http://localhost:8765, or CRM_BASE)
 // By cl-2.crm.llm-dev@dinis gen 12, 16 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
-const { go, settle } = require('./lib/go.cjs');
+const { go, settle, waitFor } = require('./lib/go.cjs');
 const { fakeVaultService } = require('./lib/fake-vault-service.cjs');
 let AxeBuilder; try { ({ AxeBuilder } = require('@axe-core/playwright')); } catch { console.log('NOT RUN: @axe-core/playwright@4.10.1 is not on NODE_PATH'); process.exit(2); }
 const BASE = process.env.CRM_BASE || 'http://localhost:8765/';
@@ -52,7 +52,7 @@ function setup() {
     const writesBefore = service.log.length;
 
     await go(P, BASE + '#/task/task0001'); await settle(P, '#task-evidence');
-    await P.waitForFunction(() => /shown/.test(document.querySelector('.evidence-status')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
+    await waitFor(P, () => /shown/.test(document.querySelector('.evidence-status')?.textContent || ''), undefined, { timeout: 20000 }).catch(() => {});
     const status = await P.textContent('.evidence-status');
     check(/1 of 2 screenshots shown/.test(status), `${width}: one screenshot shown, one refused (${status})`);
     const img = await P.$eval('#task-evidence img', (i) => ({ alt: i.alt, src: i.src, ok: i.complete && i.naturalWidth === 1 })).catch(() => null);

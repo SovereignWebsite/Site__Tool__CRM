@@ -5,6 +5,7 @@
 //   node crm/scripts/build-site.mjs && NODE_PATH=<folder with @axe-core/playwright@4.10.1>/node_modules:<playwright's node_modules> node crm/tests/browser-debriefs.cjs
 // Made-up people only. By cl-8.crm.llm-dev@dinis gen 1, 10 Dec 2026. Apache-2.0.
 const { chromium } = require('playwright');
+const { waitFor } = require('./lib/go.cjs');
 let AxeBuilder; try { ({ AxeBuilder } = require('@axe-core/playwright')); } catch { console.log('NOT RUN: @axe-core/playwright@4.10.1 is not on NODE_PATH'); process.exit(2); }
 const fs = require('fs'), path = require('path');
 const { spawn } = require('child_process');
@@ -88,7 +89,7 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'confirm buttons (ux A4)', (await p.locator('#w-go').textContent()) === 'Add it' && (await p.locator('#w-cancel').textContent()) === 'Go back and edit');
       check(tag, 'axe, confirm', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.click('#w-go');
-      await p.waitForFunction(() => [...document.querySelectorAll('[data-addhead]')].some((e) => e.textContent.startsWith('You added')), null, { timeout: 10000 }).catch(() => {});
+      await waitFor(p, () => [...document.querySelectorAll('[data-addhead]')].some((e) => e.textContent.startsWith('You added')), undefined, { timeout: 10000 }).catch(() => {});
       const heads = await p.locator('[data-addhead]').allTextContents(), lines = await p.locator('[data-addcheck]').allTextContents();
       check(tag, 'You added, checked', heads.some((h) => h.startsWith('You added')) && lines.some((l) => /signature checks/.test(l)), heads.join(' | ') + ' / ' + lines.join(' | '));
       check(tag, 'the old unsigned addition stays not signed', /Not signed: who added this is not checked\./.test(await p.locator('#main').textContent()));
@@ -106,7 +107,7 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       check(tag, 'ask: confirm buttons (ux Q4)', (await p.locator('#w-go').textContent()) === 'Ask it');
       check(tag, 'axe, ask confirm', (await axeIds(p)).length === 0, (await axeIds(p)).join(', '));
       await p.click('#w-go');
-      await p.waitForFunction(() => [...document.querySelectorAll('[data-addhead][data-kind="ask"]')].some((e) => e.textContent.startsWith('You asked')), null, { timeout: 10000 }).catch(() => {});
+      await waitFor(p, () => [...document.querySelectorAll('[data-addhead][data-kind="ask"]')].some((e) => e.textContent.startsWith('You asked')), undefined, { timeout: 10000 }).catch(() => {});
       const asked = await p.locator('li.research-ask').allTextContents();
       check(tag, 'ask: You asked, checked, waiting', asked.some((t) => t.startsWith('You asked this') && t.includes('ZZ-BROWSER-ASK-4471') && /signature checks/.test(t) && /Waiting for the researcher\./.test(t)), asked.join(' | '));
       check(tag, 'ask: the box is empty after the save', (await p.locator('#ask-what').inputValue()) === '');

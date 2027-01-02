@@ -4,6 +4,7 @@
 // Use: node crm/vault-app/build.mjs && node crm/tests/browser-vault-app.cjs [built index.html] [screenshot dir]
 // By cl-1.crm.vault-app@SovereignWebsite.dinis, 2026-12-01. Apache-2.0.
 const { chromium } = require('playwright');
+const { waitFor } = require('./lib/go.cjs');
 const fs = require('fs');
 const path = require('path');
 
@@ -123,12 +124,12 @@ async function mailFixture() {
       await p.click('main table .link:has-text("conductor.crm")');
       const tab = await p.$eval('.tabs [aria-selected=true]', (b) => b.dataset.tab);
       if (tab !== 'waiting') fails.push(`sg@${width}: the mailbox did not open on Waiting (${tab})`);
-      await p.waitForFunction(() => !/checking/.test(document.querySelector('main details.mail-item .badge:last-child')?.textContent || 'checking'), null, { timeout: 5000 }).catch(() => {});
+      await waitFor(p, () => !/checking/.test(document.querySelector('main details.mail-item .badge:last-child')?.textContent || 'checking'), undefined, { timeout: 5000 }).catch(() => {});
       const waitBadge = await p.$eval('main details.mail-item summary', (s) => s.innerText);
       if (!/unknown key/.test(waitBadge)) fails.push(`sg@${width}: an unknown key is not badged (${waitBadge})`);
       if (!waitBadge.includes('<script>') || await p.evaluate(() => window.__xss)) fails.push(`sg@${width}: HTML in a subject became markup`);
       await p.click('.tabs [data-tab="done"]');
-      await p.waitForFunction(() => /verified|does not match/.test(document.querySelector('main details.mail-item summary')?.innerText || ''), null, { timeout: 5000 }).catch(() => {});
+      await waitFor(p, () => /verified|does not match/.test(document.querySelector('main details.mail-item summary')?.innerText || ''), undefined, { timeout: 5000 }).catch(() => {});
       const doneText = await p.$eval('main details.mail-item summary', (s) => s.innerText);
       if (!/\bverified\b/.test(doneText)) fails.push(`sg@${width}: a good signature is not verified (${doneText})`);
       await p.click('main details.mail-item summary');
@@ -138,7 +139,7 @@ async function mailFixture() {
       const sentText = await p.$eval('main details.mail-item summary', (s) => s.innerText);
       if (!/unsigned/.test(sentText)) fails.push(`sg@${width}: an unsigned message is not badged (${sentText})`);
       await nav('Inbox'); await p.click('main table .link:has-text("dinis.human")'); await p.click('.tabs [data-tab="inbox"]');
-      await p.waitForFunction(() => /verified|does not match/.test(document.querySelector('main details.mail-item summary')?.innerText || ''), null, { timeout: 5000 }).catch(() => {});
+      await waitFor(p, () => /verified|does not match/.test(document.querySelector('main details.mail-item summary')?.innerText || ''), undefined, { timeout: 5000 }).catch(() => {});
       const bad = await p.$eval('main details.mail-item summary', (s) => s.innerText);
       if (!/does not match/.test(bad)) fails.push(`sg@${width}: a tampered message is not flagged (${bad})`);
       await nav('Inbox');
@@ -202,7 +203,7 @@ async function mailFixture() {
       if (!(await text()).includes('6.0 MB')) fails.push(`sg@${width}: the large file's size is not shown`);
       // inbox: newest first, summaries from the JSON and the .eml headers, HTML inert, key codes hidden
       await p.$eval('main details.inbox-item', (e) => e.scrollIntoView());
-      await p.waitForFunction(() => [...document.querySelectorAll('main details.inbox-item summary')].every((s) => /Hello from Pat|Key for you|2026-12-01-x\.json/.test(s.textContent) && /\d{4}-\d\d-\d\d|x\.json/.test(s.textContent)), null, { timeout: 5000 }).catch(() => fails.push(`sg@${width}: inbox summaries not shown`));
+      await waitFor(p, () => [...document.querySelectorAll('main details.inbox-item summary')].every((s) => /Hello from Pat|Key for you|2026-12-01-x\.json/.test(s.textContent) && /\d{4}-\d\d-\d\d|x\.json/.test(s.textContent)), undefined, { timeout: 5000 }).catch(() => fails.push(`sg@${width}: inbox summaries not shown`));
       const order = await p.$$eval('main details.inbox-item summary', (ss) => ss.map((s) => s.textContent));
       if (order.some((t) => /\bnull\b|undefined/.test(t))) fails.push(`sg@${width}: null in an inbox summary`);
       if (!/^2026-12-01 Hello from Pat/.test(order[0] || '')) fails.push(`sg@${width}: inbox not newest first (${order.join(' / ').slice(0, 100)})`);
