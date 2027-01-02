@@ -2,6 +2,8 @@
 
 A small CRM that keeps track of who you are talking to, built on your mail. It runs in your browser and keeps nothing on a server. It is live at https://crm.tool.sovereignweb.site/app/.
 
+[Personal newsroom design guidelines and five mockups](notes/newsroom/README.md)
+
 ## Where to work
 
 - **Read the policy first.** The site's Agent Behaviour Policy (ABP) is `site/policy/abp.json` (plain English at https://crm.tool.sovereignweb.site/policy/); read it before any change. The keeper may change `site/**`, `docs/**`, `README.md` and `crm/**`. Changes to `site/policy/**`, `.github/**`, `site/CNAME` and `CLAUDE.md` need Dinis's yes, quoted in the commit. Helpers change `crm/**` only, on `work/crm.<role>` or as patches, merged only by the keeper. List `git log origin/dev..HEAD` before every push, and never share a checkout with another worker. More in [handover/restart.md](handover/restart.md).
