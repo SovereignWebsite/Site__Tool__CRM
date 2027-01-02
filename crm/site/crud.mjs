@@ -3,6 +3,7 @@
 // will be written" panel, so every change is seen before it is written, and a member with no access token is told the
 // vault is read-only there. Delete is a tombstone: the record stays in the vault, marked deleted, and its page offers
 // Restore. Every change keeps who and when in the record's history. By cl-8.crm.vault-share@dinis, 4 Dec 2026.
+import { deadline, invalidDeadline } from './tasks-board.mjs';
 import { TASK_STAGES, INITIATIVE_STAGES, parseHttpsRef } from './crm.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -50,12 +51,15 @@ export function linksSection(rec) {
 }
 // The task page's Edit and Delete, for a task in the vault (not a board item).
 export function taskEditSection(v, t) {
+  const invalid = invalidDeadline(t.next_step_due);
+  const stored = typeof t.next_step_due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.next_step_due) ? t.next_step_due : '';
   const inis = (v.initiatives || []).map((i) => ({ id: i.id, name: i.title }));
   return `<details class="add" id="t-edit-box"><summary>Edit this task</summary><form id="t-edit" data-task="${esc(t.id)}" class="open" autocomplete="off">
     <label>Title <input id="te-title" required maxlength="160" value="${esc(t.title)}"></label>
     <label>Stage <select id="te-stage">${opts(TASK_STAGES, t.stage)}</select></label>
     <label>Booked for <span class="muted">(optional)</span> <input id="te-booked" type="date" value="${esc(dayOnly(t.scheduled_for))}"></label>
-    <label>Due <span class="muted">(optional)</span> <input id="te-due" type="date" value="${esc(dayOnly(t.next_step_due))}"></label>
+    <label>Due <span class="muted">(optional)</span> <input id="te-due" type="date" max="9999-12-31" value="${deadline(t.next_step_due) || ''}"${invalid ? ' aria-describedby="te-due-note"' : ''}></label>
+    ${invalid ? `<p id="te-due-note"><strong class="warn">Check due date.</strong> ${stored ? esc(stored) + ' is not a calendar date.' : 'The stored date is invalid.'} Leave Due blank to keep the stored value or choose a new date.</p>` : ''}
     <label>Initiative <select id="te-ini"><option value="">None</option>${opts(inis, t.initiative || '')}</select></label>
     ${ticks(v, 'te-tag', t.tagged || [])}
     ${linksField('te-links', t.refs)}

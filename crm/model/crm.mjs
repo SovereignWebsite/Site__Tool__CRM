@@ -2607,7 +2607,15 @@ export function editTaskFiles(v, id, patch, { by, by_id = '', at }) {
   const [f] = taskFile(v, { ...t, ...p, title: p.title != null ? String(p.title).trim() : t.title, at: w.at, by: w.by, by_id: w.by_id });
   const rest = fields.filter((k) => k !== 'stage'); // a stage change already has its own history line
   const rec = rest.length ? { ...f.record, history: [...f.record.history, line('task', f.record, { ...w, change: 'edit', fields: rest })] } : f.record;
-  return [fileOf(f.path, rec)];
+  // Keep portable fields (including evidence) outside this edit. taskFile validates
+  // and normalises the changes, omitting optional fields that were cleared.
+  const out = { ...t, updated_at: rec.updated_at, history: rec.history };
+  for (const k of fields) {
+    if (rec[k] === undefined) delete out[k];
+    else out[k] = rec[k];
+  }
+  if (fields.includes('stage') && rec.stage !== 'waiting') delete out.waiting_on;
+  return [fileOf(f.path, out)];
 }
 // Edit an initiative's title, about line or tags (its stage has its own form).
 export function editInitiativeFiles(v, id, patch, { by, by_id = '', at }) {

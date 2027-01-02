@@ -469,12 +469,14 @@ function taskPage(id) {
   const t = allTasks().find((x) => x.id === id), back = trailBack();
   if (!t) { const g = V ? goneRecord(V, 'task', id) : null; return g ? CRUD.gonePage('task', g, { canEdit: canEdit(), back }) : `<p>No such task. <a href="#/today">Back to Today</a></p>`; }
   const d = decisionFor(V, id);
+  const due = KB.invalidDeadline(t.next_step_due) ? '<strong class="warn">Check due date</strong>' :
+    t.next_step_due ? esc(shortDay(t.next_step_due)) : '';
   // Comments and Take this task need the task's own record; a board item (org-task...) shows neither, in either layout, so
   // its page reads the same before and after the move to board/ (board-items.mjs).
   const ini = t.initiative ? (V.initiatives || []).find((i) => i.id === t.initiative) : null, own = (V.tasks || []).some((x) => x.id === id) && !BI.isBoardTaskId(id);
   return `<p><a href="${esc(back.h)}">← ${esc(back.t)}</a></p>
   <h1>${esc(t.title || id)}</h1>
-  <dl class="facts"><dt>Stage</dt><dd>${esc(taskStage(t.stage))}${t.waiting_on ? `: on ${esc(t.waiting_on)}` : ''}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')} ${FU.takenLine(t)}</dd>${t.next_step ? `<dt>Next</dt><dd>${esc(t.next_step)}${t.next_step_due ? ` <span class="small muted">(due ${esc(shortDay(t.next_step_due))})</span>` : ''}</dd>` : ''}${ini ? `<dt>Initiative</dt><dd><a href="#/initiative/${esc(ini.id)}">${esc(ini.title)}</a></dd>` : ''}</dl>
+  <dl class="facts"><dt>Stage</dt><dd>${esc(taskStage(t.stage))}${t.waiting_on ? `: on ${esc(t.waiting_on)}` : ''}</dd><dt>Owner</dt><dd>${esc(t.owner || '–')} ${FU.takenLine(t)}</dd>${t.next_step ? `<dt>Next</dt><dd>${esc(t.next_step)}</dd>` : ''}${due ? `<dt>Due</dt><dd>${due}</dd>` : ''}${ini ? `<dt>Initiative</dt><dd><a href="#/initiative/${esc(ini.id)}">${esc(ini.title)}</a></dd>` : ''}</dl>
   ${own ? FU.claimPanel(V, t, myPersonId(), { canEdit: canEdit() }) : ''}
   ${d ? `<p><a class="button" href="#/decision/${esc(id)}">${d.answer ? 'See the decision' : 'Answer its decision'}</a></p>` : ''}
   ${CRUD.linksSection(t)}
@@ -1534,11 +1536,14 @@ function initiativePageCrud(id) {
 }
 const readerWho = () => ({ pid: myPersonId() || '', name: me(), owner: MODE === 'vault' && OWNS === 'owner' }); // owner: by owner_fp only
 function wireCrud() {
-  const prep = (el, title, make, what) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const w = el?.querySelector?.('.warn') || $('#form-error'); if (w) w.textContent = e.message; else alert(e.message); return; } ask(title, () => files, CRUD.changeSummary(V, files, what)); };
+  const prep = (el, title, make, what) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const w = el?.querySelector?.('#form-error') || el?.querySelector?.('.warn') || $('#form-error'); if (w) w.textContent = e.message; else alert(e.message); return; } ask(title, () => files, CRUD.changeSummary(V, files, what)); };
   const ticked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value);
   const w = () => ({ by: me(), by_id: myPersonId() || '', at: nowIso() });
   $('#t-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
-    prep(f, 'Change this task?', () => editTaskFiles(V, f.dataset.task, { title: $('#te-title').value, stage: $('#te-stage').value, scheduled_for: $('#te-booked').value, next_step_due: $('#te-due').value, initiative: $('#te-ini').value, tagged: ticked('te-tag'), links: $('#te-links').value }, w()), 'edit'); });
+    // A blank date input can represent an invalid stored day. An unchanged
+    // booking can also contain a time that its date control cannot show.
+    const changedDay = (input) => input.value === input.defaultValue ? undefined : input.value;
+    prep(f, 'Change this task?', () => editTaskFiles(V, f.dataset.task, { title: $('#te-title').value, stage: $('#te-stage').value, scheduled_for: changedDay($('#te-booked')), next_step_due: changedDay($('#te-due')), initiative: $('#te-ini').value, tagged: ticked('te-tag'), links: $('#te-links').value }, w()), 'edit'); });
   $('#i-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
     prep(f, 'Change this initiative?', () => editInitiativeFiles(V, f.dataset.ini, { title: $('#ie-title').value, about: $('#ie-about').value, tagged: ticked('ie-tag'), links: $('#ie-links').value }, w()), 'edit'); });
   $('#i-task')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;

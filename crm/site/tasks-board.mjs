@@ -11,10 +11,13 @@ const FOLDED = new Set(['done', 'parked']);
 const newest = (a, b) => String(b.updated_at || b.created_at || '').localeCompare(String(a.updated_at || a.created_at || ''));
 // Match the vault viewer's calendar rule before sorting or formatting. Date.parse
 // alone rolls 29 February into March in a non-leap year.
-function deadline(day) {
+export function deadline(day) {
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day.startsWith('0000')) return null;
   const date = new Date(day);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? day : null;
+}
+export function invalidDeadline(day) {
+  return day != null && day !== '' && !deadline(day);
 }
 function dueFirst(a, b) {
   const left = deadline(a.next_step_due), right = deadline(b.next_step_due);
@@ -36,7 +39,7 @@ export function columns(tasks, stages, { all = false } = {}) {
 export function card(t, stages, { esc, shortDay = (d) => d, today = '', movable = false }) {
   const day = deadline(t.next_step_due);
   const overdue = day && today && day < today && !FOLDED.has(t.stage);
-  const invalid = !day && t.next_step_due != null && t.next_step_due !== '';
+  const invalid = invalidDeadline(t.next_step_due);
   const due = invalid ? '<strong class="kb-due warn">Check due date</strong>' :
     day ? `<span class="kb-due${overdue ? ' kb-overdue' : ''}">${overdue ? 'Overdue · ' : 'Due '}${esc(shortDay(day))}</span>` : '';
   const step = t.next_step ? 'Next: ' + esc(t.next_step) : '';
