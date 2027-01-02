@@ -35,10 +35,11 @@ function mockVault(opts) {
   };
   window.__llm = { calls: [], writes: 0 };
   const script = opts.script.slice();
+  const hold = opts.hold && new Promise((resolve) => { window.__llm.release = resolve; });
   const llm = {
     available: async () => ({ ok: true, model: 'anthropic/claude-sonnet-5.5', remaining: { calls: null, cost: 0.99 } }),
     models: async () => [{ id: 'anthropic/claude-sonnet-5.5' }],
-    chat: async (req) => { window.__llm.calls.push(JSON.parse(JSON.stringify(req))); const c = script.shift() || '{"answer":"(script ran out)"}'; return { content: c, model: 'anthropic/claude-sonnet-5.5', usage: { prompt_tokens: 500, completion_tokens: 30 }, cost: { value: 0.0013, source: 'stream usage.cost', estimated: true }, id: 'gen-mock' }; },
+    chat: async (req) => { window.__llm.calls.push(JSON.parse(JSON.stringify(req))); if (hold) await hold; const c = script.shift() || '{"answer":"(script ran out)"}'; return { content: c, model: 'anthropic/claude-sonnet-5.5', usage: { prompt_tokens: 500, completion_tokens: 30 }, cost: { value: 0.0013, source: 'stream usage.cost', estimated: true }, id: 'gen-mock' }; },
     usage: async () => ({ calls: window.__llm.calls.length, cost: 0.0013 * window.__llm.calls.length, remaining: { cost: 0.99 } }),
   };
   window.sg = { vfs: { list, readText: async (p) => { p = p.replace(/^\/+/, ''); if (!(p in files)) throw new Error('ENOENT'); return files[p]; }, write: async () => { window.__llm.writes++; } }, app: { writable: false }, ui: { preview: async () => ({ ok: true }) }, llm };
@@ -63,7 +64,10 @@ function mockVault(opts) {
     await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent)); // S12's head line (was "Ready.")
     check(tag, 'the agent is offered, not ticked', await p.$eval('.ask-agent', (x) => !x.hidden) && !(await p.$eval('#ask-agent', (x) => x.checked)));
     check(tag, '"Say hello" is offered, and nothing is sent before it is pressed', await p.$eval('#ask-hello', (x) => !x.hidden) && (await p.evaluate(() => window.__llm.calls.length)) === 0);
-    await p.click('#ask-hello');
+    check(tag, 'the send notice names both actions', (await p.textContent('#ask-status')).includes('press Ask or Say hello'));
+    check(tag, 'the greeting has a full touch target', (await p.locator('#ask-hello').boundingBox()).height >= 44);
+    await p.fill('#ask-q', 'Keep this draft');
+    await p.locator('#ask-hello').press('Enter');
     await p.waitForFunction(() => /Written by a model with tools/.test(document.querySelector('.ask-agent-turn .ask-label')?.textContent || ''));
     const steps = await p.$$eval('.ask-agent-turn .ask-steps li', (x) => x.map((e) => e.textContent));
     check(tag, 'every step is shown: model, tool, model, tool, model', steps.length === 5 && /^Tool crm_summary: to see what is here/.test(steps[1]) && /^Tool board/.test(steps[3]));
@@ -73,7 +77,13 @@ function mockVault(opts) {
     const calls = await p.evaluate(() => window.__llm.calls);
     const all = JSON.stringify(calls);
     check(tag, 'the model got the tool protocol and the board, and no key code', /Reply with exactly one JSON object/.test(calls[0].messages[0].content) && all.includes('Example Analytics (mock): New') && !all.includes('AAAAAAAAAA') && all.includes('[hidden]'));
-    check(tag, 'the greeting is marked as asked by the panel', /asked by the panel/.test(await p.textContent('.ask-agent-turn .ask-q')));
+    check(tag, 'the notice drops the one-time action after use', !(await p.textContent('#ask-status')).includes('Say hello'));
+    check(tag, 'the greeting credits the choice', (await p.textContent('.ask-agent-turn .ask-q')) === 'You chose “Say hello”');
+    check(tag, 'focus follows the enabled lookup option', await p.$eval('#ask-agent', (x) => x.checked && x === document.activeElement));
+    check(tag, 'the draft stays in the box and out of the greeting', (await p.inputValue('#ask-q')) === 'Keep this draft' && !all.includes('Keep this draft'));
+    await p.keyboard.press('Escape');
+    check(tag, 'Escape closes Ask and returns focus', await p.isHidden('#ask') && await p.$eval('#ask-toggle', (x) => x === document.activeElement));
+    if (await p.isHidden('#ask')) await p.locator('#ask-toggle').press('Enter');
     check(tag, '"Say hello" is not offered twice', await p.$eval('#ask-hello', (x) => x.hidden));
     await p.click('.ask-replay-btn');
     for (let i = 0; i < 12; i++) { const d = await p.$eval('.ask-replay-next', (x) => x.disabled); if (d) break; await p.click('.ask-replay-next'); }
@@ -101,10 +111,56 @@ function mockVault(opts) {
     if (shots) await p.screenshot({ path: path.join(shots, `vault-app-agent-${tag}.png`), fullPage: false });
     await p.close();
   }
+  // Either entry point can have a request in flight when the person reopens the drawer.
+  for (const first of ['ask-hello', 'ask-go']) {
+    const p = await open(390, { confidential: false, hold: true, script: ['{"answer":"Ready"}'] });
+    await p.locator('#ask-toggle').press('Enter');
+    await p.locator('#ask-hello').waitFor();
+    await p.fill('#ask-q', 'First question');
+    await p.locator('#' + first).press('Enter');
+    await p.waitForFunction(() => window.__llm.calls.length === 1);
+    await p.keyboard.press('Escape');
+    await p.locator('#ask-toggle').press('Enter');
+    await p.fill('#ask-q', 'Next question');
+    check(first, 'reopening keeps both sends disabled and Stop available',
+      await p.isDisabled('#ask-go') && await p.isDisabled('#ask-hello') && await p.isVisible('#ask-stop'));
+    check(first, 'no result shortcut while waiting', await p.isHidden('#ask-latest'));
+    check(first, 'waiting is explained beside the draft', (await p.innerText('.ask-form')).includes('Waiting for a reply'));
+    await p.keyboard.press('Enter');
+    await p.locator('.ask-form').evaluate((form) => form.requestSubmit());
+    if (first === 'ask-go') {
+      await p.locator('#ask-stop').press('Enter');
+      check(first, 'Stop returns focus to the draft', await p.$eval('#ask-q', q => document.activeElement === q));
+      await p.keyboard.press('Escape');
+      await p.locator('#ask-toggle').press('Enter');
+      const message = await p.innerText('.ask-form');
+      check(first, 'reopening preserves the stop request while sending is locked',
+        message.includes('Stop requested') && !message.includes('Waiting for a reply') && await p.isDisabled('#ask-go'));
+      await p.keyboard.press('Enter');
+    }
+    await p.locator('#ask-stop').focus();
+    await p.evaluate(() => window.__llm.release());
+    await p.waitForSelector('#ask-stop', { state: 'hidden' });
+    check(first, 'the stop notice clears after settlement', !(await p.innerText('.ask-form')).includes('Stop requested'));
+    check(first, 'one request, next draft intact', (await p.evaluate(() => window.__llm.calls.length)) === 1 && (await p.inputValue('#ask-q')) === 'Next question');
+    check(first, 'focus returns from Stop and sending resumes', await p.$eval('#ask-q', (q) => document.activeElement === q) && await p.isEnabled('#ask-go'));
+    await p.keyboard.press('Tab'); // Ask
+    await p.keyboard.press('Tab'); // Go to latest result
+    check(first, 'the result shortcut follows Ask and has a full touch target', await p.$eval('#ask-latest', (x) => x === document.activeElement && x.getBoundingClientRect().height >= 44));
+    await p.keyboard.press('Enter');
+    check(first, 'focus moves to the result without sending the draft', await p.evaluate(() =>
+      document.activeElement === document.querySelector('.ask-answers > li:last-child .ask-text') &&
+      document.querySelector('#ask-q').value === 'Next question' && window.__llm.calls.length === 1));
+    check(first, 'only an unused greeting is offered again', (await p.isVisible('#ask-hello')) === (first === 'ask-go') && await p.isEnabled('#ask-hello'));
+    await p.keyboard.press('Escape');
+    check(first, 'Escape still closes Ask', await p.isHidden('#ask'));
+    await p.close();
+  }
   {
     const p = await open(1200, { confidential: true, script: ['{"answer":"never"}'] });
     await p.click('#ask-toggle'); await p.waitForSelector('#ask:not([hidden])');
     await p.waitForFunction(() => /Nothing is sent until you press Ask/.test(document.querySelector('#ask-status').textContent)); // S12's head line (was "Ready.")
+    check('confidential', 'no greeting in the send notice', !(await p.textContent('#ask-status')).includes('Say hello'));
     check('confidential', 'no "Say hello", Ask off, nothing sent', await p.$eval('#ask-hello', (x) => x.hidden) && await p.$eval('#ask-go', (x) => x.disabled) && (await p.evaluate(() => window.__llm.calls.length)) === 0);
     await p.close();
   }
