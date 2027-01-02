@@ -95,6 +95,22 @@ window.sg = {
         await p.goto(source);
         await p.waitForSelector('#task-status');
         if (kase === 'delayed') await p.evaluate(() => { window.pause = new Promise((r) => { window.release = r; }); });
+        if (kase === 'recover') {
+          await press('nav button[data-view=files]');
+          await toggle();
+          await p.fill('#ask-q', 'Keep this question');
+          await p.keyboard.press('Shift+Tab');
+          check(await p.evaluate(() => document.activeElement.id === 'ask-task-link'), 'the pause notice offers a way to task status');
+          await p.keyboard.press('Enter');
+          check(await p.evaluate(() => {
+            const button = document.querySelector('.task-head button');
+            if (!button || document.activeElement !== button || !document.querySelector('#ask').hidden) return false;
+            const box = button.getBoundingClientRect();
+            return box.top >= document.querySelector('nav').getBoundingClientRect().bottom && box.bottom <= innerHeight;
+          }), 'the shortcut closes Ask and focuses Refresh tasks below the menu');
+          await toggle();
+          check(await p.inputValue('#ask-q') === 'Keep this question', 'the unsent question survives the trip');
+        }
         await ask(kase === 'delayed');
         if (kase === 'held' || kase === 'interrupted') await p.evaluate(() => { window.gate = new Promise((r) => { window.resume = r; }); });
         await refresh(kase === 'interrupted' ? 'held' : (kase === 'delayed' || kase === 'recover') ? 'changed' : kase);
@@ -132,7 +148,13 @@ window.sg = {
           await p.keyboard.press('Enter');
           check((await p.evaluate(() => document.activeElement.id)) === 'ask-q', 'Enter on the button opens Ask at the question');
           check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#ask').scrollWidth <= document.querySelector('#ask').clientWidth), 'no sideways scroll');
-          if (kase === 'held') await p.evaluate(() => window.resume());
+          if (kase === 'held') {
+            await p.keyboard.press('Shift+Tab');
+            await p.evaluate(() => window.resume());
+            await p.locator('.task-head button:enabled').waitFor();
+            check(await p.evaluate(() => document.activeElement.id === 'ask-q' && document.querySelector('#ask-task-state').hidden),
+              'focus returns to the question when the shortcut disappears');
+          }
           await refresh('changed');
           await ask();
           check(!(await p.isVisible('#ask-task-state')), 'the notice goes after a good read');
