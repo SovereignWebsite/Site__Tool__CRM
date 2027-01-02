@@ -607,7 +607,7 @@ function personWriteBox(id) {
     <label>Text <textarea id="e-text" rows="6" required></textarea></label>
     <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span>
     <p class="muted small">It goes to the Outbox, to be signed off and added to your Gmail drafts with the Gmail tool; you send it from Gmail. Nothing is sent from here.</p></form></details>
-  <p class="small"><a href="${esc(FV.EMAIL_SITE)}/app/draft/#to=${encodeURIComponent(p.emails[0])}" target="_blank" rel="noopener noreferrer" id="write-in-mail">Or write a Gmail draft in Sovereign Mail ↗</a> <span class="muted">(your Gmail, in a new tab; it saves a draft, and you send it from Gmail yourself)</span></p>`;
+  <p class="small"><a href="${esc(FV.MAILBOX_URL)}" target="_blank" rel="noopener noreferrer" id="write-in-mail">Or open your Gmail in Sovereign Mail ↗</a> <span class="muted">(in a new tab; press New message there and copy the address: ${esc(p.emails[0])}. You send it yourself, and the CRM does not know of it)</span></p>`;
 }
 function writeEmailForm(c) {
   if (!canEdit() || !c.contacts.length) return '';

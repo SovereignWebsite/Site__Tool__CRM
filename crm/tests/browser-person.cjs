@@ -99,9 +99,9 @@ const axeIds = async (page) => (await new AxeBuilder({ page }).include('#main').
       await go(p, `${ORIGIN}/#/person/p02`);
       check(tag, 'E1: no basis, no form, and it says where to record one', await p.locator('#write-email').count() === 0 && /No basis for email is recorded for them yet/.test(await p.locator('#main').textContent()));
       await go(p, `${ORIGIN}/#/person/p01`);
-      // E: beside the form, a Gmail draft in Sovereign Mail (its own site, new tab, no opener or referrer), To after '#' only.
+      // E: beside the form, the mailbox of Sovereign Mail (its own site, new tab, no opener or referrer), no address in the link.
       const wm = await p.$eval('#write-in-mail', (x) => ({ href: x.getAttribute('href'), target: x.target, rel: x.rel })).catch(() => null);
-      check(tag, 'E: Write to them offers a Gmail draft in Sovereign Mail with To after #', !!wm && /^https:\/\/gmail\.google\.tool\.sovereignweb\.site\/app\/draft\/#to=[^?#]+(@|%40)[^?#]+$/.test(wm.href) && wm.target === '_blank' && wm.rel === 'noopener noreferrer', JSON.stringify(wm));
+      check(tag, 'E: Write to them links to the mailbox of Sovereign Mail, with nothing about the person in the link', !!wm && wm.href === 'https://gmail.google.tool.sovereignweb.site/app/mailbox/' && wm.target === '_blank' && wm.rel === 'noopener noreferrer', JSON.stringify(wm));
       await p.click('text=Write to them'); await p.fill('#e-subject', 'Made-up subject'); await p.fill('#e-text', 'Made-up text.');
       await p.click('#write-email button[type=submit]'); await p.waitForSelector('#pending', { timeout: 5000 }).catch(() => {});
       const pend = (await p.locator('#pending').textContent().catch(() => '')) || '';

@@ -166,7 +166,12 @@ export const icon = (id) => `<svg class="i" aria-hidden="true" focusable="false"
 // E (Dinis Cruz, 16 Dec 2026: "use the existing Gmail tool site for the email pages"): Email, Sovereign Mail's own site, in
 // a new tab, never an iframe or script of it here; in More, after the pages. A fixed address, nothing from a vault.
 export const EMAIL_SITE = 'https://gmail.google.tool.sovereignweb.site';
-export const emailLink = () => `<a href="${EMAIL_SITE}/app/mailbox/" target="_blank" rel="noopener noreferrer" class="nav-out">${icon('outbox')}<span class="lbl">Email (Inbox, Drafts, Received) ↗</span></a>`;
+// The only pages of the mail tool the CRM links to (Issues__CRM 2: a link went to /app/draft/, which never existed). A new
+// one is added here after it answers live; crm/tests/mail-pages.test.mjs holds every link to this list, and
+// crm/tools/check-mail-pages.mjs asks each one live when a change lands. Never a person's address in a link, not after '#' either.
+export const MAIL_PAGES = ['/', '/app/mailbox/', '/designs/onboarding/'];
+export const MAILBOX_URL = `${EMAIL_SITE}/app/mailbox/`;
+export const emailLink = () => `<a href="${MAILBOX_URL}" target="_blank" rel="noopener noreferrer" class="nav-out">${icon('outbox')}<span class="lbl">Email (Inbox, Drafts, Received) ↗</span></a>`;
 export function menuHtml(menu, { hrefs, esc, current = null, email = false }) {
   // Icon navigation (cl-2.crm.designer, Dinis Cruz ~02:07 UTC 8 Dec 2026: "start using the little icons ... so you have more
   // space"): each link carries its icon from the sprite in index.html and its title as text in span.lbl, so the name is
