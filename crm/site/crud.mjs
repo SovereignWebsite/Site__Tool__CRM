@@ -14,9 +14,33 @@ function people(v) {
   const team = (v.people || []).filter((p) => p.type === 'team' || p.type === 'agent');
   return [...(team.length ? team : v.people || [])].sort((a, b) => String(a.name).localeCompare(String(b.name)));
 }
+// Apply only deliberate checkbox changes. A member already tagged can be
+// outside the team picker. An untouched form must not submit a replacement list.
+export function tagDelta(original, boxes) {
+  const changes = Array.from(boxes).filter((box) => box.checked !== box.defaultChecked);
+  if (!changes.length) return undefined;
+  const tags = new Set(original);
+  for (const box of changes) {
+    if (box.checked) tags.add(box.value);
+    else tags.delete(box.value);
+  }
+  return [...tags];
+}
+function splitTags(list, chosen) {
+  const listed = new Set(list.map((p) => p.id));
+  const visible = chosen.filter((id) => listed.has(id));
+  return { visible, kept: chosen.length - visible.length };
+}
+function keptTags(n) {
+  return n === 1 ? '1 tag outside this list will stay.' : `${n} tags outside this list will stay.`;
+}
 function ticks(v, name, chosen = []) {
   const list = people(v);
-  return `<fieldset class="ticks" data-ticks="${name}"><legend>Tagged</legend>${list.map((p) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(p.id)}"${chosen.includes(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('') || '<span class="muted small">Nobody to list yet.</span>'}</fieldset>`;
+  const { kept } = splitTags(list, chosen);
+  const note = kept ? `<p class="small muted" id="${name}-note">${keptTags(kept)}</p>` : '';
+  const description = kept ? ` aria-describedby="${name}-note"` : '';
+  const boxes = list.map((p) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(p.id)}"${chosen.includes(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('');
+  return `<fieldset class="ticks" data-ticks="${name}"${description}><legend>Tagged</legend>${note}${boxes || '<span class="muted small">Nobody to list yet.</span>'}</fieldset>`;
 }
 const opts = (list, sel) => list.map((s) => `<option value="${esc(s.id)}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
 const dayOnly = (x) => (/^\d{4}-\d{2}-\d{2}/.test(String(x || '')) ? String(x).slice(0, 10) : '');
@@ -63,7 +87,7 @@ export function taskEditSection(v, t) {
     <label>Initiative <select id="te-ini"><option value="">None</option>${opts(inis, t.initiative || '')}</select></label>
     ${ticks(v, 'te-tag', t.tagged || [])}
     ${linksField('te-links', t.refs)}
-    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>
+    <button type="submit">Show what will be written</button> <span id="form-error" role="status" class="warn"></span></form></details>
   ${deleteBox('task', t.id)}`;
 }
 // The initiative page's Edit, Add a task and Delete.
@@ -74,7 +98,7 @@ export function initiativeEditSection(v, i, { me = '' } = {}) {
     <label class="wide">About <input id="ie-about" maxlength="200" value="${esc(i.about || '')}" placeholder="one line: what it is for"></label>
     ${ticks(v, 'ie-tag', i.tagged || [])}
     ${linksField('ie-links', i.refs)}
-    <button type="submit">Show what will be written</button> <span id="form-error" class="warn"></span></form></details>
+    <button type="submit">Show what will be written</button> <span id="form-error" role="status" class="warn"></span></form></details>
   <details class="add" id="i-task-box"><summary>Add a task to it</summary><form id="i-task" data-ini="${esc(i.id)}" class="open" autocomplete="off">
     <label>Title <input id="it-title" required maxlength="160"></label>
     <label>Owner <input id="it-owner" value="${esc(me)}" required maxlength="80"></label>
@@ -109,6 +133,15 @@ export function changeSummary(v, files, what) {
   const fields = h?.fields?.length ? ` (${h.fields.map((f) => FIELD[f] || f).join(', ')})` : '';
   const line = { new: 'A new task', edit: `Edited${fields}`, delete: 'Deleted, kept in the vault: it can be restored', restore: 'Restored', claim: `Written by ${personName(v, r.by_id)}, as the vault's owner says` }[what] || what;
   const name = r.schema === 'crm.comment/1' ? `${{ blocker: 'Blocker', call: 'Call request', challenge: 'Challenge', resolved: 'Resolution' }[r.kind] || 'Comment'} by ${r.by}` : r.title || r.id;
-  return `<p><strong>${esc(name)}</strong>: ${esc(line)}.</p>${(r.tagged || []).length && what !== 'delete' ? `<p class="small muted">Tagged: ${esc(r.tagged.map((p) => personName(v, p)).join(', '))}</p>` : ''}`;
+  const tags = r.tagged || [];
+  const picker = what === 'edit' && (r.schema === 'crm.task/1' || r.schema === 'crm.initiative/1');
+  const { visible, kept } = picker ? splitTags(people(v), tags) : { visible: tags, kept: 0 };
+  const names = visible.map((id) => personName(v, id)).join(', ');
+  const summary = [
+    names ? `Tagged: ${names}` : '',
+    kept ? keptTags(kept) : '',
+    picker && !tags.length && h?.fields?.includes('tagged') ? 'All tags will be removed.' : '',
+  ].filter(Boolean).join(' ');
+  return `<p><strong>${esc(name)}</strong>: ${esc(line)}.</p>${summary && what !== 'delete' ? `<p class="small muted">${esc(summary)}</p>` : ''}`;
 }
 export const STAGE_NAMES = { task: TASK_STAGES, initiative: INITIATIVE_STAGES };

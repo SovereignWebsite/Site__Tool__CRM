@@ -1536,16 +1536,22 @@ function initiativePageCrud(id) {
 }
 const readerWho = () => ({ pid: myPersonId() || '', name: me(), owner: MODE === 'vault' && OWNS === 'owner' }); // owner: by owner_fp only
 function wireCrud() {
+  // A previous "nothing changed" message is stale as soon as the reader edits.
+  for (const form of document.querySelectorAll('#t-edit, #i-edit')) {
+    const status = form.querySelector('#form-error');
+    if (status) form.addEventListener('input', () => { status.textContent = ''; });
+  }
   const prep = (el, title, make, what) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const w = el?.querySelector?.('#form-error') || el?.querySelector?.('.warn') || $('#form-error'); if (w) w.textContent = e.message; else alert(e.message); return; } ask(title, () => files, CRUD.changeSummary(V, files, what)); };
+  const editedTags = (form, name, record) => CRUD.tagDelta(record?.tagged, form.querySelectorAll(`input[name="${name}"]`));
   const ticked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value);
   const w = () => ({ by: me(), by_id: myPersonId() || '', at: nowIso() });
   $('#t-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
     // A blank date input can represent an invalid stored day. An unchanged
     // booking can also contain a time that its date control cannot show.
     const changedDay = (input) => input.value === input.defaultValue ? undefined : input.value;
-    prep(f, 'Change this task?', () => editTaskFiles(V, f.dataset.task, { title: $('#te-title').value, stage: $('#te-stage').value, scheduled_for: changedDay($('#te-booked')), next_step_due: changedDay($('#te-due')), initiative: $('#te-ini').value, tagged: ticked('te-tag'), links: $('#te-links').value }, w()), 'edit'); });
+    prep(f, 'Change this task?', () => editTaskFiles(V, f.dataset.task, { title: $('#te-title').value, stage: $('#te-stage').value, scheduled_for: changedDay($('#te-booked')), next_step_due: changedDay($('#te-due')), initiative: $('#te-ini').value, tagged: editedTags(f, 'te-tag', V.tasks.find((t) => t.id === f.dataset.task)), links: $('#te-links').value }, w()), 'edit'); });
   $('#i-edit')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
-    prep(f, 'Change this initiative?', () => editInitiativeFiles(V, f.dataset.ini, { title: $('#ie-title').value, about: $('#ie-about').value, tagged: ticked('ie-tag'), links: $('#ie-links').value }, w()), 'edit'); });
+    prep(f, 'Change this initiative?', () => editInitiativeFiles(V, f.dataset.ini, { title: $('#ie-title').value, about: $('#ie-about').value, tagged: editedTags(f, 'ie-tag', V.initiatives.find((i) => i.id === f.dataset.ini)), links: $('#ie-links').value }, w()), 'edit'); });
   $('#i-task')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
     prep(f, 'Add this task?', () => newTaskFiles(V, { title: $('#it-title').value, owner: $('#it-owner').value, initiative: f.dataset.ini, scheduled_for: $('#it-booked').value, tagged: ticked('it-tag'), newId, ...w() }), 'new'); });
   const iso = (local) => (local ? new Date(local.length === 16 ? local + ':00Z' : local).toISOString() : '');
