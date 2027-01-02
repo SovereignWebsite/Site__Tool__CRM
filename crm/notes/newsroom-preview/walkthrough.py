@@ -676,6 +676,19 @@ with sync_playwright() as pw:
     q.selectionDirection==='backward' && q.selectionEnd===q.value.length &&
     q.value.slice(q.selectionStart)===ending &&
     q.scrollHeight-q.clientHeight-q.scrollTop<=10''',ending)
+  # Rereading the first line takes precedence over a selection at the end.
+  for resume in [False, True]:
+   page.set_viewport_size({'width':390,'height':844});check()
+   reply.fill(long_reply+' Example ')
+   page.keyboard.press('Control+End')
+   page.keyboard.press('Control+Shift+ArrowLeft');check()
+   reply.evaluate('q=>q.scrollTop=0');check()
+   if resume:
+    reply.evaluate('q=>q.scrollTop=q.scrollHeight');check()
+   page.set_viewport_size({'width':320,'height':240});check()
+   assert reply.evaluate('''(q,resume)=>q===document.activeElement &&
+    q.selectionDirection==='backward' && q.value.slice(q.selectionStart,q.selectionEnd)==='Example ' &&
+    (resume ? q.scrollHeight-q.clientHeight-q.scrollTop<=10 : q.scrollTop===0)''',resume)
   # A single reference can be longer than the entire field.
   page.set_viewport_size({'width':390,'height':844})
   reference='Ref: '+'W'*800

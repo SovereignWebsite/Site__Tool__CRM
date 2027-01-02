@@ -34,6 +34,12 @@ On either of Maya’s contact pages, open **Meeting note** under **How you met**
 
 If the introducer’s profile is missing or ambiguous, the note remains readable and the link is unavailable. Without a complete note, the page makes no introduction claim.
 
+## Keep your place while rereading
+
+Open Maya’s private pilot draft at 390 px. Enter a long paragraph ending in **Example** and a space. Press Ctrl+End and Ctrl+Shift+Left, then scroll inside the draft to its first line. Keep the word selected and narrow to 320 px. The first line should stay visible.
+
+Repeat, this time scrolling back to the selected word before narrowing. The draft should follow the ending again. Neither action changes the text or marks the email as read.
+
 ## Reread a long draft
 
 Open Maya’s pilot draft at 390 px wide. Type a paragraph that wraps over several lines and finish with an emoji such as 👩🏽‍💻. Press Shift+Left and narrow the window to 320 px. The whole selected emoji should stay visible at the end of the draft.

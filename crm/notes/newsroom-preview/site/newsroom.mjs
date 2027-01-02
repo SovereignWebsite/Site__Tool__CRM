@@ -967,6 +967,19 @@ function atReplyEnd(editor) {
   return context.measureText(selected).width <= available
 }
 
+function nearReplyEnd(editor) {
+  const gap = editor.scrollHeight - editor.clientHeight - editor.scrollTop
+  return gap <= parseFloat(getComputedStyle(editor).lineHeight) / 2
+}
+
+function rememberReplyScroll() {
+  const size = replySizes.get(this)
+  // Ignore scroll events from reflow until the new dimensions are measured.
+  if (size && size.width === this.clientWidth && size.height === this.clientHeight) {
+    size.follow = nearReplyEnd(this)
+  }
+}
+
 function scheduleReplyView() {
   if (replyFrame || !$('#reply')) return
   replyFrame = requestAnimationFrame(() => {
@@ -984,7 +997,6 @@ function scheduleReplyView() {
     form.style.setProperty('--reply-height', height + 'px')
     const prior = replySizes.get(editor)
     const size = { width:editor.clientWidth, height:editor.clientHeight }
-    replySizes.set(editor, size)
     if (reviewingEnd.has(editor)) {
       // Stop following the ending if the reader scrolled away during review.
       if (editor.scrollTop === reviewingEnd.get(editor)) {
@@ -993,11 +1005,13 @@ function scheduleReplyView() {
       } else reviewingEnd.delete(editor)
       if (document.activeElement === editor) reviewingEnd.delete(editor)
     }
-    if (document.activeElement !== editor) return
-    // Preserve the reader’s scroll position when only the surrounding page changes.
-    if (prior && (size.width < prior.width || size.height < prior.height) && atReplyEnd(editor)) {
+    const focused = document.activeElement === editor
+    if (focused && prior?.follow && (size.width < prior.width || size.height < prior.height) && atReplyEnd(editor)) {
       editor.scrollTop = editor.scrollHeight
     }
+    size.follow = nearReplyEnd(editor)
+    replySizes.set(editor, size)
+    if (!focused) return
     const box = editor.getBoundingClientRect()
     // Include the focus outline and leave already-visible drafts in place.
     if (box.top < top + 8 || box.bottom > top + height - 8) {
@@ -1030,13 +1044,13 @@ function inspectDraft(s, notice) {
   editor.rows = 6
   editor.id = 'reply'
   editor.onfocus = scheduleReplyView
+  editor.onscroll = rememberReplyScroll
   editor.value = entry.words
   // Carry only the position across a review of this draft. Navigation to
   // another task and a reload must never inherit the previous selection.
   function refreshDraft(message) {
     const { selectionStart, selectionEnd, selectionDirection, scrollTop } = editor
-    const gap = editor.scrollHeight - editor.clientHeight - scrollTop
-    const follow = gap <= parseFloat(getComputedStyle(editor).lineHeight) / 2 && atReplyEnd(editor)
+    const follow = nearReplyEnd(editor) && atReplyEnd(editor)
     render(message)
     const next = $('#reply')
     if (!next || next.value !== editor.value) return
