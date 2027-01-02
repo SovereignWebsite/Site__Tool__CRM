@@ -82,6 +82,8 @@ test('R32: freshen gives pull the token, clears it after, and throws rather than
 test('R32: the page stops the write when the check fails (reads the code)', async () => {
   const app = await readFile(new URL('../site/app.js', import.meta.url), 'utf8');
   const body = app.slice(app.indexOf('async function doPending'), app.indexOf('async function doPending') + 3500);
-  assert.match(body, /try \{ fresh = await freshen\(CRMV, paths, token\); \} catch \(e\) \{ \$\('#w-go'\)\.disabled = false; return st\(STALE\.checkFailedText\(e\), true\); \}/);
+  const failure = body.match(/try \{ fresh = await freshen\(CRMV, paths, token\); \} catch \(e\) \{([^}]*)\}/)?.[1] || '';
+  assert.match(failure, /if \(p !== PENDING \|\| p.restartCall \|\| !\$\('#w-go'\)\) return;/);
+  assert.match(failure, /\$\('#w-go'\)\.disabled = false; return st\(STALE\.checkFailedText\(e\), true\);/);
   assert.doesNotMatch(body, /freshen\([^)]*\)\.catch\(/, 'no failure is read as nothing changed');
 });

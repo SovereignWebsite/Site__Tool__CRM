@@ -2607,7 +2607,15 @@ export function editTaskFiles(v, id, patch, { by, by_id = '', at }) {
   const [f] = taskFile(v, { ...t, ...p, title: p.title != null ? String(p.title).trim() : t.title, at: w.at, by: w.by, by_id: w.by_id });
   const rest = fields.filter((k) => k !== 'stage'); // a stage change already has its own history line
   const rec = rest.length ? { ...f.record, history: [...f.record.history, line('task', f.record, { ...w, change: 'edit', fields: rest })] } : f.record;
-  return [fileOf(f.path, rec)];
+  // Keep portable fields (including evidence) outside this edit. taskFile validates
+  // and normalises the changes, omitting optional fields that were cleared.
+  const out = { ...t, updated_at: rec.updated_at, history: rec.history };
+  for (const k of fields) {
+    if (rec[k] === undefined) delete out[k];
+    else out[k] = rec[k];
+  }
+  if (fields.includes('stage') && rec.stage !== 'waiting') delete out.waiting_on;
+  return [fileOf(f.path, out)];
 }
 // Edit an initiative's title, about line or tags (its stage has its own form).
 export function editInitiativeFiles(v, id, patch, { by, by_id = '', at }) {
@@ -2632,7 +2640,10 @@ export function editCommentFiles(v, id, patch, { by, by_id = '', at }) {
   if (p.tagged !== undefined && !sameList(p.tagged, c.tagged)) { if (p.tagged?.length) next.tagged = [...new Set(p.tagged)]; else delete next.tagged; fields.push('tagged'); }
   if (c.call && p.call_with !== undefined && !sameList(p.call_with, c.call.with)) { next.call = { ...next.call, with: [...new Set(p.call_with || [])] }; fields.push('call.with'); }
   if (c.call && p.call_slots !== undefined) {
-    const slots = (p.call_slots || []).filter(Boolean).map((t) => isoSeconds(t));
+    // New times use whole seconds. An existing alternative may have finer
+    // precision and must survive editing or removing the first proposal.
+    const existing = new Set(c.call.slots);
+    const slots = (p.call_slots || []).filter(Boolean).map((t) => existing.has(t) ? t : isoSeconds(t));
     if (!sameList(slots, c.call.slots)) { next.call = { ...next.call }; if (slots.length) next.call.slots = slots; else delete next.call.slots; fields.push('call.slots'); }
   }
   if (!fields.length) throw new Error('nothing changed');

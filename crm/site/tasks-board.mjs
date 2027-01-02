@@ -9,7 +9,22 @@
 export const DONE_SHOWN = 12; // Done and Parked show their newest cards first, this many unless ?all=1
 const FOLDED = new Set(['done', 'parked']);
 const newest = (a, b) => String(b.updated_at || b.created_at || '').localeCompare(String(a.updated_at || a.created_at || ''));
-const dueFirst = (a, b) => String(a.next_step_due || '9999').localeCompare(String(b.next_step_due || '9999')) || String(a.title || a.id).localeCompare(String(b.title || b.id));
+// Match the vault viewer's calendar rule before sorting or formatting. Date.parse
+// alone rolls 29 February into March in a non-leap year.
+export function deadline(day) {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day.startsWith('0000')) return null;
+  const date = new Date(day);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? day : null;
+}
+export function invalidDeadline(day) {
+  return day != null && day !== '' && !deadline(day);
+}
+function dueFirst(a, b) {
+  const left = deadline(a.next_step_due), right = deadline(b.next_step_due);
+  if (left === right) return String(a.title || a.id).localeCompare(String(b.title || b.id));
+  if (!left || !right) return left ? -1 : 1;
+  return left < right ? -1 : 1;
+}
 
 // The board's columns: [{ id, name, tasks, more }]. Open stages are ordered by due day, then title; Done and Parked newest first.
 export function columns(tasks, stages, { all = false } = {}) {
@@ -22,15 +37,21 @@ export function columns(tasks, stages, { all = false } = {}) {
 
 // One card. movable: this task can be written from here (its file is in the open vault and the vault is writable).
 export function card(t, stages, { esc, shortDay = (d) => d, today = '', movable = false }) {
-  const overdue = t.next_step_due && today && t.next_step_due < today && !FOLDED.has(t.stage);
-  const due = t.next_step_due ? ` <span class="kb-due${overdue ? ' kb-overdue' : ''}">${overdue ? 'overdue, ' : ''}due ${esc(shortDay(t.next_step_due))}</span>` : '';
+  const day = deadline(t.next_step_due);
+  const overdue = day && today && day < today && !FOLDED.has(t.stage);
+  const invalid = invalidDeadline(t.next_step_due);
+  const due = invalid ? '<strong class="kb-due warn">Check due date</strong>' :
+    day ? `<span class="kb-due${overdue ? ' kb-overdue' : ''}">${overdue ? 'Overdue · ' : 'Due '}${esc(shortDay(day))}</span>` : '';
+  const step = t.next_step ? 'Next: ' + esc(t.next_step) : '';
+  const next = [step, due].filter(Boolean).join('<br>');
+  const nextId = 'kb-next-' + esc(t.id);
   const move = movable ? `<form class="kb-move" data-kb-task="${esc(t.id)}">
     <select name="stage" aria-label="Move “${esc(t.title || t.id)}” to">${stages.map((s) => `<option value="${esc(s.id)}"${s.id === t.stage ? ' selected' : ''}>${s.id === t.stage ? esc(s.name) + ' (now)' : esc(s.name)}</option>`).join('')}</select>
     <button type="submit" class="small quiet">Move</button></form>` : '';
   return `<li class="kb-card"${movable ? ` draggable="true" data-kb-drag="${esc(t.id)}"` : ''}>
-  <a class="kb-title" href="#/task/${esc(t.id)}">${esc(t.title || t.id)}</a>
+  <a class="kb-title"${next ? ` aria-describedby="${nextId}"` : ''} href="#/task/${esc(t.id)}">${esc(t.title || t.id)}</a>
   <span class="kb-meta small">${esc(t.owner || 'nobody yet')}</span>
-  ${t.next_step ? `<span class="kb-next small">Next: ${esc(t.next_step)}${due}</span>` : due ? `<span class="kb-next small">${due.trim()}</span>` : ''}
+  ${next ? `<span class="kb-next small" id="${nextId}">${next}</span>` : ''}
   ${t.stage === 'waiting' && t.waiting_on ? `<span class="kb-wait small">Waiting on ${esc(t.waiting_on)}</span>` : ''}
   ${move}</li>`;
 }
