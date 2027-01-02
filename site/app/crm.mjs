@@ -49,6 +49,13 @@ export const isoSeconds = (t) => String(t).replace(/\.\d{1,9}Z$/, 'Z');
 // For writers: the time without fractional seconds, or '' when it is not an ISO time.
 const wIso = (t) => (ISO.test(t || '') ? isoSeconds(t) : '');
 const DAYISO = /^\d{4}-\d{2}-\d{2}$/;
+// The end of a yyyy-mm-dd due day (23:59:59Z), or NaN when the day does not exist. Date.parse rolls
+// an impossible day over (2025-02-29 becomes 1 March), which made such a date count as overdue.
+export function dueEnd(day) {
+  if (typeof day !== 'string' || !DAYISO.test(day)) return NaN;
+  const t = Date.parse(day + 'T23:59:59Z');
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === day ? t : NaN;
+}
 
 // Folders per person and per company (agreed with cl-1.conductor.crm, 1 Dec 2026). A person's record is people/<id>.json
 // or people/<id>/person.json; a company's is orgs/<id>.json or orgs/<id>/org.json. New ones are flat; a folder only when
@@ -892,7 +899,7 @@ export function leadBoard(v, now) {
       threads: threads.get(o.id) || 0,
       people: v.people.filter((p) => p.org === o.id).length,
       next_step: l.next_step || null, next_step_due: l.next_step_due || null,
-      overdue: !!(l.next_step_due && Date.parse(l.next_step_due + 'T23:59:59Z') < now),
+      overdue: !!(l.next_step_due && dueEnd(l.next_step_due) < now),
       waiting: waiting.get(o.id) || null,
       synthetic: !!(o.synthetic || l.synthetic),
     };
@@ -1438,7 +1445,7 @@ export function theDay(v, now, { soon = 7, owner = null } = {}) {
   // One card per company, with every reason it is here (a.crm.design, round 5 asks: "Today shows every reason a company has").
   // The card sorts by its most urgent reason: overdue, then waiting on a reply, then a draft, then due soon.
   const all = leadBoard(v, now), rows = owner ? all.filter((r) => r.owner === owner) : all;
-  const dayOf = (iso) => Date.parse(iso + 'T23:59:59Z');
+  const dayOf = dueEnd;
   const byOrg = new Map();
   const add = (r, why, detail, order, key) => { const c = byOrg.get(r.org) || { ...r, reasons: [], key: [9, 0] }; c.reasons.push({ why, detail }); if (order < c.key[0] || (order === c.key[0] && key < c.key[1])) c.key = [order, key]; byOrg.set(r.org, c); };
   for (const r of rows) {
@@ -1548,7 +1555,7 @@ export function hotList(v, now, track) {
     const org = (o.org && v.orgs.find((x) => x.id === o.org)) || null;
     const p = (o.person && v.people.find((x) => x.id === o.person)) || (org && v.people.find((x) => x.org === org.id)) || null;
     const stage = stagesFor(o.track).find((s) => s.id === o.stage);
-    const overdue = !!(o.next_step_due && Date.parse(o.next_step_due + 'T23:59:59Z') < now);
+    const overdue = !!(o.next_step_due && dueEnd(o.next_step_due) < now);
     return { case: o.case, org: org?.id || null, name: org?.name || o.case, person: p ? { id: p.id, name: p.name } : null, stage: o.stage,
       stage_name: stage?.name || o.stage, waits: o.waits, step: (order.get(o.stage) ?? 0) + 1, since: o.since,
       days: Math.max(0, Math.floor((now - Date.parse(o.since)) / DAY)), next_step: o.next_step || null, next_step_due: o.next_step_due || null,
@@ -1567,7 +1574,7 @@ export function hotList(v, now, track) {
 const CLOSED = new Set(['won', 'parked']);
 export function dashboard(v, now, { me = '', soon = 7, staleDays = 14, recentMax = 8 } = {}) {
   const rows = leadBoard(v, now), stageName = (id) => v.stages.find((s) => s.id === id)?.name || id;
-  const dueSoon = (r) => r.next_step_due && !r.overdue && Date.parse(r.next_step_due + 'T23:59:59Z') - now < soon * DAY;
+  const dueSoon = (r) => r.next_step_due && !r.overdue && dueEnd(r.next_step_due) - now < soon * DAY;
   const waitingStage = (r) => /^waiting on\b/i.test(stageName(r.stage));
   const why = (r) => [r.overdue && 'overdue', r.waiting && 'follow-up', r.draft.state === 'draft' && 'draft', dueSoon(r) && 'soon', waitingStage(r) && 'waiting'].filter(Boolean);
   const mine = me ? rows.filter((r) => r.owner === me) : [];
@@ -1610,7 +1617,7 @@ export function filterBoard(rows, f = {}, now = Date.now(), soon = 7) {
   const q = String(f.q || '').trim().toLowerCase();
   return rows.filter((r) => (!f.stage || r.stage === f.stage) && (!f.owner || (f.owner === '-' ? !r.owner : r.owner === f.owner)) && (!f.kind || r.kind === f.kind)
     && (!f.draft || r.draft.state === f.draft) && (!f.waiting || !!r.waiting)
-    && (!f.due || (f.due === 'overdue' ? r.overdue : f.due === 'soon' ? !!(r.next_step_due && !r.overdue && Date.parse(r.next_step_due + 'T23:59:59Z') - now < soon * DAY) : true))
+    && (!f.due || (f.due === 'overdue' ? r.overdue : f.due === 'soon' ? !!(r.next_step_due && !r.overdue && dueEnd(r.next_step_due) - now < soon * DAY) : true))
     && (!q || [r.name, r.domain, r.owner, r.next_step, r.kind].some((x) => String(x || '').toLowerCase().includes(q))));
 }
 
@@ -2120,7 +2127,7 @@ export function taskFile(v, { id, title, stage = 'asked', owner, about = null, w
 // The task board: open tasks first, in stage order, overdue first within a stage.
 export function taskBoard(v, now) {
   const order = new Map(TASK_STAGES.map((s, i) => [s.id, i]));
-  return (v.tasks || []).map((t) => ({ ...t, open: !TASK_DONE.has(t.stage), overdue: !!(t.next_step_due && !TASK_DONE.has(t.stage) && Date.parse(t.next_step_due + 'T23:59:59Z') < now) }))
+  return (v.tasks || []).map((t) => ({ ...t, open: !TASK_DONE.has(t.stage), overdue: !!(t.next_step_due && !TASK_DONE.has(t.stage) && dueEnd(t.next_step_due) < now) }))
     .sort((a, b) => (b.open - a.open) || (order.get(a.stage) - order.get(b.stage)) || (b.overdue - a.overdue) || String(a.next_step_due || '9').localeCompare(String(b.next_step_due || '9')) || a.id.localeCompare(b.id));
 }
 function answerTaskFiles(v, d, { option, note, by, at, source }) {
