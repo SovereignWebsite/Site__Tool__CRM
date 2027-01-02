@@ -76,6 +76,17 @@ const SCRIPT = [
     // The demo owner's menu has the Hot list under More since org-task0087 (nothing a role may use leaves the menu), so
     // it may be offered; a page not on the menu never is.
     check(tag, 'open_page offers only the person\'s own menu pages', offered.length > 0 && offered.every((x) => menuIds.includes(x)));
+    const draft = 'Next question';
+    await p.fill('#ask-q', draft);
+    const replay = p.locator('.ask-replay-btn');
+    await replay.press('Enter');
+    await p.keyboard.press('Enter');
+    check(tag, 'a session without task drafts has no draft shortcut', await p.locator('.ask-replay-draft').count() === 0);
+    check(tag, 'Replay advances by keyboard', (await p.locator('.ask-replay li').count()) === 1);
+    await p.locator('.ask-replay-close').press('Enter');
+    check(tag, 'closing Replay keeps the draft and returns focus without another call',
+      await replay.evaluate((x) => x === document.activeElement && x.getAttribute('aria-expanded') === 'false') &&
+      (await p.inputValue('#ask-q')) === draft && (await p.evaluate(() => window.__prompts.length)) === 3);
     // A proposal: shown in words; Confirm only offers text to copy.
     await p.check('#ask-agent');
     await p.fill('#ask-q', 'Put tidying the stages on the board'); await p.click('#ask-go');
@@ -89,6 +100,34 @@ const SCRIPT = [
     check(tag, 'Confirm by keyboard keeps focus in the card, on its result line', await p.evaluate(() => document.activeElement.matches('.ask-proposal p.small') && /Copy this/.test(document.activeElement.textContent)));
     const copy = await p.textContent('.ask-proposal .ask-copy');
     check(tag, 'Confirm offers the crm.task/1 record to copy and changes nothing else', /^crm\/tasks\/org-task\d{4}\.json\n/.test(copy) && JSON.parse(copy.slice(copy.indexOf('\n') + 1)).schema === 'crm.task/1' && (await p.evaluate(() => location.hash)) === hash);
+    const agentTurns = p.locator('.ask-agent-turn');
+    // Even the first answer opens the whole session as it stands now.
+    await agentTurns.first().locator('.ask-replay-btn').press('Enter');
+    const history = agentTurns.first().locator('.ask-replay');
+    check(tag, 'an earlier answer identifies the shared session', (await history.innerText()).includes('2 questions'));
+    const calls = await p.evaluate(() => window.__prompts.length);
+    await p.keyboard.press('Tab');
+    check(tag, 'Tab reaches the task shortcut', await history.locator('.ask-replay-draft').evaluate(el =>
+      el === document.activeElement && el.getBoundingClientRect().height >= 44));
+    await p.keyboard.press('Enter');
+    check(tag, 'jumping preserves the earlier steps and returns focus to Next step after the last draft',
+      await history.locator('.ask-replay-draft').isDisabled() &&
+      await history.locator('.ask-replay-next').evaluate(el => el === document.activeElement) &&
+      await history.locator('.ask-steps > li:last-child').evaluate(el => el.matches('.ask-task-step')) &&
+      (await history.locator('[role=status]').innerText()).includes('Task draft 1 of 1') &&
+      (await p.evaluate(() => window.__prompts.length)) === calls);
+    for (let i = 0; i < 30 && await history.locator('.ask-replay-next').isEnabled(); i++) await p.keyboard.press('Enter');
+    const suggestion = await history.locator('.ask-task-step').innerText();
+    check(tag, 'a preview is history, with its turn and a way to check the save',
+      suggestion.includes('Turn 2') && suggestion.includes('draft_board_item') && suggestion.includes('Check the task list') &&
+      !/waits for you|Source expired/.test(suggestion) && await history.locator('.ask-confirm,.ask-copy').count() === 0);
+    const taskStep = await history.locator('.ask-task-step').evaluate(el => [...el.parentElement.children].indexOf(el) + 1);
+    check(tag, 'the live list marker and the full replay identify the same draft step',
+      await agentTurns.last().locator('.ask-steps-box .ask-task-step').evaluate(el => el.value) === taskStep);
+    check(tag, 'the first draft identifies its replay step without a path reuse warning',
+      suggestion.includes(`Step ${taskStep} · Suggested ID ${JSON.parse(copy.slice(copy.indexOf('\n') + 1)).id}`) &&
+      await history.locator('.ask-reused-path').count() === 0);
+    await p.keyboard.press('Enter');
     // Another page without an agent view: page_view gives the panel's records for it.
     const href = await p.$eval('tbody tr a[href^="#/company/"]', (a) => a.getAttribute('href'));
     await go(p, BASE + href);
@@ -122,6 +161,29 @@ const SCRIPT = [
     check(tag, 'no request left the site', away.length === 0);
     check(tag, 'no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await p.screenshot({ path: path.join(shots, `site-ask-agent-${tag}.png`), fullPage: false });
+    // A provider can return an answer with no recorded events. Exercise the actual panel in isolation.
+    const empty = BASE + 'empty-log-test';
+    await p.route(empty, route => route.fulfill({ contentType: 'text/html',
+      body: '<link rel="stylesheet" href="style.css"><button id="ask-toggle">Ask</button><aside class="ask" id="ask" hidden></aside>' }));
+    await p.goto(empty);
+    await p.evaluate(async () => {
+      const { mountAsk } = await import('./panel.mjs');
+      const llm = await import('./llm.mjs');
+      mountAsk({ llm, provider: { id: 'test', label: 'Test', available: async () => ({ ok: true }) },
+        getView: () => ({ title: 'Test', records: [{ kind: 'task', text: 'Example' }] }),
+        agent: { create: () => ({ log: [], turn: async () => ({ answer: 'Ready' }) }) } });
+    });
+    await p.click('#ask-toggle');
+    await p.check('#ask-agent');
+    await p.fill('#ask-q', 'Show the board');
+    await p.keyboard.press('Enter');
+    await p.locator('.ask-replay-btn').press('Enter');
+    check(tag, 'empty replay explains why Next is unavailable and focuses Close',
+      (await p.innerText('.ask-replay [role=status]')).includes('No steps recorded') &&
+      await p.isDisabled('.ask-replay-next') && await p.$eval('.ask-replay-close', el => el === document.activeElement));
+    await p.keyboard.press('Enter');
+    check(tag, 'empty replay closes by keyboard', await p.$eval('.ask-replay-btn', el =>
+      el === document.activeElement && el.getAttribute('aria-expanded') === 'false'));
     await p.close();
   }
   console.log('errors:', errs); await b.close(); process.exit(bad || errs.length ? 1 : 0);

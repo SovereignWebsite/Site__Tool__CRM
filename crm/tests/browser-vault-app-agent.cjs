@@ -75,10 +75,19 @@ function mockVault(opts) {
     check(tag, 'the model got the tool protocol and the board, and no key code', /Reply with exactly one JSON object/.test(calls[0].messages[0].content) && all.includes('Example Analytics (mock): New') && !all.includes('AAAAAAAAAA') && all.includes('[hidden]'));
     check(tag, 'the greeting is marked as asked by the panel', /asked by the panel/.test(await p.textContent('.ask-agent-turn .ask-q')));
     check(tag, '"Say hello" is not offered twice', await p.$eval('#ask-hello', (x) => x.hidden));
-    await p.click('.ask-replay-btn');
-    for (let i = 0; i < 12; i++) { const d = await p.$eval('.ask-replay-next', (x) => x.disabled); if (d) break; await p.click('.ask-replay-next'); }
+    const replay = p.locator('.ask-replay-btn');
+    await replay.press('Enter');
+    check(tag, 'Replay opens at Next step', await p.$eval('.ask-replay-next', (x) => x === document.activeElement));
+    for (let i = 0; i < 7; i++) await p.keyboard.press('Enter');
+    check(tag, 'the last step moves focus to Close replay', await p.$eval('.ask-replay-close', (x) => x === document.activeElement && x.getBoundingClientRect().height >= 44));
+    check(tag, 'the count announces the end', (await p.innerText('.ask-replay [role=status]')).includes('Step 7 of 7'));
     const replayed = await p.$$eval('.ask-replay li', (x) => x.length);
     check(tag, 'Replay steps through the log and calls nothing', replayed === 7 && (await p.evaluate(() => window.__llm.calls.length)) === 3);
+    await p.keyboard.press('Escape');
+    check(tag, 'Escape at the end of Replay returns to Ask', await p.isHidden('#ask') && await p.$eval('#ask-toggle', (x) => x === document.activeElement));
+    await p.locator('#ask-toggle').press('Enter');
+    await p.locator('.ask-replay-close').press('Enter');
+    check(tag, 'closing Replay restores its opener', await replay.evaluate((x) => x === document.activeElement && x.getAttribute('aria-expanded') === 'false'));
     await p.click('.ask-export-btn');
     const exported = JSON.parse(await p.textContent('.ask-export'));
     check(tag, 'Export gives a crm.agent-log/1 log of the session', exported.schema === 'crm.agent-log/1' && exported.events.length === 7 && !JSON.stringify(exported).includes('AAAAAAAAAA'));
