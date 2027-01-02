@@ -37,6 +37,9 @@ button.quiet { background: transparent; color: var(--accent); }
 .pending-away { border-left: 3px solid var(--warn); padding: 4px 12px; margin: 8px 0 16px; } /* a change waits on another page (app.js pendingAway) */
 .pending pre { background: var(--chip); padding: 8px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
 .pending label { display: grid; gap: 4px; max-width: 420px; }
+.call-conflict textarea { min-width: 0; width: 100%; padding: 8px; font: inherit; color: inherit; background: var(--chip); border: 1px solid var(--muted); border-radius: 6px; }
+.call-conflict summary, .call-conflict button { min-height: 44px; }
+.call-conflict summary { padding: 12px 0; cursor: pointer; }
 button.small { font-size: 12px; padding: 1px 8px; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 select { font: inherit; font-size: 13px; }

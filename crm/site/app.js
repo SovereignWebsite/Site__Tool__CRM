@@ -939,6 +939,7 @@ function threadsPage() {
 // away from the company it named it only by its id).
 const pagePath = () => (location.hash || '#/today').split('?')[0] || '#/today';
 function pendingAway() {
+  if (PENDING.restartCall) return `<p class="pending-away" id="pending-away" role="status">Call edit not saved. <a href="${esc(PENDING.from)}">Review the old draft</a></p>`;
   const org = PENDING.files.map((f) => f.record?.org).find((o) => o && V.orgs.some((x) => x.id === o));
   const what = String(PENDING.title || 'A change').replace(/\?$/, '');
   return `<p class="pending-away" id="pending-away" role="status">Not written yet: ${esc(what.charAt(0).toLowerCase() + what.slice(1))}${org ? ` for ${esc(orgName(org))}` : ''}. <a href="${esc(PENDING.from)}">Back to it</a></p>`;
@@ -976,6 +977,17 @@ function pendingPanel() {
   const blocked = MODE === 'vault' ? whyNotWritable(CRMV, CRM_MANIFEST) : null;
   const one = (f) => `<p><code>${esc(f.path)}</code>${f.text == null ? ' <span class="warn">removed (the vault keeps it in its history)</span>' : ''}</p>${f.text == null ? '' : `<pre tabindex="0">${esc(f.text)}</pre>`}`;
   const files = (PENDING.note ? `<p>${esc(PENDING.note)}</p>` : '') + (PENDING.files.length > 5 ? `<details><summary>Show all ${PENDING.files.length} files</summary>${PENDING.files.map(one).join('')}</details>` : PENDING.files.map(one).join(''));
+  if (PENDING.restartCall) {
+    const draft = PENDING.restartCall;
+    const available = V.comments.some((c) => c.id === draft.id && c.kind === 'call');
+    return `<section class="pending call-conflict" id="pending">
+      <h2 tabindex="-1">${available ? 'Call changed' : 'Call no longer available'} · Draft not saved</h2>
+      <p>Copy any text you need before closing this draft. ${available ? 'Review the latest times and start a new edit from the current call.' : 'Return to Comments to check the thread. Closing this draft will not restore the call.'}</p>
+      <label>Your draft text (read only)<textarea readonly rows="3">
+${esc(draft.text)}</textarea></label>
+      <details class="pending-files"><summary>Show old draft file</summary>${files}</details>
+      <p><button type="button" id="w-cancel">Close old draft</button></p></section>`;
+  }
   // A plain summary first, with the files folded, where the change has one (cl-1.crm.sherpa, walk 02: a reader who
   // sees raw JSON freezes).
   if (PENDING.summary) return `<section class="pending" id="pending"><h2 tabindex="-1">${esc(PENDING.title)}</h2>
@@ -1029,10 +1041,12 @@ async function checkAgain() {
 }
 async function doPending() {
   const p = PENDING;
+  if (!p || p.restartCall) return;
   const st = (t, bad) => { $('#w-status').textContent = bad && p?.words?.fail ? p.words.fail(t) : t; $('#w-status').className = bad ? 'warn' : 'muted'; };
   if (p.files.some((f) => f.create && FILES[f.path] != null)) return st(ADD_EXISTS, true); // R39-0c: create only (A2)
   if (MODE === 'vault') {
     const { token, source } = TK.pickToken({ held: TOKEN, saved: TOKEN ? '' : await ME.savedToken().catch(() => ''), typed: $('#w-token')?.value });
+    if (p !== PENDING || p.restartCall) return;
     if (!token) return st('Not written. ' + CV_.READ_ONLY_LINE, true);
     $('#w-go').disabled = true; st('Checking the vault for newer changes…');
     // R17 S4: the note-taking agent writes this vault too. If it changed a file this write would replace, stop and show theirs.
@@ -1040,7 +1054,11 @@ async function doPending() {
     const watch = p.files.flatMap((f) => f.watch || []); // crm.security R38-6-1: files that stop this write if they appeared
     const paths = [...p.files.map((f) => f.path), ...watch];
     let fresh;
-    try { fresh = await freshen(CRMV, paths, token); } catch (e) { $('#w-go').disabled = false; return st(STALE.checkFailedText(e), true); }
+    try { fresh = await freshen(CRMV, paths, token); } catch (e) {
+      if (p !== PENDING || p.restartCall || !$('#w-go')) return;
+      $('#w-go').disabled = false; return st(STALE.checkFailedText(e), true);
+    }
+    if (p !== PENDING || p.restartCall) return;
     if (p.files.some((f) => f.create && fresh.now?.[f.path] != null)) { $('#w-go').disabled = false; return st(ADD_EXISTS, true); } // R39-0c (A2)
     const stop = EV.watchStop(p.files, fresh.now);
     if (stop) { for (const w of watch) if (fresh.now[w] != null) FILES[w] = fresh.now[w]; V = readVault(FILES, { vault_id: V?.vault_id }); return st(stop, true); }
@@ -1050,9 +1068,10 @@ async function doPending() {
         const oldShown = Object.fromEntries(stale.map((x) => [x.path, FILES[x.path]]));
         for (const s of stale) { if (fresh.now[s.path] == null) delete FILES[s.path]; else FILES[s.path] = fresh.now[s.path]; }
         V = readVault(MODE === 'demo' && demoMemberOn() ? demoMemberFiles(FILES) : FILES, { vault_id: V?.vault_id });
-        // His change stays in the panel below the alert (ux gen 3): he checks theirs, then presses Write it again.
+        // A call preview contains the entire old record. A retry would replace the newer call.
+        p.restartCall = STALE.staleCallEdit(p.files, stale);
         const names = { person: (id) => V.people?.find((x) => x.id === id)?.name, org: (id) => V.orgs?.find((x) => x.id === id)?.name };
-        STALE_NOTE = STALE.staleText(stale, { shown: oldShown, names }); PENDING.focus = true; route(); return;
+        STALE_NOTE = STALE.staleText(stale, { shown: oldShown, names, restartCall: p.restartCall }); PENDING.focus = true; route(); return;
       }
     }
     st('Writing to your vault…');
@@ -2034,7 +2053,18 @@ function wireActions() {
   for (const b of document.querySelectorAll('[data-unlink]')) b.addEventListener('click', () => askUnlink(b.dataset.unlink));
   $('#w-go')?.addEventListener('click', doPending);
   $('#w-check')?.addEventListener('click', checkAgain);
-  $('#w-cancel')?.addEventListener('click', () => { if (PENDING?.unconfirmed) WRITE_RESULT = { ...WR.writeResult({ ok: true, at: new Date(PENDING.wroteAt), unknown: PENDING.unconfirmed }), page: PENDING.from || pagePath() }; PENDING = null; route(); }); // closing unconfirmed rows leaves the line saying so
+  $('#w-cancel')?.addEventListener('click', async () => {
+    const draft = PENDING?.restartCall;
+    if (PENDING?.unconfirmed) WRITE_RESULT = { ...WR.writeResult({ ok: true, at: new Date(PENDING.wroteAt), unknown: PENDING.unconfirmed }), page: PENDING.from || pagePath() };
+    PENDING = null;
+    await route();
+    if (draft && !PENDING) {
+      const call = document.getElementById(`c-${draft.id}`);
+      const target = call?.querySelector(':scope > details.c-edit > summary') || call || $('#h-comments') || $('#main h1');
+      if (target && target.tagName !== 'SUMMARY') target.tabIndex = -1;
+      target?.focus();
+    }
+  });
   // R2-2: forget the token this write would use, here and in this tab; the panel then asks for one (the vault keys stay).
   $('#w-forget')?.addEventListener('click', async () => { await forget(TK.TOKEN_SLOT).catch(() => {}); TOKEN = ''; TOKEN_WHERE = 'browser'; PENDING.focus = true; route(); });
 }

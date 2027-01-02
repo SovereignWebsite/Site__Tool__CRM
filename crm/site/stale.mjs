@@ -44,9 +44,16 @@ export function thingName(path, text, names = {}) {
   return `a file in the vault (${path})`;
 }
 
+// Return only the draft whose own file changed. A task changing alongside a call is not a call conflict.
+export function staleCallEdit(files, stale) {
+  return files.find(({ path, record }) =>
+    record?.schema === 'crm.comment/1' && record.kind === 'call' &&
+    record.history?.at(-1)?.change === 'edit' && stale.some((s) => s.path === path))?.record;
+}
+
 // The line the page shows (cl-2.crm.ux gen 3's words, 21:48 UTC 8 Dec). Nothing was written; the page now shows their
 // version and keeps his change below it.
-export function staleText(list, { shown = {}, names = {} } = {}) {
+export function staleText(list, { shown = {}, names = {}, restartCall } = {}) {
   if (!list.length) return '';
   const one = (s) => {
     const name = thingName(s.path, s.gone ? shown[s.path] : s.text, names);
@@ -55,6 +62,7 @@ export function staleText(list, { shown = {}, names = {} } = {}) {
     return `${name} ${what}${who}${when}`;
   };
   const many = list.length > 1;
+  if (restartCall) return 'Not saved. The call changed or was removed. Your draft is for reference only.';
   return `Not saved: ${list.map(one).join('; ')}, after you opened ${many ? 'them' : 'it'}. Nothing was written over ${many ? 'them' : 'it'}. The page now shows the newer version, and your text is kept below: check it, then save again.`;
 }
 
