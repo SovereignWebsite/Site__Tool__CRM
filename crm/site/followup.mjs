@@ -3,7 +3,7 @@
 // is cl-1.conductor.crm's and cl-1.crm.ontologist's, in crm/model/crm.mjs. Here: the HTML only, from the vault as read,
 // and the files a form prepares. Nothing here reads the page or the network; app.js wires the buttons and "Write it".
 // By cl-1.crm.admin-dev@SovereignWebsite.dinis, 1 Dec 2026. Apache-2.0.
-import { ticks as editTicks, proposalTime } from './crud.mjs';
+import { ticks as editTicks, proposalTime, proposalLabel, validProposal } from './crud.mjs';
 import { commentsOn, openBlockers, openCalls, openChallenges, commentFile, initiativeFile, leadInitiativesFile, claimTaskFile, taggedIn, notifyFiles, INITIATIVE_STAGES, isAgentName, AGENT_NAME } from './crm.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -52,7 +52,7 @@ function commentItem(v, c, all, canEdit, who = null) {
   const mine = canEdit && isAuthorOf(c, who);
   const acts = canEdit ? `<p class="c-acts"><button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}">Reply</button>${open ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="${esc(open)}" data-c-as="resolved">Mark resolved</button>` : ''}${open === 'call' ? ` <button type="button" class="small quiet" data-c-reply="${esc(c.id)}" data-c-open="call" data-c-as="book">Book the call</button>` : ''}${mine ? ` <button type="button" class="small quiet" data-delete="comment" data-id="${esc(c.id)}">Delete</button>` : ''}</p>${mine ? commentEditForm(v, c) : ''}${noIdNote(v, c, who)}` : '';
   return `<li class="comment${isAgentName(v, c.by) ? ' by-agent' : ''}" id="c-${esc(c.id)}"><p class="c-head">${badge(v, c)} <strong>${authorHtml(v, c)}</strong>${isAgentName(v, c.by) ? ' <span class="small warn agent-note">an agent\'s note: its own words, not checked</span>' : ''} <span class="small muted">${esc(day(c.at))}</span></p>
-  <p class="c-text">${esc(c.text)}</p>${withWho ? `<p class="small">On the call: ${withWho}${(c.call.slots || []).length ? `<br>Proposed times: ${c.call.slots.map((s) => esc(proposalTime(s))).join(' or ')}` : ''}</p>` : ''}${tags ? `<p class="small muted">Tagged: ${tags}</p>` : ''}
+  <p class="c-text">${esc(c.text)}</p>${withWho ? `<p class="small">On the call: ${withWho}${(c.call.slots || []).length ? `<br>Proposed times: ${c.call.slots.map((s) => esc(proposalLabel(s))).join(' or ')}` : ''}</p>` : ''}${tags ? `<p class="small muted">Tagged: ${tags}</p>` : ''}
   ${acts}${replies.length ? `<ul class="list replies">${replies.map((r) => commentItem(v, r, all, canEdit, who)).join('')}</ul>` : ''}</li>`;
 }
 
@@ -78,11 +78,15 @@ function firstProposal(id, slots) {
   const [first, ...others] = slots || [];
   // Browsers omit zero seconds from datetime-local values. Match that spelling
   // so submitting an untouched form never looks like a change.
-  const value = first ? String(first).slice(0, 19).replace(/(T\d{2}:\d{2}):00$/, '$1') : '';
-  const note = first ? `Clear the field to remove ${esc(proposalTime(first))}.` : 'You can leave the time open.';
-  const retained = others.length ? `<br>Other times will stay. ${others.map((s) => esc(proposalTime(s))).join(' and ')}.` : '';
+  const valid = validProposal(first);
+  const value = valid ? String(first).slice(0, 19).replace(/(T\d{2}:\d{2}):00$/, '$1') : '';
+  const note = first && !valid
+    ? `<strong>Check the first proposed time.</strong> Leave blank to keep ${esc(proposalTime(first))} or enter a replacement.`
+    : first ? `Clear the field to remove ${esc(proposalTime(first))}.` : 'You can leave the time open.';
+  const remove = first && !valid ? `<div class="ticks"><label class="tick"><input type="checkbox" name="ce-remove-invalid" aria-describedby="ce-times-${id}"> Remove the invalid first time</label></div>` : '';
+  const retained = others.length ? `<br>Other times will stay. ${others.map((s) => esc(proposalLabel(s))).join(' and ')}.` : '';
   return `<p class="small muted" id="ce-times-${id}">${note}${retained}</p>
-    <label>First proposed time (UTC) <input name="ce-slot" type="datetime-local" step="1" value="${esc(value)}" aria-describedby="ce-times-${id}"></label>`;
+    <label>First proposed time (UTC) <input name="ce-slot" type="datetime-local" step="1" value="${esc(value)}" aria-describedby="ce-times-${id}"></label>${remove}`;
 }
 function commentEditForm(v, c) {
   const n = esc(c.id);

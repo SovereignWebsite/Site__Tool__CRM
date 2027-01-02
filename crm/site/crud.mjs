@@ -37,9 +37,23 @@ function keptPeople(n) {
 // Show the stored UTC text without local-time conversion or rounding.
 export const proposalTime = (iso) => String(iso).replace('T', ' ').replace(/Z$/, ' UTC');
 
-// Only the first proposal is editable. An empty field removes just that time.
-export function changedSlots(slots = [], input) {
+// A browser may erase an impossible stored date while parsing the form.
+export function validProposal(iso) {
+  const match = typeof iso === 'string' && /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?Z$/.exec(iso);
+  return !!(match && deadline(match[1]));
+}
+
+export function proposalLabel(iso) {
+  const time = proposalTime(iso);
+  return validProposal(iso) ? time : `${time} (check time)`;
+}
+
+// Browsers display invalid stored times as blank. Require a separate choice
+// to remove one. Clearing a valid first proposal keeps its usual meaning.
+export function changedSlots(slots = [], input, removeInvalid = false) {
+  if (removeInvalid && slots?.length && !validProposal(slots[0]) && input && !input.value) return slots.slice(1);
   if (!input || input.value === input.defaultValue) return undefined;
+  if (!input.value && !validProposal(slots?.[0])) return undefined;
   const rest = (slots || []).slice(1);
   return input.value ? [new Date(input.value + 'Z').toISOString(), ...rest] : rest;
 }
@@ -151,8 +165,12 @@ export function changeSummary(v, files, what) {
   const { visible, kept } = picker ? splitTags(people(v), tags) : { visible: tags, kept: 0 };
   const names = visible.map((id) => personName(v, id)).join(', ');
   const participants = picker && r.call ? splitTags(people(v), r.call.with || []) : null;
-  const times = participants && h?.fields?.includes('call.slots') ? r.call.slots || [] : null;
-  const proposals = times?.length ? times.map(proposalTime).join(' or ') : 'No proposed times will remain.';
+  const changedTimes = participants && h?.fields?.includes('call.slots');
+  const slots = r.call?.slots || [];
+  const showTimes = changedTimes || (participants && slots.some((s) => !validProposal(s)));
+  const before = changedTimes ? v.comments?.find((c) => c.id === r.id)?.call?.slots || [] : [];
+  const removed = before.length && !validProposal(before[0]) && slots.length === before.length - 1 && slots.every((t, i) => t === before[i + 1]);
+  const proposals = slots.length ? slots.map(proposalLabel).join(' or ') : 'No proposed times will remain.';
   const summary = [
     participants?.visible.length ? `On the call: ${participants.visible.map((id) => personName(v, id)).join(', ')}.` : '',
     participants?.kept ? keptPeople(participants.kept) : '',
@@ -161,6 +179,7 @@ export function changeSummary(v, files, what) {
     picker && !tags.length && h?.fields?.includes('tagged') ? 'All tags will be removed.' : '',
   ].filter(Boolean).join(' ');
   return `<p><strong>${esc(name)}</strong>: ${esc(line)}.</p>${summary && what !== 'delete' ? `<p class="small muted">${esc(summary)}</p>` : ''}
-    ${times ? `<p><strong>Proposed times after saving</strong><br>${esc(proposals)}</p>` : ''}`;
+    ${removed ? `<p>Remove first proposed time: <strong>${esc(proposalTime(before[0]))}</strong></p>` : ''}
+    ${showTimes ? `<p><strong>Proposed times after saving</strong><br>${esc(proposals)}</p>` : ''}`;
 }
 export const STAGE_NAMES = { task: TASK_STAGES, initiative: INITIATIVE_STAGES };
