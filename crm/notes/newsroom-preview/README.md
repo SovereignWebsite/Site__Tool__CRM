@@ -129,7 +129,13 @@ Open **Review email →**. Back returns to the same link until you explicitly ma
 
 Open **Activity** and enter **Maya board pack** in **Find an email**. The 08:42 pilot request matches. Open it and go back. The search and focus stay on that request. If the source changes and drops out of the results, focus returns to the search field with an explanation. Press Escape or **Clear search** to restore the timeline.
 
-Each word must match the same email’s date, direction, contact, company, thread title or quoted text. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
+Each word must match the same email’s date, direction, contact, company, thread title, quoted text or active reply deadline. The search ignores case and word order. Private drafts and notes are excluded. Search text stays in memory until cleared or reloaded.
+
+### Find an email by reply deadline
+
+In **Activity**, search for **Maya due 12:00**. Both pilot emails show the highlighted noon deadline below the title. The time at the start of each row is still the email time. Change **12:00** to **16:00** to find only the workshop request.
+
+Complete the pilot and search for **Maya due**. Only the workshop is still due. Search for **Maya** to see all three emails, including the completed thread. Completing a reply leaves the original email wording searchable.
 
 ### Recover an Activity search
 

@@ -568,7 +568,7 @@ function activity(coverage = briefingCoverage(stories)) {
   const saved = activityVisits.get(visit)
   search.value = saved?.query ?? ''
   let direction = saved?.direction ?? 'all'
-  search.placeholder = 'Name, company, date or words'
+  search.placeholder = 'Name, date, due time or words'
   const label = el('label', '', 'Find an email')
   label.htmlFor = search.id
   const count = el('output', 'notice')
@@ -621,11 +621,13 @@ function activity(coverage = briefingCoverage(stories)) {
     const company = task.company?.trim()
     if (company) contact.append(el('small', '', company))
     headline.append(el('span','',date), contact, el('span','',title))
+    const deadline = task.group === 'mine' && task.due && !completed.has(task.id) ? state(task) : ''
+    const due = deadline && el('span', '', deadline)
     const next = completed.has(task.id) ? 'Completed in this demo. No email sent.' :
-      task.group === 'mine' ? 'Your reply · ' + state(task) :
+      task.group === 'mine' ? 'Your reply · ' :
       task.group === 'waiting' ? 'Waiting on ' + task.name :
       [state(task), task.why].filter(Boolean).join(' · ')
-    const info = el('small', 'event-status', next + (source ? '' : ' · Email link unavailable'))
+    const info = el('small', 'event-status', next, due, source ? '' : ' · Email link unavailable')
     const notes = source && activityNoteStatus(task, id)
     if (notes) info.append(notes)
     const quote = el('blockquote', '')
@@ -634,6 +636,10 @@ function activity(coverage = briefingCoverage(stories)) {
     // original spelling, combining characters or emoji at a normalised offset.
     const parts = words.split(/(\s+)/u)
     function showEvidence(terms) {
+      if (due) {
+        const hit = terms.some(term => deadline.toLowerCase().includes(term))
+        due.replaceChildren(hit ? el('mark', '', deadline) : deadline)
+      }
       let matched = false
       const tokens = parts.map(part => {
         const key = part.normalize('NFC').toLowerCase()
@@ -675,7 +681,7 @@ function activity(coverage = briefingCoverage(stories)) {
     }
     rows.push({
       direction: who === 'You' ? 'sent' : 'received',
-      text: [date, address, company, title, words].join(' ').normalize('NFC').toLowerCase(),
+      text: [date, address, company, title, words, deadline].join(' ').normalize('NFC').toLowerCase(),
       article, showEvidence, hasNote: Boolean(notes)
     })
   }

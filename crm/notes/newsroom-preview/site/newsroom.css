@@ -190,7 +190,7 @@ dialog .notice { margin:0 }
 .event-link span:last-child { font: bold 22px/1.25 Georgia,serif; text-decoration:underline }
 .event blockquote { grid-column:3; margin:4px 0 10px; font-size:1.2rem; white-space:pre-wrap }
 .event > blockquote { scroll-margin-bottom:8px }
-.event blockquote mark { background:#ffe59a; color:inherit; text-decoration:underline 2px #905510; text-underline-offset:3px }
+.event blockquote mark,.event-status mark { background:#ffe59a; color:inherit; text-decoration:underline 2px #905510; text-underline-offset:3px }
 .event-status { grid-column:3; scroll-margin-bottom:8px; display:block; margin-top:6px; font-weight:600 }
 .contact-filter.activity-notes { width:fit-content; max-width:100%; margin-bottom:8px }
 .event-notes,.event-notes .due { display:block; margin-top:4px }

@@ -927,8 +927,20 @@ with sync_playwright() as pw:
     return e===document.activeElement && e.getBoundingClientRect().top>=0 &&
       status.getBoundingClientRect().bottom<=innerHeight
    }''')
+  # Match the reply deadline independently of the email timestamp and wording.
+  search.fill('  Maya DUE 12:00  ');check()
+  assert events.count()==2 and page.locator('.event-status mark').all_text_contents()==['Due 12:00']*2
+  assert not page.locator('.event blockquote mark').count()
+  search.press('Enter');check();focus_visible()
+  expect(page.locator(request)).to_be_focused()
+  expect(page.locator(request)).to_have_accessible_description('Your reply · Due 12:00')
+  page.keyboard.press('Escape');check()
+  search.fill('Maya due 16:00');check()
+  assert events.count()==1 and 'workshop' in events.first.inner_text()
+  assert page.inner_text('.event-status mark')=='Due 16:00'
   # A company can have several threads. Keep matches within one email.
   search.fill('Northstar Labs');check()
+  assert not page.locator('.event-status mark').count()
   assert events.count()==3 and all('Northstar Labs' in t for t in events.all_inner_texts())
   # Both citations follow the pilot task. The workshop has its own deadline.
   tab_to(request);page.keyboard.press('Enter');check()
