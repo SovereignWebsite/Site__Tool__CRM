@@ -2640,7 +2640,10 @@ export function editCommentFiles(v, id, patch, { by, by_id = '', at }) {
   if (p.tagged !== undefined && !sameList(p.tagged, c.tagged)) { if (p.tagged?.length) next.tagged = [...new Set(p.tagged)]; else delete next.tagged; fields.push('tagged'); }
   if (c.call && p.call_with !== undefined && !sameList(p.call_with, c.call.with)) { next.call = { ...next.call, with: [...new Set(p.call_with || [])] }; fields.push('call.with'); }
   if (c.call && p.call_slots !== undefined) {
-    const slots = (p.call_slots || []).filter(Boolean).map((t) => isoSeconds(t));
+    // New times use whole seconds. An existing alternative may have finer
+    // precision and must survive editing or removing the first proposal.
+    const existing = new Set(c.call.slots);
+    const slots = (p.call_slots || []).filter(Boolean).map((t) => existing.has(t) ? t : isoSeconds(t));
     if (!sameList(slots, c.call.slots)) { next.call = { ...next.call }; if (slots.length) next.call.slots = slots; else delete next.call.slots; fields.push('call.slots'); }
   }
   if (!fields.length) throw new Error('nothing changed');

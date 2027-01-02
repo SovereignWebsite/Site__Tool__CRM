@@ -1537,8 +1537,8 @@ function initiativePageCrud(id) {
 const readerWho = () => ({ pid: myPersonId() || '', name: me(), owner: MODE === 'vault' && OWNS === 'owner' }); // owner: by owner_fp only
 function wireCrud() {
   // A previous "nothing changed" message is stale as soon as the reader edits.
-  for (const form of document.querySelectorAll('#t-edit, #i-edit')) {
-    const status = form.querySelector('#form-error');
+  for (const form of document.querySelectorAll('#t-edit, #i-edit, form[data-c-edit]')) {
+    const status = form.querySelector('#form-error, .warn[role=status]');
     if (status) form.addEventListener('input', () => { status.textContent = ''; });
   }
   const prep = (el, title, make, what) => { let files; try { if (!me()) return askName(); files = make(); } catch (e) { const w = el?.querySelector?.('#form-error') || el?.querySelector?.('.warn') || $('#form-error'); if (w) w.textContent = e.message; else alert(e.message); return; } ask(title, () => files, CRUD.changeSummary(V, files, what)); };
@@ -1554,9 +1554,14 @@ function wireCrud() {
     prep(f, 'Change this initiative?', () => editInitiativeFiles(V, f.dataset.ini, { title: $('#ie-title').value, about: $('#ie-about').value, tagged: editedTags(f, 'ie-tag', V.initiatives.find((i) => i.id === f.dataset.ini)), links: $('#ie-links').value }, w()), 'edit'); });
   $('#i-task')?.addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target;
     prep(f, 'Add this task?', () => newTaskFiles(V, { title: $('#it-title').value, owner: $('#it-owner').value, initiative: f.dataset.ini, scheduled_for: $('#it-booked').value, tagged: ticked('it-tag'), newId, ...w() }), 'new'); });
-  const iso = (local) => (local ? new Date(local.length === 16 ? local + ':00Z' : local).toISOString() : '');
   for (const f of document.querySelectorAll('form[data-c-edit]')) f.addEventListener('submit', (ev) => { ev.preventDefault(); const id = f.dataset.cEdit, slot = f.querySelector('[name="ce-slot"]');
-    prep(f, 'Change this comment?', () => editCommentFiles(V, id, { text: f.querySelector('[name="ce-text"]').value, tagged: ticked(`ce-tag-${id}`), ...(slot ? { call_with: ticked(`ce-with-${id}`), call_slots: slot.value ? [iso(slot.value)] : [] } : {}) }, w()), 'edit'); });
+    const comment = V.comments.find((c) => c.id === id);
+    prep(f, 'Change this comment?', () => editCommentFiles(V, id, {
+      text: f.querySelector('[name="ce-text"]').value,
+      tagged: editedTags(f, `ce-tag-${id}`, comment),
+      call_with: CRUD.tagDelta(comment?.call?.with, f.querySelectorAll(`input[name="ce-with-${id}"]`)),
+      call_slots: CRUD.changedSlots(comment?.call?.slots, slot),
+    }, w()), 'edit'); });
   for (const f of document.querySelectorAll('form[data-c-claim]')) f.addEventListener('submit', (ev) => { ev.preventDefault();
     prep(f, 'Say whose this comment is?', () => claimCommentFiles(V, f.dataset.cClaim, { person: f.querySelector('[name="cc-person"]').value }, { by: me(), by_id: myPersonId() || '', at: nowIso(), fp: MY_FP }), 'claim'); });
   for (const b of document.querySelectorAll('[data-delete]')) b.addEventListener('click', () => prep(b.closest('details'), `Delete this ${b.dataset.delete}?`, () => deleteRecordFiles(V, b.dataset.delete, b.dataset.id, w()), 'delete'));

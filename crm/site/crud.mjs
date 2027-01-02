@@ -31,16 +31,29 @@ function splitTags(list, chosen) {
   const visible = chosen.filter((id) => listed.has(id));
   return { visible, kept: chosen.length - visible.length };
 }
+function keptPeople(n) {
+  return n === 1 ? '1 participant outside this list will stay.' : `${n} participants outside this list will stay.`;
+}
+// Show the stored UTC text without local-time conversion or rounding.
+export const proposalTime = (iso) => String(iso).replace('T', ' ').replace(/Z$/, ' UTC');
+
+// Only the first proposal is editable. An empty field removes just that time.
+export function changedSlots(slots = [], input) {
+  if (!input || input.value === input.defaultValue) return undefined;
+  const rest = (slots || []).slice(1);
+  return input.value ? [new Date(input.value + 'Z').toISOString(), ...rest] : rest;
+}
 function keptTags(n) {
   return n === 1 ? '1 tag outside this list will stay.' : `${n} tags outside this list will stay.`;
 }
-function ticks(v, name, chosen = []) {
+export function ticks(v, name, chosen = [], call = false) {
   const list = people(v);
   const { kept } = splitTags(list, chosen);
-  const note = kept ? `<p class="small muted" id="${name}-note">${keptTags(kept)}</p>` : '';
+  const count = call ? keptPeople(kept) : keptTags(kept);
+  const note = kept ? `<p class="small muted" id="${name}-note">${count}</p>` : '';
   const description = kept ? ` aria-describedby="${name}-note"` : '';
   const boxes = list.map((p) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(p.id)}"${chosen.includes(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('');
-  return `<fieldset class="ticks" data-ticks="${name}"${description}><legend>Tagged</legend>${note}${boxes || '<span class="muted small">Nobody to list yet.</span>'}</fieldset>`;
+  return `<fieldset class="ticks" data-ticks="${name}"${description}><legend>${call ? 'Who should be on the call' : 'Tagged'}</legend>${note}${boxes || '<span class="muted small">Nobody to list yet.</span>'}</fieldset>`;
 }
 const opts = (list, sel) => list.map((s) => `<option value="${esc(s.id)}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
 const dayOnly = (x) => (/^\d{4}-\d{2}-\d{2}/.test(String(x || '')) ? String(x).slice(0, 10) : '');
@@ -134,14 +147,20 @@ export function changeSummary(v, files, what) {
   const line = { new: 'A new task', edit: `Edited${fields}`, delete: 'Deleted, kept in the vault: it can be restored', restore: 'Restored', claim: `Written by ${personName(v, r.by_id)}, as the vault's owner says` }[what] || what;
   const name = r.schema === 'crm.comment/1' ? `${{ blocker: 'Blocker', call: 'Call request', challenge: 'Challenge', resolved: 'Resolution' }[r.kind] || 'Comment'} by ${r.by}` : r.title || r.id;
   const tags = r.tagged || [];
-  const picker = what === 'edit' && (r.schema === 'crm.task/1' || r.schema === 'crm.initiative/1');
+  const picker = what === 'edit' && (r.schema === 'crm.task/1' || r.schema === 'crm.initiative/1' || r.schema === 'crm.comment/1');
   const { visible, kept } = picker ? splitTags(people(v), tags) : { visible: tags, kept: 0 };
   const names = visible.map((id) => personName(v, id)).join(', ');
+  const participants = picker && r.call ? splitTags(people(v), r.call.with || []) : null;
+  const times = participants && h?.fields?.includes('call.slots') ? r.call.slots || [] : null;
+  const proposals = times?.length ? times.map(proposalTime).join(' or ') : 'No proposed times will remain.';
   const summary = [
+    participants?.visible.length ? `On the call: ${participants.visible.map((id) => personName(v, id)).join(', ')}.` : '',
+    participants?.kept ? keptPeople(participants.kept) : '',
     names ? `Tagged: ${names}` : '',
     kept ? keptTags(kept) : '',
     picker && !tags.length && h?.fields?.includes('tagged') ? 'All tags will be removed.' : '',
   ].filter(Boolean).join(' ');
-  return `<p><strong>${esc(name)}</strong>: ${esc(line)}.</p>${summary && what !== 'delete' ? `<p class="small muted">${esc(summary)}</p>` : ''}`;
+  return `<p><strong>${esc(name)}</strong>: ${esc(line)}.</p>${summary && what !== 'delete' ? `<p class="small muted">${esc(summary)}</p>` : ''}
+    ${times ? `<p><strong>Proposed times after saving</strong><br>${esc(proposals)}</p>` : ''}`;
 }
 export const STAGE_NAMES = { task: TASK_STAGES, initiative: INITIATIVE_STAGES };
