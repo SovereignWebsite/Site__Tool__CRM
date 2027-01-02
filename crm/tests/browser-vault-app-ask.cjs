@@ -63,6 +63,35 @@ function mockVault(llmMode) {
     await p.waitForFunction(() => !/Loading|Reading|Listing/.test(document.getElementById('sub').textContent), null, { timeout: 10000 });
     return p;
   };
+  // Ask must leave the vault identity and access details readable, even with a long name.
+  for (const width of [320, 390, 1366]) {
+    const p = await open(width, 'ok');
+    check(width, 'access label present', (await p.innerText('#sub')).includes('read-only view'));
+    await p.keyboard.press('Tab');
+    check(width, 'Tab reaches Ask', await p.evaluate(() => document.activeElement.id === 'ask-toggle'));
+    for (const long of [false, true]) {
+      check(width, long ? 'long title and About clear Ask' : 'metadata clears Ask', await p.evaluate((long) => {
+        if (long) {
+          document.querySelector('#title').firstChild.textContent = 'Orchard'.repeat(14);
+          const about = document.querySelector('#about');
+          about.hidden = false;
+          about.textContent = 'Review outstanding commitments and their sources.';
+        }
+        const button = document.querySelector('#ask-toggle').getBoundingClientRect();
+        const range = document.createRange();
+        return document.documentElement.scrollWidth <= innerWidth && button.height >= 44 &&
+          [...document.querySelectorAll('header > :not(button)')].every(el => {
+            range.selectNodeContents(el);
+            return [...range.getClientRects()].every(r => r.right <= button.left || r.bottom <= button.top || r.top >= button.bottom);
+          });
+      }, long));
+    }
+    await p.keyboard.press('Enter');
+    check(width, 'Enter opens Ask at the question', await p.evaluate(() => document.activeElement.id === 'ask-q'));
+    await p.keyboard.press('Escape');
+    check(width, 'Escape returns to Ask', await p.evaluate(() => document.querySelector('#ask').hidden && document.activeElement.id === 'ask-toggle'));
+    await p.close();
+  }
   for (const [width, tag] of [[1200, 'wide'], [390, 'phone']]) {
     const p = await open(width, 'ok');
     await p.click('nav button[data-view="people"]');
