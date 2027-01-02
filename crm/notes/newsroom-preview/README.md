@@ -569,7 +569,7 @@ Return to the pilot draft and choose **I reviewed the thread**. People now shows
 
 Search Activity for **Northstar Labs**. Press Enter in the search field to focus the first available email link. Press Enter again to open that email, or Escape on a result to return to the search field with your words and direction intact. Escape in the field still clears the words.
 
-With **Sent** selected, search for **signed agreement**. There is no matching sent email, so Enter leaves focus in the field. Choose **Show 1 received email** to switch direction explicitly.
+With **Sent** selected, search for **signed agreement**. Press Enter to focus **Show 1 received email**. Sent stays selected. Press Escape to edit the search, or press Enter again to switch to Received. The same shortcut works when private notes hide a match. If no email matches under any filter, Enter leaves focus in the field.
 
 ### Check the words in a matching email
 

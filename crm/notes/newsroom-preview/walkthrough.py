@@ -576,7 +576,10 @@ with sync_playwright() as pw:
   assert saved_email.count()==draft_email.count()==1
   page.locator('#email-search').fill('workshop');check()
   assert not page.locator('.event').count()
-  page.get_by_role('button',name='Include emails without notes').press('Enter');check();focus_visible()
+  page.keyboard.press('Enter');check();focus_visible()
+  assert with_notes.is_checked()
+  expect(page.get_by_role('button',name='Include emails without notes')).to_be_focused()
+  page.keyboard.press('Enter');check();focus_visible()
   assert not with_notes.is_checked() and with_notes.evaluate('e=>e===document.activeElement')
   assert page.locator('#email-search').input_value()=='workshop'
   assert page.locator('.event').count()==1
@@ -1037,10 +1040,16 @@ with sync_playwright() as pw:
   assert events.count()==3 and all('To ' in t for t in events.all_inner_texts())
   search.fill('signed agreement');check()
   assert events.count()==0 and 'No matching sent emails' in page.inner_text('#email-count')
-  search.press('Enter');check()
-  assert search.evaluate('e=>e===document.activeElement')
-  assert page.locator('#email-hint').is_hidden()
-  tab_to('.show-matches');focus_visible()
+  assert 'suggested filter change' in page.inner_text('#email-hint')
+  page.keyboard.down('Enter');check();focus_visible()
+  page.keyboard.down('Enter');page.keyboard.up('Enter');check()
+  expect(page.locator('.show-matches')).to_be_focused()
+  assert page.get_by_role('radio',name='Sent').is_checked()
+  page.keyboard.press('Escape');check();focus_visible()
+  expect(search).to_be_focused()
+  assert search.input_value()=='signed agreement'
+  search.press('Enter');check();focus_visible()
+  expect(page.locator('.show-matches')).to_be_focused()
   assert page.inner_text('.show-matches')=='Show 1 received email'
   page.keyboard.press('Enter');check();focus_visible()
   assert page.evaluate("document.activeElement.matches('.mail-direction input:checked') && document.activeElement.value==='received'")
@@ -1053,6 +1062,9 @@ with sync_playwright() as pw:
   search.fill('missing phrase');check()
   assert not events.count() and not page.locator('.show-matches').count()
   assert 'Try fewer words' in page.inner_text('#email-count')
+  search.press('Enter');check()
+  expect(search).to_be_focused()
+  assert page.locator('#email-hint').is_hidden()
   search.fill('signed agreement');check()
   tab_to('.mail-direction input:checked')
   page.keyboard.press('ArrowRight');check()

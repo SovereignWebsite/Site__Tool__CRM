@@ -574,7 +574,8 @@ function activity(coverage = briefingCoverage(stories)) {
   const count = el('output', 'notice')
   count.id = 'email-count'
   count.setAttribute('aria-live', 'polite')
-  const hint = el('small', 'notice', 'Enter moves to the first email link. Escape returns to search.')
+  const hint = el('small', 'notice')
+  const target = 'a.event-link, button.show-matches'
   hint.id = 'email-hint'
   const clear = button('Clear search', reset)
   const results = el('div', '')
@@ -719,13 +720,17 @@ function activity(coverage = briefingCoverage(stories)) {
     } else {
       count.textContent = 'No matching emails. Try fewer words or clear the search.'
     }
-    hint.hidden = !results.querySelector('a.event-link')
+    const first = results.querySelector(target)
+    hint.hidden = !first
+    hint.textContent = first?.matches('button')
+      ? 'Enter moves to the suggested filter change. Escape returns to search.'
+      : 'Enter moves to the first email link. Escape returns to search.'
     search.setAttribute('aria-describedby', hint.hidden ? count.id : count.id + ' ' + hint.id)
   }
   // Move focus without opening a message or changing the current search.
   results.onkeydown = event => {
-    if (event.isComposing || !event.target.matches('a.event-link')) return
-    // Holding Enter in the field should not also open the newly focused email.
+    if (event.isComposing || !event.target.matches(target)) return
+    // Holding Enter in the field should not open an email or change a filter.
     if (event.key === 'Enter' && event.repeat) event.preventDefault()
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -754,7 +759,7 @@ function activity(coverage = briefingCoverage(stories)) {
     if (event.isComposing) return
     if (event.key === 'Enter' && !event.repeat) {
       event.preventDefault()
-      results.querySelector('a.event-link')?.focus()
+      results.querySelector(target)?.focus()
     } else if (event.key === 'Escape') {
       event.preventDefault()
       if (!event.repeat) reset()
