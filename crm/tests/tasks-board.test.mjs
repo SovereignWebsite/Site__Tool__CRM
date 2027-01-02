@@ -23,7 +23,7 @@ test('a card: link, owner, next step with due (overdue marked), waiting on; Move
   const html = KB.card(t, TASK_STAGES, { esc, today: '2026-12-16' });
   assert.match(html, /href="#\/task\/x1"/);
   assert.match(html, /Ship &lt;b&gt;it&lt;\/b&gt;/);
-  assert.match(html, /Next: Call them <span class="kb-due kb-overdue">overdue, due 2026-12-01/);
+  assert.match(html, /Next: Call them<br><span class="kb-due kb-overdue">Overdue · 2026-12-01/);
   assert.match(html, /Waiting on Bo \(made up\)/);
   assert.doesNotMatch(html, /kb-move|draggable/);
   const m = KB.card(t, TASK_STAGES, { esc, today: '2026-12-16', movable: true });
@@ -61,4 +61,34 @@ test('F17 list: open first, newest change first; filters by stage, owner and wor
   assert.equal(KB.listHref({}), '#/tasks?show=list');
   assert.equal(KB.listHref({ stage: 'done', owner: 'Bo (made up)', q: ' x ' }), '#/tasks?show=list&stage=done&owner=Bo+%28made+up%29&q=x');
   assert.match(KB.boardPage(tasks, TASK_STAGES, { esc }), /class="kb-tab here">Board/);
+});
+
+test('open cards rank calendar days before missing and invalid dates, keeping title ties', () => {
+  const tasks = ['2025-02-29', '9999-12-31', undefined, '2028-02-29', '0000-01-01', '2028-02-29']
+    .map((next_step_due, i) => T(String(i), 'waiting', { next_step_due, title: 'FEDCBA'[i] }));
+  const before = structuredClone(tasks);
+  const waiting = KB.columns(tasks, TASK_STAGES).find((c) => c.id === 'waiting');
+  assert.deepEqual(waiting.tasks.map((t) => t.id), ['5', '3', '1', '4', '2', '0']);
+  assert.deepEqual(tasks, before);
+});
+
+test('unusable dates ask for review without formatting a fictional deadline', () => {
+  const opts = { esc, today: '2027-01-02', shortDay: () => assert.fail('invalid date reached the formatter') };
+  for (const next_step_due of ['2025-02-29', '0000-01-01', '2026-04-31', '2027-1-2', '<bad>', 0]) {
+    const html = KB.card(T('sample', 'waiting', { next_step_due }), TASK_STAGES, opts);
+    assert.match(html, /aria-describedby="kb-next-sample"/);
+    assert.match(html, /id="kb-next-sample".*Check due date/);
+    assert.doesNotMatch(html, /overdue|<bad>/);
+  }
+  for (const next_step_due of [null, undefined, '']) {
+    assert.doesNotMatch(KB.card(T('sample', 'working', { next_step_due }), TASK_STAGES, opts), /kb-due|Check due date/);
+  }
+});
+
+test('only an earlier day on an open card is overdue', () => {
+  const render = (stage, next_step_due) => KB.card(T('sample', stage, { next_step_due }), TASK_STAGES, { esc, today: '2027-01-02' });
+  assert.match(render('working', '0001-01-01'), /kb-overdue/);
+  assert.match(render('working', '2024-02-29'), /kb-overdue/);
+  assert.doesNotMatch(render('waiting', '2027-01-02'), /overdue/);
+  for (const stage of ['done', 'parked']) assert.doesNotMatch(render(stage, '2027-01-01'), /overdue/);
 });
